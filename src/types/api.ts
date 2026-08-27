@@ -1,0 +1,144 @@
+// Wire types derived from openapi.yaml components.schemas
+// Keep in sync with F:/InferenceAndTrain/docs/openapi.yaml — regeneration source is Zod in service.ts.
+
+export type ErrorEnvelope = {
+  code: string // domain.CODE e.g. core.INVALID_ARGUMENT, model-registry.MODEL_NOT_FOUND
+  message: string
+  status: number
+  details?: unknown
+}
+
+export type GatewayError = {
+  error: {
+    type: 'invalid_request_error' | 'authentication_error' | 'not_found_error' | 'overloaded_error' | 'rate_limit_error' | 'api_error'
+    message: string
+    code: string
+    param: string | null
+    retry_after?: number | null
+  }
+}
+
+export type Model = {
+  id: string
+  orgId: string
+  name: string
+  description?: string | null
+  defaultVersionId: string | null
+  lifecycleState: 'active' | 'deprecated' | 'deleted'
+  createdAt: string
+  updatedAt: string
+}
+
+export type DetectionResult = {
+  family: 'llama' | 'mistral' | 'qwen' | 'gemma' | 'phi' | 'chatglm' | 'baichuan' | 'yi' | 'deepseek' | 'mixtral' | 'stablelm' | 'falcon' | 'internlm' | 'other'
+  architecture?: string | null
+  parameterCount?: number
+  quantizationState?: { kind: 'none' | 'prequantized'; method?: string | null; bits?: number | null }
+  confidence: 'high' | 'medium' | 'low' | 'very_low'
+  warnings?: string[]
+  compatibleRuntimes?: { runtime: string; priority: number }[]
+  minVramMb?: number
+  detectedVia?: number
+} | null
+
+export type ModelVersion = {
+  id: string
+  orgId: string
+  modelId: string
+  versionNumber: number
+  tag?: string | null
+  lifecycleState: 'validating' | 'available' | 'failed' | 'deprecated' | 'deleted'
+  visibility: 'private' | 'public'
+  manifestUri: string
+  detectionResult: DetectionResult
+  lineageType: 'upload' | 'fine_tune' | 'quantize'
+  parentModelId?: string | null
+  parentVersionId?: string | null
+  sourceJobId?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type Deployment = {
+  id: string
+  orgId: string
+  modelId: string
+  versionId: string
+  name: string
+  state: 'creating' | 'provisioning' | 'loading' | 'ready' | 'idle' | 'scaling_down' | 'scaled_to_zero' | 'cold_starting' | 'failed'
+  gpuType: string
+  gpuCount: number
+  tensorParallelSize?: number
+  pipelineParallelSize?: number
+  runtimeConfig?: Record<string, unknown>
+  pricing?: { pricePerSecondCny?: number; currency?: string }
+  idleTimeoutSeconds: number
+  endpointUrl: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type DeploymentPlan = {
+  gpuType: string
+  gpuCount: number
+  tensorParallelSize: number
+  pipelineParallelSize: number
+  vramBreakdown?: Record<string, unknown>
+  runtimeConfig?: Record<string, unknown>
+  costPreview?: { pricePerHourCny?: number; pricePerSecondCny?: number }
+}
+
+export type GpuType = {
+  id: string
+  vramMb: number
+  pricePerSecondCny: number
+}
+
+export type Dataset = {
+  id: string
+  orgId: string
+  name: string
+  format: 'jsonl' | 'csv' | 'parquet' | 'hf_dataset'
+  schema: { fields?: Record<string, string> }
+  rowCount: number
+  manifestUri: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type TrainingJob = {
+  id: string
+  orgId: string
+  baseModelId: string
+  baseVersionId: string
+  datasetId: string
+  method: 'sft' | 'dpo' | 'lora' | 'qlora' | 'full_ft' | 'ppo'
+  hyperparameters?: Record<string, unknown>
+  gpuType: string
+  gpuCount: number
+  state: 'queued' | 'provisioning' | 'initializing' | 'running' | 'checkpointing' | 'finalizing' | 'completed' | 'failed' | 'cancelling' | 'cancelled'
+  spec?: Record<string, unknown>
+  outputVersionId: string | null
+  error?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type QuantizationOption = {
+  method: 'awq' | 'gptq' | 'gguf' | 'bitsandbytes_4bit' | 'fp8'
+  bits: number
+  estimatedVramMb: number
+}
+
+export type UsageRecord = {
+  periodStart: string
+  periodEnd: string
+  qty: number
+  costCny: number
+}
+
+export type Org = { id: string; name: string; slug: string; role?: string }
+export type User = { id: string; email: string; name?: string }
+
+export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; createdAt: string }
+export type CreatedApiKey = ApiKey & { key: string } // plaintext only on create

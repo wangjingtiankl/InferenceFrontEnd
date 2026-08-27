@@ -1,0 +1,154 @@
+import type { ErrorEnvelope, GatewayError } from '@/types/api'
+
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
+
+export class ApiError extends Error {
+  code: string
+  status: number
+  details?: unknown
+  retryAfter?: number | null
+
+  constructor(envelope: ErrorEnvelope & { retryAfter?: number | null }) {
+    super(envelope.message)
+    this.name = 'ApiError'
+    this.code = envelope.code
+    this.status = envelope.status
+    this.details = envelope.details
+    this.retryAfter = envelope.retryAfter ?? null
+  }
+}
+
+export class GatewayApiError extends Error {
+  code: string
+  type: string
+  status: number
+  retryAfter?: number | null
+
+  constructor(g: GatewayError['error'], status: number, retryAfter?: number | null) {
+    super(g.message)
+    this.name = 'GatewayApiError'
+    this.code = g.code
+    this.type = g.type
+    this.status = status
+    this.retryAfter = retryAfter ?? g.retry_after ?? null
+  }
+}
+
+function buildUrl(path: string, params?: Record<string, string | number | undefined>): string {
+  const url = path.startsWith('http') ? path : `${API_BASE}${path}`
+  if (!params) return url
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && `${v}` !== '') qs.set(k, String(v))
+  }
+  const q = qs.toString()
+  return q ? `${url}${url.includes('?') ? '&' : '?'}${q}` : url
+}
+
+async function parseError(res: Response): Promise<never> {
+  const retryAfter = res.headers.get('Retry-After') ? Number(res.headers.get('Retry-After')) : null
+  const ct = res.headers.get('content-type') ?? ''
+  if (ct.includes('application/json')) {
+    const body = (await res.json().catch(() => null)) as unknown
+    if (body && typeof body === 'object' && 'error' in body) {
+      const g = body as GatewayError
+      if (g.error && typeof g.error.code === 'string') {
+        throw new GatewayApiError(g.error, res.status, retryAfter)
+      }
+    }
+    if (body && typeof body === 'object' && 'code' in body) {
+      const e = body as ErrorEnvelope
+      throw new ApiError({ ...e, status: e.status ?? res.status, retryAfter })
+    }
+  }
+  const text = await res.text().catch(() => res.statusText)
+  throw new ApiError({ code: `http.${res.status}`, message: text || res.statusText, status: res.status, retryAfter })
+}
+
+/**
+ * Control-plane fetch — HttpOnly cookie auth.
+ * Always `credentials:"include"`, same-origin via Vite proxy.
+ * Every org-scoped call must pass `orgId` via query (resolveOrg steals :id).
+ */
+export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string }): Promise<T> {
+  const { params, orgId, ...rest } = init ?? {}
+  const mergedParams: Record<string, string | number | undefined> = { ...params }
+  if (orgId) mergedParams.orgId = orgId
+  const url = buildUrl(path, Object.keys(mergedParams).length ? mergedParams : undefined)
+
+  const headers = new Headers(rest.headers)
+  if (rest.body && !headers.has('Content-Type') && !(rest.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const res = await fetch(url, { ...rest, headers, credentials: 'include' })
+  if (!res.ok) await parseError(res)
+  if (res.status === 204) return undefined as T
+  const ct2 = res.headers.get('content-type') ?? ''
+  if (ct2.includes('application/json')) return (await res.json()) as T
+  return (await res.text()) as unknown as T
+}
+
+/**
+ * Gateway fetch — Bearer sk-* auth (cookie is ignored on /v1/*).
+ * `model` field = deployment `name` (not id), see frontend-contract.md §7.3.
+ */
+export async function gatewayFetch(path: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<Response> {
+  const url = buildUrl(path)
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!res.ok && res.headers.get('content-type')?.includes('application/json')) {
+    // Let caller read SSE vs error. For non-SSE, throw parsed.
+    const clone = res.clone()
+    const j = (await clone.json().catch(() => null)) as unknown
+    if (j && typeof j === 'object' && 'error' in j) {
+      const g = j as GatewayError
+      throw new GatewayApiError(g.error, res.status, res.headers.get('Retry-After') ? Number(res.headers.get('Retry-After')) : null)
+    }
+  }
+  return res
+}
+
+export function sseParseStream(): (chunk: string) => string[] {
+  let buf = ''
+  return (chunk: string) => {
+    buf += chunk
+    const lines = buf.split('\n')
+    buf = lines.pop() ?? ''
+    const out: string[] = []
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (!trimmed.startsWith('data:')) continue
+      const data = trimmed.slice(5).trim()
+      if (data === '[DONE]') continue
+      out.push(data)
+    }
+    return out
+  }
+}
+
+export async function* readSSE(res: Response): AsyncGenerator<string, void, unknown> {
+  if (!res.body) return
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  const parse = sseParseStream()
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      const text = decoder.decode(value, { stream: true })
+      for (const data of parse(text)) {
+        yield data
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}

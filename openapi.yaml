@@ -1,0 +1,609 @@
+openapi: 3.1.0
+info:
+  title: InferenceAndTrain API
+  version: 0.1.0
+  description: |
+    Product API for InferenceAndTrain (SaasKit + 17 product modules).
+    Single source of truth for frontend. Generated from declarative routes in src/modules/*/module.ts + Zod schemas in service.ts.
+    Framework modules (@saaskit/module-auth etc.) are summarized; product modules are exhaustive.
+    See docs/frontend-contract.md for auth/org/error/state-machine semantics.
+  contact:
+    name: Backend Team
+servers:
+  - url: http://localhost:3000
+    description: Local dev (pnpm dev)
+  - url: https://api.staging.example.com
+    description: Staging (replace with real)
+security:
+  - cookieAuth: []
+tags:
+  - name: System
+  - name: Auth
+  - name: Org
+  - name: Models
+  - name: Artifacts
+  - name: Sizing
+  - name: Deployments
+  - name: GPU
+  - name: Dispatch
+  - name: Pool
+  - name: Queue
+  - name: Training
+  - name: Datasets
+  - name: Quantization
+  - name: Gateway
+  - name: Billing
+  - name: Observability
+
+securitySchemes:
+  cookieAuth:
+    type: apiKey
+    in: cookie
+    name: session
+    description: HttpOnly session cookie set by POST /auth/login. Send via credentials:include, same-origin. No token plumbing.
+  bearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: sk-*
+    description: Org-scoped API key (POST /api-keys). Used ONLY for POST /v1/* gateway.
+
+components:
+  parameters:
+    OrgIdQuery:
+      name: orgId
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+      description: Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId.
+    ModelIdPath:
+      name: modelId
+      in: path
+      required: true
+      schema: { type: string }
+    VersionIdPath:
+      name: versionId
+      in: path
+      required: true
+      schema: { type: string }
+    DeploymentIdPath:
+      name: deploymentId
+      in: path
+      required: true
+      schema: { type: string }
+    JobIdPath:
+      name: jobId
+      in: path
+      required: true
+      schema: { type: string }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message, status]
+      properties:
+        code: { type: string, example: "core.INVALID_ARGUMENT" }
+        message: { type: string }
+        status: { type: integer, example: 400 }
+        details: { type: object, nullable: true }
+    GatewayError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [type, message, code]
+          properties:
+            type: { type: string, enum: [invalid_request_error, authentication_error, not_found_error, overloaded_error, rate_limit_error, api_error] }
+            message: { type: string }
+            code: { type: string, example: "api-gateway.MODEL_FIELD_MISSING" }
+            param: { type: string, nullable: true }
+            retry_after: { type: integer, nullable: true, description: seconds }
+
+    Model:
+      type: object
+      required: [id, orgId, name, lifecycleState, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        name: { type: string, maxLength: 200 }
+        description: { type: string, nullable: true }
+        defaultVersionId: { type: string, nullable: true }
+        lifecycleState: { type: string, enum: [active, deprecated, deleted] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DetectionResult:
+      type: object
+      properties:
+        family: { type: string, enum: [llama, mistral, qwen, gemma, phi, chatglm, baichuan, yi, deepseek, mixtral, stablelm, falcon, internlm, other] }
+        architecture: { type: string, nullable: true, example: "LlamaForCausalLM" }
+        parameterCount: { type: number, example: 7 }
+        quantizationState: { type: object, properties: { kind: { type: string, enum: [none, prequantized] }, method: { type: string, nullable: true }, bits: { type: integer, nullable: true } } }
+        confidence: { type: string, enum: [high, medium, low, very_low] }
+        warnings: { type: array, items: { type: string } }
+        compatibleRuntimes: { type: array, items: { type: object, properties: { runtime: { type: string }, priority: { type: integer } } } }
+        minVramMb: { type: integer }
+        detectedVia: { type: integer, minimum: 1, maximum: 5 }
+
+    ModelVersion:
+      type: object
+      required: [id, orgId, modelId, versionNumber, lifecycleState, visibility, manifestUri, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        modelId: { type: string }
+        versionNumber: { type: integer, example: 1 }
+        tag: { type: string, nullable: true }
+        lifecycleState: { type: string, enum: [validating, available, failed, deprecated, deleted] }
+        visibility: { type: string, enum: [private, public] }
+        manifestUri: { type: string, example: "models/{org}/{model}/{version}/manifest.json" }
+        detectionResult: { $ref: "#/components/schemas/DetectionResult", nullable: true }
+        lineageType: { type: string, enum: [upload, fine_tune, quantize] }
+        parentModelId: { type: string, nullable: true }
+        parentVersionId: { type: string, nullable: true }
+        sourceJobId: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Deployment:
+      type: object
+      required: [id, orgId, modelId, versionId, name, state, gpuType, gpuCount, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        modelId: { type: string }
+        versionId: { type: string }
+        name: { type: string }
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "8-state + failed; see frontend-contract.md state machine" }
+        gpuType: { type: string, example: "A100-80G" }
+        gpuCount: { type: integer }
+        tensorParallelSize: { type: integer }
+        pipelineParallelSize: { type: integer }
+        runtimeConfig: { type: object }
+        pricing: { type: object, properties: { pricePerSecondCny: { type: number }, currency: { type: string, example: CNY } } }
+        idleTimeoutSeconds: { type: integer, example: 300 }
+        endpointUrl: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DeploymentPlan:
+      type: object
+      properties:
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        tensorParallelSize: { type: integer }
+        pipelineParallelSize: { type: integer }
+        vramBreakdown: { type: object }
+        runtimeConfig: { type: object }
+        costPreview: { type: object, properties: { pricePerHourCny: { type: number }, pricePerSecondCny: { type: number } } }
+
+    GpuType:
+      type: object
+      properties:
+        id: { type: string, example: "A100-80G" }
+        vramMb: { type: integer }
+        pricePerSecondCny: { type: number }
+
+    Dataset:
+      type: object
+      required: [id, orgId, name, format, schema, rowCount, manifestUri, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        name: { type: string }
+        format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }
+        schema: { type: object, properties: { fields: { type: object, additionalProperties: { type: string } } } }
+        rowCount: { type: integer }
+        manifestUri: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TrainingJob:
+      type: object
+      required: [id, orgId, baseModelId, baseVersionId, datasetId, method, state, spec, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        baseModelId: { type: string }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }
+        hyperparameters: { type: object }
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        state: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] }
+        spec: { type: object }
+        outputVersionId: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    QuantizationOption:
+      type: object
+      properties:
+        method: { type: string, enum: [awq, gptq, gguf, bitsandbytes_4bit, fp8] }
+        bits: { type: integer }
+        estimatedVramMb: { type: integer }
+
+    UsageRecord:
+      type: object
+      properties:
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        qty: { type: number }
+        costCny: { type: number }
+
+  responses:
+    BadRequest:
+      description: Zod validation failed
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "core.INVALID_ARGUMENT", message: "Invalid input", status: 400 } } } }
+    Unauthorized:
+      description: Missing/invalid session or API key
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "auth.UNAUTHENTICATED", message: "Not authenticated", status: 401 } } } }
+    Forbidden:
+      description: Org mismatch (returns 404 for isolation - cross-org is invisible)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Entity not found in org scope
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: Illegal state transition
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "deployment-lifecycle.INVALID_STATE_TRANSITION", message: "Invalid transition", status: 409 } } } }
+    RateLimited:
+      description: Token or request bucket exceeded
+      headers: { Retry-After: { schema: { type: integer }, description: seconds to retry } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/GatewayError" } } }
+
+paths:
+  # ── System ──
+  /ready:
+    get:
+      tags: [System]
+      summary: Health
+      security: []
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { status: { type: string, example: ok } } } } } } }
+  /health:
+    get:
+      tags: [System]
+      summary: Health (alias)
+      security: []
+      responses: { "200": { description: ok } }
+
+  # ── Auth (SaasKit @saaskit/module-auth) ──
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string, minLength: 8 }, name: { type: string } } } } } }
+      responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" } }
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login — sets HttpOnly session cookie
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } } }
+      responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [cookieAuth: []]
+      summary: Logout
+      responses: { "200": { description: cleared } }
+  /auth/session:
+    get:
+      tags: [Auth]
+      summary: Hydrate session (whoami)
+      responses: { "200": { description: session or null } }
+
+  # ── Org (SaasKit) ──
+  /orgs:
+    get:
+      tags: [Org]
+      summary: List my orgs
+      responses: { "200": { description: orgs } }
+    post:
+      tags: [Org]
+      summary: Create org
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, slug: { type: string } } } } } }
+      responses: { "201": { description: org } }
+
+  # ── API Keys (SaasKit) ──
+  /api-keys:
+    get:
+      tags: [Auth]
+      summary: List API keys (org-scoped)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: keys } }
+    post:
+      tags: [Auth]
+      summary: Create API key (returns sk-... once)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, scopes: { type: array, items: { type: string } } } } } } }
+      responses: { "201": { description: key with plaintext } }
+
+  # ── Models ──
+  /models:
+    get:
+      tags: [Models]
+      summary: List models
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, maximum: 100, default: 20 } }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { models: { type: array, items: { $ref: "#/components/schemas/Model" } } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
+    post:
+      tags: [Models]
+      summary: Create model container
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 200 }, description: { type: string } } } } } }
+      responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { model: { $ref: "#/components/schemas/Model" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" } }
+
+  /models/{modelId}:
+    get:
+      tags: [Models]
+      summary: Get model
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { model: { $ref: "#/components/schemas/Model" } } } } } }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [Models]
+      summary: Soft-delete model → deleted
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  /models/{modelId}/versions:
+    post:
+      tags: [Models]
+      summary: Create version (validating) — provide manifestUri from artifact-storage
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, manifestUri], properties: { orgId: { type: string }, tag: { type: string }, manifestUri: { type: string }, lineageType: { type: string, enum: [upload, fine_tune, quantize] }, parentVersionId: { type: string } } } } } }
+      responses: { "201": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
+
+  /models/{modelId}/versions/{versionId}:
+    get:
+      tags: [Models]
+      summary: Get version
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
+    patch:
+      tags: [Models]
+      summary: Patch version tag/lifecycleState
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, tag: { type: string, nullable: true }, lifecycleState: { type: string, enum: [validating, available, failed, deprecated, deleted] } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
+    delete:
+      tags: [Models]
+      summary: Soft-delete version
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  # ── Artifacts (content-addressed blobs + manifest) ──
+  /artifacts/blobs/init-upload:
+    post:
+      tags: [Artifacts]
+      summary: Step 1/3 — get presigned PUT URL for blobs/{sha256}
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, sizeBytes], properties: { sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, sizeBytes: { type: integer }, contentType: { type: string } } } } } }
+      responses: { "200": { description: presigned url, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string, format: uri }, blobKey: { type: string } } } } } } }
+  /artifacts/blobs/complete:
+    post:
+      tags: [Artifacts]
+      summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256], properties: { sha256: { type: string }, originalPath: { type: string } } } } } }
+      responses: { "200": { description: blob ref } }
+  /artifacts/manifests/{modelId}/{versionId}:
+    get:
+      tags: [Artifacts]
+      summary: Get manifest.json for a version
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: manifest } }
+    delete:
+      tags: [Artifacts]
+      summary: GC manifest (refcount)
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: deleted } }
+
+  # ── Sizing ──
+  /sizing/plan:
+    post:
+      tags: [Sizing]
+      summary: Compute DeploymentPlan from DetectionResult + catalog
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, detectionResult: { $ref: "#/components/schemas/DetectionResult" }, gpuTypeCatalog: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentPlan" } } } } }
+  /sizing/validate-override:
+    post:
+      tags: [Sizing]
+      summary: Validate manual gpuType/gpuCount override
+      responses: { "200": { description: ok or error } }
+
+  # ── GPU ──
+  /gpu/catalog:
+    get:
+      tags: [GPU]
+      summary: List GPU types with catalog price
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { gpus: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } } }
+  /gpu/capacity/{gpuType}:
+    get:
+      tags: [GPU]
+      summary: Capacity report for a type
+      parameters: [{ name: gpuType, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: capacity } }
+  /gpu/nodes/acquire:
+    post:
+      tags: [GPU]
+      summary: Acquire nodes (via PoolManager → GpuSourceProvider)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, gpuType: { type: string }, count: { type: integer } } } } } }
+      responses: { "200": { description: handle } }
+  /gpu/nodes/{handleId}/status:
+    get:
+      tags: [GPU]
+      summary: Poll provisioning
+      parameters: [{ name: handleId, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: status } }
+  /gpu/nodes/release:
+    post:
+      tags: [GPU]
+      summary: Release handle
+      responses: { "200": { description: released } }
+
+  # ── Deployments ──
+  /deployments:
+    get:
+      tags: [Deployments]
+      summary: List deployments
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } } } } } } } }
+    post:
+      tags: [Deployments]
+      summary: Create deployment (creates → bringUp provisioning→loading→ready)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      # orgId can be in query OR body; body plan is canonical
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
+      responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+
+  /deployments/{deploymentId}:
+    get:
+      tags: [Deployments]
+      summary: Get deployment
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      tags: [Deployments]
+      summary: Update name/idleTimeout or action (scale)
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, name: { type: string }, idleTimeoutSeconds: { type: integer } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } } }
+    delete:
+      tags: [Deployments]
+      summary: Delete (→ failed, releases nodes)
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  # ── Datasets & Training ──
+  /datasets:
+    get:
+      tags: [Datasets]
+      summary: List datasets
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { datasets: { type: array, items: { $ref: "#/components/schemas/Dataset" } } } } } } } }
+    post:
+      tags: [Datasets]
+      summary: Create dataset
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, name, format, manifestUri], properties: { orgId: { type: string }, name: { type: string }, format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }, schema: { type: object }, rowCount: { type: integer }, manifestUri: { type: string } } } } } }
+      responses: { "201": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } } }
+
+  /training/jobs:
+    get:
+      tags: [Training]
+      summary: List jobs (filter by state)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] } }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } } } } } } } }
+    post:
+      tags: [Training]
+      summary: Submit training job (queued → provisioning...)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }
+      responses: { "201": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
+
+  /training/jobs/{jobId}:
+    get:
+      tags: [Training]
+      summary: Get job + progress
+      parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" }, progress: { type: object }, status: { type: object } } } } } } }
+
+  /training/jobs/{jobId}/cancel:
+    post:
+      tags: [Training]
+      summary: Cancel (queued→cancelled, running→cancelling→cancelled)
+      parameters: [{ $ref: "#/components/parameters/JobIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
+
+  /training/jobs/{jobId}/resume:
+    post:
+      tags: [Training]
+      summary: Resume failed job from last checkpoint (failed→initializing, OOM is non-recoverable)
+      parameters: [{ $ref: "#/components/parameters/JobIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+
+  # ── Pool / Queue / Dispatch (read-only ops) ──
+  /pool/state:
+    get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
+  /queue/state:
+    get: { tags: [Queue], summary: Queue depth + FIFO order, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: queue } } }
+  /dispatch/runtimes:
+    get: { tags: [Dispatch], summary: List serving runtimes, responses: { "200": { description: runtimes } } }
+  /dispatch/runtimes/{runtimeId}/health:
+    get: { tags: [Dispatch], summary: Runtime health, parameters: [{ name: runtimeId, in: path, required: true, schema: { type: string } }], responses: { "200": { description: health } } }
+  /dispatch/frameworks:
+    get: { tags: [Dispatch], summary: List training frameworks, responses: { "200": { description: frameworks } } }
+  /dispatch/frameworks/{frameworkId}/health:
+    get: { tags: [Dispatch], summary: Framework health, parameters: [{ name: frameworkId, in: path, required: true, schema: { type: string } }], responses: { "200": { description: health } } }
+
+  # ── Quantization ──
+  /quantization/pre-quantize:
+    post:
+      tags: [Quantization]
+      summary: Pre-quantize version (AWQ/GPTQ/GGUF) → derived version
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, versionId, method, bits], properties: { orgId: { type: string }, versionId: { type: string }, method: { type: string, enum: [awq, gptq, gguf] }, bits: { type: integer, enum: [4, 8] } } } } } }
+      responses: { "201": { description: derived version } }
+  /quantization/options/{versionId}:
+    get:
+      tags: [Quantization]
+      summary: List quantization options for a version
+      parameters: [{ name: versionId, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { options: { type: array, items: { $ref: "#/components/schemas/QuantizationOption" } } } } } } } }
+  /quantization/select:
+    post:
+      tags: [Quantization]
+      summary: Select quantization (bitsandbytes realtime)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, versionId: { type: string }, method: { type: string } } } } } }
+      responses: { "200": { description: selected } }
+
+  # ── Gateway (API-key auth, SSE) ──
+  /v1/chat/completions:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: OpenAI chat completions (SSE if stream:true)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string, description: "Deployment name, routes to pinned version" }, messages: { type: array, items: { type: object } }, stream: { type: boolean, default: false }, max_tokens: { type: integer }, temperature: { type: number } } } } } }
+      responses: { "200": { description: "JSON or text/event-stream", content: { "application/json": { schema: { type: object } }, "text/event-stream": { schema: { type: string } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "429": { $ref: "#/components/responses/RateLimited" }, "503": { description: cold start, headers: { Retry-After: { schema: { type: integer } } } } }
+  /v1/completions:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: OpenAI completions
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, stream: { type: boolean } } } } } }
+      responses: { "200": { description: ok } }
+  /v1/embeddings:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: OpenAI embeddings (non-stream)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, input], properties: { model: { type: string }, input: { type: string } } } } } }
+      responses: { "200": { description: ok } }
+  /v1/messages:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: Anthropic messages (translated to OpenAI upstream)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string }, messages: { type: array, items: { type: object } }, stream: { type: boolean } } } } } }
+      responses: { "200": { description: ok } }
+
+  # ── Billing ──
+  /billing/inference/usage:
+    get: { tags: [Billing], summary: Inference usage (metered, hourly rollup), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } } }
+  /billing/training/usage:
+    get: { tags: [Billing], summary: Training GPU-seconds + cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+  /billing/training/estimate:
+    post: { tags: [Billing], summary: Estimate training cost, requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, method: { type: string }, gpuType: { type: string }, gpuCount: { type: integer }, datasetRowCount: { type: integer } } } } } }, responses: { "200": { description: estimate } } }
+  /billing/storage/usage:
+    get: { tags: [Billing], summary: Storage bytes billing (hourly snapshots), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+
+  # ── Observability (tenant reads, not OTel direct) ──
+  /observability/deployments/{deploymentId}:
+    get: { tags: [Observability], summary: Deployment metrics, parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+  /observability/training/{jobId}:
+    get: { tags: [Observability], summary: Training metrics (throughput, loss), parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+  /observability/usage:
+    get: { tags: [Observability], summary: Aggregated usage, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }

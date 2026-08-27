@@ -1,0 +1,81 @@
+# Frontend Quickstart — Zero Repo Access
+
+> Goal: frontend team ships without reading `src/`. Only `docs/openapi.yaml` + `docs/frontend-contract.md` + this file.
+
+## 1. Three ways to run
+
+### A. Staging (recommended, zero setup)
+```
+API:   https://api.staging.example.com   ← ask backend for real url
+WEB:   https://console.staging.example.com
+Creds: test@example.com / Test1234!  (org: acme, id: <uuid>)
+Key:   sk-… (for POST /v1/*)
+```
+Already seeded: 1 org, 1 user, 1 model `qwen-test` (`available`), 1 `ready` deployment `qwen-test` (warm pool, no cold start). `curl https://api.staging.example.com/ready → {"status":"ok"}`.
+
+### B. Local full stack (5 min)
+```bash
+# prerequisites: Node ≥22, pnpm ≥11, Docker
+cp .env.example .env          # generate JWT_SECRET: openssl rand -base64 48
+# edit .env if needed — DATABASE_URL defaults to postgres://saaskit:saaskit@localhost:5432/saaskit
+docker run -d --name saaskit-pg -e POSTGRES_USER=saaskit -e POSTGRES_PASSWORD=saaskit -e POSTGRES_DB=saaskit -p 5432:5432 postgres:16
+pnpm install
+pnpm db:setup                 # idempotent, collects @saaskit/* + ./migrations → saaskit_migrations
+pnpm dev                      # :3000  (tsx watch src/index.ts)
+# in another terminal
+pnpm dev:web                  # :5173, proxies 22 prefixes to :3000 — cookie flows same-origin
+curl http://localhost:3000/ready
+```
+
+Mock fallbacks: if `STORAGE_S3_*`, `RUNPOD_*`, `ALIYUN_*`, `VLLM_*` absent, backend uses `createS3Mock` + `createMockGpuProvider` + `createMockRuntimeAdapter` — joy for frontend, no cloud bill. Detection + sizing + gateway all work (SSE mocked).
+
+### C. Mock server only (no PG, pure unit)
+```bash
+npx swagger-mock-api docs/openapi.yaml --port 3001
+# or: prism mock docs/openapi.yaml
+```
+Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding when backend is down.
+
+## 2. Minimal integration test (copy-paste)
+
+```bash
+BASE=http://localhost:3000
+ORG=$(curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}' | jq -r .user.id)
+# login → cookie jar
+curl -c jar.txt -X POST $BASE/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
+# org
+ORGID=$(curl -s -b jar.txt -X POST $BASE/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .org.id)
+# model + version (upload path uses presigned PUT — see frontend-contract.md §7.1; here we short-circuit with manifestUri)
+MODEL=$(curl -s -b jar.txt -X POST $BASE/models?orgId=$ORGID -H "Content-Type: application/json" -d '{"name":"hello"}' | jq -r .model.id)
+# assumes blob already in S3 mock; in real flow do init-upload → PUT → complete
+curl -b jar.txt $BASE/models?orgId=$ORGID | jq .
+```
+
+## 3. Frontend env checklist
+
+| Var | Value (local) | Notes |
+|---|---|---|
+| `VITE_API_BASE` | `""` (same-origin) or `http://localhost:3000` | Vite proxy needs `""`; separate deploy needs full url + `credentials:include` |
+| `DATABASE_URL` | `postgres://saaskit:saaskit@localhost:5432/saaskit` | backend only |
+| `JWT_SECRET` | `≥32 chars` | backend fail-fast if dev default in `NODE_ENV=production` |
+
+Never log `config` (secrets unredacted). Never pass `?orgId=` as `:id` — `resolveOrg` steals it.
+
+## 4. What to build first (order prevents block)
+
+1. Auth + org switcher (`web/App.tsx` — 50 LOC, copy it) → verify `GET /models?orgId=` works.
+2. Upload → model → version (3-step presigned, see contract §7.1) → poll `available`.
+3. Sizing → deployment → poll `ready` (state machine §6.1) → inference `POST /v1/chat/completions {model: deploymentName}` non-stream.
+4. Add SSE `stream:true` + rate-limit/cold-start retry.
+5. Training datasets → jobs → poll → cancel/resume (§6.2).
+
+## 5. Verification before handoff
+
+```bash
+pnpm typecheck                          # tsc --noEmit && tsc -p web
+pnpm test                               # serial, needs PG; without PG warns and skips DB suites (green proves nothing)
+curl http://localhost:3000/ready | jq . # {"status":"ok"}
+npx swagger-cli validate docs/openapi.yaml
+```
+
+Frontend owns `localStorage ACTIVE_ORG_KEY`; backend owns `?orgId=` filtering. Contract violation = `400/404/409` with `domain.CODE` — surface it, don't swallow.

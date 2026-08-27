@@ -1,0 +1,310 @@
+# Frontend Contract — InferenceAndTrain
+
+> **Audience:** separate frontend team, black-box. Works without cloning the repo — `docs/openapi.yaml` is the machine-readable source; this doc is the semantics the YAML can't capture.
+> **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; staging `https://api.staging.example.com` (replace).
+
+## 1. How to consume
+
+```bash
+# 1. Typed client (single command)
+npx openapi-typescript docs/openapi.yaml -o src/api.d.ts
+# or
+npm i @saaskit/client   # framework typed client, same as web/App.tsx
+```
+
+* `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug.
+* Framework modules (`@saaskit/module-auth/org/billing/api-keys`) are summarized in YAML; product 17 modules are exhaustive. Ask backend if a path is missing — not `interface-contracts.md` (internal provider contracts, not HTTP).
+
+## 2. Auth — two surfaces, do not mix
+
+### 2.1 Control plane (everything except `POST /v1/*`) — HttpOnly cookie
+
+```
+POST /auth/register {email,password,name} → 201
+POST /auth/login    {email,password}      → 200 Set-Cookie: session=…; HttpOnly; SameSite=Lax
+GET  /auth/session                        → {user} or {user:null}
+POST /auth/logout                         → clears cookie
+```
+
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (`web/vite.config.ts` proxies `22` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
+
+```ts
+// web/App.tsx pattern — copy this
+import { createClient } from "@saaskit/client"
+const api = createClient({ baseUrl: "" }) // same-origin via Vite proxy
+// login
+await api.request("/auth/login", { method:"POST", body:{email,password} })
+// every subsequent call: cookie auto-sent
+const { models } = await api.request("/models?orgId="+orgId)
+```
+
+Raw fetch equivalent: `fetch("/models?orgId="+orgId, {credentials:"include"})`
+
+### 2.2 Inference gateway (`POST /v1/*`) — API key only
+
+```
+POST /api-keys?orgId=… {name, scopes} → {key: "sk-…"} // shown once
+Header: Authorization: Bearer sk-…
+```
+
+* `POST /v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/messages` are **bearerAuth** only. Cookie is ignored. `401` = missing/invalid key, `403` = scope mismatch, `429` = bucket exceeded (see §4).
+* Key is org-scoped — `?orgId=` not needed; `model` field selects deployment (name, not id).
+
+```ts
+fetch("/v1/chat/completions", {
+  method:"POST",
+  headers:{Authorization:"Bearer sk-…", "Content-Type":"application/json"},
+  body: JSON.stringify({model:"my-deployment", messages:[{role:"user",content:"hi"}], stream:true})
+})
+```
+
+## 3. Org & tenant isolation
+
+* No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="activeOrgId"` as in `web/App.tsx`). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
+* `resolveOrg` steals route params named `:id`/`:orgId` → **entity params must be `:modelId/:deploymentId/:versionId/:jobId`**, org travels in query. Your calls **always** `?orgId=${activeOrgId}`. Missing → `400 core.INVALID_ARGUMENT` or wrong org.
+* Cross-org access is **invisible**: `GET /models/:modelId?orgId=otherOrg` where row belongs to `myOrg` → `404 model-registry.MODEL_NOT_FOUND` (not `403`). Do not treat `404` as "doesn't exist" vs "no access" — same code for both (single-mechanism isolation, no RLS). Frontend shows "Not found" uniformly.
+* Tenant isolation verified by `test/isolation-proof.test.ts` (explicit `WHERE org_id=$1` in every query).
+
+## 4. Errors, rate limits, retries
+
+### 4.1 Envelope
+
+Control plane + products:
+```json
+{ "code":"model-registry.MODEL_NOT_FOUND", "message":"Model … not found", "status":404 }
+```
+`code` is wire contract (`domain.CODE`, never changes). `status` mirrors HTTP status. Zod validation → `400 core.INVALID_ARGUMENT` with `details`.
+
+Gateway `POST /v1/*`:
+```json
+{ "error": { "type":"rate_limit_error", "message":"…", "code":"api-gateway.TOKEN_RATE_LIMITED", "param":null, "retry_after": 12 } }
+```
+`type` is OpenAI-compatible (`invalid_request_error|authentication_error|not_found_error|overloaded_error|rate_limit_error|api_error`).
+
+### 4.2 Full code catalog (products — framework adds `auth.*`/`billing.*`/`core.*`)
+
+| Code | Status | When | UI |
+|---|---|---|---|
+| `core.INVALID_ARGUMENT` | 400 | Zod fail, missing `?orgId=` | show `details` |
+| `auth.UNAUTHENTICATED` | 401 | no cookie / bad key | redirect login / re-issue key |
+| `model-registry.MODEL_NOT_FOUND` / `VERSION_NOT_FOUND` / `VERSION_NOT_AVAILABLE` | 404/409 | wrong orgId, version not `available` → can't deploy | 404 page / "version not ready" |
+| `model-registry.INVALID_STATE_TRANSITION` | 409 | `PATCH /models/:m/versions/:v` illegal lifecycle | disable button (see §6) |
+| `artifact-storage.BLOB_NOT_FOUND` / `MANIFEST_NOT_FOUND` | 404 | `complete` before `PUT`, or `GET manifest` before `complete` | retry upload flow |
+| `deployment-lifecycle.DEPLOYMENT_NOT_FOUND` / `INVALID_STATE_TRANSITION` / `DEPLOYMENT_NAME_TAKEN` | 404/409/409 | duplicate name, scale during `provisioning` | show conflict |
+| `deployment-lifecycle.PROVISIONING_PENDING` | 503 | `poll`/`getProvisioningStatus` still queued | poll with backoff |
+| `gpu-sourcing.NO_CAPACITY` / `PROVIDER_UNAVAILABLE` | 503/502 | no GPU | retry / choose other `gpuType` |
+| `training-lifecycle.JOB_NOT_FOUND` / `DATASET_NOT_FOUND` | 404 | wrong `?orgId=` | 404 |
+| `training-lifecycle.INVALID_STATE_TRANSITION` / `RESUME_LIMIT_EXCEEDED` / `NON_RECOVERABLE_FAILURE` | 409 | cancel/completed→resume, OOM | disable resume |
+| `api-gateway.MODEL_FIELD_MISSING` / `DEPLOYMENT_NOT_FOUND` / `COLD_START_IN_PROGRESS` / `QUOTA_EXCEEDED` / `TOKEN_RATE_LIMITED` | 400/404/503/429/429 | missing `model`, cold start, buckets | show `Retry-After` |
+| `storage-billing.*` / `inference-billing.PRICING_NOT_FOUND` | 404 | priced catalog missing | contact ops |
+
+### 4.3 Rate limits & cold start
+
+* Gateway: dual bucket per deployment per key — `requests/min` + `tokens/min` (`createRateLimiter`). Headers: `Retry-After` seconds on `429`. Frontend should queue or backoff, show "rate limited, retry in Xs".
+* Deployment cold start: `POST /v1/*` while `scaled_to_zero → cold_starting → provisioning` → `503` with `Retry-After: 5` + `coldStartHoldThresholdMs=5000`. Frontend retries after delay (white in `test/api-gateway-token-quota.e2e.test.ts`). `GET /deployments/:id` polls state — show spinner during `provisioning|loading|cold_starting`.
+
+## 5. Domain models (wire → `components.schemas` in YAML)
+
+* **Model** `active|deprecated|deleted` — container, `defaultVersionId` nullable.
+* **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune|quantize`, `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
+* **DetectionResult** `family` (`llama…other`), `architecture` nullable, `parameterCount` (B), `confidence high|medium|low|very_low`, `quantizationState {none|prequantized}`, `compatibleRuntimes` priority-ordered, `minVramMb`, `detectedVia` 1-5 (see `src/modules/model-detection/service.ts`).
+* **Deployment** `state` 8-state + `failed`, `gpuType/gpuCount/tp/pp`, `runtimeConfig`, `pricing {pricePerSecondCny}`, `idleTimeoutSeconds` (default 300), `endpointUrl` null until `ready`.
+* **DeploymentPlan** from `POST /sizing/plan` → feed to `POST /deployments`.
+* **Dataset** `jsonl|csv|parquet|hf_dataset`, `schema.fields`, `rowCount`, `manifestUri`.
+* **TrainingJob** 10-state, `method sft|dpo|lora|qlora|full_ft|ppo`, `hyperparameters`, `gpuType/gpuCount`, `spec`, `outputVersionId` null until `completed`.
+* **Checkpoint / Progress** `metrics {loss,…}`, `currentStep/totalSteps`.
+* All timestamps `ISO8601` strings (DB `Date` → wire `string`). IDs `ULID` (`@saaskit/shared`).
+
+## 6. State machines — what UI must enforce
+
+### 6.1 Deployment 8-state (frozen `src/modules/deployment-lifecycle/state-machine.ts`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> creating
+  creating --> provisioning: POST /deployments
+  provisioning --> loading: pool acquire ready
+  loading --> ready: runtime load ready
+  ready --> idle: idle 300s
+  idle --> scaling_down: 30s drain
+  scaling_down --> scaled_to_zero
+  scaled_to_zero --> cold_starting: POST /v1/* (inference)
+  cold_starting --> provisioning: re-provision
+  creating --> failed: any fail
+  provisioning --> failed
+  loading --> failed
+  ready --> failed
+  idle --> failed
+  scaling_down --> failed
+  scaled_to_zero --> failed
+  cold_starting --> failed
+  failed --> [*]: terminal (no exit, create new)
+```
+
+| State | Allowed UI actions | Polling |
+|---|---|---|
+| `creating|provisioning|loading|cold_starting` | show spinner, disable scale/delete? `DELETE` allowed → `failed` | `GET /deployments/:id?orgId=` every 3-5s (provision poll budget 120s) |
+| `ready|idle` | inference via `POST /v1/*` works, `PATCH` idleTimeout, `DELETE` | — |
+| `scaling_down` | show "draining 30s" | poll until `scaled_to_zero` |
+| `scaled_to_zero` | inference triggers `cold_starting→503 Retry-After` | — |
+| `failed` | show error, CTA "Create replacement" (no resume) | — |
+
+`409 INVALID_STATE_TRANSITION` if you `PATCH` during wrong state (enforced by `ENTRY_STATES`).
+
+### 6.2 Training job 10-state (frozen `src/modules/training-lifecycle/service.ts`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> provisioning: startJob / sweep
+  provisioning --> initializing: node ready
+  initializing --> running: framework launch
+  running --> checkpointing: checkpointJob
+  checkpointing --> running: resume running
+  running --> finalizing: auto
+  checkpointing --> finalizing
+  finalizing --> completed: registerDerivedVersion (fine_tune)
+  running --> failed
+  checkpointing --> failed
+  finalizing --> failed
+  provisioning --> failed
+  initializing --> failed
+  queued --> cancelled: cancel
+  provisioning --> cancelling --> cancelled
+  initializing --> cancelling --> cancelled
+  running --> cancelling --> cancelled
+  failed --> initializing: resume (if not OOM, resumeCount < max)
+  completed --> [*]
+  cancelled --> [*]
+```
+
+| State | CTA | Guard |
+|---|---|---|
+| `queued|provisioning|initializing|running|checkpointing` | `POST /training/jobs/:id/cancel` → `cancelling` | `QUOTA_EXCEEDED` / `NO_CAPACITY` → show retry |
+| `failed` | `POST /training/jobs/:id/resume` **only if** `resumeCount < config.maxAutoResumes` and `!oom` → `initializing`; else `NON_RECOVERABLE_FAILURE` / `RESUME_LIMIT_EXCEEDED` | disable resume on terminal OOM |
+| `completed` | link `outputVersionId` → `GET /models/:m/versions/:v` (lineage `fine_tune`) | — |
+| `cancelling|finalizing` | spinner, disable cancel again | poll |
+
+Poll `GET /training/jobs/:id?orgId=` every 5s; `GET /training/jobs?orgId=&state=` for list filtering.
+
+## 7. Critical flows — copy these sequences
+
+### 7.1 Upload model (content-addressed, dedup, detection)
+
+```mermaid
+sequenceDiagram
+  participant FE as Frontend
+  participant API as POST /artifacts
+  participant S3 as Object Storage (presigned)
+  participant REG as Model Registry
+  FE->>API: POST /artifacts/blobs/init-upload {sha256,sizeBytes} ?orgId=
+  API-->>FE: {uploadUrl, blobKey: blobs/{sha256}}
+  FE->>S3: PUT uploadUrl (body=bytes) // direct, not via backend
+  FE->>API: POST /artifacts/blobs/complete {sha256} ?orgId=
+  API-->>FE: {blobRef}
+  FE->>API: POST /models {name} ?orgId= → {model}
+  FE->>API: POST /models/:modelId/versions {manifestUri, lineageType:upload} ?orgId= → {version: validating}
+  Note over API,REG: backend runs model-detection 5-level fallback → PATCH detectionResult, setVersionAvailable → available or failed
+  FE->>API: GET /models/:m/versions/:v?orgId= (poll until lifecycleState=available)
+```
+
+* Compute `sha256` client-side (WebCrypto). `blobs/{sha256}` dedup — re-uploading same bytes is free (backend `complete` just increments refcount).
+* `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
+* `422 UNSUPPORTED_ARCHITECTURE` from detection → version `failed` with error; frontend surfaces `detectionResult.warnings`.
+
+### 7.2 Sizing → deploy
+
+```
+POST /sizing/plan {DetectionResult, catalog: GET /gpu/catalog?orgId= } → {DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}}
+POST /deployments {modelId,versionId,name,plan} ?orgId= → {deployment: creating} // bringUp starts immediately
+GET /deployments/:id?orgId= (poll 3s until ready) // provisioning 30-120s, loading 20-60s
+POST /sizing/validate-override {gpuType,gpuCount} → 400 INSUFFICIENT_VRAM if too small
+```
+
+* `plan` is opaque — forward verbatim. Manual override must pass `validate-override` first.
+
+### 7.3 Inference (gateway, SSE, cold start)
+
+```ts
+// non-stream
+const res = await fetch("/v1/chat/completions", {method:"POST", headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"}, body: JSON.stringify({model: deploymentName, messages:[{role:"user",content:"hello"}]})})
+if (res.status===503) { const ra = res.headers.get("Retry-After")||"5"; await sleep(ra*1000); retry() }
+if (res.status===429) { /* TOKEN_RATE_LIMITED, backoff */ }
+
+// stream
+const res2 = await fetch("/v1/chat/completions", {method:"POST", headers:{Authorization:`Bearer ${key}`}, body: JSON.stringify({model: deploymentName, messages, stream:true})})
+for await (const chunk of sseStream(res2)) { /* data: {"choices":[{"delta":{"content":"…"}}]} — OpenAI compat; Anthropic /v1/messages uses same upstream after ProtocolTranslator */ }
+```
+
+* `model` field = **deployment `name`** (not `id`/`versionId`). Deployment pins `versionId` at creation; per-call routing doesn't exist.
+* `stream:true` → `text/event-stream` via `streamSSE`; frontend uses `EventSource` or `fetch` + `ReadableStream` decoder. Errors mid-stream come as `data: {"error":…}`.
+* Gateway measures `forwardPass` → async `inference-billing` queue (`gpuSeconds=gpuCount*seconds`).
+
+### 7.4 Datasets → training → derived version
+
+```
+POST /datasets {name,format,schema,manifestUri,rowCount} ?orgId= → {dataset}
+POST /training/jobs {baseModelId,baseVersionId,datasetId,method,gpuType,gpuCount} ?orgId= → {job: queued}
+GET /training/jobs/:id?orgId= (poll 5s; provisioning 30-120s via PoolManager, RESUME_POLL_BUDGET 120s on resume)
+// running emits TrainingProgress JSON-lines via NodeAgent; GET job returns progress+status
+POST /training/jobs/:id/checkpoint? (frontend doesn't call — framework adapter does via internal ticket)
+// completed → job.outputVersionId set + model_versions row with lineageType:fine_tune
+GET /models/:m/versions/:v?orgId= (derived version)
+POST /training/jobs/:id/cancel {orgId} // queued→cancelled or cancelling→cancelled (30s)
+POST /training/jobs/:id/resume {orgId} // failed→initializing (OOM=non-recoverable)
+```
+
+* Concurrency limited by `queue-policy` + `entitlements` plan (`FifoQueuePolicy` default); `QUOTA_EXCEEDED` / `NO_CAPACITY` on submit.
+
+### 7.5 Quantization
+
+```
+GET /quantization/options/:versionId?orgId= → {options: [{method:awq|gptq|gguf|bitsandbytes_4bit|fp8, bits, estimatedVramMb}]}
+POST /quantization/pre-quantize {orgId,versionId,method,bits} → {version: derived, lineageType:quantize}
+POST /quantization/select {orgId,versionId,method} // bitsandbytes realtime, no derived version
+```
+
+## 8. Conventions
+
+* **Query auth:** every org-scoped route needs `?orgId=` (even `POST` — body `orgId` is also accepted but query wins via `resolveOrg`). Entity ids are path params with non-`id` names.
+* **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets` all cap `limit`.
+* **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
+* **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
+* **CORS/proxy:** `web/vite.config.ts` proxies `22` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
+* **Billing reads:** `GET /billing/*/usage?orgId=&from=&to=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
+
+## 9. Dev environment (frontend team)
+
+```bash
+# backend (needs PostgreSQL 16)
+cp .env.example .env   # set JWT_SECRET 32+ chars, DATABASE_URL
+pnpm install
+pnpm db:setup          # collects @saaskit/* + ./migrations via collectSaasKitMigrations
+pnpm dev               # :3000  (Node ≥22, pnpm ≥11)
+# frontend
+pnpm dev:web           # :5173 → proxies to :3000, cookie flows
+# verify
+curl http://localhost:3000/ready # {"status":"ok"}
+```
+
+* Mock fallbacks if env absent: `createS3Mock`, `createMockGpuProvider`, `createMockRuntimeAdapter` (see `src/composition.ts`) — frontend works without real S3/GPU in dev.
+* Or use provided staging seed (ask backend): 1 org + 2 users + `Qwen2-0.5B-Instruct` `available` version + `ready` deployment `qwen-test` + `sk-…` key. Accepts `POST /v1/chat/completions {model:"qwen-test",…}` immediately (no cold start on staging warm pool).
+
+## 10. web/ scaffold — extend, don't replace
+
+`web/App.tsx` already solves cookie login + `useOrgSwitcher` + `localStorage ACTIVE_ORG_KEY` + `createClient`. Extend it: copy proxy table, keep `resolveOrg` naming rule, add routes for `Models/Deployments/Training` using the API patterns above. Static build `pnpm build:web → web/dist/`; API server does not serve static — deploy separately (same origin recommended).
+
+## 11. Checklist for UI
+
+* [ ] Login → org switcher (persists), `?orgId=` on all calls
+* [ ] Models: create, list, versions (poll `validating→available`), manifest viewer
+* [ ] Upload: sha256+presigned `PUT`+`complete`+`createVersion` wiring, error for `UNSUPPORTED_ARCHITECTURE`
+* [ ] Sizing preview + deployment create → poll state machine §6.1; show `Retry-After` on `503`
+* [ ] Inference playground: key management (`POST /api-keys`), `POST /v1/*` with `stream:true` SSE renderer, rate-limit banner
+* [ ] Training: dataset create → job submit → poll §6.2 → cancel/resume → link `outputVersionId`
+* [ ] Billing: `GET /billing/*/usage` tables (CNY via ADR-0019), `POST /billing/training/estimate` preview
+* [ ] Errors: per-code toasts, `INVALID_STATE_TRANSITION` disables CTAs, `404` as "not found in org"
+
+Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edits Zod/migrations. See `docs/architecture.md` + `docs/PRD.md` for product intent, `src/index.ts`/`src/composition.ts` for provider seams.
