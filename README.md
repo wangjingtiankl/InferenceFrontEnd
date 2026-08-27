@@ -56,4 +56,48 @@ pnpm typecheck
 pnpm build
 curl http://localhost:3000/ready # {"status":"ok"}
 curl -b jar.txt http://localhost:3000/models?orgId=$ORG | jq .
+curl http://127.0.0.1:5173/ready  # via Vite proxy :5173→:3000 (same-origin)
+```
+
+## Env: local vs staging
+
+| Mode | `VITE_API_BASE` | Cookie | How |
+|---|---|---|---|
+| **Local dev** (recommended) | `""` (empty) | `HttpOnly session` flows via Vite proxy `http://localhost:5173 → http://localhost:3000` | `F:\InferenceAndTrain: DATABASE_URL=postgres://saaskit:saaskit@localhost:5433/saaskit pnpm dev :3000` + `F:\InferenceFrontEnd: pnpm dev :5173` |
+| **Staging / separate deploy** | `https://api.staging.example.com` | Requires `credentials:include` + `Access-Control-Allow-Origin: https://console...` + `Allow-Credentials` + `SameSite=None; Secure` cookie | `VITE_API_BASE=https://api... pnpm build && pnpm preview` |
+| **Docker (prod-like)** | `""` built-in, nginx proxies `/auth|/models|/v1|...` to `http://backend:3000` | Same-origin at `:80` | `docker build -t inference-frontend . && docker run -p 4173:80 inference-frontend` or `docker compose up frontend` |
+
+Backend `.env` note: repo default `DATABASE_URL=postgres://saaskit:saaskit@localhost:5432/saaskit` but local Docker has `saaskit-postgres-1` on `5433:5432` — use `DATABASE_URL=postgres://saaskit:saaskit@localhost:5433/saaskit` (verified healthy, 48 relations, `psql -p 5433 -U saaskit -d saaskit -c "\dt"`). `tokenmart` on `:5432` is separate.
+
+## Docker
+
+```bash
+# Build-time API base: "" = same-origin nginx proxy (default), or set staging URL
+docker build --build-arg VITE_API_BASE=https://api.staging.example.com -t inference-frontend .
+docker run -p 4173:80 inference-frontend # http://localhost:4173 → nginx → backend:3000
+# Or compose (frontend only; backend must still run via pnpm dev or its own compose)
+docker compose up frontend
+```
+
+`nginx.conf` proxies 22 API prefixes + SSE (`proxy_buffering off`) to `http://backend:3000`.
+
+## Sync & types
+
+`openapi.yaml` is source of truth (generated from `src/modules/*/module.ts + Zod`). Never edit in place:
+
+```bash
+pnpm sync:openapi        # copy from ../InferenceAndTrain/docs/openapi.yaml
+pnpm sync:openapi:check  # CI: exits 1 if stale (284c6461 current)
+pnpm gen:types           # openapi-typescript → src/types/openapi.d.ts (optional, src/types/api.ts is hand-curated strict subset)
+```
+
+Auth compat: backend `SaasKit v2` exposes `GET /auth/me` (wrapped `{success,data:{user}}`), docs still list `GET /auth/session` — `src/stores/auth.ts` tries `me` then falls back to `session`, and handles both wrapped/unwrapped shapes via `extractUser`. Same for `POST /auth/login|register` (already sets cookie).
+
+## Handoff checklist
+
+- [ ] Backend `pnpm dev :3000` healthy: `curl http://localhost:3000/ready → {"status":"ok"}` (and `5433` DB)
+- [ ] Frontend `pnpm dev :5173` proxies: `curl -c jar.txt http://127.0.0.1:5173/auth/me` + `curl -b jar.txt http://127.0.0.1:5173/orgs | jq`
+- [ ] E2E `proxy-org → proxy-model2 (01M11HY6PN...) → version validating` verified via `curl -b jar.txt http://127.0.0.1:5173/models/…/versions/…?orgId=…` + `GET /gpu/catalog`
+- [ ] `pnpm typecheck && pnpm build` green (117 modules, `dist/` emitted)
+- [ ] `HealthProbe` in header shows `API ok` (reads `/ready` every 30s), `ErrorBoundary` catches render crashes
 ```

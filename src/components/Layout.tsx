@@ -5,6 +5,7 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { HealthProbe } from '@/components/HealthProbe'
 import { cn } from '@/lib/utils'
 
 const nav = [
@@ -40,6 +41,7 @@ export function Layout() {
             <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-zinc-900 text-white text-xs">IA</span>
             InferenceAndTrain
             <Badge variant="outline" className="ml-2 hidden sm:inline-flex">SaasKit</Badge>
+            <span className="ml-2 hidden sm:inline-flex"><HealthProbe /></span>
           </div>
 
           <div className="ml-auto flex items-center gap-3">
