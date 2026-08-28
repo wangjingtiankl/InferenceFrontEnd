@@ -6,9 +6,41 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import type { QuantizationOption, ModelVersion } from '@/types/api'
+import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
 
 type OptionsResponse = { options: QuantizationOption[] }
+
+function extractModels(raw: unknown): Model[] {
+  if (!raw || typeof raw !== 'object') return []
+  if (Array.isArray(raw)) return raw as Model[]
+  const r = raw as Record<string, unknown>
+  if ('models' in r && Array.isArray(r.models)) return r.models as Model[]
+  if ('data' in r) {
+    const d = r.data
+    if (Array.isArray(d)) return d as Model[]
+    if (d && typeof d === 'object' && 'models' in (d as Record<string, unknown>)) {
+      const v = (d as Record<string, unknown>).models
+      if (Array.isArray(v)) return v as Model[]
+    }
+  }
+  return []
+}
+
+function extractVersions(raw: unknown): ModelVersion[] {
+  if (!raw || typeof raw !== 'object') return []
+  if (Array.isArray(raw)) return raw as ModelVersion[]
+  const r = raw as Record<string, unknown>
+  if ('versions' in r && Array.isArray(r.versions)) return r.versions as ModelVersion[]
+  if ('data' in r) {
+    const d = r.data
+    if (Array.isArray(d)) return d as ModelVersion[]
+    if (d && typeof d === 'object' && 'versions' in (d as Record<string, unknown>)) {
+      const v = (d as Record<string, unknown>).versions
+      if (Array.isArray(v)) return v as ModelVersion[]
+    }
+  }
+  return []
+}
 
 function unwrapVersion(raw: unknown): ModelVersion | null {
   if (!raw || typeof raw !== 'object') return null
@@ -25,6 +57,7 @@ function unwrapVersion(raw: unknown): ModelVersion | null {
 
 export function Quantization() {
   const { activeOrgId } = useOrg()
+  const [modelId, setModelId] = useState('')
   const [versionId, setVersionId] = useState('')
   const [preMethod, setPreMethod] = useState<'awq' | 'gptq' | 'gguf'>('awq')
   const [bits, setBits] = useState<4 | 8>(4)
@@ -32,6 +65,18 @@ export function Quantization() {
   const [result, setResult] = useState<unknown>(null)
   const [derived, setDerived] = useState<ModelVersion | null>(null)
   const [err, setErr] = useState<string | null>(null)
+
+  const modelsQ = useQuery({
+    queryKey: ['models', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId,
+  })
+
+  const versionsQ = useQuery({
+    queryKey: ['model-versions', modelId, activeOrgId],
+    queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && !!modelId,
+  })
 
   const opts = useQuery({
     queryKey: ['quant-options', versionId, activeOrgId],
@@ -97,8 +142,8 @@ export function Quantization() {
           Compress a <span className="font-mono text-xs text-[oklch(0.21_0.015_55)]">versionId</span> for deployment.
           <span className="font-medium text-[oklch(0.21_0.015_55)]"> Pre-quantize</span> (<span className="font-mono text-xs">awq / gptq / gguf</span>) bakes
           weights into a derived version with{' '}
-          <code className="rounded bg-[oklch(0.98_0.012_75)] px-1 py-0.5 font-mono text-xs">lineageType: quantize</code>{' '}
-          and <code className="rounded bg-[oklch(0.98_0.012_75)] px-1 py-0.5 font-mono text-xs">parentVersionId</code> pointing to the source — deploy the derived id.
+          <code className="break-all rounded bg-[oklch(0.98_0.012_75)] px-1 py-0.5 font-mono text-xs">lineageType: quantize</code>{' '}
+          and <code className="break-all rounded bg-[oklch(0.98_0.012_75)] px-1 py-0.5 font-mono text-xs">parentVersionId</code> pointing to the source — deploy the derived id.
           <span className="font-medium text-[oklch(0.21_0.015_55)]"> Select</span> (
           <span className="font-mono text-xs">bitsandbytes_4bit / fp8</span>) is realtime — no derived version, the runtime
           quantizes on load.
@@ -109,27 +154,45 @@ export function Quantization() {
       <Card>
         <CardHeader>
           <CardTitle>Options</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /quantization/options/:versionId?orgId=</code> — lists
-            candidates with <code className="font-mono text-xs">estimatedVramMb</code>. Pre-quantize methods reduce VRAM by
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /quantization/options/:versionId?orgId=</code> — lists
+            candidates with <code className="break-all font-mono text-xs">estimatedVramMb</code>. Pre-quantize methods reduce VRAM by
             storing quantized weights; realtime methods keep full weights and quantize at inference.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input
-              value={versionId}
-              onChange={(e) => setVersionId(e.target.value)}
-              placeholder="versionId (ULID)"
-              className="font-mono text-xs"
-            />
-            <Button variant="outline" size="sm" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching}>
-              {opts.isFetching ? 'Loading…' : 'Fetch'}
-            </Button>
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="quant-modelId">modelId</Label>
+              <div className="flex gap-2">
+                <Input id="quant-modelId" value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); }} placeholder="select or paste" className="flex-1 overflow-hidden font-mono text-xs" />
+                <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); }} className="w-32 shrink-0 overflow-hidden font-mono text-xs" aria-label="Pick model">
+                  <option value="">{modelsQ.isLoading ? 'Loading…' : '— select —'}</option>
+                  {extractModels(modelsQ.data as unknown).map((m) => (
+                    <option key={m.id} value={m.id}>{m.name} · {m.id.slice(0, 8)}</option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="quant-versionId">versionId</Label>
+              <div className="flex gap-2">
+                <Input id="quant-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder="available version or derived" className="flex-1 overflow-hidden font-mono text-xs" disabled={!modelId} />
+                <Select value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 overflow-hidden font-mono text-xs" disabled={!modelId || versionsQ.isLoading} aria-label="Pick version">
+                  <option value="">{!modelId ? '— pick model —' : versionsQ.isLoading ? 'Loading…' : '— available —'}</option>
+                  {extractVersions(versionsQ.data as unknown).filter(v=>v.lifecycleState==='available').map((v) => (
+                    <option key={v.id} value={v.id}>{v.id.slice(0, 8)} · {v.lifecycleState}</option>
+                  ))}
+                </Select>
+                <Button variant="outline" size="sm" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching} className="shrink-0">
+                  {opts.isFetching ? 'Loading…' : 'Fetch'}
+                </Button>
+              </div>
+            </div>
           </div>
-          <p className="font-mono text-[11px] text-[oklch(0.50_0.02_55)]">
-            orgId <span className="font-mono text-xs text-[oklch(0.21_0.015_55)]">{activeOrgId}</span> · buildUrl{' '}
-            <code className="font-mono text-xs">/quantization/options/{'{'}versionId{'}'}?orgId=</code>
+          <p className="break-all font-mono text-xs text-[oklch(0.50_0.02_55)]">
+            orgId <span className="break-all font-mono text-xs text-[oklch(0.21_0.015_55)]">{activeOrgId}</span> · pick model → version (available) or paste ULID · buildUrl{' '}
+            <code className="break-all font-mono text-xs">/quantization/options/{'{'}versionId{'}'}?orgId=</code>
           </p>
 
           {opts.isError && (
@@ -152,7 +215,7 @@ export function Quantization() {
                   <div className="space-y-2">
                     <div className="text-xs font-medium tracking-wide text-[oklch(0.21_0.015_55)]">
                       Pre-quantize — derived version{' '}
-                      <span className="font-mono text-[11px] text-[oklch(0.50_0.02_55)]">(awq / gptq / gguf)</span>
+                      <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">(awq / gptq / gguf)</span>
                     </div>
                     {preOptions.length ? (
                       <div className="grid gap-2">
@@ -177,7 +240,7 @@ export function Quantization() {
                   <div className="space-y-2">
                     <div className="text-xs font-medium tracking-wide text-[oklch(0.21_0.015_55)]">
                       Realtime — no derived version{' '}
-                      <span className="font-mono text-[11px] text-[oklch(0.50_0.02_55)]">(bitsandbytes / fp8)</span>
+                      <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">(bitsandbytes / fp8)</span>
                     </div>
                     {rtOptions.length ? (
                       <div className="grid gap-2">
@@ -220,7 +283,7 @@ export function Quantization() {
       <Card>
         <CardHeader>
           <CardTitle>Quantize</CardTitle>
-          <CardDescription>
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
             Two paths for the same source version. Org is fixed to the active org; IDs are mono.
           </CardDescription>
         </CardHeader>
@@ -232,30 +295,32 @@ export function Quantization() {
                 <h3 className="font-serif text-sm font-bold leading-none tracking-tight text-[oklch(0.21_0.015_55)]">
                   Pre-quantize
                 </h3>
-                <p className="mt-1 font-mono text-[11px] leading-4 text-[oklch(0.50_0.02_55)]">
-                  <code>POST /quantization/pre-quantize {'{'}orgId, versionId, method, bits{'}'}</code> → derived version
-                  <code className="ml-1 rounded bg-white px-1 py-0.5">lineageType: quantize</code>
+                <p className="mt-1 break-all font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                  <code className="break-all font-mono text-xs">POST /quantization/pre-quantize {'{'}orgId, versionId, method, bits{'}'}</code> → derived version
+                  <code className="ml-1 break-all rounded bg-white px-1 py-0.5 font-mono text-xs">lineageType: quantize</code>
                 </p>
               </div>
               <div className="grid gap-3 grid-cols-2">
                 <div>
                   <Label>method</Label>
                   <Select value={preMethod} onChange={(e) => setPreMethod(e.target.value as never)}>
-                    <option value="awq">awq</option>
-                    <option value="gptq">gptq</option>
-                    <option value="gguf">gguf</option>
+                    <option value="awq">awq — GPU bake</option>
+                    <option value="gptq">gptq — GPU bake</option>
+                    <option value="gguf">gguf — CPU/edge bake</option>
                   </Select>
+                  <span className="block font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">awq/gptq for A100, gguf for CPU — bakes into derived version</span>
                 </div>
                 <div>
                   <Label>bits</Label>
                   <Select value={String(bits)} onChange={(e) => setBits(Number(e.target.value) as 4 | 8)}>
-                    <option value="4">4</option>
-                    <option value="8">8</option>
+                    <option value="4">4 — halves VRAM</option>
+                    <option value="8">8 — ~30% save</option>
                   </Select>
                 </div>
               </div>
-              <div className="font-mono text-[11px] text-[oklch(0.50_0.02_55)] break-all">
+              <div className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all">
                 versionId <span className="text-[oklch(0.21_0.015_55)]">{versionId || '—'}</span>
+                {modelId ? <span className="ml-2 text-[oklch(0.62_0.07_145)]">via {modelId.slice(0, 8)}…</span> : null}
               </div>
               <Button
                 onClick={() => {
@@ -269,7 +334,7 @@ export function Quantization() {
               </Button>
               <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
                 Creates a new version under the same model with{' '}
-                <code className="font-mono text-xs">parentVersionId = {versionId || 'source'}</code>. Deploy the derived id,
+                <code className="break-all font-mono text-xs">parentVersionId = {versionId || 'source'}</code>. Deploy the derived id,
                 not the source.
               </p>
             </div>
@@ -280,19 +345,21 @@ export function Quantization() {
                 <h3 className="font-serif text-sm font-bold leading-none tracking-tight text-[oklch(0.21_0.015_55)]">
                   Select
                 </h3>
-                <p className="mt-1 font-mono text-[11px] leading-4 text-[oklch(0.50_0.02_55)]">
-                  <code>POST /quantization/select {'{'}orgId, versionId, method{'}'}</code> — no derived version, realtime
+                <p className="mt-1 break-all font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                  <code className="break-all font-mono text-xs">POST /quantization/select {'{'}orgId, versionId, method{'}'}</code> — no derived version, realtime
                 </p>
               </div>
               <div>
                 <Label>method</Label>
                 <Select value={selectMethod} onChange={(e) => setSelectMethod(e.target.value as never)}>
-                  <option value="bitsandbytes_4bit">bitsandbytes_4bit</option>
-                  <option value="fp8">fp8</option>
+                  <option value="bitsandbytes_4bit">bitsandbytes_4bit — runtime 4bit</option>
+                  <option value="fp8">fp8 — runtime 8bit</option>
                 </Select>
+                <span className="block font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">no derived version — quantizes on load, needs H100/A100</span>
               </div>
-              <div className="font-mono text-[11px] text-[oklch(0.50_0.02_55)] break-all">
+              <div className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all">
                 versionId <span className="text-[oklch(0.21_0.015_55)]">{versionId || '—'}</span>
+                {modelId ? <span className="ml-2 text-[oklch(0.62_0.07_145)]">via {modelId.slice(0, 8)}…</span> : null}
               </div>
               <Button
                 variant="outline"
@@ -340,7 +407,7 @@ export function Quantization() {
                       derived version{' '}
                       <span className="font-mono text-xs font-bold text-[oklch(0.58_0.14_35)] break-all">{derived.id}</span>
                     </div>
-                    <div className="font-mono text-[11px] text-[oklch(0.50_0.02_55)] break-all">
+                    <div className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all">
                       model {derived.modelId} · lineage {derived.lineageType} · parent {derived.parentVersionId ?? '—'}
                     </div>
                     <Link

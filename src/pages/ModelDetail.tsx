@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -121,6 +121,22 @@ export function ModelDetail() {
   })
 
   const polledVersion = polledVersionQ.data ? unwrapVersion(polledVersionQ.data) : undefined
+  const [validatingElapsed, setValidatingElapsed] = useState(0)
+  const validatingStartRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const isValidating = polledVersion?.lifecycleState === 'validating' && !!createdVersionId
+    if (isValidating) {
+      if (validatingStartRef.current == null) validatingStartRef.current = Date.now()
+      const id = window.setInterval(() => {
+        if (validatingStartRef.current != null) setValidatingElapsed(Math.floor((Date.now() - validatingStartRef.current) / 1000))
+      }, 1000)
+      return () => window.clearInterval(id)
+    }
+    validatingStartRef.current = null
+    setValidatingElapsed(0)
+    return undefined
+  }, [polledVersion?.lifecycleState, createdVersionId])
 
   // merge polled version into list for display
   const versions: ModelVersion[] = (() => {
@@ -279,10 +295,17 @@ export function ModelDetail() {
           {msg && <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">{msg}</div>}
           {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700 border border-red-200">{err}</div>}
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
-            <div className="font-mono text-xs text-[oklch(0.50_0.02_55)]">polling {polledVersion.id.slice(0, 8)}… validating (refetchInterval 2s)</div>
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-800">
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
+              <span>validating · stage 2/5 · {validatingElapsed}s · typically &lt;30s (polling every 2s)</span>
+              <span className="ml-auto hidden font-mono text-xs text-amber-700 sm:inline">{polledVersion.id.slice(0, 8)}… detection 5-level fallback</span>
+            </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="rounded bg-emerald-50 p-2 font-mono text-xs text-emerald-800">polled {polledVersion.id.slice(0, 8)} → {polledVersion.lifecycleState}</div>
+            <div className="flex items-center gap-2 rounded bg-emerald-50 p-2 font-mono text-xs text-emerald-800 border border-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-[oklch(0.62_0.07_145)]" /> polled {polledVersion.id.slice(0, 8)} → {polledVersion.lifecycleState} {polledVersion.lifecycleState === 'available' ? '· ready to deploy' : ''}
+              {polledVersion.lifecycleState === 'available' ? <Link to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`} className="ml-auto rounded-full bg-white px-2 py-1 text-xs font-semibold text-emerald-800 underline">Deploy this version →</Link> : null}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -311,30 +334,44 @@ export function ModelDetail() {
                     <th className="px-3 py-2 font-medium">Detection</th>
                     <th className="px-3 py-2 font-medium">Lineage</th>
                     <th className="px-3 py-2 font-medium">Created</th>
+                    <th className="px-3 py-2 font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {versions.map((v) => (
                     <tr key={v.id} className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                      <td className="px-3 py-2 font-mono text-xs">#{v.versionNumber}</td>
-                      <td className="px-3 py-2 font-mono text-xs">{v.tag ?? '—'}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">#{v.versionNumber}</td>
+                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.tag ?? '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
                         <Badge variant={stateBadge(v.lifecycleState) as never}>{v.lifecycleState}</Badge>
                       </td>
                       <td className="px-3 py-2">
                         <DetectionCell dr={v.detectionResult} />
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs">{v.lineageType}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-500">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
+                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.lineageType}</td>
+                      <td className="px-3 py-2 font-mono text-xs text-zinc-500 whitespace-nowrap">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {v.lifecycleState === 'available' ? (
+                          <Link to={`/deployments?modelId=${modelId}&versionId=${v.id}`} className="inline-flex items-center rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-2.5 py-1 font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)]">
+                            Deploy this version
+                          </Link>
+                        ) : v.lifecycleState === 'validating' ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" /> validating · stage 2/5 · {validatingElapsed}s</span>
+                        ) : (
+                          <span className="font-mono text-xs text-zinc-400">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {/* inline polling status for created version (outside table, for visibility) */}
-          {polledVersionQ.isFetching && createdVersionId && polledVersion?.lifecycleState === 'validating' && (
-            <div className="font-mono text-xs text-zinc-500">polling…</div>
+          {/* inline polling status for created version (outside table, for visibility) — timed reassurance */}
+          {createdVersionId && polledVersion?.lifecycleState === 'validating' && (
+            <div className="flex items-center gap-2 font-mono text-xs text-amber-700">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" /> validating · {validatingElapsed}s · polling every 2s {polledVersionQ.isFetching ? '(fetching…)' : ''}
+            </div>
           )}
           {versionsListQ.isError && (
             <div className="rounded bg-red-50 p-3 text-sm text-red-700">
@@ -357,11 +394,11 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="secondary" className="font-mono text-[11px]">
+        <Badge variant="secondary" className="font-mono text-xs">
           {dr.family}
         </Badge>
         {dr.architecture && <span className="font-mono text-xs text-zinc-600">{dr.architecture}</span>}
-        <Badge variant={confidenceBadge(dr.confidence) as never} className="text-[11px]">
+        <Badge variant={confidenceBadge(dr.confidence) as never} className="text-xs">
           {dr.confidence}
         </Badge>
         {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-zinc-500">{dr.minVramMb} MB</span>}
@@ -369,7 +406,7 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
       </div>
       {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
       {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-        <div className="font-mono text-[11px] text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+        <div className="font-mono text-xs text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
       )}
     </div>
   )

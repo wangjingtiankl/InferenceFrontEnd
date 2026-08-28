@@ -9,8 +9,9 @@ import { ApiError } from '@/lib/api'
 export function Login() {
   const { login } = useAuth()
   const nav = useNavigate()
-  const [email, setEmail] = useState('test@example.com')
-  const [password, setPassword] = useState('Test1234!')
+  const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === 'true' || import.meta.env.DEV
+  const [email, setEmail] = useState(isDemo ? 'test@example.com' : '')
+  const [password, setPassword] = useState(isDemo ? 'Test1234!' : '')
   const [err, setErr] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -38,7 +39,7 @@ export function Login() {
     <div className="flex min-h-screen items-center justify-center bg-white p-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-[11px] font-bold tracking-widest text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
             IA
           </div>
           <h1 className="font-serif text-lg font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
@@ -50,6 +51,7 @@ export function Login() {
           {err && (
             <div className="rounded bg-red-50 p-3 text-sm text-red-700">{err}</div>
           )}
+          {isDemo ? <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">demo · test@example.com / Test1234! · only in dev/demo</div> : null}
 
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>

@@ -39,7 +39,7 @@ export function Register() {
     <div className="flex min-h-screen items-center justify-center bg-white p-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-[11px] font-bold tracking-widest text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
             IA
           </div>
           <h1 className="font-serif text-lg font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
@@ -75,7 +75,7 @@ export function Register() {
               placeholder="Optional"
               className="border-zinc-200 focus-visible:border-[oklch(0.58_0.14_35)] focus-visible:ring-[oklch(0.58_0.14_35)]"
             />
-            <p className="text-[11px] leading-relaxed text-[oklch(0.50_0.02_55)]">Display name for your workspace.</p>
+            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">Display name for your workspace.</p>
           </div>
 
           <div className="space-y-2">
@@ -91,7 +91,7 @@ export function Register() {
               placeholder="At least 8 characters"
               className="border-zinc-200 focus-visible:border-[oklch(0.58_0.14_35)] focus-visible:ring-[oklch(0.58_0.14_35)]"
             />
-            <p className="text-[11px] leading-relaxed text-[oklch(0.50_0.02_55)]">At least 8 characters.</p>
+            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">At least 8 characters.</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>

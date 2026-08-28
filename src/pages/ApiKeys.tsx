@@ -146,7 +146,7 @@ export function ApiKeys() {
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
               </div>
-              <p className="mt-2 text-[11px] leading-4 text-amber-800">
+              <p className="mt-2 text-xs leading-4 text-amber-800">
                 Stored per-org in <span className="font-mono">localStorage inference_api_key</span> for Playground prefill. Keep it secret — gateway <span className="font-mono">POST /v1/*</span> uses Bearer only, no cookies.
               </p>
             </div>
@@ -183,7 +183,7 @@ export function ApiKeys() {
                       <span className="text-sm font-medium text-zinc-900">{k.name}</span>
                       <Badge variant="secondary">{k.prefix ?? 'sk-…'} masked</Badge>
                     </div>
-                    <div className="font-mono text-[10px] leading-3 text-zinc-500">{k.createdAt}</div>
+                    <div className="font-mono text-xs leading-3 text-zinc-500">{k.createdAt}</div>
                   </div>
                   <Badge variant="outline" className="shrink-0">
                     {k.scopes?.length ? k.scopes.join(', ') : 'active'}

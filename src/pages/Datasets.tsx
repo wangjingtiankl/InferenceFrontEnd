@@ -16,19 +16,36 @@ type DatasetsListResponse =
   | { success: boolean; data: Dataset[] }
   | Dataset[]
 
-function extractDatasets(raw: unknown): Dataset[] {
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw as Dataset[]
-  if (raw && typeof raw === 'object' && 'datasets' in raw) {
-    const v = raw.datasets
-    if (Array.isArray(v)) return v as Dataset[]
+function safeSlice(v: unknown): string {
+  return String(v ?? '').slice(0, 8)
+}
+function safeDate(v: unknown): string {
+  if (v == null || v === '') return '—'
+  try {
+    const d = new Date(String(v))
+    return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString()
+  } catch {
+    return String(v ?? '—')
   }
-  if (raw && typeof raw === 'object' && 'data' in raw) {
-    const d = raw.data
+}
+function extractDatasets(raw: unknown): Dataset[] {
+  if (raw == null) return []
+  if (Array.isArray(raw)) return raw as Dataset[]
+  if (typeof raw !== 'object') return []
+  const r = raw as Record<string, unknown>
+  if (Array.isArray(r.datasets)) return r.datasets as Dataset[]
+  if ('data' in r) {
+    const d = r.data
     if (Array.isArray(d)) return d as Dataset[]
-    if (d && typeof d === 'object' && 'datasets' in d) {
-      const nested = d.datasets
-      if (Array.isArray(nested)) return nested as Dataset[]
+    if (d && typeof d === 'object') {
+      const dr = d as Record<string, unknown>
+      if (Array.isArray(dr.datasets)) return dr.datasets as Dataset[]
+      if (Array.isArray(dr.data)) return dr.data as Dataset[]
+      if (dr.data && typeof dr.data === 'object') {
+        const inner = dr.data as Record<string, unknown>
+        if (Array.isArray(inner.datasets)) return inner.datasets as Dataset[]
+        if (Array.isArray(inner.data)) return inner.data as Dataset[]
+      }
     }
   }
   return []
@@ -141,7 +158,7 @@ export function Datasets() {
             >
               {create.isPending ? 'Creating…' : 'Create'}
             </Button>
-            <span className="font-mono text-[10px] text-zinc-500">orgId={activeOrgId.slice(0, 8)}…</span>
+            <span className="font-mono text-xs text-zinc-500">orgId={safeSlice(activeOrgId)}…</span>
           </div>
           {err && <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">{err}</div>}
           {ok && <div className="rounded bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">{ok}</div>}
@@ -160,34 +177,53 @@ export function Datasets() {
               : 'Failed to load datasets'}
         </div>
       ) : datasets.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-8 text-center">
-          <p className="text-sm font-medium text-[oklch(0.21_0.015_55)]">No datasets yet</p>
-          <p className="mt-1 font-mono text-xs text-zinc-500">Create one above, then use it in Training to submit a job.</p>
+        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
+          <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无数据集 · No datasets yet</p>
+          <Button
+            variant="default"
+            className="mt-3 h-9 rounded-xl bg-[oklch(0.58_0.14_35)]"
+            onClick={() => {
+              const el = document.getElementById('ds-name') as HTMLInputElement | null
+              el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              window.setTimeout(() => el?.focus(), 250)
+            }}
+          >
+            Create first dataset
+          </Button>
+          <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">Create one above, then use it in Training to submit a job.</p>
         </div>
       ) : (
         <div className="grid gap-3">
-          {datasets.map((d) => (
+          {datasets.map((d) => {
+            const dr = d as unknown as Record<string, unknown>
+            return (
             <div
-              key={d.id}
+              key={String(dr.id ?? dr.name ?? '')}
               className="rounded border border-[oklch(0.92_0.01_75)] bg-white p-4 hover:bg-[oklch(0.98_0.012_75)] transition-colors"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-medium text-[oklch(0.21_0.015_55)] truncate">{d.name}</div>
-                  <div className="mt-1 font-mono text-xs text-zinc-500 break-all">{d.id}</div>
+                  <div className="font-medium text-[oklch(0.21_0.015_55)] truncate">{String(dr.name ?? String(dr.id ?? '—'))}</div>
+                  <div className="mt-1 font-mono text-xs text-zinc-500 break-all">{String(dr.id ?? '—')}</div>
                 </div>
-                <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
-                  {d.format}
+                <Badge variant="outline" className="shrink-0 font-mono text-xs">
+                  {String(dr.format ?? '—')}
                 </Badge>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[10px] text-zinc-500 break-all">
-                <span>{d.manifestUri ?? source}</span>
+              <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-500 break-all">
+                <span>{String(dr.manifestUri ?? '—')}</span>
                 <span className="text-zinc-300">·</span>
-                <span>{new Date(d.createdAt).toLocaleString()}</span>
+                <span>{safeDate(dr.createdAt)}</span>
+                {dr.rowCount != null ? (
+                  <>
+                    <span className="text-zinc-300">·</span>
+                    <span>{typeof dr.rowCount === 'number' ? dr.rowCount.toLocaleString() : String(dr.rowCount)} rows</span>
+                  </>
+                ) : null}
               </div>
-              <div className="mt-1 font-mono text-[10px] text-zinc-400">{d.createdAt}</div>
+              <div className="mt-1 font-mono text-xs text-zinc-400">{String(dr.createdAt ?? '—')}</div>
             </div>
-          ))}
+          )})}
         </div>
       )}
     </div>

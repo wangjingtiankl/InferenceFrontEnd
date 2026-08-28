@@ -5,10 +5,7 @@ import { apiFetch } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
-
-function toDateInput(iso: string) {
-  return iso.slice(0, 10)
-}
+import { toDateInput } from '@/lib/utils'
 
 function formatSummary(data: unknown): string | null {
   if (!data || typeof data !== 'object') return null
@@ -24,6 +21,37 @@ function formatSummary(data: unknown): string | null {
   if (keys.length === 0) return 'empty object'
   // fallback: show top-level keys
   return keys.slice(0, 4).join(', ')
+}
+
+function getBillingRollup(data: unknown): { records?: number; tokens?: number; cost?: number } | null {
+  if (!data || typeof data !== 'object') return null
+  const obj = data as Record<string, unknown>
+  const unwrap = (v: unknown): Record<string, unknown> | null => {
+    if (!v || typeof v !== 'object') return null
+    const r = v as Record<string, unknown>
+    if ('data' in r && r.data && typeof r.data === 'object') {
+      const inner = r.data as Record<string, unknown>
+      if ('usage' in inner || 'totalTokens' in inner || 'totalCost' in inner) return inner
+      if (Array.isArray(r.data)) return { __array: r.data }
+    }
+    return r
+  }
+  const target = unwrap(obj) ?? obj
+  let records: number | undefined
+  if (Array.isArray((target as Record<string, unknown>).usage)) records = ((target as Record<string, unknown>).usage as unknown[]).length
+  else if (Array.isArray((target as Record<string, unknown>).items)) records = ((target as Record<string, unknown>).items as unknown[]).length
+  else if (Array.isArray((target as Record<string, unknown>).__array)) records = ((target as Record<string, unknown>).__array as unknown[]).length
+  else if (Array.isArray((target as Record<string, unknown>).data)) records = ((target as Record<string, unknown>).data as unknown[]).length
+  else if (typeof (target as Record<string, unknown>).count === 'number') records = (target as Record<string, unknown>).count as number
+  let tokens: number | undefined
+  if (typeof (target as Record<string, unknown>).totalTokens === 'number') tokens = (target as Record<string, unknown>).totalTokens as number
+  else if (typeof (target as Record<string, unknown>).tokens === 'number') tokens = (target as Record<string, unknown>).tokens as number
+  let cost: number | undefined
+  if (typeof (target as Record<string, unknown>).totalCostCny === 'number') cost = (target as Record<string, unknown>).totalCostCny as number
+  else if (typeof (target as Record<string, unknown>).totalCost === 'number') cost = (target as Record<string, unknown>).totalCost as number
+  else if (typeof (target as Record<string, unknown>).cost === 'number') cost = (target as Record<string, unknown>).cost as number
+  if (records == null && tokens == null && cost == null) return null
+  return { records, tokens, cost }
 }
 
 function UsageBlock({
@@ -62,12 +90,26 @@ function UsageBlock({
       )
     }
     const summary = formatSummary(query.data)
+    const rollup = getBillingRollup(query.data)
     return (
       <div className="space-y-2">
-        <pre className="overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
-          {JSON.stringify(query.data, null, 2)}
-        </pre>
-        {summary ? <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{summary}</p> : null}
+        {rollup ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">
+            {rollup.cost != null ? <span className="font-semibold">¥{rollup.cost.toFixed(2)}</span> : null}
+            {rollup.tokens != null ? <span>{rollup.tokens.toLocaleString()} tokens</span> : null}
+            {rollup.records != null ? <span>{rollup.records} records</span> : null}
+            <span className="ml-auto text-[oklch(0.50_0.02_55)]">in range</span>
+          </div>
+        ) : summary ? (
+          <div className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">{summary} · in range</div>
+        ) : null}
+        <details>
+          <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+          <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
+            {JSON.stringify(query.data, null, 2)}
+          </pre>
+        </details>
+        {summary && !rollup ? <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{summary}</p> : null}
       </div>
     )
   }

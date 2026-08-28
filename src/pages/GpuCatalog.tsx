@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
@@ -7,6 +7,80 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Label, Select } from '@/components/ui/input'
 import type { GpuType } from '@/types/api'
+
+// helpers tolerant of shape variance: id/type/gpuType/name, memory/memoryGB/vram/vramMb, price/priceCnyPerHour/priceHourly/pricePerSecondCny
+function gpuId(g: unknown): string {
+  const r = g as Record<string, unknown>
+  const v = (r.id ?? r.type ?? r.gpuType ?? r.name) as unknown
+  return v != null ? String(v) : '—'
+}
+function gpuMemoryLabel(g: unknown): string {
+  const r = g as Record<string, unknown>
+  const memGB = r.memoryGB as unknown
+  const vramMb = r.vramMb as unknown
+  const mem = r.memory as unknown
+  const vram = r.vram as unknown
+  const priceGBFallback = r.memoryGB ?? r.memory ?? r.vram ?? r.vramMb
+  if (memGB != null && memGB !== '') {
+    const n = Number(memGB)
+    return Number.isFinite(n) ? `${n} GB` : `${String(memGB)}`
+  }
+  if (vramMb != null && vramMb !== '') {
+    const n = Number(vramMb)
+    return Number.isFinite(n) ? `${n} MB` : `${String(vramMb)}`
+  }
+  if (priceGBFallback != null && priceGBFallback !== '') {
+    const n = Number(priceGBFallback)
+    if (Number.isFinite(n)) {
+      // heuristic: if value < 256 likely GB, else MB
+      return n < 256 ? `${n} GB` : `${n} MB`
+    }
+    return String(priceGBFallback)
+  }
+  // last resort: check mem / vram string
+  if (mem != null && mem !== '') return String(mem)
+  if (vram != null && vram !== '') return String(vram)
+  return '—'
+}
+function gpuPriceLabel(g: unknown): string {
+  const r = g as Record<string, unknown>
+  const perSec = r.pricePerSecondCny as unknown
+  const perHour = r.priceCnyPerHour as unknown
+  const price = r.price as unknown
+  const hourly = r.priceHourly as unknown
+  const perHourAlt = r.pricePerHour as unknown
+  let raw: unknown = perSec ?? perHour ?? price ?? hourly ?? perHourAlt
+  if (raw == null || raw === '') return '—'
+  const n = Number(raw)
+  if (!Number.isFinite(n)) return `¥${String(raw)}`
+  // if source is per-hour, convert to per-second
+  const isHourly = perHour != null || hourly != null || perHourAlt != null
+  if (isHourly) {
+    // if value already very small (<0.1) assume already per-second, don't double convert
+    // heuristic: per-hour prices typically >= 1 CNY/h; per-second < 0.01
+    if (n >= 0.1) return `¥${(n / 3600).toFixed(6)}`
+    return `¥${n}`
+  }
+  return `¥${n}`
+}
+function gpuAvailableLabel(g: unknown): string {
+  const r = g as Record<string, unknown>
+  const a = (r.available ?? r.availableCount ?? r.count ?? r.capacity ?? r.stock ?? r.availableGpus) as unknown
+  if (a == null || a === '') return '—'
+  if (typeof a === 'boolean') return a ? 'Yes' : 'No'
+  return String(a)
+}
+
+function Disclosure({ data }: { data: unknown }) {
+  return (
+    <details className="mt-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white">
+      <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-[oklch(0.21_0.015_55)]">Raw response</summary>
+      <pre className="overflow-auto border-t border-[oklch(0.92_0.01_75)] bg-zinc-900 p-3 text-xs leading-5 text-zinc-100 font-mono whitespace-pre-wrap break-words break-all">
+        {JSON.stringify(data, null, 2)}
+      </pre>
+    </details>
+  )
+}
 
 export function GpuCatalog() {
   const { activeOrgId } = useOrg()
@@ -80,6 +154,18 @@ export function GpuCatalog() {
   })()
   const count = gpus.length
 
+  // prefill first gpuType when catalog loads
+  useEffect(() => {
+    if (gpus.length === 0) return
+    const ids = gpus.map((g) => gpuId(g))
+    if (!ids.includes(gpuType)) {
+      const first = ids[0]
+      if (first && first !== '—') setGpuType(first)
+    }
+  }, [gpus, gpuType])
+
+  const capacitySelectDisabled = catalog.isLoading || gpus.length === 0
+
   return (
     <div className="space-y-6">
       {/* Header — serif Display + Badge count */}
@@ -92,12 +178,12 @@ export function GpuCatalog() {
         </Badge>
       </div>
 
-      {/* Catalog — grid md:grid-cols-3, each gpu card rounded border p-3 mono */}
+      {/* Catalog — table */}
       <Card>
         <CardHeader>
           <CardTitle>Catalog</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /gpu/catalog?orgId=</code> — pricing per second (CNY).
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /gpu/catalog?orgId=</code> — pricing per second (CNY).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -109,26 +195,37 @@ export function GpuCatalog() {
             </div>
           ) : gpus.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
-              No GPUs registered.
+              暂无算力
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-3">
-              {gpus.map((g) => (
-                <div
-                  key={g.id}
-                  className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-white p-3 shadow-sm"
-                >
-                  <div className="font-mono text-xs font-semibold tracking-tight text-[oklch(0.21_0.015_55)]">{g.id}</div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-[oklch(0.50_0.02_55)]">
-                    <span className="font-mono">{g.vramMb} MB</span>
-                    <span className="text-[oklch(0.92_0.01_75)]">·</span>
-                    <span className="font-mono">¥{g.pricePerSecondCny}/s</span>
-                  </div>
-                  <div className="mt-2 h-1 w-full rounded-full bg-[oklch(0.98_0.012_75)]">
-                    <div className="h-1 rounded-full bg-[oklch(0.62_0.07_145)]" style={{ width: '42%' }} />
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-3">
+              <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[oklch(0.98_0.012_75)] text-[oklch(0.50_0.02_55)]">
+                    <tr>
+                      <th className="px-3 py-2 font-mono font-medium tracking-wide">GPU Type</th>
+                      <th className="px-3 py-2 font-mono font-medium tracking-wide">Memory</th>
+                      <th className="px-3 py-2 font-mono font-medium tracking-wide">¥/s (CNY)</th>
+                      <th className="px-3 py-2 font-mono font-medium tracking-wide">Available</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[oklch(0.92_0.01_75)] bg-white">
+                    {gpus.map((g) => {
+                      const anyG = g as unknown as Record<string, unknown>
+                      const id = gpuId(g)
+                      return (
+                        <tr key={String(anyG.id ?? anyG.type ?? id)} className="hover:bg-[oklch(0.98_0.012_75)]/60">
+                          <td className="px-3 py-2 font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] break-all">{id}</td>
+                          <td className="px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">{gpuMemoryLabel(g)}</td>
+                          <td className="px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">{gpuPriceLabel(g)}</td>
+                          <td className="px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">{gpuAvailableLabel(g)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {catalog.data ? <Disclosure data={catalog.data} /> : null}
             </div>
           )}
         </CardContent>
@@ -138,22 +235,30 @@ export function GpuCatalog() {
       <Card>
         <CardHeader>
           <CardTitle>Capacity</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /gpu/capacity/:type?orgId=</code> — availability for selected type.
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /gpu/capacity/:type?orgId=</code> — availability for selected type.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[180px]">
               <Label className="text-xs font-medium tracking-[0.02em] text-[oklch(0.50_0.02_55)]">gpuType</Label>
-              <Select value={gpuType} onChange={(e) => setGpuType(e.target.value)} className="mt-1 w-48 font-mono text-xs">
+              <Select
+                value={gpuType}
+                onChange={(e) => setGpuType(e.target.value)}
+                className="mt-1 w-48 overflow-hidden font-mono text-xs"
+                disabled={capacitySelectDisabled}
+              >
                 {/* options derived from catalog when available, plus fallback */}
                 {gpus.length > 0 ? (
-                  gpus.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.id}
-                    </option>
-                  ))
+                  gpus.map((g) => {
+                    const id = gpuId(g)
+                    return (
+                      <option key={id} value={id}>
+                        {id}
+                      </option>
+                    )
+                  })
                 ) : (
                   <>
                     <option value="A100-80G">A100-80G</option>
@@ -165,7 +270,7 @@ export function GpuCatalog() {
                 )}
               </Select>
             </div>
-            <Button variant="outline" onClick={() => void capacity.refetch()}>
+            <Button variant="outline" onClick={() => void capacity.refetch()} className="break-all font-mono text-xs">
               GET /gpu/capacity/{gpuType}?orgId=
             </Button>
           </div>
@@ -173,15 +278,13 @@ export function GpuCatalog() {
           {capacity.isLoading ? (
             <div className="text-sm text-[oklch(0.50_0.02_55)]">Loading capacity…</div>
           ) : capacity.isError ? (
-            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
+            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)] break-all">
               {capacity.error instanceof Error ? capacity.error.message : 'Failed to load capacity'}
             </div>
           ) : capacity.data ? (
             <div>
-              <Label className="font-mono text-[11px] tracking-wide text-[oklch(0.50_0.02_55)]">Capacity · /gpu/capacity/{gpuType}</Label>
-              <pre className="mt-1 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono leading-5">
-                {JSON.stringify(capacity.data, null, 2)}
-              </pre>
+              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Capacity · /gpu/capacity/{gpuType}</Label>
+              <Disclosure data={capacity.data} />
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
@@ -195,24 +298,22 @@ export function GpuCatalog() {
       <Card>
         <CardHeader>
           <CardTitle>Dispatch</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /dispatch/runtimes</code> ·{' '}
-            <code className="font-mono text-xs">GET /dispatch/config</code>
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /dispatch/runtimes</code> ·{' '}
+            <code className="break-all font-mono text-xs">GET /dispatch/config</code>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="font-mono text-[11px] tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/runtimes</Label>
+            <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/runtimes</Label>
             {dispatchRuntimes.isLoading ? (
               <div className="mt-1 text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
             ) : dispatchRuntimes.isError ? (
-              <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
+              <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)] break-all">
                 {dispatchRuntimes.error instanceof Error ? dispatchRuntimes.error.message : 'Failed to load runtimes'}
               </div>
             ) : dispatchRuntimes.data ? (
-              <pre className="mt-1 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono leading-5">
-                {JSON.stringify(dispatchRuntimes.data, null, 2)}
-              </pre>
+              <Disclosure data={dispatchRuntimes.data} />
             ) : (
               <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
                 No runtimes data.
@@ -220,17 +321,15 @@ export function GpuCatalog() {
             )}
           </div>
           <div>
-            <Label className="font-mono text-[11px] tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/config</Label>
+            <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/config</Label>
             {dispatchConfig.isLoading ? (
               <div className="mt-1 text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
             ) : dispatchConfig.isError ? (
-              <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
+              <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)] break-all">
                 {dispatchConfig.error instanceof Error ? dispatchConfig.error.message : 'Failed to load dispatch config'}
               </div>
             ) : dispatchConfig.data ? (
-              <pre className="mt-1 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono leading-5">
-                {JSON.stringify(dispatchConfig.data, null, 2)}
-              </pre>
+              <Disclosure data={dispatchConfig.data} />
             ) : (
               <div className="mt-1 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
                 No dispatch config.
@@ -244,23 +343,21 @@ export function GpuCatalog() {
       <Card>
         <CardHeader>
           <CardTitle>Pool</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /pool/state?orgId=</code> — warm pool directives.
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /pool/state?orgId=</code> — warm pool directives.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {pool.isLoading ? (
             <div className="text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
           ) : pool.isError ? (
-            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
+            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)] break-all">
               {pool.error instanceof Error ? pool.error.message : 'Failed to load pool state'}
             </div>
           ) : pool.data ? (
             <div>
-              <Label className="font-mono text-[11px] tracking-wide text-[oklch(0.50_0.02_55)]">GET /pool/state</Label>
-              <pre className="mt-1 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono leading-5">
-                {JSON.stringify(pool.data, null, 2)}
-              </pre>
+              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /pool/state</Label>
+              <Disclosure data={pool.data} />
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
@@ -274,23 +371,21 @@ export function GpuCatalog() {
       <Card>
         <CardHeader>
           <CardTitle>Queue</CardTitle>
-          <CardDescription>
-            <code className="font-mono text-xs">GET /queue/state?orgId=</code> — depth + FIFO order.
+          <CardDescription className="break-all whitespace-pre-wrap break-words">
+            <code className="break-all font-mono text-xs">GET /queue/state?orgId=</code> — depth + FIFO order.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {queue.isLoading ? (
             <div className="text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
           ) : queue.isError ? (
-            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
+            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)] break-all">
               {queue.error instanceof Error ? queue.error.message : 'Failed to load queue state'}
             </div>
           ) : queue.data ? (
             <div>
-              <Label className="font-mono text-[11px] tracking-wide text-[oklch(0.50_0.02_55)]">GET /queue/state</Label>
-              <pre className="mt-1 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono leading-5">
-                {JSON.stringify(queue.data, null, 2)}
-              </pre>
+              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /queue/state</Label>
+              <Disclosure data={queue.data} />
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">

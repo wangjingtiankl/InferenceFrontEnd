@@ -5,10 +5,7 @@ import { apiFetch } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
-
-function toDateInput(iso: string) {
-  return iso.slice(0, 10)
-}
+import { toDateInput } from '@/lib/utils'
 
 function isEmptyData(data: unknown): boolean {
   if (data == null) return true
@@ -60,12 +57,20 @@ function ObservabilityBlock({
           : typeof data === 'object' && data !== null
             ? `${Object.keys(data as object).length} keys`
             : null
+    const keys = data && typeof data === 'object' ? Object.keys(data as object).slice(0, 4).join(', ') : ''
     body = (
       <div className="space-y-2">
-        <pre className="overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
-          {JSON.stringify(data, null, 2)}
-        </pre>
-        {summary ? <p className="text-sm text-[oklch(0.50_0.02_55)]">{summary}</p> : null}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">
+          <span className="font-semibold">{summary ?? '—'}</span>
+          {keys ? <span className="text-[oklch(0.50_0.02_55)]">· {keys}</span> : null}
+          <span className="ml-auto text-[oklch(0.50_0.02_55)]">tenant read</span>
+        </div>
+        <details>
+          <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+          <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
+            {JSON.stringify(data, null, 2)}
+          </pre>
+        </details>
       </div>
     )
   }
@@ -250,9 +255,12 @@ export function Observability() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <pre className="overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
-                      {JSON.stringify(deployment.data, null, 2)}
-                    </pre>
+                    <details>
+                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+                      <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
+                        {JSON.stringify(deployment.data, null, 2)}
+                      </pre>
+                    </details>
                     <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">
                       <code>GET /observability/deployments/{deploymentId}?orgId=</code>
                     </p>
@@ -301,9 +309,12 @@ export function Observability() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <pre className="overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
-                      {JSON.stringify(training.data, null, 2)}
-                    </pre>
+                    <details>
+                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+                      <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
+                        {JSON.stringify(training.data, null, 2)}
+                      </pre>
+                    </details>
                     <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">
                       <code>GET /observability/training/{jobId}?orgId=</code>
                     </p>

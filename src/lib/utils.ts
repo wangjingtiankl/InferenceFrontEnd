@@ -40,3 +40,7 @@ export function setStoredApiKey(orgId: string, key: string): void {
     // ignore quota
   }
 }
+
+export function toDateInput(iso: string): string {
+  return iso.slice(0, 10)
+}

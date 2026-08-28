@@ -13,8 +13,8 @@ export function Landing() {
               IA
             </span>
             <span className="hidden sm:block">
-              <span className="block font-['Source_Serif_4'] text-[15px] font-bold leading-none tracking-tight">InferenceAndTrain</span>
-              <span className="block font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)]">模型有血缘 · 档案可溯</span>
+              <span className="block font-['Source_Serif_4'] text-sm font-bold leading-none tracking-tight">InferenceAndTrain</span>
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">模型有血缘 · 档案可溯</span>
             </span>
           </Link>
           <div className="flex items-center gap-2">
@@ -32,7 +32,7 @@ export function Landing() {
         {/* hero */}
         <div className="grid gap-10 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:py-14">
           <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-1 font-mono text-[11px] text-[oklch(0.50_0.02_55)]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)]" />
               02 纸张 · 已定版 · 档案可溯
               <span className="text-[oklch(0.92_0.01_75)]">·</span>
@@ -41,7 +41,7 @@ export function Landing() {
             <h1 className="font-['Source_Serif_4'] text-[clamp(2rem,5vw,3rem)] font-bold leading-[0.95] tracking-[-0.02em] text-balance text-[oklch(0.21_0.015_55)]">
               One console for the full LLM loop
             </h1>
-            <p className="max-w-[60ch] text-pretty text-[15px] leading-7 text-[oklch(0.50_0.02_55)]">
+            <p className="max-w-[60ch] text-pretty text-sm leading-7 text-[oklch(0.50_0.02_55)]">
               From weights file to <span className="font-medium text-[oklch(0.21_0.015_55)]">ready</span> deployment to streaming token — same org-scoped surface.
               Presigned 3-step upload, 14-family detection, sizing plan, 9-state deploy, gateway SSE, datasets → training → quantization.
             </p>
@@ -57,7 +57,7 @@ export function Landing() {
                 </Button>
               </a>
             </div>
-            <p className="font-mono text-[11px] leading-5 text-[oklch(0.50_0.02_55)]">
+            <p className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">
               <span className="text-[oklch(0.42_0.015_55)]">?orgId=</span> every request · cross-org <span className="text-[oklch(0.42_0.015_55)]">404</span> not 403 ·{' '}
               <span className="text-[oklch(0.42_0.015_55)]">credentials:include</span> vs <span className="text-[oklch(0.42_0.015_55)]">Bearer sk-*</span> on <span className="text-[oklch(0.42_0.015_55)]">/v1/*</span> · <span className="text-[oklch(0.42_0.015_55)]">503 cold_start Retry-After:5</span>
             </p>
@@ -69,8 +69,8 @@ export function Landing() {
               <span className="h-2.5 w-2.5 rounded-full bg-[oklch(0.92_0.01_75)]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[oklch(0.92_0.01_75)]" />
               <span className="h-2.5 w-2.5 rounded-full bg-[oklch(0.58_0.14_35)]" />
-              <span className="ml-auto font-mono text-[10px] text-[oklch(0.50_0.02_55)]">/dashboard · ?orgId=0340d24d</span>
-              <span className="rounded-full bg-[oklch(0.62_0.07_145)] px-2 py-0.5 font-mono text-[10px] text-white">API ok</span>
+              <span className="ml-auto font-mono text-xs text-[oklch(0.50_0.02_55)]">/dashboard · ?orgId=0340d24d</span>
+              <span className="rounded-full bg-[oklch(0.62_0.07_145)] px-2 py-0.5 font-mono text-xs text-white">API ok</span>
             </div>
             <div className="grid gap-3 pt-3 sm:grid-cols-[160px_1fr]">
               <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] p-2">
@@ -94,11 +94,11 @@ export function Landing() {
                   ))}
                 </div>
                 <div className="mt-3 rounded-xl border border-[oklch(0.88_0.01_75)] bg-white p-2.5">
-                  <div className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">blobs/9f3a…c1e7</div>
+                  <div className="font-mono text-xs text-[oklch(0.50_0.02_55)]">blobs/9f3a…c1e7</div>
                   <div className="mt-1 h-1 rounded-full bg-[oklch(0.98_0.012_75)]">
                     <div className="h-1 w-[68%] rounded-full bg-[oklch(0.62_0.07_145)]" />
                   </div>
-                  <div className="mt-1.5 font-mono text-[10px] text-[oklch(0.50_0.02_55)]">llama · 70B · 可用</div>
+                  <div className="mt-1.5 font-mono text-xs text-[oklch(0.50_0.02_55)]">llama · 70B · 可用</div>
                 </div>
               </div>
               <div className="space-y-3">
@@ -109,21 +109,21 @@ export function Landing() {
                     { k: 'Gateway', v: 'sk-…', sub: '/v1/* Bearer' },
                   ].map((c) => (
                     <div key={c.k} className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-3">
-                      <div className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">{c.k}</div>
+                      <div className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{c.k}</div>
                       <div className="mt-1 font-['Source_Serif_4'] text-lg font-bold leading-none tracking-tight">{c.v}</div>
-                      <div className="mt-1 font-mono text-[10px] text-[oklch(0.50_0.02_55)]">{c.sub}</div>
+                      <div className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">{c.sub}</div>
                     </div>
                   ))}
                 </div>
                 <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-3">
-                  <div className="font-mono text-[11px] font-medium text-[oklch(0.21_0.015_55)]">Deployments ?orgId=0340d24d…</div>
+                  <div className="font-mono text-xs font-medium text-[oklch(0.21_0.015_55)]">Deployments ?orgId=0340d24d…</div>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)]" />
                     <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">ready → streaming</span>
-                    <span className="ml-auto rounded-full bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-white">POST /v1/chat/completions</span>
+                    <span className="ml-auto rounded-full bg-zinc-900 px-2 py-0.5 font-mono text-xs text-white">POST /v1/chat/completions</span>
                   </div>
                 </div>
-                <div className="rounded-xl bg-zinc-900 p-3 font-mono text-[11px] leading-5 text-zinc-100">
+                <div className="rounded-xl bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
                   <div className="text-zinc-400"># presigned 3-step</div>
                   <div>sha256Hex(file) → POST /artifacts/blobs/init-upload</div>
                   <div>PUT uploadUrl → POST /artifacts/blobs/complete</div>
@@ -143,10 +143,10 @@ export function Landing() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-5 shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
-              <div className="font-mono text-[11px] font-medium tracking-wide text-[oklch(0.58_0.14_35)]">01 — Model plane</div>
-              <div className="mt-2 font-['Source_Serif_4'] text-lg font-bold leading-none tracking-tight">Weights → version</div>
+              <div className="font-mono text-xs font-medium tracking-wide text-[oklch(0.58_0.14_35)]">Model plane</div>
+              <div className="mt-2 font-['Source_Serif_4'] text-balance text-lg font-bold leading-none tracking-tight">Model plane  Weights → version</div>
               <p className="mt-2 text-sm leading-6 text-[oklch(0.50_0.02_55)]">Content-addressed blobs, 14-family detection, 5-level fallback. Polling <span className="font-mono text-xs">validating → available</span>.</p>
-              <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[11px]">
+              <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
                 {['upload', 'detect', 'validate', 'available'].map((s, i) => (
                   <span key={s} className="inline-flex items-center gap-1.5">
                     <span className={i < 3 ? 'rounded-full bg-[oklch(0.62_0.07_145)] px-2 py-1 text-white' : 'rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2 py-1'}>{s}</span>
@@ -157,23 +157,23 @@ export function Landing() {
             </div>
 
             <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] p-5">
-              <div className="font-mono text-[11px] font-medium tracking-wide text-[oklch(0.58_0.14_35)]">02 — Deploy plane</div>
+              <div className="font-mono text-xs font-medium tracking-wide text-[oklch(0.58_0.14_35)]">02 — Deploy plane</div>
               <div className="mt-2 font-['Source_Serif_4'] text-lg font-bold leading-none tracking-tight">Sizing → ready</div>
               <p className="mt-2 text-sm leading-6 text-[oklch(0.50_0.02_55)]"><span className="font-mono text-xs">POST /sizing/plan</span> → <span className="font-mono text-xs">POST /deployments</span>. 9-state, autoscaled, cold-start aware.</p>
               <div className="mt-4 rounded-xl border border-[oklch(0.88_0.01_75)] bg-white p-3">
-                <div className="flex items-center justify-between font-mono text-[11px] text-[oklch(0.50_0.02_55)]">
+                <div className="flex items-center justify-between font-mono text-xs text-[oklch(0.50_0.02_55)]">
                   <span>creating</span> <span>provisioning</span> <span>loading</span> <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-white">ready</span>
                 </div>
                 <div className="mt-2 h-1.5 rounded-full bg-[oklch(0.92_0.01_75)]">
                   <div className="h-1.5 w-full rounded-full bg-[oklch(0.58_0.14_35)]" />
                 </div>
-                <div className="mt-2 font-mono text-[11px] text-[oklch(0.50_0.02_55)]">idle 300s → scaling_down 30s → scaled_to_zero</div>
+                <div className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">idle 300s → scaling_down 30s → scaled_to_zero</div>
               </div>
             </div>
 
             <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-5 shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
-              <div className="font-mono text-[11px] font-medium tracking-wide text-[oklch(0.58_0.14_35)]">03 — Train loop</div>
-              <div className="mt-2 font-['Source_Serif_4'] text-lg font-bold leading-none tracking-tight">Dataset → job → quantize</div>
+              <div className="font-mono text-xs font-medium tracking-wide text-[oklch(0.58_0.14_35)]">Train loop</div>
+              <div className="mt-2 font-['Source_Serif_4'] text-balance text-lg font-bold leading-none tracking-tight">Train loop  Dataset → job → quantize</div>
               <p className="mt-2 text-sm leading-6 text-[oklch(0.50_0.02_55)]">Org datasets, 10-state training, <span className="font-mono text-xs">outputVersionId</span> lineage, then pre-quantize or realtime select.</p>
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs">
@@ -213,7 +213,7 @@ export function Landing() {
             <p className="mt-2 text-sm leading-6 text-[oklch(0.50_0.02_55)]">Catalog pricing, usage rollups, and tenant reads — all <span className="font-mono text-xs">?orgId=</span> scoped.</p>
             <div className="mt-4 grid gap-3">
               <div className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-white p-3">
-                <div className="font-mono text-[11px] text-[oklch(0.50_0.02_55)]">GET /gpu/catalog?orgId= · GET /gpu/capacity/:type</div>
+                <div className="font-mono text-xs text-[oklch(0.50_0.02_55)]">GET /gpu/catalog?orgId= · GET /gpu/capacity/:type</div>
                 <div className="mt-2 flex gap-2 font-mono text-xs">
                   <span className="rounded-full bg-zinc-900 px-2 py-1 text-white">A100-80GB 80</span>
                   <span className="rounded-full border bg-white px-2 py-1">H100-80GB</span>
@@ -249,7 +249,7 @@ export function Landing() {
           </div>
         </div>
 
-        <footer className="mt-10 border-t border-[oklch(0.92_0.01_75)] pt-6 font-mono text-[11px] leading-5 text-[oklch(0.50_0.02_55)]">
+        <footer className="mt-10 border-t border-[oklch(0.92_0.01_75)] pt-6 font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span>InferenceAndTrain · SaasKit control-plane · Vite proxy 22 prefixes → :3000</span>
             <span className="text-[oklch(0.92_0.01_75)]">·</span>

@@ -90,7 +90,7 @@ export function Dashboard() {
                   variant={
                     modelCount !== null && modelCount > 0 ? stateBadge('available') : 'secondary'
                   }
-                  className="font-mono text-[11px]"
+                  className="font-mono text-xs"
                 >
                   {modelCount !== null ? String(modelCount) : '—'}
                 </Badge>
@@ -119,7 +119,7 @@ export function Dashboard() {
                       ? stateBadge('ready')
                       : 'secondary'
                   }
-                  className="font-mono text-[11px]"
+                  className="font-mono text-xs"
                 >
                   {deploymentCount !== null ? String(deploymentCount) : '—'}
                 </Badge>

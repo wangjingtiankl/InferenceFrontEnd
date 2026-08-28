@@ -139,7 +139,7 @@ export function Models() {
                 required
                 maxLength={200}
               />
-              <span className="block font-mono text-[11px] leading-none text-[oklch(0.50_0.02_55)]">
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
                 required · max 200 · name is mono · POST {'{'} orgId, name {'}'}
               </span>
             </div>
@@ -151,7 +151,7 @@ export function Models() {
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="Optional — paper note for this container"
               />
-              <span className="block font-mono text-[11px] leading-none text-[oklch(0.50_0.02_55)]">
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
                 optional · muted 11px · stored as description
               </span>
             </div>
@@ -189,11 +189,22 @@ export function Models() {
               {list.error instanceof Error ? list.error.message : 'Failed to load models'}
             </div>
           ) : models.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-8 text-center">
-              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No models yet</p>
-              <p className="mx-auto mt-1 max-w-[60ch] font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-                Create one above, then upload weights via the 3-step presigned flow —{' '}
-                <span className="font-mono">sha256Hex(File)</span> → init-upload → PUT → complete
+            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
+              <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无模型 · No models yet</p>
+              <Button
+                variant="default"
+                className="mt-3 h-9 rounded-xl bg-[oklch(0.58_0.14_35)]"
+                onClick={() => {
+                  const el = document.getElementById('model-name') as HTMLInputElement | null
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  // focus after scroll
+                  window.setTimeout(() => el?.focus(), 250)
+                }}
+              >
+                Create first model
+              </Button>
+              <p className="mx-auto mt-2 max-w-[60ch] font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+                presigned 3-step: sha256 → init → PUT → complete
               </p>
             </div>
           ) : (
@@ -210,9 +221,9 @@ export function Models() {
                     </div>
                     <div className="truncate font-mono text-xs text-[oklch(0.50_0.02_55)]">{m.id}</div>
                     {m.description ? (
-                      <div className="line-clamp-2 text-[11px] leading-4 text-[oklch(0.50_0.02_55)]">{m.description}</div>
+                      <div className="line-clamp-2 text-xs leading-4 text-[oklch(0.50_0.02_55)]">{m.description}</div>
                     ) : null}
-                    <div className="font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)]">
+                    <div className="font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
                       {new Date(m.createdAt).toLocaleString()}
                     </div>
                   </div>

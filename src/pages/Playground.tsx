@@ -404,7 +404,7 @@ export function Playground() {
             </div>
             <div className="flex items-end gap-2 pb-1">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={stream} onChange={(e) => setStream(e.target.checked)} className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)]" />
+                <input type="checkbox" checked={stream} onChange={(e) => setStream(e.target.checked)} className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)] text-[oklch(0.58_0.14_35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-0" />
                 stream — SSE
               </label>
               <span className="text-xs text-[oklch(0.50_0.02_55)]">uses readSSE AsyncGenerator</span>
@@ -453,7 +453,7 @@ export function Playground() {
               {err}
               {errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED') ? (
                 <span className="ml-2 inline-flex">
-                  <Badge variant="danger" className="font-mono text-[10px]">
+                  <Badge variant="danger" className="font-mono text-xs">
                     429 TOKEN_RATE_LIMITED
                   </Badge>
                 </span>
@@ -488,9 +488,9 @@ export function Playground() {
               <summary className="cursor-pointer list-none text-xs font-medium text-[oklch(0.50_0.02_55)] group-open:mb-2">
                 <span className="inline-flex items-center gap-1">
                   Show raw events
-                  <span className="text-[10px]">— pre zinc-900</span>
+                  <span className="text-xs">— pre zinc-900</span>
                 </span>
-                <span className="ml-2 font-mono text-[11px]">({rawEvents.length} events)</span>
+                <span className="ml-2 font-mono text-xs">({rawEvents.length} events)</span>
               </summary>
               <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100">
                 {rawEvents.length ? rawEvents.join('\n') : '— no events —'}

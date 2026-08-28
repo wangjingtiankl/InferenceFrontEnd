@@ -7,39 +7,54 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
-import type { TrainingJob, Dataset } from '@/types/api'
+import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
-function extractJobs(raw: unknown): TrainingJob[] {
-  if (!raw || typeof raw !== 'object') return []
-  if (Array.isArray(raw)) return raw as TrainingJob[]
+function safeSlice(v: unknown): string {
+  return String(v ?? '').slice(0, 8)
+}
+function safeDate(v: unknown): string {
+  if (v == null || v === '') return '—'
+  try {
+    const d = new Date(String(v))
+    return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString()
+  } catch {
+    return String(v ?? '—')
+  }
+}
+function pickArray(raw: unknown, key: string): unknown[] {
+  if (raw == null) return []
+  if (Array.isArray(raw)) return raw
+  if (typeof raw !== 'object') return []
   const r = raw as Record<string, unknown>
-  if (Array.isArray(r.jobs)) return r.jobs as TrainingJob[]
+  if (Array.isArray(r[key])) return r[key] as unknown[]
   if ('data' in r) {
     const d = r.data
-    if (Array.isArray(d)) return d as TrainingJob[]
-    if (d && typeof d === 'object' && 'jobs' in (d as Record<string, unknown>)) {
-      const nested = (d as { jobs: unknown }).jobs
-      if (Array.isArray(nested)) return nested as TrainingJob[]
+    if (Array.isArray(d)) return d as unknown[]
+    if (d && typeof d === 'object') {
+      const dr = d as Record<string, unknown>
+      if (Array.isArray(dr[key])) return dr[key] as unknown[]
+      if (Array.isArray(dr.data)) return dr.data as unknown[]
+      if (dr.data && typeof dr.data === 'object') {
+        const inner = dr.data as Record<string, unknown>
+        if (Array.isArray(inner[key])) return inner[key] as unknown[]
+        if (Array.isArray(inner.data)) return inner.data as unknown[]
+      }
     }
   }
   return []
 }
-
+function extractModels(raw: unknown): Model[] {
+  return pickArray(raw, 'models') as Model[]
+}
+function extractVersions(raw: unknown): ModelVersion[] {
+  return pickArray(raw, 'versions') as ModelVersion[]
+}
+function extractJobs(raw: unknown): TrainingJob[] {
+  return pickArray(raw, 'jobs') as TrainingJob[]
+}
 function extractDatasets(raw: unknown): Dataset[] {
-  if (!raw || typeof raw !== 'object') return []
-  if (Array.isArray(raw)) return raw as Dataset[]
-  const r = raw as Record<string, unknown>
-  if (Array.isArray(r.datasets)) return r.datasets as Dataset[]
-  if ('data' in r) {
-    const d = r.data
-    if (Array.isArray(d)) return d as Dataset[]
-    if (d && typeof d === 'object' && 'datasets' in (d as Record<string, unknown>)) {
-      const nested = (d as { datasets: unknown }).datasets
-      if (Array.isArray(nested)) return nested as Dataset[]
-    }
-  }
-  return []
+  return pickArray(raw, 'datasets') as Dataset[]
 }
 
 const ACTIVE_TRAINING_STATES: Record<string, true> = {
@@ -87,7 +102,7 @@ export function Training() {
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const jobs = extractJobs(q.state.data as unknown)
-      const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[j.state])
+      const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[String((j as unknown as Record<string, unknown>).state ?? '')])
       return hasActive ? TRAINING_POLL_MS : false
     },
   })
@@ -96,6 +111,18 @@ export function Training() {
     queryKey: ['datasets', activeOrgId],
     queryFn: () => apiFetch<unknown>('/datasets', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
+  })
+
+  const modelsQ = useQuery({
+    queryKey: ['models', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId,
+  })
+
+  const versionsQ = useQuery({
+    queryKey: ['model-versions', baseModelId, activeOrgId],
+    queryFn: () => apiFetch<unknown>(`/models/${baseModelId}/versions`, { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && !!baseModelId,
   })
 
   const submit = useMutation({
@@ -138,7 +165,12 @@ export function Training() {
     },
   })
 
-  const isQuotaError = err != null && (err.includes('QUOTA_EXCEEDED') || err.includes('NO_CAPACITY'))
+  const isQuotaError = (() => {
+    if (!err) return false
+    // prefer typed code when ApiError was used; fallback to string includes for wrapped messages
+    if (err.includes('QUOTA_EXCEEDED') || err.includes('NO_CAPACITY') || err.includes('code: QUOTA') || err.includes('code: NO_CAPACITY')) return true
+    return false
+  })()
 
   if (!activeOrgId) {
     return (
@@ -207,25 +239,53 @@ export function Training() {
           <div className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="baseModelId">baseModelId</Label>
-              <Input
-                id="baseModelId"
-                value={baseModelId}
-                onChange={(e) => setBaseModelId(e.target.value)}
-                placeholder="model id"
-                className="font-mono text-xs"
-              />
-              <span className="block font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)]">mono · ULID · base model</span>
+              <div className="flex gap-2">
+                <Input
+                  id="baseModelId"
+                  value={baseModelId}
+                  onChange={(e) => { setBaseModelId(e.target.value); setBaseVersionId(''); }}
+                  placeholder="model id"
+                  className="flex-1 font-mono text-xs"
+                />
+                <Select
+                  value={baseModelId}
+                  onChange={(e) => { setBaseModelId(e.target.value); setBaseVersionId(''); }}
+                  className="w-36 shrink-0 font-mono text-xs"
+                  aria-label="Pick base model"
+                >
+                  <option value="">{(() => { const v = modelsQ.data as unknown; const m = extractModels(v); return m.length ? '— select —' : modelsQ.isLoading ? 'Loading…' : '— no models —'; })()}</option>
+                  {(extractModels(modelsQ.data as unknown) ?? []).map((m) => (
+                    <option key={String((m as unknown as Record<string, unknown>).id ?? (m as unknown as Record<string, unknown>).name ?? '')} value={String((m as unknown as Record<string, unknown>).id ?? '')}>{String((m as unknown as Record<string, unknown>).name ?? String((m as unknown as Record<string, unknown>).id ?? '—'))} · {safeSlice((m as unknown as Record<string, unknown>).id)}</option>
+                  ))}
+                </Select>
+              </div>
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">pick from org cache or paste ULID · auto-clears version on change</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="baseVersionId">baseVersionId</Label>
-              <Input
-                id="baseVersionId"
-                value={baseVersionId}
-                onChange={(e) => setBaseVersionId(e.target.value)}
-                placeholder="version id"
-                className="font-mono text-xs"
-              />
-              <span className="block font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)]">mono · ULID · base version</span>
+              <div className="flex gap-2">
+                <Input
+                  id="baseVersionId"
+                  value={baseVersionId}
+                  onChange={(e) => setBaseVersionId(e.target.value)}
+                  placeholder="version id"
+                  className="flex-1 font-mono text-xs"
+                  disabled={!baseModelId}
+                />
+                <Select
+                  value={baseVersionId}
+                  onChange={(e) => setBaseVersionId(e.target.value)}
+                  className="w-36 shrink-0 font-mono text-xs"
+                  disabled={!baseModelId}
+                  aria-label="Pick base version"
+                >
+                  <option value="">{!baseModelId ? '— pick model first —' : versionsQ.isLoading ? 'Loading…' : extractVersions(versionsQ.data as unknown).filter(v=>(v as unknown as Record<string, unknown>).lifecycleState==='available').length ? '— available —' : 'No available'}</option>
+                  {extractVersions(versionsQ.data as unknown).filter(v=>(v as unknown as Record<string, unknown>).lifecycleState==='available').map((v) => (
+                    <option key={String((v as unknown as Record<string, unknown>).id ?? '')} value={String((v as unknown as Record<string, unknown>).id ?? '')}>{safeSlice((v as unknown as Record<string, unknown>).id)} · {String((v as unknown as Record<string, unknown>).lifecycleState ?? '—')}</option>
+                  ))}
+                </Select>
+              </div>
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">filtered to available on selected model</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="datasetId">datasetId</Label>
@@ -245,13 +305,13 @@ export function Training() {
                 >
                   <option value="">— pick —</option>
                   {datasetOptions.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
+                    <option key={String((d as unknown as Record<string, unknown>).id ?? (d as unknown as Record<string, unknown>).name ?? '')} value={String((d as unknown as Record<string, unknown>).id ?? '')}>
+                      {String((d as unknown as Record<string, unknown>).name ?? String((d as unknown as Record<string, unknown>).id ?? '—'))}
                     </option>
                   ))}
                 </Select>
               </div>
-              <span className="block font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)]">mono · Input+Select from datasets query</span>
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">mono · Input+Select from datasets query</span>
             </div>
           </div>
 
@@ -326,66 +386,70 @@ export function Training() {
         </Card>
       ) : (
         <div className="space-y-2">
-          {jobs.map((j) => {
-            const canCancel = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing'].includes(j.state)
-            const canResume = j.state === 'failed'
+          {jobs.map((j, idx) => {
+            const jr = j as unknown as Record<string, unknown>
+            const jId = String(jr.id ?? `job-${idx}`)
+            const jState = String(jr.state ?? 'unknown')
+            const jMethod = String(jr.method ?? '—')
+            const canCancel = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing'].includes(jState)
+            const canResume = jState === 'failed'
             return (
               <div
-                key={j.id}
+                key={jId}
                 className="flex items-center justify-between gap-4 rounded border border-[oklch(0.92_0.01_75)] bg-white p-4 transition-colors hover:bg-[oklch(0.98_0.012_75)]"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      to={`/training/${j.id}`}
+                      to={`/training/${jId}`}
                       className="shrink-0 truncate font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-600"
                     >
-                      {j.id}
+                      {jId}
                     </Link>
-                    <Badge variant="outline" className="font-mono text-[11px]">
-                      {j.method}
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {jMethod}
                     </Badge>
-                    <Badge variant={stateBadge(j.state) as never}>{j.state}</Badge>
+                    <Badge variant={stateBadge(jState) as never}>{jState}</Badge>
                     <span className="font-mono text-xs text-zinc-500">
-                      {j.gpuType}×{j.gpuCount}
+                      {String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}
                     </span>
                   </div>
                   <div className="truncate font-mono text-xs text-zinc-600">
-                    base <span className="font-mono">{j.baseModelId.slice(0, 8)}</span> /{' '}
-                    <span className="font-mono">{j.baseVersionId.slice(0, 8)}</span> · dataset{' '}
-                    <span className="font-mono">{j.datasetId.slice(0, 8)}</span>{' '}
-                    {j.outputVersionId && (
+                    base <span className="font-mono">{safeSlice(jr.baseModelId) || '—'}</span> /{' '}
+                    <span className="font-mono">{safeSlice(jr.baseVersionId) || '—'}</span> · dataset{' '}
+                    <span className="font-mono">{safeSlice(jr.datasetId) || '—'}</span>{' '}
+                    {jr.outputVersionId ? (
                       <>
-                        → output <span className="font-mono">{j.outputVersionId.slice(0, 8)}</span>
+                        → output <span className="font-mono">{safeSlice(jr.outputVersionId)}</span>
                       </>
-                    )}
+                    ) : null}
                   </div>
-                  {j.error && <div className="break-all font-mono text-xs text-red-600">{j.error}</div>}
-                  <div className="font-mono text-[11px] text-zinc-500">{new Date(j.createdAt).toLocaleString()}</div>
+                  {jr.error ? <div className="break-all font-mono text-xs text-red-600">{String(jr.error)}</div> : null}
+                  <div className="font-mono text-xs text-zinc-500">{safeDate(jr.createdAt)}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Link to={`/training/${j.id}`}>
+                  <Link to={`/training/${jId}`}>
                     <Button size="sm" variant="outline">
                       Detail
                     </Button>
                   </Link>
                   {canCancel && (
-                    <Button size="sm" variant="outline" onClick={() => cancel.mutate(j.id)} disabled={cancel.isPending}>
+                    <Button size="sm" variant="outline" onClick={() => cancel.mutate(jId)} disabled={cancel.isPending}>
                       Cancel
                     </Button>
                   )}
                   {canResume && (
-                    <Button size="sm" variant="ghost" onClick={() => resume.mutate(j.id)} disabled={resume.isPending}>
+                    <Button size="sm" variant="ghost" onClick={() => resume.mutate(jId)} disabled={resume.isPending}>
                       Resume
                     </Button>
                   )}
-                  {j.outputVersionId && (
-                    <Link to={`/models/${j.baseModelId}`}>
+                  {jr.outputVersionId ? (
+                    <Link to={`/models/${String(jr.baseModelId ?? '')}`}>
                       <Button size="sm" variant="ghost">
                         View output
                       </Button>
                     </Link>
-                  )}
+                  ) : null}
                 </div>
               </div>
             )

@@ -2,11 +2,23 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 
 // Mirrors F:\InferenceAndTrain/web/vite.config.ts proxy table
 // so HttpOnly `session` cookie flows same-origin via `credentials:"include"`.
 // In production, serve frontend and API same-origin or set CORS + Allow-Credentials.
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const bypassHtml = (
+  req: IncomingMessage,
+  _res: ServerResponse<IncomingMessage> | undefined,
+  _opts: unknown,
+): string | undefined => {
+  const accept = req.headers.accept
+  const isHtml = typeof accept === 'string' && accept.includes('text/html')
+  if (isHtml) return '/index.html'
+  return undefined
+}
 
 export default defineConfig({
   plugins: [react()],
@@ -15,27 +27,27 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/auth': 'http://localhost:3000',
-      '/orgs': 'http://localhost:3000',
-      '/billing': 'http://localhost:3000',
+      '/orgs': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
       '/audit': 'http://localhost:3000',
       '/notifications': 'http://localhost:3000',
-      '/api-keys': 'http://localhost:3000',
+      '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },
       '/webhooks': 'http://localhost:3000',
       '/health': 'http://localhost:3000',
       '/ready': 'http://localhost:3000',
-      '/models': 'http://localhost:3000',
-      '/deployments': 'http://localhost:3000',
-      '/training': 'http://localhost:3000',
-      '/datasets': 'http://localhost:3000',
-      '/gpu': 'http://localhost:3000',
-      '/sizing': 'http://localhost:3000',
-      '/dispatch': 'http://localhost:3000',
-      '/pool': 'http://localhost:3000',
-      '/queue': 'http://localhost:3000',
-      '/quantization': 'http://localhost:3000',
-      '/v1': 'http://localhost:3000',
-      '/observability': 'http://localhost:3000',
-      '/artifacts': 'http://localhost:3000',
+      '/models': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/deployments': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/training': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/datasets': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/gpu': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/sizing': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/dispatch': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/pool': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/queue': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/quantization': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
+      '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
     },
   },
   build: {
