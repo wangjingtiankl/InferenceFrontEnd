@@ -20,7 +20,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       <div className="mx-auto max-w-2xl p-6">
         <Card>
           <CardHeader>
-            <CardTitle>Something crashed</CardTitle>
+            <CardTitle>Something went wrong</CardTitle>
             <CardDescription className="break-all">{msg}</CardDescription>
           </CardHeader>
           <CardContent className="flex gap-2">

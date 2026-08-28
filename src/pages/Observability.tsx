@@ -45,7 +45,7 @@ function ObservabilityBlock({
     body = (
       <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
         <p className="text-sm text-[oklch(0.50_0.02_55)]">No data yet</p>
-        <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">tenant reads will appear here once traffic is recorded</p>
+        <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Data will appear here once available</p>
       </div>
     )
   } else {
@@ -63,7 +63,7 @@ function ObservabilityBlock({
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">
           <span className="font-semibold">{summary ?? '—'}</span>
           {keys ? <span className="text-[oklch(0.50_0.02_55)]">· {keys}</span> : null}
-          <span className="ml-auto text-[oklch(0.50_0.02_55)]">tenant read</span>
+          <span className="ml-auto text-[oklch(0.50_0.02_55)]">Data</span>
         </div>
         <details>
           <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
@@ -80,7 +80,7 @@ function ObservabilityBlock({
       <CardHeader className="pb-3">
         <Label className="font-serif text-sm font-bold tracking-tight text-[oklch(0.21_0.015_55)]">{label}</Label>
         <CardDescription>
-          <code className="font-mono text-xs">GET {endpoint}?orgId=</code>
+          <code className="font-mono text-xs">GET {endpoint}</code>
         </CardDescription>
       </CardHeader>
       <CardContent>{body}</CardContent>
@@ -142,13 +142,13 @@ export function Observability() {
           <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
             观测 Observability
           </h1>
-          <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">tenant reads — Postgres, not OTel direct · scoped by ?orgId=</p>
+          <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">Tenant-isolated observability</p>
         </div>
         <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
           <CardContent className="p-8 text-center">
             <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
             <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-              Select an org to load tenant observability — every request is scoped by ?orgId=
+              Select an org to load tenant observability — every request is scoped by 
             </p>
           </CardContent>
         </Card>
@@ -165,15 +165,10 @@ export function Observability() {
           观测 Observability
         </h1>
         <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-          tenant reads — Postgres tenant schema, not OTel direct · all queries scoped by ?orgId=
+          Tenant-isolated observability
         </p>
         <p className="mt-1 max-w-prose text-sm leading-6 text-[oklch(0.50_0.02_55)]">
-          Three tenant-scoped reads: deployment status, training progress, cost usage aggregation
-        </p>
-        <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-          <code>GET /observability/usage?orgId=&startDate=&endDate=</code> ·{' '}
-          <code>GET /observability/deployments/:deploymentId?orgId=</code> ·{' '}
-          <code>GET /observability/training/:jobId?orgId=</code>
+          Deployment status, training progress, and usage aggregation — all in one view.
         </p>
       </div>
 
@@ -221,7 +216,7 @@ export function Observability() {
           <CardHeader className="pb-3">
             <Label className="font-serif text-sm font-bold tracking-tight text-[oklch(0.21_0.015_55)]">Deployment</Label>
             <CardDescription>
-              <code className="font-mono text-xs">GET /observability/deployments/:deploymentId?orgId=</code>
+              Query deployment status.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -239,7 +234,7 @@ export function Observability() {
             {deploymentId === '' ? (
               <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
                 <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter deploymentId and click Fetch</p>
-                <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">tenant read via ObservabilityBlock</p>
+                <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]"></p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -256,14 +251,11 @@ export function Observability() {
                 ) : (
                   <div className="space-y-2">
                     <details>
-                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Details</summary>
                       <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
                         {JSON.stringify(deployment.data, null, 2)}
                       </pre>
                     </details>
-                    <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                      <code>GET /observability/deployments/{deploymentId}?orgId=</code>
-                    </p>
                   </div>
                 )}
               </div>
@@ -275,7 +267,7 @@ export function Observability() {
           <CardHeader className="pb-3">
             <Label className="font-serif text-sm font-bold tracking-tight text-[oklch(0.21_0.015_55)]">Training</Label>
             <CardDescription>
-              <code className="font-mono text-xs">GET /observability/training/:jobId?orgId=</code>
+              Query training progress.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -293,7 +285,6 @@ export function Observability() {
             {jobId === '' ? (
               <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
                 <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter jobId and click Fetch</p>
-                <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">tenant read via ObservabilityBlock</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -310,14 +301,11 @@ export function Observability() {
                 ) : (
                   <div className="space-y-2">
                     <details>
-                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
+                      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Details</summary>
                       <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-5 text-zinc-100">
                         {JSON.stringify(training.data, null, 2)}
                       </pre>
                     </details>
-                    <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                      <code>GET /observability/training/{jobId}?orgId=</code>
-                    </p>
                   </div>
                 )}
               </div>

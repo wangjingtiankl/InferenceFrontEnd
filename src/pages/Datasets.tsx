@@ -105,7 +105,7 @@ export function Datasets() {
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">数据集 Datasets</h1>
-          <p className="font-mono text-xs text-zinc-500">GET /datasets?orgId= · POST /datasets {'{'}orgId,name,format,schema:{'{'}fields{'}'},rowCount,manifestUri{'}'}</p>
+          <p className="text-xs text-zinc-500">Manage your training datasets.</p>
         </div>
         <Badge variant="outline" className="font-mono text-xs">
           {count}
@@ -117,8 +117,7 @@ export function Datasets() {
         <CardHeader>
           <CardTitle>Create dataset</CardTitle>
           <CardDescription>
-            <code className="font-mono text-xs">POST /datasets {'{'}orgId,name,format,schema:{'{'}fields{'}'},rowCount,manifestUri{'}'}</code> — via{' '}
-            <span className="font-mono text-xs">apiFetch</span>.
+            Create a new dataset for training.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -158,7 +157,7 @@ export function Datasets() {
             >
               {create.isPending ? 'Creating…' : 'Create'}
             </Button>
-            <span className="font-mono text-xs text-zinc-500">orgId={safeSlice(activeOrgId)}…</span>
+            <span className="font-mono text-xs text-zinc-500"></span>
           </div>
           {err && <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">{err}</div>}
           {ok && <div className="rounded bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">{ok}</div>}

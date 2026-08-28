@@ -183,7 +183,7 @@ export function GpuCatalog() {
         <CardHeader>
           <CardTitle>Catalog</CardTitle>
           <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /gpu/catalog?orgId=</code> — pricing per second (CNY).
+            GPU catalog — pricing per second.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -231,12 +231,12 @@ export function GpuCatalog() {
         </CardContent>
       </Card>
 
-      {/* Capacity — Select gpuType + Button fetch GET /gpu/capacity/:type?orgId= + pre */}
+      {/* Capacity — Select gpuType + Button fetch GET /gpu/capacity/:type + pre */}
       <Card>
         <CardHeader>
           <CardTitle>Capacity</CardTitle>
           <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /gpu/capacity/:type?orgId=</code> — availability for selected type.
+            Availability for selected GPU type.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -270,8 +270,8 @@ export function GpuCatalog() {
                 )}
               </Select>
             </div>
-            <Button variant="outline" onClick={() => void capacity.refetch()} className="break-all font-mono text-xs">
-              GET /gpu/capacity/{gpuType}?orgId=
+            <Button variant="outline" onClick={() => void capacity.refetch()} className="text-xs">
+              Check capacity
             </Button>
           </div>
 
@@ -283,7 +283,7 @@ export function GpuCatalog() {
             </div>
           ) : capacity.data ? (
             <div>
-              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Capacity · /gpu/capacity/{gpuType}</Label>
+              <Label className="text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Capacity</Label>
               <Disclosure data={capacity.data} />
             </div>
           ) : (
@@ -299,13 +299,12 @@ export function GpuCatalog() {
         <CardHeader>
           <CardTitle>Dispatch</CardTitle>
           <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /dispatch/runtimes</code> ·{' '}
-            <code className="break-all font-mono text-xs">GET /dispatch/config</code>
+            Runtime configuration
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/runtimes</Label>
+            <Label className="text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Runtimes</Label>
             {dispatchRuntimes.isLoading ? (
               <div className="mt-1 text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
             ) : dispatchRuntimes.isError ? (
@@ -321,7 +320,7 @@ export function GpuCatalog() {
             )}
           </div>
           <div>
-            <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /dispatch/config</Label>
+            <Label className="text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Configuration</Label>
             {dispatchConfig.isLoading ? (
               <div className="mt-1 text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
             ) : dispatchConfig.isError ? (
@@ -344,7 +343,7 @@ export function GpuCatalog() {
         <CardHeader>
           <CardTitle>Pool</CardTitle>
           <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /pool/state?orgId=</code> — warm pool directives.
+            Warm pool status.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -356,7 +355,7 @@ export function GpuCatalog() {
             </div>
           ) : pool.data ? (
             <div>
-              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /pool/state</Label>
+              <Label className="text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Pool status</Label>
               <Disclosure data={pool.data} />
             </div>
           ) : (
@@ -372,7 +371,7 @@ export function GpuCatalog() {
         <CardHeader>
           <CardTitle>Queue</CardTitle>
           <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /queue/state?orgId=</code> — depth + FIFO order.
+            Queue status.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -384,7 +383,7 @@ export function GpuCatalog() {
             </div>
           ) : queue.data ? (
             <div>
-              <Label className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">GET /queue/state</Label>
+              <Label className="text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Queue status</Label>
               <Disclosure data={queue.data} />
             </div>
           ) : (

@@ -44,17 +44,17 @@ export function Playground() {
 
   async function run() {
     if (!activeOrgId) {
-      setErr('No active org — select an org first (every call is scoped via ?orgId=).')
+      setErr('No organization selected — select one first.')
       setErrCode('org.missing')
       return
     }
     if (!deployment.trim()) {
-      setErr('Need deployment name — POST /v1/* requires { model: deploymentName } not id (§7.3).')
+      setErr('Deployment name required — use the deployment name as the model.')
       setErrCode('api-gateway.MODEL_FIELD_MISSING')
       return
     }
     if (!apiKey.trim()) {
-      setErr('API key required — create via POST /api-keys?orgId= then use Authorization: Bearer sk-… (cookie ignored on /v1/* §2.2).')
+      setErr('API key required — create one in API Keys and try again.')
       setErrCode('api-gateway.AUTH_MISSING')
       return
     }
@@ -285,7 +285,7 @@ export function Playground() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">Playground</h1>
         <Badge variant="outline" className="font-mono text-xs">
-          Gateway <code className="ml-1">POST /v1/*</code> · Bearer sk-… only
+          Secure inference
         </Badge>
       </div>
 
@@ -293,9 +293,7 @@ export function Playground() {
         <CardHeader>
           <CardTitle>Controls</CardTitle>
           <CardDescription>
-            <code className="font-mono text-xs">model</code> = deployment <strong>name</strong> (not id) · Cookie ignored on <code className="font-mono text-xs">/v1/*</code> · Handles
-            <code className="ml-1 font-mono text-xs">503 cold_start + Retry-After</code> and
-            <code className="ml-1 font-mono text-xs">429 TOKEN_RATE_LIMITED</code> per contract §4.3.
+            Select a deployment and authenticate with your API key. Responses stream in real time.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -343,7 +341,7 @@ export function Playground() {
                 </Select>
               </div>
               <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                List from <code className="font-mono text-xs">GET /deployments?orgId=</code>. Only <code className="font-mono text-xs">ready / idle</code> will stream; others return 503 during cold start.
+                Only active deployments can stream responses.
               </p>
             </div>
 
@@ -370,9 +368,7 @@ export function Playground() {
                 </Button>
               </div>
               <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                Per-org stored in <code className="font-mono text-xs">localStorage inference_api_key</code>. Create via{' '}
-                <code className="font-mono text-xs">POST /api-keys?orgId=</code> (Keys page). Key is sent as{' '}
-                <code className="font-mono text-xs">Authorization: Bearer sk-…</code>.
+                Create an API key in API Keys — it is sent securely with each request.
               </p>
             </div>
           </div>
@@ -405,14 +401,13 @@ export function Playground() {
             <div className="flex items-end gap-2 pb-1">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={stream} onChange={(e) => setStream(e.target.checked)} className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)] text-[oklch(0.58_0.14_35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-0" />
-                stream — SSE
+                Stream response
               </label>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">uses readSSE AsyncGenerator</span>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label>Prompt — messages[0].content</Label>
+            <Label>Prompt</Label>
             <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder="Ask something…" />
           </div>
 
@@ -441,9 +436,9 @@ export function Playground() {
           {coldStart && (
             <div className="flex items-center gap-2">
               <Badge variant="warning" className="font-mono text-xs">
-                {coldStart}
+                Warming up
               </Badge>
-              <span className="text-xs leading-4 text-amber-800">cold_start — holding {COLD_START_HOLD_MS}ms then retrying once (§4.3, Retry-After default 5s)</span>
+              <span className="text-xs leading-4 text-amber-800">Model is warming up — retrying automatically</span>
             </div>
           )}
 
@@ -466,37 +461,36 @@ export function Playground() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Output — streaming text</CardTitle>
+            <CardTitle>Output</CardTitle>
             <CardDescription>
-              {loading ? 'streaming…' : output ? `${output.length} chars` : 'no output yet'} · textual state before color
+              {loading ? 'Streaming…' : output ? `${output.length} characters` : 'No output yet'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <pre className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100">
-              {output || '— no output — run with stream to see tokens arrive via readSSE'}
+              {output || 'No output yet — run to see the response'}
             </pre>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Raw SSE events</CardTitle>
-            <CardDescription>{rawEvents.length} chunk(s) · sseParseStream via readSSE AsyncGenerator</CardDescription>
+            <CardTitle>Events</CardTitle>
+            <CardDescription>{rawEvents.length} event(s)</CardDescription>
           </CardHeader>
           <CardContent>
             <details open className="group">
               <summary className="cursor-pointer list-none text-xs font-medium text-[oklch(0.50_0.02_55)] group-open:mb-2">
                 <span className="inline-flex items-center gap-1">
-                  Show raw events
-                  <span className="text-xs">— pre zinc-900</span>
+                  Show events
                 </span>
-                <span className="ml-2 font-mono text-xs">({rawEvents.length} events)</span>
+                <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
               <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100">
-                {rawEvents.length ? rawEvents.join('\n') : '— no events —'}
+                {rawEvents.length ? rawEvents.join('\n') : 'No events yet'}
               </pre>
             </details>
-            {!rawEvents.length && <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">Each SSE data: line is accumulated; output concatenates delta.content / text.</p>}
+            {!rawEvents.length && <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">Streaming responses appear here as they arrive.</p>}
           </CardContent>
         </Card>
       </div>

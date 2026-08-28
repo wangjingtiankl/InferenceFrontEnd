@@ -144,15 +144,9 @@ export function Layout() {
             <div className="leading-none">
               <div className="font-serif text-[14.5px] font-bold tracking-tight">InferenceAndTrain</div>
               <div className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">
-                模型有血缘 · 档案可溯
+                Enterprise LLM Platform
               </div>
             </div>
-            <Badge
-              variant="outline"
-              className="ml-2 hidden rounded-full border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2 py-0 font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)] sm:inline-flex"
-            >
-              02 纸张 · 已定版
-            </Badge>
             <span className="ml-2 hidden sm:inline-flex">
               <HealthProbe />
             </span>
@@ -161,25 +155,14 @@ export function Layout() {
           {active && (
             <div className="hidden items-center gap-2 lg:inline-flex">
               <span
-                title="所有请求追加 ?orgId= — 跨组织 404 而非 403"
-                className="inline-flex cursor-help items-center gap-1.5 rounded-full border border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1 font-mono text-xs text-[oklch(0.50_0.02_55)]"
+                title="Org-isolated workspace"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1 font-mono text-xs text-[oklch(0.50_0.02_55)]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)]" /> 当前组织
               </span>
               <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.name}</span>
               <span className="font-mono text-xs text-[oklch(0.85_0.01_75)]">·</span>
-              <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.id}</span>
-              <span className="group relative inline-flex">
-                <span
-                  title="所有请求追加 ?orgId= — 跨组织 404 而非 403"
-                  className="inline-flex h-5 w-5 cursor-help items-center justify-center rounded-full border border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)] hover:bg-white"
-                >
-                  i
-                </span>
-                <span className="pointer-events-none absolute left-1/2 top-full z-50 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[oklch(0.21_0.015_55)] px-2 py-1 font-mono text-xs text-white shadow group-hover:block">
-                  所有请求追加 ?orgId= — 跨组织 404 而非 403
-                </span>
-              </span>
+              <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.id.slice(0, 8)}…</span>
             </div>
           )}
 
@@ -353,44 +336,10 @@ export function Layout() {
                   )}
                 </div>
                 <div className="mt-2 font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  模型 → <span className="font-semibold text-[oklch(0.21_0.015_55)]">检测 5 级回退</span> → 估算 →
-                  部署
+                  Model → Detect → Deploy
                 </div>
               </div>
 
-              <div className="pt-3 text-xs text-[oklch(0.50_0.02_55)]">
-                <div>
-                  API:{' '}
-                  <code className="font-mono text-[oklch(0.21_0.015_55)]">
-                    {(import.meta.env.VITE_API_BASE as string | undefined) || '同源 :5173→:3000'}
-                  </code>
-                </div>
-                <div className="mt-1 flex gap-2 font-mono">
-                  <a
-                    href="/ready"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-2 hover:decoration-[oklch(0.58_0.14_35)]"
-                  >
-                    /ready
-                  </a>
-                  <span>·</span>
-                  <a
-                    href="/health"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-2 hover:decoration-[oklch(0.58_0.14_35)]"
-                  >
-                    /health
-                  </a>
-                </div>
-              </div>
-            </div>
-            <div className="mt-3 rounded-2xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3">
-              <div className="font-serif text-xs font-bold">纸张已定版</div>
-              <div className="mt-1 text-xs leading-5 text-[oklch(0.50_0.02_55)]">
-                纯白 · 格线 · 衬线 + 等宽。黏土主色，鼠尾绿点缀。所有状态卡片皆为血缘档案。
-              </div>
             </div>
           </nav>
         </aside>
@@ -402,13 +351,10 @@ export function Layout() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
             <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-2.5 py-1">
-              组织隔离 · <span className="font-bold text-[oklch(0.21_0.015_55)]">?orgId=</span>
+              Org-isolated · Secure
             </span>
             <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1">
-              14 架构 · 9 部署状态 · 10 训练状态
-            </span>
-            <span className="rounded-full bg-[oklch(0.58_0.14_35)] px-2.5 py-1 font-bold text-white">
-              纸张 · 已定版
+              Models · Deployments · Training
             </span>
           </div>
         </main>

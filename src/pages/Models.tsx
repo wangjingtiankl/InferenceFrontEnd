@@ -92,7 +92,7 @@ export function Models() {
         <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
           <CardContent className="p-8 text-center">
             <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Select an org to list and create models — every request is scoped by ?orgId=</p>
+            <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">Select an organization to manage your models.</p>
           </CardContent>
         </Card>
       </div>
@@ -116,8 +116,7 @@ export function Models() {
         <CardHeader>
           <CardTitle>Create model</CardTitle>
           <CardDescription>
-            <span className="font-mono text-xs">POST /models?orgId=</span>
-            <span className="mx-1">—</span>container for versions · lineage <span className="font-mono text-xs">upload | fine_tune | quantize</span>
+            Create a container for model versions. Supports training and optimization.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -139,8 +138,8 @@ export function Models() {
                 required
                 maxLength={200}
               />
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                required · max 200 · name is mono · POST {'{'} orgId, name {'}'}
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">
+                Required · Maximum 200 characters
               </span>
             </div>
             <div className="flex-1 space-y-1.5">
@@ -149,10 +148,10 @@ export function Models() {
                 id="model-desc"
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
-                placeholder="Optional — paper note for this container"
+                placeholder="Optional description"
               />
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                optional · muted 11px · stored as description
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">
+                Optional
               </span>
             </div>
             <Button
@@ -175,11 +174,8 @@ export function Models() {
       {/* List: Card with rows flex justify-between rounded border p-4 hover bg-paper-warm */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Models
-            <span className="font-mono text-xs font-normal text-[oklch(0.50_0.02_55)]">?orgId={activeOrgId.slice(0, 8)}…</span>
-          </CardTitle>
-          <CardDescription>Org-scoped containers — lifecycleState via stateBadge, createdAt mono 10px, View opens /models/:id</CardDescription>
+          <CardTitle>Your models</CardTitle>
+          <CardDescription>Manage versions and deployments for each model.</CardDescription>
         </CardHeader>
         <CardContent>
           {list.isLoading ? (
@@ -203,8 +199,8 @@ export function Models() {
               >
                 Create first model
               </Button>
-              <p className="mx-auto mt-2 max-w-[60ch] font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-                presigned 3-step: sha256 → init → PUT → complete
+              <p className="mx-auto mt-2 max-w-[60ch] text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+                Upload your model weights to create your first version.
               </p>
             </div>
           ) : (

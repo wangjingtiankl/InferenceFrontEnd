@@ -79,9 +79,9 @@ export function DeploymentDetail() {
       {/* Meta table */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
-          <CardTitle className="font-serif">Meta</CardTitle>
+          <CardTitle className="font-serif">Details</CardTitle>
           <CardDescription>
-            Deployment 9-state — <code className="font-mono text-xs">creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero</code> plus <code className="font-mono text-xs">cold_starting</code> / <code className="font-mono text-xs">failed</code> · budget 120s · hold 5s
+            Deployment status and configuration.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -126,7 +126,7 @@ export function DeploymentDetail() {
                         {d.endpointUrl}
                       </a>
                     ) : (
-                      <span className="text-[oklch(0.50_0.02_55)]">null until ready</span>
+                      <span className="text-[oklch(0.50_0.02_55)]">Available when ready</span>
                     )}
                   </td>
                 </tr>
@@ -157,9 +157,9 @@ export function DeploymentDetail() {
       {/* Stage view textual: horizontal/badge stepper */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
-          <CardTitle className="font-serif">Stage</CardTitle>
+          <CardTitle className="font-serif">Progress</CardTitle>
           <CardDescription>
-            Polls every {DEPLOYMENT_POLL_MS}ms while <code className="font-mono text-xs">creating / provisioning / loading / cold_starting / scaling_down</code>. DEPLOYMENT_POLL_BUDGET_MS 120k · COLD_START_HOLD_MS 5000
+            Status updates automatically while deploying.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -186,7 +186,7 @@ export function DeploymentDetail() {
               >
                 cold_starting
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">→ provisioning (503 Retry-After:5)</span>
+              <span className="text-xs text-[oklch(0.50_0.02_55)]">→ provisioning</span>
               <span className="mx-1 text-xs text-[oklch(0.92_0.01_75)]">|</span>
               <Badge
                 variant={stateBadge('failed') as never}
@@ -194,16 +194,12 @@ export function DeploymentDetail() {
               >
                 failed
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">terminal</span>
             </div>
-            <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-              creating → provisioning (PoolManager acquire) → loading (runtime) → ready — polling stops at ready
-            </p>
           </div>
 
           {/* Idle branch */}
           <div>
-            <div className="mb-2 text-xs font-medium tracking-wide text-[oklch(0.50_0.02_55)]">Autoscale branch</div>
+            <div className="mb-2 text-xs font-medium tracking-wide text-[oklch(0.50_0.02_55)]">Auto-scaling</div>
             <div className="flex flex-wrap items-center gap-1.5">
               {IDLE_BRANCH.map((s, idx) => (
                 <span key={s} className="inline-flex items-center gap-1.5">
@@ -217,12 +213,8 @@ export function DeploymentDetail() {
                   {idx < IDLE_BRANCH.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]">→</span>}
                 </span>
               ))}
-              <span className="ml-2 text-xs text-[oklch(0.50_0.02_55)]">idle 300s → scaling_down (30s drain) → scaled_to_zero → POST /v1/* triggers cold_starting</span>
+              <span className="ml-2 text-xs text-[oklch(0.50_0.02_55)]">Auto-scales to zero when idle · Warms instantly on next request</span>
             </div>
-          </div>
-
-          <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3 font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-            Current: <span className="font-semibold text-[oklch(0.21_0.015_55)]">{d.state}</span> — highlighted clay. Status is textual (badge label), never color-only. Polling states: {POLLING_STATES.join(', ')}.
           </div>
         </CardContent>
       </Card>
@@ -230,8 +222,8 @@ export function DeploymentDetail() {
       {/* Raw JSON inside Card */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
-          <CardTitle className="font-serif">Raw</CardTitle>
-          <CardDescription>Full deployment payload — for operator debuggability.</CardDescription>
+          <CardTitle className="font-serif">Details</CardTitle>
+          <CardDescription>Full deployment details.</CardDescription>
         </CardHeader>
         <CardContent>
           <details>

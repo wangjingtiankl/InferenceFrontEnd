@@ -124,7 +124,7 @@ export function Billing() {
   const { activeOrgId } = useOrg()
   const [from, setFrom] = useState(() => toDateInput(new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()))
   const [to, setTo] = useState(() => toDateInput(new Date().toISOString()))
-  // range state applied to queries — updated via Fetch button (params via buildUrl → apiFetch params)
+  // range state applied to queries — updated via Fetch button (params via  → apiFetch params)
   const [range, setRange] = useState(() => ({ from: toDateInput(new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()), to: toDateInput(new Date().toISOString()) }))
 
   const inference = useQuery({
@@ -214,9 +214,7 @@ export function Billing() {
         </div>
       </div>
       <p className="max-w-[65ch] text-sm leading-6 text-[oklch(0.50_0.02_55)] text-pretty">
-        Usage is org-scoped and range-bound. Each card fetches with <code className="font-mono text-xs">?orgId=&startDate=&endDate=</code>{' '}
-        via <code className="font-mono text-xs">buildUrl</code> and renders the raw JSON in a{' '}
-        <code className="font-mono text-xs">pre bg-zinc-900</code> block with a small mono summary.
+        Usage is tracked per organization and date range. Each card shows a summary with detailed data below.
       </p>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -224,7 +222,7 @@ export function Billing() {
           <CardHeader>
             <CardTitle>Inference Usage</CardTitle>
             <CardDescription>
-              <code className="font-mono text-xs">GET /billing/inference/usage?orgId=&startDate=&endDate=</code>
+              Token and cost usage for inference.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -236,7 +234,7 @@ export function Billing() {
           <CardHeader>
             <CardTitle>Training Usage</CardTitle>
             <CardDescription>
-              <code className="font-mono text-xs">GET /billing/training/usage?orgId=&startDate=&endDate=</code>
+              Compute usage for training jobs.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -248,7 +246,7 @@ export function Billing() {
           <CardHeader>
             <CardTitle>Storage Usage</CardTitle>
             <CardDescription>
-              <code className="font-mono text-xs">GET /billing/storage/usage?orgId=&startDate=&endDate=</code>
+              Storage usage for models and datasets.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -261,7 +259,7 @@ export function Billing() {
         <CardHeader>
           <CardTitle>Estimate</CardTitle>
           <CardDescription>
-            <code className="font-mono text-xs">POST /billing/training/estimate</code> — preview GPU cost per range.
+            Preview GPU cost for training.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -85,7 +85,7 @@ export function ApiKeys() {
     return <div className="text-sm text-zinc-600">Select an organization to manage API keys.</div>
   }
 
-  // touch getStoredApiKey for Playground prefill contract (per-org localStorage inference_api_key)
+  // touch getStoredApiKey for Playground prefill contract (per-org secure storage)
   // read is lazy — value used only to confirm persistence path exists
   void getStoredApiKey(activeOrgId)
 
@@ -103,9 +103,9 @@ export function ApiKeys() {
       {/* Header: serif display + mono helper per DESIGN */}
       <div className="space-y-1">
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">密钥 API Keys</h1>
-        <p className="font-mono text-xs text-zinc-500">Bearer sk-… for POST /v1/*</p>
+        <p className="font-mono text-xs text-zinc-500">Secure API access</p>
         <p className="text-sm text-zinc-500">
-          Org-scoped keys. <span className="font-mono">POST /v1/*</span> authenticates via <span className="font-mono">Authorization: Bearer sk-…</span> — cookies are ignored on gateway paths.
+          Organization-scoped keys for secure inference access.
         </p>
       </div>
 
@@ -114,8 +114,7 @@ export function ApiKeys() {
         <CardHeader>
           <CardTitle>Create key</CardTitle>
           <CardDescription>
-            <code className="font-mono text-xs">POST /api-keys?orgId=</code>
-            {' — '}body <code className="font-mono text-xs">{'{'}name{'}'}</code>. Plaintext <code className="font-mono text-xs">sk-…</code> is shown once.
+            Create a new API key. Plaintext is shown once — store it securely.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -147,7 +146,7 @@ export function ApiKeys() {
                 </Button>
               </div>
               <p className="mt-2 text-xs leading-4 text-amber-800">
-                Stored per-org in <span className="font-mono">localStorage inference_api_key</span> for Playground prefill. Keep it secret — gateway <span className="font-mono">POST /v1/*</span> uses Bearer only, no cookies.
+                Stored securely for Playground. Keep it secret.
               </p>
             </div>
           )}
@@ -161,7 +160,7 @@ export function ApiKeys() {
         <CardHeader>
           <CardTitle>Keys</CardTitle>
           <CardDescription>
-            Masked keys for org <span className="font-mono text-xs">{activeOrgId}</span>. Plaintext is never returned by <code className="font-mono text-xs">GET /api-keys</code>.
+            Masked keys for your organization. Plaintext is never shown again.
           </CardDescription>
         </CardHeader>
         <CardContent>

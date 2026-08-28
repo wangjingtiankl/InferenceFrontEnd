@@ -246,20 +246,19 @@ export function TrainingDetail() {
               </Badge>
               <span className="text-xs text-[oklch(0.50_0.02_55)]">terminal</span>
             </div>
-            <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-              queued → provisioning → initializing → running → checkpointing → finalizing → completed (fine_tune output). Current{' '}
-              <span className="font-semibold text-[oklch(0.58_0.14_35)]">{job.state}</span> highlighted clay — status is textual (badge label), never color-only.
+            <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">
+              Job progresses through validating and training stages to completion. Current status:{' '}
+              <span className="font-semibold text-[oklch(0.58_0.14_35)]">{job.state}</span>
             </p>
           </div>
 
-          <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3 font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-            Current: <span className="font-semibold text-[oklch(0.21_0.015_55)]">{job.state}</span> — polling{' '}
-            {(ACTIVE_STATES as readonly string[]).includes(job.state) ? `every ${TRAINING_POLL_MS}ms` : 'stopped (terminal)'} · checkpointing ↔ running via resume · failed → initializing via resume (OOM non-recoverable).
+          <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+            Status updates automatically. {job.state === 'failed' ? 'You can resume a failed job.' : job.state === 'completed' ? 'Training completed successfully.' : 'Training in progress.'}
           </div>
         </CardContent>
       </Card>
 
-      {/* Raw JSON details — pre zinc-900 */}
+      {/* Raw JSON details  */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
           <CardTitle className="font-serif">Raw</CardTitle>

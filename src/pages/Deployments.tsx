@@ -188,7 +188,7 @@ export function Deployments() {
         <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
           <CardContent className="p-8 text-center">
             <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Select an org to plan and deploy — every request is scoped by ?orgId=</p>
+            <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">Select an organization to manage deployments.</p>
           </CardContent>
         </Card>
       </div>
@@ -208,8 +208,7 @@ export function Deployments() {
         <CardHeader>
           <CardTitle>Sizing Plan</CardTitle>
           <CardDescription>
-            <span className="font-mono text-xs">POST /sizing/plan {'{'}modelId, versionId, orgId{'}'}</span>
-            <span className="mx-1">→</span>previews <span className="font-mono text-xs">gpuType×count tp pp costPreview pricePerSecondCny</span> + vramBreakdown
+            Preview resource requirements and cost before deploying.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -226,11 +225,10 @@ export function Deployments() {
                   })}
                 </Select>
               </div>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">required · pick from org cache or paste ULID</span>
-              {searchParams.get('modelId') ? <span className="block font-mono text-xs leading-none text-[oklch(0.62_0.07_145)]">prefilled from ModelDetail →</span> : null}
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Required</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-versionId">versionId</Label>
+              <Label htmlFor="dep-versionId">Version</Label>
               <div className="flex gap-2">
                 <Input id="dep-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder="available version" className="flex-1 font-mono text-xs" disabled={!modelId} />
                 <Select value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 font-mono text-xs" disabled={!modelId || versionsQ.isLoading} aria-label="Select version">
@@ -249,10 +247,10 @@ export function Deployments() {
                   ) : null}
                 </Select>
               </div>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">required · must be available · auto-filters on model</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Required · Available versions only</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-gpuType">gpuType</Label>
+              <Label htmlFor="dep-gpuType">GPU Type</Label>
               <Select id="dep-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)}>
                 {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? 'Loading catalog…' : 'No GPU catalog'}</option> : null}
                 {gpus.map((g) => {
@@ -260,16 +258,16 @@ export function Deployments() {
                   return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} · {String(gr.vramMb ?? '—')}MB ¥{String(gr.pricePerSecondCny ?? '?')}/s</option>
                 })}
               </Select>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">GET /gpu/catalog?orgId=</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Available GPU types</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-gpuCount">gpuCount</Label>
+              <Label htmlFor="dep-gpuCount">GPU Count</Label>
               <Select id="dep-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))}>
                 {[1, 2, 4, 8].map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </Select>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">1 · 2 · 4 · 8 · plan may override</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Select count</span>
             </div>
           </div>
 
@@ -281,10 +279,10 @@ export function Deployments() {
               disabled={!modelId.trim() || !versionId.trim()}
               className="bg-[oklch(0.58_0.14_35)] text-white hover:bg-[oklch(0.52_0.14_35)] shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]"
             >
-              Plan sizing — preview cost
+              Preview resources
             </Button>
-            <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>Refresh catalog</Button>
-            {!plan ? <span className="inline-flex items-center font-mono text-xs text-[oklch(0.50_0.02_55)]">Run Plan first — Deploy is gated until a plan validates vram</span> : null}
+            <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>Refresh</Button>
+            {!plan ? <span className="inline-flex items-center text-xs text-[oklch(0.50_0.02_55)]">Preview resources before deploying</span> : null}
           </div>
 
           {plan && (
@@ -305,7 +303,7 @@ export function Deployments() {
                   {JSON.stringify(plan.vramBreakdown, null, 2)}
                 </pre>
               )}
-              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">plan → Deploy uses {plan.gpuType}×{plan.gpuCount} unless overridden · This gpuType below the plan’s vramBreakdown will likely be rejected with <span className="font-mono text-[oklch(0.21_0.015_55)]">validate-override</span> unless you keep the planned values.</div>
+              <div className="text-xs leading-5 text-[oklch(0.50_0.02_55)]">Deployment will use the planned resources. Ensure VRAM meets requirements.</div>
             </div>
           )}
 
@@ -323,24 +321,23 @@ export function Deployments() {
         <CardHeader>
           <CardTitle>Deploy</CardTitle>
           <CardDescription>
-            <span className="font-mono text-xs">POST /deployments {'{'}modelId, versionId, gpuType, gpuCount, name, orgId{'}'}</span>
-            <span className="mx-1">→</span>uses plan or manual gpu inputs <span className="font-mono text-xs">idleTimeout 300s</span>
+            Configure and launch your deployment.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="dep-name">name</Label>
-              <Input id="dep-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="my-deployment (routes as model field)" />
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">used as model in POST /v1/chat/completions</span>
+              <Label htmlFor="dep-name">Deployment name</Label>
+              <Input id="dep-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="my-deployment" />
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Used as model name for inference</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-idle">idleTimeout (s)</Label>
+              <Label htmlFor="dep-idle">Idle timeout (seconds)</Label>
               <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} />
-              <span className="block font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">idle 300s → <span className="text-amber-700">scaling_down</span> 30s → <span className="text-zinc-500">scaled_to_zero</span> · timer starts at ready, not at create</span>
+              <span className="block text-xs leading-4 text-[oklch(0.50_0.02_55)]">Auto-scales to zero after idle timeout</span>
             </div>
             <div className="space-y-1.5">
-              <Label>gpu (from plan or override)</Label>
+              <Label>GPU configuration</Label>
               <div className="flex gap-2">
                 <Select value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)} className="flex-1">
                   {gpus.length === 0 ? <option value="">—</option> : null}
@@ -355,7 +352,7 @@ export function Deployments() {
                   ))}
                 </Select>
               </div>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">{plan ? `plan: ${plan.gpuType}×${plan.gpuCount}` : 'manual — validate-override will reject if vram too small'}</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">{plan ? `Planned: ${plan.gpuType}×${plan.gpuCount}` : 'Manual configuration'}</span>
             </div>
           </div>
 
@@ -365,60 +362,44 @@ export function Deployments() {
               variant={plan ? 'default' : 'outline'}
               onClick={() => create.mutate()}
               disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
-              title={!plan ? '先生成估算 — Run Plan sizing first to validate vram' : undefined}
+              title={!plan ? 'Preview resources first' : undefined}
               className={plan ? 'bg-[oklch(0.58_0.14_35)] text-white hover:bg-[oklch(0.52_0.14_35)] shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]' : undefined}
             >
-              {create.isPending ? 'Deploying…' : plan ? 'Deploy (plan validated)' : 'Deploy — needs Plan'}
+              {create.isPending ? 'Deploying…' : plan ? 'Deploy' : 'Deploy — needs preview'}
             </Button>
             {!plan ? (
-              <Button size="sm" variant="ghost" onClick={() => create.mutate()} disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType} title="Bypass plan — will be rejected if vram too small">
-                Force without plan
+              <Button size="sm" variant="ghost" onClick={() => create.mutate()} disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType}>
+                Deploy without preview
               </Button>
             ) : null}
             <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Refresh</Button>
-            {!plan ? <span className="max-w-[28ch] font-mono text-xs leading-4 text-amber-700">Manual vram guesses will be rejected — Plan checks <span className="font-semibold">vramBreakdown</span> before spend.</span> : null}
           </div>
 
           {deployErr && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{deployErr}</div>}
-          {create.isSuccess && <div className="rounded border border-emerald-200 bg-emerald-50 p-3 font-mono text-xs text-emerald-800">Deployed — polling creating→provisioning→loading→ready every {DEPLOYMENT_POLL_MS}ms</div>}
+          {create.isSuccess && <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Deployed — status will update automatically</div>}
         </CardContent>
       </Card>
 
       {/* List */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Deployments
-            <span className="font-mono text-xs font-normal text-[oklch(0.50_0.02_55)]">?orgId={safeSlice(activeOrgId)}…</span>
-          </CardTitle>
+          <CardTitle>Deployments</CardTitle>
           <CardDescription>
-            Org-scoped — <span className="font-mono text-xs">GET /deployments?orgId=</span> polling <span className="font-mono text-xs">creating provisioning loading cold_starting scaling_down</span> every 3s · 9-state via stateBadge
+            Your deployments — status updates automatically.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {list.isLoading ? (
             <div className="py-6 text-center text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
           ) : list.isError ? (
-            (() => {
-              const e = list.error as unknown
-              if (e instanceof ApiError && e.status === 404) {
-                return (
-                  <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                    Not found — cross-org 404 ({e.code}: {e.message}). This deployment belongs to another org or orgId is wrong.
-                  </div>
-                )
-              }
-              return (
-                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  {e instanceof Error ? e.message : 'Failed to load deployments'}
-                </div>
-              )
-            })()
+            <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {list.error instanceof Error ? list.error.message : 'Failed to load deployments'}
+            </div>
           ) : deployments.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-8 text-center">
-              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No deployments</p>
-              <p className="mx-auto mt-1 max-w-[60ch] font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-                Plan sizing above, then Deploy — needs an <span className="font-mono">available</span> version. Cross-org requests return <span className="font-mono">404 MODEL_NOT_FOUND</span>.
+              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No deployments yet</p>
+              <p className="mx-auto mt-1 max-w-[60ch] text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+                Preview resources above, then deploy — requires a validated model version.
               </p>
             </div>
           ) : (

@@ -35,17 +35,13 @@ export function Dashboard() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No active org</CardTitle>
+          <CardTitle>No organization selected</CardTitle>
           <CardDescription>
-            Create or select an org from the header to begin. Frontend owns{' '}
-            <code className="font-mono text-xs">activeOrgId</code> in localStorage; every org-scoped call
-            appends <code className="font-mono text-xs">?orgId=</code>.
+            Create or select an organization to get started.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm leading-6 text-[oklch(0.50_0.02_55)]">
-          Steps: 1) Auth → 2) Upload/model/version → 3) Sizing→Deployment→
-          <code className="font-mono text-xs">ready</code> → 4) Playground SSE → 5) Training. See{' '}
-          <code className="font-mono text-xs">frontend-contract.md §7</code>.
+          Select an organization from the header to view your models and deployments. Each organization is fully isolated and secure.
         </CardContent>
       </Card>
     )
@@ -139,10 +135,9 @@ export function Dashboard() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Gateway</CardTitle>
+            <CardTitle>Inference</CardTitle>
             <CardDescription>
-              Bearer <code className="font-mono text-xs">sk-…</code> for{' '}
-              <code className="font-mono text-xs">POST /v1/*</code>
+              Secure API access for your deployments
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -159,39 +154,16 @@ export function Dashboard() {
         <CardHeader>
           <CardTitle>Quick start</CardTitle>
           <CardDescription>
-            Derived from <code className="font-mono text-xs">frontend-quickstart.md</code> build order.
+            Get from model to live inference in minutes.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-[oklch(0.21_0.015_55)]">
           <ol className="list-decimal space-y-1 pl-6 text-sm">
-            <li>
-              Upload weights:{' '}
-              <code className="font-mono text-xs">
-                POST /artifacts/blobs/init-upload → PUT → POST /artifacts/blobs/complete
-              </code>{' '}
-              (content-addressed <code className="font-mono text-xs">blobs/{'{'}sha256{'}'}</code>)
-            </li>
-            <li>
-              Create model + version (<code className="font-mono text-xs">manifestUri</code>), poll{' '}
-              <code className="font-mono text-xs">validating→available</code> (detection 5-level
-              fallback)
-            </li>
-            <li>
-              <code className="font-mono text-xs">POST /sizing/plan</code> →{' '}
-              <code className="font-mono text-xs">POST /deployments</code> → poll{' '}
-              <code className="font-mono text-xs">creating→provisioning→loading→ready</code>
-            </li>
-            <li>
-              <code className="font-mono text-xs">
-                POST /v1/chat/completions {'{'}model: deploymentName{'}'}
-              </code>{' '}
-              — handle <code className="font-mono text-xs">503 Retry-After</code> cold-start +{' '}
-              <code className="font-mono text-xs">429</code> rate-limit, SSE stream
-            </li>
-            <li>
-              Datasets → <code className="font-mono text-xs">POST /training/jobs</code> → poll 10-state,{' '}
-              <code className="font-mono text-xs">cancel/resume</code>
-            </li>
+            <li>Upload your model weights — automatic format detection</li>
+            <li>Create a model version and wait for validation</li>
+            <li>Plan sizing and deploy — automatic scaling included</li>
+            <li>Test with Playground — streaming responses, instant feedback</li>
+            <li>Train and optimize with your datasets when ready</li>
           </ol>
         </CardContent>
       </Card>

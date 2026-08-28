@@ -165,10 +165,8 @@ export function ModelDetail() {
     try {
       // 1) compute sha256Hex via WebCrypto (reuses @/lib/utils)
       const sha256 = await sha256Hex(file)
-      setProgress(`sha256 ${sha256.slice(0, 12)}… size ${file.size} → init-upload`)
+      setProgress(`Preparing upload…`)
 
-      // 2) POST /artifacts/blobs/init-upload {sha256,size,orgId} with orgId query via apiFetch
-      // contract: sizeBytes required, pattern ^[a-f0-9]{64}$; we send both size and sizeBytes plus orgId in body and query
       const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
         method: 'POST',
         orgId: activeOrgId,
@@ -176,7 +174,7 @@ export function ModelDetail() {
       })
       const uploadUrl = (init as { uploadUrl: string }).uploadUrl
       if (!uploadUrl) throw new Error('init-upload missing uploadUrl')
-      setProgress(`PUT ${uploadUrl.slice(0, 56)}…`)
+      setProgress(`Uploading…`)
 
       // 3) PUT uploadUrl with file bytes (presigned S3)
       const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
@@ -184,17 +182,15 @@ export function ModelDetail() {
         const t = await putRes.text().catch(() => putRes.statusText)
         throw new Error(`PUT failed ${putRes.status}: ${t}`)
       }
-      setProgress(`sha256 ${sha256.slice(0, 12)}… → complete`)
+      setProgress(`Finalizing…`)
 
-      // 4) POST /artifacts/blobs/complete {sha256,orgId}
       await apiFetch(`/artifacts/blobs/complete`, {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ sha256, orgId: activeOrgId }),
       })
-      setProgress(`creating version…`)
+      setProgress(`Creating version…`)
 
-      // 5) POST /models/:id/versions {manifestUri, tag, lineage: upload}
       const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
       const createdRaw = await apiFetch<unknown>(`/models/${modelId}/versions`, {
         method: 'POST',
@@ -203,8 +199,8 @@ export function ModelDetail() {
       const created = unwrapVersion(createdRaw)
       if (!created) throw new Error('create version: unexpected response')
       setCreatedVersionId(created.id)
-      setMsg(`Version ${created.id} ${created.lifecycleState} — polling detection…`)
-      setProgress(`version ${created.id.slice(0, 8)} ${created.lifecycleState} → polling GET /models/${modelId}/versions/${created.id}?orgId=`)
+      setMsg(`Version created — validating…`)
+      setProgress(`Validating…`)
       // refresh list
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
@@ -242,7 +238,7 @@ export function ModelDetail() {
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
           <CardTitle className="font-serif">Model</CardTitle>
-          <CardDescription>Container metadata — IDs are content-addressed, not secrets.</CardDescription>
+          <CardDescription>Basic information about this model.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div className="flex flex-wrap gap-x-6 gap-y-1">
@@ -254,15 +250,12 @@ export function ModelDetail() {
         </CardContent>
       </Card>
 
-      {/* (b) Create Version: presigned 3-step */}
+      {/* (b) Create Version */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
-          <CardTitle className="font-serif">Create Version — presigned upload</CardTitle>
+          <CardTitle className="font-serif">Create Version</CardTitle>
           <CardDescription>
-            <span className="font-mono text-xs">
-              sha256Hex(file) → POST /artifacts/blobs/init-upload {'{'}sha256,size,orgId{'}'} → PUT uploadUrl → POST
-              /artifacts/blobs/complete {'{'}sha256,orgId{'}'} → POST /models/:id/versions {'{'}manifestUri, tag, lineage: upload{'}'}
-            </span>
+            Upload model weights to create a new version. Architecture detection runs automatically.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -287,23 +280,21 @@ export function ModelDetail() {
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleUploadAndCreate} disabled={!file || busy} className="rounded-xl">
-              {busy ? 'Working…' : 'Upload'}
+              {busy ? 'Uploading…' : 'Upload'}
             </Button>
-            <span className="text-xs text-[oklch(0.50_0.02_55)]">lineage upload</span>
           </div>
           {progress && <div className="rounded bg-zinc-50 p-2 font-mono text-xs text-zinc-700 border border-zinc-200">{progress}</div>}
           {msg && <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">{msg}</div>}
           {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700 border border-red-200">{err}</div>}
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-800">
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
-              <span>validating · stage 2/5 · {validatingElapsed}s · typically &lt;30s (polling every 2s)</span>
-              <span className="ml-auto hidden font-mono text-xs text-amber-700 sm:inline">{polledVersion.id.slice(0, 8)}… detection 5-level fallback</span>
+              <span>Validating · {validatingElapsed}s · usually under 30 seconds</span>
             </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="flex items-center gap-2 rounded bg-emerald-50 p-2 font-mono text-xs text-emerald-800 border border-emerald-200">
-              <span className="h-2 w-2 rounded-full bg-[oklch(0.62_0.07_145)]" /> polled {polledVersion.id.slice(0, 8)} → {polledVersion.lifecycleState} {polledVersion.lifecycleState === 'available' ? '· ready to deploy' : ''}
+            <div className="flex items-center gap-2 rounded bg-emerald-50 p-2 text-xs text-emerald-800 border border-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-[oklch(0.62_0.07_145)]" /> {polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}
               {polledVersion.lifecycleState === 'available' ? <Link to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`} className="ml-auto rounded-full bg-white px-2 py-1 text-xs font-semibold text-emerald-800 underline">Deploy this version →</Link> : null}
             </div>
           )}
@@ -315,7 +306,7 @@ export function ModelDetail() {
         <CardHeader>
           <CardTitle className="font-serif">Versions</CardTitle>
           <CardDescription>
-            Detection runs async — <span className="font-mono text-xs">validating → available | failed</span>. Poll single version via useQuery refetchInterval when validating.
+            New versions are validated automatically. Status updates in real time.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -356,7 +347,7 @@ export function ModelDetail() {
                             Deploy this version
                           </Link>
                         ) : v.lifecycleState === 'validating' ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" /> validating · stage 2/5 · {validatingElapsed}s</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" /> Validating · {validatingElapsed}s</span>
                         ) : (
                           <span className="font-mono text-xs text-zinc-400">—</span>
                         )}
@@ -367,10 +358,9 @@ export function ModelDetail() {
               </table>
             </div>
           )}
-          {/* inline polling status for created version (outside table, for visibility) — timed reassurance */}
           {createdVersionId && polledVersion?.lifecycleState === 'validating' && (
-            <div className="flex items-center gap-2 font-mono text-xs text-amber-700">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" /> validating · {validatingElapsed}s · polling every 2s {polledVersionQ.isFetching ? '(fetching…)' : ''}
+            <div className="flex items-center gap-2 text-xs text-amber-700">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" /> Validating · {validatingElapsed}s
             </div>
           )}
           {versionsListQ.isError && (

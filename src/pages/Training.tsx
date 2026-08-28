@@ -186,7 +186,7 @@ export function Training() {
         <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
           <CardContent className="p-8 text-center">
             <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Select an org to list and submit training jobs — every request is scoped by ?orgId=</p>
+            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Select an org to list and submit training jobs — every request is scoped by </p>
           </CardContent>
         </Card>
       </div>
@@ -229,10 +229,7 @@ export function Training() {
         <CardHeader>
           <CardTitle>Submit job</CardTitle>
           <CardDescription>
-            <span className="font-mono text-xs">POST /training/jobs {'{'}orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount{'}'}</span>
-            <span className="mx-1">→</span>
-            <span className="font-mono text-xs">queued → provisioning → initializing → running → finalizing → completed</span>
-            <span className="mx-1">·</span>outputVersionId links to derived version · concurrency gated by entitlements + queue-policy (FIFO)
+            Submit a new training job. Progress tracks automatically.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -285,7 +282,7 @@ export function Training() {
                   ))}
                 </Select>
               </div>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">filtered to available on selected model</span>
+              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">Available versions only</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="datasetId">datasetId</Label>
@@ -357,9 +354,8 @@ export function Training() {
             </div>
           )}
           {!err && (
-            <div className="rounded border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-              <code>QUOTA_EXCEEDED/NO_CAPACITY</code> → choose other <code>gpuType</code> or retry · Poll{' '}
-              <code>GET /training/jobs/:id?orgId=</code> every 5s · <code>completed</code> has <code>outputVersionId</code> (fine_tune lineage)
+            <div className="rounded border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+              Job status updates automatically. Output version is created when training completes.
             </div>
           )}
         </CardContent>
@@ -376,10 +372,9 @@ export function Training() {
         <Card>
           <CardContent className="p-6 text-center text-sm text-zinc-500">
             <div className="mx-auto max-w-[60ch]">
-              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No jobs</p>
-              <p className="mt-1 font-mono text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-                Submit one above — needs a dataset + available version · poll <code>GET /training/jobs?orgId=&amp;state=</code> every{' '}
-                {TRAINING_POLL_MS / 1000}s while queued / provisioning / initializing / running / checkpointing / finalizing / cancelling
+              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No jobs yet</p>
+              <p className="mt-1 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+                Submit a job above — requires a dataset and a validated model version.
               </p>
             </div>
           </CardContent>
@@ -460,7 +455,7 @@ export function Training() {
       {/* Instrument note */}
       <div className="rounded bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
         <div>queryKey ['training-jobs', activeOrgId, filterState] · enabled !!activeOrgId · refetchInterval TRAINING_POLL_MS={TRAINING_POLL_MS} when state ∈ queued/provisioning/initializing/running/checkpointing/finalizing/cancelling else false</div>
-        <div className="mt-1 text-zinc-400">10-state via stateBadge · cancel → cancelling → cancelled · failed → resume → initializing (OOM non-recoverable)</div>
+        <div className="mt-1 text-zinc-400">Jobs track through completion. Cancel or resume as needed.</div>
       </div>
     </div>
   )

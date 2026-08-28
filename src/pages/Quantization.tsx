@@ -154,10 +154,8 @@ export function Quantization() {
       <Card>
         <CardHeader>
           <CardTitle>Options</CardTitle>
-          <CardDescription className="break-all whitespace-pre-wrap break-words">
-            <code className="break-all font-mono text-xs">GET /quantization/options/:versionId?orgId=</code> — lists
-            candidates with <code className="break-all font-mono text-xs">estimatedVramMb</code>. Pre-quantize methods reduce VRAM by
-            storing quantized weights; realtime methods keep full weights and quantize at inference.
+          <CardDescription>
+            View quantization options for the selected version. Shows estimated memory and available methods.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -191,8 +189,8 @@ export function Quantization() {
             </div>
           </div>
           <p className="break-all font-mono text-xs text-[oklch(0.50_0.02_55)]">
-            orgId <span className="break-all font-mono text-xs text-[oklch(0.21_0.015_55)]">{activeOrgId}</span> · pick model → version (available) or paste ULID · buildUrl{' '}
-            <code className="break-all font-mono text-xs">/quantization/options/{'{'}versionId{'}'}?orgId=</code>
+            orgId <span className="break-all font-mono text-xs text-[oklch(0.21_0.015_55)]">{activeOrgId}</span> · pick model → version (available) or paste ULID · {' '}
+            <code className="break-all font-mono text-xs">/quantization/options/{'{'}versionId{'}'}</code>
           </p>
 
           {opts.isError && (
@@ -295,9 +293,8 @@ export function Quantization() {
                 <h3 className="font-serif text-sm font-bold leading-none tracking-tight text-[oklch(0.21_0.015_55)]">
                   Pre-quantize
                 </h3>
-                <p className="mt-1 break-all font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  <code className="break-all font-mono text-xs">POST /quantization/pre-quantize {'{'}orgId, versionId, method, bits{'}'}</code> → derived version
-                  <code className="ml-1 break-all rounded bg-white px-1 py-0.5 font-mono text-xs">lineageType: quantize</code>
+                <p className="mt-1 text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                  Creates a derived version with quantized weights.
                 </p>
               </div>
               <div className="grid gap-3 grid-cols-2">
@@ -345,8 +342,8 @@ export function Quantization() {
                 <h3 className="font-serif text-sm font-bold leading-none tracking-tight text-[oklch(0.21_0.015_55)]">
                   Select
                 </h3>
-                <p className="mt-1 break-all font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  <code className="break-all font-mono text-xs">POST /quantization/select {'{'}orgId, versionId, method{'}'}</code> — no derived version, realtime
+                <p className="mt-1 text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                  Applies quantization at runtime — no new version.
                 </p>
               </div>
               <div>
