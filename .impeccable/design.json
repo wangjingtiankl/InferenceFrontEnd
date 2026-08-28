@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-28T00:00:00.000Z",
+  "title": "Design System: InferenceFrontEnd",
+  "extensions": {
+    "colorMeta": {
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "oklch(1 0 0)", "tonalRamp": ["oklch(1 0 0)", "oklch(0.98 0.012 75)", "oklch(0.94 0.012 75)", "oklch(0.92 0.01 75)", "oklch(0.88 0.01 75)"] },
+      "paper-warm": { "role": "neutral", "displayName": "Paper Warm", "canonical": "oklch(0.98 0.012 75)", "tonalRamp": ["oklch(1 0 0)", "oklch(0.98 0.012 75)", "oklch(0.94 0.012 75)"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.21 0.015 55)", "tonalRamp": ["oklch(0.21 0.015 55)", "oklch(0.42 0.015 55)", "oklch(0.50 0.02 55)"] },
+      "ink-muted": { "role": "neutral", "displayName": "Ink Muted", "canonical": "oklch(0.50 0.02 55)", "tonalRamp": ["oklch(0.50 0.02 55)"] },
+      "clay": { "role": "primary", "displayName": "Clay", "canonical": "oklch(0.58 0.14 35)", "tonalRamp": ["oklch(0.58 0.14 35)", "oklch(0.52 0.14 35)", "oklch(0.16 0.015 55)"] },
+      "sage": { "role": "secondary", "displayName": "Sage", "canonical": "oklch(0.62 0.07 145)", "tonalRamp": ["oklch(0.62 0.07 145)"] },
+      "border": { "role": "neutral", "displayName": "Border", "canonical": "oklch(0.92 0.01 75)", "tonalRamp": ["oklch(0.92 0.01 75)", "oklch(0.88 0.01 75)"] },
+      "destructive": { "role": "error", "displayName": "Destructive", "canonical": "oklch(0.62 0.19 25)", "tonalRamp": ["oklch(0.62 0.19 25)", "oklch(0.56 0.19 25)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles — Dashboard, ModelDetail, Playground. Serif, one per viewport." },
+      "headline": { "displayName": "Headline", "purpose": "Section heads inside cards." },
+      "title": { "displayName": "Title", "purpose": "CardTitle — 18px serif bold." },
+      "body": { "displayName": "Body", "purpose": "UI text, descriptions, labels — Public Sans 14px, 1.6 line-height, 65–75ch cap." },
+      "label": { "displayName": "Label", "purpose": "Badges, tabs, captions — 12px medium, tracking 0.02em." },
+      "mono": { "displayName": "Mono", "purpose": "IDs, hashes, SSE deltas, raw JSON — JetBrains Mono." }
+    },
+    "shadows": [
+      { "name": "paper-lift", "value": "0 4px 16px oklch(0 0 0 / 0.04)", "purpose": "Card and side rail at rest — diffuse paper lift." },
+      { "name": "paper-lift-large", "value": "0 8px 24px oklch(0 0 0 / 0.04)", "purpose": "Featured strip and emphasized containers." },
+      { "name": "clay-glow", "value": "0 2px 8px oklch(0.58 0.14 35 / 0.25)", "purpose": "Primary button and active nav pill — tinted glow at rest." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Expo-quint ease-out for intentional reveals; crossfade fallback for prefers-reduced-motion." },
+      { "name": "duration-fast", "value": "150ms", "purpose": "Color and hover transitions — transition-colors only." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Clay primary CTA — one per screen. Active nav shares the same fill.",
+      "html": "<button class=\"ds-btn-primary\">Deploy</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:36px; padding:0 16px; border:none; border-radius:12px; background:oklch(0.58 0.14 35); color:#fff; font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; font-weight:500; box-shadow:0 2px 8px oklch(0.58 0.14 35 / 0.25); transition:background 150ms cubic-bezier(0.22,1,0.36,1); cursor:pointer; } .ds-btn-primary:hover { background:oklch(0.52 0.14 35); } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 2px oklch(0.58 0.14 35); } .ds-btn-primary:disabled { opacity:0.5; pointer-events:none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper-warm secondary — for non-primary actions alongside clay.",
+      "html": "<button class=\"ds-btn-secondary\">Manage</button>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; justify-content:center; height:36px; padding:0 16px; border:1px solid oklch(0.92 0.01 75); border-radius:12px; background:oklch(0.98 0.012 75); color:oklch(0.21 0.015 55); font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; font-weight:500; cursor:pointer; } .ds-btn-secondary:hover { background:oklch(0.94 0.012 75); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Paper card — rounded-2xl white with hairline border and diffuse lift.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-header\"><h3 class=\"ds-card-title\">Model</h3><p class=\"ds-card-desc\">openai/gpt-oss-20b · sharded</p></div><div class=\"ds-card-body\">Content</div></div>",
+      "css": ".ds-card { background:#fff; border:1px solid oklch(0.92 0.01 75); border-radius:16px; box-shadow:0 4px 16px oklch(0 0 0 / 0.04); overflow:hidden; } .ds-card-header { display:flex; flex-direction:column; gap:6px; padding:24px; } .ds-card-title { margin:0; font-family:\"Source Serif 4\",serif; font-size:18px; font-weight:700; line-height:1; letter-spacing:-0.02em; color:oklch(0.21 0.015 55); } .ds-card-desc { margin:0; font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; line-height:1.4; color:oklch(0.50 0.02 55); } .ds-card-body { padding:0 24px 24px; font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; color:oklch(0.21 0.015 55); }"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge-default",
+      "description": "State pill — text carries state, color confirms. Mapped via stateBadge().",
+      "html": "<span class=\"ds-badge ds-badge-success\">ready</span>",
+      "css": ".ds-badge { display:inline-flex; align-items:center; border-radius:9999px; border:1px solid transparent; padding:2px 10px; font-family:\"Public Sans\",system-ui,sans-serif; font-size:12px; font-weight:600; line-height:1; } .ds-badge-success { background:#dcfce7; color:#166534; border-color:#bbf7d0; } .ds-badge-info { background:#dbeafe; color:#1e40af; border-color:#bfdbfe; } .ds-badge-warning { background:#fef9c3; color:#854d0e; border-color:#fde68a; } .ds-badge-danger { background:#fee2e2; color:#991b1b; border-color:#fecaca; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline white field — mono for IDs, sans for values. Focus ring is clay or zinc-900.",
+      "html": "<input class=\"ds-input\" placeholder=\"01M11HY6…\" />",
+      "css": ".ds-input { width:100%; height:36px; padding:8px 12px; border:1px solid oklch(0.92 0.01 75); border-radius:8px; background:#fff; color:oklch(0.21 0.015 55); font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; } .ds-input:where(.font-mono) { font-family:\"JetBrains Mono\",monospace; font-size:12px; } .ds-input::placeholder { color:oklch(0.50 0.02 55); opacity:1; } .ds-input:focus { outline:none; border-color:oklch(0.58 0.14 35); box-shadow:0 0 0 2px oklch(0.58 0.14 35 / 0.2); } .ds-input:disabled { opacity:0.5; }"
+    },
+    {
+      "name": "Left Rail Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Instrument rail item — default ink-soft on white, active clay fill with glow.",
+      "html": "<a class=\"ds-nav-item ds-nav-active\"><span>模型 <small>Models</small></span><span class=\"ds-nav-sub\">12</span></a>",
+      "css": ".ds-nav-item { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; font-family:\"Public Sans\",system-ui,sans-serif; font-size:14px; font-weight:500; color:oklch(0.42 0.015 55); text-decoration:none; transition:background 150ms, color 150ms; } .ds-nav-item:hover { background:oklch(0.98 0.012 75); color:oklch(0.21 0.015 55); } .ds-nav-active { background:oklch(0.58 0.14 35); color:#fff; box-shadow:0 2px 8px oklch(0.58 0.14 35 / 0.25); } .ds-nav-active small { opacity:0.6; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Archival Instrument",
+    "overview": "A lit operations room, not a marketing stage. Paper-instrument console: pure-white paper surfaces carry ink and clay, with sage as a quiet secondary signal. Information is set like an archive — Source Serif 4 for hierarchy, Public Sans for operation, JetBrains Mono for the machine. Calm at the dashboard, deliberately dense at detail routes where state machines demand it. Sticky paper header with a bottom rule, left instrument rail on desktop, fixed bottom tab bar on mobile. Every async handoff is a legible state, not a spinner.",
+    "keyCharacteristics": [
+      "Paper-first: oklch(1 0 0) surfaces, oklch(0.98 0.012 75) warm paper for secondary blocks, ink oklch(0.21 0.015 55) for text",
+      "Serif for hierarchy, sans for operation, mono for the machine — deliberate contrast axis",
+      "Instrument rail + paper header: sticky, bordered, lightly blurred",
+      "Shadows are paper shadows only — diffuse oklch(0 0 0 / 0.04) at rest, clay glow only on clay actions",
+      "State is typographic and textual before it is chromatic"
+    ],
+    "rules": [
+      { "name": "The Paper Rule", "body": "Body is oklch(1 0 0), never warm cream. Warmth is carried by type and by 0.012-chroma paper-warm blocks.", "section": "colors" },
+      { "name": "The One Clay Rule", "body": "Clay appears only for the primary action on a screen. If two buttons compete, one becomes outline or ghost.", "section": "colors" },
+      { "name": "The Sage Confirms Rule", "body": "Sage means live/complete. Do not use it for CTAs.", "section": "colors" },
+      { "name": "The Serif Commands Rule", "body": "H1–H3 are always Source Serif 4. Body never is.", "section": "typography" },
+      { "name": "The Mono Means Machine Rule", "body": "If the string came from the API or gateway, set it in mono.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "No shadow without a reason. Tonal steps do the work; shadows appear only at card edge or on clay primary.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep body oklch(1 0 0) and let oklch(0.98 0.012 75) do secondary-surface work",
+      "Do use clay oklch(0.58 0.14 35) for exactly one primary action per screen",
+      "Do pair every color with a label — never color-only status",
+      "Do set h1–h3 in Source Serif  at tracking -0.02em with text-wrap: balance",
+      "Do use rounded-xl for controls, rounded-2xl for cards, pill only for badges",
+      "Do render shadows as paper lifts and clay glow only on primary"
+    ],
+    "donts": [
+      "Don't tint body toward warm cream/sand/parchment — explicitly rejected",
+      "Don't use border-left >1px as colored accent",
+      "Don't use background-clip: text gradient text",
+      "Don't add glassmorphism blur cards — blur is header-only",
+      "Don't repeat hero-metric template",
+      "Don't build identical card grids endlessly",
+      "Don't put tiny uppercase tracked eyebrow over every section",
+      "Don't number sections 01/02/03 without real sequence",
+      "Don't introduce new hue outside clay/sage/border/ink",
+      "Don't let text overflow its container"
+    ]
+  }
+}

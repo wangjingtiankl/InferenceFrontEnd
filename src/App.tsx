@@ -4,6 +4,7 @@ import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
+import { Landing } from '@/pages/Landing'
 import { Dashboard } from '@/pages/Dashboard'
 import { Models } from '@/pages/Models'
 import { ModelDetail } from '@/pages/ModelDetail'
@@ -37,10 +38,11 @@ export function App() {
     <AuthGate>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route element={<Protected><Layout /></Protected>}>
-            <Route index element={<Dashboard />} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="models" element={<Models />} />
             <Route path="models/:modelId" element={<ModelDetail />} />
             <Route path="deployments" element={<Deployments />} />

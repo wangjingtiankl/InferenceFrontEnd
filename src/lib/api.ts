@@ -45,8 +45,15 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
   return q ? `${url}${url.includes('?') ? '&' : '?'}${q}` : url
 }
 
+function parseRetryAfter(res: Response): number | null {
+  const v = res.headers.get('Retry-After')
+  if (!v) return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
 async function parseError(res: Response): Promise<never> {
-  const retryAfter = res.headers.get('Retry-After') ? Number(res.headers.get('Retry-After')) : null
+  const retryAfter = parseRetryAfter(res)
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) {
     const body = (await res.json().catch(() => null)) as unknown
@@ -103,14 +110,17 @@ export async function gatewayFetch(path: string, apiKey: string, body: unknown, 
     },
     body: JSON.stringify(body),
     signal,
+    credentials: 'omit', // dual-auth isolation: cookie ignored on /v1/* per contract §2.2
   })
   if (!res.ok && res.headers.get('content-type')?.includes('application/json')) {
     // Let caller read SSE vs error. For non-SSE, throw parsed.
+    // SSE 200 responses are not thrown; caller branches on content-type text/event-stream.
+    // 503 cold_start + 429 rate-limit are handled by caller via res.status + Retry-After per §4.3.
     const clone = res.clone()
     const j = (await clone.json().catch(() => null)) as unknown
     if (j && typeof j === 'object' && 'error' in j) {
       const g = j as GatewayError
-      throw new GatewayApiError(g.error, res.status, res.headers.get('Retry-After') ? Number(res.headers.get('Retry-After')) : null)
+      throw new GatewayApiError(g.error, res.status, parseRetryAfter(res))
     }
   }
   return res
@@ -134,6 +144,10 @@ export function sseParseStream(): (chunk: string) => string[] {
   }
 }
 
+// readSSE yields data payloads only. 503 cold_start / 429 retryAfter are
+// transport-level: gatewayFetch throws GatewayApiError (JSON) or caller checks
+// res.status + Retry-After before entering this generator (see Playground run()).
+// Mid-stream error events (data: {"error":…}) are surfaced as strings for caller to parse.
 export async function* readSSE(res: Response): AsyncGenerator<string, void, unknown> {
   if (!res.body) return
   const reader = res.body.getReader()

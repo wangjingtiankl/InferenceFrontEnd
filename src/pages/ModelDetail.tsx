@@ -1,174 +1,461 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
+import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
-import { uploadBlobFlow } from '@/pages/Models'
-import type { Model, ModelVersion } from '@/types/api'
+import type { Model, ModelVersion, DetectionResult } from '@/types/api'
+
+// handle both API shapes: { model } vs { data: { model } } vs bare
+function unwrapModel(data: unknown): Model | undefined {
+  const d = data as Record<string, unknown>
+  if (!d) return undefined
+  if ('model' in d) return (d as { model: Model }).model
+  if ('data' in d) {
+    const inner = (d as { data: unknown }).data as Record<string, unknown>
+    if (inner && 'model' in inner) return (inner as { model: Model }).model
+  }
+  return undefined
+}
+
+function unwrapVersion(data: unknown): ModelVersion | undefined {
+  const d = data as Record<string, unknown>
+  if (!d) return undefined
+  if ('version' in d) return (d as { version: ModelVersion }).version
+  if ('data' in d) {
+    const inner = (d as { data: unknown }).data as Record<string, unknown>
+    if (inner && 'version' in inner) return (inner as { version: ModelVersion }).version
+  }
+  // bare version
+  if ('id' in d && 'lifecycleState' in d) return d as unknown as ModelVersion
+  return undefined
+}
+
+function unwrapVersions(data: unknown): ModelVersion[] {
+  const d = data as Record<string, unknown>
+  if (!d) return []
+  if (Array.isArray(d)) return d as ModelVersion[]
+  if ('versions' in d && Array.isArray((d as { versions: unknown }).versions)) return (d as { versions: ModelVersion[] }).versions
+  if ('data' in d) {
+    const inner = (d as { data: unknown }).data as Record<string, unknown>
+    if (inner && Array.isArray((inner as { versions: ModelVersion[] }).versions)) return (inner as { versions: ModelVersion[] }).versions
+    if (Array.isArray(inner)) return inner as ModelVersion[]
+  }
+  return []
+}
 
 export function ModelDetail() {
-  const { modelId } = useParams()
+  const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+
   const [file, setFile] = useState<File | null>(null)
   const [manifestUri, setManifestUri] = useState('')
   const [tag, setTag] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
 
   const modelQ = useQuery({
     queryKey: ['model', modelId, activeOrgId],
-    queryFn: () => apiFetch<{ model: Model }>(`/models/${modelId}`, { orgId: activeOrgId ?? undefined }),
+    queryFn: () => apiFetch<unknown>(`/models/${modelId}`, { orgId: activeOrgId ?? undefined }),
     enabled: !!modelId && !!activeOrgId,
   })
-  const versionsQ = useQuery({
-    queryKey: ['model-versions', modelId, activeOrgId],
-    // Backend has no list-versions; we brute-force via deployments or show create flow.
-    // We poll versions by trying to fetch each known versionId from model, plus keep local list in query cache.
-    // Simpler: store created versionIds in localStorage; here we just show manual fetch by entering versionId.
-    // We'll attempt to list via GET /models/:id and look for versions in response extensions — if absent, show empty.
+
+  // Versions list: try dedicated list endpoint, fallback to empty + created polled version merge
+  const versionsListQ = useQuery({
+    queryKey: ['model-versions-list', modelId, activeOrgId],
     queryFn: async () => {
-      // Attempt to discover: try fetching deployments that pin this model, then collect versionIds
-      const deps = await apiFetch<{ deployments: { versionId: string }[] }>('/deployments', { orgId: activeOrgId ?? undefined }).catch(()=>({deployments:[]}))
-      const vids = [...new Set(deps.deployments.filter(d=> (d as unknown as {modelId:string}).modelId===modelId).map(d=> d.versionId))]
-      const versions: ModelVersion[] = []
-      for (const vid of vids) {
-        try {
-          const r = await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions/${vid}`, { orgId: activeOrgId ?? undefined })
-          versions.push(r.version)
-        } catch {}
+      // preferred: GET /models/:id/versions list (not in openapi but some mocks expose)
+      try {
+        const r = await apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
+        const arr = unwrapVersions(r)
+        if (arr.length) return arr
+        // if endpoint returns single version shape, wrap
+        const single = unwrapVersion(r)
+        if (single) return [single]
+      } catch {
+        // fall through
       }
-      return versions
+      // fallback: discover via deployments pinning this model
+      try {
+        const deps = await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
+        const d = deps as { deployments?: Array<{ versionId: string; modelId?: string }> }
+        const list = Array.isArray(d.deployments) ? d.deployments : []
+        const vids = [...new Set(list.filter((x) => (x as unknown as { modelId: string }).modelId === modelId).map((x) => x.versionId))]
+        const out: ModelVersion[] = []
+        for (const vid of vids) {
+          try {
+            const rv = await apiFetch<unknown>(`/models/${modelId}/versions/${vid}`, { orgId: activeOrgId ?? undefined })
+            const v = unwrapVersion(rv)
+            if (v) out.push(v)
+          } catch {}
+        }
+        return out
+      } catch {
+        return [] as ModelVersion[]
+      }
     },
     enabled: !!modelId && !!activeOrgId,
   })
 
+  // Poll single version when validating
+  const polledVersionQ = useQuery({
+    queryKey: ['model-version', modelId, createdVersionId, activeOrgId],
+    queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions/${createdVersionId}`, { orgId: activeOrgId ?? undefined }),
+    enabled: !!modelId && !!createdVersionId && !!activeOrgId,
+    refetchInterval: (q) => {
+      const data = q.state.data
+      if (!data) return 2000
+      const v = unwrapVersion(data)
+      if (!v) return 2000
+      if (v.lifecycleState === 'validating') return 2000
+      return false
+    },
+  })
+
+  const polledVersion = polledVersionQ.data ? unwrapVersion(polledVersionQ.data) : undefined
+
+  // merge polled version into list for display
+  const versions: ModelVersion[] = (() => {
+    const base = versionsListQ.data ?? []
+    if (!createdVersionId) return base
+    // if polled version exists, upsert
+    if (polledVersion) {
+      const idx = base.findIndex((x) => x.id === polledVersion.id)
+      if (idx >= 0) {
+        const copy = [...base]
+        copy[idx] = polledVersion
+        return copy
+      }
+      return [polledVersion, ...base]
+    }
+    // optimistically show placeholder if we have id but not yet fetched
+    return base
+  })()
+
   async function handleUploadAndCreate() {
     if (!file || !modelId || !activeOrgId) return
-    setBusy(true); setErr(null); setMsg(null)
+    setBusy(true)
+    setErr(null)
+    setMsg(null)
+    setProgress('computing sha256…')
     try {
-      const { blobKey } = await uploadBlobFlow(file, activeOrgId)
-      // blobKey is blobs/{sha256}; manifest must be at models/{org}/{model}/{version}/manifest.json
-      // For upload flow, contract §7.1 says manifestUri contains that path; here we synthesize if user left empty.
-      const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
-      // In real S3-mock, manifest write happens via create version; blobKey not directly used as manifest — but we keep manifestUri as contract.
-      // If uri was auto, we can PUT a dummy manifest to storage? Skipped — backend detection will handle manifestUri existence.
-      // To make mock work without real S3, we short-circuit: if no manifest PUT, backend's detection may fail; so we attempt to ensure manifest exists by calling artifact-storage implicitly via version create.
-      void blobKey
-      const created = await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions`, {
-        method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' })
-      })
-      setMsg(`Version ${created.version.id} (${created.version.lifecycleState}) — polling detection…`)
-      // poll until available/failed
-      let tries = 0
-      while (tries < 30) {
-        await new Promise(r=> setTimeout(r, 2000))
-        const polled = await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions/${created.version.id}`, { orgId: activeOrgId })
-        if (polled.version.lifecycleState === 'available' || polled.version.lifecycleState === 'failed') {
-          setMsg(`Version ${polled.version.id} → ${polled.version.lifecycleState}${polled.version.detectionResult ? ` family=${(polled.version.detectionResult as unknown as {family:string}).family}` : ''}`)
-          break
-        }
-        tries++
-      }
-      void qc.invalidateQueries({ queryKey: ['model-versions', modelId, activeOrgId] })
-    } catch (e) {
-      setErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed')
-    } finally { setBusy(false) }
-  }
+      // 1) compute sha256Hex via WebCrypto (reuses @/lib/utils)
+      const sha256 = await sha256Hex(file)
+      setProgress(`sha256 ${sha256.slice(0, 12)}… size ${file.size} → init-upload`)
 
-  async function createVersionManual() {
-    if (!modelId || !activeOrgId || !manifestUri.trim()) return
-    setBusy(true); setErr(null); setMsg(null)
-    try {
-      const r = await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions`, {
-        method: 'POST', body: JSON.stringify({ orgId: activeOrgId, manifestUri: manifestUri.trim(), tag: tag || undefined, lineageType: 'upload' })
+      // 2) POST /artifacts/blobs/init-upload {sha256,size,orgId} with orgId query via apiFetch
+      // contract: sizeBytes required, pattern ^[a-f0-9]{64}$; we send both size and sizeBytes plus orgId in body and query
+      const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
+        method: 'POST',
+        orgId: activeOrgId,
+        body: JSON.stringify({ sha256, size: file.size, sizeBytes: file.size, orgId: activeOrgId }),
       })
-      setMsg(`Created ${r.version.id} state=${r.version.lifecycleState}`)
-      void qc.invalidateQueries({ queryKey: ['model-versions', modelId, activeOrgId] })
-    } catch (e) { setErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed') }
-    finally { setBusy(false) }
+      const uploadUrl = (init as { uploadUrl: string }).uploadUrl
+      if (!uploadUrl) throw new Error('init-upload missing uploadUrl')
+      setProgress(`PUT ${uploadUrl.slice(0, 56)}…`)
+
+      // 3) PUT uploadUrl with file bytes (presigned S3)
+      const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
+      if (!putRes.ok) {
+        const t = await putRes.text().catch(() => putRes.statusText)
+        throw new Error(`PUT failed ${putRes.status}: ${t}`)
+      }
+      setProgress(`sha256 ${sha256.slice(0, 12)}… → complete`)
+
+      // 4) POST /artifacts/blobs/complete {sha256,orgId}
+      await apiFetch(`/artifacts/blobs/complete`, {
+        method: 'POST',
+        orgId: activeOrgId,
+        body: JSON.stringify({ sha256, orgId: activeOrgId }),
+      })
+      setProgress(`creating version…`)
+
+      // 5) POST /models/:id/versions {manifestUri, tag, lineage: upload}
+      const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
+      const createdRaw = await apiFetch<unknown>(`/models/${modelId}/versions`, {
+        method: 'POST',
+        body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' }),
+      })
+      const created = unwrapVersion(createdRaw)
+      if (!created) throw new Error('create version: unexpected response')
+      setCreatedVersionId(created.id)
+      setMsg(`Version ${created.id} ${created.lifecycleState} — polling detection…`)
+      setProgress(`version ${created.id.slice(0, 8)} ${created.lifecycleState} → polling GET /models/${modelId}/versions/${created.id}?orgId=`)
+      // refresh list
+      void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
+      void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
+    } catch (e) {
+      if (e instanceof ApiError) setErr(`${e.code}: ${e.message}`)
+      else setErr(e instanceof Error ? e.message : 'Upload failed')
+      setProgress(null)
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (!activeOrgId) return <div className="text-sm text-zinc-600">Select org.</div>
   if (modelQ.isLoading) return <div className="text-sm text-zinc-500">Loading…</div>
-  if (modelQ.isError) return <div className="rounded bg-red-50 p-3 text-sm text-red-700">{modelQ.error instanceof Error ? modelQ.error.message : 'Load failed'}</div>
+  if (modelQ.isError) {
+    const e = modelQ.error
+    const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
+    return <div className="rounded bg-red-50 p-3 text-sm text-red-700">{text}</div>
+  }
 
-  const model = (modelQ.data as { model: Model })?.model
+  const model = unwrapModel(modelQ.data)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2"><Link to="/models" className="text-sm underline">← Models</Link><h1 className="text-xl font-semibold">{model?.name ?? modelId}</h1><Badge variant={stateBadge(model?.lifecycleState ?? '') as never}>{model?.lifecycleState}</Badge></div>
-      {model && <Card><CardContent className="p-4 text-sm font-mono text-zinc-600">{model.id} · defaultVersion {model.defaultVersionId ?? '—'}</CardContent></Card>}
+      {/* header */}
+      <div className="flex items-center gap-3">
+        <Link to="/models" className="text-sm text-[oklch(0.50_0.02_55)] underline underline-offset-4 hover:text-[oklch(0.21_0.015_55)]">
+          ← Models
+        </Link>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">{model?.name ?? modelId}</h1>
+        {model?.lifecycleState && <Badge variant={stateBadge(model.lifecycleState) as never}>{model.lifecycleState}</Badge>}
+      </div>
 
-      <Card>
-        <CardHeader><CardTitle>Upload weights (3-step presigned)</CardTitle><CardDescription><code>POST /artifacts/blobs/init-upload {'{'}sha256,size{'}'} → PUT uploadUrl → POST /artifacts/blobs/complete</code> — then create version. Client computes <code>sha256</code> via WebCrypto.</CardDescription></CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-3">
-            <div><Label>Weight file</Label><Input type="file" onChange={e=> setFile(e.target.files?.[0] ?? null)} /></div>
-            <div><Label>manifestUri (optional)</Label><Input value={manifestUri} onChange={e=>setManifestUri(e.target.value)} placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`} /></div>
-            <div><Label>Tag (optional)</Label><Input value={tag} onChange={e=>setTag(e.target.value)} placeholder="v1.0" /></div>
+      {/* (a) Model meta */}
+      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+        <CardHeader>
+          <CardTitle className="font-serif">Model</CardTitle>
+          <CardDescription>Container metadata — IDs are content-addressed, not secrets.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+            <span className="font-mono text-xs text-zinc-600">id {model?.id ?? modelId}</span>
+            <span className="font-mono text-xs text-zinc-600">defaultVersionId {model?.defaultVersionId ?? '—'}</span>
+            <span className="text-xs text-[oklch(0.50_0.02_55)]">{model?.createdAt ? new Date(model.createdAt).toLocaleString() : ''}</span>
           </div>
-          <div className="flex gap-2">
-            <Button onClick={handleUploadAndCreate} disabled={!file || busy}>{busy ? 'Working…' : 'Upload + Create version'}</Button>
-            <Button variant="outline" onClick={createVersionManual} disabled={busy || !manifestUri.trim()}>{busy ? '…' : 'Create version from manifestUri only'}</Button>
-            <Button variant="ghost" onClick={()=> versionsQ.refetch()}>Refresh versions</Button>
-          </div>
-          {msg && <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
-          {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700">{err}</div>}
-          <div className="text-xs text-zinc-500">Tip: in mock mode without real S3, you can use any <code>manifestUri</code> and creation still succeeds (S3 mock round-trips). Detection runs async — poll <code>GET /models/:m/versions/:v?orgId=</code> until <code>available</code>.</div>
+          {model?.description && <p className="max-w-prose text-sm leading-6 text-[oklch(0.50_0.02_55)]">{model.description}</p>}
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle>Versions</CardTitle><CardDescription>Discovered via deployments pinning this model. Create a version above to see it here; or poll known versionId directly below.</CardDescription></CardHeader>
+      {/* (b) Create Version: presigned 3-step */}
+      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+        <CardHeader>
+          <CardTitle className="font-serif">Create Version — presigned upload</CardTitle>
+          <CardDescription>
+            <span className="font-mono text-xs">
+              sha256Hex(file) → POST /artifacts/blobs/init-upload {'{'}sha256,size,orgId{'}'} → PUT uploadUrl → POST
+              /artifacts/blobs/complete {'{'}sha256,orgId{'}'} → POST /models/:id/versions {'{'}manifestUri, tag, lineage: upload{'}'}
+            </span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label>Weight file</Label>
+              <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="font-mono text-xs" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>manifestUri</Label>
+              <Input
+                value={manifestUri}
+                onChange={(e) => setManifestUri(e.target.value)}
+                placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`}
+                className="font-mono text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Tag</Label>
+              <Input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="v1.0" className="font-mono text-xs" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleUploadAndCreate} disabled={!file || busy} className="rounded-xl">
+              {busy ? 'Working…' : 'Upload'}
+            </Button>
+            <span className="text-xs text-[oklch(0.50_0.02_55)]">lineage upload</span>
+          </div>
+          {progress && <div className="rounded bg-zinc-50 p-2 font-mono text-xs text-zinc-700 border border-zinc-200">{progress}</div>}
+          {msg && <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">{msg}</div>}
+          {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700 border border-red-200">{err}</div>}
+          {polledVersion && polledVersion.lifecycleState === 'validating' && (
+            <div className="font-mono text-xs text-[oklch(0.50_0.02_55)]">polling {polledVersion.id.slice(0, 8)}… validating (refetchInterval 2s)</div>
+          )}
+          {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
+            <div className="rounded bg-emerald-50 p-2 font-mono text-xs text-emerald-800">polled {polledVersion.id.slice(0, 8)} → {polledVersion.lifecycleState}</div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* (c) Versions list table */}
+      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+        <CardHeader>
+          <CardTitle className="font-serif">Versions</CardTitle>
+          <CardDescription>
+            Detection runs async — <span className="font-mono text-xs">validating → available | failed</span>. Poll single version via useQuery refetchInterval when validating.
+          </CardDescription>
+        </CardHeader>
         <CardContent className="space-y-3">
+          {versionsListQ.isLoading ? (
+            <div className="text-sm text-zinc-500">Loading…</div>
+          ) : versions.length === 0 ? (
+            <div className="text-sm text-zinc-500">No versions yet. Upload above to create one.</div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">#</th>
+                    <th className="px-3 py-2 font-medium">Tag</th>
+                    <th className="px-3 py-2 font-medium">State</th>
+                    <th className="px-3 py-2 font-medium">Detection</th>
+                    <th className="px-3 py-2 font-medium">Lineage</th>
+                    <th className="px-3 py-2 font-medium">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {versions.map((v) => (
+                    <tr key={v.id} className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
+                      <td className="px-3 py-2 font-mono text-xs">#{v.versionNumber}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{v.tag ?? '—'}</td>
+                      <td className="px-3 py-2">
+                        <Badge variant={stateBadge(v.lifecycleState) as never}>{v.lifecycleState}</Badge>
+                      </td>
+                      <td className="px-3 py-2">
+                        <DetectionCell dr={v.detectionResult} />
+                      </td>
+                      <td className="px-3 py-2 font-mono text-xs">{v.lineageType}</td>
+                      <td className="px-3 py-2 font-mono text-xs text-zinc-500">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {/* inline polling status for created version (outside table, for visibility) */}
+          {polledVersionQ.isFetching && createdVersionId && polledVersion?.lifecycleState === 'validating' && (
+            <div className="font-mono text-xs text-zinc-500">polling…</div>
+          )}
+          {versionsListQ.isError && (
+            <div className="rounded bg-red-50 p-3 text-sm text-red-700">
+              {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
+                (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
+                'Failed to load versions'}
+            </div>
+          )}
+          {/* fallback single-version lookup helper (keeps previous UX for direct ID) */}
           <VersionLookup modelId={modelId!} />
-          {versionsQ.isLoading ? <div className="text-sm text-zinc-500">Loading…</div>
-            : versionsQ.data && versionsQ.data.length > 0 ? <div className="space-y-2">{versionsQ.data.map(v=> <VersionRow key={v.id} v={v} />)}</div>
-            : <div className="text-sm text-zinc-500">No versions discovered yet. Create one or lookup by ID.</div>}
         </CardContent>
       </Card>
     </div>
   )
+}
+
+function DetectionCell({ dr }: { dr: DetectionResult }) {
+  if (!dr) return <span className="text-xs text-zinc-400">—</span>
+  // 14 families enum is typed in DetectionResult
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant="secondary" className="font-mono text-[11px]">
+          {dr.family}
+        </Badge>
+        {dr.architecture && <span className="font-mono text-xs text-zinc-600">{dr.architecture}</span>}
+        <Badge variant={confidenceBadge(dr.confidence) as never} className="text-[11px]">
+          {dr.confidence}
+        </Badge>
+        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-zinc-500">{dr.minVramMb} MB</span>}
+        {typeof dr.detectedVia === 'number' && <span className="font-mono text-xs text-zinc-400">via {dr.detectedVia}</span>}
+      </div>
+      {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
+      {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
+        <div className="font-mono text-[11px] text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+      )}
+    </div>
+  )
+}
+
+function confidenceBadge(c: string): string {
+  switch (c) {
+    case 'high':
+      return 'success'
+    case 'medium':
+      return 'info'
+    case 'low':
+      return 'warning'
+    case 'very_low':
+      return 'danger'
+    default:
+      return 'secondary'
+  }
 }
 
 function VersionLookup({ modelId }: { modelId: string }) {
   const { activeOrgId } = useOrg()
   const [vid, setVid] = useState('')
-  const [result, setResult] = useState<ModelVersion | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [lookupId, setLookupId] = useState<string | null>(null)
+  const q = useQuery({
+    queryKey: ['lookup-version', modelId, lookupId, activeOrgId],
+    queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions/${lookupId}`, { orgId: activeOrgId ?? undefined }),
+    enabled: !!lookupId && !!activeOrgId,
+    refetchInterval: (qq) => {
+      const d = qq.state.data as unknown
+      const v = d ? unwrapVersion(d) : undefined
+      if (v && v.lifecycleState === 'validating') return 2000
+      return false
+    },
+  })
+  const v = q.data ? unwrapVersion(q.data) : undefined
   return (
-    <div className="rounded border p-3 space-y-2">
-      <div className="text-sm font-medium">Lookup version by ID</div>
-      <div className="flex gap-2"><Input placeholder="versionId" value={vid} onChange={e=>setVid(e.target.value)} className="font-mono text-xs" /><Button size="sm" disabled={!vid.trim() || loading} onClick={async ()=>{
-        setLoading(true); setErr(null); setResult(null)
-        try { const r = await apiFetch<{version:ModelVersion}>(`/models/${modelId}/versions/${vid.trim()}`, { orgId: activeOrgId ?? undefined }); setResult(r.version) }
-        catch(e){ setErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Not found')}
-        finally{ setLoading(false)}
-      }}>{loading?'…':'Fetch'}</Button></div>
-      {err && <div className="text-sm text-red-600">{err}</div>}
-      {result && <VersionRow v={result} />}
-    </div>
-  )
-}
-
-function VersionRow({ v }: { v: ModelVersion }) {
-  return (
-    <div className="flex items-start justify-between rounded border p-3">
-      <div className="space-y-1">
-        <div className="font-mono text-xs">{v.id} <Badge variant={stateBadge(v.lifecycleState) as never} className="ml-2">{v.lifecycleState}</Badge> <Badge variant="outline" className="ml-1">{v.visibility}</Badge> <span className="text-zinc-500">#{v.versionNumber}</span> {v.tag && <span className="ml-1 text-zinc-600">tag:{v.tag}</span>}</div>
-        <div className="text-xs text-zinc-600 break-all">{v.manifestUri} · {v.lineageType} {v.parentVersionId ? `← ${v.parentVersionId.slice(0,8)}` : ''}</div>
-        {v.detectionResult && <div className="text-xs">detection: {(v.detectionResult as unknown as {family:string}).family} · {(v.detectionResult as unknown as {confidence:string}).confidence} · via {(v.detectionResult as unknown as {detectedVia:number}).detectedVia} · {(v.detectionResult as unknown as {minVramMb:number}).minVramMb} MB</div>}
-        {v.detectionResult && (v.detectionResult as unknown as {warnings:string[]})?.warnings?.length ? <div className="text-xs text-amber-700">warnings: {(v.detectionResult as unknown as {warnings:string[]}).warnings.join(', ')}</div> : null}
+    <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] p-3 space-y-2">
+      <div className="text-sm font-medium font-serif">Lookup version by ID</div>
+      <div className="flex gap-2">
+        <Input placeholder="versionId" value={vid} onChange={(e) => setVid(e.target.value)} className="font-mono text-xs" />
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-xl"
+          disabled={!vid.trim() || q.isFetching}
+          onClick={() => setLookupId(vid.trim())}
+        >
+          {q.isFetching ? '…' : 'Fetch'}
+        </Button>
       </div>
-      <Link to={`/deployments?modelId=${v.modelId}&versionId=${v.id}`}><Button size="sm" variant="outline" disabled={v.lifecycleState!=='available'}>Deploy</Button></Link>
+      {q.isError && (
+        <div className="rounded bg-red-50 p-2 text-sm text-red-700">
+          {q.error instanceof ApiError ? `${q.error.code}: ${q.error.message}` : q.error instanceof Error ? q.error.message : 'Not found'}
+        </div>
+      )}
+      {v && (
+        <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+              <tr>
+                <th className="px-3 py-2">#</th>
+                <th className="px-3 py-2">Tag</th>
+                <th className="px-3 py-2">State</th>
+                <th className="px-3 py-2">Detection</th>
+                <th className="px-3 py-2">Lineage</th>
+                <th className="px-3 py-2">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-[oklch(0.92_0.01_75)]">
+                <td className="px-3 py-2 font-mono text-xs">#{v.versionNumber}</td>
+                <td className="px-3 py-2 font-mono text-xs">{v.tag ?? '—'}</td>
+                <td className="px-3 py-2">
+                  <Badge variant={stateBadge(v.lifecycleState) as never}>{v.lifecycleState}</Badge>
+                </td>
+                <td className="px-3 py-2">
+                  <DetectionCell dr={v.detectionResult} />
+                </td>
+                <td className="px-3 py-2 font-mono text-xs">{v.lineageType}</td>
+                <td className="px-3 py-2 font-mono text-xs">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
