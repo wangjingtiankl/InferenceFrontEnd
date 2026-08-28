@@ -11,18 +11,6 @@ export function slugify(input: string): string {
     .slice(0, 48)
 }
 
-export function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString()
-  } catch {
-    return iso
-  }
-}
-
-export function formatCny(cny: number): string {
-  return `¥${cny.toFixed(4)}`
-}
-
 export async function sha256Hex(file: File): Promise<string> {
   const buf = await file.arrayBuffer()
   const hash = await crypto.subtle.digest('SHA-256', buf)
@@ -51,8 +39,4 @@ export function setStoredApiKey(orgId: string, key: string): void {
   } catch {
     // ignore quota
   }
-}
-
-export function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms))
 }

@@ -10,14 +10,13 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   # Optional: point to local backend checkout
   # backend expected at ../InferenceAndTrain with its own compose or pnpm dev
   # For full local stack, run backend separately: F:\InferenceAndTrain pnpm dev :3000
   # This compose only serves the built frontend + nginx proxy stub above.
-
-healthcheck:
-  test: ["CMD", "wget", "-qO-", "http://localhost/"]
-  interval: 30s
-  timeout: 5s
-  retries: 3
