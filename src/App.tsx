@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
 import { Login } from '@/pages/Login'
@@ -27,16 +27,22 @@ function Protected({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+const PUBLIC_PATHS = ['/', '/login', '/register']
+
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useAuth()
-  useEffect(() => { void refresh() }, [refresh])
+  const location = useLocation()
+  useEffect(() => {
+    if (PUBLIC_PATHS.includes(location.pathname)) return
+    void refresh()
+  }, [refresh, location.pathname])
   return <>{children}</>
 }
 
 export function App() {
   return (
-    <AuthGate>
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthGate>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -59,7 +65,7 @@ export function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
-    </AuthGate>
+      </AuthGate>
+    </BrowserRouter>
   )
 }
