@@ -32,6 +32,59 @@ const FEATURES: Feature[] = [
   { n: '07', title: '按量计费', desc: '仅 forward-pass 计费，加载 / 空闲不计', mono: '// billing · per-token' },
 ]
 
+const PROCESS_STEPS = [
+  {
+    id: 'p1',
+    n: '01',
+    label: '01 上传',
+    title: '一键上传 · 自动成版',
+    before: ['本地打包 · 手动传 S3', '配置散在脚本里', '版本靠人工记录'],
+    after: ['infertrain push 一键直传', 'sha256 校验 · 自动沉淀 v1', '权重即资产 · 可回溯'],
+    saving: '省 15min/次 · 0 配置',
+    mono: '// push · sha256 · v1',
+  },
+  {
+    id: 'p2',
+    n: '02',
+    label: '02 检测选卡',
+    title: '自动选型 · 零试错',
+    before: ['人肉看 config 猜架构', '错配 OOM 重试', '换卡重写配置'],
+    after: ['5 级 Fallback 自动兜底', '自动识别 Llama 7B · 置信度 0.98', '422 带建议 · 拒绝静默失败'],
+    saving: '省 $38/次试错',
+    mono: '// detect · 14 families · 422',
+  },
+  {
+    id: 'p3',
+    n: '03',
+    label: '03 部署伸缩',
+    title: '4m → 11s 就绪',
+    before: ['手选 GPU 型', '冷启动 4m 空烧', '常驻不敢关'],
+    after: ['sizing/plan → L4 x1 $0.42/h', 'BlobCache 1.1s 命中', '闲时缩零 · $0'],
+    saving: '4m → 11s · 闲时 $0',
+    mono: '// sizing · 1.1s cache',
+  },
+  {
+    id: 'p4',
+    n: '04',
+    label: '04 推理',
+    title: '0 改代码上 API',
+    before: ['自写网关', 'SDK 不兼容', '500 无重试'],
+    after: ['OpenAI / Anthropic 双协议', 'gateway SSE · sk-* 鉴权', '503 / 429 带 Retry-After'],
+    saving: '0 改代码 · 即插即用',
+    mono: '// openai · sse · retry',
+  },
+  {
+    id: 'p5',
+    n: '05',
+    label: '05 训练迭代',
+    title: '训练即新版本',
+    before: ['手搭数据集脚本', '训完手动拷权重', '版本混乱'],
+    after: ['数据集就绪 · 12k 行', 'SFT / LoRA / DPO 10 态', '自动 v2 · 一键再部署'],
+    saving: '省半天运维 · 二次 1.1s',
+    mono: '// training · auto v2',
+  },
+] as const
+
 const TABS = [
   { id: '01', label: '01 push 权重', title: 'push 权重', term: ['› infertrain push ./my-qwen-7b', '  hashing · sha256 4.2 GB', '  POST /artifacts/blobs/init-upload → 201', '  PUT S3 presigned → 200', '  POST /artifacts/blobs/complete → 201', '  version v1 · lineage: upload ✓'], code: `POST /models/:id/versions\n{\n  "blobId": "sha256:abc…",\n  "lineage": "upload"\n}` },
   { id: '02', label: '02 检测', title: '检测', term: ['› infertrain detect v1', '  probing config.json · 4.2 GB', '  family: LlamaForCausalLM 7B', '  confidence: 0.98 · warm: vLLM', '  alternatives: TGI · TRT-LLM', '  → available ✓'], code: `GET /models/:id/versions/:v\n{\n  "detectionResult": {\n    "family": "LlamaForCausalLM",\n    "confidence": 0.98\n  }\n}` },
@@ -174,10 +227,14 @@ export function Landing() {
   const [testimonialIdx, setTestimonialIdx] = useState(0)
   const [replayKey, setReplayKey] = useState(0)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [inferExpanded, setInferExpanded] = useState(false)
+  const [trainExpanded, setTrainExpanded] = useState(false)
+  const [activeProcess, setActiveProcess] = useState(0)
   const tabsRef = useRef<HTMLDivElement>(null)
   const trainTabsRef = useRef<HTMLDivElement>(null)
+  const processTabsRef = useRef<HTMLDivElement>(null)
 
-  // dual helix 5s auto-rotate (infer + train independent)
+  // dual helix 5s auto-rotate (infer + train independent) — retained for legacy but hidden
   useEffect(() => {
     if (paused) return
     const m = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -186,6 +243,17 @@ export function Landing() {
       setActiveInfer((v) => (v + 1) % INFER_TABS.length)
       setActiveTrain((v) => (v + 1) % TRAIN_TABS.length)
     }, 5000)
+    return () => window.clearInterval(id)
+  }, [paused])
+
+  // process 5-card auto-rotate 4.5s — single focus
+  useEffect(() => {
+    if (paused) return
+    const m = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (m.matches) return
+    const id = window.setInterval(() => {
+      setActiveProcess((v) => (v + 1) % PROCESS_STEPS.length)
+    }, 4500)
     return () => window.clearInterval(id)
   }, [paused])
 
@@ -209,6 +277,7 @@ export function Landing() {
 
   const curInfer = INFER_TABS[activeInfer]!
   const curTrain = TRAIN_TABS[activeTrain]!
+  const curProcess = PROCESS_STEPS[activeProcess]!
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#000] text-[#FAFAFA] antialiased">
@@ -419,8 +488,8 @@ export function Landing() {
           <div className="flex min-w-0 items-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-2 py-2 sm:px-4">
             <span className="hidden font-mono text-xs tracking-wide text-[#71717a] sm:inline">~/project</span>
             <span className="hidden font-mono text-xs tracking-wide text-[#3f3f46] sm:inline">·</span>
-            <span className="hidden font-mono text-xs tracking-wide text-[#A1A1AA] sm:inline">推理 + 训练 双螺旋</span>
-            <span className="font-mono text-xs tracking-wide text-[#71717a] sm:hidden">双螺旋</span>
+            <span className="hidden font-mono text-xs tracking-wide text-[#A1A1AA] sm:inline">全流程对比 · 原来 vs 现在 · 5 步可验</span>
+            <span className="font-mono text-xs tracking-wide text-[#71717a] sm:hidden">流程对比</span>
             <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#22c55e] sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />
               已学习 12
@@ -429,6 +498,7 @@ export function Landing() {
               type="button"
               onClick={() => {
                 setReplayKey((k) => k + 1)
+                setActiveProcess(0)
                 setActiveInfer(0)
                 setActiveTrain(0)
               }}
@@ -448,8 +518,8 @@ export function Landing() {
               {paused ? '▶' : '⏸'}
             </button>
           </div>
-          <div className="relative grid gap-px bg-[#222225] lg:grid-cols-2">
-            {/* 中心绿点连接 · 桌面端悬浮 */}
+          <div className="hidden relative grid gap-px bg-[#222225] lg:grid-cols-2">
+            {/* 中心绿点连接 · 桌面端悬浮 — legacy hidden, replaced by 5-card comparison below */}
             <div
               className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-[#22c55e]/30 bg-[#0a0a0a] px-3 py-1 font-mono text-xs text-[#22c55e] shadow-sm lg:inline-flex"
               aria-hidden="true"
@@ -511,22 +581,50 @@ export function Landing() {
                 <div className="landing-data-bar mb-3" aria-hidden="true" />
                 <div key={curInfer.id} className="landing-fade-in">
                   <div className="space-y-1 font-mono text-xs leading-5 text-white/90">
-                    {curInfer.term.map((line, idx) => (
-                      <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curInfer.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
-                        {line}
-                      </div>
-                    ))}
+                    {inferExpanded
+                      ? curInfer.term.map((line, idx) => (
+                          <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curInfer.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
+                            {line}
+                          </div>
+                        ))
+                      : (() => {
+                          const t = curInfer.term
+                          const summary =
+                            t.slice(1, -1).find((l) => /family:|sizing\/plan|BlobCache|stream:|model:/.test(l)) || t[1] || ''
+                          return (
+                            <>
+                              <div className="text-[#FAFAFA] font-medium">{t[0]}</div>
+                              <div className="text-[#A1A1AA]">{summary}</div>
+                              <div className="text-[#22c55e]">{t[t.length - 1]}</div>
+                            </>
+                          )
+                        })()}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInferExpanded((v) => !v)
+                      setPaused(true)
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 border border-[#222225] bg-[#000] px-2.5 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                  >
+                    {inferExpanded ? '收起' : `展开完整日志 · ${curInfer.term.length}行 + JSON`}
+                    <span aria-hidden="true" className={`transition-transform duration-150 ${inferExpanded ? 'rotate-180' : ''}`}>⌄</span>
+                  </button>
                 </div>
-                <div id={`infer-panel-${curInfer.id}`} role="tabpanel" aria-labelledby={`infer-tab-${curInfer.id}`} className="relative mt-4">
-                  <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curInfer.title} · JSON 响应</div>
-                  <div className="relative">
-                    <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-                    <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-                    <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-                    <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-                    <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curInfer.code}</pre>
-                  </div>
+                <div className="relative mt-4">
+                  {inferExpanded && (
+                    <div id={`infer-panel-${curInfer.id}`} role="tabpanel" aria-labelledby={`infer-tab-${curInfer.id}`} className="relative">
+                      <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curInfer.title} · JSON 响应</div>
+                      <div className="relative">
+                        <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+                        <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+                        <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+                        <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+                        <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curInfer.code}</pre>
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-3 flex gap-1.5">
                     {INFER_TABS.map((_, i) => (
                       <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeInfer ? 'bg-[#6366F1]' : i < activeInfer ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
@@ -589,22 +687,50 @@ export function Landing() {
                 <div className="landing-data-bar mb-3" aria-hidden="true" />
                 <div key={curTrain.id} className="landing-fade-in">
                   <div className="space-y-1 font-mono text-xs leading-5 text-white/90">
-                    {curTrain.term.map((line, idx) => (
-                      <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curTrain.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
-                        {line}
-                      </div>
-                    ))}
+                    {trainExpanded
+                      ? curTrain.term.map((line, idx) => (
+                          <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curTrain.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
+                            {line}
+                          </div>
+                        ))
+                      : (() => {
+                          const t = curTrain.term
+                          const summary =
+                            t.slice(1, -1).find((l) => /rows:|method:|step |outputVersionId|checkpoint/.test(l)) || t[1] || ''
+                          return (
+                            <>
+                              <div className="text-[#FAFAFA] font-medium">{t[0]}</div>
+                              <div className="text-[#A1A1AA]">{summary}</div>
+                              <div className="text-[#22c55e]">{t[t.length - 1]}</div>
+                            </>
+                          )
+                        })()}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTrainExpanded((v) => !v)
+                      setPaused(true)
+                    }}
+                    className="mt-3 inline-flex items-center gap-1.5 border border-[#222225] bg-[#000] px-2.5 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                  >
+                    {trainExpanded ? '收起' : `展开完整日志 · ${curTrain.term.length}行 + JSON`}
+                    <span aria-hidden="true" className={`transition-transform duration-150 ${trainExpanded ? 'rotate-180' : ''}`}>⌄</span>
+                  </button>
                 </div>
-                <div id={`train-panel-${curTrain.id}`} role="tabpanel" aria-labelledby={`train-tab-${curTrain.id}`} className="relative mt-4">
-                  <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curTrain.title} · JSON 响应</div>
-                  <div className="relative">
-                    <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-                    <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-                    <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-                    <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-                    <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curTrain.code}</pre>
-                  </div>
+                <div className="relative mt-4">
+                  {trainExpanded && (
+                    <div id={`train-panel-${curTrain.id}`} role="tabpanel" aria-labelledby={`train-tab-${curTrain.id}`} className="relative">
+                      <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curTrain.title} · JSON 响应</div>
+                      <div className="relative">
+                        <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+                        <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+                        <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+                        <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+                        <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curTrain.code}</pre>
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-3 flex gap-1.5">
                     {TRAIN_TABS.map((_, i) => (
                       <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeTrain ? 'bg-[#6366F1]' : i < activeTrain ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
@@ -612,6 +738,121 @@ export function Landing() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+          {/* 5-card 流程对比 — single focus stack */}
+          <div
+            ref={processTabsRef}
+            role="tablist"
+            aria-label="全流程对比"
+            className="flex items-center gap-1 overflow-x-auto border-b border-[#222225] bg-[#0a0a0a] px-3 py-2"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+          >
+            {PROCESS_STEPS.map((s, i) => (
+              <button
+                key={s.id}
+                role="tab"
+                aria-selected={i === activeProcess}
+                aria-controls={`process-panel-${s.id}`}
+                id={`process-tab-${s.id}`}
+                tabIndex={i === activeProcess ? 0 : -1}
+                onClick={() => {
+                  setActiveProcess(i)
+                  setPaused(true)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault()
+                    setActiveProcess((v) => (v + 1) % PROCESS_STEPS.length)
+                  }
+                  if (e.key === 'ArrowLeft') {
+                    e.preventDefault()
+                    setActiveProcess((v) => (v - 1 + PROCESS_STEPS.length) % PROCESS_STEPS.length)
+                  }
+                }}
+                className={`shrink-0 whitespace-nowrap border px-3 py-1.5 font-mono text-xs tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${i === activeProcess ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+              >
+                {s.label}
+              </button>
+            ))}
+            <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#71717a] sm:inline-flex">
+              {String(activeProcess + 1).padStart(2, '0')} / 05
+            </span>
+          </div>
+          <div className="relative bg-[#000]">
+            <div
+              key={curProcess.id}
+              id={`process-panel-${curProcess.id}`}
+              role="tabpanel"
+              aria-labelledby={`process-tab-${curProcess.id}`}
+              className="landing-fade-in grid gap-px bg-[#222225] md:grid-cols-[1fr_1fr]"
+            >
+              <div className="bg-[#18181b] p-5 sm:p-6">
+                <div className="font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// before · 原来</div>
+                <h3 className="mt-1 text-sm font-medium leading-tight text-[#A1A1AA]" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+                  没有 InferenceAndTrain
+                </h3>
+                <ul className="mt-3 space-y-1.5 font-mono text-xs leading-5 text-[#71717a]">
+                  {curProcess.before.map((b) => (
+                    <li key={b} className="flex items-start gap-1.5">
+                      <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-[#52525b]" aria-hidden="true" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#ef4444]">✗ 痛 · 手动 · 不可复现</div>
+              </div>
+              <div className="relative bg-[#6366F1]/10 p-5 sm:p-6">
+                <div className="font-mono text-xs tracking-wide text-[#6366F1]" aria-hidden="true">// after · 现在 {curProcess.mono}</div>
+                <h3 className="mt-1 text-sm font-semibold leading-tight text-[#FAFAFA]" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+                  {curProcess.title}
+                </h3>
+                <ul className="mt-3 space-y-1.5 font-mono text-xs leading-5 text-[#FAFAFA]">
+                  {curProcess.after.map((a) => (
+                    <li key={a} className="flex items-start gap-1.5">
+                      <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-[#22c55e]" aria-hidden="true" />
+                      <span>{a}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-1 font-mono text-xs font-medium text-[#22c55e]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />
+                  {curProcess.saving}
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-1.5 border-t border-[#222225] bg-[#000] px-4 py-3">
+              {PROCESS_STEPS.map((_, i) => (
+                <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeProcess ? 'bg-[#6366F1]' : i < activeProcess ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
+              ))}
+            </div>
+            <div className="flex items-center justify-between border-t border-[#222225] bg-[#0a0a0a] px-3 py-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveProcess((v) => (v - 1 + PROCESS_STEPS.length) % PROCESS_STEPS.length)
+                  setPaused(true)
+                }}
+                className="inline-flex items-center gap-1 border border-[#222225] bg-[#000] px-3 py-1.5 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> 上一项
+              </button>
+              <span className="font-mono text-xs text-white/30">
+                {String(activeProcess + 1).padStart(2, '0')} / 05 · {curProcess.label.replace(/^\d+\s/, '')}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveProcess((v) => (v + 1) % PROCESS_STEPS.length)
+                  setPaused(true)
+                }}
+                className="inline-flex items-center gap-1 border border-[#222225] bg-[#000] px-3 py-1.5 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+              >
+                下一项 <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
           {/* 终点汇合 · ModelVersion */}
@@ -642,40 +883,7 @@ export function Landing() {
           </div>
         </section>
 
-        {/* Before / After dual terminals · correct palette + grid-reveal + status-pulse */}
-        <section className="grid gap-px bg-[#222225] md:grid-cols-2 border-b border-[#222225]">
-          <div className="landing-grid-reveal min-w-0 bg-[#18181b] p-4 sm:p-6" style={{ animationDelay: '0ms' }}>
-            <div className="font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// before</div>
-            <h3 className="mt-1 text-sm font-semibold leading-tight text-[#A1A1AA]" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>没有 InferenceAndTrain</h3>
-            <div className="mt-3 overflow-hidden border border-[#ef4444]/20 bg-[#000]">
-              <div className="border-b border-[#222225] bg-[#111113] px-3 py-1.5 font-mono text-xs text-[#71717a]">manual · error prone</div>
-              <div className="space-y-1 p-3 font-mono text-xs leading-5 text-[#71717a]">
-                <div>手选 GPU → OOM</div>
-                <div>换卡 → 配置重写</div>
-                <div>冷启动 4m · 烧钱 12h</div>
-                <div className="text-sm font-medium leading-5 text-[#ef4444]">✗ $38.40 浪费 · 无缓存</div>
-              </div>
-            </div>
-          </div>
-          <div className="landing-grid-reveal min-w-0 bg-[#6366F1]/10 p-4 sm:p-6" style={{ animationDelay: '120ms', backgroundColor: 'rgba(99,102,241,0.08)', borderColor: 'rgba(99,102,241,0.30)' }}>
-            <div className="font-mono text-xs tracking-wide text-[#6366F1]" aria-hidden="true">// after</div>
-            <h3 className="mt-1 text-sm font-semibold leading-tight text-[#FAFAFA]" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>有 InferenceAndTrain</h3>
-            <div className="mt-3 overflow-hidden border border-[#6366F1]/30 bg-[#000]">
-              <div className="flex items-center justify-between border-b border-[#222225] bg-[#111113] px-3 py-1.5">
-                <span className="font-mono text-xs text-[#A1A1AA]">auto · learned</span>
-                <span className="landing-stamp inline-flex items-center gap-1.5 font-mono text-xs text-[#22c55e]"><span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />已学习 12 条偏好</span>
-              </div>
-              <div className="space-y-1 p-3 font-mono text-xs leading-5 text-[#FAFAFA]">
-                <div>已学习你的模型偏好</div>
-                <div>sizing/plan → L4 x1 $0.42/h</div>
-                <div className="inline-flex items-center gap-1.5">BlobCache 命中 4.2 GB → 1.1s <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" /></div>
-                <div className="text-sm font-medium leading-5 text-[#22c55e]">✓ 11s 就绪 · $0.00 冷启动浪费</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Input → Detect → Deploy flow · dashed + scan dot */}
+        {/* Input → Detect → Deploy flow · dashed + scan dot — 保留为流程衔接 */}
         <section className="border-b border-[#222225] bg-[#000] px-4 py-8 sm:px-6 sm:py-10">
           <p className="text-center font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// 持续学习。每次部署都是信号。</p>
           <div className="mx-auto mt-6 flex max-w-[720px] items-center justify-between gap-2">
