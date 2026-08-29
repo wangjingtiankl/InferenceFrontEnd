@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 — Blueprint primitives library
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Header, left rail, and mobile bottom bar use pill nav with hover `bg-ink/[0.06]` and active `bg-ink text-white` (indigo active only on Landing hero)
-- [ ] No page shows legacy `rounded-2xl shadow-paper` shell outside the grid; outer shell is `border-blueprint max-w 1189`
-- [ ] All 11 NAV_ITEMS remain single-sourced and keyboard reachable with visible focus
+- [x] Header, left rail, and mobile bottom bar use pill nav with hover `bg-ink/[0.06]` and active `bg-ink text-white` (indigo active only on Landing hero)
+- [x] No page shows legacy `rounded-2xl shadow-paper` shell outside the grid; outer shell is `border-blueprint max-w 1189`
+- [x] All 11 NAV_ITEMS remain single-sourced and keyboard reachable with visible focus

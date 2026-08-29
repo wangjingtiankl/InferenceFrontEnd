@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 — Blueprint primitives library
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `/datasets`, `/training`, `/training/:id`, `/quantization` render as blueprint grids with `PricingRow`/`NumberedRow` density and `queued → completed` via `stateBadge`
-- [ ] Polling `5000ms` respects state-machine guards and shows live indicator without layout shift
-- [ ] Empty and error states teach the interface and offer the next creation action
+- [x] `/datasets`, `/training`, `/training/:id`, `/quantization` render as blueprint grids with `PricingRow`/`NumberedRow` density and `queued → completed` via `stateBadge`
+- [x] Polling `5000ms` respects state-machine guards and shows live indicator without layout shift
+- [x] Empty and error states teach the interface and offer the next creation action

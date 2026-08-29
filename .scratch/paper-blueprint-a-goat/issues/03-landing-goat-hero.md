@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 — Blueprint primitives library
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Landing hero renders full-bleed indigo with white text ≥4.5:1, mono pill action, and white/15% inverted grid lines
-- [ ] Feature section below hero renders as paper grid with mono numerals and no indigo bleed
-- [ ] Route is reachable at `/` and header CTA navigates to Dashboard without 404
+- [x] Landing hero renders full-bleed indigo with white text ≥4.5:1, mono pill action, and white/15% inverted grid lines
+- [x] Feature section below hero renders as paper grid with mono numerals and no indigo bleed
+- [x] Route is reachable at `/` and header CTA navigates to Dashboard without 404

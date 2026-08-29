@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 — Blueprint primitives library
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `/deployments` and `/deployments/:id` show `creating → provisioning → loading → ready` (plus idle branch) as numbered cells with polling `3000ms` indicator
-- [ ] `/playground` streams via `gatewayFetch`/`readSSE` in a terminal cell with `503 cold_start` and `429 Retry-After` as announcement pills and retry affordance
-- [ ] Cross-org isolation renders `404` not `403` with `code:message` and copyable deployment name
+- [x] `/deployments` and `/deployments/:id` show `creating → provisioning → loading → ready` (plus idle branch) as numbered cells with polling `3000ms` indicator
+- [x] `/playground` streams via `gatewayFetch`/`readSSE` in a terminal cell with `503 cold_start` and `429 Retry-After` as announcement pills and retry affordance
+- [x] Cross-org isolation renders `404` not `403` with `code:message` and copyable deployment name

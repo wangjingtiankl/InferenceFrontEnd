@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 — Blueprint primitives library
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `/models` renders as edge-to-edge table/grid with `shortId`/`CopyableId` mono and org-scoped `?orgId` preserved
-- [ ] `/models/:id` shows presigned flow progress and `validating → available` detection via `stateBadge` in a terminal cell
-- [ ] Empty/error states render as dashed `border-line-strong` cells with retry, not spinners
+- [x] `/models` renders as edge-to-edge table/grid with `shortId`/`CopyableId` mono and org-scoped `?orgId` preserved
+- [x] `/models/:id` shows presigned flow progress and `validating → available` detection via `stateBadge` in a terminal cell
+- [x] Empty/error states render as dashed `border-line-strong` cells with retry, not spinners
