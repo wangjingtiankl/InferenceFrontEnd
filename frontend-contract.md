@@ -308,3 +308,7 @@ curl http://localhost:3000/ready # {"status":"ok"}
 * [ ] Errors: per-code toasts, `INVALID_STATE_TRANSITION` disables CTAs, `404` as "not found in org"
 
 Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edits Zod/migrations. See `docs/architecture.md` + `docs/PRD.md` for product intent, `src/index.ts`/`src/composition.ts` for provider seams.
+
+## 12. Glossary
+
+**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` + private peel in `src/lib/api.ts`) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `.scratch/envelope-adapter/`).

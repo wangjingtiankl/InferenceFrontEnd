@@ -1,4 +1,5 @@
 import type { ErrorEnvelope, GatewayError } from '@/types/api'
+import { peelEnvelope as peelEnvelopePrivate } from '@/lib/transport'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 
@@ -92,7 +93,10 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
   if (!res.ok) await parseError(res)
   if (res.status === 204) return undefined as T
   const ct2 = res.headers.get('content-type') ?? ''
-  if (ct2.includes('application/json')) return (await res.json()) as T
+  if (ct2.includes('application/json')) {
+    const json = (await res.json()) as unknown
+    return peelEnvelopePrivate<T>(json)
+  }
   return (await res.text()) as unknown as T
 }
 
