@@ -102,14 +102,14 @@ export function ConfirmDialog({
           onOpenChange(false)
           onCancel?.()
         }}
-        className="absolute inset-0 bg-ink/40 backdrop-blur-sm motion-safe:transition-opacity motion-safe:duration-150 motion-reduce:transition-none"
+        className="absolute inset-0 bg-ink/40 motion-safe:transition-opacity motion-safe:duration-150 motion-reduce:transition-none"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
-        className="relative w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-paper-lg motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
+        className="relative w-full max-w-md rounded-none border border-blueprint bg-surface-blueprint p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-destructive">

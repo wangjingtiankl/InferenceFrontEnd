@@ -92,7 +92,7 @@ export function ListRow({
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       className={cn(
-        'group flex items-center gap-4 rounded-row border border-line bg-surface p-4 text-left motion-transition-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2',
+        'group flex items-center gap-4 rounded-row border border-blueprint bg-surface-blueprint p-4 text-left motion-transition-fast motion-reduce:transition-none hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
         className,
       )}
     >
@@ -159,7 +159,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="h-[72px] animate-pulse rounded-row border border-line bg-surface-sunken motion-safe:animate-pulse"
+          className="h-[72px] motion-safe:animate-pulse motion-reduce:animate-none rounded-row border border-blueprint bg-surface-sunken"
         />
       ))}
     </div>
@@ -216,7 +216,7 @@ export function ListError({
       role="alert"
       aria-live="polite"
       className={cn(
-        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/20 bg-surface px-4 py-3 text-sm text-ink shadow-paper',
+        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-destructive/20 bg-surface-blueprint px-4 py-3 text-sm text-ink shadow-none motion-reduce:transition-none',
         className,
       )}
     >
@@ -227,7 +227,7 @@ export function ListError({
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="min-h-9 shrink-0 rounded-control"
+          className="min-h-9 shrink-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
         >
           重试 · Retry
         </Button>

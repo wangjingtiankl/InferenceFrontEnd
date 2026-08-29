@@ -3,10 +3,11 @@ import { cn } from '@/lib/utils'
 
 type CardVariant = 'primary' | 'result' | 'reference'
 
+// Legacy paper card chrome contracted to blueprint tokens — shadow-paper removed, use BlueprintShell/Grid for new surfaces
 const variantClasses: Record<CardVariant, string> = {
-  primary: 'bg-surface border border-line shadow-paper-lg',
-  result: 'bg-surface border border-line shadow-paper',
-  reference: 'bg-surface border border-dashed border-line-strong shadow-none',
+  primary: 'bg-surface-blueprint border border-blueprint shadow-none',
+  result: 'bg-surface-blueprint border border-blueprint shadow-none',
+  reference: 'bg-surface-blueprint border border-dashed border-line-strong shadow-none',
 }
 
 export function Card({

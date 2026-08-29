@@ -35,7 +35,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
+          'inline-flex items-center justify-center font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
           variants[variant],
           sizes[size],
           loading ? 'cursor-wait' : null,
