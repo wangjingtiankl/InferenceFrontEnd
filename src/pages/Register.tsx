@@ -65,10 +65,10 @@ export function Register() {
     <div className="flex min-h-screen items-center justify-center bg-white p-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-clay font-mono text-xs font-bold tracking-widest text-white">
             IA
           </div>
-          <h1 className="font-serif text-h3 leading-tight tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+          <h1 className="font-serif text-h3 leading-tight tracking-[-0.02em] text-ink text-balance">
             创建账户 <span className="font-sans text-sm font-normal text-ink-muted">· Create account</span>
           </h1>
         </div>
@@ -81,13 +81,13 @@ export function Register() {
               role="alert"
               aria-live="polite"
               id="form-error"
-              className="rounded-xl border border-red-200 bg-red-50 p-3"
+              className="rounded-xl border border-destructive/20 bg-destructive/5 p-3"
             >
-              <p className="text-sm text-red-700">{err.message}</p>
+              <p className="text-sm text-destructive">{err.message}</p>
               {err.debug && (
                 <details className="mt-2">
-                  <summary className="cursor-pointer font-mono text-xs text-red-600/80">Details</summary>
-                  <p className="mt-1 font-mono text-xs break-all text-red-600/80">{err.debug}</p>
+                  <summary className="cursor-pointer font-mono text-xs text-destructive/80">Details</summary>
+                  <p className="mt-1 font-mono text-xs break-all text-destructive/80">{err.debug}</p>
                 </details>
               )}
             </div>
@@ -111,13 +111,13 @@ export function Register() {
               aria-describedby={err?.field === 'email' ? 'email-error' : err ? 'form-error' : undefined}
             />
             {err?.field === 'email' && (
-              <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-red-700">
+              <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-destructive">
                 该邮箱已被注册。<span aria-hidden="true"> </span>
                 An account with that email already exists.{' '}
                 <Link
                   to="/login"
                   state={{ email: email.trim() }}
-                  className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+                  className="underline decoration-line-strong underline-offset-4 hover:text-ink"
                 >
                   去登录 <span aria-hidden="true">·</span> Sign in
                 </Link>
@@ -137,7 +137,7 @@ export function Register() {
               autoComplete="name"
               placeholder="可选 · Optional"
             />
-            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">工作区显示名。 Display name for your workspace.</p>
+            <p className="text-xs leading-relaxed text-ink-muted">工作区显示名。 Display name for your workspace.</p>
           </div>
 
           <div className="space-y-2">
@@ -165,7 +165,7 @@ export function Register() {
                 aria-label={showPw ? 'Hide password' : 'Show password'}
                 aria-pressed={showPw}
                 onClick={() => setShowPw((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 {showPw ? (
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -183,14 +183,14 @@ export function Register() {
               </button>
             </div>
             {capsOn && (
-              <p className="flex items-center gap-1.5 text-xs text-[oklch(0.50_0.02_55)]">
-                <span className="inline-flex items-center rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
+              <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                <span className="inline-flex items-center rounded-lg border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
                   CAPS
                 </span>
                 大写锁定已开启 <span aria-hidden="true">·</span> Caps Lock is on
               </p>
             )}
-            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+            <p className="text-xs leading-relaxed text-ink-muted">
               至少 8 位。不设复杂度限制 — 建议使用生成式密码。 8+ characters. No complexity rules — use a generated password.
             </p>
           </div>
@@ -211,20 +211,20 @@ export function Register() {
         </form>
 
         <div className="mt-6 space-y-3 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">
+          <p className="text-sm text-ink-muted">
             已有账户？{' '}
             <Link
               to="/login"
-              className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+              className="underline decoration-line-strong underline-offset-4 hover:text-ink"
             >
               去登录 <span aria-hidden="true">·</span> Sign in
             </Link>
           </p>
-          <p className="text-xs text-[oklch(0.50_0.02_55)]">
+          <p className="text-xs text-ink-muted">
             <button
               type="button"
               onClick={() => setShowForgot(true)}
-              className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded"
+              className="underline decoration-line-strong underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-lg"
             >
               忘记密码？
             </button>
@@ -243,18 +243,18 @@ export function Register() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="forgot-title"
-            className="relative w-full max-w-sm rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-6 shadow-lg"
+            className="relative w-full max-w-sm rounded-2xl border border-line bg-white p-6 shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <IconButton
               type="button"
               onClick={() => setShowForgot(false)}
               aria-label="Close"
-              className="absolute right-3 top-3 rounded-lg p-1.5 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-            <h2 id="forgot-title" className="font-serif text-sm font-bold tracking-[-0.01em] text-[oklch(0.21_0.015_55)]">
+            <h2 id="forgot-title" className="font-serif text-sm font-bold tracking-[-0.01em] text-ink">
               忘记密码？ <span className="font-sans font-normal text-ink-muted">· Forgot password?</span>
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">

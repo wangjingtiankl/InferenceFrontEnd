@@ -8,14 +8,14 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
-    'bg-[oklch(0.58_0.14_35)] text-white hover:bg-[oklch(0.52_0.14_35)] shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)] disabled:opacity-50',
+    'bg-clay text-white hover:bg-clay shadow-clay-glow disabled:opacity-50',
   secondary:
-    'bg-[oklch(0.98_0.012_75)] text-[oklch(0.21_0.015_55)] border border-[oklch(0.92_0.01_75)] hover:bg-[oklch(0.94_0.012_75)]',
+    'bg-surface-sunken text-ink border border-line hover:bg-surface-sunken',
   outline:
-    'border border-[oklch(0.92_0.01_75)] bg-white hover:bg-[oklch(0.98_0.012_75)] hover:border-[oklch(0.88_0.01_75)] text-[oklch(0.21_0.015_55)]',
+    'border border-line bg-white hover:bg-surface-sunken hover:border-line-strong text-ink',
   ghost:
-    'hover:bg-[oklch(0.98_0.012_75)] text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)]',
-  destructive: 'bg-[oklch(0.62_0.19_25)] text-white hover:bg-[oklch(0.56_0.19_25)]',
+    'hover:bg-surface-sunken text-ink-muted hover:text-ink',
+  destructive: 'bg-destructive text-white hover:bg-destructive',
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
@@ -29,7 +29,7 @@ export function Button({ className, variant = 'default', size = 'default', ...pr
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         className,

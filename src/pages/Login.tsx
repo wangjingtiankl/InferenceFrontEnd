@@ -55,17 +55,17 @@ export function Login() {
     <div className="flex min-h-screen items-center justify-center bg-white p-4">
       <Card className="w-full max-w-sm p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-clay font-mono text-xs font-bold tracking-widest text-white">
             IA
           </div>
-          <h1 className="font-serif text-h3 leading-tight tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+          <h1 className="font-serif text-h3 leading-tight tracking-[-0.02em] text-ink text-balance">
             登录 <span className="font-sans text-sm font-normal text-ink-muted">· Sign in</span>
           </h1>
         </div>
 
         <form onSubmit={submit} className="space-y-4">
           {isDemo ? (
-            <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+            <div className="rounded-xl border border-dashed border-line-strong bg-surface-sunken px-3 py-2 font-mono text-xs text-ink-muted">
               demo <span aria-hidden="true">·</span> test@example.com / Test1234! <span aria-hidden="true">·</span> only in dev/demo
             </div>
           ) : null}
@@ -76,13 +76,13 @@ export function Login() {
               aria-live="polite"
               tabIndex={-1}
               id="login-error"
-              className="rounded-xl border border-red-200 bg-red-50 p-3"
+              className="rounded-xl border border-destructive/20 bg-destructive/5 p-3"
             >
-              <p className="text-sm text-red-700">{err.message}</p>
+              <p className="text-sm text-destructive">{err.message}</p>
               {err.debug && (
                 <details className="mt-2">
-                  <summary className="cursor-pointer font-mono text-xs text-red-600/80">Details</summary>
-                  <p className="mt-1 font-mono text-xs text-red-600/80 break-all">{err.debug}</p>
+                  <summary className="cursor-pointer font-mono text-xs text-destructive/80">Details</summary>
+                  <p className="mt-1 font-mono text-xs text-destructive/80 break-all">{err.debug}</p>
                 </details>
               )}
             </div>
@@ -129,7 +129,7 @@ export function Login() {
                 aria-label={showPw ? 'Hide password' : 'Show password'}
                 aria-pressed={showPw}
                 onClick={() => setShowPw((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 {showPw ? (
                   <svg
@@ -169,8 +169,8 @@ export function Login() {
               </button>
             </div>
             {capsOn && (
-              <p className="flex items-center gap-1.5 text-xs text-[oklch(0.50_0.02_55)]">
-                <span className="inline-flex items-center rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
+              <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                <span className="inline-flex items-center rounded-lg border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
                   CAPS
                 </span>
                 大写锁定已开启 <span aria-hidden="true">·</span> Caps Lock is on
@@ -194,20 +194,20 @@ export function Login() {
         </form>
 
         <div className="mt-6 space-y-3 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">
+          <p className="text-sm text-ink-muted">
             还没有账户？{' '}
             <Link
               to="/register"
-              className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+              className="underline decoration-line-strong underline-offset-4 hover:text-ink"
             >
               创建账户 <span aria-hidden="true">·</span> Create account
             </Link>
           </p>
-          <p className="text-xs text-[oklch(0.50_0.02_55)]">
+          <p className="text-xs text-ink-muted">
             <button
               type="button"
               onClick={() => setShowForgot(true)}
-              className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded"
+              className="underline decoration-line-strong underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-lg"
             >
               忘记密码？
             </button>
@@ -226,18 +226,18 @@ export function Login() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="forgot-title-login"
-            className="relative w-full max-w-sm rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-6 shadow-lg"
+            className="relative w-full max-w-sm rounded-2xl border border-line bg-white p-6 shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <IconButton
               type="button"
               onClick={() => setShowForgot(false)}
               aria-label="Close"
-              className="absolute right-3 top-3 rounded-lg p-1.5 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-            <h2 id="forgot-title-login" className="font-serif text-sm font-bold tracking-[-0.01em] text-[oklch(0.21_0.015_55)]">
+            <h2 id="forgot-title-login" className="font-serif text-sm font-bold tracking-[-0.01em] text-ink">
               忘记密码？ <span className="font-sans font-normal text-ink-muted">· Forgot password?</span>
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">

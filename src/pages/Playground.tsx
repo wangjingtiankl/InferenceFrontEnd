@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
+import { unwrapArray } from '@/lib/unwrap'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -23,24 +24,6 @@ const ROUTE_PATH: Record<string, string> = {
   completions: '/v1/completions',
   embeddings: '/v1/embeddings',
   messages: '/v1/messages',
-}
-
-function extractDeployments(raw: unknown): Deployment[] {
-  if (!raw || typeof raw !== 'object') return []
-  if (Array.isArray(raw)) return raw as Deployment[] // boundary: api envelope may be plain array
-  // boundary: normalize 4 envelope shapes — apiFetch may return raw array vs {deployments} vs {data} nesting
-  const withDeployments = raw as { deployments?: unknown } // validated via in-guard below
-  if ('deployments' in raw && Array.isArray(withDeployments.deployments)) return withDeployments.deployments as Deployment[]
-  if ('data' in raw) {
-    const withData = raw as { data?: unknown } // validated via in-guard above
-    const d = withData.data
-    if (Array.isArray(d)) return d as Deployment[]
-    if (d && typeof d === 'object' && 'deployments' in d) {
-      const nestedHolder = d as { deployments?: unknown } // validated via in-guard above
-      if (Array.isArray(nestedHolder.deployments)) return nestedHolder.deployments as Deployment[]
-    }
-  }
-  return []
 }
 
 function clamp(n: number, min: number, max: number): number {
@@ -159,7 +142,7 @@ export function Playground() {
     enabled: !!activeOrgId,
   })
 
-  const allDeployments = extractDeployments(deps.data as unknown)
+  const allDeployments = unwrapArray<Deployment>(deps.data as unknown, ['deployments'])
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
@@ -621,7 +604,7 @@ export function Playground() {
                     value={deployment}
                     onChange={(e) => setDeployment(e.target.value)}
                     placeholder="my-deployment"
-                    className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-destructive ring-2 ring-destructive/20' : deploymentInvalidForA11y ? 'border-amber-300 ring-1 ring-amber-200' : ''}`}
+                    className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-destructive ring-2 ring-destructive/20' : deploymentInvalidForA11y ? 'border-clay/30 ring-1 ring-clay/20' : ''}`}
                     aria-label="Deployment name"
                     aria-describedby="pg-deployment-help"
                     aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
@@ -647,7 +630,7 @@ export function Playground() {
               </div>
               <p
                 id="pg-deployment-help"
-                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-amber-700' : deploymentMissing ? 'text-destructive' : 'text-ink-muted'}`}
+                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-clay' : deploymentMissing ? 'text-destructive' : 'text-ink-muted'}`}
               >
                 {deploymentInvalidForA11y ? (
                   <>
@@ -876,12 +859,12 @@ export function Playground() {
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-xl border border-clay/20 bg-clay/5 px-3 py-2"
             >
               <Badge variant="warning" className="font-mono text-xs" aria-label="Warming up — cold start">
                 Warming up
               </Badge>
-              <span className="text-xs leading-4 text-amber-800">
+              <span className="text-xs leading-4 text-clay">
                 Model is warming up — retrying automatically
                 {coldStartRemaining !== null && coldStartRemaining > 0
                   ? ` — retrying in ${coldStartRemaining}s`
@@ -889,13 +872,13 @@ export function Playground() {
                     ? ' — retrying now…'
                     : ''}
               </span>
-              <span className="text-xs leading-4 text-amber-700">Scaling from zero can take ~30s</span>
+              <span className="text-xs leading-4 text-clay">Scaling from zero can take ~30s</span>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => abortRef.current?.abort()}
                 type="button"
-                className="ml-auto h-7 text-xs text-amber-800 hover:bg-amber-100"
+                className="ml-auto h-7 text-xs text-clay hover:bg-clay/10"
               >
                 Abort
               </Button>
@@ -906,7 +889,7 @@ export function Playground() {
             <div
               role="alert"
               aria-live="assertive"
-              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700 whitespace-pre-wrap break-all"
+              className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm leading-5 text-destructive whitespace-pre-wrap break-all"
             >
               {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
               {err}
@@ -923,11 +906,11 @@ export function Playground() {
                         ? `Retry after ${retryAfter}s`
                         : 'Retry'}
                   </Button>
-                  <a href="/billing" className="text-xs underline hover:text-red-800">
+                  <a href="/billing" className="text-xs underline hover:text-destructive">
                     View usage &amp; billing
                   </a>
                   {retryCountdown !== null && retryCountdown > 0 && (
-                    <span className="text-xs text-red-600">retrying in {retryCountdown}s…</span>
+                    <span className="text-xs text-destructive">retrying in {retryCountdown}s…</span>
                   )}
                 </div>
               )}
@@ -941,7 +924,7 @@ export function Playground() {
                       View deployment → /deployments/{deployment.trim() || '…'}
                     </Button>
                   </a>
-                  <span className="text-xs text-red-600">Scaling from zero can take ~30s</span>
+                  <span className="text-xs text-destructive">Scaling from zero can take ~30s</span>
                 </div>
               )}
               {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
@@ -999,7 +982,7 @@ export function Playground() {
                 tabIndex={0}
                 aria-label="Model output"
                 aria-live="polite"
-                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-ink p-4 font-mono text-sm leading-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && (
@@ -1062,7 +1045,7 @@ export function Playground() {
               </summary>
               <pre
                 ref={eventsRef}
-                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
                 tabIndex={0}
                 aria-label="Raw SSE events"
               >

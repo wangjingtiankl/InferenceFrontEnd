@@ -57,7 +57,7 @@ function UsageBlock({
     const msg = query.error instanceof Error ? query.error.message : 'Failed to load'
     return (
       <div className="space-y-2">
-        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
           {msg}
         </div>
         {query.refetch ? (
@@ -317,7 +317,7 @@ export function Billing() {
         </form>
       </div>
       {dateError ? (
-        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -788,7 +788,7 @@ function EstimateBox() {
       </div>
 
       {dateError ? (
-        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -796,7 +796,7 @@ function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+            <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>

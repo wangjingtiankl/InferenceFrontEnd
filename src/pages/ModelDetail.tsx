@@ -11,44 +11,8 @@ import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
-import { formatDateTime } from '@/lib/unwrap'
+import { formatDateTime, unwrapArray, unwrapSingleton } from '@/lib/unwrap'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
-
-function unwrapModel(data: unknown): Model | undefined {
-  const d = data as Record<string, unknown>
-  if (!d) return undefined
-  if ('model' in d) return (d as { model: Model }).model
-  if ('data' in d) {
-    const inner = (d as { data: unknown }).data as Record<string, unknown>
-    if (inner && 'model' in inner) return (inner as { model: Model }).model
-  }
-  return undefined
-}
-
-function unwrapVersion(data: unknown): ModelVersion | undefined {
-  const d = data as Record<string, unknown>
-  if (!d) return undefined
-  if ('version' in d) return (d as { version: ModelVersion }).version
-  if ('data' in d) {
-    const inner = (d as { data: unknown }).data as Record<string, unknown>
-    if (inner && 'version' in inner) return (inner as { version: ModelVersion }).version
-  }
-  if ('id' in d && 'lifecycleState' in d) return d as unknown as ModelVersion
-  return undefined
-}
-
-function unwrapVersions(data: unknown): ModelVersion[] {
-  const d = data as Record<string, unknown>
-  if (!d) return []
-  if (Array.isArray(d)) return d as ModelVersion[]
-  if ('versions' in d && Array.isArray((d as { versions: unknown }).versions)) return (d as { versions: ModelVersion[] }).versions
-  if ('data' in d) {
-    const inner = (d as { data: unknown }).data as Record<string, unknown>
-    if (inner && Array.isArray((inner as { versions: ModelVersion[] }).versions)) return (inner as { versions: ModelVersion[] }).versions
-    if (Array.isArray(inner)) return inner as ModelVersion[]
-  }
-  return []
-}
 
 export function ModelDetail() {
   const { modelId } = useParams<{ modelId: string }>()
@@ -77,9 +41,9 @@ export function ModelDetail() {
     queryFn: async () => {
       try {
         const r = await apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
-        const arr = unwrapVersions(r)
+        const arr = unwrapArray<ModelVersion>(r, ['versions'])
         if (arr.length) return arr
-        const single = unwrapVersion(r)
+        const single = unwrapSingleton<ModelVersion>(r, 'version')
         if (single) return [single]
       } catch {
         // fall through
@@ -93,7 +57,7 @@ export function ModelDetail() {
         vids.map(async (vid) => {
           try {
             const rv = await apiFetch<unknown>(`/models/${modelId}/versions/${vid}`, { orgId: activeOrgId ?? undefined })
-            const v = unwrapVersion(rv)
+            const v = unwrapSingleton<ModelVersion>(rv, 'version')
             return v ?? null
           } catch {
             return null
@@ -112,14 +76,14 @@ export function ModelDetail() {
     refetchInterval: (q) => {
       const data = q.state.data
       if (!data) return 2000
-      const v = unwrapVersion(data)
+      const v = unwrapSingleton<ModelVersion>(data, 'version')
       if (!v) return 2000
       if (v.lifecycleState === 'validating') return 2000
       return false
     },
   })
 
-  const polledVersion = polledVersionQ.data ? unwrapVersion(polledVersionQ.data) : undefined
+  const polledVersion = polledVersionQ.data ? (unwrapSingleton<ModelVersion>(polledVersionQ.data, 'version') ?? undefined) : undefined
   const [validatingElapsed, setValidatingElapsed] = useState(0)
   const validatingStartRef = useRef<number | null>(null)
 
@@ -202,7 +166,7 @@ export function ModelDetail() {
         method: 'POST',
         body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' }),
       })
-      const created = unwrapVersion(createdRaw)
+      const created = unwrapSingleton<ModelVersion>(createdRaw, 'version')
       if (!created) throw new Error('create version: unexpected response')
       setCreatedVersionId(created.id)
       setMsg('Version created — validating…')
@@ -242,16 +206,16 @@ export function ModelDetail() {
   if (modelQ.isError) {
     const e = modelQ.error
     const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{text}</div>
+    return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{text}</div>
   }
 
-  const model = unwrapModel(modelQ.data)
+  const model = unwrapSingleton<Model>(modelQ.data, 'model') ?? undefined
   const modelName = model?.name ?? modelId ?? ''
 
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-        <Link to="/models" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+        <Link to="/models" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
           模型<span aria-hidden="true"> · </span>Models
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
@@ -369,12 +333,12 @@ export function ModelDetail() {
           </div>
           <div aria-live="polite" className="space-y-2">
             {progress && <div className="rounded-xl border border-line bg-surface-sunken p-2 font-mono text-xs text-ink">{progress}</div>}
-            {msg && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
-            {err && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>}
+            {msg && <div className="rounded-xl border border-sage/20 bg-sage/5 p-3 text-sm text-sage">{msg}</div>}
+            {err && <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{err}</div>}
           </div>
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
-            <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-blue-500" aria-hidden="true" />
+            <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-ink/10 bg-sage/5 px-3 py-2 text-xs font-medium text-ink">
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sage" aria-hidden="true" />
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               <span>
                 Validating<span aria-hidden="true"> · </span>
@@ -383,13 +347,13 @@ export function ModelDetail() {
             </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-xs font-medium text-emerald-800">
+            <div className="flex items-center gap-2 rounded-xl border border-sage/20 bg-sage/5 p-2 text-xs font-medium text-sage">
               <span className="h-2 w-2 shrink-0 rounded-full bg-sage" aria-hidden="true" />
               <span>{polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}</span>
               {polledVersion.lifecycleState === 'available' ? (
                 <Link
                   to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
-                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-emerald-200 bg-surface px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-sage/20 bg-surface px-3 text-xs font-medium text-sage hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                 >
                   Deploy this version <span aria-hidden="true">→</span>
                 </Link>
@@ -431,7 +395,7 @@ export function ModelDetail() {
               <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
             </div>
           ) : versionsListQ.isError ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive flex items-center justify-between gap-2">
               <span>
                 {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
                   (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
@@ -482,8 +446,8 @@ export function ModelDetail() {
                             Deploy
                           </Link>
                         ) : v.lifecycleState === 'validating' ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-blue-700">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
+                          <span className="inline-flex items-center gap-1 text-xs text-ink">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
                           </span>
                         ) : (
                           <span className="font-mono text-xs text-ink-muted">—</span>
@@ -528,7 +492,7 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
         <details className="group">
           <summary className="cursor-pointer list-none text-xs text-ink-muted underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-xl">Details</summary>
           <div className="mt-1 space-y-1">
-            {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
+            {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-clay">warnings: {dr.warnings.join(', ')}</div>}
             {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
               <div className="font-mono text-xs text-ink-muted">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
             )}

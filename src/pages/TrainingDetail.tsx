@@ -81,7 +81,7 @@ export function TrainingDetail() {
     return (
       <div className="space-y-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-          <Link to="/training" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+          <Link to="/training" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
             训练<span aria-hidden="true"> · </span>Training
           </Link>
           <span aria-hidden="true" className="text-ink-muted">
@@ -118,7 +118,7 @@ export function TrainingDetail() {
   if (q.isLoading) return <div className="text-sm text-ink-muted">Loading…</div>
   if (q.isError) {
     const msg = q.error instanceof Error ? q.error.message : 'Failed'
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{msg}</div>
+    return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{msg}</div>
   }
 
   const data = q.data as { job: TrainingJob; progress?: unknown; status?: unknown } | undefined
@@ -129,7 +129,7 @@ export function TrainingDetail() {
     hyperparameters?: Record<string, unknown>
   } & Record<string, unknown>
 
-  if (!job) return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Training job not found</div>
+  if (!job) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Training job not found</div>
 
   const sourceJobId =
     (job.sourceJobId as string | null | undefined) ??
@@ -222,7 +222,7 @@ export function TrainingDetail() {
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-        <Link to="/training" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+        <Link to="/training" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
           训练<span aria-hidden="true"> · </span>Training
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
@@ -369,7 +369,7 @@ export function TrainingDetail() {
                 {job.error && (
                   <tr className="border-b border-line last:border-0">
                     <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">error</th>
-                    <td className="px-3 py-2 text-xs text-red-600 break-all">{job.error}</td>
+                    <td className="px-3 py-2 text-xs text-destructive break-all">{job.error}</td>
                   </tr>
                 )}
               </tbody>
@@ -391,7 +391,7 @@ export function TrainingDetail() {
                     {Object.entries(hyper).map(([k, v]) => (
                       <tr key={k} className="border-b border-line last:border-0">
                         <th scope="row" className="px-3 py-2 font-mono text-xs text-ink-muted text-left font-normal">{k}</th>
-                        <td className="px-3 py-2 font-mono text-xs break-all">{typeof v === 'string' ? v : JSON.stringify(v)}</td>
+                        <td className="px-3 py-2 font-mono text-xs break-all">{String(v)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -429,7 +429,7 @@ export function TrainingDetail() {
             )}
           </div>
           {resumeMut.isError ? (
-            <p className="mt-2 text-xs text-red-600 break-all">
+            <p className="mt-2 text-xs text-destructive break-all">
               {resumeMut.error instanceof Error ? resumeMut.error.message : 'Resume failed'}
             </p>
           ) : null}

@@ -1,25 +1,7 @@
 import { create } from 'zustand'
+import { unwrapSingleton } from '@/lib/unwrap'
 import { apiFetch } from '@/lib/api'
 import type { User } from '@/types/api'
-
-function extractUser(data: unknown): User | null {
-  if (!data || typeof data !== 'object') return null
-  // {success,data:{user}} or {data:{user}} or {user}
-  if ('user' in data) {
-    const u = (data as { user: unknown }).user
-    if (u && typeof u === 'object' && 'email' in u) return u as User
-  }
-  if ('data' in data) {
-    const inner = (data as { data: unknown }).data
-    if (inner && typeof inner === 'object' && 'user' in inner) {
-      const u = (inner as { user: unknown }).user
-      if (u && typeof u === 'object' && 'email' in u) return u as User
-    }
-    // some wrappers return data itself as user
-    if (inner && typeof inner === 'object' && 'email' in inner) return inner as User
-  }
-  return null
-}
 
 type AuthState = {
   user: User | null
@@ -46,7 +28,7 @@ export const useAuth = create<AuthState>((set) => ({
       } catch {
         data = await apiFetch<unknown>('/auth/session')
       }
-      const user = extractUser(data)
+      const user = (unwrapSingleton<User>(data, 'user') ?? null)
       set({ user: user ?? null, loading: false })
     } catch (e) {
       // No session = unauthenticated, not error
@@ -60,29 +42,29 @@ export const useAuth = create<AuthState>((set) => ({
     set({ error: null })
     // /auth/login returns {success,data:{user}} and sets HttpOnly cookie
     const loginData = await apiFetch<unknown>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
-    const loginUser = extractUser(loginData)
+    const loginUser = (unwrapSingleton<User>(loginData, 'user') ?? null)
     if (loginUser) { set({ user: loginUser }); return }
     // Fallback: hydrate via /auth/me
     let data: unknown
     try { data = await apiFetch<unknown>('/auth/me') } catch { data = await apiFetch<unknown>('/auth/session') }
-    const user = extractUser(data)
+    const user = (unwrapSingleton<User>(data, 'user') ?? null)
     set({ user: user ?? null })
   },
 
   register: async (email, password, name) => {
     set({ error: null })
     const regData = await apiFetch<unknown>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, name }) })
-    const regUser = extractUser(regData)
+    const regUser = (unwrapSingleton<User>(regData, 'user') ?? null)
     if (regUser) { set({ user: regUser }); return }
     // Fallback: try login then me
     try {
       const loginData = await apiFetch<unknown>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
-      const u = extractUser(loginData)
+      const u = (unwrapSingleton<User>(loginData, 'user') ?? null)
       if (u) { set({ user: u }); return }
     } catch {}
     let data: unknown
     try { data = await apiFetch<unknown>('/auth/me') } catch { data = await apiFetch<unknown>('/auth/session') }
-    const user = extractUser(data)
+    const user = (unwrapSingleton<User>(data, 'user') ?? null)
     set({ user: user ?? null })
   },
 

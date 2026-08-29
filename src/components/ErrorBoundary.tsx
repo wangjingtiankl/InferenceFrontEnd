@@ -44,7 +44,7 @@ export function InlineError({ error, onRetry }: { error: unknown; onRetry?: () =
     return typeof raw === 'string' ? raw : undefined
   })()
   return (
-    <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+    <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
       {code && <span className="font-mono font-semibold">{code}: </span>}
       {msg}
       {onRetry && (

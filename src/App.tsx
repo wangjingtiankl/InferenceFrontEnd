@@ -33,7 +33,7 @@ function Protected({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
   if (loading)
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-zinc-500">
+      <div className="flex min-h-screen items-center justify-center text-sm text-ink-muted">
         Loading session…
       </div>
     )
@@ -66,9 +66,9 @@ function RouteFallback() {
       aria-busy="true"
       className="flex min-h-[40vh] items-center justify-center p-8"
     >
-      <div className="flex flex-col items-center gap-3 text-sm text-zinc-500">
+      <div className="flex flex-col items-center gap-3 text-sm text-ink-muted">
         <div
-          className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-900"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-ink"
           aria-hidden="true"
         />
         <span>Loading…</span>

@@ -10,7 +10,7 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { defaultRange } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
 import { GroupedStatusDistribution } from '@/components/charts/StatusDistributionChart'
-import { unwrapEnvelope as unwrapShared, pickArray as pickArrayShared, shortIdMiddle } from '@/lib/unwrap'
+import { unwrapEnvelope as unwrapShared, unwrapArray, shortIdMiddle, formatDateTime } from '@/lib/unwrap'
 import { PieChart, Activity } from '@/components/ui/icon'
 import type { Deployment, TrainingJob } from '@/types/api'
 
@@ -18,26 +18,6 @@ function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
   if (error instanceof Error) return error.message
   return String(error)
-}
-
-function safeSlice(v: unknown): string {
-  // prefer shared helper but keep local for colr parity; use shortIdMiddle when long
-  const s = String(v ?? '')
-  if (!s) return '—'
-  if (s.length <= 8) return s
-  return shortIdMiddle(s, 4, 4)
-}
-
-function safeDate(v: unknown): string {
-  if (v == null || v === '') return '—'
-  try {
-    const d = new Date(String(v))
-    if (Number.isNaN(d.getTime())) return String(v)
-    // deterministic UTC via ISO slice to avoid locale variance, but keep UTC suffix for observability
-    return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
-  } catch {
-    return String(v ?? '—')
-  }
 }
 
 function getAdvancedGranted(raw: unknown): boolean | undefined {
@@ -79,40 +59,6 @@ function isEmptyData(data: unknown): boolean {
   return false
 }
 
-function pickArray(raw: unknown, key: string): unknown[] {
-  // delegate to shared for consistency, fallback to local nuance
-  const shared = pickArrayShared(raw, key)
-  if (shared.length > 0) return shared
-  if (raw == null) return []
-  if (Array.isArray(raw)) return raw
-  if (typeof raw !== 'object') return []
-  const r = raw as Record<string, unknown>
-  if (Array.isArray(r[key])) return r[key] as unknown[]
-  if ('data' in r) {
-    const d = r.data
-    if (Array.isArray(d)) return d as unknown[]
-    if (d && typeof d === 'object') {
-      const dr = d as Record<string, unknown>
-      if (Array.isArray(dr[key])) return dr[key] as unknown[]
-      if (Array.isArray(dr.data)) return dr.data as unknown[]
-      if (dr.data && typeof dr.data === 'object') {
-        const inner = dr.data as Record<string, unknown>
-        if (Array.isArray(inner[key])) return inner[key] as unknown[]
-        if (Array.isArray(inner.data)) return inner.data as unknown[]
-      }
-    }
-  }
-  return []
-}
-
-function extractDeployments(raw: unknown): Deployment[] {
-  return pickArray(raw, 'deployments') as Deployment[]
-}
-
-function extractJobs(raw: unknown): TrainingJob[] {
-  return pickArray(raw, 'jobs') as TrainingJob[]
-}
-
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
   if (!summary && !keys) return null
   return (
@@ -142,8 +88,14 @@ function KeyValueGrid({ data }: { data: unknown }) {
           else if (Array.isArray(v)) display = `${v.length} items`
           else if (typeof v === 'object') {
             try {
-              const s = JSON.stringify(v)
-              display = s.length > 80 ? `${s.slice(0, 80)}…` : s
+              const s = String(v)
+              if (s === '[object Object]') {
+                const keys = Object.keys(v as object)
+                const preview = keys.slice(0, 3).join(', ')
+                display = keys.length ? `${preview}${keys.length > 3 ? '…' : ''} (${keys.length} keys)` : '{}'
+              } else {
+                display = s.length > 80 ? `${s.slice(0, 80)}…` : s
+              }
             } catch {
               display = '[object]'
             }
@@ -178,8 +130,8 @@ function DeploymentMeta({ data }: { data: unknown }) {
     <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs">
       {status ? <Badge variant={stateBadge(String(status))}>{String(status)}</Badge> : null}
       {name ? <span className="font-medium text-ink">{name}</span> : null}
-      {id ? <span className="font-mono text-ink-muted">{safeSlice(id)}</span> : null}
-      {createdAt ? <span className="ml-auto font-mono text-ink-muted">{safeDate(createdAt)}</span> : null}
+      {id ? <span className="font-mono text-ink-muted">{shortIdMiddle(id)}</span> : null}
+      {createdAt ? <span className="ml-auto font-mono text-ink-muted">{formatDateTime(createdAt)}</span> : null}
     </div>
   )
 }
@@ -210,7 +162,7 @@ function TrainingMeta({ data }: { data: unknown }) {
         {progress != null ? (
           <span className="font-mono text-ink-muted">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
         ) : null}
-        {createdAt ? <span className="ml-auto font-mono text-ink-muted">{safeDate(createdAt)}</span> : null}
+        {createdAt ? <span className="ml-auto font-mono text-ink-muted">{formatDateTime(createdAt)}</span> : null}
       </div>
       {progress != null ? (
         <div className="h-1.5 w-full overflow-hidden rounded-pill bg-surface-sunken">
@@ -357,8 +309,8 @@ export function Observability() {
     enabled: !!activeOrgId,
   })
 
-  const deploymentOptions = extractDeployments(recentDeployments.data)
-  const jobOptions = extractJobs(recentJobs.data)
+  const deploymentOptions = unwrapArray<Deployment>(recentDeployments.data as unknown, ['deployments'])
+  const jobOptions = unwrapArray<TrainingJob>(recentJobs.data as unknown, ['jobs'])
 
   // status distribution aggregates
   const deploymentDist = useMemo(() => {
@@ -421,7 +373,7 @@ export function Observability() {
     if (usage.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
             {errorMessage(usage.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void usage.refetch()}>
@@ -500,7 +452,7 @@ export function Observability() {
     if (deployment.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
             {errorMessage(deployment.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void deployment.refetch()}>
@@ -548,7 +500,7 @@ export function Observability() {
     if (training.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
             {errorMessage(training.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void training.refetch()}>
@@ -680,7 +632,7 @@ export function Observability() {
             </Button>
           </div>
           {usageRangeInvalid ? (
-            <p className="font-mono text-xs text-red-600">Invalid range: “from” must be ≤ “to”.</p>
+            <p className="font-mono text-xs text-destructive">Invalid range: “from” must be ≤ “to”.</p>
           ) : (
             <p className="font-mono text-xs text-ink-muted">Date range applies to Usage only.</p>
           )}
@@ -724,7 +676,7 @@ export function Observability() {
                   <option value="">Pick recent…</option>
                   {deploymentOptions.slice(0, 10).map((d) => (
                     <option key={d.id} value={d.id}>
-                      {safeSlice(d.id)} · {d.name} · {d.state}
+                      {shortIdMiddle(d.id)} · {d.name} · {d.state}
                     </option>
                   ))}
                 </Select>
@@ -792,7 +744,7 @@ export function Observability() {
                   <option value="">Pick recent…</option>
                   {jobOptions.slice(0, 10).map((j) => (
                     <option key={j.id} value={j.id}>
-                      {safeSlice(j.id)} · {j.method ?? 'job'} · {j.state}
+                      {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
                     </option>
                   ))}
                 </Select>

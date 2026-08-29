@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { JsonViewer } from '@/components/JsonViewer'
+import { unwrapArray, unwrapPlaintextKey } from '@/lib/unwrap'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
 type KeysResponse =
@@ -15,33 +17,6 @@ type KeysResponse =
   | { data: ApiKey[] }
   | { data: { keys: ApiKey[] } }
   | ApiKey[]
-
-function extractKeys(raw: KeysResponse | undefined): ApiKey[] {
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw
-  if (typeof raw === 'object' && raw !== null) {
-    if ('keys' in raw && Array.isArray((raw as { keys: unknown }).keys)) return (raw as { keys: ApiKey[] }).keys
-    if ('data' in raw) {
-      const d = (raw as { data: unknown }).data
-      if (Array.isArray(d)) return d as ApiKey[]
-      if (d && typeof d === 'object' && 'keys' in d && Array.isArray((d as { keys: unknown }).keys)) {
-        return (d as { keys: ApiKey[] }).keys
-      }
-    }
-  }
-  return []
-}
-
-function extractPlaintext(raw: unknown): string | null {
-  if (!raw || typeof raw !== 'object') return null
-  const r = raw as Record<string, unknown>
-  if (typeof r.key === 'string' && r.key.startsWith('sk-')) return r.key
-  if (r.data && typeof r.data === 'object') {
-    const d = r.data as Record<string, unknown>
-    if (typeof d.key === 'string' && d.key.startsWith('sk-')) return d.key
-  }
-  return null
-}
 
 function formatCreatedAt(iso: string): string {
   return formatApiDate(iso)
@@ -77,7 +52,7 @@ export function ApiKeys() {
   })
 
   const trimmed = name.trim()
-  const keys = extractKeys(list.data)
+  const keys = unwrapArray<ApiKey>(list.data as unknown, ['keys'])
   const isDuplicate = trimmed.length > 0 && keys.some((k) => k.name === trimmed)
   const isNameEmpty = !trimmed
 
@@ -89,7 +64,7 @@ export function ApiKeys() {
         body: JSON.stringify({ name: trimmed }),
       }),
     onSuccess: (data) => {
-      const key = extractPlaintext(data)
+      const key = unwrapPlaintextKey(data)
       if (key) {
         setLastKey(key)
         setCopied(false)
@@ -123,10 +98,10 @@ export function ApiKeys() {
     return (
       <Card>
         <CardContent className="pt-6">
-          <div role="alert" className="flex items-center gap-2 text-sm text-[oklch(0.42_0.015_55)]">
+          <div role="alert" className="flex items-center gap-2 text-sm text-ink-subtle">
             Select an organization to manage API keys.
           </div>
-          <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">Choose an org to view and create gateway keys.</p>
+          <p className="mt-2 text-xs text-ink-muted">Choose an org to view and create gateway keys.</p>
         </CardContent>
       </Card>
     )
@@ -161,8 +136,8 @@ export function ApiKeys() {
     <div className="space-y-6">
       {/* Header: serif H1 + single helper line per spec */}
       <div className="space-y-1">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">密钥 API Keys</h1>
-        <p className="text-sm text-[oklch(0.50_0.02_55)] max-w-[65ch]">
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-ink">密钥 API Keys</h1>
+        <p className="text-sm text-ink-muted max-w-[65ch]">
           Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs">sk-…</span> prefix logged,
           plaintext shown once.
         </p>
@@ -188,11 +163,11 @@ export function ApiKeys() {
                   aria-describedby={isDuplicate ? 'apikey-name-duplicate' : undefined}
                 />
                 {isDuplicate && (
-                  <p id="apikey-name-duplicate" role="alert" className="text-xs text-amber-700">
+                  <p id="apikey-name-duplicate" role="alert" className="text-xs text-clay">
                     Name already exists — choose a unique name
                   </p>
                 )}
-                <p className="text-xs text-[oklch(0.50_0.02_55)]">
+                <p className="text-xs text-ink-muted">
                   Name is for you only — not the token. Scopes default to inference; manage per-key below.
                 </p>
               </div>
@@ -205,31 +180,31 @@ export function ApiKeys() {
           </form>
 
           {lastKey && (
-            <div className="rounded-xl bg-amber-50 p-3 border border-amber-200">
-              <div className="text-xs font-semibold text-amber-900">Copy now — shown once. This key will not be displayed again.</div>
+            <div className="rounded-xl bg-clay/5 p-3 border border-clay/20">
+              <div className="text-xs font-semibold text-clay">Copy now — shown once. This key will not be displayed again.</div>
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 <code
                   title={lastKey}
-                  className="flex-1 min-w-0 break-all font-mono text-xs text-[oklch(0.21_0.015_55)] bg-white rounded p-2 border border-amber-200"
+                  className="flex-1 min-w-0 break-all font-mono text-xs text-ink bg-white rounded-lg p-2 border border-clay/20"
                 >
                   {lastKey}
                 </code>
                 <Button size="default" variant="outline" onClick={handleCopy}>
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
-                <Link to="/playground" className="text-xs underline-offset-4 hover:underline text-[oklch(0.42_0.015_55)]">
+                <Link to="/playground" className="text-xs underline-offset-4 hover:underline text-ink-subtle">
                   Go to Playground <span aria-hidden="true">→</span> key prefilled
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
                 {copied ? 'Key copied to clipboard' : ''}
               </span>
-              <p className="mt-2 text-xs leading-4 text-amber-800">Stored securely for Playground. Keep it secret.</p>
+              <p className="mt-2 text-xs leading-4 text-clay">Stored securely for Playground. Keep it secret.</p>
             </div>
           )}
 
           {err && (
-            <div role="alert" className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+            <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm text-destructive">
               <p className="font-mono text-xs break-words">{err}</p>
             </div>
           )}
@@ -248,20 +223,20 @@ export function ApiKeys() {
               Loading…
             </Badge>
           ) : list.isError ? (
-            <div role="alert" className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+            <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm text-destructive">
               <p className="font-mono text-xs break-words">{errorMessage(list.error)}</p>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>
                 Retry
               </Button>
             </div>
           ) : keys.length === 0 ? (
-            <div className="text-sm text-[oklch(0.50_0.02_55)]">
+            <div className="text-sm text-ink-muted">
               No keys yet. Create one above — it will appear here as a masked prefix.
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="font-mono text-xs text-[oklch(0.42_0.015_55)]">
+                <span className="font-mono text-xs text-ink-subtle">
                   {keys.length} key{keys.length !== 1 ? 's' : ''}
                 </span>
                 <div className="flex gap-2">
@@ -284,24 +259,24 @@ export function ApiKeys() {
               </div>
 
               {filtered.length === 0 ? (
-                <p className="text-sm text-[oklch(0.50_0.02_55)]">No matches for “{q}”.</p>
+                <p className="text-sm text-ink-muted">No matches for “{q}”.</p>
               ) : (
                 <div className="space-y-2">
                   {filtered.map((k) => (
                     <div
                       key={k.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white p-3"
+                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white p-3"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className="font-mono text-[10px] text-[oklch(0.42_0.015_55)] max-w-[14ch] truncate"
+                            className="font-mono text-[10px] text-ink-subtle max-w-[14ch] truncate"
                             title={k.id}
                           >
                             {k.id}
                           </span>
                           <span
-                            className="text-sm font-medium text-[oklch(0.21_0.015_55)] max-w-[20ch] truncate"
+                            className="text-sm font-medium text-ink max-w-[20ch] truncate"
                             title={k.name}
                           >
                             {k.name}
@@ -310,7 +285,7 @@ export function ApiKeys() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className="font-mono text-xs text-[oklch(0.42_0.015_55)]"
+                            className="font-mono text-xs text-ink-subtle"
                             title={k.createdAt}
                           >
                             {formatCreatedAt(k.createdAt)}
@@ -330,7 +305,7 @@ export function ApiKeys() {
                       </div>
                       <div className="shrink-0">
                         {revokeId === k.id ? (
-                          <div role="alert" className="rounded bg-red-50 border border-red-200 p-2 text-xs text-red-700">
+                          <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-2 text-xs text-destructive">
                             <div>Revoke {k.name}? This cannot be undone.</div>
                             {revokeErr && <p className="mt-1 font-mono text-[10px] break-words">{revokeErr}</p>}
                             <div className="mt-2 flex gap-2">
@@ -361,17 +336,12 @@ export function ApiKeys() {
           )}
 
           {import.meta.env.DEV && keys.length > 0 && (
-            <details className="mt-4">
-              <summary className="cursor-pointer text-xs text-[oklch(0.42_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">
-                Raw response
-              </summary>
-              <pre className="mt-2 overflow-auto rounded-xl bg-zinc-900 p-3 text-xs text-zinc-100">
-                {JSON.stringify(list.data, null, 2)}
-              </pre>
-            </details>
+            <div className="mt-4">
+              <JsonViewer data={list.data} title="Raw response" defaultCollapsed variant="reference" />
+            </div>
           )}
           {!import.meta.env.DEV && keys.length > 0 && (
-            <div className="mt-4 flex items-center gap-2 text-xs text-[oklch(0.42_0.015_55)]">
+            <div className="mt-4 flex items-center gap-2 text-xs text-ink-subtle">
               <Link to="/playground" className="underline-offset-4 hover:underline">
                 Go to Playground <span aria-hidden="true">→</span> key prefilled
               </Link>

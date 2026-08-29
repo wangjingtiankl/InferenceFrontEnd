@@ -46,10 +46,6 @@ export function formatDateTime(value: unknown): string {
   return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
 }
 
-// Back-compat aliases — deprecated per-page names, now unified
-export const safeDate = formatDate
-export const safeDateTime = formatDateTime
-
 // ID display convention: short code + full tooltip + copy.
 // Spec: "有的全量 36 字符 break-all、有的截 8 位、有的截 12 位" <span aria-hidden="true">→</span> unify to short 8 with middle-ellipsis helper.
 // shortId: first N chars (default 8) — for dense lists, matches previous safeSlice(8) behavior but handles null/undefined.

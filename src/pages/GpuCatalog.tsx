@@ -106,26 +106,6 @@ function errorMessage(err: unknown): string {
   return 'Failed to load'
 }
 
-function extractGpus(raw: unknown): GpuType[] {
-  if (!raw || typeof raw !== 'object') return []
-  const fromUnwrap = unwrapArray<GpuType>(raw, ['gpus', 'specs', 'items'])
-  if (fromUnwrap.length) return fromUnwrap
-  const env = unwrapEnvelope<Record<string, unknown>>(raw)
-  if (env && typeof env === 'object') {
-    if (Array.isArray((env as Record<string, unknown>).gpus)) return (env as Record<string, unknown>).gpus as GpuType[]
-    if (Array.isArray((env as Record<string, unknown>).specs)) return (env as Record<string, unknown>).specs as GpuType[]
-    const cat = (env as Record<string, unknown>).catalog as Record<string, unknown> | undefined
-    if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[]
-  }
-  const r = raw as Record<string, unknown>
-  if (Array.isArray(r.specs)) return r.specs as GpuType[]
-  if (r.catalog && typeof r.catalog === 'object') {
-    const cat2 = r.catalog as Record<string, unknown>
-    if (Array.isArray(cat2.specs)) return cat2.specs as GpuType[]
-  }
-  return []
-}
-
 function PoolSummary({ data }: { data: unknown }) {
   const env = unwrapEnvelope<Record<string, unknown>>(data)
   let obj: Record<string, unknown> | null = env ?? null
@@ -443,7 +423,14 @@ export function GpuCatalog() {
     )
   }
 
-  const gpus = extractGpus(catalog.data as unknown)
+  const gpus = (() => {
+  const base = unwrapArray<GpuType>(catalog.data as unknown, ['gpus','specs','items']);
+  if (base.length) return base;
+  const env = unwrapEnvelope<Record<string, unknown>>(catalog.data as unknown);
+  const cat = (env?.catalog ?? (catalog.data as Record<string, unknown> | null)?.catalog) as Record<string, unknown> | undefined;
+  if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[];
+  return [] as GpuType[];
+})()
   const count = gpus.length
 
   useEffect(() => {

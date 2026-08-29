@@ -41,7 +41,7 @@ export function DeploymentDetail() {
   if (q.isLoading) return <div className="text-sm text-ink-muted">Loading…</div>
   if (q.isError) {
     const msg = q.error instanceof Error ? q.error.message : 'Failed'
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{msg}</div>
+    return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{msg}</div>
   }
 
   const rawUnknown: unknown = q.data
@@ -62,12 +62,12 @@ export function DeploymentDetail() {
     d = rawUnknown as Deployment
   }
 
-  if (!d) return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Deployment not found</div>
+  if (!d) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Deployment not found</div>
 
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-        <Link to="/deployments" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+        <Link to="/deployments" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
           部署<span aria-hidden="true"> · </span>Deployments
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
@@ -163,9 +163,9 @@ export function DeploymentDetail() {
           </div>
           {d.state === 'failed' && (
             <div className="mt-3">
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4" role="alert">
-                <p className="font-serif text-sm font-bold text-red-800">Deployment failed</p>
-                <p className="mt-1 text-xs leading-relaxed text-red-700">
+              <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4" role="alert">
+                <p className="font-serif text-sm font-bold text-destructive">Deployment failed</p>
+                <p className="mt-1 text-xs leading-relaxed text-destructive">
                   This deployment is terminal — create a replacement. The state machine has no exit from{' '}
                   <span className="font-mono">failed</span>.
                 </p>
@@ -178,7 +178,7 @@ export function DeploymentDetail() {
                   </Link>
                   <Link
                     to="/deployments"
-                    className="inline-flex h-8 items-center rounded-xl border border-red-200 bg-surface px-3 text-xs font-medium text-red-700 hover:bg-red-50"
+                    className="inline-flex h-8 items-center rounded-xl border border-destructive/20 bg-surface px-3 text-xs font-medium text-destructive hover:bg-destructive/5"
                   >
                     Back to deployments
                   </Link>
@@ -188,12 +188,12 @@ export function DeploymentDetail() {
           )}
           {d.state === 'cold_starting' && (
             <div className="mt-3">
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
-                <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
+              <div className="rounded-xl border border-clay/20 bg-clay/5 p-3" role="status" aria-live="polite">
+                <div className="flex items-center gap-2 text-xs font-medium text-clay">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-clay" aria-hidden="true" />
                   Cold start — retrying in ~5s (provisioning)
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-amber-700">
+                <p className="mt-1 text-xs leading-relaxed text-clay">
                   Autoscaled to zero; next request warms the deployment. Polling every {DEPLOYMENT_POLL_MS / 1000}s.
                 </p>
               </div>

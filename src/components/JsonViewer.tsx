@@ -52,7 +52,7 @@ export function JsonViewer({
     const q = query.trim()
     const escaped = escapeHtml(json)
     const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-    return escaped.replace(re, '<mark class="rounded-sm bg-amber-200 px-0.5 text-amber-900">$1</mark>')
+    return escaped.replace(re, '<mark class="rounded-sm bg-clay/20 px-0.5 text-clay">$1</mark>')
   }, [json, query])
 
   const countLabel = useMemo(() => {
@@ -115,7 +115,7 @@ export function JsonViewer({
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-lg p-0.5 text-ink-muted hover:text-ink"
                   aria-label="Clear search"
                   size="sm"
                 >
@@ -149,7 +149,7 @@ export function JsonViewer({
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-ink-muted"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-lg p-0.5 text-ink-muted"
                   aria-label="Clear search"
                   size="sm"
                 >
