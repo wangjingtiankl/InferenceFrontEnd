@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { unwrapSingleton } from '@/lib/unwrap'
 import { apiFetch } from '@/lib/api'
 import type { User } from '@/types/api'
 
@@ -21,18 +20,23 @@ export const useAuth = create<AuthState>((set) => ({
   refresh: async () => {
     set({ loading: true, error: null })
     try {
-      // SaasKit v2 exposes GET /auth/me (wrapped {success,data:{user}}); older docs use /auth/session
-      let data: unknown
+      let user: User | null = null
       try {
-        data = await apiFetch<unknown>('/auth/me')
+        const data = await apiFetch<{ user: User | null }>('/auth/me')
+        user = data?.user ?? null
       } catch {
-        data = await apiFetch<unknown>('/auth/session')
+        const data = await apiFetch<{ user: User | null }>('/auth/session')
+        user = data?.user ?? null
       }
-      const user = (unwrapSingleton<User>(data, 'user') ?? null)
       set({ user: user ?? null, loading: false })
     } catch (e) {
       // No session = unauthenticated, not error
-      const msg = e instanceof Error && e.message.includes('401') ? null : e instanceof Error ? e.message : 'Failed to load session'
+      const msg =
+        e instanceof Error && e.message.includes('401')
+          ? null
+          : e instanceof Error
+            ? e.message
+            : 'Failed to load session'
       if (msg) set({ error: msg, loading: false, user: null })
       else set({ user: null, loading: false, error: null })
     }
@@ -40,32 +44,57 @@ export const useAuth = create<AuthState>((set) => ({
 
   login: async (email, password) => {
     set({ error: null })
-    // /auth/login returns {success,data:{user}} and sets HttpOnly cookie
-    const loginData = await apiFetch<unknown>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
-    const loginUser = (unwrapSingleton<User>(loginData, 'user') ?? null)
-    if (loginUser) { set({ user: loginUser }); return }
+    // /auth/login returns { user } inside peeled envelope and sets HttpOnly cookie
+    const { user } = await apiFetch<{ user: User }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    })
+    if (user) {
+      set({ user })
+      return
+    }
     // Fallback: hydrate via /auth/me
-    let data: unknown
-    try { data = await apiFetch<unknown>('/auth/me') } catch { data = await apiFetch<unknown>('/auth/session') }
-    const user = (unwrapSingleton<User>(data, 'user') ?? null)
-    set({ user: user ?? null })
+    let fallback: User | null = null
+    try {
+      const data = await apiFetch<{ user: User | null }>('/auth/me')
+      fallback = data?.user ?? null
+    } catch {
+      const data = await apiFetch<{ user: User | null }>('/auth/session')
+      fallback = data?.user ?? null
+    }
+    set({ user: fallback ?? null })
   },
 
   register: async (email, password, name) => {
     set({ error: null })
-    const regData = await apiFetch<unknown>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, name }) })
-    const regUser = (unwrapSingleton<User>(regData, 'user') ?? null)
-    if (regUser) { set({ user: regUser }); return }
+    const { user: regUser } = await apiFetch<{ user: User }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, name }),
+    })
+    if (regUser) {
+      set({ user: regUser })
+      return
+    }
     // Fallback: try login then me
     try {
-      const loginData = await apiFetch<unknown>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
-      const u = (unwrapSingleton<User>(loginData, 'user') ?? null)
-      if (u) { set({ user: u }); return }
+      const { user } = await apiFetch<{ user: User }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      })
+      if (user) {
+        set({ user })
+        return
+      }
     } catch {}
-    let data: unknown
-    try { data = await apiFetch<unknown>('/auth/me') } catch { data = await apiFetch<unknown>('/auth/session') }
-    const user = (unwrapSingleton<User>(data, 'user') ?? null)
-    set({ user: user ?? null })
+    let fallback: User | null = null
+    try {
+      const data = await apiFetch<{ user: User | null }>('/auth/me')
+      fallback = data?.user ?? null
+    } catch {
+      const data = await apiFetch<{ user: User | null }>('/auth/session')
+      fallback = data?.user ?? null
+    }
+    set({ user: fallback ?? null })
   },
 
   logout: async () => {

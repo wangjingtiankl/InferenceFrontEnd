@@ -522,7 +522,20 @@ function EstimateBox() {
 
   const catalogQuery = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
+    queryFn: () =>
+      apiFetch<{ gpus: unknown[]; gpuTypes?: unknown[]; catalog?: unknown[]; data?: unknown[] } & Record<string, unknown>>(
+        '/gpu/catalog',
+        { orgId: activeOrgId ?? undefined },
+      ).then((r) => {
+        if (Array.isArray(r)) return r as unknown
+        const rec = r as Record<string, unknown>
+        if (Array.isArray(rec.gpus)) return rec.gpus as unknown
+        if (Array.isArray(rec.gpuTypes)) return rec.gpuTypes as unknown
+        if (Array.isArray(rec.catalog)) return rec.catalog as unknown
+        if (Array.isArray(rec.items)) return rec.items as unknown
+        if (Array.isArray(rec.data)) return rec.data as unknown
+        return r as unknown
+      }),
     enabled: !!activeOrgId,
   })
 
@@ -533,8 +546,8 @@ function EstimateBox() {
     if (Array.isArray(d)) arr = d
     else if (d && typeof d === 'object') {
       const obj = d as Record<string, unknown>
-      if (Array.isArray(obj.data)) arr = obj.data as unknown[]
-      else if (Array.isArray(obj.gpus)) arr = obj.gpus as unknown[]
+      if (Array.isArray(obj.gpus)) arr = obj.gpus as unknown[]
+      else if (Array.isArray(obj.gpuTypes)) arr = obj.gpuTypes as unknown[]
       else if (Array.isArray(obj.items)) arr = obj.items as unknown[]
       else if (Array.isArray(obj.catalog)) arr = obj.catalog as unknown[]
     }

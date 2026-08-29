@@ -5,7 +5,6 @@ import { apiFetch } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
-import { formatDateTime } from '@/lib/unwrap'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import type { Deployment } from '@/types/api'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
@@ -14,25 +13,32 @@ const POLLING_STATES = ['creating', 'provisioning', 'loading', 'cold_starting', 
 const MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const
 const IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const
 
+function formatDateTime(value: unknown): string {
+  if (value == null || value === '') return '—'
+  const d = new Date(String(value))
+  if (Number.isNaN(d.getTime())) return String(value)
+  return d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
+}
+
 export function DeploymentDetail() {
   const { id } = useParams<{ id: string }>()
   const { activeOrgId } = useOrg()
 
   const q = useQuery({
     queryKey: ['deployment', id, activeOrgId],
-    queryFn: () => apiFetch<{ deployment: Deployment }>(`/deployments/${id}`, { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<Deployment> => {
+      const r = await apiFetch<{ deployment: Deployment } | Deployment>(`/deployments/${id}`, { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'deployment' in r) {
+        const rec = r as Record<string, unknown>
+        const dep = rec.deployment
+        if (dep && typeof dep === 'object') return dep as Deployment
+      }
+      return r as Deployment
+    },
     enabled: !!id && !!activeOrgId,
     refetchInterval: (qq) => {
-      const data: unknown = qq.state.data
-      let s: string | undefined
-      if (data && typeof data === 'object' && 'deployment' in data) {
-        const rec = data as Record<string, unknown>
-        const dep = rec['deployment']
-        if (dep && typeof dep === 'object' && dep !== null && 'state' in dep) {
-          const st = (dep as Record<string, unknown>)['state']
-          if (typeof st === 'string') s = st
-        }
-      }
+      const dep = qq.state.data as Deployment | undefined
+      const s = dep?.state
       return s && (POLLING_STATES as readonly string[]).includes(s) ? DEPLOYMENT_POLL_MS : false
     },
   })
@@ -44,23 +50,7 @@ export function DeploymentDetail() {
     return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{msg}</div>
   }
 
-  const rawUnknown: unknown = q.data
-  let d: Deployment | undefined
-  if (rawUnknown && typeof rawUnknown === 'object' && 'deployment' in rawUnknown) {
-    const rec = rawUnknown as Record<string, unknown>
-    const dep = rec['deployment']
-    if (dep && typeof dep === 'object') d = dep as Deployment
-  } else if (rawUnknown && typeof rawUnknown === 'object' && 'data' in rawUnknown) {
-    const rec = rawUnknown as Record<string, unknown>
-    const inner = rec['data']
-    if (inner && typeof inner === 'object' && inner !== null && 'deployment' in inner) {
-      const rec2 = inner as Record<string, unknown>
-      const dep2 = rec2['deployment']
-      if (dep2 && typeof dep2 === 'object') d = dep2 as Deployment
-    }
-  } else if (rawUnknown && typeof rawUnknown === 'object' && rawUnknown !== null && 'id' in rawUnknown && 'state' in rawUnknown) {
-    d = rawUnknown as Deployment
-  }
+  const d: Deployment | undefined = q.data as Deployment | undefined
 
   if (!d) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Deployment not found</div>
 

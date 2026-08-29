@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
 import { sha256Hex } from '@/lib/utils'
-import { unwrapArray } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -30,12 +29,7 @@ export function Models() {
 
   const list = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: async (): Promise<Model[]> => {
-      const raw = await apiFetch<unknown>('/models', {
-        orgId: activeOrgId ?? undefined,
-      })
-      return unwrapArray<Model>(raw, ['models'])
-    },
+    queryFn: (): Promise<Model[]> => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
@@ -44,7 +38,7 @@ export function Models() {
       const payload: { name: string; description?: string } = { name: name.trim() }
       const trimmedDesc = desc.trim()
       if (trimmedDesc) payload.description = trimmedDesc
-      return apiFetch<{ model: Model } | { data: Model } | { data: { model: Model } }>('/models', {
+      return apiFetch<Model>('/models', {
         method: 'POST',
         orgId: activeOrgId ?? undefined,
         body: JSON.stringify(payload),
@@ -68,7 +62,7 @@ export function Models() {
   const createErrorFromMutation = create.isError ? extractCreateError(create.error) : null
   const errorMessage = err ?? createErrorFromMutation
 
-  const models = unwrapArray<Model>(list.data as unknown, ['models'])
+  const models = list.data ?? []
   const count = models.length
 
   if (!activeOrgId) {

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
-import { unwrapArray, shortId } from '@/lib/unwrap'
+import { shortId } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -59,22 +59,19 @@ function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; p
     return (raw as string[]).map((s) => ({ name: s }))
   }
   const candidates: unknown[] = []
-  for (const k of ['gpuTypes', 'types', 'gpus', 'catalog']) {
-    const arr = unwrapArray<unknown>(raw, [k])
-    if (arr.length) candidates.push(...arr)
-    if (raw && typeof raw === 'object' && 'data' in (raw as Record<string, unknown>)) {
-      const d = (raw as Record<string, unknown>).data
-      if (d && typeof d === 'object') {
-        const dr = d as Record<string, unknown>
-        if (Array.isArray(dr[k])) candidates.push(...(dr[k] as unknown[]))
-      }
-    }
-  }
+  // Peeled transport: raw is already peeled (no nested data wrapper). Handle single-level keys only.
   if (Array.isArray(raw) && raw.length && typeof raw[0] === 'object') candidates.push(...raw)
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const r = raw as Record<string, unknown>
-    if (Array.isArray(r.gpuTypes)) candidates.push(...(r.gpuTypes as unknown[]))
-    if (Array.isArray(r.types)) candidates.push(...(r.types as unknown[]))
+    for (const k of ['gpuTypes', 'types', 'gpus', 'catalog']) {
+      if (Array.isArray(r[k])) candidates.push(...(r[k] as unknown[]))
+    }
+    // also handle generic peeled data array left as r.data
+    if (Array.isArray(r.data)) {
+      const arr = r.data as unknown[]
+      if (arr.length && typeof arr[0] === 'string') candidates.push(...arr)
+      else if (arr.length && typeof arr[0] === 'object') candidates.push(...arr)
+    }
   }
   const out: Array<{ name: string; vramGb?: number; price?: number }> = []
   for (const c of candidates) {
@@ -133,13 +130,13 @@ export function Training() {
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
     queryFn: () =>
-      apiFetch<unknown>('/training/jobs', {
+      apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', {
         orgId: activeOrgId ?? undefined,
         params: filterState ? { state: filterState } : undefined,
-      } as never),
+      } as never).then((r) => (Array.isArray(r) ? (r as unknown as TrainingJob[]) : (r.jobs ?? []))),
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
-      const jobs = unwrapArray<TrainingJob>(q.state.data as unknown, ['jobs'])
+      const jobs = (q.state.data as unknown as TrainingJob[] | undefined) ?? []
       const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[String((j as unknown as Record<string, unknown>).state ?? '')])
       return hasActive ? TRAINING_POLL_MS : false
     },
@@ -147,19 +144,28 @@ export function Training() {
 
   const datasets = useQuery({
     queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/datasets', { orgId: activeOrgId ?? undefined }),
+    queryFn: () =>
+      apiFetch<{ datasets: Dataset[] }>('/datasets', { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray(r) ? (r as unknown as Dataset[]) : (r.datasets ?? []),
+      ),
     enabled: !!activeOrgId,
   })
 
   const modelsQ = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined }),
+    queryFn: () =>
+      apiFetch<{ models: Model[] }>('/models', { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray(r) ? (r as unknown as Model[]) : (r.models ?? []),
+      ),
     enabled: !!activeOrgId,
   })
 
   const versionsQ = useQuery({
     queryKey: ['model-versions', baseModelId, activeOrgId],
-    queryFn: () => apiFetch<unknown>(`/models/${baseModelId}/versions`, { orgId: activeOrgId ?? undefined }),
+    queryFn: () =>
+      apiFetch<{ versions: ModelVersion[] }>(`/models/${baseModelId}/versions`, {
+        orgId: activeOrgId ?? undefined,
+      }).then((r) => (Array.isArray(r) ? (r as unknown as ModelVersion[]) : (r.versions ?? []))),
     enabled: !!activeOrgId && !!baseModelId,
   })
 
@@ -167,12 +173,26 @@ export function Training() {
     queryKey: ['gpu-catalog', activeOrgId],
     queryFn: async () => {
       try {
-        const r = await apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId ?? undefined } as never)
-        return r
+        const r = await apiFetch<{ gpus: unknown[]; gpuTypes?: unknown[]; catalog?: unknown[]; data?: unknown[] } & Record<string, unknown>>(
+          '/gpu/catalog',
+          { orgId: activeOrgId ?? undefined } as never,
+        )
+        if (Array.isArray(r)) return r as unknown
+        const rec = r as Record<string, unknown>
+        if (Array.isArray(rec.gpus)) return rec.gpus as unknown
+        if (Array.isArray(rec.gpuTypes)) return rec.gpuTypes as unknown
+        if (Array.isArray(rec.catalog)) return rec.catalog as unknown
+        if (Array.isArray(rec.data)) return rec.data as unknown
+        return r as unknown
       } catch {
         try {
           const r2 = await apiFetch<unknown>('/gpu/types', { orgId: activeOrgId ?? undefined } as never)
-          return r2
+          if (Array.isArray(r2)) return r2 as unknown
+          const rec2 = r2 as Record<string, unknown>
+          if (Array.isArray(rec2.gpus)) return rec2.gpus as unknown
+          if (Array.isArray(rec2.types)) return rec2.types as unknown
+          if (Array.isArray(rec2.gpuTypes)) return rec2.gpuTypes as unknown
+          return r2 as unknown
         } catch {
           return null
         }
@@ -270,11 +290,11 @@ export function Training() {
     )
   }
 
-  const jobs = unwrapArray<TrainingJob>(list.data as unknown, ['jobs'])
+  const jobs = (list.data as unknown as TrainingJob[] | undefined) ?? []
   const count = jobs.length
-  const datasetOptions = unwrapArray<Dataset>(datasets.data as unknown, ['datasets'])
-  const modelOptions = unwrapArray<Model>(modelsQ.data as unknown, ['models'])
-  const versionOptions = unwrapArray<ModelVersion>(versionsQ.data as unknown, ['versions']).filter(
+  const datasetOptions = (datasets.data as unknown as Dataset[] | undefined) ?? []
+  const modelOptions = (modelsQ.data as unknown as Model[] | undefined) ?? []
+  const versionOptions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
 

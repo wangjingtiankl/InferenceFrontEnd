@@ -31,26 +31,24 @@ export const useOrg = create<OrgState>((set, get) => ({
   refresh: async () => {
     set({ loading: true, error: null })
     try {
-      const data = await apiFetch<{ orgs: Org[] } | { data: { orgs: Org[] } } | Org[]>('/orgs')
-      let orgs: Org[] = []
-      if (Array.isArray(data)) orgs = data
-      else if (data && typeof data === 'object' && 'orgs' in data) orgs = (data as { orgs: Org[] }).orgs
-      else if (data && typeof data === 'object' && 'data' in data) {
-        const inner = (data as { data: { orgs: Org[] } }).data
-        orgs = inner?.orgs ?? []
-      }
-      // normalize role field if backend uses membership join
+      const { orgs } = await apiFetch<{ orgs: Org[] }>('/orgs')
+      const list = orgs ?? []
       const stored = get().activeOrgId
-      const valid = stored && orgs.some((o) => o.id === stored) ? stored : (orgs[0]?.id ?? null)
+      const valid = stored && list.some((o) => o.id === stored) ? stored : (list[0]?.id ?? null)
       if (valid !== stored) {
         try {
           if (valid) localStorage.setItem(ACTIVE_ORG_KEY, valid)
           else localStorage.removeItem(ACTIVE_ORG_KEY)
         } catch {}
       }
-      set({ orgs, activeOrgId: valid, loading: false })
+      set({ orgs: list, activeOrgId: valid, loading: false })
     } catch (e) {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to load orgs'
+      const msg =
+        e instanceof ApiError
+          ? `${e.code}: ${e.message}`
+          : e instanceof Error
+            ? e.message
+            : 'Failed to load orgs'
       set({ error: msg, loading: false })
     }
   },
@@ -64,10 +62,10 @@ export const useOrg = create<OrgState>((set, get) => ({
 
   createOrg: async (name) => {
     const body = { name, slug: slugify(name) }
-    const data = await apiFetch<{ org: Org } | { data: { org: Org } }>('/orgs', { method: 'POST', body: JSON.stringify(body) })
-    let org: Org | null = null
-    if (data && typeof data === 'object' && 'org' in data) org = (data as { org: Org }).org
-    else if (data && typeof data === 'object' && 'data' in data) org = (data as { data: { org: Org } }).data.org
+    const { org } = await apiFetch<{ org: Org }>('/orgs', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
     if (!org) throw new Error('Create org: unexpected response')
     const { orgs } = get()
     const next = [...orgs, org]

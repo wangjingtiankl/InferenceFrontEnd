@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge'
 import { Label, Select } from '@/components/ui/input'
 import { Table, type Column, type Density } from '@/components/ui/table'
 import { JsonViewer } from '@/components/JsonViewer'
-import { unwrapArray, unwrapEnvelope } from '@/lib/unwrap'
 import type { GpuType } from '@/types/api'
 
 function gpuId(g: unknown): string {
@@ -107,8 +106,8 @@ function errorMessage(err: unknown): string {
 }
 
 function PoolSummary({ data }: { data: unknown }) {
-  const env = unwrapEnvelope<Record<string, unknown>>(data)
-  let obj: Record<string, unknown> | null = env ?? null
+  const env = (data as Record<string, unknown> | null) ?? null
+  let obj: Record<string, unknown> | null = env
   if (obj) {
     const pool = obj.pool as Record<string, unknown> | undefined
     const state = obj.state as Record<string, unknown> | undefined
@@ -181,8 +180,8 @@ function PoolSummary({ data }: { data: unknown }) {
 }
 
 function QueueSummary({ data }: { data: unknown }) {
-  const env = unwrapEnvelope<Record<string, unknown>>(data)
-  let rec: Record<string, unknown> | null = env ?? null
+  const env = (data as Record<string, unknown> | null) ?? null
+  let rec: Record<string, unknown> | null = env
   if (rec) {
     const q = rec.queue as Record<string, unknown> | undefined
     const s = rec.state as Record<string, unknown> | undefined
@@ -245,7 +244,7 @@ function parseRuntimes(data: unknown): string[] {
       .filter(Boolean) as string[]
   }
   if (typeof data === 'object') {
-    const env = unwrapEnvelope<Record<string, unknown>>(data)
+    const env = data as Record<string, unknown>
     if (env && typeof env === 'object') {
       const inner = (env.runtimes ?? env.data ?? env.items) as unknown
       if (Array.isArray(inner)) return parseRuntimes(inner)
@@ -278,8 +277,8 @@ function RuntimePills({ data }: { data: unknown }) {
 }
 
 function ConfigSummary({ data }: { data: unknown }) {
-  const env = unwrapEnvelope<Record<string, unknown>>(data)
-  let obj: Record<string, unknown> | null = env ?? null
+  const env = (data as Record<string, unknown> | null) ?? null
+  let obj: Record<string, unknown> | null = env
   if (obj) {
     const cfg = obj.config as Record<string, unknown> | undefined
     const dc = obj.dispatchConfig as Record<string, unknown> | undefined
@@ -320,8 +319,8 @@ function ConfigSummary({ data }: { data: unknown }) {
 }
 
 function CapacitySummary({ data }: { data: unknown }) {
-  const env = unwrapEnvelope<Record<string, unknown>>(data)
-  let rec: Record<string, unknown> | null = env ?? null
+  const env = (data as Record<string, unknown> | null) ?? null
+  let rec: Record<string, unknown> | null = env
   if (rec) {
     const cap = rec.capacity as Record<string, unknown> | undefined
     const st = rec.state as Record<string, unknown> | undefined
@@ -382,32 +381,87 @@ export function GpuCatalog() {
 
   const catalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: () => apiFetch<{ gpus: GpuType[] }>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<GpuType[]> => {
+      const r = await apiFetch<{ catalog: { specs: GpuType[] } } | { gpus: GpuType[] } | { specs: GpuType[] } | GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined })
+      if (Array.isArray(r)) return r as GpuType[]
+      if (r && typeof r === 'object') {
+        if ('catalog' in r) {
+          const rec = r as Record<string, unknown>
+          const cat = rec.catalog as Record<string, unknown> | undefined
+          if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[]
+          if (cat && Array.isArray(cat.gpus)) return cat.gpus as GpuType[]
+        }
+        const rec = r as Record<string, unknown>
+        if (Array.isArray(rec.gpus)) return rec.gpus as GpuType[]
+        if (Array.isArray(rec.specs)) return rec.specs as GpuType[]
+        if (Array.isArray(rec.items)) return (rec.items as GpuType[])
+      }
+      return [] as GpuType[]
+    },
     enabled: !!activeOrgId,
   })
   const capacity = useQuery({
     queryKey: ['gpu-capacity', gpuType, activeOrgId],
-    queryFn: () => apiFetch<unknown>(`/gpu/capacity/${gpuType}`, { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<Record<string, unknown> | null> => {
+      const r = await apiFetch<{ capacity: Record<string, unknown> } | Record<string, unknown>>(`/gpu/capacity/${gpuType}`, { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'capacity' in r) {
+        const rec = r as Record<string, unknown>
+        const cap = rec.capacity
+        if (cap && typeof cap === 'object') return cap as Record<string, unknown>
+      }
+      return r as Record<string, unknown>
+    },
     enabled: !!activeOrgId && gpuType !== '' && gpuType !== '—',
   })
   const dispatchRuntimes = useQuery({
     queryKey: ['dispatch-runtimes', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/dispatch/runtimes', { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<unknown> => {
+      const r = await apiFetch<{ runtimes: unknown } | unknown>('/dispatch/runtimes', { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'runtimes' in r) {
+        const rec = r as Record<string, unknown>
+        if (Array.isArray(rec.runtimes)) return rec.runtimes
+      }
+      return r as unknown
+    },
     enabled: !!activeOrgId,
   })
   const dispatchConfig = useQuery({
     queryKey: ['dispatch-config', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/dispatch/config', { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<Record<string, unknown> | null> => {
+      const r = await apiFetch<{ config: Record<string, unknown> } | Record<string, unknown>>('/dispatch/config', { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'config' in r) {
+        const rec = r as Record<string, unknown>
+        const cfg = rec.config
+        if (cfg && typeof cfg === 'object') return cfg as Record<string, unknown>
+      }
+      return r as Record<string, unknown>
+    },
     enabled: !!activeOrgId,
   })
   const pool = useQuery({
     queryKey: ['pool-state', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/pool/state', { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<Record<string, unknown> | null> => {
+      const r = await apiFetch<{ pool: Record<string, unknown> } | Record<string, unknown>>('/pool/state', { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'pool' in r) {
+        const rec = r as Record<string, unknown>
+        const p = rec.pool
+        if (p && typeof p === 'object') return p as Record<string, unknown>
+      }
+      return r as Record<string, unknown>
+    },
     enabled: !!activeOrgId,
   })
   const queue = useQuery({
     queryKey: ['queue-state', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/queue/state', { orgId: activeOrgId ?? undefined }),
+    queryFn: async (): Promise<Record<string, unknown> | null> => {
+      const r = await apiFetch<{ queue: Record<string, unknown> } | Record<string, unknown>>('/queue/state', { orgId: activeOrgId ?? undefined })
+      if (r && typeof r === 'object' && 'queue' in r) {
+        const rec = r as Record<string, unknown>
+        const q = rec.queue
+        if (q && typeof q === 'object') return q as Record<string, unknown>
+      }
+      return r as Record<string, unknown>
+    },
     enabled: !!activeOrgId,
   })
 
@@ -423,14 +477,7 @@ export function GpuCatalog() {
     )
   }
 
-  const gpus = (() => {
-  const base = unwrapArray<GpuType>(catalog.data as unknown, ['gpus','specs','items']);
-  if (base.length) return base;
-  const env = unwrapEnvelope<Record<string, unknown>>(catalog.data as unknown);
-  const cat = (env?.catalog ?? (catalog.data as Record<string, unknown> | null)?.catalog) as Record<string, unknown> | undefined;
-  if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[];
-  return [] as GpuType[];
-})()
+  const gpus: GpuType[] = catalog.data ?? []
   const count = gpus.length
 
   useEffect(() => {

@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { unwrapArray, unwrapVersion } from '@/lib/unwrap'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
 
@@ -33,15 +32,41 @@ export function Quantization() {
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const resultRef = useRef<HTMLDivElement>(null)
-  const modelsQ = useQuery({ queryKey: ['models', activeOrgId], queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined }), enabled: !!activeOrgId })
-  const versionsQ = useQuery({ queryKey: ['model-versions', modelId, activeOrgId], queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }), enabled: !!activeOrgId && !!modelId })
-  const opts = useQuery({ queryKey: ['quant-options', versionId, activeOrgId], queryFn: () => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }), enabled: !!versionId && !!activeOrgId })
+  const modelsQ = useQuery({
+    queryKey: ['models', activeOrgId],
+    queryFn: () =>
+      apiFetch<{ models: Model[] }>('/models', { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray(r) ? (r as unknown as Model[]) : (r.models ?? []),
+      ),
+    enabled: !!activeOrgId,
+  })
+  const versionsQ = useQuery({
+    queryKey: ['model-versions', modelId, activeOrgId],
+    queryFn: () =>
+      apiFetch<{ versions: ModelVersion[] }>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray(r) ? (r as unknown as ModelVersion[]) : (r.versions ?? []),
+      ),
+    enabled: !!activeOrgId && !!modelId,
+  })
+  const opts = useQuery({
+    queryKey: ['quant-options', versionId, activeOrgId],
+    queryFn: () =>
+      apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray((r as unknown as Record<string, unknown>)?.options) ? r : r,
+      ),
+    enabled: !!versionId && !!activeOrgId,
+  })
   const pre = useMutation({
     mutationFn: () => apiFetch<unknown>('/quantization/pre-quantize', { method: 'POST', body: JSON.stringify({ orgId: activeOrgId, versionId, method: preMethod, bits }) }),
     onSuccess: (data) => {
-      setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data)); setConfirmOpen(false)
-      const d = unwrapVersion<ModelVersion>(data)
-      toast({ variant: 'success', title: 'Pre-quantize started', description: d?.id ? `Derived ${d.id.slice(0, 8)} baking` : `${preMethod} ${bits}b` })
+      const peeled = data as Record<string, unknown>
+      const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
+      const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
+      setErr(null)
+      setResult(data)
+      setDerived(derivedVal)
+      setConfirmOpen(false)
+      toast({ variant: 'success', title: 'Pre-quantize started', description: derivedVal?.id ? `Derived ${derivedVal.id.slice(0, 8)} baking` : `${preMethod} ${bits}b` })
     },
     onError: (e) => {
       const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed'
@@ -52,7 +77,10 @@ export function Quantization() {
   const sel = useMutation({
     mutationFn: () => apiFetch<unknown>('/quantization/select', { method: 'POST', body: JSON.stringify({ orgId: activeOrgId, versionId, method: selectMethod }) }),
     onSuccess: (data) => {
-      setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data))
+      const peeled = data as Record<string, unknown>
+      const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
+      const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
+      setErr(null); setResult(data); setDerived(derivedVal)
       toast({ variant: 'success', title: 'Realtime quant applied', description: selectMethod })
     },
     onError: (e) => {
@@ -69,8 +97,8 @@ export function Quantization() {
     const curr = searchParams.toString(), nxt = next.toString()
     if (curr !== nxt) setSearchParams(next, { replace: true })
   }, [modelId, versionId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const versions = unwrapArray<ModelVersion>(versionsQ.data as unknown, ['versions'])
-  const models = unwrapArray<Model>(modelsQ.data as unknown, ['models'])
+  const versions = (versionsQ.data as unknown as ModelVersion[] | undefined) ?? []
+  const models = (modelsQ.data as unknown as Model[] | undefined) ?? []
   const prevModelRef = useRef(modelId)
   useEffect(() => {
     if (prevModelRef.current !== modelId) {

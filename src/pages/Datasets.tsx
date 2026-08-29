@@ -2,14 +2,12 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
-import { unwrapArray } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy } from '@/components/ui/icon'
-import { copyText } from '@/lib/unwrap'
 import { useToast } from '@/components/ui/toast'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -31,7 +29,10 @@ export function Datasets() {
 
   const list = useQuery({
     queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/datasets', { orgId: activeOrgId ?? undefined }),
+    queryFn: () =>
+      apiFetch<{ datasets: Dataset[] }>('/datasets', { orgId: activeOrgId ?? undefined }).then((r) =>
+        Array.isArray(r) ? (r as unknown as Dataset[]) : (r.datasets ?? []),
+      ),
     enabled: !!activeOrgId,
   })
 
@@ -86,7 +87,7 @@ export function Datasets() {
 
   if (!activeOrgId) return <div className="text-sm text-ink-muted">Select org.</div>
 
-  const datasets = unwrapArray<Dataset>(list.data as unknown, ['datasets'])
+  const datasets = (list.data as unknown as Dataset[] | undefined) ?? []
   const count = datasets.length
 
   const filteredDatasets = [...datasets]
@@ -320,7 +321,7 @@ export function Datasets() {
                             className="h-6 w-6 shrink-0"
                             onClick={(e) => {
                               e.stopPropagation()
-                              void copyText(manifestStr)
+                              void navigator.clipboard.writeText(manifestStr).catch(() => {})
                             }}
                           >
                             <Copy className="h-3 w-3" aria-hidden="true" />

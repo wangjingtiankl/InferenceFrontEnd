@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
-import { formatDateTime, unwrapArray, unwrapSingleton } from '@/lib/unwrap'
+import { formatDateTime } from '@/lib/unwrap'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
 
 export function ModelDetail() {
@@ -34,58 +34,29 @@ export function ModelDetail() {
 
   const modelQ = useQuery({
     queryKey: ['model', modelId, activeOrgId],
-    queryFn: () => apiFetch<unknown>(`/models/${modelId}`, { orgId: activeOrgId ?? undefined }),
+    queryFn: (): Promise<Model> => apiFetch<Model>(`/models/${modelId}`, { orgId: activeOrgId ?? undefined }),
     enabled: !!modelId && !!activeOrgId,
   })
 
   const versionsListQ = useQuery({
     queryKey: ['model-versions-list', modelId, activeOrgId],
-    queryFn: async () => {
-      try {
-        const r = await apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
-        const arr = unwrapArray<ModelVersion>(r, ['versions'])
-        if (arr.length) return arr
-        const single = unwrapSingleton<ModelVersion>(r, 'version')
-        if (single) return [single]
-      } catch {
-        // fall through
-      }
-      const deps = await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
-      const d = deps as { deployments?: Array<{ versionId: string; modelId?: string }> }
-      const list = Array.isArray(d.deployments) ? d.deployments : []
-      const vids = [...new Set(list.filter((x) => (x as unknown as { modelId: string }).modelId === modelId).map((x) => x.versionId))]
-      if (vids.length === 0) return [] as ModelVersion[]
-      const results = await Promise.all(
-        vids.map(async (vid) => {
-          try {
-            const rv = await apiFetch<unknown>(`/models/${modelId}/versions/${vid}`, { orgId: activeOrgId ?? undefined })
-            const v = unwrapSingleton<ModelVersion>(rv, 'version')
-            return v ?? null
-          } catch {
-            return null
-          }
-        }),
-      )
-      return results.filter((v): v is ModelVersion => v !== null)
-    },
+    queryFn: (): Promise<ModelVersion[]> => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
     enabled: !!modelId && !!activeOrgId,
   })
 
   const polledVersionQ = useQuery({
     queryKey: ['model-version', modelId, createdVersionId, activeOrgId],
-    queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions/${createdVersionId}`, { orgId: activeOrgId ?? undefined }),
+    queryFn: (): Promise<ModelVersion> => apiFetch<ModelVersion>(`/models/${modelId}/versions/${createdVersionId}`, { orgId: activeOrgId ?? undefined }),
     enabled: !!modelId && !!createdVersionId && !!activeOrgId,
     refetchInterval: (q) => {
-      const data = q.state.data
-      if (!data) return 2000
-      const v = unwrapSingleton<ModelVersion>(data, 'version')
+      const v = q.state.data as ModelVersion | undefined
       if (!v) return 2000
       if (v.lifecycleState === 'validating') return 2000
       return false
     },
   })
 
-  const polledVersion = polledVersionQ.data ? (unwrapSingleton<ModelVersion>(polledVersionQ.data, 'version') ?? undefined) : undefined
+  const polledVersion = polledVersionQ.data
   const [validatingElapsed, setValidatingElapsed] = useState(0)
   const validatingStartRef = useRef<number | null>(null)
 
@@ -164,12 +135,12 @@ export function ModelDetail() {
       setProgress('Creating version…')
 
       const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
-      const createdRaw = await apiFetch<unknown>(`/models/${modelId}/versions`, {
+      const created = await apiFetch<ModelVersion>(`/models/${modelId}/versions`, {
         method: 'POST',
+        orgId: activeOrgId,
         body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' }),
       })
-      const created = unwrapSingleton<ModelVersion>(createdRaw, 'version')
-      if (!created) throw new Error('create version: unexpected response')
+      if (!created?.id) throw new Error('create version: unexpected response')
       setCreatedVersionId(created.id)
       setMsg('Version created — validating…')
       setProgress('Validating…')
@@ -213,7 +184,7 @@ export function ModelDetail() {
     return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{text}</div>
   }
 
-  const model = unwrapSingleton<Model>(modelQ.data, 'model') ?? undefined
+  const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
 
   return (

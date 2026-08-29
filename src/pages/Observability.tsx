@@ -10,7 +10,7 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { defaultRange } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
 import { GroupedStatusDistribution } from '@/components/charts/StatusDistributionChart'
-import { unwrapEnvelope as unwrapShared, unwrapArray, shortIdMiddle, formatDateTime } from '@/lib/unwrap'
+import { shortIdMiddle, formatDateTime } from '@/lib/unwrap'
 import { PieChart, Activity } from '@/components/ui/icon'
 import type { Deployment, TrainingJob } from '@/types/api'
 
@@ -21,23 +21,12 @@ function errorMessage(error: unknown): string {
 }
 
 function getAdvancedGranted(raw: unknown): boolean | undefined {
-  const candidates: unknown[] = [raw, unwrapShared(raw)]
-  for (const src of candidates) {
-    if (src && typeof src === 'object') {
-      const r = src as Record<string, unknown>
-      const adv = r.advancedAccess as unknown
-      if (adv && typeof adv === 'object') {
-        const g = (adv as Record<string, unknown>).granted
-        if (typeof g === 'boolean') return g
-      }
-      if (r.data && typeof r.data === 'object') {
-        const inner = (r.data as Record<string, unknown>).advancedAccess as unknown
-        if (inner && typeof inner === 'object') {
-          const g2 = (inner as Record<string, unknown>).granted
-          if (typeof g2 === 'boolean') return g2
-        }
-      }
-    }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const r = raw as Record<string, unknown>
+  const adv = r.advancedAccess as unknown
+  if (adv && typeof adv === 'object') {
+    const g = (adv as Record<string, unknown>).granted
+    if (typeof g === 'boolean') return g
   }
   return undefined
 }
@@ -174,7 +163,7 @@ function TrainingMeta({ data }: { data: unknown }) {
 }
 
 function deriveSummary(data: unknown): { summary: string | null; keys: string; displayData: unknown } {
-  const displayData = unwrapShared(data)
+  const displayData = data
   let summary: string | null = null
   if (Array.isArray(displayData)) summary = `${displayData.length} records`
   else if (displayData && typeof displayData === 'object') {
@@ -279,12 +268,14 @@ export function Observability() {
     queryKey: ['deployments-recent', activeOrgId],
     queryFn: async () => {
       try {
-        return await apiFetch<unknown>('/deployments', {
+        const r = await apiFetch<{ deployments: Deployment[] }>('/deployments', {
           orgId: activeOrgId ?? undefined,
           params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
         })
+        return Array.isArray(r) ? (r as unknown as Deployment[]) : (r.deployments ?? [])
       } catch {
-        return await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
+        const r2 = await apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId: activeOrgId ?? undefined })
+        return Array.isArray(r2) ? (r2 as unknown as Deployment[]) : (r2.deployments ?? [])
       }
     },
     enabled: !!activeOrgId,
@@ -294,23 +285,25 @@ export function Observability() {
     queryKey: ['training-recent', activeOrgId],
     queryFn: async () => {
       try {
-        return await apiFetch<unknown>('/training/jobs', {
+        const r = await apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', {
           orgId: activeOrgId ?? undefined,
           params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
         })
+        return Array.isArray(r) ? (r as unknown as TrainingJob[]) : (r.jobs ?? [])
       } catch {
         try {
-          return await apiFetch<unknown>('/training', { orgId: activeOrgId ?? undefined })
+          const r2 = await apiFetch<{ jobs: TrainingJob[] }>('/training', { orgId: activeOrgId ?? undefined })
+          return Array.isArray(r2) ? (r2 as unknown as TrainingJob[]) : ((r2 as Record<string, unknown>)?.jobs as TrainingJob[] ?? [])
         } catch {
-          return null
+          return [] as TrainingJob[]
         }
       }
     },
     enabled: !!activeOrgId,
   })
 
-  const deploymentOptions = unwrapArray<Deployment>(recentDeployments.data as unknown, ['deployments'])
-  const jobOptions = unwrapArray<TrainingJob>(recentJobs.data as unknown, ['jobs'])
+  const deploymentOptions = (recentDeployments.data as unknown as Deployment[] | undefined) ?? []
+  const jobOptions = (recentJobs.data as unknown as TrainingJob[] | undefined) ?? []
 
   // status distribution aggregates
   const deploymentDist = useMemo(() => {

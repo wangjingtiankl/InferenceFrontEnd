@@ -1,6 +1,99 @@
 import type { ErrorEnvelope, GatewayError } from '@/types/api'
 import { peelEnvelope as peelEnvelopePrivate } from '@/lib/transport'
 
+function peelToCanonical<T>(raw: unknown): T {
+  let cur: unknown = peelEnvelopePrivate<unknown>(raw)
+  if (Array.isArray(cur)) return cur as T
+  if (typeof cur !== 'object' || cur === null || Array.isArray(cur)) return cur as T
+
+  // Collection keys observed across backend envelopes
+  const collectionKeys = [
+    'models',
+    'versions',
+    'deployments',
+    'datasets',
+    'jobs',
+    'trainingJobs',
+    'keys',
+    'gpus',
+    'gpuTypes',
+    'specs',
+    'items',
+    'usage',
+    'records',
+    'orgs',
+    'users',
+  ]
+  for (const k of collectionKeys) {
+    const v = (cur as Record<string, unknown>)[k]
+    if (Array.isArray(v)) return v as unknown as T
+  }
+
+  // Generic array detection: single array property alone or with pagination meta
+  const keys = Object.keys(cur as Record<string, unknown>)
+  const arrayKeys = keys.filter((k) => Array.isArray((cur as Record<string, unknown>)[k]))
+  if (arrayKeys.length === 1) {
+    const onlyKey = arrayKeys[0]!
+    const otherKeys = keys.filter((k) => k !== onlyKey)
+    const metaLookup: Record<string, true> = {
+      total: true,
+      count: true,
+      pagination: true,
+      page: true,
+      pageSize: true,
+      limit: true,
+      offset: true,
+      success: true,
+    }
+    if (otherKeys.length === 0 || otherKeys.every((k) => metaLookup[k])) {
+      return (cur as Record<string, unknown>)[onlyKey] as unknown as T
+    }
+  }
+
+  // Singleton keys
+  const singletonKeys = [
+    'model',
+    'version',
+    'deployment',
+    'dataset',
+    'job',
+    'trainingJob',
+    'key',
+    'gpu',
+    'org',
+    'user',
+    'payment',
+    'profile',
+    'summary',
+    'catalog',
+    'pool',
+    'queue',
+    'config',
+    'capacity',
+    'runtimes',
+    'blob',
+    'artifact',
+  ]
+  for (const k of singletonKeys) {
+    const v = (cur as Record<string, unknown>)[k]
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const rec = v as Record<string, unknown>
+      if ('id' in rec || 'lifecycleState' in rec || 'prefix' in rec || 'name' in rec || k === 'user' || k === 'org') {
+        return v as unknown as T
+      }
+    }
+  }
+
+  if (keys.length === 1) {
+    const v = (cur as Record<string, unknown>)[keys[0]!]
+    if (v && typeof v === 'object' && !Array.isArray(v) && 'id' in (v as Record<string, unknown>)) {
+      return v as unknown as T
+    }
+  }
+
+  return cur as T
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 
 export class ApiError extends Error {
@@ -95,7 +188,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
   const ct2 = res.headers.get('content-type') ?? ''
   if (ct2.includes('application/json')) {
     const json = (await res.json()) as unknown
-    return peelEnvelopePrivate<T>(json)
+    return peelToCanonical<T>(json)
   }
   return (await res.text()) as unknown as T
 }
