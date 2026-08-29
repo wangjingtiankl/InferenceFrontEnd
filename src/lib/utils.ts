@@ -44,3 +44,19 @@ export function setStoredApiKey(orgId: string, key: string): void {
 export function toDateInput(iso: string): string {
   return iso.slice(0, 10)
 }
+
+export function defaultRange(): { from: string; to: string } {
+  const now = new Date()
+  return {
+    from: toDateInput(new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString()),
+    to: toDateInput(now.toISOString()),
+  }
+}
+
+export function formatApiDate(iso: string): string {
+  if (isNaN(Date.parse(iso))) return iso
+  return new Intl.DateTimeFormat('en-CA', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso))
+}
