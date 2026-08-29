@@ -1,0 +1,82 @@
+import * as React from 'react'
+import { cn } from '@/lib/utils'
+
+export type BlueprintGridProps = React.HTMLAttributes<HTMLDivElement> & {
+  cols?: 1 | 2 | 3 | 4
+  loading?: boolean
+  disabled?: boolean
+}
+
+/**
+ * BlueprintGrid — gap-px bg-border-blueprint grid wrapper.
+ * Hairline 1px lines via gap-px + bg-border-blueprint; children cells must set bg-surface-blueprint.
+ * No shadow; focus-visible ring-venom when tabbable.
+ */
+export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps>(
+  ({ className, children, cols = 1, loading = false, disabled = false, ...props }, ref) => {
+    const colsClass =
+      cols === 1
+        ? 'grid-cols-1'
+        : cols === 2
+          ? 'grid-cols-1 md:grid-cols-2'
+          : cols === 3
+            ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          'grid gap-px bg-border-blueprint border border-blueprint shadow-none overflow-hidden',
+          colsClass,
+          'transition-colors duration-fast motion-reduce:transition-none',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset',
+          disabled ? 'pointer-events-none opacity-50' : null,
+          loading ? 'cursor-wait opacity-80' : null,
+          className,
+        )}
+        aria-busy={loading || undefined}
+        aria-disabled={disabled || undefined}
+        {...props}
+      >
+        {children}
+      </div>
+    )
+  },
+)
+BlueprintGrid.displayName = 'BlueprintGrid'
+
+export type BlueprintGridCellProps = React.HTMLAttributes<HTMLDivElement> & {
+  loading?: boolean
+  disabled?: boolean
+  interactive?: boolean
+}
+
+/**
+ * BlueprintGridCell — default cell for BlueprintGrid. Use bg-surface-blueprint to reveal hairline.
+ */
+export const BlueprintGridCell = React.forwardRef<HTMLDivElement, BlueprintGridCellProps>(
+  ({ className, children, loading = false, disabled = false, interactive = false, ...props }, ref) => {
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          'bg-surface-blueprint p-4 shadow-none',
+          'transition-colors duration-fast motion-reduce:transition-none',
+          interactive
+            ? 'hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset motion-safe:hover:bg-surface-sunken'
+            : null,
+          disabled ? 'pointer-events-none opacity-50' : null,
+          loading ? 'cursor-wait' : null,
+          className,
+        )}
+        aria-busy={loading || undefined}
+        aria-disabled={disabled || undefined}
+        {...props}
+      >
+        {children}
+      </div>
+    )
+  },
+)
+BlueprintGridCell.displayName = 'BlueprintGridCell'
