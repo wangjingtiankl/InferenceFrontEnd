@@ -12,7 +12,6 @@ import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
-import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 

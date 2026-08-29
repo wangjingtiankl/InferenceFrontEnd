@@ -52,4 +52,4 @@ export function CopyableId({ id, len = 8, middle = false, className, monoClassNa
   )
 }
 
-export default CopyableId
+

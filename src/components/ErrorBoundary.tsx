@@ -35,23 +35,4 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 }
 
-export function InlineError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const msg =
-    error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error'
-  const code = (() => {
-    if (error === null || typeof error !== 'object' || !('code' in error)) return undefined
-    const raw: unknown = error.code
-    return typeof raw === 'string' ? raw : undefined
-  })()
-  return (
-    <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-      {code && <span className="font-mono font-semibold">{code}: </span>}
-      {msg}
-      {onRetry && (
-        <Button variant="outline" size="sm" className="ml-2" onClick={onRetry}>
-          Retry
-        </Button>
-      )}
-    </div>
-  )
-}
+

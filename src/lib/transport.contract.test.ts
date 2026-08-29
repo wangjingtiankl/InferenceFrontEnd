@@ -2,7 +2,7 @@
 // Mocks fetch for apiFetch generic peeling and asserts direct peel helpers for keyed/paginated shapes.
 // No page mounting — pure transport function tests.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch } from '@/lib/api'
 import { peelEnvelope, peelArray, peelArrayMany, peelOne, peelPaginated } from '@/lib/transport'
 

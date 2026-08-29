@@ -183,7 +183,7 @@ export function TimeSeriesChart({
           ))}
 
           {/* x labels */}
-          {data.map((d, i) => {
+          {data.map((_, i) => {
             const label = xLabels[i]
             if (!label) return null
             return (

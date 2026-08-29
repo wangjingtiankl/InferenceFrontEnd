@@ -13,12 +13,6 @@ import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
-type KeysResponse =
-  | { keys: ApiKey[] }
-  | { data: ApiKey[] }
-  | { data: { keys: ApiKey[] } }
-  | ApiKey[]
-
 function formatCreatedAt(iso: string): string {
   return formatApiDate(iso)
 }

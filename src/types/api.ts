@@ -130,13 +130,6 @@ export type QuantizationOption = {
   estimatedVramMb: number
 }
 
-export type UsageRecord = {
-  periodStart: string
-  periodEnd: string
-  qty: number
-  costCny: number
-}
-
 export type Org = { id: string; name: string; slug: string; role?: string }
 export type User = { id: string; email: string; name?: string }
 

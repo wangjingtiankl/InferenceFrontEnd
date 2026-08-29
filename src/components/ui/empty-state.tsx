@@ -140,49 +140,4 @@ export function EmptyState({
   )
 }
 
-export function EmptyStateSkeleton({ count = 3, className }: { count?: number; className?: string }) {
-  return (
-    <div className={cn('space-y-2', className)} aria-busy="true" aria-label="Loading">
-      {Array.from({ length: count }).map((_, i) => (
-        <div
-          key={i}
-          className="h-[72px] animate-pulse rounded-row border border-line bg-surface-sunken motion-safe:animate-pulse"
-        />
-      ))}
-    </div>
-  )
-}
 
-export function EmptyStateError({
-  message,
-  onRetry,
-  className,
-}: {
-  message: string
-  onRetry?: () => void
-  className?: string
-}) {
-  return (
-    <div
-      role="alert"
-      aria-live="polite"
-      className={cn(
-        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/20 bg-surface px-4 py-3 text-sm text-ink shadow-paper',
-        className,
-      )}
-    >
-      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-ink">{message}</span>
-      {onRetry ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onRetry}
-          className="min-h-9 shrink-0 rounded-control"
-        >
-          重试 · Retry
-        </Button>
-      ) : null}
-    </div>
-  )
-}

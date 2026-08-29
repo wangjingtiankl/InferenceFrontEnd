@@ -50,10 +50,6 @@ export function getBillingRollup(data: unknown): { records?: number; tokens?: nu
   return { records, tokens, cost }
 }
 
-export function formatBillingCost(cost: number): string {
-  return `¥${cost.toFixed(2)}`
-}
-
 /**
  * Extracts hourly rollup records from peeled billing payloads.
  * Peeled shapes: UsageRecord[] | { usage: UsageRecord[] } | { items: [] } | { data: [] } (single-level).

@@ -169,8 +169,6 @@ export function TrainingDetail() {
       : canResumeNow
         ? 'Retry from last checkpoint'
         : ''
-  const resumePending = resumeMut.isPending
-
   let hyper: Record<string, unknown> | null = null
   const h1 = (job.spec as Record<string, unknown> | undefined)?.hyperparameters as Record<string, unknown> | undefined
   const h2 = (job as unknown as Record<string, unknown>).hyperparameters as Record<string, unknown> | undefined
