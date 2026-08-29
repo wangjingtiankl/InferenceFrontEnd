@@ -72,7 +72,7 @@ export function Models() {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink">
             模型 Models
           </h1>
           <Badge variant="outline" className="font-mono text-xs tabular-nums">
@@ -102,7 +102,7 @@ export function Models() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
             模型 Models
           </h1>
           <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-ink-muted">

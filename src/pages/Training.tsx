@@ -235,7 +235,7 @@ export function Training() {
     return (
       <BlueprintShell>
         <div className="flex items-center justify-between gap-4 border-b border-blueprint bg-surface-blueprint px-4 py-4">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
           <span className="inline-flex items-center rounded-pill border border-line bg-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-ink">0 jobs</span>
         </div>
         <div className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
@@ -287,7 +287,7 @@ export function Training() {
       <div className="space-y-0">
         {/* header — title + filter + live indicator reserved without shift */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-4">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Select value={filterState} onChange={(e) => setFilterState(e.target.value)} className="h-9 w-44 focus-visible:ring-venom" aria-label="Filter by state">
               <option value="">All states</option>

@@ -437,7 +437,7 @@ export function Dashboard() {
                     <div className="flex flex-wrap gap-2">
                       {distributionEntries.map(([state, count]) => (
                         <span key={state} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs motion-reduce:transition-none">
-                          <Badge variant={stateBadge(state)} className="px-1.5 py-0 text-[10px] leading-none">
+                          <Badge variant={stateBadge(state)} className="px-1.5 py-0 text-[12px] leading-none">
                             {state}
                           </Badge>
                           <span className="font-mono text-ink">{String(count ?? 0)}</span>
@@ -508,7 +508,7 @@ export function Dashboard() {
                             <span className="block truncate text-xs text-ink-muted">{dep.reason}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
-                            <Badge variant={stateBadge(dep.state)} className="text-[10px]">
+                            <Badge variant={stateBadge(dep.state)} className="text-[12px]">
                               {dep.state}
                             </Badge>
                             <Clock className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />

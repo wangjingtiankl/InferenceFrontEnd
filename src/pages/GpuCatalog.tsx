@@ -580,7 +580,7 @@ export function GpuCatalog() {
                                 className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
                               >
                                 {col.label}
-                                <span aria-hidden="true" className="text-[10px]">{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
+                                <span aria-hidden="true" className="text-[12px]">{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
                               </button>
                             </th>
                           )

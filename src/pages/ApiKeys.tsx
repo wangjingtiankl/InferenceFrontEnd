@@ -350,12 +350,12 @@ export function ApiKeys() {
                       <span className="flex flex-wrap gap-1">
                         {k.scopes?.length ? (
                           k.scopes.map((s) => (
-                            <Badge key={s} variant="secondary" className="font-mono text-[10px] tabular-nums">
+                            <Badge key={s} variant="secondary" className="font-mono text-[12px] tabular-nums">
                               {s}
                             </Badge>
                           ))
                         ) : (
-                          <Badge variant="outline" className="font-mono text-[10px] tabular-nums">active</Badge>
+                          <Badge variant="outline" className="font-mono text-[12px] tabular-nums">active</Badge>
                         )}
                       </span>
                       <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
@@ -363,7 +363,7 @@ export function ApiKeys() {
                       </Button>
                     </div>
                     {revokeErr && revokeId === k.id ? (
-                      <p className="font-mono text-[10px] tabular-nums break-words text-destructive" role="alert">
+                      <p className="font-mono text-[12px] tabular-nums break-words text-destructive" role="alert">
                         {revokeErr}
                       </p>
                     ) : null}

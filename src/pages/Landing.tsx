@@ -251,7 +251,7 @@ export function Landing() {
             </div>
             <h1
               className="mt-6 font-semibold leading-none tracking-[-0.045em] text-[#FAFAFA] landing-grid-reveal"
-              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: '56px' }}
+              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: '60px' }}
             >
               你的模型，你的 API。
               <br />

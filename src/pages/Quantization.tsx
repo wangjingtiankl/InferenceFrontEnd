@@ -117,7 +117,7 @@ export function Quantization() {
     return (
       <BlueprintShell>
         <div className="border-b border-blueprint bg-surface-blueprint px-4 py-4">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink text-balance">量化 Quantization</h1>
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink text-balance">量化 Quantization</h1>
           <p className="mt-1 text-xs leading-5 text-ink-muted">Compress a version for deployment.</p>
         </div>
         <div className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
@@ -146,7 +146,7 @@ export function Quantization() {
         <div className="border-b border-blueprint bg-surface-blueprint px-4 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-2">
-              <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink text-balance">量化 Quantization</h1>
+              <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink text-balance">量化 Quantization</h1>
               <p className="max-w-[65ch] text-sm leading-6 text-ink-muted">Compress a <span className="font-mono text-xs text-ink">versionId</span> for deployment.<span className="font-medium text-ink"> Pre-quantize</span> (<span className="font-mono text-xs">awq / gptq / gguf</span>) bakes weights into a derived version with <code className="rounded-row bg-surface-sunken px-1 py-0.5 font-mono text-xs">lineageType: quantize</code> and <code className="rounded-row bg-surface-sunken px-1 py-0.5 font-mono text-xs">parentVersionId</code> pointing to the source — deploy the derived id.<span className="font-medium text-ink"> Select</span> (<span className="font-mono text-xs">bitsandbytes_4bit / fp8</span>) is realtime — no derived version, the runtime quantizes on load.</p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface-blueprint px-2.5 py-1 font-mono text-xs tabular-nums text-ink-muted">

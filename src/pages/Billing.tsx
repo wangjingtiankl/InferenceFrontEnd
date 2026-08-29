@@ -110,7 +110,7 @@ function UsageBlock({
             {rollup.cost == null && rollup.tokens == null && summary ? (
               <span className="font-mono text-xs tabular-nums text-ink-muted">{summary}</span>
             ) : null}
-            <span className="ml-auto font-mono text-[10px] tabular-nums tracking-wide text-ink-muted">in range</span>
+            <span className="ml-auto font-mono text-[12px] tabular-nums tracking-wide text-ink-muted">in range</span>
           </div>
         ) : summary ? (
           <div className="border border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
@@ -249,7 +249,7 @@ export function Billing() {
   if (!activeOrgId)
     return (
       <div className="space-y-6">
-        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
           账单 Billing
         </h1>
         <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-8 text-center">
@@ -276,7 +276,7 @@ export function Billing() {
     <div className="space-y-6">
       {/* Header: serif Display + range controls */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
           账单 Billing
         </h1>
         <form
@@ -334,7 +334,7 @@ export function Billing() {
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[10px] tabular-nums text-ink-muted">
+        <div className="font-mono text-[12px] tabular-nums text-ink-muted">
           Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
         </div>
       ) : null}
@@ -437,7 +437,7 @@ export function Billing() {
               />
             )}
             {dailySeries.length > 0 ? (
-              <p className="mt-3 font-mono text-[11px] tabular-nums leading-5 text-ink-muted">
+              <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-ink-muted">
                 In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
                 {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
                 {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
@@ -654,7 +654,7 @@ function EstimateBox() {
             aria-describedby="model-help"
             autoComplete="off"
           />
-          <p id="model-help" className="font-mono text-[10px] tabular-nums text-ink-muted">
+          <p id="model-help" className="font-mono text-[12px] tabular-nums text-ink-muted">
             B = billions of parameters
           </p>
           <div className="flex gap-1.5">
@@ -726,7 +726,7 @@ function EstimateBox() {
               <option value="lora">LoRA</option>
               <option value="full">Full</option>
             </Select>
-            <p id="method-help" className="font-mono text-[10px] tabular-nums text-ink-muted">
+            <p id="method-help" className="font-mono text-[12px] tabular-nums text-ink-muted">
               LoRA ≈10% cost of full
             </p>
           </div>

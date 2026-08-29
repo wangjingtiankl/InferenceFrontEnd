@@ -75,7 +75,7 @@ export function Layout() {
               IA
             </span>
             <div className="leading-none">
-              <div className="font-serif text-[14.5px] font-bold tracking-tight">InferenceAndTrain</div>
+              <div className="font-serif text-[16px] font-bold tracking-tight">InferenceAndTrain</div>
               <div className="font-mono text-xs tracking-wide text-ink-muted">Enterprise LLM Platform</div>
             </div>
             <span className="ml-2 hidden sm:inline-flex">

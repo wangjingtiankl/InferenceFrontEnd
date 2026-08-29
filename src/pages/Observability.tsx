@@ -319,7 +319,7 @@ export function Observability() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+          <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink">
             观测 Observability
           </h1>
           <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability</p>
@@ -529,7 +529,7 @@ export function Observability() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+          <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink">
             观测 Observability
           </h1>
           <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability · <span className="font-mono text-xs tabular-nums">GET /ready</span> health 30s probe</p>
@@ -601,7 +601,7 @@ export function Observability() {
                 />
               </div>
             )}
-            <p className="mt-3 font-mono text-[11px] tabular-nums text-ink-muted">
+            <p className="mt-3 font-mono text-[13px] tabular-nums text-ink-muted">
               Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
               shared state badge mapping.
             </p>

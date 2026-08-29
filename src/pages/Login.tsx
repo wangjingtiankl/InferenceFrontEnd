@@ -174,7 +174,7 @@ export function Login() {
                 </div>
                 {capsOn && (
                   <p className="flex items-center gap-1.5 text-xs text-ink-muted motion-reduce:transition-none">
-                    <span className="inline-flex items-center rounded-none border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
+                    <span className="inline-flex items-center rounded-none border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
                       CAPS
                     </span>
                     大写锁定已开启 <span aria-hidden="true">·</span> Caps Lock is on

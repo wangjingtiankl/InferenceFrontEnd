@@ -208,7 +208,7 @@ export function Datasets() {
                         {sourceErr}
                       </p>
                     ) : (
-                      <p id="ds-source-help" className="font-mono text-[10px] leading-4 text-ink-muted">
+                      <p id="ds-source-help" className="font-mono text-[12px] leading-4 text-ink-muted">
                         s3://bucket/datasets/my-ds/manifest.json — JSONL with input/output fields. Auto: s3://manual/&lt;name&gt;/manifest.json if empty
                       </p>
                     )}
@@ -229,7 +229,7 @@ export function Datasets() {
                     ·
                   </span>
                   <span>rowCount: 100 (default, server counts if empty)</span>
-                  <Badge variant="outline" className="ml-auto font-mono text-[10px] tabular-nums">
+                  <Badge variant="outline" className="ml-auto font-mono text-[12px] tabular-nums">
                     Default
                   </Badge>
                 </div>

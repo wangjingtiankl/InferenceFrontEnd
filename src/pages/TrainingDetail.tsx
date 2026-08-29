@@ -38,7 +38,7 @@ function CopyBtn({ value, label }: { value: string; label?: string }) {
     <button
       type="button"
       onClick={() => void navigator.clipboard.writeText(String(value))}
-      className="inline-flex h-6 shrink-0 items-center rounded-pill border border-line bg-surface px-1.5 text-[10px] font-medium leading-none text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
+      className="inline-flex h-6 shrink-0 items-center rounded-pill border border-line bg-surface px-1.5 text-[12px] font-medium leading-none text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
       title={label ? `${label}: ${value}` : value}
       aria-label={`Copy ${label ?? value}`}
     >
@@ -92,7 +92,7 @@ export function TrainingDetail() {
           </nav>
           <div className="flex flex-wrap items-center gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-4">
             <Link to="/training" aria-label="返回训练列表" className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-sm font-medium tabular-nums text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />返回训练</Link>
-            <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">Training job</h1>
+            <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">Training job</h1>
           </div>
           <div className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
             <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
@@ -251,7 +251,7 @@ export function TrainingDetail() {
 
         <div className="flex flex-wrap items-center gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-4">
           <Link to="/training" aria-label="返回训练列表" className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-sm font-medium tabular-nums text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />返回训练</Link>
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">Training job</h1>
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">Training job</h1>
           <span className="inline-flex items-center gap-1.5">
             <span className="font-mono text-xs tabular-nums text-ink-muted break-all" title={idStr}>{idStr}</span>
             <CopyBtn value={idStr} label="job id" />
@@ -318,7 +318,7 @@ export function TrainingDetail() {
           <BlueprintGridCell className="bg-surface-blueprint px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs text-ink-muted">resumeCount</span>
-              <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-ink"><span>{resumeCount ?? '—'}{resumeCount != null ? `  ${resumeCountNum}/${maxResume}` : ''}</span><Badge variant="outline" className="font-mono text-[10px] tabular-nums">{resumeCountNum}/{maxResume}</Badge></span>
+              <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-ink"><span>{resumeCount ?? '—'}{resumeCount != null ? `  ${resumeCountNum}/${maxResume}` : ''}</span><Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge></span>
             </div>
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-surface-blueprint px-4 py-3">
@@ -352,7 +352,7 @@ export function TrainingDetail() {
               {job.state === 'failed' && (
                 <span className="inline-flex items-center gap-2">
                   <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-pill focus-visible:ring-venom">Resume</Button>
-                  <Badge variant="outline" className="font-mono text-[10px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
+                  <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
                 </span>
               )}
             </div>

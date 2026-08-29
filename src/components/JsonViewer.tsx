@@ -88,13 +88,13 @@ export function JsonViewer({
           </span>
           {title}
           {countLabel ? (
-            <span className="font-mono text-[10px] text-ink-muted">
+            <span className="font-mono text-[12px] text-ink-muted">
               <span aria-hidden="true">· </span>
               {countLabel}
             </span>
           ) : null}
           {collapsedLabel && collapsed ? (
-            <span className="hidden text-[10px] text-ink-muted sm:inline">
+            <span className="hidden text-[12px] text-ink-muted sm:inline">
               <span aria-hidden="true">· </span>
               {collapsedLabel}
             </span>
