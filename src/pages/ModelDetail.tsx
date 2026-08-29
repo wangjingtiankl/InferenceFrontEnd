@@ -48,6 +48,23 @@ function unwrapVersions(data: unknown): ModelVersion[] {
   return []
 }
 
+function formatDate(iso?: string | null): string {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleString('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    })
+  } catch {
+    return iso
+  }
+}
+
 export function ModelDetail() {
   const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
@@ -61,6 +78,8 @@ export function ModelDetail() {
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
+  const [tagFilter, setTagFilter] = useState('')
+  const [copied, setCopied] = useState<string | null>(null)
 
   const modelQ = useQuery({
     queryKey: ['model', modelId, activeOrgId],
@@ -68,39 +87,38 @@ export function ModelDetail() {
     enabled: !!modelId && !!activeOrgId,
   })
 
-  // Versions list: try dedicated list endpoint, fallback to empty + created polled version merge
+  // Versions list: try dedicated list endpoint, fallback via deployments with Promise.all
   const versionsListQ = useQuery({
     queryKey: ['model-versions-list', modelId, activeOrgId],
     queryFn: async () => {
-      // preferred: GET /models/:id/versions list (not in openapi but some mocks expose)
+      // preferred: GET /models/:id/versions
       try {
         const r = await apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
         const arr = unwrapVersions(r)
         if (arr.length) return arr
-        // if endpoint returns single version shape, wrap
         const single = unwrapVersion(r)
         if (single) return [single]
       } catch {
-        // fall through
+        // fall through to deployments fallback
       }
-      // fallback: discover via deployments pinning this model
-      try {
-        const deps = await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
-        const d = deps as { deployments?: Array<{ versionId: string; modelId?: string }> }
-        const list = Array.isArray(d.deployments) ? d.deployments : []
-        const vids = [...new Set(list.filter((x) => (x as unknown as { modelId: string }).modelId === modelId).map((x) => x.versionId))]
-        const out: ModelVersion[] = []
-        for (const vid of vids) {
+      // fallback: discover via deployments pinning this model — concurrent fetch
+      const deps = await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
+      const d = deps as { deployments?: Array<{ versionId: string; modelId?: string }> }
+      const list = Array.isArray(d.deployments) ? d.deployments : []
+      const vids = [...new Set(list.filter((x) => (x as unknown as { modelId: string }).modelId === modelId).map((x) => x.versionId))]
+      if (vids.length === 0) return [] as ModelVersion[]
+      const results = await Promise.all(
+        vids.map(async (vid) => {
           try {
             const rv = await apiFetch<unknown>(`/models/${modelId}/versions/${vid}`, { orgId: activeOrgId ?? undefined })
             const v = unwrapVersion(rv)
-            if (v) out.push(v)
-          } catch {}
-        }
-        return out
-      } catch {
-        return [] as ModelVersion[]
-      }
+            return v ?? null
+          } catch {
+            return null
+          }
+        }),
+      )
+      return results.filter((v): v is ModelVersion => v !== null)
     },
     enabled: !!modelId && !!activeOrgId,
   })
@@ -142,7 +160,6 @@ export function ModelDetail() {
   const versions: ModelVersion[] = (() => {
     const base = versionsListQ.data ?? []
     if (!createdVersionId) return base
-    // if polled version exists, upsert
     if (polledVersion) {
       const idx = base.findIndex((x) => x.id === polledVersion.id)
       if (idx >= 0) {
@@ -152,9 +169,20 @@ export function ModelDetail() {
       }
       return [polledVersion, ...base]
     }
-    // optimistically show placeholder if we have id but not yet fetched
     return base
   })()
+
+  const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
+
+  function handleCopy(text: string, key: string) {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(key)
+        window.setTimeout(() => setCopied((prev) => (prev === key ? null : prev)), 1500)
+      },
+      () => {},
+    )
+  }
 
   async function handleUploadAndCreate() {
     if (!file || !modelId || !activeOrgId) return
@@ -163,9 +191,8 @@ export function ModelDetail() {
     setMsg(null)
     setProgress('computing sha256…')
     try {
-      // 1) compute sha256Hex via WebCrypto (reuses @/lib/utils)
       const sha256 = await sha256Hex(file)
-      setProgress(`Preparing upload…`)
+      setProgress('Preparing upload…')
 
       const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
         method: 'POST',
@@ -174,22 +201,21 @@ export function ModelDetail() {
       })
       const uploadUrl = (init as { uploadUrl: string }).uploadUrl
       if (!uploadUrl) throw new Error('init-upload missing uploadUrl')
-      setProgress(`Uploading…`)
+      setProgress('Uploading…')
 
-      // 3) PUT uploadUrl with file bytes (presigned S3)
       const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
       if (!putRes.ok) {
         const t = await putRes.text().catch(() => putRes.statusText)
         throw new Error(`PUT failed ${putRes.status}: ${t}`)
       }
-      setProgress(`Finalizing…`)
+      setProgress('Finalizing…')
 
       await apiFetch(`/artifacts/blobs/complete`, {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ sha256, orgId: activeOrgId }),
       })
-      setProgress(`Creating version…`)
+      setProgress('Creating version…')
 
       const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
       const createdRaw = await apiFetch<unknown>(`/models/${modelId}/versions`, {
@@ -199,9 +225,8 @@ export function ModelDetail() {
       const created = unwrapVersion(createdRaw)
       if (!created) throw new Error('create version: unexpected response')
       setCreatedVersionId(created.id)
-      setMsg(`Version created — validating…`)
-      setProgress(`Validating…`)
-      // refresh list
+      setMsg('Version created — validating…')
+      setProgress('Validating…')
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
     } catch (e) {
@@ -214,7 +239,26 @@ export function ModelDetail() {
   }
 
   if (!activeOrgId) return <div className="text-sm text-zinc-600">Select org.</div>
-  if (modelQ.isLoading) return <div className="text-sm text-zinc-500">Loading…</div>
+  if (modelQ.isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-7 w-40 animate-pulse rounded bg-[oklch(0.92_0.01_75)]" />
+        <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] p-6 space-y-3">
+          <div className="h-4 w-32 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+          <div className="h-3 w-full animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+          <div className="h-3 w-2/3 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+        </div>
+        <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] p-6 space-y-3">
+          <div className="h-4 w-28 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+          </div>
+        </div>
+      </div>
+    )
+  }
   if (modelQ.isError) {
     const e = modelQ.error
     const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
@@ -226,12 +270,17 @@ export function ModelDetail() {
   return (
     <div className="space-y-6">
       {/* header */}
-      <div className="flex items-center gap-3">
-        <Link to="/models" className="text-sm text-[oklch(0.50_0.02_55)] underline underline-offset-4 hover:text-[oklch(0.21_0.015_55)]">
+      <div className="flex items-center gap-3 min-w-0">
+        <Link
+          to="/models"
+          className="shrink-0 rounded text-sm text-[oklch(0.50_0.02_55)] underline underline-offset-4 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-1"
+        >
           ← Models
         </Link>
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">{model?.name ?? modelId}</h1>
-        {model?.lifecycleState && <Badge variant={stateBadge(model.lifecycleState) as never}>{model.lifecycleState}</Badge>}
+        <h1 className="min-w-0 flex-1 truncate break-words font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]" title={model?.name ?? modelId}>
+          {model?.name ?? modelId}
+        </h1>
+        {model?.lifecycleState && <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0">{model.lifecycleState}</Badge>}
       </div>
 
       {/* (a) Model meta */}
@@ -241,10 +290,36 @@ export function ModelDetail() {
           <CardDescription>Basic information about this model.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <div className="flex flex-wrap gap-x-6 gap-y-1">
-            <span className="font-mono text-xs text-zinc-600">id {model?.id ?? modelId}</span>
-            <span className="font-mono text-xs text-zinc-600">defaultVersionId {model?.defaultVersionId ?? '—'}</span>
-            <span className="text-xs text-[oklch(0.50_0.02_55)]">{model?.createdAt ? new Date(model.createdAt).toLocaleString() : ''}</span>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-zinc-600">
+              id {model?.id ?? modelId}
+              {model?.id && (
+                <button
+                  type="button"
+                  onClick={() => handleCopy(model.id, 'id')}
+                  className="inline-flex h-6 items-center rounded border border-[oklch(0.92_0.01_75)] bg-white px-2 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  aria-label="Copy model id"
+                >
+                  {copied === 'id' ? 'Copied' : 'Copy'}
+                </button>
+              )}
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-zinc-600">
+              defaultVersionId {model?.defaultVersionId ?? '—'}
+              {model?.defaultVersionId && (
+                <button
+                  type="button"
+                  onClick={() => handleCopy(model.defaultVersionId!, 'defaultVersionId')}
+                  className="inline-flex h-6 items-center rounded border border-[oklch(0.92_0.01_75)] bg-white px-2 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  aria-label="Copy default version id"
+                >
+                  {copied === 'defaultVersionId' ? 'Copied' : 'Copy'}
+                </button>
+              )}
+            </span>
+            <span className="text-xs text-[oklch(0.50_0.02_55)]" title={model?.createdAt ?? ''}>
+              {model?.createdAt ? formatDate(model.createdAt) : ''}
+            </span>
           </div>
           {model?.description && <p className="max-w-prose text-sm leading-6 text-[oklch(0.50_0.02_55)]">{model.description}</p>}
         </CardContent>
@@ -254,28 +329,41 @@ export function ModelDetail() {
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
           <CardTitle className="font-serif">Create Version</CardTitle>
-          <CardDescription>
-            Upload model weights to create a new version. Architecture detection runs automatically.
-          </CardDescription>
+          <CardDescription>Upload model weights to create a new version. Architecture detection runs automatically.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-1.5">
-              <Label>Weight file</Label>
-              <Input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="font-mono text-xs" />
+              <Label htmlFor="weight-file">Weight file</Label>
+              <Input
+                id="weight-file"
+                type="file"
+                accept=".bin,.safetensors,.json,.pt"
+                aria-describedby="weight-help"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="font-mono text-xs"
+              />
+              <p id="weight-help" className="text-xs leading-none text-[oklch(0.50_0.02_55)]">
+                Hashed with WebCrypto · any size — sha256 computed in browser
+              </p>
             </div>
             <div className="space-y-1.5">
-              <Label>manifestUri</Label>
+              <Label htmlFor="manifest-uri">manifestUri</Label>
               <Input
+                id="manifest-uri"
                 value={manifestUri}
                 onChange={(e) => setManifestUri(e.target.value)}
                 placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`}
                 className="font-mono text-xs"
+                aria-describedby="manifest-help"
               />
+              <p id="manifest-help" className="text-xs leading-none text-[oklch(0.50_0.02_55)]">
+                Optional · defaults to models/{'{'}org{'}'}/{modelId ? '{model}' : '{model}'}/{'{'}ts{'}'}/manifest.json
+              </p>
             </div>
             <div className="space-y-1.5">
-              <Label>Tag</Label>
-              <Input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="v1.0" className="font-mono text-xs" />
+              <Label htmlFor="tag-input">Tag</Label>
+              <Input id="tag-input" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="v1.0" className="font-mono text-xs" />
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -283,19 +371,30 @@ export function ModelDetail() {
               {busy ? 'Uploading…' : 'Upload'}
             </Button>
           </div>
-          {progress && <div className="rounded bg-zinc-50 p-2 font-mono text-xs text-zinc-700 border border-zinc-200">{progress}</div>}
-          {msg && <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800 border border-emerald-200">{msg}</div>}
-          {err && <div className="rounded bg-red-50 p-3 text-sm text-red-700 border border-red-200">{err}</div>}
+          <div aria-live="polite" className="space-y-2">
+            {progress && <div className="rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] p-2 font-mono text-xs text-zinc-700">{progress}</div>}
+            {msg && <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
+            {err && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>}
+          </div>
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
+            <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-blue-500" aria-hidden />
+              <span aria-hidden>◐</span>
               <span>Validating · {validatingElapsed}s · usually under 30 seconds</span>
             </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="flex items-center gap-2 rounded bg-emerald-50 p-2 text-xs text-emerald-800 border border-emerald-200">
-              <span className="h-2 w-2 rounded-full bg-[oklch(0.62_0.07_145)]" /> {polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}
-              {polledVersion.lifecycleState === 'available' ? <Link to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`} className="ml-auto rounded-full bg-white px-2 py-1 text-xs font-semibold text-emerald-800 underline">Deploy this version →</Link> : null}
+            <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 p-2 text-xs font-medium text-emerald-800">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[oklch(0.62_0.07_145)]" aria-hidden />
+              <span>{polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}</span>
+              {polledVersion.lifecycleState === 'available' ? (
+                <Link
+                  to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
+                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-emerald-200 bg-white px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                >
+                  Deploy this version →
+                </Link>
+              ) : null}
             </div>
           )}
         </CardContent>
@@ -305,31 +404,63 @@ export function ModelDetail() {
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
           <CardTitle className="font-serif">Versions</CardTitle>
-          <CardDescription>
-            New versions are validated automatically. Status updates in real time.
-          </CardDescription>
+          <CardDescription>New versions are validated automatically. Status updates in real time.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          {/* tag filter */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 max-w-xs">
+              <Input placeholder="Filter by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="font-mono text-xs pr-8" aria-label="Filter by tag" />
+              {tagFilter && (
+                <button
+                  type="button"
+                  onClick={() => setTagFilter('')}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs text-zinc-500 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  aria-label="Clear filter"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </div>
+
           {versionsListQ.isLoading ? (
-            <div className="text-sm text-zinc-500">Loading…</div>
-          ) : versions.length === 0 ? (
-            <div className="text-sm text-zinc-500">No versions yet. Upload above to create one.</div>
+            <div className="space-y-2">
+              <div className="h-8 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+              <div className="h-10 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+              <div className="h-10 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+              <div className="h-10 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+            </div>
+          ) : versionsListQ.isError ? (
+            <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center justify-between gap-2">
+              <span>
+                {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
+                  (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
+                  'Failed to load versions'}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => versionsListQ.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : filteredVersions.length === 0 ? (
+            <div className="text-sm text-zinc-500">{versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}</div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">Model versions</caption>
                 <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
                   <tr>
-                    <th className="px-3 py-2 font-medium">#</th>
-                    <th className="px-3 py-2 font-medium">Tag</th>
-                    <th className="px-3 py-2 font-medium">State</th>
-                    <th className="px-3 py-2 font-medium">Detection</th>
-                    <th className="px-3 py-2 font-medium">Lineage</th>
-                    <th className="px-3 py-2 font-medium">Created</th>
-                    <th className="px-3 py-2 font-medium">Action</th>
+                    <th scope="col" className="px-3 py-2 font-medium">#</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Tag</th>
+                    <th scope="col" className="px-3 py-2 font-medium">State</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Detection</th>
+                    <th scope="col" className="hidden px-3 py-2 font-medium lg:table-cell">Lineage</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Created</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {versions.map((v) => (
+                  {filteredVersions.map((v) => (
                     <tr key={v.id} className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
                       <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">#{v.versionNumber}</td>
                       <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.tag ?? '—'}</td>
@@ -339,15 +470,22 @@ export function ModelDetail() {
                       <td className="px-3 py-2">
                         <DetectionCell dr={v.detectionResult} />
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.lineageType}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-500 whitespace-nowrap">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
+                      <td className="hidden px-3 py-2 font-mono text-xs whitespace-nowrap lg:table-cell">{v.lineageType}</td>
+                      <td className="px-3 py-2 font-mono text-xs text-zinc-500 whitespace-nowrap" title={v.createdAt ?? ''}>
+                        {v.createdAt ? formatDate(v.createdAt) : '—'}
+                      </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         {v.lifecycleState === 'available' ? (
-                          <Link to={`/deployments?modelId=${modelId}&versionId=${v.id}`} className="inline-flex items-center rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-2.5 py-1 font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)]">
-                            Deploy this version
+                          <Link
+                            to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
+                            className="inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-3 text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                          >
+                            Deploy
                           </Link>
                         ) : v.lifecycleState === 'validating' ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-amber-700"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" /> Validating · {validatingElapsed}s</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-blue-700">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden /> Validating · {validatingElapsed}s
+                          </span>
                         ) : (
                           <span className="font-mono text-xs text-zinc-400">—</span>
                         )}
@@ -358,20 +496,6 @@ export function ModelDetail() {
               </table>
             </div>
           )}
-          {createdVersionId && polledVersion?.lifecycleState === 'validating' && (
-            <div className="flex items-center gap-2 text-xs text-amber-700">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" /> Validating · {validatingElapsed}s
-            </div>
-          )}
-          {versionsListQ.isError && (
-            <div className="rounded bg-red-50 p-3 text-sm text-red-700">
-              {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
-                (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
-                'Failed to load versions'}
-            </div>
-          )}
-          {/* fallback single-version lookup helper (keeps previous UX for direct ID) */}
-          <VersionLookup modelId={modelId!} />
         </CardContent>
       </Card>
     </div>
@@ -380,23 +504,35 @@ export function ModelDetail() {
 
 function DetectionCell({ dr }: { dr: DetectionResult }) {
   if (!dr) return <span className="text-xs text-zinc-400">—</span>
-  // 14 families enum is typed in DetectionResult
+  const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 max-w-[280px]">
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary" className="font-mono text-xs">
           {dr.family}
         </Badge>
-        {dr.architecture && <span className="font-mono text-xs text-zinc-600">{dr.architecture}</span>}
         <Badge variant={confidenceBadge(dr.confidence) as never} className="text-xs">
           {dr.confidence}
         </Badge>
         {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-zinc-500">{dr.minVramMb} MB</span>}
-        {typeof dr.detectedVia === 'number' && <span className="font-mono text-xs text-zinc-400">via {dr.detectedVia}</span>}
       </div>
-      {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
-      {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-        <div className="font-mono text-xs text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+      {(dr.architecture || typeof dr.detectedVia === 'number') && (
+        <div className="truncate font-mono text-xs text-zinc-500" title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}>
+          {dr.architecture && <span className="truncate">{dr.architecture}</span>}
+          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-zinc-400"> · </span>}
+          {typeof dr.detectedVia === 'number' && <span className="text-zinc-400">via {dr.detectedVia}</span>}
+        </div>
+      )}
+      {hasDetails && (
+        <details className="group">
+          <summary className="cursor-pointer list-none text-xs text-[oklch(0.50_0.02_55)] underline underline-offset-2 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">Details</summary>
+          <div className="mt-1 space-y-1">
+            {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
+            {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
+              <div className="font-mono text-xs text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+            )}
+          </div>
+        </details>
       )}
     </div>
   )
@@ -415,74 +551,4 @@ function confidenceBadge(c: string): string {
     default:
       return 'secondary'
   }
-}
-
-function VersionLookup({ modelId }: { modelId: string }) {
-  const { activeOrgId } = useOrg()
-  const [vid, setVid] = useState('')
-  const [lookupId, setLookupId] = useState<string | null>(null)
-  const q = useQuery({
-    queryKey: ['lookup-version', modelId, lookupId, activeOrgId],
-    queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions/${lookupId}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!lookupId && !!activeOrgId,
-    refetchInterval: (qq) => {
-      const d = qq.state.data as unknown
-      const v = d ? unwrapVersion(d) : undefined
-      if (v && v.lifecycleState === 'validating') return 2000
-      return false
-    },
-  })
-  const v = q.data ? unwrapVersion(q.data) : undefined
-  return (
-    <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] p-3 space-y-2">
-      <div className="text-sm font-medium font-serif">Lookup version by ID</div>
-      <div className="flex gap-2">
-        <Input placeholder="versionId" value={vid} onChange={(e) => setVid(e.target.value)} className="font-mono text-xs" />
-        <Button
-          size="sm"
-          variant="outline"
-          className="rounded-xl"
-          disabled={!vid.trim() || q.isFetching}
-          onClick={() => setLookupId(vid.trim())}
-        >
-          {q.isFetching ? '…' : 'Fetch'}
-        </Button>
-      </div>
-      {q.isError && (
-        <div className="rounded bg-red-50 p-2 text-sm text-red-700">
-          {q.error instanceof ApiError ? `${q.error.code}: ${q.error.message}` : q.error instanceof Error ? q.error.message : 'Not found'}
-        </div>
-      )}
-      {v && (
-        <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
-              <tr>
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Tag</th>
-                <th className="px-3 py-2">State</th>
-                <th className="px-3 py-2">Detection</th>
-                <th className="px-3 py-2">Lineage</th>
-                <th className="px-3 py-2">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-[oklch(0.92_0.01_75)]">
-                <td className="px-3 py-2 font-mono text-xs">#{v.versionNumber}</td>
-                <td className="px-3 py-2 font-mono text-xs">{v.tag ?? '—'}</td>
-                <td className="px-3 py-2">
-                  <Badge variant={stateBadge(v.lifecycleState) as never}>{v.lifecycleState}</Badge>
-                </td>
-                <td className="px-3 py-2">
-                  <DetectionCell dr={v.detectionResult} />
-                </td>
-                <td className="px-3 py-2 font-mono text-xs">{v.lineageType}</td>
-                <td className="px-3 py-2 font-mono text-xs">{v.createdAt ? new Date(v.createdAt).toLocaleString() : '—'}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  )
 }

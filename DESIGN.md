@@ -52,6 +52,12 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "normal"
+  pill:
+    fontFamily: "\"Public Sans\", \"JetBrains Mono\", system-ui, sans-serif"
+    fontSize: "0.625rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: "0.02em"
 rounded:
   sm: "0.375rem"
   md: "0.5rem"

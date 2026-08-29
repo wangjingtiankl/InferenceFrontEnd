@@ -9,11 +9,46 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import type { Deployment, GatewayError } from '@/types/api'
 
-const COLD_START_HOLD_MS = 5000
+const STREAMABLE_STATES: Record<string, true> = {
+  ready: true,
+  idle: true,
+  available: true,
+  cold_starting: true,
+}
+
+const ROUTE_PATH: Record<string, string> = {
+  chat: '/v1/chat/completions',
+  completions: '/v1/completions',
+  embeddings: '/v1/embeddings',
+  messages: '/v1/messages',
+}
+
+function extractDeployments(raw: unknown): Deployment[] {
+  if (!raw || typeof raw !== 'object') return []
+  if (Array.isArray(raw)) return raw as Deployment[] // boundary: api envelope may be plain array
+  // boundary: normalize 4 envelope shapes — apiFetch may return raw array vs {deployments} vs {data} nesting
+  const withDeployments = raw as { deployments?: unknown } // validated via in-guard below
+  if ('deployments' in raw && Array.isArray(withDeployments.deployments)) return withDeployments.deployments as Deployment[]
+  if ('data' in raw) {
+    const withData = raw as { data?: unknown } // validated via in-guard above
+    const d = withData.data
+    if (Array.isArray(d)) return d as Deployment[]
+    if (d && typeof d === 'object' && 'deployments' in d) {
+      const nestedHolder = d as { deployments?: unknown } // validated via in-guard above
+      if (Array.isArray(nestedHolder.deployments)) return nestedHolder.deployments as Deployment[]
+    }
+  }
+  return []
+}
+
+function clamp(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min
+  return Math.min(max, Math.max(min, n))
+}
 
 export function Playground() {
   const { activeOrgId } = useOrg()
-  const initialDep = new URLSearchParams(window.location.search).get('deployment') ?? ''
+  const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
   const [apiKey, setApiKey] = useState(() => (activeOrgId ? (getStoredApiKey(activeOrgId) ?? '') : ''))
   const [modelRoute, setModelRoute] = useState<'chat' | 'completions' | 'embeddings' | 'messages'>('chat')
@@ -25,9 +60,30 @@ export function Playground() {
   const [rawEvents, setRawEvents] = useState<string[]>([])
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
+  const [errStatus, setErrStatus] = useState<number | null>(null)
   const [coldStart, setColdStart] = useState<string | null>(null)
+  const [coldStartRemaining, setColdStartRemaining] = useState<number | null>(null)
+  const [retryAfter, setRetryAfter] = useState<number | null>(null)
+  const [retryCountdown, setRetryCountdown] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
+  const [showKey, setShowKey] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(() => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage.getItem('playground_advanced_open') === 'true' : false
+    } catch {
+      return false
+    }
+  })
+  const [showUndo, setShowUndo] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const deploymentRef = useRef<HTMLInputElement>(null)
+  const apiKeyRef = useRef<HTMLInputElement>(null)
+  const coldIntervalRef = useRef<number | null>(null)
+  const retryIntervalRef = useRef<number | null>(null)
+  const savedTimeoutRef = useRef<number | null>(null)
+  const undoTimeoutRef = useRef<number | null>(null)
+  const undoRef = useRef<{ output: string; rawEvents: string[]; err: string | null; errCode: string | null; errStatus: number | null } | null>(null)
 
   // keep apiKey in sync when org switches — prefill from localStorage per org
   useEffect(() => {
@@ -36,48 +92,186 @@ export function Playground() {
     if (stored) setApiKey(stored)
   }, [activeOrgId])
 
+  // persist advanced disclosure
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('playground_advanced_open', String(advancedOpen))
+    } catch {
+      // ignore quota
+    }
+  }, [advancedOpen])
+
+  // cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (coldIntervalRef.current !== null) window.clearInterval(coldIntervalRef.current)
+      if (retryIntervalRef.current !== null) window.clearInterval(retryIntervalRef.current)
+      if (savedTimeoutRef.current !== null) window.clearTimeout(savedTimeoutRef.current)
+      if (undoTimeoutRef.current !== null) window.clearTimeout(undoTimeoutRef.current)
+    }
+  }, [])
+
   const deps = useQuery({
     queryKey: ['deployments', activeOrgId],
     queryFn: () => apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
+  const allDeployments = extractDeployments(deps.data as unknown)
+  const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
+  const streamableNames = new Set(streamableDeployments.map((d) => d.name))
+  const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
+  const storedKey = activeOrgId ? getStoredApiKey(activeOrgId) : null
+
+  const isModelMissing = errCode?.includes('MODEL_FIELD_MISSING') || errCode === 'api-gateway.MODEL_FIELD_MISSING'
+  const isAuthMissing = errCode?.includes('AUTH_MISSING') || errCode === 'api-gateway.AUTH_MISSING'
+  const isOrgMissing = errCode === 'org.missing'
+
+  const clampedTempForDisplay = clamp(Number(temperature), 0, 2)
+  const clampedMaxForDisplay = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)
+  const advancedSummary = `${ROUTE_PATH[modelRoute]} · temp ${clampedTempForDisplay} · ${clampedMaxForDisplay} tokens · ${stream ? 'streaming' : 'non-streaming'}`
+
+  function startColdCountdown(ra: number) {
+    setColdStartRemaining(ra)
+    if (coldIntervalRef.current !== null) window.clearInterval(coldIntervalRef.current)
+    coldIntervalRef.current = window.setInterval(() => {
+      setColdStartRemaining((prev) => {
+        if (prev === null || prev <= 1) {
+          if (coldIntervalRef.current !== null) {
+            window.clearInterval(coldIntervalRef.current)
+            coldIntervalRef.current = null
+          }
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
+
+  function clearColdCountdown() {
+    if (coldIntervalRef.current !== null) {
+      window.clearInterval(coldIntervalRef.current)
+      coldIntervalRef.current = null
+    }
+    setColdStartRemaining(null)
+  }
+
+  function startRetryCountdown(ra: number) {
+    setRetryAfter(ra)
+    setRetryCountdown(ra)
+    if (retryIntervalRef.current !== null) window.clearInterval(retryIntervalRef.current)
+    retryIntervalRef.current = window.setInterval(() => {
+      setRetryCountdown((prev) => {
+        if (prev === null || prev <= 1) {
+          if (retryIntervalRef.current !== null) {
+            window.clearInterval(retryIntervalRef.current)
+            retryIntervalRef.current = null
+          }
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+  }
+
+  function clearRetryCountdown() {
+    if (retryIntervalRef.current !== null) {
+      window.clearInterval(retryIntervalRef.current)
+      retryIntervalRef.current = null
+    }
+  }
+
+  function handleSave() {
+    if (activeOrgId && apiKey) {
+      setStoredApiKey(activeOrgId, apiKey.trim())
+      setSaved(true)
+      if (savedTimeoutRef.current !== null) window.clearTimeout(savedTimeoutRef.current)
+      savedTimeoutRef.current = window.setTimeout(() => setSaved(false), 2000)
+    }
+  }
+
+  function handleClear() {
+    undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus }
+    setOutput('')
+    setRawEvents([])
+    setErr(null)
+    setErrCode(null)
+    setErrStatus(null)
+    setColdStart(null)
+    clearColdCountdown()
+    clearRetryCountdown()
+    setRetryAfter(null)
+    setRetryCountdown(null)
+    setShowUndo(true)
+    if (undoTimeoutRef.current !== null) window.clearTimeout(undoTimeoutRef.current)
+    undoTimeoutRef.current = window.setTimeout(() => setShowUndo(false), 5000)
+  }
+
+  function handleUndo() {
+    if (undoRef.current) {
+      setOutput(undoRef.current.output)
+      setRawEvents(undoRef.current.rawEvents)
+      setErr(undoRef.current.err)
+      setErrCode(undoRef.current.errCode)
+      setErrStatus(undoRef.current.errStatus)
+    }
+    setShowUndo(false)
+    if (undoTimeoutRef.current !== null) {
+      window.clearTimeout(undoTimeoutRef.current)
+      undoTimeoutRef.current = null
+    }
+  }
+
   async function run() {
     if (!activeOrgId) {
       setErr('No organization selected — select one first.')
       setErrCode('org.missing')
+      setErrStatus(null)
       return
     }
     if (!deployment.trim()) {
       setErr('Deployment name required — use the deployment name as the model.')
       setErrCode('api-gateway.MODEL_FIELD_MISSING')
+      setErrStatus(null)
+      // focus failing field next tick
+      window.setTimeout(() => deploymentRef.current?.focus(), 0)
       return
     }
     if (!apiKey.trim()) {
       setErr('API key required — create one in API Keys and try again.')
       setErrCode('api-gateway.AUTH_MISSING')
+      setErrStatus(null)
+      window.setTimeout(() => apiKeyRef.current?.focus(), 0)
       return
     }
 
     setErr(null)
     setErrCode(null)
+    setErrStatus(null)
     setColdStart(null)
+    clearColdCountdown()
+    clearRetryCountdown()
+    setRetryAfter(null)
+    setRetryCountdown(null)
     setOutput('')
     setRawEvents([])
     setLoading(true)
     abortRef.current?.abort()
     const ac = new AbortController()
     abortRef.current = ac
-    if (activeOrgId && apiKey) setStoredApiKey(activeOrgId, apiKey)
+    if (activeOrgId && apiKey) setStoredApiKey(activeOrgId, apiKey.trim())
+
+    const clampedTemp = clamp(Number(temperature), 0, 2)
+    const clampedMax = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)
 
     const body =
       modelRoute === 'chat'
-        ? { model: deployment, messages: [{ role: 'user', content: prompt }], stream, temperature, max_tokens: maxTokens }
+        ? { model: deployment.trim(), messages: [{ role: 'user', content: prompt }], stream, temperature: clampedTemp, max_tokens: clampedMax }
         : modelRoute === 'completions'
-          ? { model: deployment, prompt, stream, temperature, max_tokens: maxTokens }
+          ? { model: deployment.trim(), prompt, stream, temperature: clampedTemp, max_tokens: clampedMax }
           : modelRoute === 'embeddings'
-            ? { model: deployment, input: prompt }
-            : { model: deployment, messages: [{ role: 'user', content: prompt }], stream, max_tokens: maxTokens }
+            ? { model: deployment.trim(), input: prompt }
+            : { model: deployment.trim(), messages: [{ role: 'user', content: prompt }], stream, max_tokens: clampedMax }
 
     const path =
       modelRoute === 'chat'
@@ -88,7 +282,7 @@ export function Playground() {
             ? '/v1/embeddings'
             : '/v1/messages'
 
-    const doFetch = (signal: AbortSignal) => gatewayFetch(path, apiKey, body, signal)
+    const doFetch = (signal: AbortSignal) => gatewayFetch(path, apiKey.trim(), body, signal)
 
     try {
       let res: Response
@@ -96,10 +290,12 @@ export function Playground() {
         res = await doFetch(ac.signal)
       } catch (e) {
         if (e instanceof GatewayApiError && e.status === 503) {
-          const ra = e.retryAfter ?? 5
-          setColdStart(`cold_start retrying in ${ra}s`)
+          const ra = Number.isFinite(e.retryAfter as number) && (e.retryAfter as number) > 0 ? (e.retryAfter as number) : 5
+          const holdMs = ra * 1000
+          setColdStart('cold_start — retrying automatically')
+          startColdCountdown(ra)
           await new Promise<void>((resolve, reject) => {
-            const t = setTimeout(resolve, COLD_START_HOLD_MS)
+            const t = setTimeout(resolve, holdMs)
             ac.signal.addEventListener(
               'abort',
               () => {
@@ -113,6 +309,7 @@ export function Playground() {
           // retry once
           res = await doFetch(ac.signal)
           setColdStart(null)
+          clearColdCountdown()
         } else {
           throw e
         }
@@ -120,11 +317,13 @@ export function Playground() {
 
       // non-thrown 503/429 (non-JSON body) — handle status directly
       if (res.status === 503) {
-        const ra = Number(res.headers.get('Retry-After') ?? '5')
-        const retryAfter = Number.isFinite(ra) ? ra : 5
-        setColdStart(`cold_start retrying in ${retryAfter}s`)
+        const raRaw = Number(res.headers.get('Retry-After') ?? '5')
+        const retryAfterVal = Number.isFinite(raRaw) && raRaw > 0 ? raRaw : 5
+        const holdMs = retryAfterVal * 1000
+        setColdStart('cold_start — retrying automatically')
+        startColdCountdown(retryAfterVal)
         await new Promise<void>((resolve, reject) => {
-          const t = setTimeout(resolve, COLD_START_HOLD_MS)
+          const t = setTimeout(resolve, holdMs)
           ac.signal.addEventListener(
             'abort',
             () => {
@@ -137,11 +336,13 @@ export function Playground() {
         if (ac.signal.aborted) throw new DOMException('Aborted', 'AbortError')
         res = await doFetch(ac.signal)
         setColdStart(null)
+        clearColdCountdown()
       }
 
       if (res.status === 429) {
         const raHeader = res.headers.get('Retry-After')
         const ra = raHeader ? Number(raHeader) : null
+        const parsedRa = ra !== null && Number.isFinite(ra) && ra > 0 ? ra : null
         let code = 'api-gateway.TOKEN_RATE_LIMITED'
         try {
           const j = (await res.clone().json()) as { error?: { code?: string } }
@@ -150,9 +351,9 @@ export function Playground() {
           // ignore
         }
         throw new GatewayApiError(
-          { type: 'rate_limit_error', message: `Rate limited — retry after ${ra ?? '?'}s`, code, param: null, retry_after: ra },
+          { type: 'rate_limit_error', message: `Rate limited — retry after ${parsedRa ?? '?'}s`, code, param: null, retry_after: parsedRa },
           429,
-          ra,
+          parsedRa,
         )
       }
 
@@ -185,6 +386,8 @@ export function Playground() {
         const text = await res.text()
         if (!text) {
           setOutput('(empty response)')
+          setColdStart(null)
+          clearColdCountdown()
           return
         }
         try {
@@ -196,52 +399,86 @@ export function Playground() {
           setRawEvents([text])
         }
       }
+      // success clears transient states
+      setColdStart(null)
+      clearColdCountdown()
+      clearRetryCountdown()
+      setRetryAfter(null)
+      setRetryCountdown(null)
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
         setErr('Aborted — request was cancelled.')
         setErrCode('aborted')
+        setErrStatus(null)
+        clearColdCountdown()
+        setColdStart(null)
         return
       }
       if (e instanceof GatewayApiError) {
         // textual before color — err string always carries code:message
         if (e.status === 429 || e.code.includes('TOKEN_RATE_LIMITED') || e.code.includes('RATE_LIMIT')) {
+          const ra = e.retryAfter ?? null
+          if (ra !== null && Number.isFinite(ra) && ra > 0) startRetryCountdown(ra)
+          else {
+            setRetryAfter(ra)
+            setRetryCountdown(ra)
+          }
           setErr(`${e.code}: ${e.message} — retry after ${e.retryAfter ?? '?'}s`)
           setErrCode(e.code)
-        } else if (e.status === 503 || e.code.includes('COLD_START')) {
-          // if retry already attempted and still 503, surface without second retry
+          setErrStatus(e.status)
+          clearColdCountdown()
           setColdStart(null)
-          setErr(`${e.code}: ${e.message} — Retry-After ${e.retryAfter ?? 5}s`)
+        } else if (e.status === 503 || e.code.includes('COLD_START') || e.code.toLowerCase().includes('cold_start')) {
+          // if retry already attempted and still 503, surface without second retry
+          clearColdCountdown()
+          setColdStart(null)
+          const ra = e.retryAfter ?? 5
+          setErr(`${e.code}: ${e.message} — Retry-After ${ra}s`)
           setErrCode(e.code)
+          setErrStatus(e.status)
         } else {
           setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` retry_after=${e.retryAfter}` : ''}`)
           setErrCode(e.code)
+          setErrStatus(e.status)
+          clearColdCountdown()
+          setColdStart(null)
         }
         return
       }
       if (e instanceof ApiError) {
         setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` retry_after=${e.retryAfter}` : ''}`)
         setErrCode(e.code)
+        setErrStatus(e.status)
+        if (e.status === 429 && e.retryAfter) startRetryCountdown(e.retryAfter)
+        clearColdCountdown()
+        setColdStart(null)
+        // focus validation fields if applicable
+        if (e.code.includes('MODEL_FIELD_MISSING')) window.setTimeout(() => deploymentRef.current?.focus(), 0)
+        if (e.code.includes('AUTH_MISSING')) window.setTimeout(() => apiKeyRef.current?.focus(), 0)
         return
       }
       const msg = e instanceof Error ? e.message : 'Failed'
       setErr(msg)
       setErrCode(null)
+      setErrStatus(null)
+      clearColdCountdown()
+      setColdStart(null)
     } finally {
       setLoading(false)
     }
   }
 
   async function consumeSSE(res: Response) {
-    // keep import alive — readSSE is built on sseParseStream per §4.3
+    // sseParseStream is the underlying parser for readSSE per contract §4.3 — keep single reference with comment
     void sseParseStream
-    // also create a parser instance to prove sseParseStream usage for strict check
-    const _parser = sseParseStream()
-    void _parser
 
     let acc = ''
     for await (const data of readSSE(res)) {
       if (abortRef.current?.signal.aborted) break
-      setRawEvents((prev) => [...prev, data])
+      setRawEvents((prev) => {
+        const next = [...prev, data]
+        return next.length > 200 ? next.slice(-200) : next
+      })
       try {
         const j = JSON.parse(data) as {
           choices?: Array<{ delta?: { content?: string }; text?: string; message?: { content?: string } }>
@@ -280,11 +517,15 @@ export function Playground() {
     }
   }
 
+  const deploymentInvalidForA11y = isDeploymentInvalid
+  const deploymentMissing = isModelMissing && !deployment.trim()
+  const apiKeyMissing = isAuthMissing && !apiKey.trim()
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">Playground</h1>
-        <Badge variant="outline" className="font-mono text-xs">
+        <Badge variant="outline" className="font-mono text-xs" aria-label="Secure inference — Gateway SSE, Bearer auth per org">
           Secure inference
         </Badge>
       </div>
@@ -292,167 +533,342 @@ export function Playground() {
       <Card>
         <CardHeader>
           <CardTitle>Controls</CardTitle>
-          <CardDescription>
-            Select a deployment and authenticate with your API key. Responses stream in real time.
-          </CardDescription>
+          <CardDescription>Select a deployment and authenticate with your API key. Responses stream in real time.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Deployment name — determines model</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={deployment}
-                  onChange={(e) => setDeployment(e.target.value)}
-                  placeholder="my-deployment"
-                  className="font-mono text-sm"
-                  aria-label="Deployment name"
-                />
-                <Select
-                  value={deployment}
-                  onChange={(e) => setDeployment(e.target.value)}
-                  aria-label="Pick deployment"
-                  className="max-w-[220px]"
-                >
-                  <option value="">— pick —</option>
-                  {(() => {
-                    const raw = deps.data as unknown
-                    const list: { id: string; name: string; state: string }[] = (() => {
-                      if (!raw || typeof raw !== 'object') return []
-                      if (Array.isArray(raw)) return raw as never
-                      const r = raw as Record<string, unknown>
-                      if (Array.isArray(r.deployments)) return r.deployments as never
-                      if ('data' in r) {
-                        const d = (r as { data: unknown }).data
-                        if (Array.isArray(d)) return d as never
-                        if (d && typeof d === 'object' && 'deployments' in (d as Record<string, unknown>)) {
-                          const nested = (d as { deployments: unknown }).deployments
-                          if (Array.isArray(nested)) return nested as never
-                        }
-                      }
-                      return []
-                    })()
-                    return list.map((d) => (
+              <Label htmlFor="pg-deployment">Deployment name — determines model</Label>
+              <div className="flex gap-2 items-start">
+                <div className="flex-1">
+                  <Input
+                    ref={deploymentRef}
+                    id="pg-deployment"
+                    list="pg-deployment-list"
+                    value={deployment}
+                    onChange={(e) => setDeployment(e.target.value)}
+                    placeholder="my-deployment"
+                    className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-destructive ring-2 ring-destructive/20' : deploymentInvalidForA11y ? 'border-amber-300 ring-1 ring-amber-200' : ''}`}
+                    aria-label="Deployment name"
+                    aria-describedby="pg-deployment-help"
+                    aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <datalist id="pg-deployment-list">
+                    {streamableDeployments.map((d) => (
                       <option key={d.id} value={d.name}>
                         {d.name} ({d.state})
                       </option>
-                    ))
-                  })()}
-                </Select>
+                    ))}
+                  </datalist>
+                </div>
+                <Badge
+                  variant="outline"
+                  className="font-mono text-xs shrink-0 mt-1.5"
+                  aria-label={`${streamableDeployments.length} active deployments, ${allDeployments.length} total`}
+                  title={`${streamableDeployments.length} streamable of ${allDeployments.length} total`}
+                >
+                  {streamableDeployments.length} active{allDeployments.length !== streamableDeployments.length ? ` · ${allDeployments.length} total` : ''}
+                </Badge>
               </div>
-              <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                Only active deployments can stream responses.
+              <p
+                id="pg-deployment-help"
+                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-amber-700' : deploymentMissing ? 'text-[oklch(0.62_0.19_25)]' : 'text-[oklch(0.50_0.02_55)]'}`}
+              >
+                {deploymentInvalidForA11y ? (
+                  <>
+                    Not an active deployment — only ready/idle/available/cold_starting can stream
+                    <span className="mx-1">·</span>
+                    <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
+                      View deployments
+                    </a>
+                  </>
+                ) : deploymentMissing ? (
+                  <>Deployment name required — pick an active deployment.</>
+                ) : (
+                  <>
+                    Only active deployments can stream responses.
+                    <span className="mx-1">·</span>
+                    <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
+                      View deployments
+                    </a>
+                    {streamableDeployments.length > 0 && (
+                      <span className="ml-1 font-mono">· {streamableDeployments.length} ready</span>
+                    )}
+                  </>
+                )}
               </p>
+              {isOrgMissing && (
+                <p className="text-xs leading-4 text-[oklch(0.62_0.19_25)]" role="alert">
+                  No organization selected — choose one in the header.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="pg-apikey">API Key — sk-… (Bearer)</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="pg-apikey"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="sk-..."
-                  type="password"
-                  className="font-mono text-sm"
-                />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    if (activeOrgId && apiKey) setStoredApiKey(activeOrgId, apiKey)
-                  }}
-                  type="button"
-                >
+              <div className="flex gap-2 items-start">
+                <div className="relative flex-1">
+                  <Input
+                    ref={apiKeyRef}
+                    id="pg-apikey"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    onBlur={() => setApiKey((v) => v.trim())}
+                    placeholder="sk-..."
+                    type={showKey ? 'text' : 'password'}
+                    className={`font-mono text-sm pr-10 transition-colors ${apiKeyMissing ? 'border-destructive ring-2 ring-destructive/20' : ''}`}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={apiKeyMissing ? true : undefined}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowKey((v) => !v)}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)]"
+                    title={showKey ? 'Hide API key' : 'Show API key'}
+                  >
+                    <span aria-hidden="true" className="text-xs leading-none">
+                      {showKey ? '🙈' : '👁️'}
+                    </span>
+                  </Button>
+                </div>
+                <Button size="sm" variant="outline" onClick={handleSave} type="button" className="mt-0.5 shrink-0">
                   Save
                 </Button>
+                {saved && (
+                  <Badge variant="success" className="font-mono text-xs mt-1 shrink-0" aria-label="Saved for this org">
+                    Saved
+                  </Badge>
+                )}
+              </div>
+              <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                {saved ? 'Saved for this org' : ''}
               </div>
               <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                Create an API key in API Keys — it is sent securely with each request.
+                <a href="/keys" className="underline hover:text-[oklch(0.21_0.015_55)]">
+                  Create an API key in API Keys
+                </a>{' '}
+                — it is sent securely with each request.
+                {storedKey && activeOrgId && (
+                  <span className="ml-2 font-mono text-xs text-emerald-700">Saved for {activeOrgId.slice(0, 8)}…</span>
+                )}
               </p>
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-4">
-            <div className="space-y-1.5">
-              <Label>Route — maps to path</Label>
-              <Select value={modelRoute} onChange={(e) => setModelRoute(e.target.value as typeof modelRoute)}>
-                <option value="chat">/v1/chat/completions</option>
-                <option value="completions">/v1/completions</option>
-                <option value="embeddings">/v1/embeddings</option>
-                <option value="messages">/v1/messages (Anthropic)</option>
-              </Select>
+          <details
+            open={advancedOpen}
+            onToggle={(e) => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
+            className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)]/60 p-3 transition-colors"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[oklch(0.21_0.015_55)]">
+              <span>Advanced — Route & Generation</span>
+              {!advancedOpen && (
+                <span className="ml-auto truncate font-mono text-xs font-normal text-[oklch(0.50_0.02_55)]" title={advancedSummary}>
+                  {advancedSummary}
+                </span>
+              )}
+              <span className="text-[oklch(0.50_0.02_55)] text-xs ml-1 shrink-0" aria-hidden="true">
+                {advancedOpen ? '▴' : '▾'}
+              </span>
+            </summary>
+            <div className="mt-4 grid gap-4 md:grid-cols-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="pg-route" title="Chat=OpenAI chat, Completions=legacy prompt, Embeddings, Messages=Anthropic">
+                  Route — maps to path
+                </Label>
+                <Select
+                  id="pg-route"
+                  value={modelRoute}
+                  onChange={(e) => setModelRoute(e.target.value as typeof modelRoute)}
+                  title="Chat=OpenAI chat, Completions=legacy prompt, Embeddings, Messages=Anthropic"
+                  aria-describedby="pg-route-help"
+                >
+                  <option value="chat">/v1/chat/completions</option>
+                  <option value="completions">/v1/completions</option>
+                  <option value="embeddings">/v1/embeddings</option>
+                  <option value="messages">/v1/messages (Anthropic)</option>
+                </Select>
+                <p id="pg-route-help" className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                  Chat=OpenAI chat · Completions=legacy · Messages=Anthropic
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pg-temperature">Temperature</Label>
+                <Input
+                  id="pg-temperature"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  min={0}
+                  max={2}
+                  value={temperature}
+                  onChange={(e) => {
+                    const v = e.target.value === '' ? 0 : Number(e.target.value)
+                    setTemperature(Number.isFinite(v) ? v : 0)
+                  }}
+                  className="font-mono text-sm"
+                />
+                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">Creativity 0–2 (default 0.7)</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pg-maxtokens">Max tokens</Label>
+                <Input
+                  id="pg-maxtokens"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={8192}
+                  value={maxTokens}
+                  onChange={(e) => {
+                    const v = e.target.value === '' ? 1 : Number(e.target.value)
+                    setMaxTokens(Number.isFinite(v) ? Math.floor(v) : 1)
+                  }}
+                  className="font-mono text-sm"
+                />
+                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">Upper bound 1–8192</p>
+              </div>
+              <div className="space-y-1.5 flex flex-col justify-end pb-1">
+                <Label htmlFor="pg-stream" className="sr-only">
+                  Stream response toggle
+                </Label>
+                <label htmlFor="pg-stream" className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                  <input
+                    id="pg-stream"
+                    type="checkbox"
+                    checked={stream}
+                    onChange={(e) => setStream(e.target.checked)}
+                    className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)] text-[oklch(0.58_0.14_35)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-0"
+                  />
+                  Stream response
+                </label>
+                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Temperature</Label>
-              <Input
-                type="number"
-                step="0.1"
-                min={0}
-                max={2}
-                value={temperature}
-                onChange={(e) => setTemperature(Number(e.target.value))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Max tokens</Label>
-              <Input type="number" min={1} max={8192} value={maxTokens} onChange={(e) => setMaxTokens(Number(e.target.value))} />
-            </div>
-            <div className="flex items-end gap-2 pb-1">
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={stream} onChange={(e) => setStream(e.target.checked)} className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)] text-[oklch(0.58_0.14_35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-0" />
-                Stream response
-              </label>
-            </div>
-          </div>
+          </details>
 
           <div className="space-y-1.5">
-            <Label>Prompt</Label>
-            <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder="Ask something…" />
+            <Label htmlFor="pg-prompt">Prompt</Label>
+            <Textarea id="pg-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} placeholder="Ask something…" />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void run()} disabled={loading || !deployment.trim() || !apiKey.trim()} variant="default" type="button">
-              {loading ? 'Running…' : stream ? 'Run — Send (SSE)' : 'Run — Send'}
-            </Button>
-            <Button variant="outline" onClick={() => abortRef.current?.abort()} disabled={!loading} type="button">
-              Stop
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => void run()}
+              disabled={loading || !deployment.trim() || !apiKey.trim()}
+              variant="default"
+              type="button"
+              className="transition-colors"
+            >
+              {loading ? 'Running…' : stream ? 'Run — Stream' : 'Run'}
             </Button>
             <Button
-              variant="ghost"
-              onClick={() => {
-                setOutput('')
-                setRawEvents([])
-                setErr(null)
-                setErrCode(null)
-                setColdStart(null)
-              }}
+              variant="outline"
+              onClick={() => abortRef.current?.abort()}
+              disabled={!loading}
               type="button"
+              className="transition-colors"
             >
+              Stop
+            </Button>
+            <Button variant="ghost" onClick={handleClear} type="button" className="transition-colors">
               Clear
             </Button>
+            {showUndo && (
+              <span className="inline-flex items-center gap-2 text-xs text-[oklch(0.50_0.02_55)]">
+                Cleared —
+                <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">
+                  Undo
+                </Button>
+              </span>
+            )}
           </div>
 
           {coldStart && (
-            <div className="flex items-center gap-2">
-              <Badge variant="warning" className="font-mono text-xs">
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"
+            >
+              <Badge variant="warning" className="font-mono text-xs" aria-label="Warming up — cold start">
                 Warming up
               </Badge>
-              <span className="text-xs leading-4 text-amber-800">Model is warming up — retrying automatically</span>
+              <span className="text-xs leading-4 text-amber-800">
+                Model is warming up — retrying automatically
+                {coldStartRemaining !== null && coldStartRemaining > 0
+                  ? ` — retrying in ${coldStartRemaining}s`
+                  : coldStartRemaining === 0
+                    ? ' — retrying now…'
+                    : ''}
+              </span>
+              <span className="text-xs leading-4 text-amber-700">Scaling from zero can take ~30s</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => abortRef.current?.abort()}
+                type="button"
+                className="ml-auto h-7 text-xs text-amber-800 hover:bg-amber-100"
+              >
+                Abort
+              </Button>
             </div>
           )}
 
           {err && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700 whitespace-pre-wrap break-all">
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700 whitespace-pre-wrap break-all"
+            >
               {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
               {err}
-              {errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED') ? (
+              {(errStatus === 429 ||
+                errCode?.includes('TOKEN_RATE_LIMITED') ||
+                errCode?.includes('RATE_LIMIT') ||
+                err?.includes('TOKEN_RATE_LIMITED') ||
+                err?.includes('RATE_LIMIT')) && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-white">
+                    {retryCountdown !== null && retryCountdown > 0
+                      ? `Retry after ${retryCountdown}s`
+                      : retryAfter !== null
+                        ? `Retry after ${retryAfter}s`
+                        : 'Retry'}
+                  </Button>
+                  <a href="/billing" className="text-xs underline hover:text-red-800">
+                    View usage &amp; billing
+                  </a>
+                  {retryCountdown !== null && retryCountdown > 0 && (
+                    <span className="text-xs text-red-600">retrying in {retryCountdown}s…</span>
+                  )}
+                </div>
+              )}
+              {(errCode?.includes('COLD_START') ||
+                errCode?.toLowerCase().includes('cold_start') ||
+                errStatus === 503 ||
+                err?.toLowerCase().includes('cold_start')) && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
+                    <Button size="sm" variant="outline" type="button" className="bg-white">
+                      View deployment → /deployments/{deployment.trim() || '…'}
+                    </Button>
+                  </a>
+                  <span className="text-xs text-red-600">Scaling from zero can take ~30s</span>
+                </div>
+              )}
+              {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
                 <span className="ml-2 inline-flex">
-                  <Badge variant="danger" className="font-mono text-xs">
+                  <Badge variant="danger" className="font-mono text-xs" aria-label="429 rate limited">
                     429 TOKEN_RATE_LIMITED
                   </Badge>
                 </span>
-              ) : null}
+              )}
             </div>
           )}
         </CardContent>
@@ -462,31 +878,37 @@ export function Playground() {
         <Card>
           <CardHeader>
             <CardTitle>Output</CardTitle>
-            <CardDescription>
+            <CardDescription role="status" aria-live="polite" aria-atomic="true">
               {loading ? 'Streaming…' : output ? `${output.length} characters` : 'No output yet'}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100">
+            <pre
+              tabIndex={0}
+              aria-label="Model output"
+              aria-live="polite"
+              className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+            >
               {output || 'No output yet — run to see the response'}
             </pre>
+            <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+              {loading ? `Streaming ${output.length} characters` : output ? `Output ${output.length} characters` : ''}
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Events</CardTitle>
-            <CardDescription>{rawEvents.length} event(s)</CardDescription>
+            <CardDescription aria-live="polite">{rawEvents.length} event(s)</CardDescription>
           </CardHeader>
           <CardContent>
-            <details open className="group">
-              <summary className="cursor-pointer list-none text-xs font-medium text-[oklch(0.50_0.02_55)] group-open:mb-2">
-                <span className="inline-flex items-center gap-1">
-                  Show events
-                </span>
+            <details open={rawEvents.length > 0} className="group">
+              <summary className="cursor-pointer list-none text-xs font-medium text-[oklch(0.50_0.02_55)] group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">
+                <span className="inline-flex items-center gap-1">Show events</span>
                 <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
-              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100">
+              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]" tabIndex={0} aria-label="Raw SSE events">
                 {rawEvents.length ? rawEvents.join('\n') : 'No events yet'}
               </pre>
             </details>

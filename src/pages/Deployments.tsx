@@ -24,6 +24,21 @@ function safeDate(v: unknown): string {
     return String(v ?? '—')
   }
 }
+function elapsedSince(v: unknown): string {
+  if (v == null || v === '') return ''
+  try {
+    const d = new Date(String(v))
+    const t = d.getTime()
+    if (Number.isNaN(t)) return ''
+    const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000))
+    if (diffSec < 60) return `${diffSec}s`
+    const m = Math.floor(diffSec / 60)
+    const s = diffSec % 60
+    return `${m}m ${String(s).padStart(2, '0')}s`
+  } catch {
+    return ''
+  }
+}
 function pickArray(raw: unknown, key: string): unknown[] {
   if (raw == null) return []
   if (Array.isArray(raw)) return raw
@@ -203,10 +218,20 @@ export function Deployments() {
         <Badge variant="outline" className="shrink-0 font-mono text-xs">{count} deployments</Badge>
       </div>
 
+      <div className="flex items-center gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] text-xs font-semibold">1</span>
+        <span>Sizing</span>
+        <span className="text-[oklch(0.92_0.01_75)]">→</span>
+        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${plan ? 'border-[oklch(0.58_0.14_35)] bg-[oklch(0.58_0.14_35)] text-white' : 'border-[oklch(0.92_0.01_75)] bg-white'} text-xs font-semibold`}>2</span>
+        <span className={plan ? 'text-[oklch(0.21_0.015_55)] font-medium' : ''}>Deploy</span>
+        <span className="text-[oklch(0.92_0.01_75)]">→</span>
+        <span>Observe</span>
+      </div>
+
       {/* Card Sizing Plan */}
       <Card>
         <CardHeader>
-          <CardTitle>Sizing Plan</CardTitle>
+          <CardTitle>1 · Sizing Plan</CardTitle>
           <CardDescription>
             Preview resource requirements and cost before deploying.
           </CardDescription>
@@ -250,8 +275,8 @@ export function Deployments() {
               <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Required · Available versions only</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-gpuType">GPU Type</Label>
-              <Select id="dep-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)}>
+              <Label htmlFor="sizing-gpuType">GPU Type</Label>
+              <Select id="sizing-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)}>
                 {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? 'Loading catalog…' : 'No GPU catalog'}</option> : null}
                 {gpus.map((g) => {
                   const gr = g as unknown as Record<string, unknown>
@@ -261,8 +286,8 @@ export function Deployments() {
               <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Available GPU types</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dep-gpuCount">GPU Count</Label>
-              <Select id="dep-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))}>
+              <Label htmlFor="sizing-gpuCount">GPU Count</Label>
+              <Select id="sizing-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))}>
                 {[1, 2, 4, 8].map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
@@ -307,6 +332,16 @@ export function Deployments() {
             </div>
           )}
 
+          {!plan && modelId.trim() && versionId.trim() && effectiveGpuType ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-[oklch(0.92_0.01_75)] pt-3">
+              <span className="text-xs text-[oklch(0.50_0.02_55)]">Advanced</span>
+              <Button size="sm" variant="outline" onClick={() => create.mutate()} disabled={create.isPending} className="font-mono text-xs">
+                Skip preview — deploy directly
+              </Button>
+              <span className="text-xs text-[oklch(0.50_0.02_55)] max-w-[50ch]">Validates server-side; may fail with INSUFFICIENT_VRAM. Use sizing/validate-override if needed.</span>
+            </div>
+          ) : null}
+
           {planErr && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{planErr}</div>}
           {catalogQ.isError && (
             <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -317,11 +352,11 @@ export function Deployments() {
       </Card>
 
       {/* Card Deploy */}
-      <Card>
+      <Card className={!plan ? 'opacity-80' : undefined}>
         <CardHeader>
-          <CardTitle>Deploy</CardTitle>
+          <CardTitle>2 · Deploy</CardTitle>
           <CardDescription>
-            Configure and launch your deployment.
+            Configure and launch your deployment — uses validated plan.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -337,22 +372,25 @@ export function Deployments() {
               <span className="block text-xs leading-4 text-[oklch(0.50_0.02_55)]">Auto-scales to zero after idle timeout</span>
             </div>
             <div className="space-y-1.5">
-              <Label>GPU configuration</Label>
-              <div className="flex gap-2">
-                <Select value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)} className="flex-1">
-                  {gpus.length === 0 ? <option value="">—</option> : null}
-                  {gpus.map((g) => {
-                    const gr = g as unknown as Record<string, unknown>
-                    return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')}</option>
-                  })}
-                </Select>
-                <Select value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))} className="w-20">
-                  {[1, 2, 4, 8].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </Select>
+              <Label>Planned resources</Label>
+              <div className="flex items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2.5 font-mono text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)] animate-pulse" />
+                  {plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ¥${plan.costPreview?.pricePerSecondCny}/s` : `${effectiveGpuType || '—'}×${gpuCount} · Manual`}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="ml-auto h-6 px-2 font-mono text-xs"
+                  onClick={() => {
+                    document.getElementById('sizing-gpuType')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    document.getElementById('sizing-gpuType')?.focus()
+                  }}
+                >
+                  Edit
+                </Button>
               </div>
-              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">{plan ? `Planned: ${plan.gpuType}×${plan.gpuCount}` : 'Manual configuration'}</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">{plan ? `Planned: ${plan.gpuType}×${plan.gpuCount}` : 'Preview required'}</span>
             </div>
           </div>
 
@@ -362,21 +400,18 @@ export function Deployments() {
               variant={plan ? 'default' : 'outline'}
               onClick={() => create.mutate()}
               disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
-              title={!plan ? 'Preview resources first' : undefined}
+              title={!plan ? 'Preview resources first — validated plan required' : undefined}
+              aria-describedby={!plan ? 'deploy-help' : undefined}
               className={plan ? 'bg-[oklch(0.58_0.14_35)] text-white hover:bg-[oklch(0.52_0.14_35)] shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]' : undefined}
             >
               {create.isPending ? 'Deploying…' : plan ? 'Deploy' : 'Deploy — needs preview'}
             </Button>
-            {!plan ? (
-              <Button size="sm" variant="ghost" onClick={() => create.mutate()} disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType}>
-                Deploy without preview
-              </Button>
-            ) : null}
+            {!plan ? <span id="deploy-help" className="sr-only">Validated sizing plan required before deploy</span> : null}
             <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Refresh</Button>
           </div>
 
           {deployErr && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{deployErr}</div>}
-          {create.isSuccess && <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Deployed — status will update automatically</div>}
+          {create.isSuccess && <div role="status" aria-live="polite" className="rounded border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Deployed — status will update automatically</div>}
         </CardContent>
       </Card>
 
@@ -407,6 +442,8 @@ export function Deployments() {
               {deployments.map((d) => {
                 const dr = d as unknown as Record<string, unknown>
                 const dState = String(dr.state ?? 'unknown')
+                const isPolling = !!POLLING_STATES[dState]
+                const elapsed = isPolling ? elapsedSince(dr.createdAt) : ''
                 return (
                 <div
                   key={String(dr.id ?? dr.name ?? '')}
@@ -415,11 +452,19 @@ export function Deployments() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-mono text-sm font-medium text-[oklch(0.21_0.015_55)]">{String(dr.name ?? String(dr.id ?? '—'))}</span>
-                      <Badge variant={stateBadge(dState) as never}>{dState}</Badge>
+                      <span aria-live="polite" className="inline-flex items-center gap-2">
+                        <Badge variant={stateBadge(dState) as never}>{dState}</Badge>
+                        {isPolling ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-xs text-[oklch(0.62_0.07_145)]">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
+                            polling
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{String(dr.gpuType ?? '—')}×{String(dr.gpuCount ?? '—')}</span>
                     </div>
                     <div className="truncate font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                      {String(dr.id ?? '—')} · v:{safeSlice(dr.versionId)} · {safeDate(dr.createdAt)} · idle {String(dr.idleTimeoutSeconds ?? '—')}s
+                      {String(dr.id ?? '—')} · v:{safeSlice(dr.versionId)} · {safeDate(dr.createdAt)} · idle {String(dr.idleTimeoutSeconds ?? '—')}s{isPolling && elapsed ? ` · ${elapsed} elapsed` : ''}
                     </div>
                     {dr.endpointUrl && (dState === 'ready' || dState === 'idle') ? (
                       <div className="truncate font-mono text-xs text-[oklch(0.50_0.02_55)]">{String(dr.endpointUrl)}</div>

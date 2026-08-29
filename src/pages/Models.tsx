@@ -35,12 +35,35 @@ function extractModels(raw: ModelsListResponse | undefined): Model[] {
   return []
 }
 
+function formatDate(iso: string): { label: string; title: string } {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return { label: '—', title: iso }
+  return {
+    label: d.toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }),
+    title: iso,
+  }
+}
+
+function extractCreateError(error: unknown): string | null {
+  if (error instanceof ApiError) return `${error.code}: ${error.message}`
+  if (error instanceof Error) return error.message
+  if (error) return 'Failed to create model'
+  return null
+}
+
 export function Models() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const handleCopy = (id: string) => {
+    void navigator.clipboard.writeText(id)
+    setCopiedId(id)
+    window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500)
+  }
 
   const list = useQuery({
     queryKey: ['models', activeOrgId],
@@ -77,6 +100,9 @@ export function Models() {
     },
   })
 
+  const createErrorFromMutation = create.isError ? extractCreateError(create.error) : null
+  const errorMessage = err ?? createErrorFromMutation
+
   const models = extractModels(list.data as unknown as ModelsListResponse | undefined)
   const count = models.length
 
@@ -102,10 +128,13 @@ export function Models() {
   return (
     <div className="space-y-6">
       {/* Header: serif Display '模型 Models' with count Badge outline */}
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
-          模型 Models
-        </h1>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+            模型 Models
+          </h1>
+          <p className="mt-1 text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Models · Model registry</p>
+        </div>
         <Badge variant="outline" className="shrink-0 font-mono text-xs">
           {count} models
         </Badge>
@@ -126,9 +155,9 @@ export function Models() {
               if (!name.trim()) return
               create.mutate()
             }}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           >
-            <div className="flex-1 space-y-1.5">
+            <div className="space-y-1.5">
               <Label htmlFor="model-name">Name</Label>
               <Input
                 id="model-name"
@@ -142,7 +171,7 @@ export function Models() {
                 Required · Maximum 200 characters
               </span>
             </div>
-            <div className="flex-1 space-y-1.5">
+            <div className="space-y-1.5">
               <Label htmlFor="model-desc">Description</Label>
               <Input
                 id="model-desc"
@@ -150,23 +179,14 @@ export function Models() {
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="Optional description"
               />
-              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                Optional
-              </span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Optional</span>
             </div>
-            <Button
-              type="submit"
-              disabled={create.isPending || !name.trim()}
-              className="shrink-0 sm:mb-[18px]"
-            >
+            <Button type="submit" disabled={create.isPending || !name.trim()} className="self-end h-9">
               {create.isPending ? 'Creating…' : 'Create'}
             </Button>
           </form>
-          {err && (
-            <div className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>
-          )}
-          {create.isError && !err && (
-            <div className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">Failed to create model.</div>
+          {errorMessage && (
+            <div className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</div>
           )}
         </CardContent>
       </Card>
@@ -179,7 +199,11 @@ export function Models() {
         </CardHeader>
         <CardContent>
           {list.isLoading ? (
-            <div className="py-6 text-center text-sm text-[oklch(0.50_0.02_55)]">Loading…</div>
+            <div className="space-y-2" aria-busy="true" aria-label="Loading models">
+              <div className="animate-pulse bg-[oklch(0.98_0.012_75)] h-[72px] rounded border border-[oklch(0.92_0.01_75)]" />
+              <div className="animate-pulse bg-[oklch(0.98_0.012_75)] h-[72px] rounded border border-[oklch(0.92_0.01_75)]" />
+              <div className="animate-pulse bg-[oklch(0.98_0.012_75)] h-[72px] rounded border border-[oklch(0.92_0.01_75)]" />
+            </div>
           ) : list.isError ? (
             <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {list.error instanceof Error ? list.error.message : 'Failed to load models'}
@@ -205,31 +229,48 @@ export function Models() {
             </div>
           ) : (
             <div className="space-y-2">
-              {models.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-4 rounded border border-[oklch(0.92_0.01_75)] p-4 transition-colors hover:bg-[oklch(0.98_0.012_75)]"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-medium text-sm text-[oklch(0.21_0.015_55)]">{m.name}</span>
-                      <Badge variant={stateBadge(m.lifecycleState)}>{m.lifecycleState}</Badge>
+              {models.map((m) => {
+                const { label: dateLabel, title: dateTitle } = formatDate(m.createdAt)
+                const isCopied = copiedId === m.id
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-4 rounded border border-[oklch(0.92_0.01_75)] p-4 transition-colors hover:bg-[oklch(0.98_0.012_75)]"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-medium text-sm text-[oklch(0.21_0.015_55)]">{m.name}</span>
+                        <Badge variant={stateBadge(m.lifecycleState)}>{m.lifecycleState}</Badge>
+                      </div>
+                      <div className="flex items-center gap-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+                        <span className="truncate" title={m.id}>
+                          {m.id}
+                        </span>
+                        <button
+                          aria-label="Copy ID"
+                          onClick={() => handleCopy(m.id)}
+                          className="ml-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]"
+                        >
+                          ⧉
+                        </button>
+                        {isCopied && <span className="text-xs text-[oklch(0.62_0.07_145)]">Copied</span>}
+                      </div>
+                      {m.description ? (
+                        <div className="line-clamp-2 text-xs leading-4 text-[oklch(0.50_0.02_55)]">{m.description}</div>
+                      ) : null}
+                      <div className="font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]" title={dateTitle}>
+                        {dateLabel}
+                      </div>
                     </div>
-                    <div className="truncate font-mono text-xs text-[oklch(0.50_0.02_55)]">{m.id}</div>
-                    {m.description ? (
-                      <div className="line-clamp-2 text-xs leading-4 text-[oklch(0.50_0.02_55)]">{m.description}</div>
-                    ) : null}
-                    <div className="font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                      {new Date(m.createdAt).toLocaleString()}
-                    </div>
-                  </div>
-                  <Link to={`/models/${m.id}`} className="shrink-0">
-                    <Button variant="outline" size="sm">
+                    <Link
+                      to={`/models/${m.id}`}
+                      className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-4 text-sm font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                    >
                       View
-                    </Button>
-                  </Link>
-                </div>
-              ))}
+                    </Link>
+                  </div>
+                )
+              })}
             </div>
           )}
         </CardContent>

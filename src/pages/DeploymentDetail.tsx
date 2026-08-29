@@ -64,7 +64,7 @@ export function DeploymentDetail() {
   return (
     <div className="space-y-6">
       {/* Header — back Link + serif name + stateBadge */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3" aria-live="polite" aria-atomic="true">
         <Link
           to="/deployments"
           className="text-sm text-[oklch(0.50_0.02_55)] underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
@@ -73,6 +73,16 @@ export function DeploymentDetail() {
         </Link>
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)] text-balance">{d.name}</h1>
         <Badge variant={stateBadge(d.state) as never}>{d.state}</Badge>
+        {(POLLING_STATES as readonly string[]).includes(d.state) && (
+          <span
+            className="inline-flex items-center gap-1.5 font-mono text-xs text-[oklch(0.62_0.07_145)]"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
+            polling · {DEPLOYMENT_POLL_MS / 1000}s
+          </span>
+        )}
         <span className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all">{d.id}</span>
       </div>
 
@@ -87,39 +97,40 @@ export function DeploymentDetail() {
         <CardContent>
           <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+              <caption className="sr-only">Deployment configuration</caption>
+              <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.42_0.015_55)]">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Field</th>
-                  <th className="px-3 py-2 font-medium">Value</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Field</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Value</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">modelId</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">modelId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">{d.modelId}</td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">versionId</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">versionId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">{d.versionId}</td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">gpuType × count</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">gpuType × count</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     {d.gpuType} × {d.gpuCount}
                   </td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">tensor / pipeline</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">tensor / pipeline</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     TP:{d.tensorParallelSize ?? '—'} PP:{d.pipelineParallelSize ?? '—'}
                   </td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">idleTimeout</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">idleTimeout</th>
                   <td className="px-3 py-2 font-mono text-xs">{d.idleTimeoutSeconds}s</td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">endpointUrl</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">endpointUrl</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     {d.endpointUrl ? (
                       <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]">
@@ -131,12 +142,50 @@ export function DeploymentDetail() {
                   </td>
                 </tr>
                 <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">createdAt</td>
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-[oklch(0.50_0.02_55)]">createdAt</th>
                   <td className="px-3 py-2 font-mono text-xs">{new Date(d.createdAt).toLocaleString()}</td>
                 </tr>
               </tbody>
             </table>
           </div>
+          {d.state === 'failed' && (
+            <div className="mt-3">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4" role="alert">
+                <p className="font-serif text-sm font-bold text-red-800">Deployment failed</p>
+                <p className="mt-1 text-xs leading-relaxed text-red-700">
+                  This deployment is terminal — create a replacement. The state machine has no exit from{' '}
+                  <span className="font-mono">failed</span>.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
+                    className="inline-flex h-8 items-center rounded-xl bg-[oklch(0.58_0.14_35)] px-3 text-xs font-medium text-white shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)] hover:bg-[oklch(0.52_0.14_35)]"
+                  >
+                    Create replacement
+                  </Link>
+                  <Link
+                    to="/deployments"
+                    className="inline-flex h-8 items-center rounded-xl border border-red-200 bg-white px-3 text-xs font-medium text-red-700 hover:bg-red-50"
+                  >
+                    Back to deployments
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+          {d.state === 'cold_starting' && (
+            <div className="mt-3">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
+                <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
+                  Cold start — retrying in ~5s (provisioning)
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-amber-700">
+                  Autoscaled to zero; next request warms the deployment. Polling every {DEPLOYMENT_POLL_MS / 1000}s.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               to={`/playground?deployment=${encodeURIComponent(d.name)}`}
@@ -222,8 +271,8 @@ export function DeploymentDetail() {
       {/* Raw JSON inside Card */}
       <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
         <CardHeader>
-          <CardTitle className="font-serif">Details</CardTitle>
-          <CardDescription>Full deployment details.</CardDescription>
+          <CardTitle className="font-serif">Raw payload</CardTitle>
+          <CardDescription>Diagnostics — full deployment JSON for debugging.</CardDescription>
         </CardHeader>
         <CardContent>
           <details>
