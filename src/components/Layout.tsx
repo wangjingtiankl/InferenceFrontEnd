@@ -234,11 +234,11 @@ export function Layout() {
           </nav>
         </aside>
 
-        {/* main — no legacy rounded-2xl shadow-paper outside grid; content inherits blueprint surface */}
+        {/* main — P2: bg-transparent, cards sit directly on bg-surface-blueprint */}
         <main
           id="main"
           tabIndex={-1}
-          className="min-w-0 flex-1 bg-surface-blueprint p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-venom sm:p-6 lg:pb-6"
+          className="min-w-0 flex-1 bg-transparent p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-venom sm:p-6 lg:pb-6"
           aria-label="主内容"
         >
           <div key={location.pathname} className="motion-route">

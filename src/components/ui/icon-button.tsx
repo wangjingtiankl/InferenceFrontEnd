@@ -14,7 +14,7 @@ const variantClasses: Record<Variant, string> = {
 }
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'h-7 w-7 rounded-xl',
+  sm: 'h-9 w-9 rounded-xl',
   default: 'h-9 w-9 rounded-xl',
   icon: 'h-9 w-9 rounded-xl',
 }

@@ -63,6 +63,14 @@
 @font-face {
   font-family: "Source Serif 4";
   font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
   font-weight: 600;
   font-display: swap;
   src: url('/fonts/source-serif-4-latin.woff2') format('woff2');
@@ -153,13 +161,18 @@
     --border: oklch(0.86 0.005 250);
     --input: oklch(0.86 0.005 250);
     --ring: oklch(0.55 0.18 145);
-    --radius: 0px;
+    --radius: 10px;
+    --radius-control: 8px;
+    --radius-row: 12px;
+    --radius-card: 16px;
+    --radius-container: 24px;
     /* 02 semantic aliases — Paper×Clay×Sage (additive; zero visual change) */
     --ink: var(--foreground);
     --ink-muted: var(--muted-foreground);
     --ink-subtle: oklch(0.42 0.015 55);
     --line: var(--border);
     --line-strong: oklch(0.80 0.005 250);
+    --line-emphasis: oklch(0.82 0.005 250);
     --surface: var(--background);
     --surface-sunken: oklch(0.97 0.003 250);
     --clay: var(--primary);
@@ -170,10 +183,9 @@
     --border-blueprint: oklch(0.86 0.005 250);
     --venom: oklch(0.52 0.19 145);
     --goat: oklch(0.48 0.24 276);
-    /* 20 暗色阴影 — commandcode sharp: no shadow, hairline only */
-    --shadow-paper: none;
-    --shadow-paper-lg: none;
-    --shadow-clay-glow: none;
+    --shadow-paper: 0 4px 16px oklch(0 0 0 / 0.04);
+    --shadow-paper-lg: 0 8px 24px oklch(0 0 0 / 0.04);
+    --shadow-clay-glow: 0 2px 8px oklch(0.58 0.14 35 / 0.25);
     color-scheme: light;
   }
 
@@ -406,3 +418,100 @@
   }
   html { scroll-behavior: auto !important; }
 }
+
+/* P3: duration-150 ease-out + fadeIn 180ms + translateY(4px) 仅首次 + badge crossfade + clay 进度条 */
+@keyframes landing-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-fade-once {
+  animation: landing-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-fade-once { animation: none !important; }
+}
+/* 顶栏 2px clay 路由进度条 */
+@keyframes route-progress { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.route-progress-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--clay);
+  transform-origin: left; animation: route-progress 400ms ease-out;
+  z-index: 60;
+}
+@media (prefers-reduced-motion: reduce) { .route-progress-bar { animation: none !important; } }
+
+/* — Landing handoff · CommandCode 15 keyframes + rhythm — */
+:root { --section-gap: 100px; }
+
+/* CommandCode verbatim + extended */
+@keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes stagger-fade { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes typewriter { 0% { width: 0; } 100% { width: 100%; } }
+@keyframes cursor-blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@keyframes landing-scan { 0% { transform: translateY(-100%); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(200%); opacity: 0; } }
+@keyframes landing-scan-x { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes data-stream { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.3) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.95) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes grid-reveal { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes status-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(99,102,241,0.7); } 50% { opacity: 0.85; box-shadow: 0 0 0 6px rgba(99,102,241,0); } }
+@keyframes chevron-slide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes ping-once { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes corner-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+/* Utilities */
+.landing-grid-reveal { animation: grid-reveal 0.6s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-fade-in { animation: fade-in 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-stagger > * { animation: stagger-fade 0.32s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.landing-stagger > *:nth-child(2) { animation-delay: 60ms; }
+.landing-stagger > *:nth-child(3) { animation-delay: 120ms; }
+.landing-stagger > *:nth-child(4) { animation-delay: 180ms; }
+.landing-stagger > *:nth-child(5) { animation-delay: 240ms; }
+.landing-stagger > *:nth-child(6) { animation-delay: 300ms; }
+.landing-stagger > *:nth-child(7) { animation-delay: 360ms; }
+.landing-chev { animation: chevron-slide 1.5s ease-in-out infinite; display: inline-block; }
+.landing-ping-once { animation: ping-once 320ms cubic-bezier(0.22,1,0.36,1); }
+.landing-status-pulse { animation: status-pulse 2s ease-in-out infinite; }
+.landing-stamp { animation: stamp 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-scan-dot {
+  position: absolute; top: 50%; width: 6px; height: 6px; border-radius: 9999px;
+  background: #6366F1; box-shadow: 0 0 10px rgba(99,102,241,0.9), 0 0 2px #fff;
+  animation: landing-scan-x 2s linear infinite;
+  will-change: transform;
+}
+.landing-data-bar {
+  position: relative; overflow: hidden; height: 2px; background: rgba(99,102,241,0.18);
+}
+.landing-data-bar::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 42%;
+  background: linear-gradient(90deg, transparent, #6366F1 55%, transparent);
+  animation: data-stream 1.4s ease-in-out infinite;
+}
+.landing-rhythm {
+  height: var(--section-gap); min-height: var(--section-gap);
+  border-top: 1px solid #222225; border-bottom: 1px solid #222225;
+  background: #000; display: flex; align-items: center; justify-content: center;
+  font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.08em; color: #3f3f46;
+}
+.landing-rhythm--inner {
+  display: inline-flex; align-items: center; gap: 0.75rem; opacity: 0.9;
+}
+.landing-rhythm i { font-style: normal; color: #6366F1; }
+.landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(99,102,241,0.85); animation: corner-pulse 2s ease-in-out infinite; }
+.landing-marquee { overflow: hidden; white-space: nowrap; }
+.landing-marquee-track { display: inline-flex; animation: marquee 22s linear infinite; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
+  .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev { animation: none !important; }
+}
+
+/* 全局 focus-visible 2px solid var(--ring) */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* pre 横向滚动不撑破 390 */
+pre { overflow-x: auto; max-width: 100%; }
+/* 暗色终端内 pre 保持深色 */
+.landing-terminal pre { overflow-x: auto; }
