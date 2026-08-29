@@ -31,7 +31,7 @@ export const useOrg = create<OrgState>((set, get) => ({
   refresh: async () => {
     set({ loading: true, error: null })
     try {
-      const { orgs } = await apiFetch<{ orgs: Org[] }>('/orgs')
+      const orgs = await apiFetch<Org[]>('/orgs')
       const list = orgs ?? []
       const stored = get().activeOrgId
       const valid = stored && list.some((o) => o.id === stored) ? stored : (list[0]?.id ?? null)
@@ -62,11 +62,11 @@ export const useOrg = create<OrgState>((set, get) => ({
 
   createOrg: async (name) => {
     const body = { name, slug: slugify(name) }
-    const { org } = await apiFetch<{ org: Org }>('/orgs', {
+    const org = await apiFetch<Org>('/orgs', {
       method: 'POST',
       body: JSON.stringify(body),
     })
-    if (!org) throw new Error('Create org: unexpected response')
+    if (!org?.id) throw new Error('Create org: unexpected response')
     const { orgs } = get()
     const next = [...orgs, org]
     try {

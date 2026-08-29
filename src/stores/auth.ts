@@ -22,11 +22,9 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       let user: User | null = null
       try {
-        const data = await apiFetch<{ user: User | null }>('/auth/me')
-        user = data?.user ?? null
+        user = (await apiFetch<User | null>('/auth/me')) ?? null
       } catch {
-        const data = await apiFetch<{ user: User | null }>('/auth/session')
-        user = data?.user ?? null
+        user = (await apiFetch<User | null>('/auth/session')) ?? null
       }
       set({ user: user ?? null, loading: false })
     } catch (e) {
@@ -44,8 +42,8 @@ export const useAuth = create<AuthState>((set) => ({
 
   login: async (email, password) => {
     set({ error: null })
-    // /auth/login returns { user } inside peeled envelope and sets HttpOnly cookie
-    const { user } = await apiFetch<{ user: User }>('/auth/login', {
+    // /auth/login returns User peeled directly and sets HttpOnly cookie
+    const user = await apiFetch<User>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
@@ -56,18 +54,16 @@ export const useAuth = create<AuthState>((set) => ({
     // Fallback: hydrate via /auth/me
     let fallback: User | null = null
     try {
-      const data = await apiFetch<{ user: User | null }>('/auth/me')
-      fallback = data?.user ?? null
+      fallback = (await apiFetch<User | null>('/auth/me')) ?? null
     } catch {
-      const data = await apiFetch<{ user: User | null }>('/auth/session')
-      fallback = data?.user ?? null
+      fallback = (await apiFetch<User | null>('/auth/session')) ?? null
     }
     set({ user: fallback ?? null })
   },
 
   register: async (email, password, name) => {
     set({ error: null })
-    const { user: regUser } = await apiFetch<{ user: User }>('/auth/register', {
+    const regUser = await apiFetch<User>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ email, password, name }),
     })
@@ -77,7 +73,7 @@ export const useAuth = create<AuthState>((set) => ({
     }
     // Fallback: try login then me
     try {
-      const { user } = await apiFetch<{ user: User }>('/auth/login', {
+      const user = await apiFetch<User>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       })
@@ -88,11 +84,9 @@ export const useAuth = create<AuthState>((set) => ({
     } catch {}
     let fallback: User | null = null
     try {
-      const data = await apiFetch<{ user: User | null }>('/auth/me')
-      fallback = data?.user ?? null
+      fallback = (await apiFetch<User | null>('/auth/me')) ?? null
     } catch {
-      const data = await apiFetch<{ user: User | null }>('/auth/session')
-      fallback = data?.user ?? null
+      fallback = (await apiFetch<User | null>('/auth/session')) ?? null
     }
     set({ user: fallback ?? null })
   },
