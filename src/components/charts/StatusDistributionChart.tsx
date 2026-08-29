@@ -1,0 +1,168 @@
+import { PieChart, Activity } from '@/components/ui/icon'
+
+type DistItem = { label: string; count: number }
+
+type StatusDistributionChartProps = {
+  title?: string
+  data: DistItem[]
+  emptyText?: string
+  ariaLabel?: string
+  color?: string
+}
+
+function totalCount(items: DistItem[]): number {
+  let sum = 0
+  for (const it of items) sum += it.count
+  return sum
+}
+
+export function StatusDistributionChart({
+  title,
+  data,
+  emptyText = 'No items yet',
+  ariaLabel,
+  color = 'var(--clay)',
+}: StatusDistributionChartProps) {
+  const total = totalCount(data)
+  const sorted = [...data].sort((a, b) => b.count - a.count)
+  const summaryText =
+    total === 0
+      ? `${title ?? 'Distribution'}: no data`
+      : `${title ?? 'Distribution'}: ${sorted.map((d) => `${d.label} ${d.count} (${((d.count / total) * 100).toFixed(0)}%)`).join(', ')}`
+
+  if (total === 0 || data.length === 0) {
+    return (
+      <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} — no data`}>
+        <div className="flex min-h-[180px] flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <PieChart className="h-6 w-6 text-ink-muted" aria-hidden="true" />
+          <p className="mt-2 text-sm font-medium text-ink">{emptyText}</p>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">{title ? `${title} will appear here once resources exist.` : 'Distribution appears once items exist.'}</p>
+        </div>
+        <table className="sr-only">
+          <caption>{title ?? 'Status distribution'} — no data</caption>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colSpan={2}>{summaryText}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="sr-only">{summaryText}</p>
+      </div>
+    )
+  }
+
+  // single-point graceful: 100% bar
+  const max = Math.max(...sorted.map((d) => d.count))
+
+  return (
+    <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} with ${data.length} statuses`} className="space-y-3">
+      {title ? (
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          <h4 className="font-serif text-sm font-semibold tracking-tight text-ink">{title}</h4>
+          <span className="font-mono text-xs text-ink-muted">· {total} total</span>
+        </div>
+      ) : null}
+
+      <div className="space-y-2 rounded-card border border-line bg-surface p-4">
+        {sorted.map((item) => {
+          const pct = total > 0 ? (item.count / total) * 100 : 0
+          const widthPct = max > 0 ? (item.count / max) * 100 : 0
+          const isSingle = data.length === 1
+          return (
+            <div key={item.label} className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-medium capitalize text-ink">{item.label.replaceAll('_', ' ')}</span>
+                <span className="font-mono text-xs text-ink-muted">
+                  {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-pill bg-surface-sunken" aria-hidden="true">
+                <div
+                  className="h-full rounded-pill transition-all"
+                  style={{
+                    width: `${Math.max(isSingle ? 100 : pct < 4 ? 4 : pct, widthPct > 0 ? widthPct : 0)}%`,
+                    background: color,
+                    minWidth: item.count > 0 ? '6px' : '0',
+                  }}
+                />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* visible summary for sighted + hidden table for screen reader */}
+      <p className="font-mono text-xs text-ink-muted" aria-hidden="true">
+        {sorted.length} status{sorted.length > 1 ? 'es' : ''} · leading {sorted[0]!.label.replaceAll('_', ' ')} ({sorted[0]!.count})
+      </p>
+
+      <table className="sr-only">
+        <caption>
+          {title ?? 'Status distribution'} — {total} items across {sorted.length} statuses
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Status</th>
+            <th scope="col">Count</th>
+            <th scope="col">Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((d) => (
+            <tr key={d.label}>
+              <th scope="row">{d.label}</th>
+              <td>{d.count}</td>
+              <td>{((d.count / total) * 100).toFixed(1)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="sr-only">{summaryText}</p>
+    </div>
+  )
+}
+
+// Convenience grouping for observability page — renders deployments + training side-by-side
+type GroupedDistributionProps = {
+  deployments: DistItem[]
+  trainings: DistItem[]
+}
+
+export function GroupedStatusDistribution({ deployments, trainings }: GroupedDistributionProps) {
+  const hasAny = deployments.length > 0 || trainings.length > 0
+  if (!hasAny) {
+    return (
+      <StatusDistributionChart
+        title="Status distribution"
+        data={[]}
+        emptyText="No deployments or jobs yet"
+        ariaLabel="Deployment and training status distribution — no data"
+      />
+    )
+  }
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <StatusDistributionChart
+        title="Deployments"
+        data={deployments}
+        emptyText="No deployments yet"
+        ariaLabel={`Deployment states — ${deployments.length} states`}
+        color="var(--clay)"
+      />
+      <StatusDistributionChart
+        title="Training jobs"
+        data={trainings}
+        emptyText="No training jobs yet"
+        ariaLabel={`Training states — ${trainings.length} states`}
+        color="var(--sage)"
+      />
+    </div>
+  )
+}

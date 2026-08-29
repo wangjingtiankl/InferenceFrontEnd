@@ -1,16 +1,20 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        'rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]',
-        className,
-      )}
-      {...props}
-    />
-  )
+type CardVariant = 'primary' | 'result' | 'reference'
+
+const variantClasses: Record<CardVariant, string> = {
+  primary: 'bg-surface border border-line shadow-paper-lg',
+  result: 'bg-surface border border-line shadow-paper',
+  reference: 'bg-surface border border-dashed border-line-strong shadow-none',
+}
+
+export function Card({
+  className,
+  variant = 'result',
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { variant?: CardVariant }) {
+  return <div className={cn('rounded-card', variantClasses[variant], className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -18,19 +22,11 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <h3
-      className={cn(
-        'font-serif text-lg font-bold leading-none tracking-tight text-[oklch(0.21_0.015_55)]',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <h3 className={cn('font-serif text-lg font-bold leading-none tracking-tight text-ink', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-sm leading-5 text-[oklch(0.50_0.02_55)]', className)} {...props} />
+  return <p className={cn('text-sm leading-5 text-ink-muted', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

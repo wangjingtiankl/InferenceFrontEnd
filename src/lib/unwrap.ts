@@ -225,6 +225,22 @@ export function unwrapVersion<T extends object>(raw: unknown): T | null {
   return unwrapSingleton<T>(raw, 'version')
 }
 
+// Relative time — deterministic "Xm ago" helpers for secondary line (ID + relative time split).
+// Uses UTC absolute as title tooltip via formatDate/formatDateTime; label is relative.
+export function formatRelativeTime(value: unknown): { label: string; title: string } {
+  if (value == null || value === '') return { label: '—', title: '' }
+  const d = new Date(String(value))
+  const t = d.getTime()
+  if (Number.isNaN(t)) return { label: String(value), title: String(value) }
+  const title = d.toISOString().slice(0, 16).replace('T', ' ')
+  const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000))
+  if (diffSec < 60) return { label: 'just now', title }
+  if (diffSec < 3600) return { label: `${Math.floor(diffSec / 60)}m ago`, title }
+  if (diffSec < 86400) return { label: `${Math.floor(diffSec / 3600)}h ago`, title }
+  if (diffSec < 30 * 86400) return { label: `${Math.floor(diffSec / 86400)}d ago`, title }
+  return { label: title, title }
+}
+
 // Alias covering extractKeys-like plaintext key shape: { key: "sk-..." } or { data: { key: "sk-..." } }
 export function unwrapPlaintextKey(raw: unknown): string | null {
   if (!isRecord(raw)) return null

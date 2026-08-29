@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Eye, EyeOff, ChevronUp, ChevronDown } from 'lucide-react'
+import { Eye, EyeOff, ChevronUp, ChevronDown, Loader2, Timer, ArrowDown } from 'lucide-react'
 import { Input, Label, Textarea, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -78,6 +78,15 @@ export function Playground() {
     }
   })
   const [showUndo, setShowUndo] = useState(false)
+  // streaming feedback — TTFB / total + cursor + auto-follow scroll
+  const [ttfbMs, setTtfbMs] = useState<number | null>(null)
+  const [totalMs, setTotalMs] = useState<number | null>(null)
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [autoFollow, setAutoFollow] = useState(true)
+  const outputRef = useRef<HTMLPreElement>(null)
+  const eventsRef = useRef<HTMLPreElement>(null)
+  const startTimeRef = useRef<number>(0)
+  const autoFollowRef = useRef(true)
   const abortRef = useRef<AbortController | null>(null)
   const deploymentRef = useRef<HTMLInputElement>(null)
   const apiKeyRef = useRef<HTMLInputElement>(null)
@@ -85,7 +94,15 @@ export function Playground() {
   const retryIntervalRef = useRef<number | null>(null)
   const savedTimeoutRef = useRef<number | null>(null)
   const undoTimeoutRef = useRef<number | null>(null)
-  const undoRef = useRef<{ output: string; rawEvents: string[]; err: string | null; errCode: string | null; errStatus: number | null } | null>(null)
+  const undoRef = useRef<{
+    output: string
+    rawEvents: string[]
+    err: string | null
+    errCode: string | null
+    errStatus: number | null
+    ttfbMs: number | null
+    totalMs: number | null
+  } | null>(null)
 
   // keep apiKey in sync when org switches — prefill from localStorage per org
   useEffect(() => {
@@ -112,6 +129,29 @@ export function Playground() {
       if (undoTimeoutRef.current !== null) window.clearTimeout(undoTimeoutRef.current)
     }
   }, [])
+
+  // auto-follow: scroll output to bottom as tokens arrive unless user scrolled up
+  const handleOutputScroll = useCallback(() => {
+    const el = outputRef.current
+    if (!el) return
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
+    const nearBottom = distance < 80
+    setAutoFollow(nearBottom)
+    autoFollowRef.current = nearBottom
+  }, [])
+
+  useEffect(() => {
+    autoFollowRef.current = autoFollow
+  }, [autoFollow])
+
+  useEffect(() => {
+    if (!autoFollowRef.current) return
+    const el = outputRef.current
+    if (!el) return
+    // streaming updates fire rapidly — use instant scroll to avoid queuing smooth animations
+    // respects prefers-reduced-motion by always using instant (no motion)
+    el.scrollTop = el.scrollHeight
+  }, [output, isStreaming])
 
   const deps = useQuery({
     queryKey: ['deployments', activeOrgId],
@@ -193,12 +233,17 @@ export function Playground() {
   }
 
   function handleClear() {
-    undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus }
+    undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus, ttfbMs, totalMs }
     setOutput('')
     setRawEvents([])
     setErr(null)
     setErrCode(null)
     setErrStatus(null)
+    setTtfbMs(null)
+    setTotalMs(null)
+    setIsStreaming(false)
+    setAutoFollow(true)
+    autoFollowRef.current = true
     setColdStart(null)
     clearColdCountdown()
     clearRetryCountdown()
@@ -216,6 +261,8 @@ export function Playground() {
       setErr(undoRef.current.err)
       setErrCode(undoRef.current.errCode)
       setErrStatus(undoRef.current.errStatus)
+      setTtfbMs(undoRef.current.ttfbMs)
+      setTotalMs(undoRef.current.totalMs)
     }
     setShowUndo(false)
     if (undoTimeoutRef.current !== null) {
@@ -257,6 +304,13 @@ export function Playground() {
     setRetryCountdown(null)
     setOutput('')
     setRawEvents([])
+    // streaming feedback timing init
+    startTimeRef.current = performance.now()
+    setTtfbMs(null)
+    setTotalMs(null)
+    setIsStreaming(false)
+    setAutoFollow(true)
+    autoFollowRef.current = true
     setLoading(true)
     abortRef.current?.abort()
     const ac = new AbortController()
@@ -383,11 +437,14 @@ export function Playground() {
       const wantsSSE = stream && ct.includes('text/event-stream')
 
       if (wantsSSE) {
-        await consumeSSE(res)
+        await consumeSSE(res, startTimeRef.current)
       } else {
         const text = await res.text()
         if (!text) {
           setOutput('(empty response)')
+          const elapsedEmpty = Math.round(performance.now() - startTimeRef.current)
+          setTtfbMs(elapsedEmpty)
+          setTotalMs(elapsedEmpty)
           setColdStart(null)
           clearColdCountdown()
           return
@@ -400,6 +457,9 @@ export function Playground() {
           setOutput(text)
           setRawEvents([text])
         }
+        const elapsed = Math.round(performance.now() - startTimeRef.current)
+        setTtfbMs(elapsed)
+        setTotalMs(elapsed)
       }
       // success clears transient states
       setColdStart(null)
@@ -467,16 +527,23 @@ export function Playground() {
       setColdStart(null)
     } finally {
       setLoading(false)
+      setIsStreaming(false)
     }
   }
 
-  async function consumeSSE(res: Response) {
+  async function consumeSSE(res: Response, t0: number) {
     // sseParseStream is the underlying parser for readSSE per contract §4.3 — keep single reference with comment
     void sseParseStream
 
     let acc = ''
+    let firstChunk = true
+    setIsStreaming(true)
     for await (const data of readSSE(res)) {
       if (abortRef.current?.signal.aborted) break
+      if (firstChunk) {
+        firstChunk = false
+        setTtfbMs(Math.round(performance.now() - t0))
+      }
       setRawEvents((prev) => {
         const next = [...prev, data]
         return next.length > 200 ? next.slice(-200) : next
@@ -517,6 +584,10 @@ export function Playground() {
         setOutput(acc)
       }
     }
+    const elapsed = Math.round(performance.now() - t0)
+    setTotalMs(elapsed)
+    if (firstChunk) setTtfbMs(elapsed)
+    setIsStreaming(false)
   }
 
   const deploymentInvalidForA11y = isDeploymentInvalid
@@ -526,7 +597,7 @@ export function Playground() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">Playground</h1>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-ink">Playground</h1>
         <Badge variant="outline" className="font-mono text-xs" aria-label="Secure inference — Gateway SSE, Bearer auth per org">
           Secure inference
         </Badge>
@@ -576,13 +647,13 @@ export function Playground() {
               </div>
               <p
                 id="pg-deployment-help"
-                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-amber-700' : deploymentMissing ? 'text-[oklch(0.62_0.19_25)]' : 'text-[oklch(0.50_0.02_55)]'}`}
+                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-amber-700' : deploymentMissing ? 'text-destructive' : 'text-ink-muted'}`}
               >
                 {deploymentInvalidForA11y ? (
                   <>
                     Not an active deployment — only ready/idle/available/cold_starting can stream
                     <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
+                    <a href="/deployments" className="underline hover:text-ink">
                       View deployments
                     </a>
                   </>
@@ -592,7 +663,7 @@ export function Playground() {
                   <>
                     Only active deployments can stream responses.
                     <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
+                    <a href="/deployments" className="underline hover:text-ink">
                       View deployments
                     </a>
                     {streamableDeployments.length > 0 && (
@@ -605,7 +676,7 @@ export function Playground() {
                 )}
               </p>
               {isOrgMissing && (
-                <p className="text-xs leading-4 text-[oklch(0.62_0.19_25)]" role="alert">
+                <p className="text-xs leading-4 text-destructive" role="alert">
                   No organization selected — choose one in the header.
                 </p>
               )}
@@ -634,7 +705,7 @@ export function Playground() {
                     size="icon"
                     onClick={() => setShowKey((v) => !v)}
                     aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)]"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-ink-muted hover:text-ink"
                     title={showKey ? 'Hide API key' : 'Show API key'}
                   >
                     {showKey ? (
@@ -656,13 +727,13 @@ export function Playground() {
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {saved ? 'Saved for this org' : ''}
               </div>
-              <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                <a href="/keys" className="underline hover:text-[oklch(0.21_0.015_55)]">
+              <p className="text-xs leading-4 text-ink-muted">
+                <a href="/keys" className="underline hover:text-ink">
                   Create an API key in API Keys
                 </a>{' '}
                 — it is sent securely with each request.
                 {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-emerald-700">Saved for {activeOrgId.slice(0, 8)}…</span>
+                  <span className="ml-2 font-mono text-xs text-sage">Saved for {activeOrgId.slice(0, 8)}…</span>
                 )}
               </p>
             </div>
@@ -671,16 +742,16 @@ export function Playground() {
           <details
             open={advancedOpen}
             onToggle={(e) => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
-            className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)]/60 p-3 transition-colors"
+            className="rounded-xl border border-line bg-surface-sunken/60 p-3 transition-colors"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[oklch(0.21_0.015_55)]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink">
               <span>Advanced — Route & Generation</span>
               {!advancedOpen && (
-                <span className="ml-auto truncate font-mono text-xs font-normal text-[oklch(0.50_0.02_55)]" title={advancedSummary}>
+                <span className="ml-auto truncate font-mono text-xs font-normal text-ink-muted" title={advancedSummary}>
                   {advancedSummary}
                 </span>
               )}
-              <span className="text-[oklch(0.50_0.02_55)] ml-1 shrink-0" aria-hidden="true">
+              <span className="text-ink-muted ml-1 shrink-0" aria-hidden="true">
                 {advancedOpen ? (
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
@@ -705,7 +776,7 @@ export function Playground() {
                   <option value="embeddings">/v1/embeddings</option>
                   <option value="messages">/v1/messages (Anthropic)</option>
                 </Select>
-                <p id="pg-route-help" className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
+                <p id="pg-route-help" className="text-xs leading-4 text-ink-muted">
                   Chat=OpenAI chat <span aria-hidden="true">·</span> Completions=legacy <span aria-hidden="true">·</span> Messages=Anthropic
                 </p>
               </div>
@@ -725,7 +796,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">Creativity 0–2 (default 0.7)</p>
+                <p className="text-xs leading-4 text-ink-muted">Creativity 0–2 (default 0.7)</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pg-maxtokens">Max tokens</Label>
@@ -742,7 +813,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">Upper bound 1–8192</p>
+                <p className="text-xs leading-4 text-ink-muted">Upper bound 1–8192</p>
               </div>
               <div className="space-y-1.5 flex flex-col justify-end pb-1">
                 <Label htmlFor="pg-stream" className="sr-only">
@@ -754,11 +825,11 @@ export function Playground() {
                     type="checkbox"
                     checked={stream}
                     onChange={(e) => setStream(e.target.checked)}
-                    className="h-4 w-4 rounded border-[oklch(0.92_0.01_75)] text-[oklch(0.58_0.14_35)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-0"
+                    className="h-4 w-4 rounded-sm border-line text-clay transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-0"
                   />
                   Stream response
                 </label>
-                <p className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
+                <p className="text-xs leading-4 text-ink-muted">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
               </div>
             </div>
           </details>
@@ -791,7 +862,7 @@ export function Playground() {
               Clear
             </Button>
             {showUndo && (
-              <span className="inline-flex items-center gap-2 text-xs text-[oklch(0.50_0.02_55)]">
+              <span className="inline-flex items-center gap-2 text-xs text-ink-muted">
                 Cleared —
                 <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">
                   Undo
@@ -888,22 +959,92 @@ export function Playground() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Output</CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                Output
+                {isStreaming && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-clay" aria-live="polite" aria-atomic="true">
+                    <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    Streaming
+                  </span>
+                )}
+              </CardTitle>
+              {ttfbMs !== null && totalMs !== null ? (
+                <Badge variant="outline" className="font-mono text-xs" aria-label={`TTFB ${ttfbMs}ms, total ${totalMs}ms`}>
+                  TTFB {ttfbMs}ms · {totalMs}ms
+                </Badge>
+              ) : ttfbMs !== null ? (
+                <Badge variant="outline" className="font-mono text-xs">
+                  TTFB {ttfbMs}ms
+                </Badge>
+              ) : null}
+            </div>
             <CardDescription role="status" aria-live="polite" aria-atomic="true">
-              {loading ? 'Streaming…' : output ? `${output.length} characters` : 'No output yet'}
+              {isStreaming
+                ? ttfbMs !== null
+                  ? `Streaming — TTFB ${ttfbMs}ms · ${output.length} chars`
+                  : `Streaming — ${output.length} chars`
+                : totalMs !== null
+                  ? `TTFB ${ttfbMs ?? '?'}ms · total ${totalMs}ms · ${output.length} chars`
+                  : output
+                    ? `${output.length} characters`
+                    : 'No output yet'}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <pre
-              tabIndex={0}
-              aria-label="Model output"
-              aria-live="polite"
-              className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
-            >
-              {output || 'No output yet — run to see the response'}
-            </pre>
+            <div className="relative">
+              <pre
+                ref={outputRef}
+                onScroll={handleOutputScroll}
+                tabIndex={0}
+                aria-label="Model output"
+                aria-live="polite"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-sm leading-6 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+              >
+                {output}
+                {isStreaming && (
+                  <span
+                    className="inline-block h-4 w-0.5 translate-y-0.5 bg-white motion-safe:animate-pulse motion-reduce:animate-none ml-0.5 align-middle"
+                    aria-hidden="true"
+                  />
+                )}
+                {!output && !isStreaming ? 'No output yet — run to see the response' : null}
+              </pre>
+              {!autoFollow && output.length > 300 && (
+                <div className="absolute bottom-3 right-3">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setAutoFollow(true)
+                      autoFollowRef.current = true
+                      const el = outputRef.current
+                      if (el) el.scrollTop = el.scrollHeight
+                    }}
+                    type="button"
+                    className="shadow-paper motion-reduce:transition-none"
+                    aria-label="Jump to bottom — resume auto-follow"
+                  >
+                    <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />
+                    Jump to bottom
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+              {ttfbMs !== null && (
+                <span className="inline-flex items-center gap-1" aria-label={`Time to first byte ${ttfbMs} milliseconds`}>
+                  <Timer className="h-3 w-3" aria-hidden="true" />
+                  TTFB {ttfbMs}ms
+                </span>
+              )}
+              {totalMs !== null && <span>· total {totalMs}ms</span>}
+              {output && <span>· {output.length} chars</span>}
+              {!autoFollow && output.length > 300 && <span className="text-ink-muted">· paused — scrolled up</span>}
+              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-clay">· waiting for first byte…</span>}
+            </div>
             <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-              {loading ? `Streaming ${output.length} characters` : output ? `Output ${output.length} characters` : ''}
+              {isStreaming ? `Streaming ${output.length} characters, TTFB ${ttfbMs ?? 'pending'}ms` : output ? `Output ${output.length} characters, total ${totalMs ?? '?'}ms` : ''}
             </div>
           </CardContent>
         </Card>
@@ -915,15 +1056,20 @@ export function Playground() {
           </CardHeader>
           <CardContent>
             <details open={rawEvents.length > 0} className="group">
-              <summary className="cursor-pointer list-none text-xs font-medium text-[oklch(0.50_0.02_55)] group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">
+              <summary className="cursor-pointer list-none text-xs font-medium text-ink-muted group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-sm">
                 <span className="inline-flex items-center gap-1">Show events</span>
                 <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
-              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]" tabIndex={0} aria-label="Raw SSE events">
+              <pre
+                ref={eventsRef}
+                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-zinc-900 p-4 font-mono text-xs leading-5 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+                tabIndex={0}
+                aria-label="Raw SSE events"
+              >
                 {rawEvents.length ? rawEvents.join('\n') : 'No events yet'}
               </pre>
             </details>
-            {!rawEvents.length && <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">Streaming responses appear here as they arrive.</p>}
+            {!rawEvents.length && <p className="mt-2 text-xs text-ink-muted">Streaming responses appear here as they arrive.</p>}
           </CardContent>
         </Card>
       </div>

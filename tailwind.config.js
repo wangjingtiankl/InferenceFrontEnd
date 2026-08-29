@@ -51,7 +51,7 @@ export default {
       },
       fontFamily: {
         serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','serif'],
-        sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"', 'system-ui','sans-serif'],
+        sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','"Noto Sans SC"', 'system-ui','sans-serif'],
         mono: ['"JetBrains Mono"','SF Mono','monospace'],
       },
     },

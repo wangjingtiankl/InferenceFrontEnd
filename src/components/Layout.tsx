@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/stores/auth'
 import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
+import { IconButton } from '@/components/ui/icon-button'
 import { cn } from '@/lib/utils'
-import { apiFetch } from '@/lib/api'
+import { MoreHorizontal, X } from 'lucide-react'
 
 const nav = [
   { to: '/dashboard', label: '总览', sub: 'Dashboard' },
@@ -53,42 +52,6 @@ const railGroups: { heading: string; items: typeof nav }[] = [
   },
 ]
 
-function extractModels(raw: unknown): { id: string; name?: string; defaultVersionId?: string | null }[] {
-  if (Array.isArray(raw)) return raw as never[]
-  if (raw && typeof raw === 'object') {
-    const o = raw as Record<string, unknown>
-    if (Array.isArray(o.models)) return o.models as never[]
-    if (Array.isArray(o.data)) {
-      // data may be Model[] or { models: Model[] }
-      const d = o.data as unknown
-      if (Array.isArray(d)) return d as never[]
-      if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).models))
-        return (d as Record<string, unknown>).models as never[]
-    }
-    const nested = o.data as Record<string, unknown> | undefined
-    if (nested && Array.isArray(nested.models)) return nested.models as never[]
-    if (nested && Array.isArray(nested.data)) return nested.data as never[]
-  }
-  return []
-}
-
-function unwrapVersions(raw: unknown): { id: string; tag?: string | null; lifecycleState?: string; detectionResult?: unknown }[] {
-  if (Array.isArray(raw)) return raw as never[]
-  if (raw && typeof raw === 'object') {
-    const o = raw as Record<string, unknown>
-    if (Array.isArray(o.versions)) return o.versions as never[]
-    if (Array.isArray(o.data)) {
-      const d = o.data as unknown
-      if (Array.isArray(d)) return d as never[]
-      if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).versions))
-        return (d as Record<string, unknown>).versions as never[]
-    }
-    const nested = o.data as Record<string, unknown> | undefined
-    if (nested && Array.isArray(nested.versions)) return nested.versions as never[]
-  }
-  return []
-}
-
 export function Layout() {
   const { user, logout } = useAuth()
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
@@ -103,49 +66,29 @@ export function Layout() {
 
   const active = orgs.find((o) => o.id === activeOrgId)
 
-  const latestVersionQuery = useQuery({
-    queryKey: ['latest-version', activeOrgId],
-    enabled: !!activeOrgId,
-    retry: 1,
-    refetchOnWindowFocus: false,
-    queryFn: async () => {
-      // 1) list models
-      const raw = await apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined })
-      const models = extractModels(raw)
-      if (!models.length) return null
-      const first = models[0] as { id: string; name?: string }
-      // 2) try versions sub-resource; if missing or empty fallback to model itself
-      try {
-        const vraw = await apiFetch<unknown>(`/models/${first.id}/versions`, {
-          orgId: activeOrgId ?? undefined,
-        })
-        const versions = unwrapVersions(vraw)
-        if (versions.length) return { model: first, version: versions[0] }
-        return { model: first, version: null }
-      } catch {
-        return { model: first, version: null }
-      }
-    },
-  })
-
-  const mobileHidden = ['/billing', '/observability']
-  const mobilePrimary = nav.filter((n) => !mobileHidden.includes(n.to))
-  const mobileOverflow = nav.filter((n) => mobileHidden.includes(n.to))
+  // Mobile: 5 primary by nav order (slice 0-5) + More drawer for remaining 6
+  const mobilePrimary = nav.slice(0, 5)
+  const mobileOverflow = nav.slice(5)
 
   return (
-    <div className="min-h-screen bg-[oklch(1_0_0)] text-[oklch(0.21_0.015_55)]">
+    <div className="min-h-screen bg-surface-sunken text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-control focus:bg-clay focus:px-4 focus:py-2 focus:text-white focus:shadow-clay-glow focus:outline-none"
+      >
+        跳至主内容
+      </a>
+
       {/* header — single sticky row; org context inline with tooltip not second bar */}
-      <header className="sticky top-0 z-40 border-b border-[oklch(0.92_0.01_75)] bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
         <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-3">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] bg-clay font-mono text-xs font-bold tracking-widest text-white">
               IA
             </span>
             <div className="leading-none">
               <div className="font-serif text-[14.5px] font-bold tracking-tight">InferenceAndTrain</div>
-              <div className="font-mono text-xs tracking-wide text-[oklch(0.50_0.02_55)]">
-                Enterprise LLM Platform
-              </div>
+              <div className="font-mono text-xs tracking-wide text-ink-muted">Enterprise LLM Platform</div>
             </div>
             <span className="ml-2 hidden sm:inline-flex">
               <HealthProbe />
@@ -156,13 +99,15 @@ export function Layout() {
             <div className="hidden items-center gap-2 lg:inline-flex">
               <span
                 title="Org-isolated workspace"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1 font-mono text-xs text-[oklch(0.50_0.02_55)]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-sunken px-2.5 py-1 font-mono text-xs text-ink-muted"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)]" /> 当前组织
+                <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" /> 当前组织
               </span>
-              <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.name}</span>
-              <span className="font-mono text-xs text-[oklch(0.85_0.01_75)]" aria-hidden="true">·</span>
-              <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.id.slice(0, 8)}…</span>
+              <span className="font-mono text-xs text-ink-muted">{active.name}</span>
+              <span className="font-mono text-xs text-ink-muted opacity-30" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono text-xs text-ink-muted">{active.id.slice(0, 8)}…</span>
             </div>
           )}
 
@@ -170,7 +115,7 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-9 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 text-sm hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus:border-[oklch(0.58_0.14_35)]"
+              className="h-9 rounded-xl border border-line bg-surface px-3 text-sm hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus:border-clay"
               aria-label="选择组织"
             >
               <option value="" disabled>
@@ -200,19 +145,19 @@ export function Layout() {
                 placeholder="新建组织"
                 value={newOrg}
                 onChange={(e) => setNewOrg(e.target.value)}
-                className="h-9 w-32 rounded-xl border-[oklch(0.92_0.01_75)] bg-white font-mono text-sm hover:bg-[oklch(0.98_0.012_75)] focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:border-[oklch(0.58_0.14_35)]"
+                className="h-9 w-32 rounded-xl border-line bg-surface font-mono text-sm hover:bg-surface-sunken focus-visible:ring-clay focus-visible:border-clay"
                 aria-label="新建组织名"
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={!newOrg.trim() || creating}
-                className="rounded-xl bg-[oklch(0.21_0.015_55)] text-white hover:bg-[oklch(0.16_0.015_55)]"
+                className="rounded-xl bg-ink text-white hover:bg-ink/90"
               >
                 创建
               </Button>
             </form>
-            <div className="hidden text-sm text-[oklch(0.50_0.02_55)] sm:block">{user?.email}</div>
+            <div className="hidden text-sm text-ink-muted sm:block">{user?.email}</div>
             <Button
               variant="ghost"
               size="sm"
@@ -220,7 +165,7 @@ export function Layout() {
                 await logout()
                 navigate('/login')
               }}
-              className="rounded-xl text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]"
+              className="rounded-xl text-ink-muted hover:bg-surface-sunken hover:text-ink"
             >
               退出
             </Button>
@@ -229,14 +174,12 @@ export function Layout() {
       </header>
 
       <div className="mx-auto flex max-w-[1440px] gap-8 px-4 py-6">
-        {/* rail — desktop lg:block rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-2 shadow-[0_4px_16px_oklch(0_0_0/0.04)] */}
-        <aside className="hidden w-[220px] shrink-0 lg:block">
-          <nav className="sticky top-[64px]">
-            <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-2 shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+        {/* rail — desktop lg:block */}
+        <aside className="hidden w-[220px] shrink-0 lg:block" aria-label="侧边栏">
+          <nav className="sticky top-[64px]" aria-label="桌面侧边栏导航">
+            <div className="rounded-card border border-line bg-surface p-2 shadow-paper">
               <div className="px-3 pb-2 pt-1">
-                <div className="font-mono text-xs font-bold tracking-[0.14em] text-[oklch(0.50_0.02_55)]">
-                  导航
-                </div>
+                <div className="font-mono text-xs font-bold tracking-wide text-ink-muted">导航</div>
               </div>
 
               {/* 总览 standalone */}
@@ -248,8 +191,8 @@ export function Layout() {
                     cn(
                       'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
                       isActive
-                        ? 'bg-[oklch(0.58_0.14_35)] text-white shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]'
-                        : 'text-[oklch(0.42_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]',
+                        ? 'bg-clay text-white shadow-clay-glow'
+                        : 'text-ink-subtle hover:bg-surface-sunken hover:text-ink',
                     )
                   }
                 >
@@ -258,13 +201,11 @@ export function Layout() {
                 </NavLink>
               </div>
 
-              <div className="mx-2 my-3 h-px bg-[oklch(0.92_0.01_75)]" />
+              <div className="mx-2 my-3 h-px bg-line" aria-hidden="true" />
 
               {railGroups.map((group, idx) => (
                 <div key={group.heading}>
-                  <div className="px-3 py-1 font-mono text-xs tracking-[0.14em] text-[oklch(0.50_0.02_55)]">
-                    {group.heading}
-                  </div>
+                  <div className="px-3 py-1 font-mono text-xs tracking-wide text-ink-muted">{group.heading}</div>
                   <div className="space-y-1">
                     {group.items.map((n) => (
                       <NavLink
@@ -275,8 +216,8 @@ export function Layout() {
                           cn(
                             'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
                             isActive
-                              ? 'bg-[oklch(0.58_0.14_35)] text-white shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]'
-                              : 'text-[oklch(0.42_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]',
+                              ? 'bg-clay text-white shadow-clay-glow'
+                              : 'text-ink-subtle hover:bg-surface-sunken hover:text-ink',
                           )
                         }
                       >
@@ -285,131 +226,101 @@ export function Layout() {
                       </NavLink>
                     ))}
                   </div>
-                  {idx < railGroups.length - 1 && (
-                    <div className="mx-2 my-3 h-px bg-[oklch(0.92_0.01_75)]" />
-                  )}
+                  {idx < railGroups.length - 1 && <div className="mx-2 my-3 h-px bg-line" aria-hidden="true" />}
                 </div>
               ))}
-
-              <div className="mx-2 my-3 h-px bg-[oklch(0.92_0.01_75)]" />
-
-              {/* live version card — replaces hard-coded mock */}
-              <div className="rounded-xl bg-[oklch(0.98_0.012_75)] p-3">
-                <div className="font-mono text-xs font-bold tracking-wide text-[oklch(0.50_0.02_55)]">
-                  最新版本
-                </div>
-                <div className="mt-2">
-                  {latestVersionQuery.isLoading ? (
-                    <div className="rounded-xl border border-[oklch(0.88_0.01_75)] bg-white p-2.5">
-                      <div className="h-3 w-24 animate-pulse rounded bg-[oklch(0.92_0.01_75)]" />
-                      <div className="mt-2 h-1 rounded-full bg-[oklch(0.92_0.01_75)]" />
-                      <div className="mt-2 h-3 w-20 animate-pulse rounded bg-[oklch(0.92_0.01_75)]" />
-                    </div>
-                  ) : latestVersionQuery.data?.version ? (
-                    <div className="rounded-xl border border-[oklch(0.88_0.01_75)] bg-white p-2.5">
-                      <div className="truncate font-mono text-xs font-bold">
-                        {(latestVersionQuery.data.version.id as string).slice(0, 12)}
-                        {(latestVersionQuery.data.version.tag
-                          ? ` · ${latestVersionQuery.data.version.tag}`
-                          : '') as string}
-                      </div>
-                      <div className="mt-1 h-1 rounded-full bg-[oklch(0.62_0.07_145)]" />
-                      <div className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                        {latestVersionQuery.data.model.name ?? latestVersionQuery.data.model.id.slice(0, 8)} ·{' '}
-                        {latestVersionQuery.data.version.lifecycleState ?? '可用'}
-                      </div>
-                    </div>
-                  ) : latestVersionQuery.data?.model ? (
-                    <div className="rounded-xl border border-[oklch(0.88_0.01_75)] bg-white p-2.5">
-                      <div className="truncate font-mono text-xs font-bold">
-                        {latestVersionQuery.data.model.id.slice(0, 12)}
-                      </div>
-                      <div className="mt-1 h-1 rounded-full bg-[oklch(0.62_0.07_145)]" />
-                      <div className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                        {latestVersionQuery.data.model.name ?? '模型'} · 暂无版本详情
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-white p-2.5 text-center font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                      暂无版本
-                    </div>
-                  )}
-                </div>
-                <div className="mt-2 font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  Model <span aria-hidden="true">→</span> Detect <span aria-hidden="true">→</span> Deploy
-                </div>
-              </div>
-
             </div>
           </nav>
         </aside>
 
-        {/* main — max-w-[1440px] gap-8 px-4 py-6, featured strip rounded-[24px] border bg-white p-5 sm:p-6 shadow-[0_8px_24px_oklch(0_0_0/0.04)] */}
-        <main className="min-w-0 flex-1 pb-16 lg:pb-0">
-          <div className="rounded-[24px] border border-[oklch(0.92_0.01_75)] bg-white p-5 shadow-[0_8px_24px_oklch(0_0_0/0.04)] sm:p-6">
+        {/* main — very light content area (bg-surface-sunken) with white cards + paper shadow */}
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-w-0 flex-1 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-clay lg:pb-0"
+          aria-label="主内容"
+        >
+          <div className="rounded-[24px] border border-line bg-surface p-5 shadow-paper-lg sm:p-6">
             <Outlet />
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-            <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-2.5 py-1">
+          <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs text-ink-muted">
+            <span className="rounded-full border border-line bg-surface px-2.5 py-1">
               Org-isolated <span aria-hidden="true">·</span> Secure
             </span>
-            <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1">
+            <span className="rounded-full border border-line bg-surface-sunken px-2.5 py-1">
               Models <span aria-hidden="true">·</span> Deployments <span aria-hidden="true">·</span> Training
             </span>
           </div>
         </main>
       </div>
 
-      {/* bottom bar — fixed bottom-0 lg:hidden, scroll-snap + 8 primary + overflow for Billing/Observability */}
-      <nav className="fixed bottom-0 left-0 right-0 flex snap-x snap-mandatory items-center gap-1 overflow-x-auto scroll-smooth border-t border-[oklch(0.92_0.01_75)] bg-white px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
-        {mobilePrimary.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.to === '/'}
-            className={({ isActive }) =>
-              cn(
-                'snap-start whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-medium transition-colors',
-                isActive
-                  ? 'bg-[oklch(0.58_0.14_35)] text-white'
-                  : 'border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] text-[oklch(0.21_0.015_55)]',
-              )
-            }
-          >
-            {n.label}
-          </NavLink>
-        ))}
-        <div className="relative ml-1 flex snap-start items-center">
-          <button
-            type="button"
-            aria-expanded={mobileMoreOpen}
-            aria-label="更多导航"
-            onClick={() => setMobileMoreOpen((v) => !v)}
-            className="whitespace-nowrap rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 py-2.5 text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)]"
-          >
-            …
-          </button>
-          {mobileMoreOpen && (
-            <div className="absolute bottom-full right-0 mb-2 flex flex-col gap-1 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white p-1 shadow-[0_4px_16px_oklch(0_0_0/0.08)]">
-              {mobileOverflow.map((n) => (
-                <NavLink
-                  key={n.to}
-                  to={n.to}
-                  onClick={() => setMobileMoreOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium',
-                      isActive
-                        ? 'bg-[oklch(0.58_0.14_35)] text-white'
-                        : 'border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] text-[oklch(0.21_0.015_55)]',
-                    )
-                  }
-                >
-                  {n.label} · {n.sub}
-                </NavLink>
-              ))}
-            </div>
-          )}
+      {/* bottom bar — fixed bottom-0 lg:hidden, 5 primary + More drawer, no snap-mandatory, with fade hint */}
+      <nav
+        aria-label="移动端底部导航"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-surface lg:hidden"
+      >
+        <div className="relative flex items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="flex flex-1 items-center gap-1 overflow-x-auto pr-2">
+            {mobilePrimary.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-medium transition-colors',
+                    isActive
+                      ? 'bg-clay text-white'
+                      : 'border border-line bg-surface-sunken text-ink',
+                  )
+                }
+              >
+                {n.label}
+              </NavLink>
+            ))}
+          </div>
+
+          <div className="relative flex shrink-0 items-center">
+            <IconButton
+              aria-label="更多导航"
+              aria-expanded={mobileMoreOpen}
+              onClick={() => setMobileMoreOpen((v) => !v)}
+              className="border border-line bg-surface text-ink hover:bg-surface-sunken"
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+            {mobileMoreOpen && (
+              <div className="absolute bottom-full right-0 mb-2 flex min-w-[160px] flex-col gap-1 rounded-card border border-line bg-surface p-1 shadow-paper">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="font-mono text-xs tracking-wide text-ink-muted">更多</span>
+                  <IconButton aria-label="关闭更多导航" onClick={() => setMobileMoreOpen(false)} size="sm">
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </IconButton>
+                </div>
+                <div className="h-px bg-line" aria-hidden="true" />
+                {mobileOverflow.map((n) => (
+                  <NavLink
+                    key={n.to}
+                    to={n.to}
+                    onClick={() => setMobileMoreOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        'rounded-xl px-3 py-2 text-xs font-medium',
+                        isActive ? 'bg-clay text-white' : 'border border-line bg-surface-sunken text-ink',
+                      )
+                    }
+                  >
+                    {n.label} <span aria-hidden="true">·</span> {n.sub}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-12 top-0 h-full w-8 bg-gradient-to-l from-surface to-transparent"
+          />
         </div>
       </nav>
     </div>

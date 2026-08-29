@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { defaultRange } from '@/lib/utils'
+import { JsonViewer } from '@/components/JsonViewer'
+import { GroupedStatusDistribution } from '@/components/charts/StatusDistributionChart'
+import { unwrapEnvelope as unwrapShared, pickArray as pickArrayShared, shortIdMiddle } from '@/lib/unwrap'
+import { PieChart, Activity } from '@/components/ui/icon'
 import type { Deployment, TrainingJob } from '@/types/api'
 
 function errorMessage(error: unknown): string {
@@ -17,9 +21,11 @@ function errorMessage(error: unknown): string {
 }
 
 function safeSlice(v: unknown): string {
+  // prefer shared helper but keep local for colr parity; use shortIdMiddle when long
   const s = String(v ?? '')
+  if (!s) return '—'
   if (s.length <= 8) return s
-  return `${s.slice(0, 4)}…${s.slice(-4)}`
+  return shortIdMiddle(s, 4, 4)
 }
 
 function safeDate(v: unknown): string {
@@ -27,22 +33,15 @@ function safeDate(v: unknown): string {
   try {
     const d = new Date(String(v))
     if (Number.isNaN(d.getTime())) return String(v)
-    return d.toLocaleString('en-US', { timeZone: 'UTC', hour12: false }) + ' UTC'
+    // deterministic UTC via ISO slice to avoid locale variance, but keep UTC suffix for observability
+    return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
   } catch {
     return String(v ?? '—')
   }
 }
 
-function unwrapEnvelope(raw: unknown): unknown {
-  if (raw && typeof raw === 'object' && 'data' in (raw as Record<string, unknown>)) {
-    const inner = (raw as Record<string, unknown>).data
-    if (inner !== undefined) return inner
-  }
-  return raw
-}
-
 function getAdvancedGranted(raw: unknown): boolean | undefined {
-  const candidates: unknown[] = [raw, unwrapEnvelope(raw)]
+  const candidates: unknown[] = [raw, unwrapShared(raw)]
   for (const src of candidates) {
     if (src && typeof src === 'object') {
       const r = src as Record<string, unknown>
@@ -51,7 +50,6 @@ function getAdvancedGranted(raw: unknown): boolean | undefined {
         const g = (adv as Record<string, unknown>).granted
         if (typeof g === 'boolean') return g
       }
-      // also check nested data.advancedAccess when envelope not fully unwrapped (e.g. {data:{usage:[],advancedAccess:{}}})
       if (r.data && typeof r.data === 'object') {
         const inner = (r.data as Record<string, unknown>).advancedAccess as unknown
         if (inner && typeof inner === 'object') {
@@ -82,6 +80,9 @@ function isEmptyData(data: unknown): boolean {
 }
 
 function pickArray(raw: unknown, key: string): unknown[] {
+  // delegate to shared for consistency, fallback to local nuance
+  const shared = pickArrayShared(raw, key)
+  if (shared.length > 0) return shared
   if (raw == null) return []
   if (Array.isArray(raw)) return raw
   if (typeof raw !== 'object') return []
@@ -112,46 +113,17 @@ function extractJobs(raw: unknown): TrainingJob[] {
   return pickArray(raw, 'jobs') as TrainingJob[]
 }
 
-function RawJson({ data }: { data: unknown }) {
-  const [copied, setCopied] = useState(false)
-  const json = useMemo(() => JSON.stringify(data, null, 2), [data])
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(json)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1400)
-    } catch {
-      // ignore
-    }
-  }
-  return (
-    <details>
-      <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)]">Raw JSON</summary>
-      <div className="relative mt-2">
-        <pre className="max-h-[50vh] overflow-auto rounded bg-zinc-900 p-3 pr-20 font-mono text-xs leading-5 text-zinc-100">
-          {json}
-        </pre>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={handleCopy}
-          className="absolute right-2 top-2 h-7 px-2 text-xs"
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
-    </details>
-  )
-}
-
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
   if (!summary && !keys) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">
+    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink">
       <span className="font-semibold">{summary ?? '—'}</span>
-      {keys ? <span className="text-[oklch(0.50_0.02_55)]"><span aria-hidden="true">·</span> {keys}</span> : null}
-      <span className="ml-auto text-[oklch(0.50_0.02_55)]">Data</span>
+      {keys ? (
+        <span className="text-ink-muted">
+          <span aria-hidden="true">·</span> {keys}
+        </span>
+      ) : null}
+      <span className="ml-auto text-ink-muted">Data</span>
     </div>
   )
 }
@@ -161,8 +133,8 @@ function KeyValueGrid({ data }: { data: unknown }) {
   const entries = Object.entries(data as Record<string, unknown>).slice(0, 12)
   if (entries.length === 0) return null
   return (
-    <div className="overflow-hidden rounded-xl border border-[oklch(0.92_0.01_75)]">
-      <div className="grid grid-cols-1 divide-y divide-[oklch(0.92_0.01_75)]">
+    <div className="overflow-hidden rounded-card border border-line">
+      <div className="grid grid-cols-1 divide-y divide-line">
         {entries.map(([k, v]) => {
           let display: string
           if (v == null) display = '—'
@@ -179,9 +151,9 @@ function KeyValueGrid({ data }: { data: unknown }) {
           const isLong = display.length > 60
           return (
             <div key={k} className="flex items-start justify-between gap-3 px-3 py-2 text-xs">
-              <span className="shrink-0 font-mono font-medium text-[oklch(0.21_0.015_55)]">{k}</span>
+              <span className="shrink-0 font-mono font-medium text-ink">{k}</span>
               <span
-                className={`text-right font-mono text-[oklch(0.50_0.02_55)] ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
+                className={`text-right font-mono text-ink-muted ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
                 title={display}
               >
                 {display}
@@ -203,11 +175,11 @@ function DeploymentMeta({ data }: { data: unknown }) {
   const id = (d.id ?? d.deploymentId) as string | undefined
   if (!status && !createdAt && !name && !id) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 py-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs">
       {status ? <Badge variant={stateBadge(String(status))}>{String(status)}</Badge> : null}
-      {name ? <span className="font-medium text-[oklch(0.21_0.015_55)]">{name}</span> : null}
-      {id ? <span className="font-mono text-[oklch(0.50_0.02_55)]">{safeSlice(id)}</span> : null}
-      {createdAt ? <span className="ml-auto font-mono text-[oklch(0.50_0.02_55)]">{safeDate(createdAt)}</span> : null}
+      {name ? <span className="font-medium text-ink">{name}</span> : null}
+      {id ? <span className="font-mono text-ink-muted">{safeSlice(id)}</span> : null}
+      {createdAt ? <span className="ml-auto font-mono text-ink-muted">{safeDate(createdAt)}</span> : null}
     </div>
   )
 }
@@ -232,20 +204,17 @@ function TrainingMeta({ data }: { data: unknown }) {
   }
   if (!state && progress == null && !createdAt) return null
   return (
-    <div className="space-y-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 py-2">
+    <div className="space-y-2 rounded-card border border-line bg-surface px-3 py-2">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {state ? <Badge variant={stateBadge(String(state))}>{String(state)}</Badge> : null}
         {progress != null ? (
-          <span className="font-mono text-[oklch(0.50_0.02_55)]">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
+          <span className="font-mono text-ink-muted">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
         ) : null}
-        {createdAt ? <span className="ml-auto font-mono text-[oklch(0.50_0.02_55)]">{safeDate(createdAt)}</span> : null}
+        {createdAt ? <span className="ml-auto font-mono text-ink-muted">{safeDate(createdAt)}</span> : null}
       </div>
       {progress != null ? (
-        <div className="h-1.5 w-full overflow-hidden rounded bg-[oklch(0.92_0.01_75)]">
-          <div
-            className="h-full bg-[oklch(0.62_0.07_145)] transition-all"
-            style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-          />
+        <div className="h-1.5 w-full overflow-hidden rounded-pill bg-surface-sunken">
+          <div className="h-full bg-sage transition-all" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
         </div>
       ) : null}
     </div>
@@ -253,7 +222,7 @@ function TrainingMeta({ data }: { data: unknown }) {
 }
 
 function deriveSummary(data: unknown): { summary: string | null; keys: string; displayData: unknown } {
-  const displayData = unwrapEnvelope(data)
+  const displayData = unwrapShared(data)
   let summary: string | null = null
   if (Array.isArray(displayData)) summary = `${displayData.length} records`
   else if (displayData && typeof displayData === 'object') {
@@ -391,33 +360,52 @@ export function Observability() {
   const deploymentOptions = extractDeployments(recentDeployments.data)
   const jobOptions = extractJobs(recentJobs.data)
 
+  // status distribution aggregates
+  const deploymentDist = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const d of deploymentOptions) {
+      const k = String((d as Record<string, unknown>).state ?? (d as Record<string, unknown>).status ?? 'unknown')
+      map[k] = (map[k] ?? 0) + 1
+    }
+    return Object.entries(map).map(([label, count]) => ({ label, count }))
+  }, [deploymentOptions])
+
+  const jobDist = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const j of jobOptions) {
+      const k = String((j as Record<string, unknown>).state ?? (j as Record<string, unknown>).status ?? 'unknown')
+      map[k] = (map[k] ?? 0) + 1
+    }
+    return Object.entries(map).map(([label, count]) => ({ label, count }))
+  }, [jobOptions])
+
   const advancedGranted = getAdvancedGranted(usage.data)
 
   if (!activeOrgId) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)]">
+          <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
             观测 Observability
           </h1>
-          <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">Tenant-isolated observability</p>
+          <p className="mt-2 font-mono text-xs text-ink-muted">Tenant-isolated observability</p>
         </div>
-        <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
+        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
           <CardContent className="p-8 text-center">
-            <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">
+            <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
+            <p className="mt-1 font-mono text-xs leading-5 text-ink-muted">
               Select an org to load tenant observability — every request is scoped by ?orgId (cross-org returns 404).
             </p>
             <div className="mt-4 flex justify-center gap-2">
               <Link
                 to="/dashboard"
-                className="inline-flex h-9 items-center justify-center rounded-xl bg-[oklch(0.58_0.14_35)] px-4 text-sm font-medium text-white shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)] transition-colors hover:bg-[oklch(0.52_0.14_35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="inline-flex h-9 items-center justify-center rounded-card bg-clay px-4 text-sm font-medium text-white shadow-clay-glow transition-colors hover:bg-clay/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 Go to Dashboard
               </Link>
               <Link
                 to="/deployments"
-                className="inline-flex h-9 items-center justify-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-4 text-sm font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="inline-flex h-9 items-center justify-center rounded-card border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 View Deployments
               </Link>
@@ -429,11 +417,11 @@ export function Observability() {
   }
 
   const renderUsageBody = () => {
-    if (usage.isLoading) return <p className="text-sm text-[oklch(0.50_0.02_55)]">Loading…</p>
+    if (usage.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
     if (usage.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {errorMessage(usage.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void usage.refetch()}>
@@ -443,9 +431,9 @@ export function Observability() {
       )
     if (isEmptyData(usage.data))
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">No usage in this range</p>
-          <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">Try a wider date range. Usage is aggregated by period.</p>
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <p className="text-sm text-ink-muted">No usage in this range</p>
+          <p className="mt-1 font-mono text-xs text-ink-muted">Try a wider date range. Usage is aggregated by period.</p>
         </div>
       )
     const { summary, keys, displayData } = deriveSummary(usage.data)
@@ -456,10 +444,10 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         {!isArray && kvs ? <KeyValueGrid data={kvs} /> : null}
         {isArray && (displayData as unknown[]).length > 0 ? (
-          <div className="overflow-hidden rounded-xl border border-[oklch(0.92_0.01_75)]">
+          <div className="overflow-hidden rounded-card border border-line">
             <div className="max-h-[28vh] overflow-auto">
               <table className="w-full text-left font-mono text-xs">
-                <thead className="sticky top-0 bg-[oklch(0.98_0.012_75)] text-[oklch(0.50_0.02_55)]">
+                <thead className="sticky top-0 bg-surface-sunken text-ink-muted">
                   <tr>
                     {Object.keys((displayData as unknown[])[0] as object)
                       .slice(0, 4)
@@ -470,15 +458,15 @@ export function Observability() {
                       ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[oklch(0.92_0.01_75)]">
+                <tbody className="divide-y divide-line">
                   {(displayData as unknown[])
                     .slice(0, 10)
                     .map((row, idx) => (
-                      <tr key={idx} className="bg-white">
+                      <tr key={idx} className="bg-surface">
                         {Object.values(row as Record<string, unknown>)
                           .slice(0, 4)
                           .map((v, i) => (
-                            <td key={i} className="max-w-[160px] truncate px-3 py-2 text-[oklch(0.21_0.015_55)]">
+                            <td key={i} className="max-w-[160px] truncate px-3 py-2 text-ink">
                               {String(v ?? '—').slice(0, 40)}
                             </td>
                           ))}
@@ -489,7 +477,7 @@ export function Observability() {
             </div>
           </div>
         ) : null}
-        <RawJson data={usage.data} />
+        <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
       </div>
     )
   }
@@ -497,19 +485,22 @@ export function Observability() {
   const renderDeploymentBody = () => {
     if (committedDeploymentId === '') {
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter deploymentId and click Fetch</p>
-          <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            Find it on <Link to="/deployments" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Deployments <span aria-hidden="true">→</span> copy ID</Link>
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <p className="text-sm text-ink-muted">Enter deploymentId and click Fetch</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            Find it on{' '}
+            <Link to="/deployments" className="font-medium underline hover:text-ink">
+              Deployments <span aria-hidden="true">→</span> copy ID
+            </Link>
           </p>
         </div>
       )
     }
-    if (deployment.isLoading) return <p className="text-sm text-[oklch(0.50_0.02_55)]">Loading…</p>
+    if (deployment.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
     if (deployment.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {errorMessage(deployment.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void deployment.refetch()}>
@@ -519,10 +510,10 @@ export function Observability() {
       )
     if (isEmptyData(deployment.data))
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">No data for this deployment</p>
-          <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            <Link to="/deployments" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <p className="text-sm text-ink-muted">No data for this deployment</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            <Link to="/deployments" className="font-medium underline hover:text-ink">
               Check Deployments list
             </Link>
           </p>
@@ -534,7 +525,7 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         <DeploymentMeta data={displayData} />
         <KeyValueGrid data={displayData} />
-        <RawJson data={deployment.data} />
+        <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
       </div>
     )
   }
@@ -542,19 +533,22 @@ export function Observability() {
   const renderTrainingBody = () => {
     if (committedJobId === '') {
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter jobId and click Fetch</p>
-          <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            Find it on <Link to="/training" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Training <span aria-hidden="true">→</span> copy ID</Link>
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <p className="text-sm text-ink-muted">Enter jobId and click Fetch</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            Find it on{' '}
+            <Link to="/training" className="font-medium underline hover:text-ink">
+              Training <span aria-hidden="true">→</span> copy ID
+            </Link>
           </p>
         </div>
       )
     }
-    if (training.isLoading) return <p className="text-sm text-[oklch(0.50_0.02_55)]">Loading…</p>
+    if (training.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
     if (training.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {errorMessage(training.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void training.refetch()}>
@@ -564,10 +558,10 @@ export function Observability() {
       )
     if (isEmptyData(training.data))
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="text-sm text-[oklch(0.50_0.02_55)]">No data for this job</p>
-          <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            <Link to="/training" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <p className="text-sm text-ink-muted">No data for this job</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            <Link to="/training" className="font-medium underline hover:text-ink">
               Check Training list
             </Link>
           </p>
@@ -579,7 +573,7 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         <TrainingMeta data={displayData} />
         <KeyValueGrid data={displayData} />
-        <RawJson data={training.data} />
+        <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
       </div>
     )
   }
@@ -587,14 +581,46 @@ export function Observability() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)]">
+        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
           观测 Observability
         </h1>
-        <p className="mt-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">Tenant-isolated observability</p>
-        <p className="mt-1 max-w-prose text-sm leading-6 text-[oklch(0.50_0.02_55)]">
+        <p className="mt-2 font-mono text-xs text-ink-muted">Tenant-isolated observability</p>
+        <p className="mt-1 max-w-prose text-sm leading-6 text-ink-muted">
           Deployment status, training progress, and usage aggregation — all in one view.
         </p>
       </div>
+
+      {/* Status distribution — content card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <CardTitle>Status distribution</CardTitle>
+          </div>
+          <CardDescription className="flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+            <span>
+              Recent deployments and training jobs by state · updates with live queries · — reference below
+            </span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {recentDeployments.isLoading || recentJobs.isLoading ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="h-[180px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
+              <div className="h-[180px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
+            </div>
+          ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
+            <GroupedStatusDistribution deployments={[]} trainings={[]} />
+          ) : (
+            <GroupedStatusDistribution deployments={deploymentDist} trainings={jobDist} />
+          )}
+          <p className="mt-3 font-mono text-[11px] text-ink-muted">
+            Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
+            shared state badge mapping.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Usage — full-width, date-scoped */}
       <Card>
@@ -608,7 +634,8 @@ export function Observability() {
             ) : null}
           </div>
           <CardDescription>
-            Aggregated usage <span aria-hidden="true">·</span> date-scoped <span aria-hidden="true">·</span> <code className="font-mono text-xs">GET /observability/usage</code>
+            Aggregated usage <span aria-hidden="true">·</span> date-scoped <span aria-hidden="true">·</span>{' '}
+            <code className="font-mono text-xs">GET /observability/usage</code>
           </CardDescription>
           <div className="flex flex-wrap items-end gap-3 pt-1">
             <div className="space-y-1">
@@ -655,16 +682,19 @@ export function Observability() {
           {usageRangeInvalid ? (
             <p className="font-mono text-xs text-red-600">Invalid range: “from” must be ≤ “to”.</p>
           ) : (
-            <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Date range applies to Usage only.</p>
+            <p className="font-mono text-xs text-ink-muted">Date range applies to Usage only.</p>
           )}
         </CardHeader>
         <CardContent>{renderUsageBody()}</CardContent>
       </Card>
 
-      <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped</p>
+      <p className="font-mono text-xs text-ink-muted">
+        Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped
+      </p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        {/* Diagnostics weight: dashed, no shadow */}
+        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
           <CardHeader className="pb-3">
             <CardTitle>Deployment</CardTitle>
             <CardDescription>
@@ -694,7 +724,7 @@ export function Observability() {
                   <option value="">Pick recent…</option>
                   {deploymentOptions.slice(0, 10).map((d) => (
                     <option key={d.id} value={d.id}>
-                      {safeSlice(d.id)} <span aria-hidden="true">·</span> {d.name} <span aria-hidden="true">·</span> {d.state}
+                      {safeSlice(d.id)} · {d.name} · {d.state}
                     </option>
                   ))}
                 </Select>
@@ -732,7 +762,7 @@ export function Observability() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
           <CardHeader className="pb-3">
             <CardTitle>Training</CardTitle>
             <CardDescription>

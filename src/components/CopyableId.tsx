@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { copyText, shortId, shortIdMiddle, idDisplayProps } from '@/lib/unwrap'
+import { IconButton } from '@/components/ui/icon-button'
+import { Copy, Check } from '@/components/ui/icon'
 
 type CopyableIdProps = {
   id: unknown
@@ -13,7 +15,7 @@ type CopyableIdProps = {
 export function CopyableId({ id, len = 8, middle = false, className, monoClassName }: CopyableIdProps) {
   const [copied, setCopied] = useState(false)
   const full = String(id ?? '')
-  if (!full) return <span className={cn('font-mono text-xs text-[oklch(0.50_0.02_55)]', monoClassName)}>—</span>
+  if (!full) return <span className={cn('font-mono text-xs text-ink-muted', monoClassName)}>—</span>
   const short = middle ? shortIdMiddle(full) : shortId(full, len)
   const { title } = idDisplayProps(full, { len, middle })
 
@@ -28,20 +30,24 @@ export function CopyableId({ id, len = 8, middle = false, className, monoClassNa
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       <span
-        className={cn('font-mono text-xs text-[oklch(0.50_0.02_55)] break-all', monoClassName)}
+        className={cn('font-mono text-xs text-ink-muted', monoClassName)}
         title={title}
       >
         {short}
       </span>
-      <button
-        type="button"
-        onClick={handleCopy}
+      <IconButton
         aria-label={copied ? 'Copied' : `Copy ${full}`}
         title={full}
-        className="inline-flex h-5 shrink-0 items-center rounded border border-[oklch(0.92_0.01_75)] bg-white px-1.5 font-mono text-[10px] leading-none text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+        size="sm"
+        variant="ghost"
+        className="h-6 w-6 shrink-0"
+        onClick={(e) => {
+          e.stopPropagation()
+          void handleCopy()
+        }}
       >
-        {copied ? 'Copied' : 'Copy'}
-      </button>
+        {copied ? <Check className="h-3 w-3 text-sage" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+      </IconButton>
     </span>
   )
 }

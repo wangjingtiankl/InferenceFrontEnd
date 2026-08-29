@@ -8,6 +8,7 @@ import { Input, Label } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { humanizeAuthError } from '@/lib/authErrors'
 
+// 中英混排规则：UI 文案以中文为主，技术标识符（Email / Password / deployment / sk-* 等）保留英文不翻译。
 export function Register() {
   const { register } = useAuth()
   const nav = useNavigate()
@@ -67,8 +68,8 @@ export function Register() {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[oklch(0.58_0.14_35)] font-mono text-xs font-bold tracking-widest text-white">
             IA
           </div>
-          <h1 className="font-serif text-lg font-bold leading-tight tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
-            Create account
+          <h1 className="font-serif text-h3 leading-tight tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+            创建账户 <span className="font-sans text-sm font-normal text-ink-muted">· Create account</span>
           </h1>
         </div>
 
@@ -93,7 +94,9 @@ export function Register() {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">
+              邮箱 <span className="font-normal text-ink-muted">· Email</span>
+            </Label>
             <Input
               ref={emailRef}
               id="email"
@@ -109,33 +112,38 @@ export function Register() {
             />
             {err?.field === 'email' && (
               <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-red-700">
+                该邮箱已被注册。<span aria-hidden="true"> </span>
                 An account with that email already exists.{' '}
                 <Link
                   to="/login"
                   state={{ email: email.trim() }}
                   className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
                 >
-                  Sign in
+                  去登录 <span aria-hidden="true">·</span> Sign in
                 </Link>
               </p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">
+              姓名 <span className="font-normal text-ink-muted">· Name</span>
+            </Label>
             <Input
               id="name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoComplete="name"
-              placeholder="Optional"
+              placeholder="可选 · Optional"
             />
-            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">Display name for your workspace.</p>
+            <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">工作区显示名。 Display name for your workspace.</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">
+              密码 <span className="font-normal text-ink-muted">· Password</span>
+            </Label>
             <div className="relative">
               <Input
                 id="password"
@@ -147,8 +155,9 @@ export function Register() {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                placeholder="Choose a password"
+                placeholder="设置密码 · Choose a password"
                 className="pr-10"
+                aria-invalid={!!err && !err.field ? true : undefined}
                 aria-describedby={err && !err.field ? 'form-error' : undefined}
               />
               <button
@@ -178,11 +187,11 @@ export function Register() {
                 <span className="inline-flex items-center rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-1.5 py-0.5 font-mono text-[10px] leading-none tracking-wide">
                   CAPS
                 </span>
-                Caps Lock is on
+                大写锁定已开启 <span aria-hidden="true">·</span> Caps Lock is on
               </p>
             )}
             <p className="text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
-              8+ characters. No complexity rules — use a generated password.
+              至少 8 位。不设复杂度限制 — 建议使用生成式密码。 8+ characters. No complexity rules — use a generated password.
             </p>
           </div>
 
@@ -193,22 +202,22 @@ export function Register() {
                   className="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white"
                   aria-hidden
                 />
-                Creating…
+                创建中…
               </>
             ) : (
-              'Create account'
+              '创建账户'
             )}
           </Button>
         </form>
 
         <div className="mt-6 space-y-3 text-center">
           <p className="text-sm text-[oklch(0.50_0.02_55)]">
-            Already have an account?{' '}
+            已有账户？{' '}
             <Link
               to="/login"
               className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
             >
-              Sign in
+              去登录 <span aria-hidden="true">·</span> Sign in
             </Link>
           </p>
           <p className="text-xs text-[oklch(0.50_0.02_55)]">
@@ -217,10 +226,10 @@ export function Register() {
               onClick={() => setShowForgot(true)}
               className="underline decoration-[oklch(0.88_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded"
             >
-              Forgot password?
+              忘记密码？
             </button>
             <span className="mx-1.5" aria-hidden="true">·</span>
-            <span>Need help? Contact your org admin</span>
+            <span>需要帮助？联系组织管理员</span>
           </p>
         </div>
       </Card>
@@ -246,9 +255,12 @@ export function Register() {
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             <h2 id="forgot-title" className="font-serif text-sm font-bold tracking-[-0.01em] text-[oklch(0.21_0.015_55)]">
-              Forgot password?
+              忘记密码？ <span className="font-sans font-normal text-ink-muted">· Forgot password?</span>
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[oklch(0.50_0.02_55)]">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              暂不支持自助重置 — 请联系组织管理员重置密码。
+            </p>
+            <p className="mt-1 font-mono text-xs leading-relaxed text-ink-muted">
               No self-serve reset — contact your org owner to reset your password.
             </p>
           </div>

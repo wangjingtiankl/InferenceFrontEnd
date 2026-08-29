@@ -3,62 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
+import { unwrapArray, shortId } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
+import { CopyableId } from '@/components/CopyableId'
+import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
-
-function safeSlice(v: unknown): string {
-  const s = String(v ?? '')
-  if (s.length <= 8) return s
-  return `${s.slice(0, 4)}…${s.slice(-4)}`
-}
-function safeDate(v: unknown): string {
-  if (v == null || v === '') return '—'
-  try {
-    const d = new Date(String(v))
-    if (Number.isNaN(d.getTime())) return String(v)
-    return `${d.toLocaleString('en-US', { timeZone: 'UTC', hour12: false })} UTC`
-  } catch {
-    return String(v ?? '—')
-  }
-}
-function pickArray(raw: unknown, key: string): unknown[] {
-  if (raw == null) return []
-  if (Array.isArray(raw)) return raw
-  if (typeof raw !== 'object') return []
-  const r = raw as Record<string, unknown>
-  if (Array.isArray(r[key])) return r[key] as unknown[]
-  if ('data' in r) {
-    const d = r.data
-    if (Array.isArray(d)) return d as unknown[]
-    if (d && typeof d === 'object') {
-      const dr = d as Record<string, unknown>
-      if (Array.isArray(dr[key])) return dr[key] as unknown[]
-      if (Array.isArray(dr.data)) return dr.data as unknown[]
-      if (dr.data && typeof dr.data === 'object') {
-        const inner = dr.data as Record<string, unknown>
-        if (Array.isArray(inner[key])) return inner[key] as unknown[]
-        if (Array.isArray(inner.data)) return inner.data as unknown[]
-      }
-    }
-  }
-  return []
-}
-function extractModels(raw: unknown): Model[] {
-  return pickArray(raw, 'models') as Model[]
-}
-function extractVersions(raw: unknown): ModelVersion[] {
-  return pickArray(raw, 'versions') as ModelVersion[]
-}
-function extractJobs(raw: unknown): TrainingJob[] {
-  return pickArray(raw, 'jobs') as TrainingJob[]
-}
-function extractDatasets(raw: unknown): Dataset[] {
-  return pickArray(raw, 'datasets') as Dataset[]
-}
 
 const ACTIVE_TRAINING_STATES: Record<string, true> = {
   queued: true,
@@ -69,19 +22,6 @@ const ACTIVE_TRAINING_STATES: Record<string, true> = {
   finalizing: true,
   cancelling: true,
 }
-
-const ALL_STATES: TrainingJob['state'][] = [
-  'queued',
-  'provisioning',
-  'initializing',
-  'running',
-  'checkpointing',
-  'finalizing',
-  'completed',
-  'failed',
-  'cancelling',
-  'cancelled',
-]
 
 const ACTIVE_STATES: TrainingJob['state'][] = [
   'queued',
@@ -112,16 +52,13 @@ function clampGpuCount(v: unknown): number {
 
 function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; price?: number }> {
   if (raw == null) return []
-  // direct string array
   if (Array.isArray(raw) && raw.every((x) => typeof x === 'string')) {
     return (raw as string[]).map((s) => ({ name: s }))
   }
   const candidates: unknown[] = []
-  // try pickArray for several keys
   for (const k of ['gpuTypes', 'types', 'gpus', 'catalog']) {
-    const arr = pickArray(raw, k)
+    const arr = unwrapArray<unknown>(raw, [k])
     if (arr.length) candidates.push(...arr)
-    // also check data[k]
     if (raw && typeof raw === 'object' && 'data' in (raw as Record<string, unknown>)) {
       const d = (raw as Record<string, unknown>).data
       if (d && typeof d === 'object') {
@@ -130,9 +67,7 @@ function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; p
       }
     }
   }
-  // if raw itself is array of objects
   if (Array.isArray(raw) && raw.length && typeof raw[0] === 'object') candidates.push(...raw)
-  // if raw is object with gpuTypes directly
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const r = raw as Record<string, unknown>
     if (Array.isArray(r.gpuTypes)) candidates.push(...(r.gpuTypes as unknown[]))
@@ -159,7 +94,6 @@ function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; p
       out.push({ name, vramGb, price })
     }
   }
-  // dedupe by name
   const seen = new Set<string>()
   const deduped: typeof out = []
   for (const g of out) {
@@ -190,7 +124,6 @@ export function Training() {
   const [gpuCount, setGpuCount] = useState<number | ''>(1)
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
-  const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
@@ -201,7 +134,7 @@ export function Training() {
       } as never),
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
-      const jobs = extractJobs(q.state.data as unknown)
+      const jobs = unwrapArray<TrainingJob>(q.state.data as unknown, ['jobs'])
       const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[String((j as unknown as Record<string, unknown>).state ?? '')])
       return hasActive ? TRAINING_POLL_MS : false
     },
@@ -228,7 +161,6 @@ export function Training() {
   const gpuCatalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
     queryFn: async () => {
-      // try /gpu/catalog then fallback /gpu/types, swallow 404
       try {
         const r = await apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId ?? undefined } as never)
         return r
@@ -312,17 +244,17 @@ export function Training() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
             训练 Training
           </h1>
           <Badge variant="outline" className="shrink-0 font-mono text-xs">
             0 jobs
           </Badge>
         </div>
-        <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
+        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
           <CardContent className="p-8 text-center">
-            <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+            <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
+            <p className="mt-1 font-mono text-xs text-ink-muted">
               Select an org to list and submit training jobs — every request is scoped by <span className="font-mono">?orgId=</span> — every request carries orgId as query param.
             </p>
           </CardContent>
@@ -331,11 +263,11 @@ export function Training() {
     )
   }
 
-  const jobs = extractJobs(list.data as unknown)
+  const jobs = unwrapArray<TrainingJob>(list.data as unknown, ['jobs'])
   const count = jobs.length
-  const datasetOptions = extractDatasets(datasets.data as unknown)
-  const modelOptions = extractModels(modelsQ.data as unknown)
-  const versionOptions = extractVersions(versionsQ.data as unknown).filter(
+  const datasetOptions = unwrapArray<Dataset>(datasets.data as unknown, ['datasets'])
+  const modelOptions = unwrapArray<Model>(modelsQ.data as unknown, ['models'])
+  const versionOptions = unwrapArray<ModelVersion>(versionsQ.data as unknown, ['versions']).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
 
@@ -365,9 +297,8 @@ export function Training() {
 
   return (
     <div className="space-y-6">
-      {/* Header serif Display '训练 Training' with Filter Select state + Badge count */}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
           训练 Training
         </h1>
         <div className="flex shrink-0 items-center gap-2">
@@ -405,7 +336,6 @@ export function Training() {
         </div>
       </div>
 
-      {/* Card Submit: grid md:grid-cols-3 base ids + dataset, grid md:grid-cols-4 method/gpu */}
       <Card>
         <CardHeader>
           <CardTitle>Submit job</CardTitle>
@@ -430,10 +360,10 @@ export function Training() {
                 {modelOptions.map((m) => {
                   const id = String((m as unknown as Record<string, unknown>).id ?? '')
                   const name = String((m as unknown as Record<string, unknown>).name ?? id)
-                  return <option key={id || name} value={id} label={`${name} · ${safeSlice(id)}`} />
+                  return <option key={id || name} value={id} label={`${name} · ${shortId(id)}`} />
                 })}
               </datalist>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
+              <span className="block font-mono text-xs leading-none text-ink-muted">
                 Paste ULID or pick from org cache <span aria-hidden="true">·</span> auto-clears version
               </span>
             </div>
@@ -451,10 +381,10 @@ export function Training() {
               <datalist id="baseVersion-datalist">
                 {versionOptions.map((v) => {
                   const id = String((v as unknown as Record<string, unknown>).id ?? '')
-                  return <option key={id} value={id} label={`${safeSlice(id)} · available`} />
+                  return <option key={id} value={id} label={`${shortId(id)} · available`} />
                 })}
               </datalist>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">Available versions only</span>
+              <span className="block font-mono text-xs leading-none text-ink-muted">Available versions only</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="datasetId">datasetId</Label>
@@ -473,9 +403,7 @@ export function Training() {
                   return <option key={id || name} value={id} label={name} />
                 })}
               </datalist>
-              <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                Paste ULID or pick from Datasets
-              </span>
+              <span className="block font-mono text-xs leading-none text-ink-muted">Paste ULID or pick from Datasets</span>
             </div>
           </div>
 
@@ -483,24 +411,12 @@ export function Training() {
             <div className="space-y-1.5">
               <Label htmlFor="method">method</Label>
               <Select id="method" value={method} onChange={(e) => setMethod(e.target.value as TrainingJob['method'])} aria-label="Training method">
-                <option value="sft" title="Supervised fine-tune">
-                  sft
-                </option>
-                <option value="dpo" title="Direct preference optimization">
-                  dpo
-                </option>
-                <option value="lora" title="LoRA adapter">
-                  lora
-                </option>
-                <option value="qlora" title="Quantized LoRA">
-                  qlora
-                </option>
-                <option value="full_ft" title="Full fine-tune">
-                  full_ft
-                </option>
-                <option value="ppo" title="PPO RLHF">
-                  ppo
-                </option>
+                <option value="sft" title="Supervised fine-tune">sft</option>
+                <option value="dpo" title="Direct preference optimization">dpo</option>
+                <option value="lora" title="LoRA adapter">lora</option>
+                <option value="qlora" title="Quantized LoRA">qlora</option>
+                <option value="full_ft" title="Full fine-tune">full_ft</option>
+                <option value="ppo" title="PPO RLHF">ppo</option>
               </Select>
             </div>
             <div className="space-y-1.5">
@@ -522,7 +438,7 @@ export function Training() {
                 })}
               </Select>
               <details className="group">
-                <summary className="cursor-pointer font-mono text-xs text-[oklch(0.50_0.02_55)] underline decoration-dotted underline-offset-2">
+                <summary className="cursor-pointer font-mono text-xs text-ink-muted underline decoration-dotted underline-offset-2">
                   Custom gpuType
                 </summary>
                 <Input
@@ -561,44 +477,33 @@ export function Training() {
 
           {err && (
             <div
-              className={`rounded p-3 text-sm ${isQuotaError ? 'border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] text-[oklch(0.42_0.015_55)]' : 'border border-red-200 bg-red-50 text-red-700'}`}
+              className={`rounded-row p-3 text-sm ${isQuotaError ? 'border border-dashed border-line-strong bg-surface-sunken text-ink' : 'border border-destructive bg-surface text-ink'}`}
             >
-              <span className="font-mono text-xs break-all">{err}</span>
+              <span className="font-mono text-xs">{err}</span>
               {isQuotaError && (
-                <div className="mt-1.5 rounded border border-dashed border-[oklch(0.88_0.01_75)] bg-white px-2.5 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+                <div className="mt-1.5 rounded-row border border-dashed border-line bg-surface px-2.5 py-2 font-mono text-xs text-ink-muted">
                   QUOTA_EXCEEDED / NO_CAPACITY — choose other <code>gpuType</code> or retry <span aria-hidden="true">·</span> gated by queue-policy FIFO + entitlements
                 </div>
               )}
             </div>
           )}
           {!err && (
-            <div className="rounded border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+            <div className="rounded-row border border-dashed border-line-strong bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-ink-muted">
               Job status updates automatically. Output version is created when training completes.
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* List */}
       {list.isLoading ? (
-        <div className="space-y-2" aria-live="polite">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)]" />
-          ))}
-        </div>
+        <ListSkeleton count={3} />
       ) : list.isError ? (
-        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {list.error instanceof Error ? list.error.message : 'Failed to load jobs'}
-        </div>
+        <ListError message={list.error instanceof Error ? list.error.message : 'Failed to load jobs'} onRetry={() => list.refetch()} />
       ) : jobs.length === 0 ? (
-        <Card>
-          <CardContent className="p-6 text-center text-sm text-zinc-500">
-            <div className="mx-auto max-w-[60ch]">
-              <p className="font-serif text-sm font-bold text-[oklch(0.21_0.015_55)]">No jobs yet</p>
-              <p className="mt-1 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">Submit a job above — requires a dataset and a validated model version.</p>
-            </div>
-          </CardContent>
-        </Card>
+        <ListEmpty
+          title="No jobs yet"
+          description="Submit a job above — requires a dataset and a validated model version."
+        />
       ) : (
         <div className="space-y-2" aria-live="polite">
           {jobs.map((j, idx) => {
@@ -606,99 +511,56 @@ export function Training() {
             const jId = String(jr.id ?? `job-${idx}`)
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
+            const title = METHOD_TITLES[jMethod] ?? jMethod
             const canCancel = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing'].includes(jState)
             const canResume = jState === 'failed'
             return (
-              <div
+              <ListRow
                 key={jId}
-                className="flex items-center justify-between gap-4 rounded border border-[oklch(0.92_0.01_75)] bg-white p-4 transition-colors hover:bg-[oklch(0.98_0.012_75)]"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to={`/training/${jId}`}
-                      title={jId}
-                      className="shrink-0 truncate font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] underline decoration-zinc-300 underline-offset-2 hover:decoration-zinc-600"
-                    >
-                      {jId}
-                    </Link>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 px-2 font-mono text-xs"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(jId)
-                          setCopiedId(jId)
-                          setTimeout(() => setCopiedId((cur) => (cur === jId ? null : cur)), 1500)
-                        } catch {
-                          // ignore
-                        }
-                      }}
-                      title={jId}
-                      aria-label={`Copy job id ${jId}`}
-                    >
-                      {copiedId === jId ? 'Copied' : 'Copy'}
-                    </Button>
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {jMethod}
-                    </Badge>
-                    <Badge variant={stateBadge(jState) as never}>{jState}</Badge>
-                    <span className="font-mono text-xs text-zinc-500">
-                      {String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}
-                    </span>
+                id={jId}
+                title={title}
+                badgeLabel={jState}
+                primarySpec={`${jMethod} · ${String(jr.gpuType ?? '—')}×${String(jr.gpuCount ?? '—')}`}
+                createdAt={jr.createdAt}
+                href={`/training/${jId}`}
+                ariaLabel={`${title} ${jState} ${jMethod} ${String(jr.gpuType ?? '')}×${String(jr.gpuCount ?? '')}`}
+                expandContent={
+                  <div className="space-y-1 font-mono text-xs">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span>base</span> <CopyableId id={jr.baseModelId} /> <span>/</span> <CopyableId id={jr.baseVersionId} /> <span aria-hidden="true">·</span> <span>dataset</span> <CopyableId id={jr.datasetId} />
+                      {jr.outputVersionId ? (
+                        <>
+                          <span aria-hidden="true">→</span> <span>output</span> <CopyableId id={jr.outputVersionId} />
+                        </>
+                      ) : null}
+                    </div>
+                    {jr.error ? <div className="text-destructive">{String(jr.error)}</div> : null}
                   </div>
-                  <div className="truncate font-mono text-xs text-zinc-600">
-                    base <span className="font-mono" title={String(jr.baseModelId ?? '')}>{safeSlice(jr.baseModelId) || '—'}</span> /{' '}
-                    <span className="font-mono" title={String(jr.baseVersionId ?? '')}>{safeSlice(jr.baseVersionId) || '—'}</span> · dataset{' '}
-                    <span className="font-mono" title={String(jr.datasetId ?? '')}>{safeSlice(jr.datasetId) || '—'}</span>{' '}
-                    {jr.outputVersionId ? (
-                      <>
-                        <span aria-hidden="true">→</span> output <span className="font-mono" title={String(jr.outputVersionId ?? '')}>{safeSlice(jr.outputVersionId)}</span>
-                      </>
-                    ) : null}
-                  </div>
-                  {jr.error ? <div className="break-all font-mono text-xs text-red-600">{String(jr.error)}</div> : null}
-                  <div className="font-mono text-xs text-zinc-500">{safeDate(jr.createdAt)}</div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Link to={`/training/${jId}`}>
-                    <Button size="sm" variant="outline">
-                      Detail
-                    </Button>
-                  </Link>
-                  {canCancel && (
-                    <Button size="sm" variant="outline" onClick={() => cancel.mutate(jId)} disabled={cancel.isPending}>
-                      Cancel
-                    </Button>
-                  )}
-                  {canResume && (
-                    <Button size="sm" variant="ghost" onClick={() => resume.mutate(jId)} disabled={resume.isPending}>
-                      Resume
-                    </Button>
-                  )}
-                  {jr.outputVersionId ? (
-                    <Link to={`/models/${String(jr.baseModelId ?? '')}`}>
-                      <Button size="sm" variant="ghost">
-                        View model <span aria-hidden="true">·</span> lineage
+                }
+                action={
+                  <div className="flex items-center gap-1">
+                    <Link to={`/training/${jId}`}>
+                      <Button size="sm" variant="outline">
+                        Detail
                       </Button>
                     </Link>
-                  ) : null}
-                </div>
-              </div>
+                    {canCancel && (
+                      <Button size="sm" variant="outline" onClick={() => cancel.mutate(jId)} disabled={cancel.isPending}>
+                        Cancel
+                      </Button>
+                    )}
+                    {canResume && (
+                      <Button size="sm" variant="ghost" onClick={() => resume.mutate(jId)} disabled={resume.isPending}>
+                        Resume
+                      </Button>
+                    )}
+                  </div>
+                }
+              />
             )
           })}
         </div>
       )}
-
-      {/* Instrument note */}
-      <div className="rounded bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
-        <div>
-          queryKey ['training-jobs', activeOrgId, filterState] · enabled !!activeOrgId · refetchInterval TRAINING_POLL_MS=
-          {TRAINING_POLL_MS} when state ∈ queued/provisioning/initializing/running/checkpointing/finalizing/cancelling else false
-        </div>
-        <div className="mt-1 text-zinc-400">Jobs track through completion. Cancel or resume as needed.</div>
-      </div>
     </div>
   )
 }

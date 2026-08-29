@@ -7,37 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
-
-function getBillingRollup(data: unknown): { records?: number; tokens?: number; cost?: number } | null {
-  if (!data || typeof data !== 'object') return null
-  const obj = data as Record<string, unknown>
-  const unwrap = (v: unknown): Record<string, unknown> | null => {
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return null
-    const r = v as Record<string, unknown>
-    if ('data' in r && r.data && typeof r.data === 'object' && !Array.isArray(r.data)) return r.data as Record<string, unknown>
-    if ('usage' in r && Array.isArray(r.usage)) return r as Record<string, unknown>
-    if ('items' in r && Array.isArray(r.items)) return r as Record<string, unknown>
-    if ('result' in r && r.result && typeof r.result === 'object' && !Array.isArray(r.result)) return r.result as Record<string, unknown>
-    return null
-  }
-  const target = unwrap(obj) ?? obj
-  let records: number | undefined
-  if (Array.isArray((target as Record<string, unknown>).usage)) records = ((target as Record<string, unknown>).usage as unknown[]).length
-  else if (Array.isArray((target as Record<string, unknown>).items)) records = ((target as Record<string, unknown>).items as unknown[]).length
-  else if (Array.isArray((target as Record<string, unknown>).__array)) records = ((target as Record<string, unknown>).__array as unknown[]).length
-  else if (Array.isArray((target as Record<string, unknown>).data)) records = ((target as Record<string, unknown>).data as unknown[]).length
-  else if (typeof (target as Record<string, unknown>).count === 'number') records = (target as Record<string, unknown>).count as number
-  let tokens: number | undefined
-  if (typeof (target as Record<string, unknown>).totalTokens === 'number') tokens = (target as Record<string, unknown>).totalTokens as number
-  else if (typeof (target as Record<string, unknown>).tokens === 'number') tokens = (target as Record<string, unknown>).tokens as number
-  let cost: number | undefined
-  if (typeof (target as Record<string, unknown>).totalCostCny === 'number') cost = (target as Record<string, unknown>).totalCostCny as number
-  else if (typeof (target as Record<string, unknown>).totalCost === 'number') cost = (target as Record<string, unknown>).totalCost as number
-  else if (typeof (target as Record<string, unknown>).cost === 'number') cost = (target as Record<string, unknown>).cost as number
-  else if (typeof (target as Record<string, unknown>).totalCostCNY === 'number') cost = (target as Record<string, unknown>).totalCostCNY as number
-  if (records == null && tokens == null && cost == null) return null
-  return { records, tokens, cost }
-}
+import { getBillingRollup, buildDailySeries } from '@/lib/billing'
+import { JsonViewer } from '@/components/JsonViewer'
+import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
+import { BarChart3, TrendingUp } from '@/components/ui/icon'
 
 function formatSummary(data: unknown): string | null {
   const rollup = getBillingRollup(data)
@@ -64,88 +37,6 @@ function gpuLabel(g: unknown): string {
   return v != null ? String(v) : ''
 }
 
-function JsonActions({ data }: { data: unknown }) {
-  const [showRaw, setShowRaw] = useState(false)
-  const jsonStr = useMemo(() => {
-    try {
-      return JSON.stringify(data, null, 2)
-    } catch {
-      return String(data)
-    }
-  }, [data])
-
-  let displayStr = jsonStr
-  let truncatedInfo: string | null = null
-
-  // array length >50 check
-  let arrLen: number | null = null
-  let remaining = 0
-  if (Array.isArray(data) && data.length > 50) {
-    arrLen = data.length
-    remaining = data.length - 50
-  } else if (data && typeof data === 'object' && !Array.isArray(data)) {
-    const obj = data as Record<string, unknown>
-    const arr = (obj.usage ?? obj.items ?? obj.data) as unknown
-    if (Array.isArray(arr) && (arr as unknown[]).length > 50) {
-      arrLen = (arr as unknown[]).length
-      remaining = (arr as unknown[]).length - 50
-    }
-  }
-  if (arrLen != null && jsonStr.length <= 8000) {
-    // truncate by array slice for display
-    try {
-      if (Array.isArray(data)) {
-        displayStr = JSON.stringify((data as unknown[]).slice(0, 50), null, 2) + `\n… + ${remaining} more`
-      } else {
-        const obj = data as Record<string, unknown>
-        const cloned: Record<string, unknown> = { ...obj }
-        if (Array.isArray(obj.usage)) cloned.usage = (obj.usage as unknown[]).slice(0, 50)
-        if (Array.isArray(obj.items)) cloned.items = (obj.items as unknown[]).slice(0, 50)
-        if (Array.isArray(obj.data)) cloned.data = (obj.data as unknown[]).slice(0, 50)
-        displayStr = JSON.stringify(cloned, null, 2) + `\n… + ${remaining} more`
-      }
-      truncatedInfo = ` truncated`
-    } catch {
-      // fallback to string truncation
-    }
-  } else if (jsonStr.length > 8000) {
-    const remainingChars = jsonStr.length - 8000
-    displayStr = jsonStr.slice(0, 8000) + `\n… + ${remainingChars} more characters`
-    truncatedInfo = ` truncated`
-  }
-
-  void truncatedInfo
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(jsonStr)
-    } catch {
-      // ignore
-    }
-  }
-
-  return (
-    <div>
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={handleCopy}>
-          Copy JSON
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setShowRaw((v) => !v)} aria-expanded={showRaw}>
-          {showRaw ? 'Hide raw' : 'View raw'}
-        </Button>
-      </div>
-      {showRaw ? (
-        <pre
-          className="mt-2 max-h-64 overflow-auto rounded bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100 break-all"
-          style={{ overflowWrap: 'anywhere' }}
-        >
-          {displayStr}
-        </pre>
-      ) : null}
-    </div>
-  )
-}
-
 function UsageBlock({
   query,
   emptyLabel,
@@ -157,8 +48,8 @@ function UsageBlock({
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy="true">
-        <div className="h-10 rounded-xl bg-[oklch(0.98_0.012_75)] motion-safe:animate-pulse" />
-        <div className="h-20 rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] motion-safe:animate-pulse" />
+        <div className="h-10 rounded-card bg-surface-sunken motion-safe:animate-pulse" />
+        <div className="h-20 rounded-card border border-dashed border-line-strong bg-surface-sunken motion-safe:animate-pulse" />
       </div>
     )
   }
@@ -166,7 +57,7 @@ function UsageBlock({
     const msg = query.error instanceof Error ? query.error.message : 'Failed to load'
     return (
       <div className="space-y-2">
-        <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
           {msg}
         </div>
         {query.refetch ? (
@@ -193,7 +84,7 @@ function UsageBlock({
 
     if (isEmptyArray || isEmptyObj || nestedEmpty) {
       return (
-        <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center text-sm text-[oklch(0.50_0.02_55)]">
+        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center text-sm text-ink-muted">
           {emptyLabel}
         </div>
       )
@@ -203,32 +94,32 @@ function UsageBlock({
     return (
       <div className="space-y-2">
         {rollup ? (
-          <div className="flex flex-wrap items-baseline gap-3 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2">
+          <div className="flex flex-wrap items-baseline gap-3 rounded-card border border-line bg-surface-sunken px-3 py-2">
             {rollup.cost != null ? (
-              <span className="text-sm font-mono font-semibold text-[oklch(0.21_0.015_55)]">¥{rollup.cost.toFixed(2)}</span>
+              <span className="font-mono text-sm font-semibold text-ink">¥{rollup.cost.toFixed(2)}</span>
             ) : null}
             {rollup.tokens != null ? (
-              <span className="text-xs font-mono text-[oklch(0.50_0.02_55)]">{rollup.tokens.toLocaleString()} tokens</span>
+              <span className="font-mono text-xs text-ink-muted">{rollup.tokens.toLocaleString()} tokens</span>
             ) : null}
             {rollup.records != null ? (
-              <span className="text-xs font-mono text-[oklch(0.50_0.02_55)]">{rollup.records} records</span>
+              <span className="font-mono text-xs text-ink-muted">{rollup.records} records</span>
             ) : null}
             {rollup.cost == null && rollup.tokens == null && summary ? (
-              <span className="text-xs font-mono text-[oklch(0.50_0.02_55)]">{summary}</span>
+              <span className="font-mono text-xs text-ink-muted">{summary}</span>
             ) : null}
-            <span className="ml-auto text-[10px] font-mono tracking-[0.02em] text-[oklch(0.50_0.02_55)]">in range</span>
+            <span className="ml-auto font-mono text-[10px] tracking-[0.02em] text-ink-muted">in range</span>
           </div>
         ) : summary ? (
-          <div className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+          <div className="rounded-card border border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink-muted">
             {summary} <span aria-hidden="true">·</span> in range
           </div>
         ) : null}
-        <JsonActions data={query.data} />
+        <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
       </div>
     )
   }
   return (
-    <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center text-sm text-[oklch(0.50_0.02_55)]">
+    <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center text-sm text-ink-muted">
       {emptyLabel}
     </div>
   )
@@ -243,6 +134,7 @@ export function Billing() {
   const [range, setRange] = useState(() => ({ from: weekAgoIso, to: todayIso }))
   const [dateError, setDateError] = useState<string | null>(null)
   const [lastFetchedAt, setLastFetchedAt] = useState<Date | null>(null)
+  const [metric, setMetric] = useState<'cost' | 'tokens' | 'requests'>('cost')
 
   const inference = useQuery({
     queryKey: ['billing-inference', activeOrgId, range.from, range.to],
@@ -289,10 +181,29 @@ export function Billing() {
   const trainingRollup = getBillingRollup(training.data)
   const storageRollup = getBillingRollup(storage.data)
   const totalCost = (inferenceRollup?.cost ?? 0) + (trainingRollup?.cost ?? 0) + (storageRollup?.cost ?? 0)
-  const totalTokens =
-    (inferenceRollup?.tokens ?? 0) + (trainingRollup?.tokens ?? 0) + (storageRollup?.tokens ?? 0)
+  const totalTokens = (inferenceRollup?.tokens ?? 0) + (trainingRollup?.tokens ?? 0) + (storageRollup?.tokens ?? 0)
   const hasAnyData = inference.data != null || training.data != null || storage.data != null
   const rollupReady = !inference.isLoading && !training.isLoading && !storage.isLoading
+
+  const dailySeries = useMemo(
+    () => buildDailySeries(inference.data, training.data, storage.data),
+    [inference.data, training.data, storage.data],
+  )
+
+  const chartPoints = useMemo(() => {
+    return dailySeries.map((d) => ({
+      date: d.date,
+      value: metric === 'cost' ? d.cost : metric === 'tokens' ? d.tokens : d.requests,
+    }))
+  }, [dailySeries, metric])
+
+  const metricFormatter = useMemo(() => {
+    if (metric === 'cost') return (v: number) => `¥${v.toFixed(2)}`
+    if (metric === 'tokens') return (v: number) => `${Math.round(v).toLocaleString()}`
+    return (v: number) => `${Math.round(v).toLocaleString()}`
+  }, [metric])
+
+  const metricLabel = metric === 'cost' ? 'Cost (¥)' : metric === 'tokens' ? 'Tokens' : 'Requests'
 
   const handleFetch = () => {
     if (new Date(from) > new Date(to)) {
@@ -330,16 +241,16 @@ export function Billing() {
   if (!activeOrgId)
     return (
       <div className="space-y-6">
-        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-[oklch(0.21_0.015_55)]">
+        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
           账单 Billing
         </h1>
         <Card>
           <CardContent className="p-8 text-center">
-            <p className="text-sm text-[oklch(0.50_0.02_55)]">Select an organization to view billing.</p>
+            <p className="text-sm text-ink-muted">Select an organization to view billing.</p>
             <div className="mt-4 flex justify-center">
               <Link
                 to="/dashboard"
-                className="inline-flex items-center justify-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 h-8 text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="inline-flex h-8 items-center justify-center rounded-card border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               >
                 Go to dashboard
               </Link>
@@ -353,7 +264,7 @@ export function Billing() {
     <div className="space-y-6">
       {/* Header: serif Display + range controls */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-[oklch(0.21_0.015_55)]">
+        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
           账单 Billing
         </h1>
         <form
@@ -361,11 +272,11 @@ export function Billing() {
             e.preventDefault()
             handleFetch()
           }}
-          className="flex flex-wrap items-end gap-3 min-w-0"
+          className="flex min-w-0 flex-wrap items-end gap-3"
         >
-          <fieldset className="flex flex-wrap items-end gap-3 min-w-0 border-0 p-0 m-0">
+          <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">Date range</legend>
-            <div className="space-y-1 min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="billing-from" className="text-xs font-medium tracking-[0.02em]">
                 From date
               </Label>
@@ -374,11 +285,11 @@ export function Billing() {
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="w-full max-w-[10rem] min-w-[10rem] flex-1 font-mono text-xs"
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs"
                 aria-invalid={!!dateError}
               />
             </div>
-            <div className="space-y-1 min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="billing-to" className="text-xs font-medium tracking-[0.02em]">
                 To date
               </Label>
@@ -387,11 +298,11 @@ export function Billing() {
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="w-full max-w-[10rem] min-w-[10rem] flex-1 font-mono text-xs"
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs"
                 aria-invalid={!!dateError}
               />
             </div>
-            <div className="flex flex-wrap gap-1.5 items-center pb-[2px]">
+            <div className="flex flex-wrap items-center gap-1.5 pb-[2px]">
               <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(7)}>
                 Last 7 days
               </Button>
@@ -406,27 +317,29 @@ export function Billing() {
         </form>
       </div>
       {dateError ? (
-        <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
           {dateError}
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}</div>
+        <div className="font-mono text-[10px] text-ink-muted">
+          Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
+        </div>
       ) : null}
-      <p className="max-w-[65ch] text-sm leading-6 text-[oklch(0.50_0.02_55)] text-pretty">
+      <p className="max-w-[65ch] text-pretty text-sm leading-6 text-ink-muted">
         Review cost and consumption for the selected organization and date range. Totals are CNY (¥).
       </p>
 
-      {/* Total strip */}
-      <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)] p-4 flex flex-wrap gap-4 items-baseline">
+      {/* Total strip — content card */}
+      <div className="flex flex-wrap items-baseline gap-4 rounded-card border border-line bg-surface p-4 shadow-paper">
         <div className="flex flex-col gap-1">
-          <span className="text-xl font-mono font-semibold text-[oklch(0.21_0.015_55)]">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
-          <span className="text-xs text-[oklch(0.50_0.02_55)]">
+          <span className="font-mono text-xl font-semibold text-ink">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
+          <span className="text-xs text-ink-muted">
             CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
-            {!hasAnyData && rollupReady ? <span className="ml-2 text-[oklch(0.50_0.02_55)]">No usage yet</span> : null}
+            {!hasAnyData && rollupReady ? <span className="ml-2 text-ink-muted">No usage yet</span> : null}
           </span>
         </div>
-        <div className="flex flex-wrap items-baseline gap-2 text-xs font-mono text-[oklch(0.50_0.02_55)]">
+        <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs text-ink-muted">
           <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
           <span aria-hidden="true">·</span>
           <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
@@ -441,13 +354,82 @@ export function Billing() {
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           {lastFetchedAt ? (
-            <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}</span>
+            <span className="font-mono text-xs text-ink-muted">
+              Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
+            </span>
           ) : null}
           <Button variant="outline" size="sm" onClick={handleCopyTotal}>
             Copy total
           </Button>
         </div>
       </div>
+
+      {/* Daily time series — content card with switchable metric */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+              <CardTitle>Daily overview</CardTitle>
+            </div>
+            <div className="flex items-center gap-1 rounded-pill border border-line bg-surface-sunken p-1" role="group" aria-label="Metric switch">
+              {(['cost', 'tokens', 'requests'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={metric === m}
+                  onClick={() => setMetric(m)}
+                  className={
+                    metric === m
+                      ? 'rounded-pill bg-clay px-3 py-1 font-mono text-xs font-medium text-white shadow-clay-glow'
+                      : 'rounded-pill px-3 py-1 font-mono text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink'
+                  }
+                >
+                  {m === 'cost' ? '花费' : m === 'tokens' ? 'Tokens' : 'Requests'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <CardDescription className="flex items-center gap-2">
+            <TrendingUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+            <span>
+              按日 · {metricLabel} — {dailySeries.length} day{dailySeries.length !== 1 ? 's' : ''} in range ·{' '}
+              {metric === 'cost'
+                ? '¥ costCny'
+                : metric === 'tokens'
+                  ? 'tokens / qty'
+                  : 'request count'}
+            </span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {(inference.isLoading || training.isLoading || storage.isLoading) &&
+          dailySeries.length === 0 &&
+          !inference.data &&
+          !training.data &&
+          !storage.data ? (
+            <div className="space-y-2" aria-busy="true">
+              <div className="h-[220px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
+              <div className="h-4 w-40 rounded-card bg-surface-sunken motion-safe:animate-pulse" />
+            </div>
+          ) : (
+            <TimeSeriesChart
+              data={chartPoints}
+              metricLabel={metricLabel}
+              valueFormatter={metricFormatter}
+              ariaLabel={`Billing daily ${metricLabel} from ${range.from} to ${range.to}`}
+              emptyText="No usage in this range — try a wider date range"
+            />
+          )}
+          {dailySeries.length > 0 ? (
+            <p className="font-mono text-[11px] leading-5 text-ink-muted">
+              In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
+              {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
+              {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
@@ -511,7 +493,8 @@ export function Billing() {
         </Card>
       </div>
 
-      <Card>
+      {/* Estimate — diagnostics weight (dashed, no shadow) */}
+      <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
         <CardHeader>
           <CardTitle>Estimate</CardTitle>
           <CardDescription>Preview training cost — estimate, not a charge.</CardDescription>
@@ -555,9 +538,7 @@ function EstimateBox() {
       else if (Array.isArray(obj.items)) arr = obj.items as unknown[]
       else if (Array.isArray(obj.catalog)) arr = obj.catalog as unknown[]
     }
-    return arr
-      .map((g) => gpuLabel(g))
-      .filter((s) => s && s !== '—')
+    return arr.map((g) => gpuLabel(g)).filter((s) => s && s !== '—')
   }, [catalogQuery.data])
 
   const handleEstimate = async () => {
@@ -594,13 +575,12 @@ function EstimateBox() {
     else setter(0)
   }
 
-  // active chip helpers
-  const chipActive = (active: boolean) => (active ? 'bg-[oklch(0.98_0.012_75)] border-[oklch(0.58_0.14_35)] text-[oklch(0.21_0.015_55)]' : '')
+  const chipActive = (active: boolean) => (active ? 'border-clay bg-surface-sunken text-ink' : '')
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <fieldset className="rounded-xl border border-[oklch(0.92_0.01_75)] p-3 space-y-3">
-        <legend className="px-1 text-xs font-semibold tracking-[0.02em] text-[oklch(0.42_0.015_55)] uppercase">Model</legend>
+      <fieldset className="space-y-3 rounded-card border border-line p-3">
+        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Model</legend>
         <div className="space-y-1">
           <Label htmlFor="est-modelSizeB" className="text-xs font-medium tracking-[0.02em]">
             Model size (B)
@@ -617,7 +597,7 @@ function EstimateBox() {
             aria-describedby="model-help"
             autoComplete="off"
           />
-          <p id="model-help" className="text-[10px] text-[oklch(0.50_0.02_55)]">
+          <p id="model-help" className="text-[10px] text-ink-muted">
             B = billions of parameters
           </p>
           <div className="flex gap-1.5">
@@ -638,8 +618,8 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-[oklch(0.92_0.01_75)] p-3 space-y-3">
-        <legend className="px-1 text-xs font-semibold tracking-[0.02em] text-[oklch(0.42_0.015_55)] uppercase">Data</legend>
+      <fieldset className="space-y-3 rounded-card border border-line p-3">
+        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Data</legend>
         <div className="space-y-1">
           <Label htmlFor="est-datasetRows" className="text-xs font-medium tracking-[0.02em]">
             Dataset rows
@@ -670,7 +650,9 @@ function EstimateBox() {
               </Button>
             ))}
           </div>
-          <p id="dataset-help" className="sr-only">Number of dataset rows</p>
+          <p id="dataset-help" className="sr-only">
+            Number of dataset rows
+          </p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
@@ -687,7 +669,7 @@ function EstimateBox() {
               <option value="lora">LoRA</option>
               <option value="full">Full</option>
             </Select>
-            <p id="method-help" className="text-[10px] text-[oklch(0.50_0.02_55)]">
+            <p id="method-help" className="text-[10px] text-ink-muted">
               LoRA ≈10% cost of full
             </p>
           </div>
@@ -724,8 +706,8 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-[oklch(0.92_0.01_75)] p-3 space-y-3">
-        <legend className="px-1 text-xs font-semibold tracking-[0.02em] text-[oklch(0.42_0.015_55)] uppercase">Compute</legend>
+      <fieldset className="space-y-3 rounded-card border border-line p-3">
+        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Compute</legend>
         <div className="space-y-1">
           <Label htmlFor="est-gpuType" className="text-xs font-medium tracking-[0.02em]">
             GPU type
@@ -759,8 +741,11 @@ function EstimateBox() {
               aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="text-xs text-[oklch(0.50_0.02_55)]">
-            Not sure? <Link to="/gpu" className="underline underline-offset-2 hover:text-[oklch(0.21_0.015_55)]">View catalog <span aria-hidden="true">→</span></Link>
+          <p id="gpu-help" className="text-xs text-ink-muted">
+            Not sure?{' '}
+            <Link to="/gpu" className="underline underline-offset-2 hover:text-ink">
+              View catalog <span aria-hidden="true">→</span>
+            </Link>
           </p>
         </div>
         <div className="space-y-1">
@@ -796,14 +781,14 @@ function EstimateBox() {
       </fieldset>
 
       <div className="space-y-2">
-        <p className="text-xs text-[oklch(0.50_0.02_55)] text-center">Estimate — not charged. Typical error ±15%.</p>
+        <p className="text-center text-xs text-ink-muted">Estimate — not charged. Typical error ±15%.</p>
         <Button type="submit" variant="default" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? 'Estimating…' : 'Estimate'}
         </Button>
       </div>
 
       {dateError ? (
-        <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700" role="alert">
+        <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -811,7 +796,7 @@ function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700" role="alert">
+            <div className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>
@@ -822,20 +807,20 @@ function EstimateBox() {
 
         {result ? (
           <div className="space-y-2">
-            <div className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3 text-sm" role="status">
+            <div className="rounded-card border border-line bg-surface p-3 text-sm" role="status">
               {costText ? (
                 <>
-                  Est. {costText} · {modelSizeB}B · {method} · {datasetRows.toLocaleString()} rows · {epochs} epoch{epochs > 1 ? 's' : ''} on{' '}
-                  {gpuCount}×{gpuType} — not charged
+                  Est. {costText} · {modelSizeB}B · {method} · {datasetRows.toLocaleString()} rows · {epochs} epoch
+                  {epochs > 1 ? 's' : ''} on {gpuCount}×{gpuType} — not charged
                 </>
               ) : (
                 <>Estimated — see details</>
               )}
             </div>
-            <JsonActions data={result} />
+            <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
           </div>
         ) : !err ? (
-          <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-center text-sm text-[oklch(0.50_0.02_55)]">
+          <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-center text-sm text-ink-muted">
             Pick a model size and training setup to preview cost.
           </div>
         ) : null}
