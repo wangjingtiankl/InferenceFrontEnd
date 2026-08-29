@@ -6,15 +6,32 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Badge, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
+import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import type { Deployment, DeploymentPlan, GpuType, Model, ModelVersion } from '@/types/api'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
 const POLLING_STATES: Record<string, true> = { creating: true, provisioning: true, loading: true, cold_starting: true, scaling_down: true }
+const MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const
+const IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const
+const AUX_STATES = ['cold_starting', 'failed'] as const
+
+const STATE_DESCRIPTIONS: Record<string, string> = {
+  creating: 'initializing deployment record',
+  provisioning: 'acquiring GPU pool',
+  loading: 'runtime loading',
+  ready: 'serving — inference live',
+  idle: 'idle — awaiting traffic',
+  scaling_down: 'draining 30s',
+  scaled_to_zero: 'autoscaled to zero — cold start on next request',
+  cold_starting: 'warming — re-provisioning',
+  failed: 'terminal — create replacement',
+}
 
 function shortId(value: unknown, len = 8): string {
   if (value == null) return '—'
@@ -82,6 +99,7 @@ export function Deployments() {
   const models: Model[] = modelsQ.data ?? []
   const versions: ModelVersion[] = versionsQ.data ?? []
   const availableVersions = versions.filter((v) => v.lifecycleState === 'available' || !v.lifecycleState)
+  const isPolling = deployments.some((d) => POLLING_STATES[d.state])
 
   async function handlePlan() {
     if (!activeOrgId) { setPlanErr('Select org first'); return }
@@ -174,7 +192,77 @@ export function Deployments() {
         <span>Observe</span>
       </div>
 
-      <Card>
+      
+      {/* Blueprint state machine — creating→provisioning→loading→ready + idle branch as numbered cells */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-medium tracking-wide text-ink-muted">Deployment state machine — creating → provisioning → loading → ready + idle branch</p>
+          <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+            <span
+              className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-sage' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
+              role="status"
+              aria-hidden={!isPolling}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              polling <span aria-hidden="true">·</span> {DEPLOYMENT_POLL_MS / 1000}s
+            </span>
+            <span className="sr-only">{isPolling ? `Polling every ${DEPLOYMENT_POLL_MS / 1000} seconds` : 'Idle'}</span>
+          </div>
+        </div>
+        <BlueprintGrid className="gap-px bg-border-blueprint rounded-card overflow-hidden" cols={2}>
+          {MAIN_FLOW.map((s, idx) => {
+            const n = String(idx + 1).padStart(2, '0')
+            return (
+              <NumberedRow
+                key={s}
+                num={n}
+                title={s}
+                description={STATE_DESCRIPTIONS[s]}
+                className="focus-visible:ring-venom"
+              >
+                <span className="mt-1 inline-flex">
+                  <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                </span>
+              </NumberedRow>
+            )
+          })}
+          {IDLE_BRANCH.map((s, idx) => {
+            const n = String(MAIN_FLOW.length + idx + 1).padStart(2, '0')
+            return (
+              <NumberedRow
+                key={s}
+                num={n}
+                title={s}
+                description={STATE_DESCRIPTIONS[s]}
+                className="focus-visible:ring-venom"
+              >
+                <span className="mt-1 inline-flex">
+                  <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                </span>
+              </NumberedRow>
+            )
+          })}
+          {AUX_STATES.map((s, idx) => {
+            const n = String(MAIN_FLOW.length + IDLE_BRANCH.length + idx + 1).padStart(2, '0')
+            return (
+              <NumberedRow
+                key={s}
+                num={n}
+                title={s}
+                description={STATE_DESCRIPTIONS[s]}
+                className="focus-visible:ring-venom"
+              >
+                <span className="mt-1 inline-flex">
+                  <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                </span>
+              </NumberedRow>
+            )
+          })}
+        </BlueprintGrid>
+        <p className="font-mono text-xs text-ink-muted">Polling every {DEPLOYMENT_POLL_MS / 1000}s while in creating, provisioning, loading, cold_starting, scaling_down — indicator reserves layout to avoid shift.</p>
+      </div>
+
+<Card>
         <CardHeader>
           <CardTitle>1 <span aria-hidden="true">·</span> Sizing Plan</CardTitle>
           <CardDescription>Preview resource requirements and cost before deploying.</CardDescription>

@@ -1,17 +1,34 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, ApiError } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
+import { CopyableId } from '@/components/CopyableId'
+import { idDisplayProps } from '@/lib/unwrap'
+import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
+import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import type { Deployment } from '@/types/api'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
 const POLLING_STATES = ['creating', 'provisioning', 'loading', 'cold_starting', 'scaling_down'] as const
 const MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const
 const IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const
+const AUX_STATES = ['cold_starting', 'failed'] as const
+
+const STATE_DESCRIPTIONS: Record<string, string> = {
+  creating: 'initializing deployment record',
+  provisioning: 'acquiring GPU pool',
+  loading: 'runtime loading',
+  ready: 'serving — inference live',
+  idle: 'idle — awaiting traffic',
+  scaling_down: 'draining 30s',
+  scaled_to_zero: 'autoscaled to zero — cold start on next request',
+  cold_starting: 'warming — re-provisioning',
+  failed: 'terminal — create replacement',
+}
 
 function formatDateTime(value: unknown): string {
   if (value == null || value === '') return '—'
@@ -46,18 +63,65 @@ export function DeploymentDetail() {
   if (!activeOrgId) return <div className="text-sm text-ink-muted">Select org.</div>
   if (q.isLoading) return <div className="text-sm text-ink-muted">Loading…</div>
   if (q.isError) {
-    const msg = q.error instanceof Error ? q.error.message : 'Failed'
-    return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{msg}</div>
+    const err = q.error as unknown
+    const isApi = err instanceof ApiError
+    const code = isApi ? err.code : 'http.error'
+    const status = isApi ? err.status : 0
+    const message = err instanceof Error ? err.message : 'Failed'
+    const displayCode = `${code}: ${message}`
+    const nameProps = idDisplayProps(id ?? '', { len: 12 })
+    return (
+      <div className="space-y-3">
+        <div
+          className="rounded-card border border-destructive/20 bg-destructive/5 p-4"
+          role="alert"
+          aria-live="assertive"
+        >
+          <p className="font-mono text-xs font-semibold text-destructive">
+            {status ? `${status} ` : ''}{displayCode}
+          </p>
+          <p className="mt-1 text-xs leading-5 text-destructive">
+            {status === 404 ? 'Not found — cross-org access returns 404 not 403 (single-mechanism isolation).' : 'Failed to load deployment.'}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">requested</span>
+            <CopyableId id={id} len={12} />
+            <span className="text-ink-muted" title={nameProps.title}>{nameProps.short}</span>
+          </div>
+          <div className="mt-3">
+            <Link to="/deployments" className="inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-xs font-medium hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom">
+              Back to deployments
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const d: Deployment | undefined = q.data as Deployment | undefined
 
-  if (!d) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Deployment not found</div>
+  if (!d) {
+    const nameProps = idDisplayProps(id ?? '', { len: 12 })
+    return (
+      <div className="space-y-3">
+        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-4" role="alert">
+          <p className="font-mono text-xs font-semibold text-destructive">404 deployment-lifecycle.DEPLOYMENT_NOT_FOUND: Deployment not found</p>
+          <div className="mt-2 flex items-center gap-2 font-mono text-xs">
+            <CopyableId id={id} len={12} />
+            <span className="text-ink-muted" title={nameProps.title}>{nameProps.short}</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const isPolling = (POLLING_STATES as readonly string[]).includes(d.state)
+  const activeState = d.state
 
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-        <Link to="/deployments" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+        <Link to="/deployments" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom">
           部署<span aria-hidden="true"> · </span>Deployments
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
@@ -72,7 +136,7 @@ export function DeploymentDetail() {
         <Link
           to="/deployments"
           aria-label="返回部署列表"
-          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay shrink-0"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom shrink-0"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           返回部署
@@ -81,17 +145,30 @@ export function DeploymentDetail() {
         <span key={d.state} className="motion-status inline-flex">
           <Badge variant={stateBadge(d.state) as never}>{d.state}</Badge>
         </span>
-        {(POLLING_STATES as readonly string[]).includes(d.state) && (
+        <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
           <span
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-sage"
+            className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-sage' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
             role="status"
-            aria-live="polite"
+            aria-hidden={!((POLLING_STATES as readonly string[]).includes(d.state))}
           >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             polling <span aria-hidden="true">·</span> {DEPLOYMENT_POLL_MS / 1000}s
           </span>
-        )}
-        <span className="font-mono text-xs text-ink-muted break-all">{d.id}</span>
+          <span className="sr-only">{(POLLING_STATES as readonly string[]).includes(d.state) ? `Polling every ${DEPLOYMENT_POLL_MS / 1000} seconds` : 'Idle'}</span>
+        </div>
+        <span className="flex items-center gap-2 font-mono text-xs text-ink-muted break-all">
+          <CopyableId id={d.id} len={8} />
+          <span className="hidden sm:inline" title={idDisplayProps(d.name).title}>
+            <CopyableId id={d.name} len={12} />
+          </span>
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-card border border-blueprint bg-surface-blueprint px-3 py-2 font-mono text-xs">
+        <span className="text-ink-muted">deployment name</span>
+        <span className="font-medium text-ink break-all" title={idDisplayProps(d.name).title}>{d.name}</span>
+        <CopyableId id={d.name} len={16} />
+        <span className="ml-auto text-ink-muted hidden sm:inline">model field = deployment name not id · credentials omit</span>
       </div>
 
       <Card variant="result">
@@ -211,61 +288,79 @@ export function DeploymentDetail() {
       <Card variant="result">
         <CardHeader>
           <CardTitle>Progress</CardTitle>
-          <CardDescription>Status updates automatically while deploying.</CardDescription>
+          <CardDescription>Status updates automatically while deploying — polling {DEPLOYMENT_POLL_MS / 1000}s without layout shift.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <div className="mb-2 text-xs font-medium tracking-wide text-ink-muted">Main flow</div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {MAIN_FLOW.map((s, idx) => (
-                <span key={s} className="inline-flex items-center gap-1.5">
-                  <Badge
-                    variant={stateBadge(s) as never}
-                    className={d.state === s ? 'bg-clay text-white border-transparent shadow-clay-glow' : ''}
-                    aria-current={d.state === s ? 'step' : undefined}
-                  >
-                    {s}
-                  </Badge>
-                  {idx < MAIN_FLOW.length - 1 && <span className="text-xs text-ink-muted" aria-hidden="true">→</span>}
-                </span>
-              ))}
-              <span className="mx-1 text-xs text-line">|</span>
-              <Badge
-                variant={stateBadge('cold_starting') as never}
-                className={d.state === 'cold_starting' ? 'bg-clay text-white border-transparent shadow-clay-glow' : ''}
-                aria-current={d.state === 'cold_starting' ? 'step' : undefined}
-              >
-                cold_starting
-              </Badge>
-              <span className="text-xs text-ink-muted"><span aria-hidden="true">→</span> provisioning</span>
-              <span className="mx-1 text-xs text-line">|</span>
-              <Badge
-                variant={stateBadge('failed') as never}
-                className={d.state === 'failed' ? 'bg-clay text-white border-transparent' : ''}
-                aria-current={d.state === 'failed' ? 'step' : undefined}
-              >
-                failed
-              </Badge>
-            </div>
+          <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+            <span className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-sage' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
+              <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              polling <span aria-hidden="true">·</span> {DEPLOYMENT_POLL_MS / 1000}s
+            </span>
+            <span className="font-mono text-xs text-ink-muted">state via <span className="font-semibold">stateBadge</span> — {d.state}</span>
           </div>
 
-          <div>
-            <div className="mb-2 text-xs font-medium tracking-wide text-ink-muted">Auto-scaling</div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {IDLE_BRANCH.map((s, idx) => (
-                <span key={s} className="inline-flex items-center gap-1.5">
-                  <Badge
-                    variant={stateBadge(s) as never}
-                    className={d.state === s ? 'bg-clay text-white border-transparent shadow-clay-glow' : ''}
-                    aria-current={d.state === s ? 'step' : undefined}
+          <div className="space-y-2">
+            <div className="text-xs font-medium tracking-wide text-ink-muted">Main flow — creating → provisioning → loading → ready</div>
+            <BlueprintGrid className="gap-px bg-border-blueprint rounded-card overflow-hidden" cols={2}>
+              {MAIN_FLOW.map((s, idx) => {
+                const n = String(idx + 1).padStart(2, '0')
+                const active = activeState === s
+                return (
+                  <NumberedRow
+                    key={s}
+                    num={n}
+                    title={s}
+                    description={STATE_DESCRIPTIONS[s]}
+                    className={active ? 'bg-clay/5 focus-visible:ring-venom' : 'focus-visible:ring-venom'}
                   >
-                    {s}
-                  </Badge>
-                  {idx < IDLE_BRANCH.length - 1 && <span className="text-xs text-ink-muted" aria-hidden="true">→</span>}
-                </span>
-              ))}
-              <span className="ml-2 text-xs text-ink-muted">Auto-scales to zero when idle <span aria-hidden="true">·</span> Warms instantly on next request</span>
-            </div>
+                    <span className="mt-1 inline-flex">
+                      <Badge variant={stateBadge(s) as never} className={active ? 'ring-1 ring-clay/20' : '' + ' font-mono text-xs'}>{s}</Badge>
+                    </span>
+                  </NumberedRow>
+                )
+              })}
+            </BlueprintGrid>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-medium tracking-wide text-ink-muted">Auto-scaling — idle branch</div>
+            <BlueprintGrid className="gap-px bg-border-blueprint rounded-card overflow-hidden" cols={2}>
+              {IDLE_BRANCH.map((s, idx) => {
+                const n = String(MAIN_FLOW.length + idx + 1).padStart(2, '0')
+                const active = activeState === s
+                return (
+                  <NumberedRow
+                    key={s}
+                    num={n}
+                    title={s}
+                    description={STATE_DESCRIPTIONS[s]}
+                    className={active ? 'bg-clay/5 focus-visible:ring-venom' : 'focus-visible:ring-venom'}
+                  >
+                    <span className="mt-1 inline-flex">
+                      <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                    </span>
+                  </NumberedRow>
+                )
+              })}
+              {AUX_STATES.map((s, idx) => {
+                const n = String(MAIN_FLOW.length + IDLE_BRANCH.length + idx + 1).padStart(2, '0')
+                const active = activeState === s
+                return (
+                  <NumberedRow
+                    key={s}
+                    num={n}
+                    title={s}
+                    description={STATE_DESCRIPTIONS[s]}
+                    className={active ? 'bg-clay/5 focus-visible:ring-venom' : 'focus-visible:ring-venom'}
+                  >
+                    <span className="mt-1 inline-flex">
+                      <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                    </span>
+                  </NumberedRow>
+                )
+              })}
+            </BlueprintGrid>
+            <p className="font-mono text-xs text-ink-muted">Auto-scales to zero when idle <span aria-hidden="true">·</span> Warms instantly on next request — cold_starting retries provisioning.</p>
           </div>
         </CardContent>
       </Card>

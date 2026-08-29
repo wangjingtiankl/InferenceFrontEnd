@@ -9,6 +9,8 @@ import { Eye, EyeOff, ChevronUp, ChevronDown, Loader2, Timer, ArrowDown } from '
 import { Input, Label, Textarea, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import type { Deployment, GatewayError } from '@/types/api'
 
 const STREAMABLE_STATES: Record<string, true> = {
@@ -858,28 +860,35 @@ export function Playground() {
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-clay/20 bg-clay/5 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-card border border-clay/20 bg-clay/5 px-3 py-2"
             >
-              <Badge variant="warning" className="font-mono text-xs" aria-label="Warming up — cold start">
-                Warming up
-              </Badge>
-              <span className="text-xs leading-4 text-clay">
-                Model is warming up — retrying automatically
+              <AnnouncementPill variant="warning" size="sm" aria-label="503 cold_start — warming up">
+                503 cold_start — warming up
                 {coldStartRemaining !== null && coldStartRemaining > 0
-                  ? ` — retrying in ${coldStartRemaining}s`
+                  ? ` — retry after ${coldStartRemaining}s`
                   : coldStartRemaining === 0
                     ? ' — retrying now…'
-                    : ''}
-              </span>
+                    : ' — retrying automatically'}
+              </AnnouncementPill>
               <span className="text-xs leading-4 text-clay">Scaling from zero can take ~30s</span>
+              <span className="font-mono text-xs text-ink-muted">model is deployment name · credentials omit</span>
               <Button
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 onClick={() => abortRef.current?.abort()}
                 type="button"
-                className="ml-auto h-7 text-xs text-clay hover:bg-clay/10"
+                className="ml-auto h-7 text-xs focus-visible:ring-venom"
               >
                 Abort
+              </Button>
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => void run()}
+                type="button"
+                className="h-7 text-xs focus-visible:ring-venom"
+              >
+                {coldStartRemaining !== null && coldStartRemaining > 0 ? `Retry after ${coldStartRemaining}s` : 'Retry now'}
               </Button>
             </div>
           )}
@@ -898,7 +907,10 @@ export function Playground() {
                 err?.includes('TOKEN_RATE_LIMITED') ||
                 err?.includes('RATE_LIMIT')) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-white">
+                  <AnnouncementPill variant="danger" size="sm" aria-label="429 rate limited — Retry-After">
+                    429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED
+                  </AnnouncementPill>
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-surface focus-visible:ring-venom">
                     {retryCountdown !== null && retryCountdown > 0
                       ? `Retry after ${retryCountdown}s`
                       : retryAfter !== null
@@ -918,11 +930,17 @@ export function Playground() {
                 errStatus === 503 ||
                 err?.toLowerCase().includes('cold_start')) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <AnnouncementPill variant="warning" size="sm" aria-label="503 cold_start">
+                    503 cold_start — retry after {retryAfter !== null ? `${retryAfter}s` : '5s'}
+                  </AnnouncementPill>
                   <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
-                    <Button size="sm" variant="outline" type="button" className="bg-white">
+                    <Button size="sm" variant="outline" type="button" className="bg-surface focus-visible:ring-venom">
                       View deployment → /deployments/{deployment.trim() || '…'}
                     </Button>
                   </a>
+                  <Button size="sm" variant="default" onClick={() => void run()} type="button" className="focus-visible:ring-venom">
+                    Retry
+                  </Button>
                   <span className="text-xs text-destructive">Scaling from zero can take ~30s</span>
                 </div>
               )}
@@ -939,18 +957,17 @@ export function Playground() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2">
-                Output
-                {isStreaming && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-clay" aria-live="polite" aria-atomic="true">
-                    <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                    Streaming
-                  </span>
-                )}
-              </CardTitle>
+        <TerminalCard
+          title={`Terminal — ${deployment.trim() || 'no model'} · model is deployment name`}
+          subtitle={`gatewayFetch/readSSE · ${ROUTE_PATH[modelRoute]} · credentials omit · org isolation`}
+          headerAction={
+            <div className="flex items-center gap-2">
+              {isStreaming ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-clay" aria-live="polite" aria-atomic="true">
+                  <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  Streaming
+                </span>
+              ) : null}
               {ttfbMs !== null && totalMs !== null ? (
                 <Badge variant="outline" className="font-mono text-xs" aria-label={`TTFB ${ttfbMs}ms, total ${totalMs}ms`}>
                   TTFB {ttfbMs}ms · {totalMs}ms
@@ -961,19 +978,27 @@ export function Playground() {
                 </Badge>
               ) : null}
             </div>
-            <CardDescription role="status" aria-live="polite" aria-atomic="true">
-              {isStreaming
-                ? ttfbMs !== null
-                  ? `Streaming — TTFB ${ttfbMs}ms · ${output.length} chars`
-                  : `Streaming — ${output.length} chars`
-                : totalMs !== null
-                  ? `TTFB ${ttfbMs ?? '?'}ms · total ${totalMs}ms · ${output.length} chars`
-                  : output
-                    ? `${output.length} characters`
-                    : 'No output yet'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          }
+          loading={loading}
+        >
+          {/* Token stream renders in terminal cell — gatewayFetch/readSSE */}
+          <div className="space-y-3">
+            {/* 503 cold_start and 429 Retry-After as AnnouncementPill + retry affordance inside terminal */}
+            {coldStart && (
+              <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+                <AnnouncementPill variant="warning" size="sm">503 cold_start — retry after {coldStartRemaining !== null ? `${coldStartRemaining}s` : '5s'}</AnnouncementPill>
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-venom">Retry</Button>
+                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-venom">Abort</Button>
+              </div>
+            )}
+            {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
+              <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
+                <AnnouncementPill variant="danger" size="sm">429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED</AnnouncementPill>
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-venom">
+                  {retryCountdown !== null && retryCountdown > 0 ? `Retry after ${retryCountdown}s` : 'Retry'}
+                </Button>
+              </div>
+            )}
             <div className="relative">
               <pre
                 ref={outputRef}
@@ -981,7 +1006,7 @@ export function Playground() {
                 tabIndex={0}
                 aria-label="Model output"
                 aria-live="polite"
-                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-ink p-4 font-mono text-sm leading-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-card bg-ink p-4 font-mono text-sm leading-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && (
@@ -1004,7 +1029,7 @@ export function Playground() {
                       if (el) el.scrollTop = el.scrollHeight
                     }}
                     type="button"
-                    className="shadow-paper motion-reduce:transition-none"
+                    className="shadow-paper motion-reduce:transition-none focus-visible:ring-venom"
                     aria-label="Jump to bottom — resume auto-follow"
                   >
                     <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -1013,7 +1038,7 @@ export function Playground() {
                 </div>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted" aria-live="polite" aria-atomic="true">
               {ttfbMs !== null && (
                 <span className="inline-flex items-center gap-1" aria-label={`Time to first byte ${ttfbMs} milliseconds`}>
                   <Timer className="h-3 w-3" aria-hidden="true" />
@@ -1028,8 +1053,8 @@ export function Playground() {
             <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
               {isStreaming ? `Streaming ${output.length} characters, TTFB ${ttfbMs ?? 'pending'}ms` : output ? `Output ${output.length} characters, total ${totalMs ?? '?'}ms` : ''}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </TerminalCard>
 
         <Card>
           <CardHeader>
