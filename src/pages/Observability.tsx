@@ -266,39 +266,17 @@ export function Observability() {
 
   const recentDeployments = useQuery({
     queryKey: ['deployments-recent', activeOrgId],
-    queryFn: async () => {
-      try {
-        const r = await apiFetch<{ deployments: Deployment[] }>('/deployments', {
-          orgId: activeOrgId ?? undefined,
-          params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
-        })
-        return Array.isArray(r) ? (r as unknown as Deployment[]) : (r.deployments ?? [])
-      } catch {
-        const r2 = await apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId: activeOrgId ?? undefined })
-        return Array.isArray(r2) ? (r2 as unknown as Deployment[]) : (r2.deployments ?? [])
-      }
-    },
+    queryFn: () =>
+      apiFetch<Deployment[]>('/deployments', {
+        orgId: activeOrgId ?? undefined,
+        params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
+      }),
     enabled: !!activeOrgId,
   })
 
   const recentJobs = useQuery({
     queryKey: ['training-recent', activeOrgId],
-    queryFn: async () => {
-      try {
-        const r = await apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', {
-          orgId: activeOrgId ?? undefined,
-          params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
-        })
-        return Array.isArray(r) ? (r as unknown as TrainingJob[]) : (r.jobs ?? [])
-      } catch {
-        try {
-          const r2 = await apiFetch<{ jobs: TrainingJob[] }>('/training', { orgId: activeOrgId ?? undefined })
-          return Array.isArray(r2) ? (r2 as unknown as TrainingJob[]) : ((r2 as Record<string, unknown>)?.jobs as TrainingJob[] ?? [])
-        } catch {
-          return [] as TrainingJob[]
-        }
-      }
-    },
+    queryFn: () => apiFetch<TrainingJob[]>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: 10 } as unknown as Record<string, string | number | undefined> }),
     enabled: !!activeOrgId,
   })
 

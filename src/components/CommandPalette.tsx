@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
-import { unwrapArray, shortId } from '@/lib/unwrap'
+import { shortId } from '@/lib/unwrap'
 import { NAV_ITEMS } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
 import type { Model, Deployment, TrainingJob } from '@/types/api'
@@ -50,21 +50,21 @@ export function CommandPalette() {
 
   const modelsQ = useQuery({
     queryKey: ['palette-models', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
     enabled,
     staleTime: 15_000,
   })
 
   const deploymentsQ = useQuery({
     queryKey: ['palette-deployments', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
     enabled,
     staleTime: 15_000,
   })
 
   const trainingQ = useQuery({
     queryKey: ['palette-training', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    queryFn: () => apiFetch<TrainingJob[]>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
     enabled,
     staleTime: 15_000,
   })
@@ -87,7 +87,7 @@ export function CommandPalette() {
 
   const entityItems: CommandItem[] = useMemo(() => {
     const out: CommandItem[] = []
-    const models = unwrapArray<Model>(modelsQ.data as unknown, ['models'])
+    const models = (modelsQ.data ?? []) as Model[]
     for (const m of models.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `model:${m.id}`,
@@ -99,7 +99,7 @@ export function CommandPalette() {
         hint: shortId(m.id),
       })
     }
-    const deployments = unwrapArray<Deployment>(deploymentsQ.data as unknown, ['deployments'])
+    const deployments = (deploymentsQ.data ?? []) as Deployment[]
     for (const d of deployments.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `dep:${d.id}`,
@@ -111,7 +111,7 @@ export function CommandPalette() {
         hint: `${d.state ?? ''} ${shortId(d.id)}`.trim(),
       })
     }
-    const jobs = unwrapArray<TrainingJob>(trainingQ.data as unknown, ['jobs', 'trainingJobs'])
+    const jobs = (trainingQ.data ?? []) as TrainingJob[]
     for (const j of jobs.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `train:${j.id}`,

@@ -9,7 +9,6 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getBillingRollup } from '@/lib/billing'
 import { motionSafeScrollBehavior } from '@/lib/motion'
-import { unwrapArray } from '@/lib/unwrap'
 import {
   Upload,
   Database,
@@ -26,7 +25,7 @@ import {
   ArrowRight,
   ExternalLink,
 } from '@/components/ui/icon'
-import type { Deployment } from '@/types/api'
+import type { Deployment, Model } from '@/types/api'
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
@@ -54,7 +53,7 @@ export function Dashboard() {
 
   const models = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined }),
+    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
     retry: 1,
     refetchOnWindowFocus: false,
@@ -62,7 +61,7 @@ export function Dashboard() {
 
   const deployments = useQuery({
     queryKey: ['deployments', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined }),
+    queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
     retry: 1,
     refetchOnWindowFocus: false,
@@ -99,8 +98,8 @@ export function Dashboard() {
     )
   }
 
-  const modelsList = unwrapArray(models.data, ['models'])
-  const deploymentsList = unwrapArray<Deployment>(deployments.data, ['deployments'])
+  const modelsList = (models.data ?? []) as Model[]
+  const deploymentsList = (deployments.data ?? []) as Deployment[]
 
   const modelCount = modelsList.length
   const deploymentCount = deploymentsList.length

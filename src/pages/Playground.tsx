@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
-import { unwrapArray } from '@/lib/unwrap'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -138,11 +137,11 @@ export function Playground() {
 
   const deps = useQuery({
     queryKey: ['deployments', activeOrgId],
-    queryFn: () => apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId: activeOrgId ?? undefined }),
+    queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
-  const allDeployments = unwrapArray<Deployment>(deps.data as unknown, ['deployments'])
+  const allDeployments = (deps.data ?? []) as Deployment[]
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())

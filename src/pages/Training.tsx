@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { motionSafeScrollBehavior } from '@/lib/motion'
-import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
+import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
 const ACTIVE_TRAINING_STATES: Record<string, true> = {
@@ -130,10 +130,10 @@ export function Training() {
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
     queryFn: () =>
-      apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', {
+      apiFetch<TrainingJob[]>('/training/jobs', {
         orgId: activeOrgId ?? undefined,
         params: filterState ? { state: filterState } : undefined,
-      } as never).then((r) => (Array.isArray(r) ? (r as unknown as TrainingJob[]) : (r.jobs ?? []))),
+      } as never),
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const jobs = (q.state.data as unknown as TrainingJob[] | undefined) ?? []
@@ -144,67 +144,35 @@ export function Training() {
 
   const datasets = useQuery({
     queryKey: ['datasets', activeOrgId],
-    queryFn: () =>
-      apiFetch<{ datasets: Dataset[] }>('/datasets', { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray(r) ? (r as unknown as Dataset[]) : (r.datasets ?? []),
-      ),
+    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const modelsQ = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: () =>
-      apiFetch<{ models: Model[] }>('/models', { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray(r) ? (r as unknown as Model[]) : (r.models ?? []),
-      ),
+    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const versionsQ = useQuery({
     queryKey: ['model-versions', baseModelId, activeOrgId],
     queryFn: () =>
-      apiFetch<{ versions: ModelVersion[] }>(`/models/${baseModelId}/versions`, {
+      apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, {
         orgId: activeOrgId ?? undefined,
-      }).then((r) => (Array.isArray(r) ? (r as unknown as ModelVersion[]) : (r.versions ?? []))),
+      }),
     enabled: !!activeOrgId && !!baseModelId,
   })
 
   const gpuCatalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: async () => {
-      try {
-        const r = await apiFetch<{ gpus: unknown[]; gpuTypes?: unknown[]; catalog?: unknown[]; data?: unknown[] } & Record<string, unknown>>(
-          '/gpu/catalog',
-          { orgId: activeOrgId ?? undefined } as never,
-        )
-        if (Array.isArray(r)) return r as unknown
-        const rec = r as Record<string, unknown>
-        if (Array.isArray(rec.gpus)) return rec.gpus as unknown
-        if (Array.isArray(rec.gpuTypes)) return rec.gpuTypes as unknown
-        if (Array.isArray(rec.catalog)) return rec.catalog as unknown
-        if (Array.isArray(rec.data)) return rec.data as unknown
-        return r as unknown
-      } catch {
-        try {
-          const r2 = await apiFetch<unknown>('/gpu/types', { orgId: activeOrgId ?? undefined } as never)
-          if (Array.isArray(r2)) return r2 as unknown
-          const rec2 = r2 as Record<string, unknown>
-          if (Array.isArray(rec2.gpus)) return rec2.gpus as unknown
-          if (Array.isArray(rec2.types)) return rec2.types as unknown
-          if (Array.isArray(rec2.gpuTypes)) return rec2.gpuTypes as unknown
-          return r2 as unknown
-        } catch {
-          return null
-        }
-      }
-    },
+    queryFn: () => apiFetch<GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined } as never),
     enabled: !!activeOrgId,
   })
 
   const submit = useMutation({
     mutationFn: () => {
       const coercedGpuCount = gpuCount === '' ? 1 : clampGpuCount(gpuCount)
-      return apiFetch<{ job: TrainingJob }>('/training/jobs', {
+      return apiFetch<TrainingJob>('/training/jobs', {
         method: 'POST',
         body: JSON.stringify({ orgId: activeOrgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount: coercedGpuCount }),
       })

@@ -34,26 +34,17 @@ export function Quantization() {
   const resultRef = useRef<HTMLDivElement>(null)
   const modelsQ = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: () =>
-      apiFetch<{ models: Model[] }>('/models', { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray(r) ? (r as unknown as Model[]) : (r.models ?? []),
-      ),
+    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
   const versionsQ = useQuery({
     queryKey: ['model-versions', modelId, activeOrgId],
-    queryFn: () =>
-      apiFetch<{ versions: ModelVersion[] }>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray(r) ? (r as unknown as ModelVersion[]) : (r.versions ?? []),
-      ),
+    queryFn: () => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId && !!modelId,
   })
   const opts = useQuery({
     queryKey: ['quant-options', versionId, activeOrgId],
-    queryFn: () =>
-      apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray((r as unknown as Record<string, unknown>)?.options) ? r : r,
-      ),
+    queryFn: () => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }),
     enabled: !!versionId && !!activeOrgId,
   })
   const pre = useMutation({

@@ -381,23 +381,7 @@ export function GpuCatalog() {
 
   const catalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: async (): Promise<GpuType[]> => {
-      const r = await apiFetch<{ catalog: { specs: GpuType[] } } | { gpus: GpuType[] } | { specs: GpuType[] } | GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined })
-      if (Array.isArray(r)) return r as GpuType[]
-      if (r && typeof r === 'object') {
-        if ('catalog' in r) {
-          const rec = r as Record<string, unknown>
-          const cat = rec.catalog as Record<string, unknown> | undefined
-          if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[]
-          if (cat && Array.isArray(cat.gpus)) return cat.gpus as GpuType[]
-        }
-        const rec = r as Record<string, unknown>
-        if (Array.isArray(rec.gpus)) return rec.gpus as GpuType[]
-        if (Array.isArray(rec.specs)) return rec.specs as GpuType[]
-        if (Array.isArray(rec.items)) return (rec.items as GpuType[])
-      }
-      return [] as GpuType[]
-    },
+    queryFn: (): Promise<GpuType[]> => apiFetch<GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
   const capacity = useQuery({

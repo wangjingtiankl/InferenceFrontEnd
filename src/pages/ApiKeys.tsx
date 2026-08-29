@@ -9,7 +9,6 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
-import { unwrapArray, unwrapPlaintextKey } from '@/lib/unwrap'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
@@ -52,12 +51,12 @@ export function ApiKeys() {
 
   const list = useQuery({
     queryKey: ['api-keys', activeOrgId],
-    queryFn: () => apiFetch<KeysResponse>('/api-keys', { orgId: activeOrgId ?? undefined }),
+    queryFn: () => apiFetch<ApiKey[]>('/api-keys', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const trimmed = name.trim()
-  const keys = unwrapArray<ApiKey>(list.data as unknown, ['keys'])
+  const keys = (list.data ?? []) as ApiKey[]
   const isDuplicate = trimmed.length > 0 && keys.some((k) => k.name === trimmed)
   const isNameEmpty = !trimmed
 
@@ -69,7 +68,8 @@ export function ApiKeys() {
         body: JSON.stringify({ name: trimmed }),
       }),
     onSuccess: (data) => {
-      const key = unwrapPlaintextKey(data)
+      const rawKey = (data as unknown as Record<string, unknown>)?.key as string | undefined
+      const key = typeof rawKey === 'string' && rawKey.startsWith('sk-') ? rawKey : null
       if (key) {
         setLastKey(key)
         setSavedAck(false)

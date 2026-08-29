@@ -48,16 +48,7 @@ export function Deployments() {
 
   const list = useQuery({
     queryKey: ['deployments', activeOrgId],
-    queryFn: async (): Promise<Deployment[]> => {
-      const r = await apiFetch<{ deployments: Deployment[] } | Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined })
-      if (Array.isArray(r)) return r as Deployment[]
-      if (r && typeof r === 'object' && 'deployments' in r) {
-        const rec = r as Record<string, unknown>
-        const deployments = rec.deployments
-        if (Array.isArray(deployments)) return deployments as Deployment[]
-      }
-      return []
-    },
+    queryFn: (): Promise<Deployment[]> => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const deps = (q.state.data ?? []) as Deployment[]
@@ -68,53 +59,19 @@ export function Deployments() {
 
   const catalogQ = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: async (): Promise<GpuType[]> => {
-      const r = await apiFetch<{ catalog: { specs: GpuType[] } } | { gpus: GpuType[] } | { specs: GpuType[] } | GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined })
-      if (Array.isArray(r)) return r as GpuType[]
-      if (r && typeof r === 'object') {
-        if ('catalog' in r) {
-          const rec = r as Record<string, unknown>
-          const cat = rec.catalog as Record<string, unknown> | undefined
-          if (cat && Array.isArray(cat.specs)) return cat.specs as GpuType[]
-          if (cat && Array.isArray(cat.gpus)) return cat.gpus as GpuType[]
-        }
-        const rec = r as Record<string, unknown>
-        if (Array.isArray(rec.gpus)) return rec.gpus as GpuType[]
-        if (Array.isArray(rec.specs)) return rec.specs as GpuType[]
-        if (Array.isArray(rec.gpuTypes)) return rec.gpuTypes as GpuType[]
-      }
-      return [] as GpuType[]
-    },
+    queryFn: (): Promise<GpuType[]> => apiFetch<GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const modelsQ = useQuery({
     queryKey: ['models', activeOrgId],
-    queryFn: async (): Promise<Model[]> => {
-      const r = await apiFetch<{ models: Model[] } | Model[]>('/models', { orgId: activeOrgId ?? undefined })
-      if (Array.isArray(r)) return r as Model[]
-      if (r && typeof r === 'object' && 'models' in r) {
-        const rec = r as Record<string, unknown>
-        const models = rec.models
-        if (Array.isArray(models)) return models as Model[]
-      }
-      return []
-    },
+    queryFn: (): Promise<Model[]> => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const versionsQ = useQuery({
     queryKey: ['model-versions', modelId, activeOrgId],
-    queryFn: async (): Promise<ModelVersion[]> => {
-      const r = await apiFetch<{ versions: ModelVersion[] } | ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
-      if (Array.isArray(r)) return r as ModelVersion[]
-      if (r && typeof r === 'object' && 'versions' in r) {
-        const rec = r as Record<string, unknown>
-        const versions = rec.versions
-        if (Array.isArray(versions)) return versions as ModelVersion[]
-      }
-      return []
-    },
+    queryFn: (): Promise<ModelVersion[]> => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId && !!modelId,
   })
 
@@ -132,18 +89,11 @@ export function Deployments() {
     setPlanErr(null)
     setPlanLoading(true)
     try {
-      const raw = await apiFetch<{ plan: DeploymentPlan } | DeploymentPlan>('/sizing/plan', {
+      const planObj = await apiFetch<DeploymentPlan>('/sizing/plan', {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ modelId: modelId.trim(), versionId: versionId.trim(), orgId: activeOrgId }),
       })
-      let planObj: DeploymentPlan
-      if (raw && typeof raw === 'object' && 'plan' in raw) {
-        const rec = raw as Record<string, unknown>
-        planObj = rec.plan as DeploymentPlan
-      } else {
-        planObj = raw as DeploymentPlan
-      }
       setPlan(planObj)
       if (planObj?.gpuType) setGpuType(planObj.gpuType)
       if (planObj?.gpuCount) setGpuCount(planObj.gpuCount)
@@ -164,7 +114,7 @@ export function Deployments() {
       const resolvedGpuType = plan?.gpuType || effectiveGpuType
       const resolvedGpuCount = plan?.gpuCount || gpuCount
       if (!resolvedGpuType) throw new Error('Need gpuType')
-      return apiFetch<{ deployment: Deployment }>('/deployments', {
+      return apiFetch<Deployment>('/deployments', {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({

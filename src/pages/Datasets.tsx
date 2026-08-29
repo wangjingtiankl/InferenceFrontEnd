@@ -29,16 +29,13 @@ export function Datasets() {
 
   const list = useQuery({
     queryKey: ['datasets', activeOrgId],
-    queryFn: () =>
-      apiFetch<{ datasets: Dataset[] }>('/datasets', { orgId: activeOrgId ?? undefined }).then((r) =>
-        Array.isArray(r) ? (r as unknown as Dataset[]) : (r.datasets ?? []),
-      ),
+    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
   const create = useMutation({
     mutationFn: () =>
-      apiFetch<{ dataset: Dataset }>('/datasets', {
+      apiFetch<Dataset>('/datasets', {
         method: 'POST',
         body: JSON.stringify({
           orgId: activeOrgId,

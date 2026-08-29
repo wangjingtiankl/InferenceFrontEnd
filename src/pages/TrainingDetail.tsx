@@ -55,14 +55,11 @@ export function TrainingDetail() {
 
   const q = useQuery({
     queryKey: ['training-job', id, activeOrgId],
-    queryFn: () =>
-      apiFetch<{ job: TrainingJob; progress?: unknown; status?: unknown }>(`/training/jobs/${id}`, {
-        orgId: activeOrgId ?? undefined,
-      }),
+    queryFn: () => apiFetch<TrainingJob>(`/training/jobs/${id}`, { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
     refetchInterval: (qq) => {
-      const data = qq.state.data as { job: TrainingJob } | undefined
-      const s = data?.job.state
+      const data = qq.state.data as TrainingJob | undefined
+      const s = data?.state
       return s && (ACTIVE_STATES as readonly string[]).includes(s) ? TRAINING_POLL_MS : false
     },
   })
@@ -128,13 +125,16 @@ export function TrainingDetail() {
     return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{msg}</div>
   }
 
-  const data = q.data as { job: TrainingJob; progress?: unknown; status?: unknown } | undefined
-  const job = data?.job as TrainingJob & {
-    sourceJobId?: string | null
-    resumeCount?: number
-    spec?: Record<string, unknown> & { sourceJobId?: string; resumeCount?: number; maxResumeCount?: number; hyperparameters?: Record<string, unknown> }
-    hyperparameters?: Record<string, unknown>
-  } & Record<string, unknown>
+  const rawWrapper = q.data as unknown as Record<string, unknown> | (TrainingJob & Record<string, unknown>) | undefined
+  const isJobWrapper = !!rawWrapper && typeof rawWrapper === 'object' && 'job' in rawWrapper && !('state' in rawWrapper)
+  const job = (isJobWrapper ? (rawWrapper as Record<string, unknown>).job : rawWrapper) as
+    | (TrainingJob & {
+        sourceJobId?: string | null
+        resumeCount?: number
+        spec?: Record<string, unknown> & { sourceJobId?: string; resumeCount?: number; maxResumeCount?: number; hyperparameters?: Record<string, unknown> }
+        hyperparameters?: Record<string, unknown>
+      } & Record<string, unknown>)
+    | undefined
 
   if (!job) return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Training job not found</div>
 
@@ -148,8 +148,8 @@ export function TrainingDetail() {
     (job.spec?.resumeCount as number | undefined) ??
     (job.spec as Record<string, unknown> | undefined)?.['resumeCount'] as number | undefined ??
     null
-  const rawProgress = data?.progress
-  const rawStatus = data?.status
+  const rawProgress = isJobWrapper ? (rawWrapper as Record<string, unknown>).progress : undefined
+  const rawStatus = isJobWrapper ? (rawWrapper as Record<string, unknown>).status : undefined
   const detailsPayload = {
     job,
     ...(rawProgress !== undefined ? { progress: rawProgress } : {}),
