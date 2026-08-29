@@ -26,6 +26,15 @@ export default {
         'surface-sunken': 'var(--surface-sunken)',
         clay: 'var(--clay)',
         sage: 'var(--sage)',
+        // 01 Paper Blueprint — additive hairline grid on white (var(--...) only)
+        goat: 'var(--goat)',
+        venom: 'var(--venom)',
+        'surface-blueprint': 'var(--surface-blueprint)',
+        'surface-terminal': 'var(--surface-terminal)',
+        'border-blueprint': 'var(--border-blueprint)',
+      },
+      borderColor: {
+        blueprint: 'var(--border-blueprint)',
       },
       borderRadius: {
         DEFAULT: 'var(--radius)',

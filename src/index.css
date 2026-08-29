@@ -164,6 +164,12 @@
     --surface-sunken: var(--secondary);
     --clay: var(--primary);
     --sage: var(--accent);
+    /* 01 Paper Blueprint — additive hairline grid on white, no visual change yet */
+    --surface-blueprint: oklch(1 0 0);
+    --surface-terminal: oklch(0.16 0.02 260);
+    --border-blueprint: oklch(0.90 0.02 250);
+    --venom: oklch(0.55 0.18 145);
+    --goat: oklch(0.48 0.24 276);
     /* 20 暗色阴影 — 亮色下微妙纸张投影，暗色下改用边框/描边 */
     --shadow-paper: 0 4px 16px oklch(0 0 0 / 0.04);
     --shadow-paper-lg: 0 8px 24px oklch(0 0 0 / 0.04);
@@ -200,6 +206,12 @@
     --surface-sunken: oklch(0.23 0.012 75);
     --clay: var(--primary);
     --sage: var(--accent);
+    /* 01 Paper Blueprint — dark additive */
+    --surface-blueprint: oklch(0.19 0.015 260);
+    --surface-terminal: oklch(0.14 0.015 260);
+    --border-blueprint: oklch(0.32 0.02 260);
+    --venom: oklch(0.55 0.18 145);
+    --goat: oklch(0.48 0.24 276);
     /* 暗色下阴影不可见，改用边框与微弱外发光区分层级 */
     --shadow-paper: 0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35);
     --shadow-paper-lg: 0 0 0 1px oklch(0.32 0.012 75 / 0.9), 0 4px 16px oklch(0 0 0 / 0.45);
@@ -240,6 +252,12 @@
       --surface-sunken: oklch(0.23 0.012 75);
       --clay: var(--primary);
       --sage: var(--accent);
+      /* 01 Paper Blueprint — dark fallback */
+      --surface-blueprint: oklch(0.19 0.015 260);
+      --surface-terminal: oklch(0.14 0.015 260);
+      --border-blueprint: oklch(0.32 0.02 260);
+      --venom: oklch(0.55 0.18 145);
+      --goat: oklch(0.48 0.24 276);
       --shadow-paper: 0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35);
       --shadow-paper-lg: 0 0 0 1px oklch(0.32 0.012 75 / 0.9), 0 4px 16px oklch(0 0 0 / 0.45);
       --shadow-clay-glow: 0 0 0 1px oklch(0.58 0.14 35 / 0.35), 0 2px 8px oklch(0 0 0 / 0.4);
