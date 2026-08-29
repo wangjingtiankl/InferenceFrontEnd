@@ -4,8 +4,8 @@
 
 **Blocked by:** 01 — Expand token system for Paper Blueprint
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Six primitives render in isolation with default, hover, focus-visible, disabled, loading and respect `prefers-reduced-motion`
-- [ ] Keyboard focus ring is visible and corner markers are `aria-hidden`
-- [ ] Primitives compose inside a single outer shell with `gap-px` hairline grid showing correct `border-blueprint` without shadow
+- [x] Six primitives render in isolation with default, hover, focus-visible, disabled, loading and respect `prefers-reduced-motion`
+- [x] Keyboard focus ring is visible and corner markers are `aria-hidden`
+- [x] Primitives compose inside a single outer shell with `gap-px` hairline grid showing correct `border-blueprint` without shadow
