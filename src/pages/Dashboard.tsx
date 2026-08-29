@@ -1,10 +1,17 @@
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, ApiError } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
+  if (error instanceof Error) return error.message
+  return String(error)
+}
 
 export function Dashboard() {
   const { activeOrgId } = useOrg()
@@ -36,33 +43,74 @@ export function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>No organization selected</CardTitle>
-          <CardDescription>
-            Create or select an organization to get started.
-          </CardDescription>
+          <CardDescription>Create or select an organization to get started.</CardDescription>
         </CardHeader>
-        <CardContent className="text-sm leading-6 text-[oklch(0.50_0.02_55)]">
-          Select an organization from the header to view your models and deployments. Each organization is fully isolated and secure.
+        <CardContent className="space-y-3 text-sm leading-6 text-[oklch(0.50_0.02_55)]">
+          <p>Select an organization from the header to view your models and deployments. Each organization is fully isolated and secure.</p>
+          <p className="text-xs text-[oklch(0.50_0.02_55)]">Use the organization switcher in the header to create or choose a workspace.</p>
+          <Button variant="outline" size="sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            Choose organization in header
+          </Button>
         </CardContent>
       </Card>
     )
   }
 
   const modelCount = (() => {
-    const d = models.data as unknown as { models?: unknown[]; data?: { models?: unknown[] }; success?: boolean }
-    if (d && Array.isArray(d.models)) return d.models.length
-    if (d && d.data && Array.isArray(d.data.models)) return d.data.models.length
-    const inner = (d as { data?: unknown })?.data as { models?: unknown[] } | undefined
-    if (inner && Array.isArray(inner.models)) return inner.models.length
+    const d: unknown = models.data
+    if (!d || typeof d !== 'object') return null
+    if ('models' in d) {
+      const v: unknown = d.models
+      if (Array.isArray(v)) return v.length
+    }
+    if ('data' in d) {
+      const inner: unknown = d.data
+      if (inner && typeof inner === 'object' && 'models' in inner) {
+        const v: unknown = inner.models
+        if (Array.isArray(v)) return v.length
+      }
+    }
     return null
   })()
   const deploymentCount = (() => {
-    const d = deployments.data as unknown as { deployments?: unknown[]; data?: { deployments?: unknown[] } }
-    if (d && Array.isArray(d.deployments)) return d.deployments.length
-    if (d && d.data && Array.isArray(d.data.deployments)) return d.data.deployments.length
-    const inner = (d as { data?: unknown })?.data as { deployments?: unknown[] } | undefined
-    if (inner && Array.isArray(inner.deployments)) return inner.deployments.length
+    const d: unknown = deployments.data
+    if (!d || typeof d !== 'object') return null
+    if ('deployments' in d) {
+      const v: unknown = d.deployments
+      if (Array.isArray(v)) return v.length
+    }
+    if ('data' in d) {
+      const inner: unknown = d.data
+      if (inner && typeof inner === 'object' && 'deployments' in inner) {
+        const v: unknown = inner.deployments
+        if (Array.isArray(v)) return v.length
+      }
+    }
     return null
   })()
+
+  const hasModels = modelCount !== null && modelCount > 0
+  const hasDeployments = deploymentCount !== null && deploymentCount > 0
+  const isModelsEmpty = modelCount === null || modelCount === 0
+
+  let healthBadge: React.ReactNode
+  if (ready.isLoading) {
+    healthBadge = (
+      <Badge variant="outline" aria-busy="true" className="animate-pulse">
+        Checking…
+      </Badge>
+    )
+  } else if (ready.isError) {
+    healthBadge = (
+      <Badge variant="danger" title={errorMessage(ready.error)}>
+        API down
+      </Badge>
+    )
+  } else if (ready.data?.status === 'ok') {
+    healthBadge = <Badge variant="success">Operational</Badge>
+  } else {
+    healthBadge = <Badge variant="warning">{ready.data?.status ?? 'unknown'}</Badge>
+  }
 
   return (
     <div className="space-y-6">
@@ -70,77 +118,117 @@ export function Dashboard() {
         <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-balance text-[oklch(0.21_0.015_55)]">
           总览 Dashboard
         </h1>
-        <Badge variant={ready.data?.status === 'ok' ? 'success' : 'warning'}>
-          {ready.data?.status ?? ready.status}
-        </Badge>
+        {healthBadge}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card className={isModelsEmpty ? '' : ''}>
           <CardHeader>
             <CardTitle>Models</CardTitle>
-            <CardDescription className="font-mono text-xs">
-              {/* stateBadge maps counts to archival tokens: available → success emerald, else secondary */}
-              <span className="inline-flex items-center gap-2">
-                <Badge
-                  variant={
-                    modelCount !== null && modelCount > 0 ? stateBadge('available') : 'secondary'
-                  }
-                  className="font-mono text-xs"
-                >
-                  {modelCount !== null ? String(modelCount) : '—'}
-                </Badge>
-                <span className="text-[oklch(0.50_0.02_55)]">
-                  {modelCount !== null ? `${modelCount} models` : '—'}
-                </span>
-              </span>
-            </CardDescription>
+            <CardDescription>Registry — validating → available</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Link to="/models">
-              <Button variant="outline" size="sm">
-                Manage
-              </Button>
-            </Link>
+          <CardContent className="space-y-3">
+            {models.isLoading ? (
+              <Badge variant="outline" aria-busy="true" aria-label="Loading models" className="animate-pulse font-mono text-xs">
+                Loading…
+              </Badge>
+            ) : models.isError ? (
+              <div role="alert" className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                <p className="font-mono text-xs leading-5 break-words">{errorMessage(models.error)}</p>
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => void models.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : modelCount === null || modelCount === 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="font-mono text-xs">
+                    0
+                  </Badge>
+                  <span className="text-xs text-[oklch(0.50_0.02_55)]">No models yet — upload weights to begin</span>
+                </div>
+                <Link to="/models">
+                  <Button variant="default" size="sm">
+                    {modelCount === 0 ? 'Upload model' : 'Create model'}
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <Link to="/models" className="inline-flex" aria-label={`${modelCount} models`}>
+                  <Badge variant={stateBadge('available')} className="font-mono text-xs">
+                    {String(modelCount)}
+                  </Badge>
+                </Link>
+                <div>
+                  <Link to="/models">
+                    <Button variant="outline" size="sm">
+                      Manage
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Deployments</CardTitle>
-            <CardDescription className="font-mono text-xs">
-              <span className="inline-flex items-center gap-2">
-                <Badge
-                  variant={
-                    deploymentCount !== null && deploymentCount > 0
-                      ? stateBadge('ready')
-                      : 'secondary'
-                  }
-                  className="font-mono text-xs"
-                >
-                  {deploymentCount !== null ? String(deploymentCount) : '—'}
-                </Badge>
-                <span className="text-[oklch(0.50_0.02_55)]">
-                  {deploymentCount !== null ? `${deploymentCount} deployments` : '—'}
-                </span>
-              </span>
-            </CardDescription>
+            <CardDescription>Live endpoints — auto-scaling from zero</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Link to="/deployments">
-              <Button variant="outline" size="sm">
-                View
-              </Button>
-            </Link>
+          <CardContent className="space-y-3">
+            {deployments.isLoading ? (
+              <Badge variant="outline" aria-busy="true" aria-label="Loading deployments" className="animate-pulse font-mono text-xs">
+                Loading…
+              </Badge>
+            ) : deployments.isError ? (
+              <div role="alert" className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                <p className="font-mono text-xs leading-5 break-words">{errorMessage(deployments.error)}</p>
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => void deployments.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : deploymentCount === null || deploymentCount === 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="font-mono text-xs">
+                    0
+                  </Badge>
+                  <span className="text-xs text-[oklch(0.50_0.02_55)]">No deployments yet</span>
+                </div>
+                <Link to="/deployments">
+                  <Button variant="outline" size="sm">
+                    View
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <Link to="/deployments" className="inline-flex" aria-label={`${deploymentCount} deployments`}>
+                  <Badge variant={stateBadge('ready')} className="font-mono text-xs">
+                    {String(deploymentCount)}
+                  </Badge>
+                </Link>
+                <div>
+                  <Link to="/deployments">
+                    <Button variant="outline" size="sm">
+                      View
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
-        <Card>
+
+        <Card className={hasModels ? 'bg-[oklch(0.98_0.012_75)] border-transparent shadow-none' : ''}>
           <CardHeader>
             <CardTitle>Inference</CardTitle>
-            <CardDescription>
-              Secure API access for your deployments
-            </CardDescription>
+            <CardDescription>Secure API access for your deployments</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            <p className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">gatewayFetch · Bearer sk-* · /v1/* · SSE streaming</p>
             <Link to="/playground">
               <Button variant="outline" size="sm">
                 Open Playground
@@ -153,17 +241,50 @@ export function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Quick start</CardTitle>
-          <CardDescription>
-            Get from model to live inference in minutes.
-          </CardDescription>
+          <CardDescription>Get from model to live inference in minutes.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-[oklch(0.21_0.015_55)]">
-          <ol className="list-decimal space-y-1 pl-6 text-sm">
-            <li>Upload your model weights — automatic format detection</li>
-            <li>Create a model version and wait for validation</li>
-            <li>Plan sizing and deploy — automatic scaling included</li>
-            <li>Test with Playground — streaming responses, instant feedback</li>
-            <li>Train and optimize with your datasets when ready</li>
+          <ol className="list-decimal space-y-3 pl-6 text-sm">
+            <li className={hasModels ? 'opacity-60' : ''}>
+              <Link to="/models" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
+                {hasModels ? '✓ ' : ''}
+                Upload your model weights — automatic format detection
+              </Link>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">POST /artifacts/blobs/init-upload</div>
+            </li>
+            <li>
+              <Link to="/models" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
+                Create model version — validating → available
+              </Link>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">state: validating → available</div>
+            </li>
+            <li className={hasDeployments ? 'opacity-60' : ''}>
+              <Link to="/deployments" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
+                {hasDeployments ? '✓ ' : ''}
+                Plan sizing and deploy — automatic scaling
+              </Link>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">?orgId=</div>
+            </li>
+            <li>
+              <Link to="/playground" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
+                Test with Playground — SSE streaming
+              </Link>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">gatewayFetch Bearer sk-* /v1/*</div>
+            </li>
+            <li>
+              <Link to="/training" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
+                Train and optimize with datasets
+              </Link>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">
+                <Link to="/datasets" className="hover:underline underline-offset-4">
+                  /datasets
+                </Link>
+                {' · '}
+                <Link to="/training" className="hover:underline underline-offset-4">
+                  /training
+                </Link>
+              </div>
+            </li>
           </ol>
         </CardContent>
       </Card>
