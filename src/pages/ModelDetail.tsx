@@ -8,11 +8,14 @@ import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Loader2, X, ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { Input, Label } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
+import { CopyableId } from '@/components/CopyableId'
+import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
+import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
-import { formatDateTime } from '@/lib/unwrap'
+import { formatDate, formatDateTime } from '@/lib/unwrap'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
 
 export function ModelDetail() {
@@ -106,26 +109,26 @@ export function ModelDetail() {
     setBusy(true)
     setErr(null)
     setMsg(null)
-    setProgress('computing sha256…')
+    setProgress('1/4 computing sha256…')
     try {
       const sha256 = await sha256Hex(file)
-      setProgress('Preparing upload…')
+      setProgress('2/4 init-upload → presigned URL')
 
       const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ sha256, size: file.size, sizeBytes: file.size, orgId: activeOrgId }),
       })
-      const uploadUrl = (init as { uploadUrl: string }).uploadUrl
+      const uploadUrl = init.uploadUrl
       if (!uploadUrl) throw new Error('init-upload missing uploadUrl')
-      setProgress('Uploading…')
+      setProgress('3/4 PUT uploadUrl → S3')
 
       const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
       if (!putRes.ok) {
         const t = await putRes.text().catch(() => putRes.statusText)
         throw new Error(`PUT failed ${putRes.status}: ${t}`)
       }
-      setProgress('Finalizing…')
+      setProgress('4/4 complete → register blob')
 
       await apiFetch(`/artifacts/blobs/complete`, {
         method: 'POST',
@@ -143,7 +146,7 @@ export function ModelDetail() {
       if (!created?.id) throw new Error('create version: unexpected response')
       setCreatedVersionId(created.id)
       setMsg('Version created — validating…')
-      setProgress('Validating…')
+      setProgress('Validating → available (poll 2s)')
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
       toast({ variant: 'success', title: 'Version created', description: `Validating ${created.id.slice(0, 8)}…` })
@@ -157,40 +160,76 @@ export function ModelDetail() {
     }
   }
 
-  if (!activeOrgId) return <div className="text-sm text-ink-muted">Select org.</div>
+  const modelsHref = activeOrgId ? `/models?orgId=${activeOrgId}` : '/models'
+
+  if (!activeOrgId)
+    return (
+      <BlueprintShell>
+        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGridCell className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
+            <p className="font-mono text-xs tabular-nums text-ink-muted">Select org — every request is scoped by ?orgId.</p>
+            <div className="mt-3 flex justify-center">
+              <AnnouncementPill variant="outline" onClick={() => window.location.assign('/models')}>
+                Go to models
+              </AnnouncementPill>
+            </div>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+      </BlueprintShell>
+    )
   if (modelQ.isLoading) {
     return (
-      <div className="space-y-4">
-        <div className="h-7 w-40 animate-pulse rounded-xl bg-surface-sunken" />
-        <div className="rounded-card border border-line bg-surface p-6 space-y-3 shadow-paper">
-          <div className="h-4 w-32 animate-pulse rounded-xl bg-surface-sunken" />
-          <div className="h-3 w-full animate-pulse rounded-xl bg-surface-sunken" />
-          <div className="h-3 w-2/3 animate-pulse rounded-xl bg-surface-sunken" />
-        </div>
-        <div className="rounded-card border border-line bg-surface p-6 space-y-3 shadow-paper">
-          <div className="h-4 w-28 animate-pulse rounded-xl bg-surface-sunken" />
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
-            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
-            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
-          </div>
-        </div>
-      </div>
+      <BlueprintShell>
+        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGridCell className="bg-surface-blueprint p-4">
+            <div className="h-5 w-32 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+            <div className="mt-3 h-4 w-full animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+            <div className="mt-2 h-3 w-2/3 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+          </BlueprintGridCell>
+          <BlueprintGridCell className="bg-surface-blueprint p-4">
+            <div className="h-4 w-28 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+            <div className="mt-3 grid gap-4 md:grid-cols-3">
+              <div className="h-9 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+              <div className="h-9 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+              <div className="h-9 animate-pulse rounded-control bg-surface-sunken motion-reduce:animate-none" />
+            </div>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+      </BlueprintShell>
     )
   }
   if (modelQ.isError) {
     const e = modelQ.error
     const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
-    return <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{text}</div>
+    return (
+      <BlueprintShell>
+        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGridCell className="border border-dashed border-line-strong bg-surface-blueprint p-6 text-center">
+            <p className="font-mono text-xs tabular-nums text-ink-muted">{text}</p>
+            <div className="mt-3 flex justify-center gap-2">
+              <AnnouncementPill variant="outline" onClick={() => modelQ.refetch()}>
+                Retry
+              </AnnouncementPill>
+              <Button variant="outline" size="sm" className="rounded-control" onClick={() => modelQ.refetch()}>
+                Retry
+              </Button>
+            </div>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+      </BlueprintShell>
+    )
   }
 
   const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
 
   return (
-    <div className="space-y-6">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
-        <Link to="/models" className="rounded-lg px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+    <div className="space-y-4">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-ink-muted">
+        <Link
+          to={modelsHref}
+          className="rounded-control px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+        >
           模型<span aria-hidden="true"> · </span>Models
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
@@ -207,9 +246,9 @@ export function ModelDetail() {
 
       <div className="flex flex-wrap items-center gap-3 min-w-0">
         <Link
-          to="/models"
+          to={modelsHref}
           aria-label="返回模型列表"
-          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay shrink-0"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom shrink-0"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           返回模型
@@ -217,225 +256,312 @@ export function ModelDetail() {
         <h1 className="min-w-0 flex-1 truncate break-words font-serif text-2xl font-bold tracking-tight text-ink" title={modelName}>
           {modelName}
         </h1>
-        {model?.lifecycleState && <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0">{model.lifecycleState}</Badge>}
+        {model?.lifecycleState && (
+          <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0 font-mono text-xs tabular-nums">
+            {model.lifecycleState}
+          </Badge>
+        )}
       </div>
 
-      <Card variant="result">
-        <CardHeader>
-          <CardTitle>Model</CardTitle>
-          <CardDescription>Basic information about this model.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
-              id {model?.id ?? modelId}
-              {model?.id && (
-                <button
-                  type="button"
-                  onClick={() => handleCopy(model.id, 'id')}
-                  className="inline-flex h-6 items-center rounded-xl border border-line bg-surface px-2 text-xs font-medium hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-                  aria-label="Copy model id"
-                >
-                  {copied === 'id' ? 'Copied' : 'Copy'}
-                </button>
-              )}
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
-              defaultVersionId {model?.defaultVersionId ?? '—'}
-              {model?.defaultVersionId && (
-                <button
-                  type="button"
-                  onClick={() => handleCopy(model.defaultVersionId!, 'defaultVersionId')}
-                  className="inline-flex h-6 items-center rounded-xl border border-line bg-surface px-2 text-xs font-medium hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-                  aria-label="Copy default version id"
-                >
-                  {copied === 'defaultVersionId' ? 'Copied' : 'Copy'}
-                </button>
-              )}
-            </span>
-            <span className="text-xs text-ink-muted" title={model?.createdAt ?? ''}>
-              {formatDateTime(model?.createdAt)}
-            </span>
-          </div>
-          {model?.description && <p className="max-w-prose text-sm leading-6 text-ink-muted">{model.description}</p>}
-        </CardContent>
-      </Card>
+      <BlueprintShell className="overflow-hidden">
+        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGridCell className="bg-surface-blueprint p-0">
+            <TerminalCard title="Model" subtitle="Basic information — org-scoped ?orgId preserved" className="rounded-none border-0 shadow-none">
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-ink-muted">
+                    <span className="text-ink-muted">id</span>
+                    <CopyableId id={model?.id ?? modelId} len={8} monoClassName="tabular-nums" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-ink-muted">
+                    <span className="text-ink-muted">defaultVersionId</span>
+                    {model?.defaultVersionId ? (
+                      <CopyableId id={model.defaultVersionId} len={8} monoClassName="tabular-nums" />
+                    ) : (
+                      <span className="font-mono text-xs tabular-nums text-ink-muted">—</span>
+                    )}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-ink-muted" title={model?.createdAt ?? ''}>
+                    {formatDateTime(model?.createdAt) ?? '—'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-ink-muted" title={model?.updatedAt ?? ''}>
+                    <span className="text-ink-muted">updated</span> {formatDate(model?.updatedAt) ?? '—'}
+                  </span>
+                </div>
+                {model?.description ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-ink-muted">{model.description}</p> : <p className="font-mono text-xs tabular-nums text-ink-muted">—</p>}
+              </div>
+            </TerminalCard>
+          </BlueprintGridCell>
 
-      <Card variant="primary">
-        <CardHeader>
-          <CardTitle>Create Version</CardTitle>
-          <CardDescription>Upload model weights to create a new version. Architecture detection runs automatically.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="weight-file">Weight file</Label>
-              <Input
-                id="weight-file"
-                type="file"
-                accept=".bin,.safetensors,.json,.pt"
-                aria-describedby="weight-help"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="font-mono text-xs"
-              />
-              <p id="weight-help" className="text-xs leading-none text-ink-muted">
-                Hashed with WebCrypto <span aria-hidden="true">·</span> any size — sha256 computed in browser
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="manifest-uri">manifestUri</Label>
-              <Input
-                id="manifest-uri"
-                value={manifestUri}
-                onChange={(e) => setManifestUri(e.target.value)}
-                placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`}
-                className="font-mono text-xs"
-                aria-describedby="manifest-help"
-              />
-              <p id="manifest-help" className="text-xs leading-none text-ink-muted">
-                Optional · defaults to models/{'{'}org{'}'}/{modelId ? '{model}' : '{model}'}/{'{'}ts{'}'}/manifest.json
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="tag-input">Tag</Label>
-              <Input id="tag-input" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="v1.0" className="font-mono text-xs" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-xl">
-              Upload
-            </Button>
-          </div>
-          <div aria-live="polite" className="space-y-2">
-            {progress && <div className="rounded-xl border border-line bg-surface-sunken p-2 font-mono text-xs text-ink">{progress}</div>}
-            {msg && <div className="rounded-xl border border-sage/20 bg-sage/5 p-3 text-sm text-sage">{msg}</div>}
-            {err && <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{err}</div>}
-          </div>
-          {polledVersion && polledVersion.lifecycleState === 'validating' && (
-            <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-ink/10 bg-sage/5 px-3 py-2 text-xs font-medium text-ink">
-              <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-sage" aria-hidden="true" />
-              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              <span>
-                Validating<span aria-hidden="true"> · </span>
-                {validatingElapsed}s<span aria-hidden="true"> · </span>usually under 30 seconds
-              </span>
-            </div>
-          )}
-          {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="flex items-center gap-2 rounded-xl border border-sage/20 bg-sage/5 p-2 text-xs font-medium text-sage">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-sage" aria-hidden="true" />
-              <span>{polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}</span>
-              {polledVersion.lifecycleState === 'available' ? (
-                <Link
-                  to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
-                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-sage/20 bg-surface px-3 text-xs font-medium text-sage hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-                >
-                  Deploy this version <span aria-hidden="true">→</span>
-                </Link>
-              ) : null}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          <BlueprintGridCell className="bg-surface-blueprint p-0">
+            <TerminalCard
+              title="Create Version"
+              subtitle="Presigned 3-step · sha256Hex → init-upload → PUT uploadUrl → complete"
+              className="rounded-none border-0 shadow-none"
+            >
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="weight-file" className="font-mono text-xs tabular-nums">
+                      Weight file
+                    </Label>
+                    <Input
+                      id="weight-file"
+                      type="file"
+                      accept=".bin,.safetensors,.json,.pt"
+                      aria-describedby="weight-help"
+                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      className="rounded-control font-mono text-xs tabular-nums"
+                    />
+                    <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-ink-muted">
+                      Hashed with WebCrypto <span aria-hidden="true">·</span> sha256Hex(file)
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="manifest-uri" className="font-mono text-xs tabular-nums">
+                      manifestUri
+                    </Label>
+                    <Input
+                      id="manifest-uri"
+                      value={manifestUri}
+                      onChange={(e) => setManifestUri(e.target.value)}
+                      placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`}
+                      className="rounded-control font-mono text-xs tabular-nums"
+                      aria-describedby="manifest-help"
+                    />
+                    <p id="manifest-help" className="font-mono text-xs tabular-nums leading-none text-ink-muted">
+                      Optional · defaults to manifest.json
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="tag-input" className="font-mono text-xs tabular-nums">
+                      Tag
+                    </Label>
+                    <Input
+                      id="tag-input"
+                      value={tag}
+                      onChange={(e) => setTag(e.target.value)}
+                      placeholder="v1.0"
+                      className="rounded-control font-mono text-xs tabular-nums"
+                    />
+                    <p className="font-mono text-xs tabular-nums leading-none text-ink-muted">Optional</p>
+                  </div>
+                </div>
 
-      <Card variant="result">
-        <CardHeader>
-          <CardTitle>Versions</CardTitle>
-          <CardDescription>New versions are validated automatically. Status updates in real time.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 max-w-xs">
-              <Input placeholder="Filter by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="font-mono text-xs pr-8" aria-label="Filter by tag" />
-              {tagFilter && (
-                <IconButton
-                  type="button"
-                  onClick={() => setTagFilter('')}
-                  className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-ink-muted hover:bg-surface-sunken"
-                  aria-label="Clear filter"
-                  size="sm"
-                  variant="ghost"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </IconButton>
-              )}
-            </div>
-          </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-control">
+                    Upload &amp; Create
+                  </Button>
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">sha256 → init-upload → PUT → complete</span>
+                </div>
 
-          {versionsListQ.isLoading ? (
-            <div className="space-y-2">
-              <div className="h-8 animate-pulse rounded-xl bg-surface-sunken" />
-              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
-              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
-              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
-            </div>
-          ) : versionsListQ.isError ? (
-            <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive flex items-center justify-between gap-2">
-              <span>
-                {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
-                  (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
-                  'Failed to load versions'}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => versionsListQ.refetch()}>
-                Retry
-              </Button>
-            </div>
-          ) : filteredVersions.length === 0 ? (
-            <div className="text-sm text-ink-muted">{versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}</div>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">Model versions</caption>
-                <thead className="bg-surface-sunken text-xs text-ink-muted">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 font-medium">#</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Tag</th>
-                    <th scope="col" className="px-3 py-2 font-medium">State</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Detection</th>
-                    <th scope="col" className="hidden px-3 py-2 font-medium lg:table-cell">Lineage</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Created</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredVersions.map((v) => (
-                    <tr key={v.id} className="border-b border-line last:border-0">
-                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">#{v.versionNumber}</td>
-                      <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.tag ?? '—'}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        <Badge variant={stateBadge(v.lifecycleState) as never}>{v.lifecycleState}</Badge>
-                      </td>
-                      <td className="px-3 py-2">
-                        <DetectionCell dr={v.detectionResult} />
-                      </td>
-                      <td className="hidden px-3 py-2 font-mono text-xs whitespace-nowrap lg:table-cell">{v.lineageType}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-ink-muted whitespace-nowrap" title={v.createdAt ?? ''}>
-                        {formatDateTime(v.createdAt)}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        {v.lifecycleState === 'available' ? (
-                          <Link
-                            to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
-                            className="inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                <div aria-live="polite" className="space-y-2">
+                  {progress && (
+                    <div className="rounded-row border border-line bg-surface-sunken p-2 font-mono text-xs tabular-nums text-ink">{progress}</div>
+                  )}
+                  {msg && <div className="rounded-row border border-venom/20 bg-venom/10 p-3 font-mono text-xs tabular-nums text-ink">{msg}</div>}
+                  {err && <div className="rounded-row border border-destructive/20 bg-destructive/10 p-3 font-mono text-xs tabular-nums text-ink">{err}</div>}
+                </div>
+
+                {polledVersion && polledVersion.lifecycleState === 'validating' && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-2 rounded-row border border-line bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums font-medium text-ink"
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-sage" aria-hidden="true" />
+                    <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    <Badge variant={stateBadge('validating') as never} className="font-mono text-xs tabular-nums">
+                      validating
+                    </Badge>
+                    <span aria-hidden="true">→</span>
+                    <Badge variant="outline" className="font-mono text-xs tabular-nums">
+                      available
+                    </Badge>
+                    <span>
+                      {validatingElapsed}s<span aria-hidden="true"> · </span>usually under 30s
+                    </span>
+                  </div>
+                )}
+                {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-row border border-venom/20 bg-venom/10 p-2 font-mono text-xs tabular-nums font-medium text-ink">
+                    <Badge variant={stateBadge(polledVersion.lifecycleState) as never} className="font-mono text-xs tabular-nums">
+                      {polledVersion.lifecycleState}
+                    </Badge>
+                    <span className="hidden sm:inline">validating → available detection</span>
+                    {polledVersion.lifecycleState === 'available' ? (
+                      <Link
+                        to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
+                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-control border border-venom/20 bg-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+                      >
+                        Deploy this version <span aria-hidden="true">→</span>
+                      </Link>
+                    ) : null}
+                  </div>
+                )}
+
+                {!polledVersion && !createdVersionId && (
+                  <div className="rounded-row border border-dashed border-line-strong bg-surface-blueprint p-3 font-mono text-xs tabular-nums text-ink-muted">
+                    No recent upload — select a file above to start presigned flow.
+                  </div>
+                )}
+              </div>
+            </TerminalCard>
+          </BlueprintGridCell>
+
+          <BlueprintGridCell className="bg-surface-blueprint p-0">
+            <TerminalCard
+              title="Versions"
+              subtitle="validating → available detection · 14 families · stateBadge in terminal cell"
+              headerAction={
+                <span className="hidden font-mono text-xs tabular-nums text-ink-muted sm:inline">{versions.length} total</span>
+              }
+              className="rounded-none border-0 shadow-none"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 max-w-xs">
+                    <Input
+                      placeholder="Filter by tag"
+                      value={tagFilter}
+                      onChange={(e) => setTagFilter(e.target.value)}
+                      className="rounded-control pr-8 font-mono text-xs tabular-nums"
+                      aria-label="Filter by tag"
+                    />
+                    {tagFilter && (
+                      <IconButton
+                        type="button"
+                        onClick={() => setTagFilter('')}
+                        className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-ink-muted hover:bg-surface-sunken"
+                        aria-label="Clear filter"
+                        size="sm"
+                        variant="ghost"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </IconButton>
+                    )}
+                  </div>
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">{filteredVersions.length} shown</span>
+                </div>
+
+                {versionsListQ.isLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-8 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
+                  </div>
+                ) : versionsListQ.isError ? (
+                  <div className="border border-dashed border-line-strong bg-surface-blueprint p-6 text-center">
+                    <p className="font-mono text-xs tabular-nums text-ink-muted">
+                      {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
+                        (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
+                        'Failed to load versions'}
+                    </p>
+                    <div className="mt-3 flex justify-center gap-2">
+                      <AnnouncementPill variant="outline" onClick={() => versionsListQ.refetch()}>
+                        Retry
+                      </AnnouncementPill>
+                      <Button variant="outline" size="sm" className="rounded-control" onClick={() => versionsListQ.refetch()}>
+                        Retry
+                      </Button>
+                    </div>
+                  </div>
+                ) : filteredVersions.length === 0 ? (
+                  <div className="border border-dashed border-line-strong bg-surface-blueprint p-6 text-center">
+                    <p className="font-mono text-xs tabular-nums text-ink-muted">
+                      {versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}
+                    </p>
+                    {versions.length === 0 ? (
+                      <div className="mt-3 flex justify-center">
+                        <AnnouncementPill variant="outline" onClick={() => document.getElementById('weight-file')?.focus()}>
+                          Upload first version
+                        </AnnouncementPill>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex justify-center">
+                        <AnnouncementPill variant="outline" onClick={() => setTagFilter('')}>
+                          Clear filter
+                        </AnnouncementPill>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-none border border-blueprint">
+                    <table className="w-full text-left">
+                      <caption className="sr-only">Model versions</caption>
+                      <thead className="bg-surface-blueprint text-ink-muted">
+                        <tr className="border-b border-blueprint">
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            #
+                          </th>
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            Tag
+                          </th>
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            State
+                          </th>
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            Detection
+                          </th>
+                          <th scope="col" className="hidden whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide lg:table-cell">
+                            Lineage
+                          </th>
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            Created
+                          </th>
+                          <th scope="col" className="whitespace-nowrap bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                            Action
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line bg-surface-blueprint">
+                        {filteredVersions.map((v) => (
+                          <tr
+                            key={v.id}
+                            className="bg-surface-blueprint transition-colors hover:bg-surface-sunken motion-reduce:transition-none"
                           >
-                            Deploy
-                          </Link>
-                        ) : v.lifecycleState === 'validating' ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-ink">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
-                          </span>
-                        ) : (
-                          <span className="font-mono text-xs text-ink-muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">{v.tag ?? '—'}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5">
+                              <Badge variant={stateBadge(v.lifecycleState) as never} className="font-mono text-xs tabular-nums">
+                                {v.lifecycleState}
+                              </Badge>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <DetectionCell dr={v.detectionResult} />
+                            </td>
+                            <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums lg:table-cell">{v.lineageType ?? '—'}</td>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-ink-muted" title={v.createdAt ?? ''}>
+                              {formatDate(v.createdAt) ?? '—'}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2.5">
+                              {v.lifecycleState === 'available' ? (
+                                <Link
+                                  to={`/deployments?modelId=${modelId}&versionId=${v.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
+                                  className="inline-flex min-h-8 items-center justify-center rounded-control border border-line bg-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+                                >
+                                  Deploy
+                                </Link>
+                              ) : v.lifecycleState === 'validating' ? (
+                                <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-ink">
+                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage motion-reduce:animate-none" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
+                                </span>
+                              ) : (
+                                <span className="font-mono text-xs tabular-nums text-ink-muted">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </TerminalCard>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+      </BlueprintShell>
 
       <JsonViewer data={modelQ.data} title="Raw payload" defaultCollapsed variant="reference" collapsedLabel="Diagnostics — full model JSON for debugging" />
     </div>
@@ -443,33 +569,43 @@ export function ModelDetail() {
 }
 
 function DetectionCell({ dr }: { dr: DetectionResult }) {
-  if (!dr) return <span className="text-xs text-ink-muted">—</span>
+  if (!dr) return <span className="font-mono text-xs tabular-nums text-ink-muted">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
-    <div className="space-y-1 max-w-[280px]">
+    <div className="max-w-[280px] space-y-1">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="secondary" className="font-mono text-xs">
-          {dr.family}
+        <Badge variant="secondary" className="font-mono text-xs tabular-nums">
+          {dr.family ?? '—'}
         </Badge>
-        <Badge variant={confidenceBadge(dr.confidence) as never} className="text-xs">
-          {dr.confidence}
+        <Badge variant={confidenceBadge(dr.confidence) as never} className="font-mono text-xs tabular-nums">
+          {dr.confidence ?? '—'}
         </Badge>
-        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-ink-muted">{dr.minVramMb} MB</span>}
+        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs tabular-nums text-ink-muted">{dr.minVramMb} MB</span>}
       </div>
       {(dr.architecture || typeof dr.detectedVia === 'number') && (
-        <div className="truncate font-mono text-xs text-ink-muted" title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}>
+        <div
+          className="truncate font-mono text-xs tabular-nums text-ink-muted"
+          title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}
+        >
           {dr.architecture && <span className="truncate">{dr.architecture}</span>}
-          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-ink-muted" aria-hidden="true"> · </span>}
+          {dr.architecture && typeof dr.detectedVia === 'number' && (
+            <span className="text-ink-muted" aria-hidden="true">
+              {' '}
+              ·{' '}
+            </span>
+          )}
           {typeof dr.detectedVia === 'number' && <span className="text-ink-muted">via {dr.detectedVia}</span>}
         </div>
       )}
       {hasDetails && (
         <details className="group">
-          <summary className="cursor-pointer list-none text-xs text-ink-muted underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-xl">Details</summary>
+          <summary className="cursor-pointer list-none rounded-control font-mono text-xs tabular-nums text-ink-muted underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom">
+            Details
+          </summary>
           <div className="mt-1 space-y-1">
-            {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-clay">warnings: {dr.warnings.join(', ')}</div>}
+            {dr.warnings && dr.warnings.length > 0 && <div className="font-mono text-xs tabular-nums text-ink-muted">warnings: {dr.warnings.join(', ')}</div>}
             {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-              <div className="font-mono text-xs text-ink-muted">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+              <div className="font-mono text-xs tabular-nums text-ink-muted">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
             )}
           </div>
         </details>
