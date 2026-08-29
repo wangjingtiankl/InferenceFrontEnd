@@ -150,7 +150,7 @@ function SummaryBar({ summary, keys }: { summary: string | null; keys: string })
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.21_0.015_55)]">
       <span className="font-semibold">{summary ?? '—'}</span>
-      {keys ? <span className="text-[oklch(0.50_0.02_55)]">· {keys}</span> : null}
+      {keys ? <span className="text-[oklch(0.50_0.02_55)]"><span aria-hidden="true">·</span> {keys}</span> : null}
       <span className="ml-auto text-[oklch(0.50_0.02_55)]">Data</span>
     </div>
   )
@@ -500,7 +500,7 @@ export function Observability() {
         <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
           <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter deploymentId and click Fetch</p>
           <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            Find it on <Link to="/deployments" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Deployments → copy ID</Link>
+            Find it on <Link to="/deployments" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Deployments <span aria-hidden="true">→</span> copy ID</Link>
           </p>
         </div>
       )
@@ -545,7 +545,7 @@ export function Observability() {
         <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
           <p className="text-sm text-[oklch(0.50_0.02_55)]">Enter jobId and click Fetch</p>
           <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-            Find it on <Link to="/training" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Training → copy ID</Link>
+            Find it on <Link to="/training" className="font-medium underline hover:text-[oklch(0.21_0.015_55)]">Training <span aria-hidden="true">→</span> copy ID</Link>
           </p>
         </div>
       )
@@ -608,7 +608,7 @@ export function Observability() {
             ) : null}
           </div>
           <CardDescription>
-            Aggregated usage · date-scoped · <code className="font-mono text-xs">GET /observability/usage</code>
+            Aggregated usage <span aria-hidden="true">·</span> date-scoped <span aria-hidden="true">·</span> <code className="font-mono text-xs">GET /observability/usage</code>
           </CardDescription>
           <div className="flex flex-wrap items-end gap-3 pt-1">
             <div className="space-y-1">
@@ -661,7 +661,7 @@ export function Observability() {
         <CardContent>{renderUsageBody()}</CardContent>
       </Card>
 
-      <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Usage is date-scoped · Deployment & Training are ID-scoped</p>
+      <p className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped</p>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -694,7 +694,7 @@ export function Observability() {
                   <option value="">Pick recent…</option>
                   {deploymentOptions.slice(0, 10).map((d) => (
                     <option key={d.id} value={d.id}>
-                      {safeSlice(d.id)} · {d.name} · {d.state}
+                      {safeSlice(d.id)} <span aria-hidden="true">·</span> {d.name} <span aria-hidden="true">·</span> {d.state}
                     </option>
                   ))}
                 </Select>

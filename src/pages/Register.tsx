@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { X } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { humanizeAuthError } from '@/lib/authErrors'
@@ -217,7 +219,7 @@ export function Register() {
             >
               Forgot password?
             </button>
-            <span className="mx-1.5">·</span>
+            <span className="mx-1.5" aria-hidden="true">·</span>
             <span>Need help? Contact your org admin</span>
           </p>
         </div>
@@ -235,14 +237,14 @@ export function Register() {
             className="relative w-full max-w-sm rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white p-6 shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <IconButton
               type="button"
               onClick={() => setShowForgot(false)}
               aria-label="Close"
               className="absolute right-3 top-3 rounded-lg p-1.5 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
             >
-              ×
-            </button>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
             <h2 id="forgot-title" className="font-serif text-sm font-bold tracking-[-0.01em] text-[oklch(0.21_0.015_55)]">
               Forgot password?
             </h2>

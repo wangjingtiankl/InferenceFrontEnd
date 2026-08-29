@@ -1,28 +1,42 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
-import { Login } from '@/pages/Login'
-import { Register } from '@/pages/Register'
-import { Landing } from '@/pages/Landing'
-import { Dashboard } from '@/pages/Dashboard'
-import { Models } from '@/pages/Models'
-import { ModelDetail } from '@/pages/ModelDetail'
-import { Deployments } from '@/pages/Deployments'
-import { DeploymentDetail } from '@/pages/DeploymentDetail'
-import { Playground } from '@/pages/Playground'
-import { Datasets } from '@/pages/Datasets'
-import { Training } from '@/pages/Training'
-import { TrainingDetail } from '@/pages/TrainingDetail'
-import { Quantization } from '@/pages/Quantization'
-import { GpuCatalog } from '@/pages/GpuCatalog'
-import { ApiKeys } from '@/pages/ApiKeys'
-import { Billing } from '@/pages/Billing'
-import { Observability } from '@/pages/Observability'
+
+// 15+ top-level routes are lazy-loaded so initial download is only shell + current route.
+// Vendor deps are split via vite manualChunks (see vite.config.ts).
+const Landing = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.Landing })))
+const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
+const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })))
+const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })))
+const Models = lazy(() => import('@/pages/Models').then((m) => ({ default: m.Models })))
+const ModelDetail = lazy(() => import('@/pages/ModelDetail').then((m) => ({ default: m.ModelDetail })))
+const Deployments = lazy(() => import('@/pages/Deployments').then((m) => ({ default: m.Deployments })))
+const DeploymentDetail = lazy(
+  () => import('@/pages/DeploymentDetail').then((m) => ({ default: m.DeploymentDetail })),
+)
+const Playground = lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
+const Datasets = lazy(() => import('@/pages/Datasets').then((m) => ({ default: m.Datasets })))
+const Training = lazy(() => import('@/pages/Training').then((m) => ({ default: m.Training })))
+const TrainingDetail = lazy(
+  () => import('@/pages/TrainingDetail').then((m) => ({ default: m.TrainingDetail })),
+)
+const Quantization = lazy(() => import('@/pages/Quantization').then((m) => ({ default: m.Quantization })))
+const GpuCatalog = lazy(() => import('@/pages/GpuCatalog').then((m) => ({ default: m.GpuCatalog })))
+const ApiKeys = lazy(() => import('@/pages/ApiKeys').then((m) => ({ default: m.ApiKeys })))
+const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.Billing })))
+const Observability = lazy(
+  () => import('@/pages/Observability').then((m) => ({ default: m.Observability })),
+)
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="flex min-h-screen items-center justify-center text-sm text-zinc-500">Loading session…</div>
+  if (loading)
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-zinc-500">
+        Loading session…
+      </div>
+    )
   if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
@@ -39,29 +53,63 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+/**
+ * Explicit loading fallback — avoids white flash / layout shift.
+ * Fixed min-height keeps Layout chrome stable while chunk loads.
+ * Chunk load failures bubble to the global ErrorBoundary (main.tsx) which shows Retry/Reload.
+ */
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="flex min-h-[40vh] items-center justify-center p-8"
+    >
+      <div className="flex flex-col items-center gap-3 text-sm text-zinc-500">
+        <div
+          className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 border-t-zinc-900"
+          aria-hidden="true"
+        />
+        <span>Loading…</span>
+      </div>
+    </div>
+  )
+}
+
+function withSuspense(node: React.ReactNode) {
+  return <Suspense fallback={<RouteFallback />}>{node}</Suspense>
+}
+
 export function App() {
   return (
     <BrowserRouter>
       <AuthGate>
         <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route element={<Protected><Layout /></Protected>}>
-            <Route path="dashboard" element={<Dashboard />} />
-            <Route path="models" element={<Models />} />
-            <Route path="models/:modelId" element={<ModelDetail />} />
-            <Route path="deployments" element={<Deployments />} />
-            <Route path="deployments/:id" element={<DeploymentDetail />} />
-            <Route path="playground" element={<Playground />} />
-            <Route path="datasets" element={<Datasets />} />
-            <Route path="training" element={<Training />} />
-            <Route path="training/:id" element={<TrainingDetail />} />
-            <Route path="quantization" element={<Quantization />} />
-            <Route path="gpu" element={<GpuCatalog />} />
-            <Route path="keys" element={<ApiKeys />} />
-            <Route path="billing" element={<Billing />} />
-            <Route path="observability" element={<Observability />} />
+          <Route path="/" element={withSuspense(<Landing />)} />
+          <Route path="/login" element={withSuspense(<Login />)} />
+          <Route path="/register" element={withSuspense(<Register />)} />
+          <Route
+            element={
+              <Protected>
+                <Layout />
+              </Protected>
+            }
+          >
+            <Route path="dashboard" element={withSuspense(<Dashboard />)} />
+            <Route path="models" element={withSuspense(<Models />)} />
+            <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
+            <Route path="deployments" element={withSuspense(<Deployments />)} />
+            <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
+            <Route path="playground" element={withSuspense(<Playground />)} />
+            <Route path="datasets" element={withSuspense(<Datasets />)} />
+            <Route path="training" element={withSuspense(<Training />)} />
+            <Route path="training/:id" element={withSuspense(<TrainingDetail />)} />
+            <Route path="quantization" element={withSuspense(<Quantization />)} />
+            <Route path="gpu" element={withSuspense(<GpuCatalog />)} />
+            <Route path="keys" element={withSuspense(<ApiKeys />)} />
+            <Route path="billing" element={withSuspense(<Billing />)} />
+            <Route path="observability" element={withSuspense(<Observability />)} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

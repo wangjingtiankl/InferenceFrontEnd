@@ -220,7 +220,7 @@ function UsageBlock({
           </div>
         ) : summary ? (
           <div className="rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-            {summary} · in range
+            {summary} <span aria-hidden="true">·</span> in range
           </div>
         ) : null}
         <JsonActions data={query.data} />
@@ -411,7 +411,7 @@ export function Billing() {
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">Updated · {lastFetchedAt.toLocaleString()}</div>
+        <div className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}</div>
       ) : null}
       <p className="max-w-[65ch] text-sm leading-6 text-[oklch(0.50_0.02_55)] text-pretty">
         Review cost and consumption for the selected organization and date range. Totals are CNY (¥).
@@ -422,26 +422,26 @@ export function Billing() {
         <div className="flex flex-col gap-1">
           <span className="text-xl font-mono font-semibold text-[oklch(0.21_0.015_55)]">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
           <span className="text-xs text-[oklch(0.50_0.02_55)]">
-            CNY · {range.from} – {range.to}
+            CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
             {!hasAnyData && rollupReady ? <span className="ml-2 text-[oklch(0.50_0.02_55)]">No usage yet</span> : null}
           </span>
         </div>
         <div className="flex flex-wrap items-baseline gap-2 text-xs font-mono text-[oklch(0.50_0.02_55)]">
           <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
-          <span>·</span>
+          <span aria-hidden="true">·</span>
           <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
-          <span>·</span>
+          <span aria-hidden="true">·</span>
           <span>Storage ¥{(storageRollup?.cost ?? 0).toFixed(2)}</span>
           {totalTokens > 0 ? (
             <>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span>{totalTokens.toLocaleString()} tokens</span>
             </>
           ) : null}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           {lastFetchedAt ? (
-            <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Updated · {lastFetchedAt.toLocaleString()}</span>
+            <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}</span>
           ) : null}
           <Button variant="outline" size="sm" onClick={handleCopyTotal}>
             Copy total
@@ -760,7 +760,7 @@ function EstimateBox() {
             />
           )}
           <p id="gpu-help" className="text-xs text-[oklch(0.50_0.02_55)]">
-            Not sure? <Link to="/gpu" className="underline underline-offset-2 hover:text-[oklch(0.21_0.015_55)]">View catalog →</Link>
+            Not sure? <Link to="/gpu" className="underline underline-offset-2 hover:text-[oklch(0.21_0.015_55)]">View catalog <span aria-hidden="true">→</span></Link>
           </p>
         </div>
         <div className="space-y-1">

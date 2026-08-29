@@ -221,17 +221,17 @@ export function Deployments() {
       <div className="flex items-center gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">
         <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] text-xs font-semibold">1</span>
         <span>Sizing</span>
-        <span className="text-[oklch(0.92_0.01_75)]">→</span>
+        <span className="text-[oklch(0.92_0.01_75)]" aria-hidden="true">→</span>
         <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${plan ? 'border-[oklch(0.58_0.14_35)] bg-[oklch(0.58_0.14_35)] text-white' : 'border-[oklch(0.92_0.01_75)] bg-white'} text-xs font-semibold`}>2</span>
         <span className={plan ? 'text-[oklch(0.21_0.015_55)] font-medium' : ''}>Deploy</span>
-        <span className="text-[oklch(0.92_0.01_75)]">→</span>
+        <span className="text-[oklch(0.92_0.01_75)]" aria-hidden="true">→</span>
         <span>Observe</span>
       </div>
 
       {/* Card Sizing Plan */}
       <Card>
         <CardHeader>
-          <CardTitle>1 · Sizing Plan</CardTitle>
+          <CardTitle>1 <span aria-hidden="true">·</span> Sizing Plan</CardTitle>
           <CardDescription>
             Preview resource requirements and cost before deploying.
           </CardDescription>
@@ -272,7 +272,7 @@ export function Deployments() {
                   ) : null}
                 </Select>
               </div>
-              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Required · Available versions only</span>
+              <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">Required <span aria-hidden="true">·</span> Available versions only</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sizing-gpuType">GPU Type</Label>
@@ -316,7 +316,7 @@ export function Deployments() {
                 <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)] animate-pulse" />{plan.gpuType}×{plan.gpuCount}</span>
                 <span className="text-[oklch(0.50_0.02_55)]">tp:{plan.tensorParallelSize}</span>
                 <span className="text-[oklch(0.50_0.02_55)]">pp:{plan.pipelineParallelSize}</span>
-                <span className="text-[oklch(0.50_0.02_55)]">·</span>
+                <span className="text-[oklch(0.50_0.02_55)]" aria-hidden="true">·</span>
                 <span>¥{plan.costPreview?.pricePerSecondCny ?? '?'} /s</span>
                 {plan.costPreview?.pricePerHourCny != null && (
                   <span className="text-[oklch(0.50_0.02_55)]">¥{plan.costPreview.pricePerHourCny}/h</span>
@@ -354,7 +354,7 @@ export function Deployments() {
       {/* Card Deploy */}
       <Card className={!plan ? 'opacity-80' : undefined}>
         <CardHeader>
-          <CardTitle>2 · Deploy</CardTitle>
+          <CardTitle>2 <span aria-hidden="true">·</span> Deploy</CardTitle>
           <CardDescription>
             Configure and launch your deployment — uses validated plan.
           </CardDescription>

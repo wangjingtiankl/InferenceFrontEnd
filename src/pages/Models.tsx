@@ -5,6 +5,8 @@ import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { Copy } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
@@ -133,7 +135,7 @@ export function Models() {
           <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
             模型 Models
           </h1>
-          <p className="mt-1 text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Models · Model registry</p>
+          <p className="mt-1 text-xs tracking-wide text-[oklch(0.50_0.02_55)]">Models <span aria-hidden="true">·</span> Model registry</p>
         </div>
         <Badge variant="outline" className="shrink-0 font-mono text-xs">
           {count} models
@@ -168,7 +170,7 @@ export function Models() {
                 maxLength={200}
               />
               <span className="block text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                Required · Maximum 200 characters
+                Required <span aria-hidden="true">·</span> Maximum 200 characters
               </span>
             </div>
             <div className="space-y-1.5">
@@ -210,7 +212,7 @@ export function Models() {
             </div>
           ) : models.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-              <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无模型 · No models yet</p>
+              <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无模型 <span aria-hidden="true">·</span> No models yet</p>
               <Button
                 variant="default"
                 className="mt-3 h-9 rounded-xl bg-[oklch(0.58_0.14_35)]"
@@ -246,13 +248,14 @@ export function Models() {
                         <span className="truncate" title={m.id}>
                           {m.id}
                         </span>
-                        <button
+                        <IconButton
                           aria-label="Copy ID"
                           onClick={() => handleCopy(m.id)}
-                          className="ml-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]"
+                          className="ml-2 h-6 w-6 shrink-0 text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)]"
+                          title={m.id}
                         >
-                          ⧉
-                        </button>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        </IconButton>
                         {isCopied && <span className="text-xs text-[oklch(0.62_0.07_145)]">Copied</span>}
                       </div>
                       {m.description ? (

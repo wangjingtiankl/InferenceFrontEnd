@@ -161,7 +161,7 @@ export function Layout() {
                 <span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.62_0.07_145)]" /> 当前组织
               </span>
               <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.name}</span>
-              <span className="font-mono text-xs text-[oklch(0.85_0.01_75)]">·</span>
+              <span className="font-mono text-xs text-[oklch(0.85_0.01_75)]" aria-hidden="true">·</span>
               <span className="font-mono text-xs text-[oklch(0.50_0.02_55)]">{active.id.slice(0, 8)}…</span>
             </div>
           )}
@@ -336,7 +336,7 @@ export function Layout() {
                   )}
                 </div>
                 <div className="mt-2 font-mono text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  Model → Detect → Deploy
+                  Model <span aria-hidden="true">→</span> Detect <span aria-hidden="true">→</span> Deploy
                 </div>
               </div>
 
@@ -351,10 +351,10 @@ export function Layout() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
             <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-2.5 py-1">
-              Org-isolated · Secure
+              Org-isolated <span aria-hidden="true">·</span> Secure
             </span>
             <span className="rounded-full border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2.5 py-1">
-              Models · Deployments · Training
+              Models <span aria-hidden="true">·</span> Deployments <span aria-hidden="true">·</span> Training
             </span>
           </div>
         </main>

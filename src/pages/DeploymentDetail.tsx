@@ -80,7 +80,7 @@ export function DeploymentDetail() {
             aria-live="polite"
           >
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[oklch(0.62_0.07_145)]" />
-            polling · {DEPLOYMENT_POLL_MS / 1000}s
+            polling <span aria-hidden="true">·</span> {DEPLOYMENT_POLL_MS / 1000}s
           </span>
         )}
         <span className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all">{d.id}</span>
@@ -225,7 +225,7 @@ export function DeploymentDetail() {
                   >
                     {s}
                   </Badge>
-                  {idx < MAIN_FLOW.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]">→</span>}
+                  {idx < MAIN_FLOW.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>}
                 </span>
               ))}
               <span className="mx-1 text-xs text-[oklch(0.92_0.01_75)]">|</span>
@@ -235,7 +235,7 @@ export function DeploymentDetail() {
               >
                 cold_starting
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">→ provisioning</span>
+              <span className="text-xs text-[oklch(0.50_0.02_55)]"><span aria-hidden="true">→</span> provisioning</span>
               <span className="mx-1 text-xs text-[oklch(0.92_0.01_75)]">|</span>
               <Badge
                 variant={stateBadge('failed') as never}
@@ -259,10 +259,10 @@ export function DeploymentDetail() {
                   >
                     {s}
                   </Badge>
-                  {idx < IDLE_BRANCH.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]">→</span>}
+                  {idx < IDLE_BRANCH.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>}
                 </span>
               ))}
-              <span className="ml-2 text-xs text-[oklch(0.50_0.02_55)]">Auto-scales to zero when idle · Warms instantly on next request</span>
+              <span className="ml-2 text-xs text-[oklch(0.50_0.02_55)]">Auto-scales to zero when idle <span aria-hidden="true">·</span> Warms instantly on next request</span>
             </div>
           </div>
         </CardContent>

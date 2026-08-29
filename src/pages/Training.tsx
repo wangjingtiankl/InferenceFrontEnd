@@ -434,7 +434,7 @@ export function Training() {
                 })}
               </datalist>
               <span className="block font-mono text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                Paste ULID or pick from org cache · auto-clears version
+                Paste ULID or pick from org cache <span aria-hidden="true">·</span> auto-clears version
               </span>
             </div>
             <div className="space-y-1.5">
@@ -566,7 +566,7 @@ export function Training() {
               <span className="font-mono text-xs break-all">{err}</span>
               {isQuotaError && (
                 <div className="mt-1.5 rounded border border-dashed border-[oklch(0.88_0.01_75)] bg-white px-2.5 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
-                  QUOTA_EXCEEDED / NO_CAPACITY — choose other <code>gpuType</code> or retry · gated by queue-policy FIFO + entitlements
+                  QUOTA_EXCEEDED / NO_CAPACITY — choose other <code>gpuType</code> or retry <span aria-hidden="true">·</span> gated by queue-policy FIFO + entitlements
                 </div>
               )}
             </div>
@@ -654,7 +654,7 @@ export function Training() {
                     <span className="font-mono" title={String(jr.datasetId ?? '')}>{safeSlice(jr.datasetId) || '—'}</span>{' '}
                     {jr.outputVersionId ? (
                       <>
-                        → output <span className="font-mono" title={String(jr.outputVersionId ?? '')}>{safeSlice(jr.outputVersionId)}</span>
+                        <span aria-hidden="true">→</span> output <span className="font-mono" title={String(jr.outputVersionId ?? '')}>{safeSlice(jr.outputVersionId)}</span>
                       </>
                     ) : null}
                   </div>
@@ -680,7 +680,7 @@ export function Training() {
                   {jr.outputVersionId ? (
                     <Link to={`/models/${String(jr.baseModelId ?? '')}`}>
                       <Button size="sm" variant="ghost">
-                        View model · lineage
+                        View model <span aria-hidden="true">·</span> lineage
                       </Button>
                     </Link>
                   ) : null}

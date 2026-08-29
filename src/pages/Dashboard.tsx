@@ -125,7 +125,7 @@ export function Dashboard() {
         <Card className={isModelsEmpty ? '' : ''}>
           <CardHeader>
             <CardTitle>Models</CardTitle>
-            <CardDescription>Registry — validating → available</CardDescription>
+            <CardDescription>Registry — validating <span aria-hidden="true">→</span> available</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {models.isLoading ? (
@@ -228,7 +228,7 @@ export function Dashboard() {
             <CardDescription>Secure API access for your deployments</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">gatewayFetch · Bearer sk-* · /v1/* · SSE streaming</p>
+            <p className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">gatewayFetch <span aria-hidden="true">·</span> Bearer sk-* <span aria-hidden="true">·</span> /v1/* <span aria-hidden="true">·</span> SSE streaming</p>
             <Link to="/playground">
               <Button variant="outline" size="sm">
                 Open Playground
@@ -254,9 +254,9 @@ export function Dashboard() {
             </li>
             <li>
               <Link to="/models" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
-                Create model version — validating → available
+                Create model version — validating <span aria-hidden="true">→</span> available
               </Link>
-              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">state: validating → available</div>
+              <div className="font-mono text-xs leading-5 text-[oklch(0.50_0.02_55)]">state: validating <span aria-hidden="true">→</span> available</div>
             </li>
             <li className={hasDeployments ? 'opacity-60' : ''}>
               <Link to="/deployments" className="text-[oklch(0.21_0.015_55)] hover:underline underline-offset-4">
@@ -279,7 +279,7 @@ export function Dashboard() {
                 <Link to="/datasets" className="hover:underline underline-offset-4">
                   /datasets
                 </Link>
-                {' · '}
+                {<span aria-hidden="true"> · </span>}
                 <Link to="/training" className="hover:underline underline-offset-4">
                   /training
                 </Link>

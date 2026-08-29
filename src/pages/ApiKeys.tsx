@@ -163,7 +163,7 @@ export function ApiKeys() {
       <div className="space-y-1">
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]">密钥 API Keys</h1>
         <p className="text-sm text-[oklch(0.50_0.02_55)] max-w-[65ch]">
-          Org-scoped Bearer tokens for gateway inference · <span className="font-mono text-xs">sk-…</span> prefix logged,
+          Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs">sk-…</span> prefix logged,
           plaintext shown once.
         </p>
       </div>
@@ -218,7 +218,7 @@ export function ApiKeys() {
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
                 <Link to="/playground" className="text-xs underline-offset-4 hover:underline text-[oklch(0.42_0.015_55)]">
-                  Go to Playground → key prefilled
+                  Go to Playground <span aria-hidden="true">→</span> key prefilled
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
@@ -373,9 +373,9 @@ export function ApiKeys() {
           {!import.meta.env.DEV && keys.length > 0 && (
             <div className="mt-4 flex items-center gap-2 text-xs text-[oklch(0.42_0.015_55)]">
               <Link to="/playground" className="underline-offset-4 hover:underline">
-                Go to Playground → key prefilled
+                Go to Playground <span aria-hidden="true">→</span> key prefilled
               </Link>
-              <span aria-hidden>·</span>
+              <span aria-hidden="true">·</span>
               <span className="font-mono">{keys.length} masked</span>
             </div>
           )}

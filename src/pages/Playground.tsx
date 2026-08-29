@@ -4,6 +4,8 @@ import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { Eye, EyeOff, ChevronUp, ChevronDown } from 'lucide-react'
 import { Input, Label, Textarea, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -579,7 +581,7 @@ export function Playground() {
                 {deploymentInvalidForA11y ? (
                   <>
                     Not an active deployment — only ready/idle/available/cold_starting can stream
-                    <span className="mx-1">·</span>
+                    <span className="mx-1" aria-hidden="true">·</span>
                     <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
                       View deployments
                     </a>
@@ -589,12 +591,15 @@ export function Playground() {
                 ) : (
                   <>
                     Only active deployments can stream responses.
-                    <span className="mx-1">·</span>
+                    <span className="mx-1" aria-hidden="true">·</span>
                     <a href="/deployments" className="underline hover:text-[oklch(0.21_0.015_55)]">
                       View deployments
                     </a>
                     {streamableDeployments.length > 0 && (
-                      <span className="ml-1 font-mono">· {streamableDeployments.length} ready</span>
+                      <span className="ml-1 font-mono">
+                        <span aria-hidden="true">· </span>
+                        {streamableDeployments.length} ready
+                      </span>
                     )}
                   </>
                 )}
@@ -623,7 +628,7 @@ export function Playground() {
                     spellCheck={false}
                     aria-invalid={apiKeyMissing ? true : undefined}
                   />
-                  <Button
+                  <IconButton
                     type="button"
                     variant="ghost"
                     size="icon"
@@ -632,10 +637,12 @@ export function Playground() {
                     className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)]"
                     title={showKey ? 'Hide API key' : 'Show API key'}
                   >
-                    <span aria-hidden="true" className="text-xs leading-none">
-                      {showKey ? '🙈' : '👁️'}
-                    </span>
-                  </Button>
+                    {showKey ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </IconButton>
                 </div>
                 <Button size="sm" variant="outline" onClick={handleSave} type="button" className="mt-0.5 shrink-0">
                   Save
@@ -673,8 +680,12 @@ export function Playground() {
                   {advancedSummary}
                 </span>
               )}
-              <span className="text-[oklch(0.50_0.02_55)] text-xs ml-1 shrink-0" aria-hidden="true">
-                {advancedOpen ? '▴' : '▾'}
+              <span className="text-[oklch(0.50_0.02_55)] ml-1 shrink-0" aria-hidden="true">
+                {advancedOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
               </span>
             </summary>
             <div className="mt-4 grid gap-4 md:grid-cols-4">
@@ -695,7 +706,7 @@ export function Playground() {
                   <option value="messages">/v1/messages (Anthropic)</option>
                 </Select>
                 <p id="pg-route-help" className="text-xs leading-4 text-[oklch(0.50_0.02_55)]">
-                  Chat=OpenAI chat · Completions=legacy · Messages=Anthropic
+                  Chat=OpenAI chat <span aria-hidden="true">·</span> Completions=legacy <span aria-hidden="true">·</span> Messages=Anthropic
                 </p>
               </div>
               <div className="space-y-1.5">

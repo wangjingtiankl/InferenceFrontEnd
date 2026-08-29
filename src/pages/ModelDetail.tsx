@@ -5,6 +5,8 @@ import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { Loader2, X } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
@@ -344,7 +346,7 @@ export function ModelDetail() {
                 className="font-mono text-xs"
               />
               <p id="weight-help" className="text-xs leading-none text-[oklch(0.50_0.02_55)]">
-                Hashed with WebCrypto · any size — sha256 computed in browser
+                Hashed with WebCrypto <span aria-hidden="true">·</span> any size — sha256 computed in browser
               </p>
             </div>
             <div className="space-y-1.5">
@@ -378,9 +380,12 @@ export function ModelDetail() {
           </div>
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
             <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-blue-500" aria-hidden />
-              <span aria-hidden>◐</span>
-              <span>Validating · {validatingElapsed}s · usually under 30 seconds</span>
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-blue-500" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>
+                Validating<span aria-hidden="true"> · </span>
+                {validatingElapsed}s<span aria-hidden="true"> · </span>usually under 30 seconds
+              </span>
             </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
@@ -392,7 +397,7 @@ export function ModelDetail() {
                   to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
                   className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-emerald-200 bg-white px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
                 >
-                  Deploy this version →
+                  Deploy this version <span aria-hidden="true">→</span>
                 </Link>
               ) : null}
             </div>
@@ -412,14 +417,16 @@ export function ModelDetail() {
             <div className="relative flex-1 max-w-xs">
               <Input placeholder="Filter by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="font-mono text-xs pr-8" aria-label="Filter by tag" />
               {tagFilter && (
-                <button
+                <IconButton
                   type="button"
                   onClick={() => setTagFilter('')}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs text-zinc-500 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-zinc-500 hover:bg-zinc-100"
                   aria-label="Clear filter"
+                  size="sm"
+                  variant="ghost"
                 >
-                  ×
-                </button>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </IconButton>
               )}
             </div>
           </div>
@@ -484,7 +491,7 @@ export function ModelDetail() {
                           </Link>
                         ) : v.lifecycleState === 'validating' ? (
                           <span className="inline-flex items-center gap-1 text-xs text-blue-700">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden /> Validating · {validatingElapsed}s
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
                           </span>
                         ) : (
                           <span className="font-mono text-xs text-zinc-400">—</span>
@@ -519,7 +526,7 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
       {(dr.architecture || typeof dr.detectedVia === 'number') && (
         <div className="truncate font-mono text-xs text-zinc-500" title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}>
           {dr.architecture && <span className="truncate">{dr.architecture}</span>}
-          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-zinc-400"> · </span>}
+          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-zinc-400" aria-hidden="true"> · </span>}
           {typeof dr.detectedVia === 'number' && <span className="text-zinc-400">via {dr.detectedVia}</span>}
         </div>
       )}

@@ -263,7 +263,7 @@ export function Datasets() {
             </div>
             <div className="rounded bg-[oklch(0.98_0.012_75)] border border-[oklch(0.92_0.01_75)] p-2.5 flex flex-wrap items-center gap-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">
               <span>schema: {'{input:text, output:text}'}</span>
-              <span className="text-zinc-300">·</span>
+              <span className="text-zinc-300" aria-hidden="true">·</span>
               <span>rowCount: 100 (default, server counts if empty)</span>
               <Badge variant="outline" className="ml-auto font-mono text-[10px]">
                 Default
@@ -322,7 +322,7 @@ export function Datasets() {
         </div>
       ) : datasets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-6 text-center">
-          <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无数据集 · No datasets yet</p>
+          <p className="font-serif text-sm font-medium text-[oklch(0.50_0.02_55)]">暂无数据集 <span aria-hidden="true">·</span> No datasets yet</p>
           <Button
             variant="default"
             className="mt-3 h-9 rounded-xl bg-[oklch(0.58_0.14_35)]"
@@ -490,11 +490,11 @@ export function Datasets() {
                           {copiedManifest === manifestStr ? 'Copied' : 'Copy'}
                         </Button>
                       </span>
-                      <span className="text-zinc-300">·</span>
+                      <span className="text-zinc-300" aria-hidden="true">·</span>
                       <span>{safeDate(dr.createdAt)}</span>
                       {dr.rowCount != null ? (
                         <>
-                          <span className="text-zinc-300">·</span>
+                          <span className="text-zinc-300" aria-hidden="true">·</span>
                           <span>{typeof dr.rowCount === 'number' ? dr.rowCount.toLocaleString() : String(dr.rowCount)} rows</span>
                         </>
                       ) : null}
@@ -505,7 +505,7 @@ export function Datasets() {
                         to={`/training?datasetId=${encodeURIComponent(idStr)}`}
                         className="text-xs font-medium text-[oklch(0.58_0.14_35)] hover:underline"
                       >
-                        Use in Training →
+                        Use in Training <span aria-hidden="true">→</span>
                       </Link>
                     </div>
                   </div>

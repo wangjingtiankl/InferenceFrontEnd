@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "prebuild": "node scripts/check-tokens.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "sync:openapi": "node scripts/sync-openapi.mjs",
@@ -14,6 +16,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.80.7",
+    "lucide-react": "^1.35.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.2",

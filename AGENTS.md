@@ -66,7 +66,7 @@ pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/
 
 **TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules`, `ES2022`/`ESNext`, `@/*` → `src/*` alias, `jsx: react-jsx`. `src/vite-env.d.ts` types `VITE_API_BASE`.
 
-**Formatting:** Tailwind-driven (`index.css` HSL vars for `border/input/ring/...`). `cn()` in `src/lib/utils.ts` for class merging. No enforced eslint/prettier currently.
+**Formatting:** Tailwind-driven (`index.css` OKLCH vars for `border/input/ring/...` — Paper×Clay×Sage: `--ink`/`--clay`/`--sage` etc via `var(--...)`). `cn()` in `src/lib/utils.ts` for class merging. No enforced eslint/prettier currently. This project uses OKLCH, not HSL.
 
 **Naming:** Components `PascalCase` (`ModelDetail.tsx`), hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS = 3000`), API helpers `apiFetch`/`gatewayFetch`.
 
@@ -89,6 +89,17 @@ for await (const chunk of readSSE(res)) { /* SSE delta */ }
 **Routing:** `BrowserRouter` + `Routes` in `App.tsx`; `Protected` wrapper checks `useAuth().user`; wildcard `*` → `/`.
 
 **Do not:** Edit `openapi.yaml` in place (source of truth is `../InferenceAndTrain/docs/openapi.yaml` — use `pnpm sync:openapi`); hardcode `orgId` (use `useOrg().activeOrgId`); use `fetch` directly (use `apiFetch`/`gatewayFetch`).
+
+## Design Constraints
+
+Paper×Clay×Sage tokens are the single source of truth (`DESIGN.md` → `src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`).
+
+- **No bare `rounded`** — bare `rounded` (= 4px) is forbidden. Use semantic tiers `rounded-control` (controls/buttons/inputs, 0.75rem), `rounded-card` (cards/containers, 1rem), `rounded-row` (list rows, 0.5rem), `rounded-pill` (badges, 9999px), or explicit `rounded-md/lg/xl/2xl`. Default radius is `var(--radius)` (`borderRadius.DEFAULT` for ticket 14). Guard: `bareRounded`.
+- **No hard-coded `oklch(`** — never write `oklch(` literals outside `src/index.css` variable definitions. Use semantic Tailwind tokens `text-ink` / `text-ink-muted` / `text-ink-subtle` / `border-line` / `border-line-strong` / `bg-surface` / `bg-surface-sunken` / `bg-clay` / `text-sage` etc (which resolve to `var(--ink)` …). Guard: `oklch`.
+- **No Tailwind default colors** — never use `zinc-*` / `emerald-*` / `amber-*` / `red-*` / `blue-*` / `slate-*` / `gray-*` in `src/`. Use Paper×Clay×Sage tokens; state colors must go through `stateBadge()` / `badge.tsx` variants only. Guard: `tailwind`.
+- **No raw JSON in JSX** — never render `JSON.stringify` directly; use `JsonViewer` / `CopyableId` + `unwrap` helpers. Guard: `jsonStringify`.
+
+All color variables are OKLCH (`oklch(L C H)`), not HSL — see `src/index.css` `:root`.
 
 ## Important Files
 
@@ -114,7 +125,7 @@ for await (const chunk of readSSE(res)) { /* SSE delta */ }
 - **Runtime:** Node ≥22. **Package manager:** pnpm ≥11 (`pnpm-lock.yaml` only — no `yarn.lock`/`package-lock.json`/`bun.lockb`). Use `corepack enable && pnpm install --frozen-lockfile`.
 - **Build:** `tsc --noEmit && vite build` → `dist/` (`sourcemap: true`). No test bundling config.
 - **Dev proxy:** 22 prefixes (`/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts`) → `http://localhost:3000` (dev) / `http://backend:3000` (nginx prod).
-- **Styling:** Tailwind 3.4 + PostCSS + autoprefixer; `tailwind.config.js` extends HSL CSS vars.
+- **Styling:** Tailwind 3.4 + PostCSS + autoprefixer; `tailwind.config.js` extends OKLCH CSS vars (`src/index.css` `--ink`/`--line`/`--surface`/`--clay`/`--sage` etc via `var(--...)`); this project uses OKLCH, not HSL.
 - **No eslint/prettier** installed despite scripts — add deps + config before using `pnpm lint`/`format`.
 - **No `.nvmrc`/`.node-version`/`.editorconfig`**.
 

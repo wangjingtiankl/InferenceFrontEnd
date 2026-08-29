@@ -260,8 +260,8 @@ export function TrainingDetail() {
         <CardHeader>
           <CardTitle className="font-serif">Meta</CardTitle>
           <CardDescription>
-            Training 10-state — <code className="font-mono text-xs">queued → provisioning → initializing → running → checkpointing → finalizing → completed</code> plus{' '}
-            <code className="font-mono text-xs">failed / cancelling → cancelled</code> · poll {TRAINING_POLL_MS}ms while active
+            Training 10-state — <code className="font-mono text-xs">queued <span aria-hidden="true">→</span> provisioning <span aria-hidden="true">→</span> initializing <span aria-hidden="true">→</span> running <span aria-hidden="true">→</span> checkpointing <span aria-hidden="true">→</span> finalizing <span aria-hidden="true">→</span> completed</code> plus{' '}
+            <code className="font-mono text-xs">failed / cancelling <span aria-hidden="true">→</span> cancelled</code> <span aria-hidden="true">·</span> poll {TRAINING_POLL_MS}ms while active
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -336,7 +336,7 @@ export function TrainingDetail() {
                             to={`/models/${job.baseModelId}`}
                             className="underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
                           >
-                            View model · lineage
+                            View model <span aria-hidden="true">·</span> lineage
                           </Link>
                         )}
                       </span>
@@ -468,7 +468,7 @@ export function TrainingDetail() {
                     >
                       {s}
                     </Badge>
-                    {idx < FLOW.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]">→</span>}
+                    {idx < FLOW.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>}
                   </span>
                 )
               })}
@@ -489,7 +489,7 @@ export function TrainingDetail() {
               >
                 cancelling
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">→</span>
+              <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>
               <Badge
                 variant={stateBadge('cancelled') as never}
                 className={job.state === 'cancelled' ? 'bg-[oklch(0.58_0.14_35)] text-white border-transparent' : ''}
@@ -500,8 +500,8 @@ export function TrainingDetail() {
               <span className="text-xs text-[oklch(0.50_0.02_55)]">terminal</span>
             </div>
             <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">
-              Training progresses queued → provisioning → initializing → running → checkpointing → finalizing → completed. Failed can exit from any
-              active state; cancelling → cancelled.
+              Training progresses queued <span aria-hidden="true">→</span> provisioning <span aria-hidden="true">→</span> initializing <span aria-hidden="true">→</span> running <span aria-hidden="true">→</span> checkpointing <span aria-hidden="true">→</span> finalizing <span aria-hidden="true">→</span> completed. Failed can exit from any
+              active state; cancelling <span aria-hidden="true">→</span> cancelled.
             </p>
             <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
               Current status: <span className="font-semibold text-[oklch(0.58_0.14_35)]">{job.state}</span>

@@ -254,7 +254,7 @@ function PoolSummary({ data }: { data: unknown }) {
           {badges.map((b) => (
             <Badge key={b.name} variant="outline" className="gap-1.5 bg-white font-mono text-xs font-normal">
               <span aria-hidden className="h-2 w-2 rounded-full bg-[oklch(0.62_0.07_145)]" />
-              {b.name} · {b.count}
+              {b.name} <span aria-hidden="true">·</span> {b.count}
             </Badge>
           ))}
         </div>
@@ -319,7 +319,7 @@ function QueueSummary({ data }: { data: unknown }) {
       <div className="font-mono text-sm font-medium text-[oklch(0.21_0.015_55)]">
         Depth {depth ?? '—'}
         {p50 ? <span className="font-normal text-[oklch(0.21_0.015_55)]"> — p50 {p50}</span> : null}
-        {p95 ? <span className="font-normal text-[oklch(0.50_0.02_55)]"> · p95 {p95}</span> : null}
+        {p95 ? <span className="font-normal text-[oklch(0.50_0.02_55)]"> <span aria-hidden="true">·</span> p95 {p95}</span> : null}
       </div>
       {eta ? <div className="text-xs text-[oklch(0.50_0.02_55)]">ETA {eta}</div> : null}
       {depth == null && !p50 && !p95 ? <div className="text-sm text-[oklch(0.50_0.02_55)]">Idle — no queued jobs</div> : null}
@@ -639,7 +639,7 @@ export function GpuCatalog() {
           <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[oklch(0.21_0.015_55)]">
             GPU Catalog
           </h1>
-          <p className="mt-1 text-xs tracking-[0.02em] text-[oklch(0.50_0.02_55)]">算力市场 · 按秒计费</p>
+          <p className="mt-1 text-xs tracking-[0.02em] text-[oklch(0.50_0.02_55)]">算力市场 <span aria-hidden="true">·</span> 按秒计费</p>
         </div>
         <Badge variant="outline" className="shrink-0 border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] font-mono text-xs text-[oklch(0.21_0.015_55)]">
           {count} types
@@ -653,7 +653,7 @@ export function GpuCatalog() {
           <CardHeader>
             <CardTitle id="catalog-title">Available GPUs</CardTitle>
             <CardDescription className="break-words">
-              Available types in org — per-second billing · capacity live below. Select a row to check capacity.
+              Available types in org — per-second billing <span aria-hidden="true">·</span> capacity live below. Select a row to check capacity.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -668,7 +668,7 @@ export function GpuCatalog() {
               </div>
             ) : gpus.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-4 text-sm text-[oklch(0.50_0.02_55)]">
-                No GPUs available · 暂无算力
+                No GPUs available <span aria-hidden="true">·</span> 暂无算力
               </div>
             ) : (
               <div className="space-y-3">
