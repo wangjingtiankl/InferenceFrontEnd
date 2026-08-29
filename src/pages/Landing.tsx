@@ -15,8 +15,6 @@ import {
   ChevronRight,
   ChevronDown,
   RotateCcw,
-  Upload,
-  Zap,
 } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 
@@ -550,7 +548,7 @@ export function Landing() {
                 </span>
                 <div className="relative flex items-center gap-3">
                   <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white">
-                    {curProcess.id === 'p1' ? <Upload className="h-4 w-4" /> : curProcess.id === 'p2' ? <Search className="h-4 w-4" /> : curProcess.id === 'p3' ? <Rocket className="h-4 w-4" /> : curProcess.id === 'p4' ? <Zap className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
+                    {curProcess.id === 'p1' ? <Database className="h-4 w-4" /> : curProcess.id === 'p2' ? <Search className="h-4 w-4" /> : curProcess.id === 'p3' ? <Rocket className="h-4 w-4" /> : curProcess.id === 'p4' ? <Activity className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
                   </span>
                   <div>
                     <div className="font-mono text-xs tracking-wide text-white/70" aria-hidden="true">现在</div>
@@ -578,7 +576,7 @@ export function Landing() {
                 </span>
                 <div className="relative flex items-center gap-2.5">
                   <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1a1a1d] text-[#52525b] border border-[#222225]">
-                    {curProcess.id === 'p1' ? <Upload className="h-4 w-4" /> : curProcess.id === 'p2' ? <Search className="h-4 w-4" /> : curProcess.id === 'p3' ? <Rocket className="h-4 w-4" /> : curProcess.id === 'p4' ? <Zap className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
+                    {curProcess.id === 'p1' ? <Database className="h-4 w-4" /> : curProcess.id === 'p2' ? <Search className="h-4 w-4" /> : curProcess.id === 'p3' ? <Rocket className="h-4 w-4" /> : curProcess.id === 'p4' ? <Activity className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
                   </span>
                   <div>
                     <div className="font-mono text-xs tracking-wide text-[#52525b]" aria-hidden="true">原来</div>
@@ -657,36 +655,65 @@ export function Landing() {
           </div>
         </section>
 
-        {/* Input → Detect → Deploy flow · dashed + scan dot — 保留为流程衔接 */}
-        <section className="border-b border-[#222225] bg-[#000] px-4 py-8 sm:px-6 sm:py-10">
-          <p className="text-center font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// 持续学习。每次部署都是信号。</p>
-          <div className="mx-auto mt-6 flex max-w-[720px] items-center justify-between gap-2">
-            <div className="flex flex-1 flex-col items-center gap-2">
-              <span className="inline-flex h-10 w-10 items-center justify-center border border-[#222225] bg-[#111113] text-[#A1A1AA]"><Database className="h-5 w-5" /></span>
-              <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">Input</span>
-              <span className="font-mono text-xs text-[#71717a]">权重 + 数据集</span>
+        {/* Flywheel — 越用越快 · 越用越省 — 结构重做 */}
+        <section className="border-b border-[#222225] bg-[#000] px-4 py-10 sm:px-6 sm:py-14">
+          <div className="mx-auto max-w-[880px] text-center">
+            <h2 className="text-2xl font-semibold leading-tight text-[#FAFAFA] sm:text-3xl" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+              越用越快 · 越用越省
+            </h2>
+            <p className="mx-auto mt-3 max-w-[56ch] font-mono text-xs leading-6 text-[#A1A1AA]">每次部署的选型与缓存都会沉淀，下次同类模型 1.1s 命中，成本越用越低</p>
+          </div>
+          <div className="relative mx-auto mt-8 max-w-[760px]">
+            <div className="relative mx-auto flex max-w-[320px] flex-col items-center justify-center rounded-2xl border border-[#22c55e]/20 bg-[#0a0a0a] px-6 py-6 text-center shadow-[0_0_40px_rgba(34,197,94,0.15)]">
+              <span className="pointer-events-none absolute -top-6 text-[72px] font-bold leading-none text-white/[0.04] select-none" aria-hidden="true">
+                12
+              </span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#22c55e]/30 bg-[#22c55e]/10 px-3 py-1 font-mono text-xs text-[#22c55e]">
+                <span className="h-2 w-2 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />
+                已沉淀 12 条偏好
+              </div>
+              <div className="mt-3 text-3xl font-bold tracking-tight text-[#FAFAFA]" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+                平均每次省 $38
+              </div>
+              <div className="font-mono text-xs text-[#71717a]">越用越快 · 越用越便宜</div>
             </div>
-            <span className="relative hidden h-px flex-1 overflow-hidden sm:block" aria-hidden="true">
-              <span className="absolute inset-0 border-t border-dashed border-[#6366F1]/50" />
-              <span className="landing-scan-dot" />
-            </span>
-            <span className="h-px flex-1 bg-[#222225] sm:hidden" aria-hidden="true" />
-            <div className="flex flex-1 flex-col items-center gap-2">
-              <span className="inline-flex h-10 w-10 items-center justify-center border border-[#4338CA]/30 bg-[#4338CA]/10 text-[#6366F1]"><Search className="h-5 w-5" /></span>
-              <span className="font-mono text-xs tracking-wide text-[#FAFAFA]">Detect</span>
-              <span className="font-mono text-xs text-[#71717a]">14 families · 5级</span>
+            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+              <div className="relative overflow-hidden border border-[#222225] bg-[#111113] p-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-8 w-8 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA]">
+                    <Database className="h-4 w-4" />
+                  </span>
+                  <span className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">Input</span>
+                </div>
+                <div className="mt-2 font-mono text-xs text-[#A1A1AA]">权重 + 数据集</div>
+                <div className="mt-1 font-mono text-xs text-[#22c55e]">缩零 · $0 闲时</div>
+              </div>
+              <div className="relative overflow-hidden border border-[#4338CA]/40 bg-[#4338CA]/10 p-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-8 w-8 items-center justify-center border border-[#4338CA]/30 bg-[#4338CA] text-white">
+                    <Search className="h-4 w-4" />
+                  </span>
+                  <span className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">Detect</span>
+                </div>
+                <div className="mt-2 font-mono text-xs text-[#FAFAFA]">14 families · 5级</div>
+                <div className="mt-1 font-mono text-xs text-[#6366F1]">0.98 置信度</div>
+              </div>
+              <div className="relative overflow-hidden border border-[#222225] bg-[#111113] p-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-8 w-8 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA]">
+                    <Rocket className="h-4 w-4" />
+                  </span>
+                  <span className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">Deploy</span>
+                </div>
+                <div className="mt-2 font-mono text-xs text-[#A1A1AA]">Ready → stream</div>
+                <div className="mt-1 font-mono text-xs text-[#22c55e]">1.1s 命中</div>
+              </div>
             </div>
-            <span className="relative hidden h-px flex-1 overflow-hidden sm:block" aria-hidden="true">
-              <span className="absolute inset-0 border-t border-dashed border-[#6366F1]/50" />
-              <span className="landing-scan-dot" style={{ animationDelay: '1s' }} />
-            </span>
-            <span className="h-px flex-1 bg-[#222225] sm:hidden" aria-hidden="true" />
-            <div className="flex flex-1 flex-col items-center gap-2">
-              <span className="inline-flex h-10 w-10 items-center justify-center border border-[#222225] bg-[#111113] text-[#A1A1AA]"><Rocket className="h-5 w-5" /></span>
-              <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">Deploy</span>
-              <span className="font-mono text-xs text-[#71717a]">Ready → stream</span>
+            <div className="pointer-events-none absolute inset-x-12 top-[58%] hidden h-px sm:block" aria-hidden="true">
+              <div className="absolute inset-0 border-t border-dashed border-[#6366F1]/30" />
             </div>
           </div>
+          <p className="mx-auto mt-6 max-w-[60ch] text-center font-mono text-xs leading-5 text-[#52525b]">随着沉淀，你的有效单价从 $0.42 → $0.08 · 已有 12 次命中，下一次就是你</p>
         </section>
 
         {/* 100px 分隔带 #3 */}
