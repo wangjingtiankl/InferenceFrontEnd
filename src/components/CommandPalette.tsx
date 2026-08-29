@@ -231,7 +231,7 @@ export function CommandPalette() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Meta+K Control+K"
-        className="hidden h-9 items-center gap-2 rounded-card border border-line bg-surface px-3 text-sm text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:inline-flex lg:inline-flex"
+        className="hidden h-9 items-center gap-2 rounded-full border border-blueprint bg-surface-blueprint px-3 text-sm text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint sm:inline-flex lg:inline-flex"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
         <span className="hidden xl:inline">搜索</span>
@@ -246,7 +246,7 @@ export function CommandPalette() {
         aria-label="打开命令面板"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-card border border-line bg-surface text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:hidden"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-blueprint bg-surface-blueprint text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint sm:hidden"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -335,8 +335,8 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay',
-                                      active ? 'bg-clay text-white shadow-clay-glow' : 'text-ink hover:bg-surface-sunken',
+                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
+                                      active ? 'bg-ink text-white' : 'text-ink hover:bg-ink/[0.06]',
                                     ].join(' ')}
                                   >
                                     <span className="flex items-center gap-2.5">
@@ -372,8 +372,8 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay',
-                                      active ? 'bg-clay text-white shadow-clay-glow' : 'text-ink hover:bg-surface-sunken',
+                                      'flex w-full h-9 items-center justify-between gap-3 rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
+                                      active ? 'bg-ink text-white' : 'text-ink hover:bg-ink/[0.06]',
                                     ].join(' ')}
                                   >
                                     <span className="flex min-w-0 items-center gap-2.5">
