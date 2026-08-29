@@ -21,13 +21,14 @@ import { useAuth } from '@/stores/auth'
 const CURL = 'curl https://api.infertrain.ai/v1/chat/completions \\'
 const CURL2 = '  -H "Authorization: Bearer sk-..." -d \'{"model":"my-qwen-7b"}\''
 
-const FEATURES = [
+type Feature = { n: string; title: string; desc: string; mono: string; bold?: boolean }
+const FEATURES: Feature[] = [
   { n: '01', title: '始终在检测', desc: '5 级 Fallback，无需手写 config — 14 家族自动识别', mono: '// detect · 14 families' },
   { n: '02', title: '每个模型都有最优解', desc: 'sizing/plan 自动选卡 + 并行度 + 成本预览', mono: '// sizing/plan · auto' },
-  { n: '03', title: '兼容一切，不改代码', desc: 'OpenAI / Anthropic 双协议，SDK 零改动', mono: '// openai / anthropic' },
-  { n: '04', title: '它会记住', desc: 'ModelVersion 缓存，二次部署秒开', mono: '// ModelVersion · cache' },
-  { n: '05', title: '开箱即用，也可覆盖', desc: '手动指定 GPU / 量化，422 给建议', mono: '// override · 422 hints' },
-  { n: '06', title: '训练即版本', desc: 'SFT / LoRA / DPO 10 态，产物自动 v2', mono: '// training · 10 states' },
+  { n: '03', title: '训练即版本 · 产物即v2', desc: 'SFT / LoRA / DPO 10 态，产物自动 v2', mono: '// training · 10 states', bold: true },
+  { n: '04', title: '兼容一切，不改代码', desc: 'OpenAI / Anthropic 双协议，SDK 零改动', mono: '// openai / anthropic' },
+  { n: '05', title: '它会记住', desc: 'ModelVersion 缓存，二次部署秒开', mono: '// ModelVersion · cache' },
+  { n: '06', title: '开箱即用，也可覆盖', desc: '手动指定 GPU / 量化，422 给建议', mono: '// override · 422 hints' },
   { n: '07', title: '按量计费', desc: '仅 forward-pass 计费，加载 / 空闲不计', mono: '// billing · per-token' },
 ]
 
@@ -40,6 +41,38 @@ const TABS = [
   { id: '06', label: '06 训练', title: '训练', term: ['› infertrain train --dataset ds1', '  queued → provisioning → running', '  checkpointing → finalizing', '  outputVersionId: v2', '  SFT · LoRA · DPO 10 states', '  completed ✓'], code: `POST /training/jobs\n{\n  "datasetId": "ds1",\n  "method": "lora",\n  "state": "running"\n}` },
   { id: '07', label: '07 账单', title: '账单', term: ['› infertrain billing --from 2026-08-01', '  inference: ¥42.30 · 1.2M tokens', '  training: ¥18.00 · 3 GPU·h', '  total: ¥60.30 in range', '  GET /billing/inference/usage', '  by org · by day ✓'], code: `GET /billing/inference/usage\n?startDate=2026-08-01\n{\n  "cost": 42.3,\n  "tokens": 1200000\n}` },
 ]
+
+const INFER_TABS = [TABS[0]!, TABS[1]!, TABS[2]!, TABS[3]!] as const
+const TRAIN_TABS = [
+  {
+    id: 'T1',
+    label: '数据集',
+    title: '数据集',
+    term: ['› infertrain dataset create ./my-data', '  rows: 12k · tokens: 2.1M', '  POST /datasets → 201', '  sha256:9f3a… · validated ✓', '  → ds1 ready', '  lineage: dataset ✓'],
+    code: `POST /datasets\n{\n  "name": "my-data",\n  "rows": 12000\n}`,
+  },
+  {
+    id: 'T2',
+    label: 'SFT / LoRA / DPO',
+    title: '训练 · SFT/LoRA/DPO',
+    term: ['› infertrain train --dataset ds1 --method lora', '  method: lora · rank 16', '  POST /training/jobs → 201', '  queued → provisioning', '  running · lr 2e-4', '  SFT / LoRA / DPO ✓'],
+    code: `POST /training/jobs\n{\n  "datasetId": "ds1",\n  "method": "lora",\n  "rank": 16\n}`,
+  },
+  {
+    id: 'T3',
+    label: '10态 checkpoint',
+    title: '10态 · checkpoint',
+    term: ['› infertrain train watch v2', '  queued → provisioning → running', '  checkpointing → finalizing', '  step 1200 / 1200 · loss 0.42', '  10 states · checkpoint ✓', '  finalizing ✓'],
+    code: `GET /training/jobs/:id\n{\n  "state": "checkpointing",\n  "step": 1200,\n  "loss": 0.42\n}`,
+  },
+  {
+    id: 'T4',
+    label: '自动 v2',
+    title: '产物 · 自动v2',
+    term: ['› infertrain versions list', '  outputVersionId: v2', '  lineage: training · ds1', '  ModelVersion v2 ✓', '  → deploy v2 → 1.1s cache', '  https://my-qwen-7b-v2.infertrain.ai ✓'],
+    code: `GET /models/:id/versions/v2\n{\n  "id": "v2",\n  "lineage": "training",\n  "datasetId": "ds1"\n}`,
+  },
+] as const
 
 const TESTIMONIALS = [
   { name: '张工程师 · infra', text: '从手选 GPU 到 sizing/plan 自动出价，部署时间 4m → 11s。', metric: '— 某 AIGC 团队' },
@@ -135,19 +168,24 @@ function RhythmBand({ children }: { children?: React.ReactNode }) {
 export function Landing() {
   const { user } = useAuth()
   const [copied, setCopied] = useState(false)
-  const [activeTab, setActiveTab] = useState(0)
+  const [activeInfer, setActiveInfer] = useState(0)
+  const [activeTrain, setActiveTrain] = useState(0)
   const [paused, setPaused] = useState(false)
   const [testimonialIdx, setTestimonialIdx] = useState(0)
   const [replayKey, setReplayKey] = useState(0)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const tabsRef = useRef<HTMLDivElement>(null)
+  const trainTabsRef = useRef<HTMLDivElement>(null)
 
-  // tabs 5s auto-rotate
+  // dual helix 5s auto-rotate (infer + train independent)
   useEffect(() => {
     if (paused) return
     const m = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (m.matches) return
-    const id = window.setInterval(() => setActiveTab((v) => (v + 1) % TABS.length), 5000)
+    const id = window.setInterval(() => {
+      setActiveInfer((v) => (v + 1) % INFER_TABS.length)
+      setActiveTrain((v) => (v + 1) % TRAIN_TABS.length)
+    }, 5000)
     return () => window.clearInterval(id)
   }, [paused])
 
@@ -169,7 +207,8 @@ export function Landing() {
     }
   }
 
-  const curTab = TABS[activeTab]!
+  const curInfer = INFER_TABS[activeInfer]!
+  const curTrain = TRAIN_TABS[activeTrain]!
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#000] text-[#FAFAFA] antialiased">
@@ -222,6 +261,13 @@ export function Landing() {
               上传权重，得到 OpenAI 兼容接口。闲时缩零，不调不计费。
             </p>
             <p className="mt-2 font-mono text-xs leading-5 text-[#71717a]" aria-hidden="true">// upload once · detect family · plan sizing · deploy · stream</p>
+
+            {/* Hero 结果徽章 · 3 pill */}
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">仅 forward-pass 计费</span>
+              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">冷启动&lt;12s不计费</span>
+              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">二次部署 1.1s 缓存</span>
+            </div>
 
             {/* copyable curl + grid-reveal + ping-once */}
             <div className="landing-grid-reveal mt-6 flex min-w-0 items-center gap-2 border border-[#222225] bg-[#111113] p-2">
@@ -345,7 +391,12 @@ export function Landing() {
             {FEATURES.map((f) => (
               <div key={f.n} className="group min-w-0 bg-[#000] p-6 transition-colors duration-150 hover:bg-[#0a0a0a] focus-within:bg-[#0a0a0a]">
                 <div className="font-mono text-xs tracking-wide text-[#6366F1]">// {f.n}</div>
-                <h3 className="mt-2 text-xl font-normal leading-tight tracking-tight text-[#FAFAFA] group-hover:text-white" style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontWeight: 400 }}>{f.title}</h3>
+                <h3
+                  className={`mt-2 text-xl leading-tight tracking-tight group-hover:text-white ${f.bold ? 'font-semibold text-[#FAFAFA]' : 'font-normal text-[#FAFAFA]'}`}
+                  style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontWeight: f.bold ? 600 : 400 }}
+                >
+                  {f.title}
+                </h3>
                 <p className="mt-2 text-sm leading-6 text-[#A1A1AA]">{f.desc}</p>
                 <p className="mt-2 font-mono text-xs leading-5 text-[#71717a]" aria-hidden="true">{f.mono}</p>
               </div>
@@ -356,84 +407,231 @@ export function Landing() {
         {/* 100px 分隔带 #2 */}
         <RhythmBand><i>//</i> 02 — 七项能力 · 一条闭环</RhythmBand>
 
-        {/* ~/project Tabs 5s轮播 · data-stream + corner-pulse + replay */}
+        {/* 双螺旋 Demo · 推理 + 训练 并列 · lg:grid-cols-2 */}
         <section id="tabs" className="border-b border-[#222225] bg-[#000]">
           <div className="flex min-w-0 items-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-2 py-2 sm:px-4">
             <span className="hidden font-mono text-xs tracking-wide text-[#71717a] sm:inline">~/project</span>
-            <div
-              ref={tabsRef}
-              role="tablist"
-              aria-label="功能演示"
-              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-              onFocus={() => setPaused(true)}
-              onBlur={() => setPaused(false)}
-            >
-              {TABS.map((t, i) => (
-                <button
-                  key={t.id}
-                  role="tab"
-                  aria-selected={i === activeTab}
-                  aria-controls={`tab-panel-${t.id}`}
-                  id={`tab-${t.id}`}
-                  tabIndex={i === activeTab ? 0 : -1}
-                  onClick={() => setActiveTab(i)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight') { e.preventDefault(); setActiveTab((v) => (v + 1) % TABS.length) }
-                    if (e.key === 'ArrowLeft') { e.preventDefault(); setActiveTab((v) => (v - 1 + TABS.length) % TABS.length) }
-                  }}
-                  className={`shrink-0 whitespace-nowrap border px-3 py-1.5 font-mono text-xs tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${i === activeTab ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <span className="hidden font-mono text-xs tracking-wide text-[#3f3f46] sm:inline">·</span>
+            <span className="hidden font-mono text-xs tracking-wide text-[#A1A1AA] sm:inline">推理 + 训练 双螺旋</span>
+            <span className="font-mono text-xs tracking-wide text-[#71717a] sm:hidden">双螺旋</span>
+            <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#22c55e] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />
+              已学习 12
+            </span>
             <button
               type="button"
-              onClick={() => setReplayKey((k) => k + 1)}
+              onClick={() => {
+                setReplayKey((k) => k + 1)
+                setActiveInfer(0)
+                setActiveTrain(0)
+              }}
               aria-label="重播动画"
               title="重播动画"
               className="hidden shrink-0 items-center gap-1 border border-[#222225] bg-[#000] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex"
             >
               <RotateCcw className="h-3 w-3" /> 重播
             </button>
-            <button type="button" onClick={() => setPaused((v) => !v)} aria-pressed={paused} aria-label={paused ? '继续轮播' : '暂停轮播'} className="hidden shrink-0 border border-[#222225] bg-[#000] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">{paused ? '▶' : '⏸'}</button>
+            <button
+              type="button"
+              onClick={() => setPaused((v) => !v)}
+              aria-pressed={paused}
+              aria-label={paused ? '继续轮播' : '暂停轮播'}
+              className="hidden shrink-0 border border-[#222225] bg-[#000] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex"
+            >
+              {paused ? '▶' : '⏸'}
+            </button>
           </div>
-          <div className="grid gap-px bg-[#222225] lg:grid-cols-[1.15fr_1fr]">
-            <div className="relative min-w-0 overflow-hidden bg-[#11112b] p-4 sm:p-5">
-              <div className="mb-3 flex items-center gap-1.5 border-b border-white/10 pb-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
-                <span className="ml-2 font-mono text-xs tracking-wide text-white/60">~/project · {curTab.title}</span>
-                <span className="ml-auto font-mono text-xs text-white/30">{String(activeTab + 1).padStart(2,'0')} / 07</span>
-              </div>
-              {/* hashing data-stream bar */}
-              <div className="landing-data-bar mb-3" aria-hidden="true" />
-              <div key={curTab.id} className="landing-fade-in">
-                <div className="space-y-1 font-mono text-xs leading-5 text-white/90">
-                  {curTab.term.map((line, idx) => (
-                    <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curTab.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>{line}</div>
+          <div className="relative grid gap-px bg-[#222225] lg:grid-cols-2">
+            {/* 中心绿点连接 · 桌面端悬浮 */}
+            <div
+              className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-[#22c55e]/30 bg-[#0a0a0a] px-3 py-1 font-mono text-xs text-[#22c55e] shadow-sm lg:inline-flex"
+              aria-hidden="true"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" />
+              已学习 12
+            </div>
+            {/* 左：推理螺旋 · push → SSE */}
+            <div className="relative min-w-0 overflow-hidden bg-[#000]">
+              <div className="border-b border-[#222225] bg-[#0a0a0a] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">推理螺旋</span>
+                  <span className="font-mono text-xs tracking-wide text-[#71717a]">push → 检测 → 部署 → SSE</span>
+                  <span className="ml-auto font-mono text-xs text-white/30">{String(activeInfer + 1).padStart(2, '0')} / 04</span>
+                </div>
+                <div
+                  ref={tabsRef}
+                  role="tablist"
+                  aria-label="推理螺旋"
+                  className="mt-2 flex min-w-0 items-center gap-1 overflow-x-auto"
+                  onMouseEnter={() => setPaused(true)}
+                  onMouseLeave={() => setPaused(false)}
+                  onFocus={() => setPaused(true)}
+                  onBlur={() => setPaused(false)}
+                >
+                  {INFER_TABS.map((t, i) => (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      aria-selected={i === activeInfer}
+                      aria-controls={`infer-panel-${t.id}`}
+                      id={`infer-tab-${t.id}`}
+                      tabIndex={i === activeInfer ? 0 : -1}
+                      onClick={() => setActiveInfer(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight') {
+                          e.preventDefault()
+                          setActiveInfer((v) => (v + 1) % INFER_TABS.length)
+                        }
+                        if (e.key === 'ArrowLeft') {
+                          e.preventDefault()
+                          setActiveInfer((v) => (v - 1 + INFER_TABS.length) % INFER_TABS.length)
+                        }
+                      }}
+                      className={`shrink-0 whitespace-nowrap border px-2.5 py-1 font-mono text-xs tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${i === activeInfer ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+                    >
+                      {t.label}
+                    </button>
                   ))}
                 </div>
               </div>
-            </div>
-            <div id={`tab-panel-${curTab.id}`} role="tabpanel" aria-labelledby={`tab-${curTab.id}`} className="relative min-w-0 bg-[#0a0a0a] p-4 sm:p-5">
-              <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curTab.title} · JSON 响应</div>
-              <div className="relative">
-                <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-                <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-                <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-                <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-                <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curTab.code}</pre>
+              <div className="bg-[#11112b] p-4 sm:p-5">
+                <div className="mb-3 flex items-center gap-1.5 border-b border-white/10 pb-3">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
+                  <span className="ml-2 font-mono text-xs tracking-wide text-white/60">~/project · {curInfer.title}</span>
+                </div>
+                <div className="landing-data-bar mb-3" aria-hidden="true" />
+                <div key={curInfer.id} className="landing-fade-in">
+                  <div className="space-y-1 font-mono text-xs leading-5 text-white/90">
+                    {curInfer.term.map((line, idx) => (
+                      <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curInfer.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div id={`infer-panel-${curInfer.id}`} role="tabpanel" aria-labelledby={`infer-tab-${curInfer.id}`} className="relative mt-4">
+                  <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curInfer.title} · JSON 响应</div>
+                  <div className="relative">
+                    <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+                    <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+                    <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+                    <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+                    <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curInfer.code}</pre>
+                  </div>
+                  <div className="mt-3 flex gap-1.5">
+                    {INFER_TABS.map((_, i) => (
+                      <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeInfer ? 'bg-[#6366F1]' : i < activeInfer ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="mt-3 flex gap-1.5">
-                {TABS.map((_, i) => (
-                  <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeTab ? 'bg-[#6366F1]' : i < activeTab ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
-                ))}
+            </div>
+            {/* 右：训练螺旋 · 数据集 → v2 */}
+            <div className="relative min-w-0 overflow-hidden bg-[#000]">
+              <div className="border-b border-[#222225] bg-[#0a0a0a] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">训练螺旋</span>
+                  <span className="font-mono text-xs tracking-wide text-[#71717a]">数据集 → SFT/LoRA/DPO → 10态 → v2</span>
+                  <span className="ml-auto font-mono text-xs text-white/30">{String(activeTrain + 1).padStart(2, '0')} / 04</span>
+                </div>
+                <div
+                  ref={trainTabsRef}
+                  role="tablist"
+                  aria-label="训练螺旋"
+                  className="mt-2 flex min-w-0 items-center gap-1 overflow-x-auto"
+                  onMouseEnter={() => setPaused(true)}
+                  onMouseLeave={() => setPaused(false)}
+                  onFocus={() => setPaused(true)}
+                  onBlur={() => setPaused(false)}
+                >
+                  {TRAIN_TABS.map((t, i) => (
+                    <button
+                      key={t.id}
+                      role="tab"
+                      aria-selected={i === activeTrain}
+                      aria-controls={`train-panel-${t.id}`}
+                      id={`train-tab-${t.id}`}
+                      tabIndex={i === activeTrain ? 0 : -1}
+                      onClick={() => setActiveTrain(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight') {
+                          e.preventDefault()
+                          setActiveTrain((v) => (v + 1) % TRAIN_TABS.length)
+                        }
+                        if (e.key === 'ArrowLeft') {
+                          e.preventDefault()
+                          setActiveTrain((v) => (v - 1 + TRAIN_TABS.length) % TRAIN_TABS.length)
+                        }
+                      }}
+                      className={`shrink-0 whitespace-nowrap border px-2.5 py-1 font-mono text-xs tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${i === activeTrain ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-[#11112b] p-4 sm:p-5">
+                <div className="mb-3 flex items-center gap-1.5 border-b border-white/10 pb-3">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
+                  <span className="ml-2 font-mono text-xs tracking-wide text-white/60">~/project · {curTrain.title}</span>
+                </div>
+                <div className="landing-data-bar mb-3" aria-hidden="true" />
+                <div key={curTrain.id} className="landing-fade-in">
+                  <div className="space-y-1 font-mono text-xs leading-5 text-white/90">
+                    {curTrain.term.map((line, idx) => (
+                      <div key={idx} className={idx === 0 ? 'text-[#FAFAFA] font-medium' : idx === curTrain.term.length - 1 ? 'text-[#22c55e]' : 'text-white/70'}>
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div id={`train-panel-${curTrain.id}`} role="tabpanel" aria-labelledby={`train-tab-${curTrain.id}`} className="relative mt-4">
+                  <div className="mb-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {curTrain.title} · JSON 响应</div>
+                  <div className="relative">
+                    <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+                    <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+                    <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+                    <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+                    <pre className="overflow-x-auto whitespace-pre rounded-none border border-[#222225] bg-[#000] p-3 font-mono text-xs leading-5 text-[#FAFAFA]">{curTrain.code}</pre>
+                  </div>
+                  <div className="mt-3 flex gap-1.5">
+                    {TRAIN_TABS.map((_, i) => (
+                      <span key={i} aria-hidden="true" className={`h-1 flex-1 transition-colors duration-150 ${i === activeTrain ? 'bg-[#6366F1]' : i < activeTrain ? 'bg-[#222225]' : 'bg-[#222225]/60'}`} />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+          {/* 终点汇合 · ModelVersion */}
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#222225] bg-[#0a0a0a] px-4 py-2.5 font-mono text-xs">
+            <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
+              推理 v1
+            </span>
+            <span className="text-[#3f3f46]" aria-hidden="true">→</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#22c55e]/20 bg-[#22c55e]/10 px-2.5 py-0.5 text-[#22c55e]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" />
+              已学习 12
+            </span>
+            <span className="text-[#3f3f46]" aria-hidden="true">←</span>
+            <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
+              训练 v2<span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
+            </span>
+            <span className="hidden text-[#3f3f46] sm:inline" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#FAFAFA]">ModelVersion</span>
+            <span className="hidden text-[#71717a] sm:inline" aria-hidden="true">// 终点统一</span>
+          </div>
+          {/* 移动端已学习连接提示 */}
+          <div className="flex items-center justify-center gap-1.5 border-t border-[#222225] bg-[#000] px-4 py-1.5 font-mono text-xs text-[#71717a] lg:hidden" aria-hidden="true">
+            <span className="h-px w-12 bg-[#222225]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+            <span className="text-[#22c55e]">已学习 12</span>
+            <span className="h-px w-12 bg-[#222225]" />
           </div>
         </section>
 
