@@ -36,7 +36,7 @@ export function Landing() {
 
             <header className="relative flex h-14 items-center justify-between gap-4 border-b border-white/15 px-6 sm:px-8">
               <Link to="/" className="flex items-center gap-3">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-card border border-white/20 bg-white font-mono text-xs font-bold leading-none text-goat">
+                <span className="inline-flex h-7 w-7 items-center justify-center border border-white/20 bg-white font-mono text-xs font-bold leading-none text-goat">
                   IA
                 </span>
                 <span className="hidden font-mono text-xs tracking-wide text-white sm:block">
@@ -51,7 +51,7 @@ export function Landing() {
               </Link>
             </header>
 
-            <div className="relative px-6 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-12">
+            <div className="relative grid gap-8 px-6 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-12 lg:grid-cols-[1.15fr_420px]">
               <div className="max-w-[720px]">
                 <AnnouncementPill
                   className="border-white/15 bg-white/10 text-white hover:bg-white/15"
@@ -108,6 +108,32 @@ export function Landing() {
                     <span className="h-1.5 w-1.5 rounded-full bg-white/40" aria-hidden="true" /> 组织隔离 org-scoped
                   </span>
                 </div>
+              </div>
+              {/* Right — commandcode-style terminal preview, dark navy on indigo */}
+              <div className="hidden lg:block">
+                <div className="overflow-hidden border border-white/20 bg-[#11112b] shadow-none">
+                  <div className="flex h-8 items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
+                    <span className="ml-2 font-mono text-xs tracking-wide text-white/60">~/project · playground</span>
+                  </div>
+                  <div className="space-y-3 p-4 font-mono text-xs leading-5">
+                    <div className="text-white/90"><span className="text-white/40">›</span> <span className="text-venom">gatewayFetch</span><span className="text-white/60">(</span><span className="text-white">‘/v1/chat/completions’</span><span className="text-white/60">,</span> <span className="text-white/80">sk-****</span><span className="text-white/60">)</span></div>
+                    <div className="border border-white/10 bg-white/[0.04] p-3 leading-5 text-white/80">
+                      <div className="text-white/50">→ model = deployment.name · <span className="text-venom">stream: true</span></div>
+                      <div className="mt-2 text-white">data: {`{"choices":[{"delta":{"content":"Hello"}}]}`}</div>
+                      <div className="text-white/60">data: [DONE]</div>
+                    </div>
+                    <div className="flex items-center gap-2 text-white/50">
+                      <span className="h-1.5 w-1.5 bg-venom" aria-hidden="true" /> 503 cold_start → 429 Retry-After · auto retry
+                    </div>
+                    <div className="border-t border-white/10 pt-3">
+                      <div className="flex items-center gap-2 text-white/70"><span className="h-3 w-3 border border-white/20 bg-white/10" aria-hidden="true" /><span>POST /deployments </span><span className="text-venom">201</span></div>
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 font-mono text-xs tracking-wide text-white/60">Terminal · SSE streaming · org-scoped gateway</p>
               </div>
             </div>
           </section>

@@ -27,7 +27,7 @@ export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps
       <div
         ref={ref}
         className={cn(
-          'grid gap-px bg-border-blueprint border border-blueprint shadow-none overflow-hidden',
+          'grid gap-px bg-border-blueprint border border-blueprint shadow-none overflow-hidden rounded-none',
           colsClass,
           'transition-colors duration-fast motion-reduce:transition-none',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset',
@@ -61,7 +61,7 @@ export const BlueprintGridCell = React.forwardRef<HTMLDivElement, BlueprintGridC
       <div
         ref={ref}
         className={cn(
-          'bg-surface-blueprint p-4 shadow-none',
+          'bg-surface-blueprint p-4 shadow-none rounded-none',
           'transition-colors duration-fast motion-reduce:transition-none',
           interactive
             ? 'hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset motion-safe:hover:bg-surface-sunken'

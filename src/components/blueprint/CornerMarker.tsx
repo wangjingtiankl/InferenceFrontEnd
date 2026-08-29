@@ -22,8 +22,8 @@ export function CornerMarker({
     ...style,
   }
 
-  // thickness via borderWidth; default Tailwind border is 1px, matches hairline
-  const tClass = thickness === 1 ? 'border-ink' : 'border-ink'
+  // thickness via borderWidth; blueprint hairline matches commandcode #e6e6eb on white
+  const tClass = thickness === 1 ? 'border-blueprint' : 'border-blueprint'
 
   return (
     <div

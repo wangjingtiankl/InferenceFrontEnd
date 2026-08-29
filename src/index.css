@@ -135,45 +135,45 @@
 
 @layer base {
   :root {
-    /* 02 纸张 — pure white, warm paper, clay + sage */
+    /* 02 纸张 — pure white, commandcode sharp neutrals (no warm cream) */
     --background: oklch(1 0 0);
-    --foreground: oklch(0.21 0.015 55);
+    --foreground: oklch(0.17 0.005 250);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.21 0.015 55);
-    --primary: oklch(0.58 0.14 35);
+    --card-foreground: oklch(0.17 0.005 250);
+    --primary: oklch(0.17 0.005 250);
     --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.98 0.012 75);
-    --secondary-foreground: oklch(0.21 0.015 55);
-    --muted: oklch(0.98 0.012 75);
-    --muted-foreground: oklch(0.50 0.02 55);
-    --accent: oklch(0.62 0.07 145);
+    --secondary: oklch(0.97 0.003 250);
+    --secondary-foreground: oklch(0.17 0.005 250);
+    --muted: oklch(0.97 0.003 250);
+    --muted-foreground: oklch(0.48 0.005 250);
+    --accent: oklch(0.52 0.19 145);
     --accent-foreground: oklch(1 0 0);
     --destructive: oklch(0.62 0.19 25);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.92 0.01 75);
-    --input: oklch(0.92 0.01 75);
-    --ring: oklch(0.58 0.14 35);
-    --radius: 0.75rem;
+    --border: oklch(0.86 0.005 250);
+    --input: oklch(0.86 0.005 250);
+    --ring: oklch(0.55 0.18 145);
+    --radius: 0px;
     /* 02 semantic aliases — Paper×Clay×Sage (additive; zero visual change) */
     --ink: var(--foreground);
     --ink-muted: var(--muted-foreground);
     --ink-subtle: oklch(0.42 0.015 55);
     --line: var(--border);
-    --line-strong: oklch(0.88 0.01 75);
+    --line-strong: oklch(0.80 0.005 250);
     --surface: var(--background);
-    --surface-sunken: var(--secondary);
+    --surface-sunken: oklch(0.97 0.003 250);
     --clay: var(--primary);
     --sage: var(--accent);
-    /* 01 Paper Blueprint — additive hairline grid on white, no visual change yet */
+    /* 01 Paper Blueprint — hairline grid now visible (commandcode 1px #e6e6eb on white) */
     --surface-blueprint: oklch(1 0 0);
     --surface-terminal: oklch(0.16 0.02 260);
-    --border-blueprint: oklch(0.90 0.02 250);
-    --venom: oklch(0.55 0.18 145);
+    --border-blueprint: oklch(0.86 0.005 250);
+    --venom: oklch(0.52 0.19 145);
     --goat: oklch(0.48 0.24 276);
-    /* 20 暗色阴影 — 亮色下微妙纸张投影，暗色下改用边框/描边 */
-    --shadow-paper: 0 4px 16px oklch(0 0 0 / 0.04);
-    --shadow-paper-lg: 0 8px 24px oklch(0 0 0 / 0.04);
-    --shadow-clay-glow: 0 2px 8px oklch(0.58 0.14 35 / 0.25);
+    /* 20 暗色阴影 — commandcode sharp: no shadow, hairline only */
+    --shadow-paper: none;
+    --shadow-paper-lg: none;
+    --shadow-clay-glow: none;
     color-scheme: light;
   }
 

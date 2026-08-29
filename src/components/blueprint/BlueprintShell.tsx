@@ -17,7 +17,7 @@ export const BlueprintShell = React.forwardRef<HTMLDivElement, BlueprintShellPro
       <div
         ref={ref}
         className={cn(
-          'relative mx-auto w-full max-w-[1189px] overflow-hidden border border-blueprint bg-surface-blueprint shadow-none',
+          'relative mx-auto w-full max-w-[1189px] overflow-hidden rounded-none border border-blueprint bg-surface-blueprint shadow-none',
           // motion: color/border crossfade only, instant when reduced
           'transition-colors duration-fast motion-reduce:transition-none',
           // hover: subtle border intensify without shadow

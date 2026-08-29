@@ -33,11 +33,11 @@ const railGroups: { heading: string; items: typeof nav }[] = [
   },
 ]
 
-// pill vocab helpers — kept inline for grep visibility of required tokens
+// commandcode sharp nav — 0 radius, hairline
 const pillLinkBase =
-  'inline-flex h-9 items-center rounded-full px-4 text-sm font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint'
+  'inline-flex h-7 items-center border border-transparent px-3 text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint'
 const pillRailBase =
-  'flex h-9 items-center justify-between rounded-full px-4 text-sm font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint'
+  'flex h-8 items-center justify-between border border-transparent px-3 text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint'
 
 export function Layout() {
   const { user, logout } = useAuth()
@@ -67,11 +67,11 @@ export function Layout() {
         跳至主内容
       </a>
 
-      {/* header — h-[85px] blueprint hairline, inner max-w-[1189px]; inner nav pills h-9 rounded-full */}
-      <header className="sticky top-0 z-40 flex h-[85px] items-center border-b border-border-blueprint bg-surface-blueprint/90 backdrop-blur supports-[backdrop-filter]:bg-surface-blueprint/80">
+      {/* header — commandcode sharp 56px hairline, no pill blur */}
+      <header className="sticky top-0 z-40 flex h-14 items-center border-b border-blueprint bg-surface-blueprint">
         <div className="mx-auto flex w-full max-w-[1189px] items-center gap-4 px-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[9px] bg-ink font-mono text-xs font-bold tracking-widest text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center border border-blueprint bg-ink font-mono text-xs font-bold tracking-widest text-white">
               IA
             </span>
             <div className="leading-none">
@@ -87,9 +87,9 @@ export function Layout() {
             <div className="hidden items-center gap-2 lg:inline-flex">
               <span
                 title="Org-isolated workspace"
-                className="inline-flex items-center gap-1.5 rounded-full border border-blueprint bg-surface-blueprint px-2.5 py-1 font-mono text-xs text-ink-muted"
+                className="inline-flex items-center gap-1.5 border border-blueprint bg-surface-blueprint px-2.5 py-1 font-mono text-xs text-ink-muted"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" /> 当前组织
+                <span className="h-1.5 w-1.5 rounded-none bg-venom" aria-hidden="true" /> 当前组织
               </span>
               <span className="font-mono text-xs text-ink-muted">{active.name}</span>
               <span className="font-mono text-xs text-ink-muted opacity-30" aria-hidden="true">
@@ -99,7 +99,7 @@ export function Layout() {
             </div>
           )}
 
-          {/* header inner nav — h-9 rounded-full pills, hover bg-ink/[0.06] active bg-ink text-white, focus-visible:ring-venom */}
+          {/* header inner nav — commandcode sharp text links, not pills */}
           <nav aria-label="顶部主导航" className="hidden items-center gap-1 xl:flex">
             {nav.slice(0, 5).map((n) => (
               <NavLink
@@ -108,8 +108,8 @@ export function Layout() {
                 end={n.to === '/dashboard' || n.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'inline-flex h-9 items-center rounded-full px-4 text-xs font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
-                    isActive ? 'bg-ink text-white' : 'text-ink-muted hover:bg-ink/[0.06] hover:text-ink',
+                    'inline-flex h-7 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
+                    isActive ? 'border-ink bg-ink text-white' : 'text-ink-muted hover:border-blueprint hover:text-ink',
                   )
                 }
               >
@@ -124,7 +124,7 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-9 rounded-full border border-blueprint bg-surface-blueprint px-3 text-sm text-ink hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
+              className="h-8 border border-blueprint bg-surface-blueprint px-3 font-mono text-xs text-ink hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
               aria-label="选择组织"
             >
               <option value="" disabled>
@@ -154,14 +154,14 @@ export function Layout() {
                 placeholder="新建组织"
                 value={newOrg}
                 onChange={(e) => setNewOrg(e.target.value)}
-                className="h-9 w-32 rounded-full border-blueprint bg-surface-blueprint font-mono text-sm placeholder:text-ink-muted hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint focus-visible:border-blueprint"
+                className="h-8 w-32 border-blueprint bg-surface-blueprint font-mono text-xs placeholder:text-ink-muted hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint focus-visible:border-ink"
                 aria-label="新建组织名"
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={!newOrg.trim() || creating}
-                className="h-9 rounded-full bg-ink px-4 text-white hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint dark:bg-white dark:text-background dark:hover:bg-white/90"
+                className="h-8 border border-ink bg-ink px-4 font-mono text-xs text-white hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint dark:bg-white dark:text-background dark:hover:bg-white/90"
               >
                 创建
               </Button>
@@ -174,7 +174,7 @@ export function Layout() {
                 await logout()
                 navigate('/login')
               }}
-              className="h-9 rounded-full text-ink-muted hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
+              className="h-8 border border-transparent font-mono text-xs text-ink-muted hover:border-blueprint hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
             >
               退出
             </Button>
@@ -184,11 +184,11 @@ export function Layout() {
 
       {/* outer blueprint shell — border-blueprint max-w-[1189px], gap-px bg-border-blueprint between sections */}
       <div className="mx-auto flex w-full max-w-[1189px] gap-px bg-border-blueprint border-x border-b border-border-blueprint max-lg:border-x-0 max-lg:border-b-0">
-        {/* rail — desktop lg:block, pill nav h-9 rounded-full hover:bg-ink/[0.06] active:bg-ink text-white */}
-        <aside className="hidden w-[220px] shrink-0 bg-surface-blueprint lg:block" aria-label="侧边栏">
-          <nav className="sticky top-[85px] max-h-[calc(100vh-85px)] overflow-y-auto p-3" aria-label="桌面侧边栏导航">
+        {/* rail — commandcode sharp list, no pills */}
+        <aside className="hidden w-[220px] shrink-0 border-r border-blueprint bg-surface-blueprint lg:block" aria-label="侧边栏">
+          <nav className="sticky top-14 max-h-[calc(100vh-56px)] overflow-y-auto p-3" aria-label="桌面侧边栏导航">
             <div className="space-y-4">
-              {/* 总览 standalone pill */}
+              {/* 总览 */}
               <div className="space-y-1">
                 <NavLink
                   to={dashboardNav.to}
@@ -196,7 +196,7 @@ export function Layout() {
                   className={({ isActive }) =>
                     cn(
                       pillRailBase,
-                      isActive ? 'bg-ink text-white' : 'text-ink-muted hover:bg-ink/[0.06] hover:text-ink',
+                      isActive ? 'border-ink bg-ink text-white' : 'text-ink-muted hover:border-blueprint hover:text-ink',
                     )
                   }
                 >
@@ -219,7 +219,7 @@ export function Layout() {
                         className={({ isActive }) =>
                           cn(
                             pillRailBase,
-                            isActive ? 'bg-ink text-white' : 'text-ink-muted hover:bg-ink/[0.06] hover:text-ink',
+                            isActive ? 'border-ink bg-ink text-white' : 'text-ink-muted hover:border-blueprint hover:text-ink',
                           )
                         }
                       >
@@ -245,10 +245,10 @@ export function Layout() {
             <Outlet />
           </div>
           <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-ink-muted">
-            <span className="rounded-full border border-blueprint bg-surface-blueprint px-2.5 py-1">
+            <span className="border border-blueprint bg-surface-blueprint px-2.5 py-1">
               Org-isolated <span aria-hidden="true">·</span> Secure
             </span>
-            <span className="rounded-full border border-blueprint bg-surface-blueprint px-2.5 py-1">
+            <span className="border border-blueprint bg-surface-blueprint px-2.5 py-1">
               Models <span aria-hidden="true">·</span> Deployments <span aria-hidden="true">·</span> Training
             </span>
           </div>
@@ -269,10 +269,10 @@ export function Layout() {
                 end={n.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    pillLinkBase + ' whitespace-nowrap px-3 py-2 text-xs',
+                    pillLinkBase + ' whitespace-nowrap px-3 py-1.5',
                     isActive
-                      ? 'bg-ink text-white'
-                      : 'border border-blueprint bg-surface-blueprint text-ink hover:bg-ink/[0.06]',
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-blueprint bg-surface-blueprint text-ink hover:border-ink',
                   )
                 }
               >
@@ -286,12 +286,12 @@ export function Layout() {
               aria-label="更多导航"
               aria-expanded={mobileMoreOpen}
               onClick={() => setMobileMoreOpen((v) => !v)}
-              className="rounded-full border border-blueprint bg-surface-blueprint text-ink hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
+              className="border border-blueprint bg-surface-blueprint text-ink hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint"
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             {mobileMoreOpen && (
-              <div className="absolute bottom-full right-0 mb-2 flex min-w-[160px] flex-col gap-1 rounded-card border border-blueprint bg-surface-blueprint p-1 shadow-none">
+              <div className="absolute bottom-full right-0 mb-2 flex min-w-[160px] flex-col gap-1 border border-blueprint bg-surface-blueprint p-1 shadow-none">
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="font-mono text-xs tracking-wide text-ink-muted">更多</span>
                   <IconButton
@@ -311,8 +311,8 @@ export function Layout() {
                     onClick={() => setMobileMoreOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex h-9 items-center rounded-full px-4 text-xs font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
-                        isActive ? 'bg-ink text-white' : 'border border-blueprint bg-surface-blueprint text-ink hover:bg-ink/[0.06]',
+                        'flex h-8 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
+                        isActive ? 'border-ink bg-ink text-white' : 'border-blueprint bg-surface-blueprint text-ink hover:border-ink',
                       )
                     }
                   >
