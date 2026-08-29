@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>InferenceAndTrain — 模型有血缘</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- 20 暗色启动脚本：读 localStorage theme/matchMedia，在首绘前同步设置 html.dark/light + colorScheme，无闪烁。必须内联在 head 顶部，阻塞式执行，早于任何样式绘制。 -->
+    <script>
+      (function () {
+        try {
+          var k = 'theme';
+          var s = localStorage.getItem(k);
+          var m = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          var eff = s === 'dark' || s === 'light' ? s : s === 'system' || !s ? m : m;
+          var r = document.documentElement;
+          r.classList.remove('light', 'dark');
+          r.classList.add(eff);
+          r.style.colorScheme = eff;
+        } catch (e) {}
+      })();
+    </script>
     <!-- 19 自托管：移除 Google Fonts 运行时依赖，字体由 /fonts/*.woff2 本地提供（见 src/index.css @font-face, 子集 46/58KB） -->
   </head>
   <body class="bg-background text-foreground antialiased">

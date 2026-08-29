@@ -9,6 +9,8 @@ import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { motionSafeScrollBehavior } from '@/lib/motion'
+import { useToast } from '@/components/ui/toast'
 import type { Model } from '@/types/api'
 
 function extractCreateError(error: unknown): string | null {
@@ -21,6 +23,7 @@ function extractCreateError(error: unknown): string | null {
 export function Models() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -48,15 +51,17 @@ export function Models() {
       })
     },
     onSuccess: () => {
+      const createdName = name.trim()
       setName('')
       setDesc('')
       setErr(null)
       void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
+      toast({ variant: 'success', title: 'Model created', description: createdName })
     },
     onError: (e: unknown) => {
-      if (e instanceof ApiError) setErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setErr(e.message)
-      else setErr('Failed to create model')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create model'
+      setErr(msg)
+      toast({ variant: 'error', title: 'Create failed', description: msg })
     },
   })
 
@@ -139,8 +144,8 @@ export function Models() {
               />
               <span className="block text-xs leading-none text-ink-muted">Optional</span>
             </div>
-            <Button type="submit" disabled={create.isPending || !name.trim()} className="self-end h-9">
-              {create.isPending ? 'Creating…' : 'Create'}
+            <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="self-end h-9">
+              Create
             </Button>
           </form>
           {errorMessage && (
@@ -164,24 +169,27 @@ export function Models() {
             />
           ) : models.length === 0 ? (
             <ListEmpty
+              variant="empty"
+              illustration="models"
               title="暂无模型 · No models yet"
-              description="Upload your model weights to create your first version."
+              description="创建首个模型容器，随后上传权重与版本。首个版本校验为 available 后即可部署与训练。"
               action={
                 <Button
+                  type="button"
                   variant="default"
-                  className="h-9 rounded-card"
+                  className="min-h-11 rounded-control px-5 text-sm font-medium"
                   onClick={() => {
                     const el = document.getElementById('model-name') as HTMLInputElement | null
-                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                     window.setTimeout(() => el?.focus(), 250)
                   }}
                 >
-                  Create first model
+                  创建首个模型 · Create first model
                 </Button>
               }
             />
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 motion-list">
               {models.map((m) => (
                 <ListRow
                   key={m.id}

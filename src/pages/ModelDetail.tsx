@@ -11,6 +11,7 @@ import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
+import { useToast } from '@/components/ui/toast'
 import { formatDateTime, unwrapArray, unwrapSingleton } from '@/lib/unwrap'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
 
@@ -18,6 +19,7 @@ export function ModelDetail() {
   const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
 
   const [file, setFile] = useState<File | null>(null)
   const [manifestUri, setManifestUri] = useState('')
@@ -173,10 +175,12 @@ export function ModelDetail() {
       setProgress('Validating…')
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
+      toast({ variant: 'success', title: 'Version created', description: `Validating ${created.id.slice(0, 8)}…` })
     } catch (e) {
-      if (e instanceof ApiError) setErr(`${e.code}: ${e.message}`)
-      else setErr(e instanceof Error ? e.message : 'Upload failed')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Upload failed'
+      setErr(msg)
       setProgress(null)
+      toast({ variant: 'error', title: 'Upload failed', description: msg })
     } finally {
       setBusy(false)
     }
@@ -327,8 +331,8 @@ export function ModelDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button onClick={handleUploadAndCreate} disabled={!file || busy} className="rounded-xl">
-              {busy ? 'Uploading…' : 'Upload'}
+            <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-xl">
+              Upload
             </Button>
           </div>
           <div aria-live="polite" className="space-y-2">
@@ -338,8 +342,8 @@ export function ModelDetail() {
           </div>
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
             <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-ink/10 bg-sage/5 px-3 py-2 text-xs font-medium text-ink">
-              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sage" aria-hidden="true" />
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-sage" aria-hidden="true" />
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
               <span>
                 Validating<span aria-hidden="true"> · </span>
                 {validatingElapsed}s<span aria-hidden="true"> · </span>usually under 30 seconds

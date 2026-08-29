@@ -1,27 +1,18 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/stores/auth'
 import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
 import { IconButton } from '@/components/ui/icon-button'
+import { CommandPalette } from '@/components/CommandPalette'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MoreHorizontal, X } from 'lucide-react'
 
-const nav = [
-  { to: '/dashboard', label: '总览', sub: 'Dashboard' },
-  { to: '/models', label: '模型', sub: 'Models' },
-  { to: '/deployments', label: '部署', sub: 'Deployments' },
-  { to: '/playground', label: '演练场', sub: 'Playground' },
-  { to: '/datasets', label: '数据集', sub: 'Datasets' },
-  { to: '/training', label: '训练', sub: 'Training' },
-  { to: '/quantization', label: '量化', sub: 'Quantization' },
-  { to: '/gpu', label: '算力市场', sub: 'GPU Catalog' },
-  { to: '/keys', label: '密钥', sub: 'API Keys' },
-  { to: '/billing', label: '账单', sub: 'Billing' },
-  { to: '/observability', label: '观测', sub: 'Observability' },
-]
+const nav = NAV_ITEMS
 
 const dashboardNav = nav[0]!
 const railGroups: { heading: string; items: typeof nav }[] = [
@@ -59,6 +50,7 @@ export function Layout() {
   const [creating, setCreating] = useState(false)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     void refresh()
@@ -112,6 +104,8 @@ export function Layout() {
           )}
 
           <div className="ml-auto flex items-center gap-2.5">
+            <ThemeToggle />
+            <CommandPalette />
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
@@ -152,7 +146,7 @@ export function Layout() {
                 type="submit"
                 size="sm"
                 disabled={!newOrg.trim() || creating}
-                className="rounded-xl bg-ink text-white hover:bg-ink/90"
+                className="rounded-xl bg-ink text-white hover:bg-ink/90 dark:bg-white dark:text-background dark:hover:bg-white/90"
               >
                 创建
               </Button>
@@ -189,7 +183,7 @@ export function Layout() {
                   end
                   className={({ isActive }) =>
                     cn(
-                      'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
+                      'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm motion-transition-fast',
                       isActive
                         ? 'bg-clay text-white shadow-clay-glow'
                         : 'text-ink-subtle hover:bg-surface-sunken hover:text-ink',
@@ -214,7 +208,7 @@ export function Layout() {
                         end={n.to === '/'}
                         className={({ isActive }) =>
                           cn(
-                            'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
+                            'group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm motion-transition-fast',
                             isActive
                               ? 'bg-clay text-white shadow-clay-glow'
                               : 'text-ink-subtle hover:bg-surface-sunken hover:text-ink',
@@ -240,7 +234,10 @@ export function Layout() {
           className="min-w-0 flex-1 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-clay lg:pb-0"
           aria-label="主内容"
         >
-          <div className="rounded-[24px] border border-line bg-surface p-5 shadow-paper-lg sm:p-6">
+          <div
+            key={location.pathname}
+            className="motion-route rounded-[24px] border border-line bg-surface p-5 shadow-paper-lg sm:p-6"
+          >
             <Outlet />
           </div>
           <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs text-ink-muted">
@@ -268,7 +265,7 @@ export function Layout() {
                 end={n.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-medium transition-colors',
+                    'whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-medium motion-transition-fast',
                     isActive
                       ? 'bg-clay text-white'
                       : 'border border-line bg-surface-sunken text-ink',

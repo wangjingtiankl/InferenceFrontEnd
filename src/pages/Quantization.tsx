@@ -8,13 +8,17 @@ import { ChevronRight, ChevronDown } from 'lucide-react'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { JsonViewer } from '@/components/JsonViewer'
+import { useToast } from '@/components/ui/toast'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { unwrapArray, unwrapVersion } from '@/lib/unwrap'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
 
 type OptionsResponse = { options: QuantizationOption[] }
 const EMPTY = 'No options for this version — try another available version.'
 export function Quantization() {
   const { activeOrgId } = useOrg()
+  const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
   const [versionId, setVersionId] = useState(() => searchParams.get('versionId') ?? '')
@@ -34,13 +38,28 @@ export function Quantization() {
   const opts = useQuery({ queryKey: ['quant-options', versionId, activeOrgId], queryFn: () => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }), enabled: !!versionId && !!activeOrgId })
   const pre = useMutation({
     mutationFn: () => apiFetch<unknown>('/quantization/pre-quantize', { method: 'POST', body: JSON.stringify({ orgId: activeOrgId, versionId, method: preMethod, bits }) }),
-    onSuccess: (data) => { setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data)); setConfirmOpen(false) },
-    onError: (e) => { setResult(null); setDerived(null); setErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed') },
+    onSuccess: (data) => {
+      setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data)); setConfirmOpen(false)
+      const d = unwrapVersion<ModelVersion>(data)
+      toast({ variant: 'success', title: 'Pre-quantize started', description: d?.id ? `Derived ${d.id.slice(0, 8)} baking` : `${preMethod} ${bits}b` })
+    },
+    onError: (e) => {
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed'
+      setResult(null); setDerived(null); setErr(msg)
+      toast({ variant: 'error', title: 'Pre-quantize failed', description: msg })
+    },
   })
   const sel = useMutation({
     mutationFn: () => apiFetch<unknown>('/quantization/select', { method: 'POST', body: JSON.stringify({ orgId: activeOrgId, versionId, method: selectMethod }) }),
-    onSuccess: (data) => { setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data)) },
-    onError: (e) => { setResult(null); setDerived(null); setErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed') },
+    onSuccess: (data) => {
+      setErr(null); setResult(data); setDerived(unwrapVersion<ModelVersion>(data))
+      toast({ variant: 'success', title: 'Realtime quant applied', description: selectMethod })
+    },
+    onError: (e) => {
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed'
+      setResult(null); setDerived(null); setErr(msg)
+      toast({ variant: 'error', title: 'Select failed', description: msg })
+    },
   })
   const pending = pre.isPending || sel.isPending
   useEffect(() => {
@@ -70,7 +89,7 @@ export function Quantization() {
     const id = window.setInterval(() => setElapsed(Math.floor((Date.now() - (startedAt ?? Date.now())) / 1000)), 1000)
     return () => window.clearInterval(id)
   }, [pending, startedAt])
-  useEffect(() => { if (derived || result) { resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); resultRef.current?.focus() } }, [derived, result])
+  useEffect(() => { if (derived || result) { resultRef.current?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'start' }); resultRef.current?.focus() } }, [derived, result])
   const handleCopyOrg = async () => {
     if (!activeOrgId) return
     try { await navigator.clipboard.writeText(activeOrgId); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { setCopied(false) }
@@ -85,7 +104,7 @@ export function Quantization() {
   const statusText = [opts.isFetching ? 'Fetching options' : opts.isSuccess ? `Loaded ${options.length} options` : '', opts.isError ? 'Failed to fetch options' : '', pre.isPending ? `Baking pre-quantize ${elapsed}s` : '', sel.isPending ? `Applying realtime quant ${elapsed}s` : '', err ? `Error ${err}` : '', derived ? `Derived ${derived.id} ${derived.lifecycleState ?? ''}` : result ? 'Result ready' : ''].filter(Boolean).join(' · ')
   const shortOrg = activeOrgId ? `${activeOrgId.slice(0, 8)}…` : '—'
   const handleFetch = () => { if (!versionId.trim() || !activeOrgId) return; setErr(null); void opts.refetch() }
-  const handlePreClick = () => { if (!versionId.trim()) return; if (!confirmOpen) { setConfirmOpen(true); return }; setErr(null); void pre.mutateAsync().catch(() => {}) }
+  const handlePreClick = () => { if (!versionId.trim()) return; setConfirmOpen(true) }
   const handleDismiss = () => { setResult(null); setDerived(null); setErr(null); setConfirmOpen(false) }
   return (
     <div className="space-y-6">
@@ -166,16 +185,15 @@ export function Quantization() {
                 <div className="space-y-1"><Label htmlFor="quant-pre-bits">bits</Label><Select id="quant-pre-bits" value={String(bits)} onChange={(e) => setBits(Number(e.target.value) as 4 | 8)} disabled={pending} className="font-mono text-xs"><option value="4">4 — halves VRAM</option><option value="8">8 — ~30% save</option></Select>{opts.data && selectedPre ? <span className="block font-mono text-xs leading-4 text-ink-muted">{selectedPre.method} {selectedPre.bits}b ready</span> : null}</div>
               </div>
               {opts.data && !selectedPre && <div className="rounded-lg border border-clay/20 bg-clay/5 p-2 font-mono text-xs text-clay">No {preMethod} {bits}b option for this version — choose another combo or version.</div>}
-              {confirmOpen ? (
-                <div className="rounded-xl border border-clay/20 bg-clay/5 p-3 space-y-2"><p className="font-mono text-xs leading-4 text-clay">Creates derived version with <code className="font-mono text-xs">parentVersionId={versionId || '—'}</code> — billable storage.</p><div className="flex gap-2"><Button variant="outline" onClick={() => setConfirmOpen(false)} className="flex-1">Cancel</Button><Button onClick={() => void pre.mutateAsync().catch(() => {})} disabled={!versionId.trim() || pre.isPending} className="flex-1">{pre.isPending ? `Baking… ${elapsed}s` : 'Confirm bake'}</Button></div></div>
-              ) : <><Button onClick={handlePreClick} disabled={!versionId.trim() || pre.isPending || sel.isPending} className="w-full">{pre.isPending ? `Baking… ${elapsed}s` : 'Pre-quantize → derived version'}</Button>{pending && <p className="font-mono text-xs text-ink-muted" aria-live="polite">{pre.isPending ? `Baking… ${elapsed}s` : sel.isPending ? `Selecting… ${elapsed}s` : ''}</p>}</>}
+              <Button onClick={handlePreClick} loading={pre.isPending} disabled={!versionId.trim() || sel.isPending} className="w-full">{pre.isPending ? `Baking… ${elapsed}s` : 'Pre-quantize → derived version'}</Button>
+              {pending ? <p className="font-mono text-xs text-ink-muted" aria-live="polite">{pre.isPending ? `Baking… ${elapsed}s` : sel.isPending ? `Selecting… ${elapsed}s` : ''}</p> : null}
             </div>
             <div className="rounded-xl border border-line bg-white p-4 space-y-3">
               <div><h3 className="font-serif text-sm font-bold leading-none tracking-tight text-ink">Select</h3><p className="mt-1 text-xs leading-4 text-ink-muted">Applies quantization at runtime — no new version.</p></div>
               <div className="space-y-1"><Label htmlFor="quant-sel-method">method</Label><Select id="quant-sel-method" value={selectMethod} onChange={(e) => setSelectMethod(e.target.value as never)} disabled={pending} className="font-mono text-xs"><option value="bitsandbytes_4bit">bitsandbytes_4bit — runtime 4bit</option><option value="fp8">fp8 — runtime 8bit</option></Select>{opts.data && selectedRt ? <span className="block font-mono text-xs leading-4 text-ink-muted">{selectedRt.estimatedVramMb} MB{baseline !== null ? ` · −${Math.round(((baseline - selectedRt.estimatedVramMb) / baseline) * 100)}%` : ''}</span> : <span className="block font-mono text-xs leading-4 text-ink-muted">no derived version — quantizes on load</span>}</div>
               {opts.data && !selectedRt && rtOptions.length === 0 && <div className="rounded-lg border border-clay/20 bg-clay/5 p-2 font-mono text-xs text-clay">{EMPTY}</div>}
               {opts.data && !selectedRt && rtOptions.length > 0 && <div className="rounded-lg border border-clay/20 bg-clay/5 p-2 font-mono text-xs text-clay">No {selectMethod} option for this version — try another method.</div>}
-              <Button variant="outline" onClick={() => { setErr(null); void sel.mutateAsync().catch(() => {}) }} disabled={!versionId.trim() || sel.isPending || pre.isPending} className="w-full">{sel.isPending ? `Selecting… ${elapsed}s` : 'Select realtime quant'}</Button>
+              <Button variant="outline" onClick={() => { setErr(null); void sel.mutateAsync().catch(() => {}) }} loading={sel.isPending} disabled={!versionId.trim() || pre.isPending} className="w-full">{sel.isPending ? `Selecting… ${elapsed}s` : 'Select realtime quant'}</Button>
             </div>
           </div>
         </CardContent>
@@ -197,6 +215,18 @@ export function Quantization() {
           </Card>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Bake quantized weights?"
+        description={`Create derived version from ${versionId || '—'} with ${preMethod} ${bits}b. This bakes weights — billable storage (parentVersionId=${versionId || '—'}). The derived version will have lineageType: quantize and can be deployed. This cannot be undone — the derived artifact persists.`}
+        confirmText={pre.isPending ? `Baking… ${elapsed}s` : 'Bake quantized weights'}
+        cancelText="Cancel"
+        variant="destructive"
+        loading={pre.isPending}
+        onConfirm={() => { setErr(null); void pre.mutateAsync().catch(() => {}) }}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   )
 }

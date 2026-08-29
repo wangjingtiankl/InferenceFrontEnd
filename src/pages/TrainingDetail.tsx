@@ -1,11 +1,12 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, ApiError } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { JsonViewer } from '@/components/JsonViewer'
+import { useToast } from '@/components/ui/toast'
 import { formatDateTime } from '@/lib/unwrap'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import type { TrainingJob } from '@/types/api'
@@ -50,6 +51,7 @@ export function TrainingDetail() {
   const { id } = useParams<{ id: string }>()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
 
   const q = useQuery({
     queryKey: ['training-job', id, activeOrgId],
@@ -74,6 +76,11 @@ export function TrainingDetail() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['training-job', id, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+      toast({ variant: 'success', title: 'Job resumed' })
+    },
+    onError: (e) => {
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Resume failed'
+      toast({ variant: 'error', title: 'Resume failed', description: msg })
     },
   })
 
@@ -416,11 +423,12 @@ export function TrainingDetail() {
               <span className="inline-flex items-center gap-2">
                 <Button
                   size="sm"
-                  disabled={!canResumeNow || resumePending}
+                  loading={resumeMut.isPending}
+                  disabled={!canResumeNow}
                   title={resumeTitle}
                   onClick={() => void resumeMut.mutateAsync()}
                 >
-                  {resumePending ? 'Resuming…' : 'Resume'}
+                  Resume
                 </Button>
                 <Badge variant="outline" className="font-mono text-[10px]">
                   {resumeCountNum}/{maxResume}

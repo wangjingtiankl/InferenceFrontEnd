@@ -10,12 +10,15 @@ import { Badge } from '@/components/ui/badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy } from '@/components/ui/icon'
 import { copyText } from '@/lib/unwrap'
+import { useToast } from '@/components/ui/toast'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Dataset } from '@/types/api'
 
 export function Datasets() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
   const [format, setFormat] = useState<Dataset['format']>('jsonl')
@@ -46,6 +49,7 @@ export function Datasets() {
         }),
       }),
     onSuccess: () => {
+      const createdName = name.trim()
       setErr(null)
       setOk('Dataset created')
       setName('')
@@ -53,12 +57,13 @@ export function Datasets() {
       setNameErr(null)
       setSourceErr(null)
       void qc.invalidateQueries({ queryKey: ['datasets', activeOrgId] })
+      toast({ variant: 'success', title: 'Dataset created', description: createdName })
     },
     onError: (e) => {
       setOk(null)
-      if (e instanceof ApiError) setErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setErr(e.message)
-      else setErr('Failed to create dataset')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create dataset'
+      setErr(msg)
+      toast({ variant: 'error', title: 'Create failed', description: msg })
     },
   })
 
@@ -190,8 +195,8 @@ export function Datasets() {
               </Badge>
             </div>
             <div className="flex items-center gap-3">
-              <Button type="submit" disabled={create.isPending}>
-                {create.isPending ? 'Creating…' : 'Create'}
+              <Button type="submit" loading={create.isPending}>
+                Create
               </Button>
             </div>
           </form>
@@ -219,19 +224,22 @@ export function Datasets() {
         />
       ) : datasets.length === 0 ? (
         <ListEmpty
+          variant="empty"
+          illustration="datasets"
           title="暂无数据集 · No datasets yet"
-          description="Create one above, then use it in Training to submit a job."
+          description="创建一个 JSONL / CSV / Parquet 数据集（s3:// 路径 + manifest），随后即可在训练中直接引用。"
           action={
             <Button
+              type="button"
               variant="default"
-              className="h-9 rounded-card"
+              className="min-h-11 rounded-control px-5 text-sm font-medium"
               onClick={() => {
                 const el = document.getElementById('ds-name') as HTMLInputElement | null
-                el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                 window.setTimeout(() => el?.focus(), 250)
               }}
             >
-              Create first dataset
+              创建首个数据集 · Create first dataset
             </Button>
           }
         />
@@ -269,9 +277,19 @@ export function Datasets() {
           </div>
 
           {filteredDatasets.length === 0 ? (
-            <div className="rounded-row border border-line bg-surface p-6 text-center text-sm text-ink-muted">No datasets match filter.</div>
+            <ListEmpty
+              variant="filtered"
+              illustration="search"
+              title="无匹配结果 · No matches"
+              description="当前筛选条件下没有数据集。尝试调整关键词或格式筛选，或清除筛选查看全部。"
+              onClearFilters={() => {
+                setQ('')
+                setFormatFilter('all')
+              }}
+              clearLabel="清除筛选 · Clear filters"
+            />
           ) : (
-            <div className="grid gap-2">
+            <div className="grid gap-2 motion-list">
               {filteredDatasets.map((d) => {
                 const dr = d as unknown as Record<string, unknown>
                 const idStr = String(dr.id ?? '—')

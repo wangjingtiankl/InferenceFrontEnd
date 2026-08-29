@@ -6,7 +6,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       type={type}
       className={cn(
-        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50',
+        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50 dark:bg-surface dark:text-ink dark:placeholder:text-ink-muted dark:border-line',
         className,
       )}
       ref={ref}
@@ -20,7 +20,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
   ({ className, ...props }, ref) => (
     <textarea
       className={cn(
-        'flex min-h-[80px] w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50',
+        'flex min-h-[80px] w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50 dark:bg-surface dark:text-ink dark:placeholder:text-ink-muted dark:border-line',
         className,
       )}
       ref={ref}
@@ -34,7 +34,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className, children, ...props }, ref) => (
     <select
       className={cn(
-        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50',
+        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:border-clay disabled:opacity-50 dark:bg-surface dark:text-ink dark:border-line',
         className,
       )}
       ref={ref}

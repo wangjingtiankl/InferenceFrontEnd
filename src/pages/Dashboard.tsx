@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getBillingRollup } from '@/lib/billing'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import { unwrapArray } from '@/lib/unwrap'
 import {
   Upload,
@@ -90,7 +91,7 @@ export function Dashboard() {
         <CardContent className="space-y-3 text-sm leading-6 text-ink-muted">
           <p>从顶部选择组织以查看模型与部署。每个组织完全隔离。</p>
           <p className="text-xs text-ink-muted">使用顶部组织切换器创建或选择工作区。</p>
-          <Button variant="outline" size="sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <Button variant="outline" size="sm" onClick={() => window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })}>
             在顶部选择组织
           </Button>
         </CardContent>

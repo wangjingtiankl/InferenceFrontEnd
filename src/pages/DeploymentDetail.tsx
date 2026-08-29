@@ -88,7 +88,9 @@ export function DeploymentDetail() {
           返回部署
         </Link>
         <h1 className="font-serif text-2xl font-bold tracking-tight text-ink text-balance">{d.name}</h1>
-        <Badge variant={stateBadge(d.state) as never}>{d.state}</Badge>
+        <span key={d.state} className="motion-status inline-flex">
+          <Badge variant={stateBadge(d.state) as never}>{d.state}</Badge>
+        </span>
         {(POLLING_STATES as readonly string[]).includes(d.state) && (
           <span
             className="inline-flex items-center gap-1.5 font-mono text-xs text-sage"

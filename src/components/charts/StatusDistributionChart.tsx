@@ -85,7 +85,7 @@ export function StatusDistributionChart({
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-pill bg-surface-sunken" aria-hidden="true">
                 <div
-                  className="h-full rounded-pill transition-all"
+                  className="h-full rounded-pill motion-transition"
                   style={{
                     width: `${Math.max(isSingle ? 100 : pct < 4 ? 4 : pct, widthPct > 0 ? widthPct : 0)}%`,
                     background: color,

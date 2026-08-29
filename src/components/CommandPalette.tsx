@@ -1,0 +1,420 @@
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { useOrg } from '@/stores/org'
+import { apiFetch } from '@/lib/api'
+import { unwrapArray, shortId } from '@/lib/unwrap'
+import { NAV_ITEMS } from '@/lib/nav'
+import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
+import type { Model, Deployment, TrainingJob } from '@/types/api'
+
+type CommandItem = {
+  id: string
+  label: string
+  sub: string
+  to: string
+  kind: 'route' | 'model' | 'deployment' | 'training'
+  keywords: string
+  hint?: string
+}
+
+function matches(query: string, hay: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  const h = hay.toLowerCase()
+  if (h.includes(q)) return true
+  // fuzzy: chars in order
+  let hi = 0
+  for (const ch of q) {
+    const idx = h.indexOf(ch, hi)
+    if (idx === -1) return false
+    hi = idx + 1
+  }
+  return true
+}
+
+const ENTITY_LIMIT = 6
+
+export function CommandPalette() {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [activeIdx, setActiveIdx] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const { activeOrgId } = useOrg()
+
+  const enabled = open && !!activeOrgId
+
+  const modelsQ = useQuery({
+    queryKey: ['palette-models', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/models', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    enabled,
+    staleTime: 15_000,
+  })
+
+  const deploymentsQ = useQuery({
+    queryKey: ['palette-deployments', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    enabled,
+    staleTime: 15_000,
+  })
+
+  const trainingQ = useQuery({
+    queryKey: ['palette-training', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    enabled,
+    staleTime: 15_000,
+  })
+
+  const isLoading = enabled && (modelsQ.isLoading || deploymentsQ.isLoading || trainingQ.isLoading)
+
+  const routeItems: CommandItem[] = useMemo(
+    () =>
+      NAV_ITEMS.map((n) => ({
+        id: `route:${n.to}`,
+        label: n.label,
+        sub: n.sub,
+        to: n.to,
+        kind: 'route' as const,
+        keywords: n.keywords ?? '',
+        hint: n.to,
+      })),
+    [],
+  )
+
+  const entityItems: CommandItem[] = useMemo(() => {
+    const out: CommandItem[] = []
+    const models = unwrapArray<Model>(modelsQ.data as unknown, ['models'])
+    for (const m of models.slice(0, ENTITY_LIMIT)) {
+      out.push({
+        id: `model:${m.id}`,
+        label: m.name || shortId(m.id),
+        sub: '模型',
+        to: `/models/${m.id}`,
+        kind: 'model',
+        keywords: `${m.name} ${m.id} moxing`,
+        hint: shortId(m.id),
+      })
+    }
+    const deployments = unwrapArray<Deployment>(deploymentsQ.data as unknown, ['deployments'])
+    for (const d of deployments.slice(0, ENTITY_LIMIT)) {
+      out.push({
+        id: `dep:${d.id}`,
+        label: d.name || shortId(d.id),
+        sub: '部署',
+        to: `/deployments/${d.id}`,
+        kind: 'deployment',
+        keywords: `${d.name} ${d.id} ${d.gpuType ?? ''} bushu`,
+        hint: `${d.state ?? ''} ${shortId(d.id)}`.trim(),
+      })
+    }
+    const jobs = unwrapArray<TrainingJob>(trainingQ.data as unknown, ['jobs', 'trainingJobs'])
+    for (const j of jobs.slice(0, ENTITY_LIMIT)) {
+      out.push({
+        id: `train:${j.id}`,
+        label: shortId(j.id),
+        sub: '训练任务',
+        to: `/training/${j.id}`,
+        kind: 'training',
+        keywords: `${j.id} ${j.method ?? ''} ${j.state ?? ''} xunlian`,
+        hint: `${j.method ?? ''} ${j.state ?? ''}`.trim(),
+      })
+    }
+    return out
+  }, [modelsQ.data, deploymentsQ.data, trainingQ.data])
+
+  const allItems = useMemo(() => [...routeItems, ...entityItems], [routeItems, entityItems])
+
+  const filtered = useMemo(() => {
+    if (!query.trim()) return allItems
+    return allItems.filter((it) => matches(query, [it.label, it.sub, it.keywords, it.hint ?? ''].join(' ')))
+  }, [allItems, query])
+
+  // clamp activeIdx
+  useEffect(() => {
+    if (activeIdx >= filtered.length) setActiveIdx(filtered.length ? 0 : 0)
+  }, [filtered.length, activeIdx])
+
+  useEffect(() => {
+    // keep focused option visible
+    if (!listRef.current) return
+    const el = listRef.current.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`)
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [activeIdx])
+
+  const close = useCallback(() => {
+    setOpen(false)
+  }, [])
+
+  const openPalette = useCallback(() => {
+    prevFocusRef.current = document.activeElement as HTMLElement | null
+    setQuery('')
+    setActiveIdx(0)
+    setOpen(true)
+  }, [])
+
+  // global Cmd/Ctrl+K
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const isK = e.key.toLowerCase() === 'k'
+      if ((e.metaKey || e.ctrlKey) && isK) {
+        e.preventDefault()
+        if (open) close()
+        else openPalette()
+      } else if (e.key === 'Escape' && open) {
+        e.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, close, openPalette])
+
+  // focus + scroll lock
+  useEffect(() => {
+    if (open) {
+      const t = window.setTimeout(() => inputRef.current?.focus(), 20)
+      const prevOverflow = document.documentElement.style.overflow
+      const prevBodyOverflow = document.body.style.overflow
+      document.documentElement.style.overflow = 'hidden'
+      document.body.style.overflow = 'hidden'
+      return () => {
+        window.clearTimeout(t)
+        document.documentElement.style.overflow = prevOverflow
+        document.body.style.overflow = prevBodyOverflow
+      }
+    } else {
+      // restore focus to trigger or previous focus
+      const toFocus = triggerRef.current ?? prevFocusRef.current
+      if (toFocus && typeof toFocus.focus === 'function') {
+        // defer so overlay unmounts first
+        window.setTimeout(() => toFocus.focus(), 0)
+      }
+    }
+  }, [open])
+
+  const doNavigate = useCallback(
+    (item: CommandItem) => {
+      close()
+      navigate(item.to)
+    },
+    [close, navigate],
+  )
+
+  const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveIdx((i) => (filtered.length ? (i + 1) % filtered.length : 0))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveIdx((i) => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0))
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      const cur = filtered[activeIdx]
+      if (cur) doNavigate(cur)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      close()
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={openPalette}
+        aria-label="打开命令面板"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-keyshortcuts="Meta+K Control+K"
+        className="hidden h-9 items-center gap-2 rounded-card border border-line bg-surface px-3 text-sm text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:inline-flex lg:inline-flex"
+      >
+        <Search className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden xl:inline">搜索</span>
+        <span className="hidden items-center gap-1 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted xl:inline-flex">
+          ⌘K
+        </span>
+      </button>
+      {/* mobile icon trigger — keeps palette reachable without keyboard */}
+      <button
+        type="button"
+        onClick={openPalette}
+        aria-label="打开命令面板"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-card border border-line bg-surface text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:hidden"
+      >
+        <Search className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      {open ? (
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh] sm:pt-[14vh]">
+          {/* overlay */}
+          <button
+            type="button"
+            aria-label="关闭命令面板"
+            onClick={close}
+            className="absolute inset-0 bg-ink/20 backdrop-blur-sm"
+            tabIndex={-1}
+          />
+          {/* dialog */}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="命令面板"
+            className="palette-panel relative flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-paper-lg"
+          >
+            {/* search input row */}
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <Search className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setActiveIdx(0)
+                }}
+                onKeyDown={onInputKeyDown}
+                placeholder="搜索页面、模型、部署… 试试“模型”或“deploy”"
+                aria-label="搜索命令"
+                aria-controls="palette-listbox"
+                aria-activedescendant={filtered[activeIdx] ? `palette-opt-${filtered[activeIdx]!.id}` : undefined}
+                className="h-8 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              <span className="hidden shrink-0 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted sm:inline-flex">
+                ESC
+              </span>
+            </div>
+
+            {/* list */}
+            <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label="命令结果">
+              {isLoading ? (
+                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-ink-muted" role="status" aria-live="polite" aria-busy="true">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>加载中…</span>
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="px-4 py-10 text-center" role="status" aria-live="polite">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-card border border-dashed border-line-strong bg-surface-sunken text-ink-muted">
+                    <Search className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <p className="mt-3 font-serif text-sm font-medium text-ink">无匹配结果</p>
+                  <p className="mt-1 text-xs text-ink-muted">试试其他关键词，或按 ESC 关闭</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* routes group */}
+                  {(() => {
+                    const routes = filtered.filter((f) => f.kind === 'route')
+                    const entities = filtered.filter((f) => f.kind !== 'route')
+                    const idxById = new Map<string, number>()
+                    filtered.forEach((f, i) => idxById.set(f.id, i))
+                    return (
+                      <>
+                        {routes.length ? (
+                          <div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-ink-muted">页面</div>
+                            <div className="space-y-1">
+                              {routes.map((it) => {
+                                const gIdx = idxById.get(it.id) ?? -1
+                                const active = gIdx === activeIdx
+                                return (
+                                  <button
+                                    key={it.id}
+                                    id={`palette-opt-${it.id}`}
+                                    data-idx={gIdx}
+                                    role="option"
+                                    aria-selected={active}
+                                    onMouseEnter={() => setActiveIdx(gIdx)}
+                                    onClick={() => doNavigate(it)}
+                                    className={[
+                                      'flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay',
+                                      active ? 'bg-clay text-white shadow-clay-glow' : 'text-ink hover:bg-surface-sunken',
+                                    ].join(' ')}
+                                  >
+                                    <span className="flex items-center gap-2.5">
+                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-xl border text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                      <span className="font-medium tracking-tight">{it.label}</span>
+                                      <span className={['font-mono text-xs tracking-wide', active ? 'text-white/80' : 'text-ink-muted'].join(' ')}>{it.sub}</span>
+                                    </span>
+                                    <span className={['hidden font-mono text-xs sm:inline', active ? 'text-white/70' : 'text-ink-muted'].join(' ')}>{it.hint}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
+
+                        {entities.length ? (
+                          <div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-ink-muted">常用实体</div>
+                            <div className="space-y-1">
+                              {entities.map((it) => {
+                                const gIdx = idxById.get(it.id) ?? -1
+                                const active = gIdx === activeIdx
+                                const Icon = it.kind === 'model' ? Box : it.kind === 'deployment' ? Rocket : GraduationCap
+                                return (
+                                  <button
+                                    key={it.id}
+                                    id={`palette-opt-${it.id}`}
+                                    data-idx={gIdx}
+                                    role="option"
+                                    aria-selected={active}
+                                    onMouseEnter={() => setActiveIdx(gIdx)}
+                                    onClick={() => doNavigate(it)}
+                                    className={[
+                                      'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay',
+                                      active ? 'bg-clay text-white shadow-clay-glow' : 'text-ink hover:bg-surface-sunken',
+                                    ].join(' ')}
+                                  >
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                      <span className={['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                      <span className="min-w-0">
+                                        <span className="block truncate font-medium tracking-tight">{it.label}</span>
+                                        <span className={['block truncate font-mono text-xs', active ? 'text-white/80' : 'text-ink-muted'].join(' ')}>{it.hint || it.sub}</span>
+                                      </span>
+                                    </span>
+                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 font-mono text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                      {it.sub}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
+                      </>
+                    )
+                  })()}
+                </div>
+              )}
+            </div>
+
+            {/* footer hint */}
+            <div className="flex items-center justify-between border-t border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink-muted">
+              <span className="hidden sm:inline">↑↓ 选择 · 回车 跳转 · ESC 关闭</span>
+              <span className="sm:hidden">↑↓ 选择 · ↵ 跳转</span>
+              <span className="hidden sm:inline">⌘K / Ctrl+K 唤起</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <style>{`@media (prefers-reduced-motion: no-preference) {
+  .palette-panel { animation: paletteIn 140ms ease-out; }
+  @keyframes paletteIn { from { opacity: 0; transform: translateY(4px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+}`}</style>
+    </>
+  )
+}

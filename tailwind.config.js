@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -37,9 +38,9 @@ export default {
         pill: '9999px',
       },
       boxShadow: {
-        paper: '0 4px 16px oklch(0 0 0 / 0.04)',
-        'paper-lg': '0 8px 24px oklch(0 0 0 / 0.04)',
-        'clay-glow': '0 2px 8px oklch(0.58 0.14 35 / 0.25)',
+        paper: 'var(--shadow-paper, 0 4px 16px oklch(0 0 0 / 0.04))',
+        'paper-lg': 'var(--shadow-paper-lg, 0 8px 24px oklch(0 0 0 / 0.04))',
+        'clay-glow': 'var(--shadow-clay-glow, 0 2px 8px oklch(0.58 0.14 35 / 0.25))',
       },
       fontSize: {
         h1: ['clamp(1.75rem, 4vw, 2.25rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
@@ -53,6 +54,17 @@ export default {
         serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','serif'],
         sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','"Noto Sans SC"', 'system-ui','sans-serif'],
         mono: ['"JetBrains Mono"','SF Mono','monospace'],
+      },
+      // 17 motion tiers — reusable duration/easing, no ad-hoc numbers
+      transitionDuration: {
+        fast: 'var(--motion-duration-fast)',
+        base: 'var(--motion-duration-base)',
+        slow: 'var(--motion-duration-slow)',
+      },
+      transitionTimingFunction: {
+        'motion-default': 'var(--motion-ease-default)',
+        'motion-enter': 'var(--motion-ease-enter)',
+        'motion-exit': 'var(--motion-ease-exit)',
       },
     },
   },

@@ -164,10 +164,92 @@
     --surface-sunken: var(--secondary);
     --clay: var(--primary);
     --sage: var(--accent);
+    /* 20 暗色阴影 — 亮色下微妙纸张投影，暗色下改用边框/描边 */
+    --shadow-paper: 0 4px 16px oklch(0 0 0 / 0.04);
+    --shadow-paper-lg: 0 8px 24px oklch(0 0 0 / 0.04);
+    --shadow-clay-glow: 0 2px 8px oklch(0.58 0.14 35 / 0.25);
+    color-scheme: light;
+  }
+
+  /* 20 暗色 — 全部语义 token 有暗色对应，阴影改为边框/亮度层级，无裸色 */
+  .dark {
+    --background: oklch(0.16 0.015 55);
+    --foreground: oklch(0.95 0.012 75);
+    --card: oklch(0.20 0.015 55);
+    --card-foreground: oklch(0.95 0.012 75);
+    --primary: oklch(0.58 0.14 35);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.24 0.012 75);
+    --secondary-foreground: oklch(0.95 0.012 75);
+    --muted: oklch(0.24 0.012 75);
+    --muted-foreground: oklch(0.73 0.015 55);
+    --accent: oklch(0.64 0.08 145);
+    --accent-foreground: oklch(1 0 0);
+    --destructive: oklch(0.60 0.18 25);
+    --destructive-foreground: oklch(0.99 0 0);
+    --border: oklch(0.30 0.012 75);
+    --input: oklch(0.30 0.012 75);
+    --ring: oklch(0.62 0.15 35);
+    /* 暗色语义别名 — ink 系列在暗色下为浅色正文，line/surface 适配暗基底 */
+    --ink: var(--foreground);
+    --ink-muted: var(--muted-foreground);
+    --ink-subtle: oklch(0.68 0.015 55);
+    --line: var(--border);
+    --line-strong: oklch(0.36 0.012 75);
+    --surface: var(--card);
+    --surface-sunken: oklch(0.23 0.012 75);
+    --clay: var(--primary);
+    --sage: var(--accent);
+    /* 暗色下阴影不可见，改用边框与微弱外发光区分层级 */
+    --shadow-paper: 0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35);
+    --shadow-paper-lg: 0 0 0 1px oklch(0.32 0.012 75 / 0.9), 0 4px 16px oklch(0 0 0 / 0.45);
+    --shadow-clay-glow: 0 0 0 1px oklch(0.58 0.14 35 / 0.35), 0 2px 8px oklch(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+
+  /* 显式 .light 与无 JS 时的 prefers-color-scheme 回退 */
+  .light {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light):not(.dark) {
+      --background: oklch(0.16 0.015 55);
+      --foreground: oklch(0.95 0.012 75);
+      --card: oklch(0.20 0.015 55);
+      --card-foreground: oklch(0.95 0.012 75);
+      --primary: oklch(0.58 0.14 35);
+      --primary-foreground: oklch(0.99 0 0);
+      --secondary: oklch(0.24 0.012 75);
+      --secondary-foreground: oklch(0.95 0.012 75);
+      --muted: oklch(0.24 0.012 75);
+      --muted-foreground: oklch(0.73 0.015 55);
+      --accent: oklch(0.64 0.08 145);
+      --accent-foreground: oklch(1 0 0);
+      --destructive: oklch(0.60 0.18 25);
+      --destructive-foreground: oklch(0.99 0 0);
+      --border: oklch(0.30 0.012 75);
+      --input: oklch(0.30 0.012 75);
+      --ring: oklch(0.62 0.15 35);
+      --ink: var(--foreground);
+      --ink-muted: var(--muted-foreground);
+      --ink-subtle: oklch(0.68 0.015 55);
+      --line: var(--border);
+      --line-strong: oklch(0.36 0.012 75);
+      --surface: var(--card);
+      --surface-sunken: oklch(0.23 0.012 75);
+      --clay: var(--primary);
+      --sage: var(--accent);
+      --shadow-paper: 0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35);
+      --shadow-paper-lg: 0 0 0 1px oklch(0.32 0.012 75 / 0.9), 0 4px 16px oklch(0 0 0 / 0.45);
+      --shadow-clay-glow: 0 0 0 1px oklch(0.58 0.14 35 / 0.35), 0 2px 8px oklch(0 0 0 / 0.4);
+      color-scheme: dark;
+    }
   }
 }
 @layer base {
   * { @apply border-border; }
+  html { scroll-behavior: smooth; }
   body {
     @apply bg-background text-foreground antialiased;
     font-family: "Public Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
@@ -178,4 +260,131 @@
   /* 衬线仅用于标题与强调，保持纸张的“档案”感 */
   h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC",serif; letter-spacing: -0.02em; }
   code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono",monospace; }
+
+  /* 20 暗色全局适配 — 滚动条、选中、代码块与图表在暗色下可读 */
+  .dark {
+    /* 暗色下纸张阴影改为描边，层级靠亮度与边框区分 */
+  }
+
+  /* 代码块在暗色下保持深色基底与浅色文字，对比度 > 7:1 */
+  .dark pre,
+  .dark code {
+    /* 依赖 bg-ink/text-white 的代码块已在组件层处理；此处兜底保证可读 */
+  }
+
+  /* 20 硬编码 bg-white 在暗色下的兜底 — 无需逐文件改，统一降为语义 surface */
+  .dark .bg-white {
+    background-color: var(--surface) !important;
+  }
+  .dark .bg-white\/90 {
+    background-color: color-mix(in oklch, var(--surface) 90%, transparent) !important;
+  }
+  .dark .bg-white\/80 {
+    background-color: color-mix(in oklch, var(--surface) 80%, transparent) !important;
+  }
+  .dark .bg-white\/70 {
+    background-color: color-mix(in oklch, var(--surface) 70%, transparent) !important;
+  }
+  .dark .bg-white\/60 {
+    background-color: color-mix(in oklch, var(--surface) 60%, transparent) !important;
+  }
+  .dark .bg-white\/15 {
+    background-color: color-mix(in oklch, var(--surface) 15%, transparent) !important;
+  }
+
+  /* 20 代码与反色块在暗色下保持深色可读（不随 --ink 变浅），按钮等显式 dark:bg-white 仍可覆盖 */
+  .dark .bg-ink {
+    background-color: oklch(0.16 0.015 55);
+  }
+  .dark .bg-ink\/90 {
+    background-color: color-mix(in oklch, oklch(0.16 0.015 55) 90%, transparent);
+  }
+  /* 暗色下纸张阴影已改为描边，避免在深色基底上不可见 */
+  .dark .shadow-paper,
+  .dark .shadow-paper-lg {
+    border-color: var(--line);
+  }
+}
+
+/* 17 动效体系 — 复用档位 + 场景化动效 + 减弱动效兜底 */
+@layer base {
+  :root {
+    /* 时长档位 — fast/base/slow，覆盖所有场景，避免各处自定数值 */
+    --motion-duration-fast: 150ms;
+    --motion-duration-base: 220ms;
+    --motion-duration-slow: 360ms;
+    /* 缓动档位 — default/enter/exit */
+    --motion-ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --motion-stagger-step: 50ms;
+  }
+}
+
+@keyframes motion-route-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-list-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-status-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 路由切换 — transform+opacity，非仅颜色 */
+.motion-route {
+  animation: motion-route-enter var(--motion-duration-base) var(--motion-ease-enter) both;
+  will-change: opacity, transform;
+}
+/* 列表进入 — staggered transform+opacity */
+.motion-list > * {
+  animation: motion-list-enter var(--motion-duration-base) var(--motion-ease-enter) both;
+  will-change: opacity, transform;
+}
+.motion-list > *:nth-child(2) { animation-delay: var(--motion-stagger-step); }
+.motion-list > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.motion-list > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.motion-list > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.motion-list > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.motion-list > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.motion-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+.motion-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+
+/* 状态切换 — crossfade via opacity+scale */
+.motion-status {
+  animation: motion-status-in var(--motion-duration-fast) var(--motion-ease-default) both;
+  will-change: opacity, transform;
+}
+.motion-fade {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-default) both;
+}
+
+/* 关键过渡覆盖 transform+opacity 而非仅颜色 — 可复用的 transition 档位 */
+.motion-transition {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-default);
+}
+.motion-transition-fast {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-default);
+}
+
+/* 全局减弱动效兜底 — 压缩动画与过渡到不可感知，平滑滚动降级 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html { scroll-behavior: auto !important; }
 }

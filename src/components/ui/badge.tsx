@@ -2,13 +2,13 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const colors = {
-  default: 'bg-ink text-white border-transparent',
-  secondary: 'bg-surface-sunken text-ink border-line',
-  success: 'bg-sage/10 text-sage border-sage/20',
-  warning: 'bg-clay/10 text-clay border-clay/20',
-  danger: 'bg-destructive/10 text-destructive border-destructive/20',
-  info: 'bg-sage/10 text-ink border-ink/10',
-  outline: 'border border-line text-ink bg-white',
+  default: 'bg-ink text-white border-transparent dark:bg-white dark:text-background dark:border-line',
+  secondary: 'bg-surface-sunken text-ink border-line dark:bg-surface-sunken dark:text-ink dark:border-line',
+  success: 'bg-sage/10 text-sage border-sage/20 dark:bg-sage/15 dark:text-sage dark:border-sage/30',
+  warning: 'bg-clay/10 text-clay border-clay/20 dark:bg-clay/15 dark:text-clay dark:border-clay/30',
+  danger: 'bg-destructive/10 text-destructive border-destructive/20 dark:bg-destructive/15 dark:text-destructive dark:border-destructive/30',
+  info: 'bg-sage/10 text-ink border-ink/10 dark:bg-white/10 dark:text-ink dark:border-white/15',
+  outline: 'border border-line text-ink bg-white dark:bg-surface dark:text-ink dark:border-line',
 } as const
 
 type BadgeVariant = keyof typeof colors

@@ -7,6 +7,7 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy, Check, ChevronDown, ChevronUp } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
+import { EmptyState as EmptyStateBase, type EmptyStateIllustrationKind, type EmptyStateVariant } from '@/components/ui/empty-state'
 
 // Shared row — entire row clickable + keyboard (Enter/Space), hover/focus feedback,
 // primary vs secondary layering, short ID + copy + tooltip, expand for secondary fields,
@@ -76,7 +77,9 @@ export function ListRow({
   }
 
   const badgeNode = badgeLabel ? (
-    <Badge variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}>{badgeLabel}</Badge>
+    <span key={badgeLabel} className="motion-status inline-flex">
+      <Badge variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}>{badgeLabel}</Badge>
+    </span>
   ) : null
 
   const aria = ariaLabel ?? `${title}${badgeLabel ? ` ${badgeLabel}` : ''}${typeof primarySpec === 'string' ? ` ${primarySpec}` : ''}`
@@ -89,7 +92,7 @@ export function ListRow({
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       className={cn(
-        'group flex items-center gap-4 rounded-row border border-line bg-surface p-4 text-left transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2',
+        'group flex items-center gap-4 rounded-row border border-line bg-surface p-4 text-left motion-transition-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2',
         className,
       )}
     >
@@ -156,7 +159,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="h-[72px] animate-pulse rounded-row border border-line bg-surface-sunken"
+          className="h-[72px] animate-pulse rounded-row border border-line bg-surface-sunken motion-safe:animate-pulse"
         />
       ))}
     </div>
@@ -167,39 +170,72 @@ export function ListEmpty({
   title,
   description,
   action,
+  variant,
+  illustration,
+  onClearFilters,
+  clearLabel,
+  secondaryAction,
+  className,
 }: {
   title: string
   description?: string
   action?: React.ReactNode
+  variant?: EmptyStateVariant
+  illustration?: EmptyStateIllustrationKind
+  onClearFilters?: () => void
+  clearLabel?: string
+  secondaryAction?: React.ReactNode
+  className?: string
 }) {
   return (
-    <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-      <p className="font-serif text-sm font-medium text-ink">{title}</p>
-      {description ? <p className="mx-auto mt-1 max-w-[60ch] text-xs leading-relaxed text-ink-muted">{description}</p> : null}
-      {action ? <div className="mt-3 flex justify-center">{action}</div> : null}
-    </div>
+    <EmptyStateBase
+      title={title}
+      description={description}
+      action={action}
+      variant={variant ?? 'empty'}
+      illustration={illustration ?? 'generic'}
+      onClearFilters={onClearFilters}
+      clearLabel={clearLabel}
+      secondaryAction={secondaryAction}
+      className={className}
+    />
   )
 }
 
 export function ListError({
   message,
   onRetry,
+  className,
 }: {
   message: string
   onRetry?: () => void
+  className?: string
 }) {
   return (
     <div
       role="alert"
       aria-live="polite"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-row border border-destructive bg-surface p-3 text-sm text-ink"
+      className={cn(
+        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/20 bg-surface px-4 py-3 text-sm text-ink shadow-paper',
+        className,
+      )}
     >
-      <span className="font-mono text-xs text-ink">{message}</span>
+      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-ink">{message}</span>
       {onRetry ? (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Retry
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 shrink-0 rounded-control"
+        >
+          重试 · Retry
         </Button>
       ) : null}
     </div>
   )
 }
+
+// Re-export unified empty state for direct use
+export { EmptyStateBase as EmptyState }
+export type { EmptyStateVariant, EmptyStateIllustrationKind }

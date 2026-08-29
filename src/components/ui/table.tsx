@@ -14,13 +14,13 @@ export type TableProps<T> = {
 export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onSort, density = 'comfortable', onDensityChange, emptyText = 'No data.', ariaLabel, getRowId, onRowClick, selectedId, className }: TableProps<T>) {
   const pad = density === 'compact' ? 'px-3 py-1.5' : 'px-3 py-2.5'
   return (
-    <div className={cn('overflow-hidden rounded-card border border-line bg-surface shadow-paper', className)}>
+    <div className={cn('overflow-hidden rounded-card border border-line bg-surface shadow-paper dark:border-line dark:bg-surface', className)}>
       {onDensityChange ? (
-        <div className="flex items-center justify-end gap-1 border-b border-line bg-surface-sunken px-2 py-1.5">
+        <div className="flex items-center justify-end gap-1 border-b border-line bg-surface-sunken px-2 py-1.5 dark:border-line dark:bg-surface-sunken">
           <span className="mr-1 text-xs text-ink-muted">Density</span>
           {(['comfortable', 'compact'] as Density[]).map((d) => (
             <button key={d} type="button" onClick={() => onDensityChange(d)} aria-pressed={density === d} aria-label={`${d} density`}
-              className={cn('rounded-control border px-2 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', density === d ? 'border-line bg-surface text-ink' : 'border-transparent bg-transparent text-ink-muted hover:bg-surface hover:text-ink')}>
+              className={cn('rounded-control border px-2 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', density === d ? 'border-line bg-surface text-ink dark:border-line dark:bg-surface dark:text-ink' : 'border-transparent bg-transparent text-ink-muted hover:bg-surface hover:text-ink dark:text-ink-muted dark:hover:bg-surface dark:hover:text-ink')}>
               {d === 'comfortable' ? 'Comfortable' : 'Compact'}
             </button>
           ))}
@@ -29,7 +29,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs" aria-label={ariaLabel}>
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-surface-sunken text-ink-muted">
+          <thead className="bg-surface-sunken text-ink-muted dark:bg-surface-sunken dark:text-ink-muted">
             <tr>
               {columns.map((col) => {
                 const active = sortKey === col.id
@@ -58,7 +58,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
                   <tr key={rowId} onClick={onRowClick ? () => onRowClick(row) : undefined}
                     onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row) } } : undefined}
                     tabIndex={onRowClick ? 0 : undefined} role={onRowClick ? 'button' : undefined} aria-selected={onRowClick ? sel : undefined}
-                    className={cn('transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', onRowClick ? 'cursor-pointer' : '', sel ? 'bg-clay/[0.06] ring-1 ring-inset ring-clay/15' : onRowClick ? 'hover:bg-surface-sunken/60' : '')}>
+                    className={cn('motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', onRowClick ? 'cursor-pointer' : '', sel ? 'bg-clay/[0.06] ring-1 ring-inset ring-clay/15' : onRowClick ? 'hover:bg-surface-sunken/60' : '')}>
                     {columns.map((col) => <td key={col.id} className={cn('break-words font-mono text-xs', pad, col.cellClassName)}>{col.cell(row, idx)}</td>)}
                   </tr>
                 )

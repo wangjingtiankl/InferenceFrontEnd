@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { unwrapArray, unwrapPlaintextKey } from '@/lib/unwrap'
+import { useToast } from '@/components/ui/toast'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
 type KeysResponse =
@@ -31,12 +33,15 @@ function errorMessage(error: unknown): string {
 export function ApiKeys() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [name, setName] = useState('')
   const [lastKey, setLastKey] = useState<string | null>(null)
+  const [savedAck, setSavedAck] = useState(false)
   const [copied, setCopied] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [revokeId, setRevokeId] = useState<string | null>(null)
   const [revokeErr, setRevokeErr] = useState<string | null>(null)
+  const [confirmRevoke, setConfirmRevoke] = useState<ApiKey | null>(null)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'newest' | 'oldest' | 'name'>('newest')
 
@@ -67,30 +72,37 @@ export function ApiKeys() {
       const key = unwrapPlaintextKey(data)
       if (key) {
         setLastKey(key)
+        setSavedAck(false)
         setCopied(false)
         if (activeOrgId) setStoredApiKey(activeOrgId, key)
+        toast({ variant: 'success', title: 'API key created', description: 'Copy it now — it will not be shown again.' })
+      } else {
+        toast({ variant: 'success', title: 'API key created' })
       }
       setErr(null)
       void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
     },
     onError: (e) => {
-      if (e instanceof ApiError) setErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setErr(e.message)
-      else setErr('Failed to create key')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create key'
+      setErr(msg)
+      toast({ variant: 'error', title: 'Failed to create key', description: msg })
     },
   })
 
   const revoke = useMutation({
     mutationFn: (id: string) => apiFetch<unknown>('/api-keys/' + id, { method: 'DELETE', orgId: activeOrgId ?? undefined }),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       setRevokeId(null)
       setRevokeErr(null)
+      setConfirmRevoke(null)
       void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+      const revokedName = keys.find((k) => k.id === id)?.name ?? id.slice(0, 8)
+      toast({ variant: 'success', title: 'Key revoked', description: `${revokedName} revoked — gateway will reject it immediately.` })
     },
     onError: (e) => {
-      if (e instanceof ApiError) setRevokeErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setRevokeErr(e.message)
-      else setRevokeErr('Failed to revoke key')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to revoke key'
+      setRevokeErr(msg)
+      toast({ variant: 'error', title: 'Revoke failed', description: msg })
     },
   })
 
@@ -123,6 +135,7 @@ export function ApiKeys() {
     if (!lastKey) return
     await navigator.clipboard.writeText(lastKey)
     setCopied(true)
+    toast({ variant: 'success', title: 'Copied to clipboard' })
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -172,8 +185,8 @@ export function ApiKeys() {
                 </p>
               </div>
               <div className="flex items-end">
-                <Button type="submit" disabled={create.isPending || isNameEmpty || isDuplicate}>
-                  {create.isPending ? 'Creating…' : 'Create'}
+                <Button type="submit" loading={create.isPending} disabled={isNameEmpty || isDuplicate}>
+                  Create
                 </Button>
               </div>
             </div>
@@ -199,6 +212,33 @@ export function ApiKeys() {
               <span aria-live="polite" className="sr-only">
                 {copied ? 'Key copied to clipboard' : ''}
               </span>
+              <label className="mt-3 flex items-start gap-2 rounded-lg border border-clay/20 bg-white p-2.5">
+                <input
+                  type="checkbox"
+                  checked={savedAck}
+                  onChange={(e) => setSavedAck(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded-md border border-line text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                />
+                <span className="text-xs leading-4 text-ink">
+                  I have saved this key in a secure location
+                  <span className="block text-xs font-normal text-ink-muted">You will not see it again. Dismissing clears it from this view.</span>
+                </span>
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="default"
+                  disabled={!savedAck}
+                  onClick={() => {
+                    setLastKey(null)
+                    setSavedAck(false)
+                    toast({ variant: 'info', title: 'Key dismissed', description: 'Stored locally for Playground via this browser.' })
+                  }}
+                >
+                  I saved it — dismiss
+                </Button>
+                <span className="text-xs text-ink-muted">Requires checkbox — prevents accidental loss.</span>
+              </div>
               <p className="mt-2 text-xs leading-4 text-clay">Stored securely for Playground. Keep it secret.</p>
             </div>
           )}
@@ -219,7 +259,7 @@ export function ApiKeys() {
         </CardHeader>
         <CardContent>
           {list.isLoading ? (
-            <Badge variant="outline" aria-busy="true" aria-label="Loading keys" className="animate-pulse font-mono text-xs">
+            <Badge variant="outline" aria-busy="true" aria-label="Loading keys" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
               Loading…
             </Badge>
           ) : list.isError ? (
@@ -304,29 +344,14 @@ export function ApiKeys() {
                         </div>
                       </div>
                       <div className="shrink-0">
-                        {revokeId === k.id ? (
-                          <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-2 text-xs text-destructive">
-                            <div>Revoke {k.name}? This cannot be undone.</div>
-                            {revokeErr && <p className="mt-1 font-mono text-[10px] break-words">{revokeErr}</p>}
-                            <div className="mt-2 flex gap-2">
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                disabled={revoke.isPending}
-                                onClick={() => revoke.mutate(k.id)}
-                              >
-                                {revoke.isPending ? 'Revoking…' : 'Confirm revoke'}
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => { setRevokeId(null); setRevokeErr(null) }}>
-                                Cancel
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null) }}>
-                            Revoke
-                          </Button>
-                        )}
+                        <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }}>
+                          Revoke
+                        </Button>
+                        {revokeErr && revokeId === k.id ? (
+                          <p className="mt-1 font-mono text-[10px] break-words text-destructive" role="alert">
+                            {revokeErr}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                   ))}
@@ -351,6 +376,29 @@ export function ApiKeys() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={!!confirmRevoke}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmRevoke(null)
+            setRevokeId(null)
+          }
+        }}
+        title="Revoke API key?"
+        description={`Revoke "${confirmRevoke?.name ?? ''}" (${confirmRevoke?.prefix ?? 'sk-…'})? Gateway requests using this key will fail immediately with 401. This cannot be undone — you will need to create a new key.`}
+        confirmText="Revoke key"
+        cancelText="Cancel"
+        variant="destructive"
+        loading={revoke.isPending}
+        onConfirm={() => {
+          if (confirmRevoke) revoke.mutate(confirmRevoke.id)
+        }}
+        onCancel={() => {
+          setConfirmRevoke(null)
+          setRevokeId(null)
+        }}
+      />
     </div>
   )
 }

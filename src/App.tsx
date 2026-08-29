@@ -68,7 +68,7 @@ function RouteFallback() {
     >
       <div className="flex flex-col items-center gap-3 text-sm text-ink-muted">
         <div
-          className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-ink"
+          className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-line border-t-ink"
           aria-hidden="true"
         />
         <span>Loading…</span>

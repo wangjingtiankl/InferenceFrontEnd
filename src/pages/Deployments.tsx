@@ -9,7 +9,9 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { useToast } from '@/components/ui/toast'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Deployment, DeploymentPlan, GpuType, Model, ModelVersion } from '@/types/api'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
@@ -18,6 +20,7 @@ const POLLING_STATES: Record<string, true> = { creating: true, provisioning: tru
 export function Deployments() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [searchParams] = useSearchParams()
 
   const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
@@ -29,6 +32,7 @@ export function Deployments() {
   const [plan, setPlan] = useState<DeploymentPlan | null>(null)
   const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
+  const [planLoading, setPlanLoading] = useState(false)
 
   useEffect(() => {
     const qm = searchParams.get('modelId')
@@ -78,6 +82,7 @@ export function Deployments() {
     if (!activeOrgId) { setPlanErr('Select org first'); return }
     if (!modelId.trim() || !versionId.trim()) { setPlanErr('Need modelId + versionId'); return }
     setPlanErr(null)
+    setPlanLoading(true)
     try {
       const raw = await apiFetch<DeploymentPlan | { plan: DeploymentPlan } | { deploymentPlan: DeploymentPlan }>('/sizing/plan', {
         method: 'POST',
@@ -89,10 +94,13 @@ export function Deployments() {
       setPlan(planObj)
       if (planObj?.gpuType) setGpuType(planObj.gpuType)
       if (planObj?.gpuCount) setGpuCount(planObj.gpuCount)
+      toast({ variant: 'success', title: 'Sizing plan ready', description: `${planObj.gpuType}×${planObj.gpuCount}` })
     } catch (e) {
-      if (e instanceof ApiError) setPlanErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setPlanErr(e.message)
-      else setPlanErr('Plan failed')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Plan failed'
+      setPlanErr(msg)
+      toast({ variant: 'error', title: 'Sizing failed', description: msg })
+    } finally {
+      setPlanLoading(false)
     }
   }
 
@@ -120,11 +128,12 @@ export function Deployments() {
     onSuccess: () => {
       setDeployErr(null)
       void qc.invalidateQueries({ queryKey: ['deployments', activeOrgId] })
+      toast({ variant: 'success', title: 'Deployment created', description: 'Provisioning — status updates automatically.' })
     },
     onError: (e: unknown) => {
-      if (e instanceof ApiError) setDeployErr(`${e.code}: ${e.message}`)
-      else if (e instanceof Error) setDeployErr(e.message)
-      else setDeployErr('Deploy failed')
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Deploy failed'
+      setDeployErr(msg)
+      toast({ variant: 'error', title: 'Deploy failed', description: msg })
     },
   })
 
@@ -232,6 +241,7 @@ export function Deployments() {
               size="sm"
               variant="default"
               onClick={handlePlan}
+              loading={planLoading}
               disabled={!modelId.trim() || !versionId.trim()}
             >
               Preview resources
@@ -243,7 +253,7 @@ export function Deployments() {
           {plan && (
             <div className="space-y-2 rounded-card border border-line bg-surface-sunken p-4">
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink">
-                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-sage animate-pulse" />{plan.gpuType}×{plan.gpuCount}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" />{plan.gpuType}×{plan.gpuCount}</span>
                 <span className="text-ink-muted">tp:{plan.tensorParallelSize}</span>
                 <span className="text-ink-muted">pp:{plan.pipelineParallelSize}</span>
                 <span className="text-ink-muted" aria-hidden="true">·</span>
@@ -260,7 +270,7 @@ export function Deployments() {
           {!plan && modelId.trim() && versionId.trim() && effectiveGpuType ? (
             <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
               <span className="text-xs text-ink-muted">Advanced</span>
-              <Button size="sm" variant="outline" onClick={() => create.mutate()} disabled={create.isPending} className="font-mono text-xs">
+              <Button size="sm" variant="outline" onClick={() => create.mutate()} loading={create.isPending} className="font-mono text-xs">
                 Skip preview — deploy directly
               </Button>
               <span className="text-xs text-ink-muted max-w-[50ch]">Validates server-side; may fail with INSUFFICIENT_VRAM. Use sizing/validate-override if needed.</span>
@@ -297,7 +307,7 @@ export function Deployments() {
               <Label>Planned resources</Label>
               <div className="flex items-center gap-2 rounded-card border border-line bg-surface-sunken px-3 py-2.5 font-mono text-xs">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sage animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" />
                   {plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ¥${plan.costPreview?.pricePerSecondCny}/s` : `${effectiveGpuType || '—'}×${gpuCount} · Manual`}
                 </span>
                 <Button
@@ -305,7 +315,7 @@ export function Deployments() {
                   variant="outline"
                   className="ml-auto h-6 px-2 font-mono text-xs"
                   onClick={() => {
-                    document.getElementById('sizing-gpuType')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    document.getElementById('sizing-gpuType')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                     document.getElementById('sizing-gpuType')?.focus()
                   }}
                 >
@@ -321,11 +331,12 @@ export function Deployments() {
               size="sm"
               variant={plan ? 'default' : 'outline'}
               onClick={() => create.mutate()}
-              disabled={create.isPending || !modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
+              loading={create.isPending}
+              disabled={!modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
               title={!plan ? 'Preview resources first — validated plan required' : undefined}
               aria-describedby={!plan ? 'deploy-help' : undefined}
             >
-              {create.isPending ? 'Deploying…' : plan ? 'Deploy' : 'Deploy — needs preview'}
+              {plan ? 'Deploy' : 'Deploy — needs preview'}
             </Button>
             {!plan ? <span id="deploy-help" className="sr-only">Validated sizing plan required before deploy</span> : null}
             <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Refresh</Button>
@@ -348,11 +359,26 @@ export function Deployments() {
             <ListError message={list.error instanceof Error ? list.error.message : 'Failed to load deployments'} onRetry={() => list.refetch()} />
           ) : deployments.length === 0 ? (
             <ListEmpty
-              title="No deployments yet"
-              description="Preview resources above, then deploy — requires a validated model version."
+              variant="empty"
+              illustration="deployments"
+              title="暂无部署 · No deployments yet"
+              description="先完成资源预估（Sizing Plan），再发布为在线服务。需要一个 available 的模型版本。"
+              action={
+                <Button
+                  type="button"
+                  variant="default"
+                  className="min-h-11 rounded-control px-5 text-sm font-medium"
+                  onClick={() => {
+                    document.getElementById('sizing-gpuType')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+                    document.getElementById('sizing-gpuType')?.focus()
+                  }}
+                >
+                  去预估并部署 · Sizing & Deploy
+                </Button>
+              }
             />
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 motion-list">
               {deployments.map((d) => {
                 const dr = d as unknown as Record<string, unknown>
                 const dState = String(dr.state ?? 'unknown')

@@ -19,6 +19,7 @@ export {
   Loader2,
   ExternalLink,
   Search,
+  SearchX,
   ArrowRight,
   ArrowLeft,
   ArrowUp,
@@ -42,9 +43,14 @@ export {
   Activity,
   Play,
   Package,
+  Box,
+  GraduationCap,
   BarChart3,
   LineChart,
   TrendingUp,
   PieChart,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react'
 export type { LucideProps } from 'lucide-react'

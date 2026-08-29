@@ -9,7 +9,10 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { useToast } from '@/components/ui/toast'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
@@ -107,6 +110,7 @@ function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; p
 export function Training() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
+  const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const filterState = searchParams.get('state') ?? ''
   const setFilterState = (v: string) => {
@@ -124,6 +128,7 @@ export function Training() {
   const [gpuCount, setGpuCount] = useState<number | ''>(1)
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
 
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
@@ -188,18 +193,14 @@ export function Training() {
       setErr(null)
       setErrCode(null)
       void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
+      toast({ variant: 'success', title: 'Training job submitted', description: `${method} · ${gpuType}×${gpuCount === '' ? 1 : gpuCount}` })
     },
     onError: (e) => {
-      if (e instanceof ApiError) {
-        setErr(`${e.code}: ${e.message}`)
-        setErrCode(e.code)
-      } else if (e instanceof Error) {
-        setErr(e.message)
-        setErrCode(null)
-      } else {
-        setErr('Submit failed')
-        setErrCode(null)
-      }
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Submit failed'
+      const code = e instanceof ApiError ? e.code : null
+      setErr(msg)
+      setErrCode(code)
+      toast({ variant: 'error', title: 'Submit failed', description: msg })
     },
   })
 
@@ -209,7 +210,15 @@ export function Training() {
         method: 'POST',
         body: JSON.stringify({ orgId: activeOrgId }),
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
+      toast({ variant: 'success', title: 'Job cancelled', description: 'Cancellation requested — job will transition to cancelled.' })
+    },
+    onError: (e) => {
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Cancel failed'
+      setErr(msg)
+      toast({ variant: 'error', title: 'Cancel failed', description: msg })
+    },
   })
 
   const resume = useMutation({
@@ -218,18 +227,16 @@ export function Training() {
         method: 'POST',
         body: JSON.stringify({ orgId: activeOrgId }),
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
+      toast({ variant: 'success', title: 'Job resumed' })
+    },
     onError: (e) => {
-      if (e instanceof ApiError) {
-        setErr(`${e.code}: ${e.message} — OOM is non-recoverable, resumeCount may be exceeded`)
-        setErrCode(e.code)
-      } else if (e instanceof Error) {
-        setErr(e.message)
-        setErrCode(null)
-      } else {
-        setErr('Resume failed')
-        setErrCode(null)
-      }
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message} — OOM is non-recoverable, resumeCount may be exceeded` : e instanceof Error ? e.message : 'Resume failed'
+      const code = e instanceof ApiError ? e.code : null
+      setErr(msg)
+      setErrCode(code)
+      toast({ variant: 'error', title: 'Resume failed', description: msg })
     },
   })
 
@@ -469,8 +476,8 @@ export function Training() {
               />
             </div>
             <div className="flex items-end">
-              <Button onClick={() => submit.mutate()} disabled={!canSubmit} className="w-full">
-                {submit.isPending ? 'Submitting…' : 'Submit'}
+              <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full">
+                Submit
               </Button>
             </div>
           </div>
@@ -500,12 +507,35 @@ export function Training() {
       ) : list.isError ? (
         <ListError message={list.error instanceof Error ? list.error.message : 'Failed to load jobs'} onRetry={() => list.refetch()} />
       ) : jobs.length === 0 ? (
-        <ListEmpty
-          title="No jobs yet"
-          description="Submit a job above — requires a dataset and a validated model version."
-        />
+        filterState ? (
+          <ListEmpty
+            variant="filtered"
+            illustration="search"
+            title="无匹配任务 · No matching jobs"
+            description={`状态 “${filterState}” 下暂无任务。切换筛选或清除后查看全部。`}
+            onClearFilters={() => setFilterState('')}
+            clearLabel="清除筛选 · Clear filter"
+          />
+        ) : (
+          <ListEmpty
+            variant="empty"
+            illustration="training"
+            title="暂无训练任务 · No jobs yet"
+            description="选择已校验的 baseVersion + 数据集，提交首个训练任务。队列为 FIFO，完成时将产出新版本。"
+            action={
+              <Button
+                type="button"
+                variant="default"
+                className="min-h-11 rounded-control px-5 text-sm font-medium"
+                onClick={() => document.getElementById('baseModelId')?.focus()}
+              >
+                去提交任务 · Submit first job
+              </Button>
+            }
+          />
+        )
       ) : (
-        <div className="space-y-2" aria-live="polite">
+        <div className="space-y-2 motion-list" aria-live="polite">
           {jobs.map((j, idx) => {
             const jr = j as unknown as Record<string, unknown>
             const jId = String(jr.id ?? `job-${idx}`)
@@ -545,12 +575,12 @@ export function Training() {
                       </Button>
                     </Link>
                     {canCancel && (
-                      <Button size="sm" variant="outline" onClick={() => cancel.mutate(jId)} disabled={cancel.isPending}>
+                      <Button size="sm" variant="outline" loading={cancel.isPending && confirmCancelId === jId} onClick={() => setConfirmCancelId(jId)}>
                         Cancel
                       </Button>
                     )}
                     {canResume && (
-                      <Button size="sm" variant="ghost" onClick={() => resume.mutate(jId)} disabled={resume.isPending}>
+                      <Button size="sm" variant="ghost" loading={resume.isPending} onClick={() => resume.mutate(jId)}>
                         Resume
                       </Button>
                     )}
@@ -561,6 +591,23 @@ export function Training() {
           })}
         </div>
       )}
+      <ConfirmDialog
+        open={!!confirmCancelId}
+        onOpenChange={(open) => {
+          if (!open) setConfirmCancelId(null)
+        }}
+        title="Cancel training job?"
+        description={`Cancel job ${confirmCancelId ?? ''}? This stops training immediately and marks the job as cancelling → cancelled. Any progress may be lost and cannot be resumed automatically. Output version will not be created.`}
+        confirmText="Cancel job"
+        cancelText="Keep running"
+        variant="destructive"
+        loading={cancel.isPending}
+        onConfirm={() => {
+          if (confirmCancelId) cancel.mutate(confirmCancelId)
+          setConfirmCancelId(null)
+        }}
+        onCancel={() => setConfirmCancelId(null)}
+      />
     </div>
   )
 }
