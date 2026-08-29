@@ -36,7 +36,7 @@ export function TimeSeriesChart({
   if (data.length === 0) {
     return (
       <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series, no data`}>
-        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+        <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-blueprint bg-surface-sunken p-6 text-center shadow-none">
           <TrendingUp className="h-6 w-6 text-ink-muted" aria-hidden="true" />
           <p className="mt-2 text-sm font-medium text-ink">{emptyText}</p>
           <p className="mt-1 max-w-[32ch] text-xs leading-5 text-ink-muted">
@@ -119,7 +119,7 @@ export function TimeSeriesChart({
 
   return (
     <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series with ${data.length} points`} className="space-y-2">
-      <div className="overflow-x-auto rounded-card border border-line bg-surface">
+      <div className="overflow-x-auto border border-blueprint bg-surface-blueprint shadow-none">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-[220px] w-full min-w-[420px]"
@@ -203,8 +203,8 @@ export function TimeSeriesChart({
         </svg>
       </div>
 
-      {/* visible summary */}
-      <p className="font-mono text-xs text-ink-muted" aria-hidden="true">
+      {/* visible summary mono axes */}
+      <p className="font-mono text-xs tabular-nums tracking-wide text-ink-muted" aria-hidden="true">
         {metricLabel}: {data.length} day{data.length > 1 ? 's' : ''} · {fmt(values[0]!)} → {fmt(values[values.length - 1]!)}
         {values.length > 1 && values[0] !== values[values.length - 1] ? (
           <span> ({values[values.length - 1]! > values[0]! ? '↑' : '↓'} {fmt(Math.abs(values[values.length - 1]! - values[0]!))})</span>

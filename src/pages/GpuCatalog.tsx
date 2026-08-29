@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Label, Select } from '@/components/ui/input'
-import { Table, type Column, type Density } from '@/components/ui/table'
 import { JsonViewer } from '@/components/JsonViewer'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import type { GpuType } from '@/types/api'
 
 function gpuId(g: unknown): string {
@@ -377,7 +377,6 @@ export function GpuCatalog() {
   const [gpuType, setGpuType] = useState('')
   const [sortKey, setSortKey] = useState<'price' | 'memory' | 'type' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
-  const [density, setDensity] = useState<Density>('comfortable')
 
   const catalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
@@ -452,11 +451,9 @@ export function GpuCatalog() {
   if (!activeOrgId) {
     return (
       <div className="space-y-6 pb-20">
-        <Card className="border-dashed bg-surface-sunken shadow-none">
-          <CardContent className="p-6">
-            <div className="text-sm text-ink-muted">Select an organization to view GPU catalog.</div>
-          </CardContent>
-        </Card>
+        <div className="overflow-hidden border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+          <div className="font-mono text-xs text-ink-muted">Select an organization to view GPU catalog.</div>
+        </div>
       </div>
     )
   }
@@ -518,54 +515,17 @@ export function GpuCatalog() {
     }
   }
 
-  const columns: Column<GpuType>[] = useMemo(
-    () => [
-      {
-        id: 'type',
-        header: 'GPU Type',
-        sortable: true,
-        headerClassName: 'text-ink',
-        cellClassName: 'font-medium text-ink',
-        cell: (g) => gpuId(g),
-      },
-      {
-        id: 'memory',
-        header: 'VRAM',
-        sortable: true,
-        headerClassName: 'text-ink',
-        cellClassName: 'font-medium text-ink',
-        cell: (g) => (
-          <span className="inline-flex flex-col">
-            <span className="font-mono text-sm font-semibold text-ink">{gpuMemoryLabel(g)}</span>
-            <span className="font-mono text-xs text-ink-muted">显存</span>
-          </span>
-        ),
-      },
-      {
-        id: 'price',
-        header: 'Price',
-        sortable: true,
-        headerClassName: 'text-ink',
-        cellClassName: 'text-ink',
-        cell: (g) => {
-          const p = gpuPriceUnified(g)
-          return (
-            <span className="inline-flex flex-col">
-              <span className="font-mono text-sm font-semibold text-ink">{p.text}</span>
-              <span className="font-mono text-xs text-ink-muted">CNY</span>
-            </span>
-          )
-        },
-      },
-      {
-        id: 'available',
-        header: 'Available',
-        sortable: false,
-        cellClassName: 'text-ink-muted',
-        cell: (g) => <span className="font-mono text-xs text-ink-muted">{gpuAvailableLabel(g)}</span>,
-      },
-    ],
-    [],
+  const SizingNote = (
+    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+        POST /sizing/plan
+      </span>
+      <span aria-hidden="true">·</span>
+      <span>catalog → plan.gpuType / gpuCount / tp / pp</span>
+      <span aria-hidden="true">·</span>
+      <span className="text-ink">size before spend</span>
+    </div>
   )
 
   return (
@@ -573,81 +533,124 @@ export function GpuCatalog() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <h1 className="font-serif text-h1 font-bold leading-[1.1] text-ink">GPU Catalog</h1>
-          <p className="mt-1 text-aux text-ink-muted">
+          <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-ink-muted">
             算力市场 <span aria-hidden="true">·</span> 按小时计费 <span aria-hidden="true">·</span> {count} types
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 border-line bg-surface-sunken font-mono text-xs text-ink">
+        <Badge variant="outline" className="shrink-0 border-blueprint bg-surface-blueprint font-mono text-xs tabular-nums text-ink">
           {count} types
         </Badge>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]">
-        <Card aria-labelledby="catalog-title">
-          <CardHeader>
-            <CardTitle id="catalog-title">Available GPUs</CardTitle>
-            <CardDescription className="break-words">Available types in org — hourly billing, capacity live below. Select a row to check capacity.</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {/* catalog + capacity inside light TerminalCard cell + BlueprintGrid */}
+      <BlueprintGrid>
+        <BlueprintGridCell className="p-0">
+          <TerminalCard title="Available GPUs · sizing plan + catalog" subtitle="Available types in org — hourly billing, capacity live below. Select a row to check capacity." padded={false}>
+            <div className="px-4 py-2.5 border-b border-blueprint bg-surface-blueprint">{SizingNote}</div>
             {catalog.isLoading ? (
-              <div className="text-sm text-ink-muted">Loading…</div>
+              <div className="p-4 font-mono text-xs text-ink-muted">Loading…</div>
             ) : catalog.isError ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-sm break-words text-ink-muted">
-                <div>{errorMessage(catalog.error)}</div>
+              <div className="p-4">
+                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs text-ink-muted">{errorMessage(catalog.error)}</div>
                 <Button variant="outline" size="sm" className="mt-3" onClick={() => void catalog.refetch()}>
                   Retry
                 </Button>
               </div>
             ) : gpus.length === 0 ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-sm text-ink-muted">
-                No GPUs available <span aria-hidden="true">·</span> 暂无算力
-              </div>
+              <div className="border border-dashed border-blueprint bg-surface-sunken p-4 font-mono text-xs text-ink-muted">No GPUs available <span aria-hidden="true">·</span> 暂无算力</div>
             ) : (
-              <div className="space-y-3">
-                <Table<GpuType>
-                  caption="GPU catalog — types, VRAM, price per hour, availability"
-                  ariaLabel="GPU catalog"
-                  columns={columns}
-                  data={sortedGpus}
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onSort={handleSort}
-                  density={density}
-                  onDensityChange={setDensity}
-                  emptyText="No GPUs available"
-                  getRowId={(g, idx) => {
-                    const anyG = g as unknown as Record<string, unknown>
-                    const id = gpuId(g)
-                    return id !== '—' ? String(anyG.id ?? anyG.type ?? id) : `row-${idx}`
-                  }}
-                  onRowClick={(g) => {
-                    const id = gpuId(g)
-                    if (id !== '—') setGpuType(id)
-                  }}
-                  selectedId={gpuType}
-                />
-                <JsonViewer data={catalog.data} title="Raw response" defaultCollapsed collapsedLabel="debug" />
+              <div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs tabular-nums" aria-label="GPU catalog">
+                    <caption className="sr-only">GPU catalog — types, VRAM, price per hour, availability</caption>
+                    <thead className="bg-surface-blueprint text-ink-muted">
+                      <tr className="border-b border-blueprint">
+                        {[
+                          { id: 'type', label: 'GPU Type' },
+                          { id: 'memory', label: 'VRAM' },
+                          { id: 'price', label: 'Price' },
+                          { id: 'available', label: 'Available' },
+                        ].map((col) => {
+                          const active = sortKey === col.id
+                          return (
+                            <th key={col.id} scope="col" className="whitespace-nowrap px-3 py-2.5 text-xs font-medium tracking-wide text-ink-muted">
+                              <button
+                                type="button"
+                                onClick={() => handleSort(col.id)}
+                                className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+                              >
+                                {col.label}
+                                <span aria-hidden="true" className="text-[10px]">{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
+                              </button>
+                            </th>
+                          )
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-blueprint bg-surface-blueprint">
+                      {sortedGpus.map((g, idx) => {
+                        const id = gpuId(g)
+                        const rowId = id !== '—' ? String((g as unknown as Record<string, unknown>).id ?? (g as unknown as Record<string, unknown>).type ?? id) : `row-${idx}`
+                        const selected = rowId === gpuType
+                        return (
+                          <tr
+                            key={rowId}
+                            onClick={() => { if (id !== '—') setGpuType(id) }}
+                            tabIndex={0}
+                            role="button"
+                            aria-selected={selected}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (id !== '—') setGpuType(id) } }}
+                            className={
+                              selected
+                                ? 'bg-clay/[0.06] ring-1 ring-inset ring-clay/15 cursor-pointer'
+                                : 'bg-surface-blueprint hover:bg-surface-sunken cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset'
+                            }
+                          >
+                            <td className="px-3 py-2.5 font-medium tabular-nums text-ink">{gpuId(g)}</td>
+                            <td className="px-3 py-2.5">
+                              <span className="inline-flex flex-col">
+                                <span className="font-mono text-sm font-semibold tabular-nums text-ink">{gpuMemoryLabel(g)}</span>
+                                <span className="font-mono text-xs tabular-nums text-ink-muted">显存</span>
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="inline-flex flex-col">
+                                <span className="font-mono text-sm font-semibold tabular-nums text-ink">{gpuPriceUnified(g).text}</span>
+                                <span className="font-mono text-xs tabular-nums text-ink-muted">CNY</span>
+                              </span>
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-ink-muted">{gpuAvailableLabel(g)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {/* raw payload preserves dark JsonViewer fallback via TerminalCardDark */}
+                <div className="border-t border-blueprint p-3 bg-surface-blueprint">
+                  <TerminalCardDark className="p-0 overflow-hidden">
+                    <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+                    <div className="p-3">
+                      <JsonViewer data={catalog.data} title="Raw response" defaultCollapsed collapsedLabel="debug" />
+                    </div>
+                  </TerminalCardDark>
+                </div>
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        <Card aria-labelledby="capacity-title">
-          <CardHeader>
-            <CardTitle id="capacity-title">Live Capacity</CardTitle>
-            <CardDescription className="break-words">Free/total for selected type in this org — updated live.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
+          </TerminalCard>
+        </BlueprintGridCell>
+        <BlueprintGridCell className="p-0">
+          <TerminalCard title="Live Capacity" subtitle="Free/total for selected type in this org — updated live." padded={true}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
               <div className="min-w-0 flex-1">
-                <Label htmlFor="gpu-type-select" className="text-aux text-ink-muted">
+                <Label htmlFor="gpu-type-select" className="font-mono text-xs tabular-nums tracking-wide text-ink-muted">
                   GPU Type
                 </Label>
                 <Select
                   id="gpu-type-select"
                   value={gpuType}
                   onChange={(e) => setGpuType(e.target.value)}
-                  className="mt-1 w-full overflow-hidden font-mono text-xs lg:w-48"
+                  className="mt-1 w-full overflow-hidden font-mono text-xs tabular-nums lg:w-48"
                   disabled={capacitySelectDisabled}
                 >
                   {gpus.length > 0 ? (
@@ -678,121 +681,126 @@ export function GpuCatalog() {
             </div>
 
             {capacity.isLoading || capacity.isFetching ? (
-              <div className="text-sm text-ink-muted">Loading capacity…</div>
+              <div className="mt-3 font-mono text-xs tabular-nums text-ink-muted">Loading capacity…</div>
             ) : capacity.isError ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-sm break-words text-ink-muted">
-                <div>{errorMessage(capacity.error)}</div>
+              <div className="mt-3">
+                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">{errorMessage(capacity.error)}</div>
                 <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>
                   Retry
                 </Button>
               </div>
             ) : capacity.data ? (
-              <div className="space-y-3">
+              <div className="mt-3 space-y-3">
                 <CapacitySummary data={capacity.data} />
-                <JsonViewer data={capacity.data} title="Raw capacity" defaultCollapsed />
+                <TerminalCardDark className="p-3">
+                  <JsonViewer data={capacity.data} title="Raw capacity" defaultCollapsed />
+                </TerminalCardDark>
               </div>
             ) : (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-sm text-ink-muted">Select a GPU type and query capacity.</div>
+              <div className="mt-3 border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">Select a GPU type and query capacity.</div>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </TerminalCard>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
-      <section aria-labelledby="diagnostics-heading" className="rounded-card border border-line bg-surface-sunken p-4 lg:p-5">
-        <h2 id="diagnostics-heading" className="sr-only">
-          Diagnostics
-        </h2>
-        <p className="mb-4 text-xs tracking-wide text-ink-muted">Runtimes, warm pool, queue — typed summary above, raw JSON collapsed below.</p>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="rounded-card border border-line bg-surface p-4">
-            <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Dispatch</div>
-            <div className="space-y-4">
-              <div>
-                <div className="mb-1.5 text-xs font-medium tracking-wide text-ink-muted">Runtimes</div>
-                {dispatchRuntimes.isLoading ? (
-                  <div className="text-sm text-ink-muted">Loading…</div>
-                ) : dispatchRuntimes.isError ? (
-                  <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm break-words text-ink-muted">
-                    <div>{errorMessage(dispatchRuntimes.error)}</div>
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
-                      Retry
-                    </Button>
-                  </div>
-                ) : dispatchRuntimes.data ? (
-                  <div className="space-y-2">
-                    <RuntimePills data={dispatchRuntimes.data} />
+      {/* diagnostics as blueprint grid gap-px bg-border-blueprint */}
+      <BlueprintGrid cols={3} className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Dispatch</div>
+          <div className="space-y-4">
+            <div>
+              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted">Runtimes</div>
+              {dispatchRuntimes.isLoading ? (
+                <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+              ) : dispatchRuntimes.isError ? (
+                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+                  <div>{errorMessage(dispatchRuntimes.error)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : dispatchRuntimes.data ? (
+                <div className="space-y-2">
+                  <RuntimePills data={dispatchRuntimes.data} />
+                  <TerminalCardDark className="p-2">
                     <JsonViewer data={dispatchRuntimes.data} title="Raw runtimes" defaultCollapsed />
-                  </div>
-                ) : (
-                  <div className="text-sm text-ink-muted">No runtimes data.</div>
-                )}
-              </div>
-              <div className="border-t border-line pt-4">
-                <div className="mb-1.5 text-xs font-medium tracking-wide text-ink-muted">Configuration</div>
-                {dispatchConfig.isLoading ? (
-                  <div className="text-sm text-ink-muted">Loading…</div>
-                ) : dispatchConfig.isError ? (
-                  <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm break-words text-ink-muted">
-                    <div>{errorMessage(dispatchConfig.error)}</div>
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
-                      Retry
-                    </Button>
-                  </div>
-                ) : dispatchConfig.data ? (
-                  <div className="space-y-2">
-                    <ConfigSummary data={dispatchConfig.data} />
+                  </TerminalCardDark>
+                </div>
+              ) : (
+                <div className="font-mono text-xs tabular-nums text-ink-muted">No runtimes data.</div>
+              )}
+            </div>
+            <div className="border-t border-blueprint pt-4">
+              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted">Configuration</div>
+              {dispatchConfig.isLoading ? (
+                <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+              ) : dispatchConfig.isError ? (
+                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+                  <div>{errorMessage(dispatchConfig.error)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : dispatchConfig.data ? (
+                <div className="space-y-2">
+                  <ConfigSummary data={dispatchConfig.data} />
+                  <TerminalCardDark className="p-2">
                     <JsonViewer data={dispatchConfig.data} title="Raw config" defaultCollapsed />
-                  </div>
-                ) : (
-                  <div className="text-sm text-ink-muted">No dispatch config.</div>
-                )}
-              </div>
+                  </TerminalCardDark>
+                </div>
+              ) : (
+                <div className="font-mono text-xs tabular-nums text-ink-muted">No dispatch config.</div>
+              )}
             </div>
           </div>
+        </BlueprintGridCell>
 
-          <div className="rounded-card border border-line bg-surface p-4">
-            <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Pool</div>
-            {pool.isLoading ? (
-              <div className="text-sm text-ink-muted">Loading…</div>
-            ) : pool.isError ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm break-words text-ink-muted">
-                <div>{errorMessage(pool.error)}</div>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
-                  Retry
-                </Button>
-              </div>
-            ) : pool.data ? (
-              <div className="space-y-2">
-                <PoolSummary data={pool.data} />
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Pool</div>
+          {pool.isLoading ? (
+            <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+          ) : pool.isError ? (
+            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+              <div>{errorMessage(pool.error)}</div>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : pool.data ? (
+            <div className="space-y-2">
+              <PoolSummary data={pool.data} />
+              <TerminalCardDark className="p-2">
                 <JsonViewer data={pool.data} title="Raw pool" defaultCollapsed />
-              </div>
-            ) : (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm text-ink-muted">No pool state.</div>
-            )}
-          </div>
+              </TerminalCardDark>
+            </div>
+          ) : (
+            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">No pool state.</div>
+          )}
+        </BlueprintGridCell>
 
-          <div className="rounded-card border border-line bg-surface p-4">
-            <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Queue</div>
-            {queue.isLoading ? (
-              <div className="text-sm text-ink-muted">Loading…</div>
-            ) : queue.isError ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm break-words text-ink-muted">
-                <div>{errorMessage(queue.error)}</div>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
-                  Retry
-                </Button>
-              </div>
-            ) : queue.data ? (
-              <div className="space-y-2">
-                <QueueSummary data={queue.data} />
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Queue</div>
+          {queue.isLoading ? (
+            <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+          ) : queue.isError ? (
+            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+              <div>{errorMessage(queue.error)}</div>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
+                Retry
+              </Button>
+            </div>
+          ) : queue.data ? (
+            <div className="space-y-2">
+              <QueueSummary data={queue.data} />
+              <TerminalCardDark className="p-2">
                 <JsonViewer data={queue.data} title="Raw queue" defaultCollapsed />
-              </div>
-            ) : (
-              <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-3 text-sm text-ink-muted">No queue state.</div>
-            )}
-          </div>
-        </div>
-      </section>
+              </TerminalCardDark>
+            </div>
+          ) : (
+            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">No queue state.</div>
+          )}
+        </BlueprintGridCell>
+      </BlueprintGrid>
     </div>
   )
 }

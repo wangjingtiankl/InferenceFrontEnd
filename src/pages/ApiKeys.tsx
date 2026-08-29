@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -6,16 +6,14 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { formatApiDate, getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
-
-function formatCreatedAt(iso: string): string {
-  return formatApiDate(iso)
-}
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return `${error.code}: ${error.message}`
@@ -31,16 +29,19 @@ export function ApiKeys() {
   const [lastKey, setLastKey] = useState<string | null>(null)
   const [savedAck, setSavedAck] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copiedPrefix, setCopiedPrefix] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [revokeId, setRevokeId] = useState<string | null>(null)
   const [revokeErr, setRevokeErr] = useState<string | null>(null)
   const [confirmRevoke, setConfirmRevoke] = useState<ApiKey | null>(null)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'newest' | 'oldest' | 'name'>('newest')
+  const [storedKey, setStoredKey] = useState<string | null>(null)
 
   useEffect(() => {
     if (!activeOrgId) return
-    void getStoredApiKey(activeOrgId)
+    const v = getStoredApiKey(activeOrgId)
+    setStoredKey(v)
   }, [activeOrgId])
 
   const list = useQuery({
@@ -68,7 +69,10 @@ export function ApiKeys() {
         setLastKey(key)
         setSavedAck(false)
         setCopied(false)
-        if (activeOrgId) setStoredApiKey(activeOrgId, key)
+        if (activeOrgId) {
+          setStoredApiKey(activeOrgId, key)
+          setStoredKey(key)
+        }
         toast({ variant: 'success', title: 'API key created', description: 'Copy it now — it will not be shown again.' })
       } else {
         toast({ variant: 'success', title: 'API key created' })
@@ -102,14 +106,12 @@ export function ApiKeys() {
 
   if (!activeOrgId) {
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <div role="alert" className="flex items-center gap-2 text-sm text-ink-subtle">
-            Select an organization to manage API keys.
-          </div>
-          <p className="mt-2 text-xs text-ink-muted">Choose an org to view and create gateway keys.</p>
-        </CardContent>
-      </Card>
+      <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+        <div role="alert" className="font-mono text-xs tabular-nums text-ink-subtle">
+          Select an organization to manage API keys.
+        </div>
+        <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Choose an org to view and create gateway keys.</p>
+      </div>
     )
   }
 
@@ -133,89 +135,116 @@ export function ApiKeys() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const handleCopyPrefix = async (prefix: string) => {
+    try {
+      await navigator.clipboard.writeText(prefix)
+      setCopiedPrefix(prefix)
+      toast({ variant: 'success', title: 'Prefix copied', description: prefix })
+      setTimeout(() => setCopiedPrefix(null), 1500)
+    } catch {
+      // ignore
+    }
+  }
+
+  const handleCopyStored = async () => {
+    if (!storedKey) return
+    await navigator.clipboard.writeText(storedKey)
+    toast({ variant: 'success', title: 'Stored key copied' })
+  }
+
   const handleCreateSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (isNameEmpty || isDuplicate || create.isPending) return
     create.mutate()
   }
 
+  const sortedCount = filtered.length
+
   return (
     <div className="space-y-6">
-      {/* Header: serif H1 + single helper line per spec */}
+      {/* Header: serif H1 + single helper line */}
       <div className="space-y-1">
         <h1 className="font-serif text-2xl font-bold tracking-tight text-ink">密钥 API Keys</h1>
-        <p className="text-sm text-ink-muted max-w-[65ch]">
-          Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs">sk-…</span> prefix logged,
-          plaintext shown once.
+        <p className="max-w-[65ch] font-mono text-xs tabular-nums text-ink-muted">
+          Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs tabular-nums">sk-…</span> prefix logged, plaintext shown once.
+          <span className="ml-2 text-ink">/keys</span> route · per-org map via getStoredApiKey
         </p>
+        {storedKey ? (
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+              Stored for this org: <span className="font-medium tabular-nums text-ink">{storedKey.slice(0, 12)}…</span>
+            </span>
+            <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 font-mono text-xs tabular-nums">
+              Copy stored
+            </Button>
+            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-ink">Go to Playground → key prefilled</Link>
+          </div>
+        ) : (
+          <p className="font-mono text-xs tabular-nums text-ink-muted">No stored key for this org yet — create one below.</p>
+        )}
       </div>
 
-      {/* Create Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Create key</CardTitle>
-          <CardDescription>Create a new API key. Plaintext is shown once — store it securely.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <form onSubmit={handleCreateSubmit} className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
-              <div className="flex-1 space-y-1.5">
-                <Label htmlFor="apikey-name">Name</Label>
-                <Input
-                  id="apikey-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. playground-ci"
-                  maxLength={64}
-                  aria-describedby={isDuplicate ? 'apikey-name-duplicate' : undefined}
-                />
-                {isDuplicate && (
-                  <p id="apikey-name-duplicate" role="alert" className="text-xs text-clay">
-                    Name already exists — choose a unique name
-                  </p>
-                )}
-                <p className="text-xs text-ink-muted">
-                  Name is for you only — not the token. Scopes default to inference; manage per-key below.
+      {/* Create — light TerminalCard */}
+      <TerminalCard title="Create key · /keys" subtitle="Create a new API key. Plaintext is shown once — store it securely. sk-* mono rows below." padded={true}>
+        <form onSubmit={handleCreateSubmit} className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="flex-1 space-y-1.5">
+              <Label htmlFor="apikey-name" className="font-mono text-xs tabular-nums tracking-wide">Name</Label>
+              <Input
+                id="apikey-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. playground-ci"
+                maxLength={64}
+                aria-describedby={isDuplicate ? 'apikey-name-duplicate' : undefined}
+                className="font-mono text-xs tabular-nums"
+              />
+              {isDuplicate && (
+                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-clay">
+                  Name already exists — choose a unique name
                 </p>
-              </div>
-              <div className="flex items-end">
-                <Button type="submit" loading={create.isPending} disabled={isNameEmpty || isDuplicate}>
-                  Create
-                </Button>
-              </div>
+              )}
+              <p className="font-mono text-xs tabular-nums text-ink-muted">
+                Name is for you only — not the token. Scopes default to inference; manage per-key below.
+              </p>
             </div>
-          </form>
+            <div className="flex items-end">
+              <Button type="submit" loading={create.isPending} disabled={isNameEmpty || isDuplicate}>
+                Create
+              </Button>
+            </div>
+          </div>
+        </form>
 
-          {lastKey && (
-            <div className="rounded-xl bg-clay/5 p-3 border border-clay/20">
-              <div className="text-xs font-semibold text-clay">Copy now — shown once. This key will not be displayed again.</div>
-              <div className="mt-2 flex items-center gap-2 flex-wrap">
-                <code
-                  title={lastKey}
-                  className="flex-1 min-w-0 break-all font-mono text-xs text-ink bg-white rounded-lg p-2 border border-clay/20"
-                >
+        {lastKey && (
+          <div className="mt-4 overflow-hidden border border-blueprint bg-surface-blueprint">
+            <div className="border-b border-blueprint bg-clay/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-clay">Copy now — shown once. This key will not be displayed again.</div>
+            <div className="p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <code title={lastKey} className="flex-1 min-w-0 break-all border border-blueprint bg-surface-terminal px-2 py-2 font-mono text-xs tabular-nums text-white">
                   {lastKey}
                 </code>
-                <Button size="default" variant="outline" onClick={handleCopy}>
+                <Button size="default" variant="outline" onClick={handleCopy} className="font-mono text-xs tabular-nums">
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
-                <Link to="/playground" className="text-xs underline-offset-4 hover:underline text-ink-subtle">
+                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-ink-subtle">
                   Go to Playground <span aria-hidden="true">→</span> key prefilled
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
                 {copied ? 'Key copied to clipboard' : ''}
               </span>
-              <label className="mt-3 flex items-start gap-2 rounded-lg border border-clay/20 bg-white p-2.5">
+              <label className="mt-3 flex items-start gap-2 border border-blueprint bg-surface-blueprint p-2.5">
                 <input
                   type="checkbox"
                   checked={savedAck}
                   onChange={(e) => setSavedAck(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded-md border border-line text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                  className="mt-0.5 h-4 w-4 shrink-0 border border-blueprint text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
                 />
-                <span className="text-xs leading-4 text-ink">
+                <span className="font-mono text-xs tabular-nums leading-4 text-ink">
                   I have saved this key in a secure location
-                  <span className="block text-xs font-normal text-ink-muted">You will not see it again. Dismissing clears it from this view.</span>
+                  <span className="block font-mono text-xs tabular-nums font-normal text-ink-muted">You will not see it again. Dismissing clears it from this view.</span>
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -231,145 +260,136 @@ export function ApiKeys() {
                 >
                   I saved it — dismiss
                 </Button>
-                <span className="text-xs text-ink-muted">Requires checkbox — prevents accidental loss.</span>
+                <span className="font-mono text-xs tabular-nums text-ink-muted">Requires checkbox — prevents accidental loss.</span>
               </div>
-              <p className="mt-2 text-xs leading-4 text-clay">Stored securely for Playground. Keep it secret.</p>
             </div>
-          )}
+          </div>
+        )}
 
-          {err && (
-            <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm text-destructive">
-              <p className="font-mono text-xs break-words">{err}</p>
+        {err && (
+          <div role="alert" className="mt-3 border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums break-words text-destructive">
+            {err}
+          </div>
+        )}
+      </TerminalCard>
+
+      {/* List — NumberedRow/PricingRow grid inside BlueprintGrid gap-px bg-border-blueprint */}
+      <BlueprintGrid className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blueprint bg-surface-blueprint px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-ink">Keys</h2>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">— masked · plaintext never shown again · {keys.length} total</span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">/keys</span>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Filter by name or prefix"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="h-8 w-40 font-mono text-xs tabular-nums"
+              />
+              <Select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as typeof sort)}
+                className="h-8 w-28 font-mono text-xs tabular-nums"
+              >
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="name">Name</option>
+              </Select>
+            </div>
+          </div>
 
-      {/* List Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Keys</CardTitle>
-          <CardDescription>Masked keys for your organization. Plaintext is never shown again.</CardDescription>
-        </CardHeader>
-        <CardContent>
           {list.isLoading ? (
-            <Badge variant="outline" aria-busy="true" aria-label="Loading keys" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
-              Loading…
-            </Badge>
+            <div className="p-4 font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
           ) : list.isError ? (
-            <div role="alert" className="rounded-lg bg-destructive/5 border border-destructive/20 p-3 text-sm text-destructive">
-              <p className="font-mono text-xs break-words">{errorMessage(list.error)}</p>
+            <div className="p-4">
+              <div role="alert" className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums break-words text-destructive">
+                {errorMessage(list.error)}
+              </div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>
                 Retry
               </Button>
             </div>
           ) : keys.length === 0 ? (
-            <div className="text-sm text-ink-muted">
-              No keys yet. Create one above — it will appear here as a masked prefix.
+            <div className="p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
+              No keys yet. Create one above — it will appear here as a masked prefix <span className="font-mono tabular-nums">sk-…</span>
             </div>
+          ) : filtered.length === 0 ? (
+            <p className="p-4 font-mono text-xs tabular-nums text-ink-muted">No matches for “{q}”.</p>
           ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="font-mono text-xs text-ink-subtle">
-                  {keys.length} key{keys.length !== 1 ? 's' : ''}
-                </span>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Filter by name or prefix"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    className="h-8 w-40 text-xs"
-                  />
-                  <Select
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value as typeof sort)}
-                    className="h-8 w-28 text-xs"
+            <div className="divide-y divide-blueprint">
+              {filtered.map((k, idx) => {
+                const num = String(idx + 1).padStart(2, '0')
+                const prefix = k.prefix ?? 'sk-…'
+                const created = (() => {
+                  try { return formatApiDate(k.createdAt) } catch { return k.createdAt }
+                })()
+                return (
+                  <NumberedRow
+                    key={k.id}
+                    num={num}
+                    title={k.name}
+                    description={`${prefix} · ${created} · ${k.id.slice(0, 8)}`}
+                    className="bg-surface-blueprint hover:bg-surface-sunken"
                   >
-                    <option value="newest">Newest</option>
-                    <option value="oldest">Oldest</option>
-                    <option value="name">Name</option>
-                  </Select>
-                </div>
-              </div>
-
-              {filtered.length === 0 ? (
-                <p className="text-sm text-ink-muted">No matches for “{q}”.</p>
-              ) : (
-                <div className="space-y-2">
-                  {filtered.map((k) => (
-                    <div
-                      key={k.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-white p-3"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className="font-mono text-[10px] text-ink-subtle max-w-[14ch] truncate"
-                            title={k.id}
-                          >
-                            {k.id}
-                          </span>
-                          <span
-                            className="text-sm font-medium text-ink max-w-[20ch] truncate"
-                            title={k.name}
-                          >
-                            {k.name}
-                          </span>
-                          <Badge variant="secondary">{k.prefix ?? 'sk-…'} masked</Badge>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className="font-mono text-xs text-ink-subtle"
-                            title={k.createdAt}
-                          >
-                            {formatCreatedAt(k.createdAt)}
-                          </span>
-                          <span className="flex flex-wrap gap-1">
-                            {k.scopes?.length ? (
-                              k.scopes.map((s) => (
-                                <Badge key={s} variant="secondary" className="font-mono text-[10px]">
-                                  {s}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="outline">active</Badge>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0">
-                        <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }}>
-                          Revoke
-                        </Button>
-                        {revokeErr && revokeId === k.id ? (
-                          <p className="mt-1 font-mono text-[10px] break-words text-destructive" role="alert">
-                            {revokeErr}
-                          </p>
-                        ) : null}
-                      </div>
+                    <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 border border-blueprint bg-surface-sunken px-2 py-1 font-mono text-xs tabular-nums text-ink">
+                        <span className="h-1.5 w-1.5 rounded-full bg-venom" aria-hidden="true" />
+                        {prefix}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleCopyPrefix(prefix)}
+                        className="h-7 font-mono text-xs tabular-nums"
+                      >
+                        {copiedPrefix === prefix ? 'Copied' : 'Copy'}
+                      </Button>
+                      <span className="flex flex-wrap gap-1">
+                        {k.scopes?.length ? (
+                          k.scopes.map((s) => (
+                            <Badge key={s} variant="secondary" className="font-mono text-[10px] tabular-nums">
+                              {s}
+                            </Badge>
+                          ))
+                        ) : (
+                          <Badge variant="outline" className="font-mono text-[10px] tabular-nums">active</Badge>
+                        )}
+                      </span>
+                      <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
+                        Revoke
+                      </Button>
                     </div>
-                  ))}
-                </div>
-              )}
+                    {revokeErr && revokeId === k.id ? (
+                      <p className="font-mono text-[10px] tabular-nums break-words text-destructive" role="alert">
+                        {revokeErr}
+                      </p>
+                    ) : null}
+                  </NumberedRow>
+                )
+              })}
             </div>
           )}
 
-          {import.meta.env.DEV && keys.length > 0 && (
-            <div className="mt-4">
-              <JsonViewer data={list.data} title="Raw response" defaultCollapsed variant="reference" />
+          {/* footer mono count */}
+          <div className="border-t border-blueprint bg-surface-blueprint px-4 py-2.5 font-mono text-xs tabular-nums text-ink-muted">
+            {keys.length} key{keys.length !== 1 ? 's' : ''} · {sortedCount} visible · mono · sk-* · org {activeOrgId?.slice(0, 8)}
+          </div>
+
+          {keys.length > 0 && (
+            <div className="border-t border-blueprint p-3 bg-surface-blueprint">
+              <TerminalCardDark className="p-0 overflow-hidden">
+                <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+                <div className="p-3">
+                  <JsonViewer data={list.data} title="Raw response" defaultCollapsed variant="reference" />
+                </div>
+              </TerminalCardDark>
             </div>
           )}
-          {!import.meta.env.DEV && keys.length > 0 && (
-            <div className="mt-4 flex items-center gap-2 text-xs text-ink-subtle">
-              <Link to="/playground" className="underline-offset-4 hover:underline">
-                Go to Playground <span aria-hidden="true">→</span> key prefilled
-              </Link>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono">{keys.length} masked</span>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
       <ConfirmDialog
         open={!!confirmRevoke}

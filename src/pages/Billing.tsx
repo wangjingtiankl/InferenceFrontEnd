@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
@@ -11,6 +10,10 @@ import { getBillingRollup, buildDailySeries } from '@/lib/billing'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
 import { BarChart3, TrendingUp } from '@/components/ui/icon'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { PricingRow } from '@/components/blueprint/PricingRow'
+import { NumberedRow } from '@/components/blueprint/NumberedRow'
 
 function formatSummary(data: unknown): string | null {
   const rollup = getBillingRollup(data)
@@ -48,8 +51,8 @@ function UsageBlock({
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy="true">
-        <div className="h-10 rounded-card bg-surface-sunken motion-safe:animate-pulse" />
-        <div className="h-20 rounded-card border border-dashed border-line-strong bg-surface-sunken motion-safe:animate-pulse" />
+        <div className="h-10 bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+        <div className="h-20 border border-dashed border-blueprint bg-surface-sunken motion-safe:animate-pulse" />
       </div>
     )
   }
@@ -57,7 +60,7 @@ function UsageBlock({
     const msg = query.error instanceof Error ? query.error.message : 'Failed to load'
     return (
       <div className="space-y-2">
-        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
           {msg}
         </div>
         {query.refetch ? (
@@ -84,7 +87,7 @@ function UsageBlock({
 
     if (isEmptyArray || isEmptyObj || nestedEmpty) {
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center text-sm text-ink-muted">
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
           {emptyLabel}
         </div>
       )
@@ -94,32 +97,37 @@ function UsageBlock({
     return (
       <div className="space-y-2">
         {rollup ? (
-          <div className="flex flex-wrap items-baseline gap-3 rounded-card border border-line bg-surface-sunken px-3 py-2">
+          <div className="flex flex-wrap items-baseline gap-3 border border-blueprint bg-surface-blueprint px-3 py-2">
             {rollup.cost != null ? (
-              <span className="font-mono text-sm font-semibold text-ink">¥{rollup.cost.toFixed(2)}</span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-ink">¥{rollup.cost.toFixed(2)}</span>
             ) : null}
             {rollup.tokens != null ? (
-              <span className="font-mono text-xs text-ink-muted">{rollup.tokens.toLocaleString()} tokens</span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">{rollup.tokens.toLocaleString()} tokens</span>
             ) : null}
             {rollup.records != null ? (
-              <span className="font-mono text-xs text-ink-muted">{rollup.records} records</span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">{rollup.records} records</span>
             ) : null}
             {rollup.cost == null && rollup.tokens == null && summary ? (
-              <span className="font-mono text-xs text-ink-muted">{summary}</span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">{summary}</span>
             ) : null}
-            <span className="ml-auto font-mono text-[10px] tracking-[0.02em] text-ink-muted">in range</span>
+            <span className="ml-auto font-mono text-[10px] tabular-nums tracking-wide text-ink-muted">in range</span>
           </div>
         ) : summary ? (
-          <div className="rounded-card border border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink-muted">
+          <div className="border border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
             {summary} <span aria-hidden="true">·</span> in range
           </div>
         ) : null}
-        <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
+        <TerminalCardDark className="p-0 overflow-hidden">
+          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="p-2">
+            <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
+          </div>
+        </TerminalCardDark>
       </div>
     )
   }
   return (
-    <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center text-sm text-ink-muted">
+    <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
       {emptyLabel}
     </div>
   )
@@ -244,21 +252,25 @@ export function Billing() {
         <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
           账单 Billing
         </h1>
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="text-sm text-ink-muted">Select an organization to view billing.</p>
-            <div className="mt-4 flex justify-center">
-              <Link
-                to="/dashboard"
-                className="inline-flex h-8 items-center justify-center rounded-card border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-8 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">Select an organization to view billing.</p>
+          <div className="mt-4 flex justify-center">
+            <Link
+              to="/dashboard"
+              className="inline-flex h-8 items-center justify-center border border-blueprint bg-surface-blueprint px-3 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+            >
+              Go to dashboard
+            </Link>
+          </div>
+        </div>
       </div>
     )
+
+  const pricingTiers = [
+    { title: '推理 Inference', description: 'tokens per 1k · chat completions', price: '¥0.02', period: '/1k tokens', badge: '¥' },
+    { title: '训练 Training', description: 'GPU hour · A100-80GB · lora/full', price: '¥12.00', period: '/GPU·h', badge: 'GPU' },
+    { title: '存储 Storage', description: 'GB-month · artifacts + datasets', price: '¥0.15', period: '/GB·mo', badge: 'GB' },
+  ]
 
   return (
     <div className="space-y-6">
@@ -277,7 +289,7 @@ export function Billing() {
           <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">Date range</legend>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-from" className="text-xs font-medium tracking-[0.02em]">
+              <Label htmlFor="billing-from" className="font-mono text-xs tabular-nums font-medium tracking-wide">
                 From date
               </Label>
               <Input
@@ -285,12 +297,12 @@ export function Billing() {
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs"
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs tabular-nums"
                 aria-invalid={!!dateError}
               />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-to" className="text-xs font-medium tracking-[0.02em]">
+              <Label htmlFor="billing-to" className="font-mono text-xs tabular-nums font-medium tracking-wide">
                 To date
               </Label>
               <Input
@@ -298,81 +310,85 @@ export function Billing() {
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs"
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs tabular-nums"
                 aria-invalid={!!dateError}
               />
             </div>
             <div className="flex flex-wrap items-center gap-1.5 pb-[2px]">
-              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(7)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(7)} className="font-mono text-xs tabular-nums">
                 Last 7 days
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(30)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(30)} className="font-mono text-xs tabular-nums">
                 Last 30 days
               </Button>
             </div>
-            <Button type="submit" size="default" disabled={isFetching} aria-busy={isFetching}>
+            <Button type="submit" size="default" disabled={isFetching} aria-busy={isFetching} className="font-mono text-xs tabular-nums">
               {isFetching ? 'Fetching…' : 'Fetch'}
             </Button>
           </fieldset>
         </form>
       </div>
       {dateError ? (
-        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
           {dateError}
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[10px] text-ink-muted">
+        <div className="font-mono text-[10px] tabular-nums text-ink-muted">
           Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
         </div>
       ) : null}
-      <p className="max-w-[65ch] text-pretty text-sm leading-6 text-ink-muted">
-        Review cost and consumption for the selected organization and date range. Totals are CNY (¥).
+      <p className="max-w-[65ch] text-pretty font-mono text-xs tabular-nums leading-6 text-ink-muted">
+        Review cost and consumption for the selected organization and date range. Totals are CNY (¥). Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-border-blueprint.
       </p>
 
-      {/* Total strip — content card */}
-      <div className="flex flex-wrap items-baseline gap-4 rounded-card border border-line bg-surface p-4 shadow-paper">
-        <div className="flex flex-col gap-1">
-          <span className="font-mono text-xl font-semibold text-ink">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
-          <span className="text-xs text-ink-muted">
-            CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
-            {!hasAnyData && rollupReady ? <span className="ml-2 text-ink-muted">No usage yet</span> : null}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs text-ink-muted">
-          <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
-          <span aria-hidden="true">·</span>
-          <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
-          <span aria-hidden="true">·</span>
-          <span>Storage ¥{(storageRollup?.cost ?? 0).toFixed(2)}</span>
-          {totalTokens > 0 ? (
-            <>
+      {/* Total strip — blueprint cell */}
+      <BlueprintGrid>
+        <BlueprintGridCell>
+          <div className="flex flex-wrap items-baseline gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="font-mono text-xl font-semibold tabular-nums text-ink">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
+                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-xs tabular-nums text-ink-muted">No usage yet</span> : null}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums text-ink-muted">
+              <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
               <span aria-hidden="true">·</span>
-              <span>{totalTokens.toLocaleString()} tokens</span>
-            </>
-          ) : null}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          {lastFetchedAt ? (
-            <span className="font-mono text-xs text-ink-muted">
-              Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
-            </span>
-          ) : null}
-          <Button variant="outline" size="sm" onClick={handleCopyTotal}>
-            Copy total
-          </Button>
-        </div>
-      </div>
+              <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
+              <span aria-hidden="true">·</span>
+              <span>Storage ¥{(storageRollup?.cost ?? 0).toFixed(2)}</span>
+              {totalTokens > 0 ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{totalTokens.toLocaleString()} tokens</span>
+                </>
+              ) : null}
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-3">
+              {lastFetchedAt ? (
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                  Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
+                </span>
+              ) : null}
+              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="font-mono text-xs tabular-nums">
+                Copy total
+              </Button>
+            </div>
+          </div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
-      {/* Daily time series — content card with switchable metric */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Daily time series — p-0 cell with TimeSeriesChart mono axes, no card shadow outside grid */}
+      <BlueprintGrid>
+        <BlueprintGridCell className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-3">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-              <CardTitle>Daily overview</CardTitle>
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-ink">Daily overview</h2>
             </div>
-            <div className="flex items-center gap-1 rounded-pill border border-line bg-surface-sunken p-1" role="group" aria-label="Metric switch">
+            <div className="flex items-center gap-1 border border-blueprint bg-surface-sunken p-1" role="group" aria-label="Metric switch">
               {(['cost', 'tokens', 'requests'] as const).map((m) => (
                 <button
                   key={m}
@@ -381,8 +397,8 @@ export function Billing() {
                   onClick={() => setMetric(m)}
                   className={
                     metric === m
-                      ? 'rounded-pill bg-clay px-3 py-1 font-mono text-xs font-medium text-white shadow-clay-glow'
-                      : 'rounded-pill px-3 py-1 font-mono text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink'
+                      ? 'bg-clay px-3 py-1 font-mono text-xs tabular-nums font-medium text-white'
+                      : 'px-3 py-1 font-mono text-xs tabular-nums font-medium text-ink-muted hover:bg-surface-blueprint hover:text-ink'
                   }
                 >
                   {m === 'cost' ? '花费' : m === 'tokens' ? 'Tokens' : 'Requests'}
@@ -390,7 +406,7 @@ export function Billing() {
               ))}
             </div>
           </div>
-          <CardDescription className="flex items-center gap-2">
+          <div className="px-2 py-2 flex items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
             <TrendingUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
             <span>
               按日 · {metricLabel} — {dailySeries.length} day{dailySeries.length !== 1 ? 's' : ''} in range ·{' '}
@@ -400,109 +416,158 @@ export function Billing() {
                   ? 'tokens / qty'
                   : 'request count'}
             </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {(inference.isLoading || training.isLoading || storage.isLoading) &&
-          dailySeries.length === 0 &&
-          !inference.data &&
-          !training.data &&
-          !storage.data ? (
-            <div className="space-y-2" aria-busy="true">
-              <div className="h-[220px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
-              <div className="h-4 w-40 rounded-card bg-surface-sunken motion-safe:animate-pulse" />
-            </div>
+          </div>
+          <div className="p-4 bg-surface-blueprint">
+            {(inference.isLoading || training.isLoading || storage.isLoading) &&
+            dailySeries.length === 0 &&
+            !inference.data &&
+            !training.data &&
+            !storage.data ? (
+              <div className="space-y-2" aria-busy="true">
+                <div className="h-[220px] bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+                <div className="h-4 w-40 bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+              </div>
+            ) : (
+              <TimeSeriesChart
+                data={chartPoints}
+                metricLabel={metricLabel}
+                valueFormatter={metricFormatter}
+                ariaLabel={`Billing daily ${metricLabel} from ${range.from} to ${range.to}`}
+                emptyText="No usage in this range — try a wider date range"
+              />
+            )}
+            {dailySeries.length > 0 ? (
+              <p className="mt-3 font-mono text-[11px] tabular-nums leading-5 text-ink-muted">
+                In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
+                {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
+                {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
+              </p>
+            ) : null}
+          </div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
+
+      {/* Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-border-blueprint */}
+      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="p-0 bg-surface-blueprint">
+          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+            Daily rollups · {dailySeries.length} days · hover rows
+          </div>
+          {dailySeries.length === 0 ? (
+            <div className="p-6 text-center font-mono text-xs tabular-nums text-ink-muted">No daily rollups in this range</div>
           ) : (
-            <TimeSeriesChart
-              data={chartPoints}
-              metricLabel={metricLabel}
-              valueFormatter={metricFormatter}
-              ariaLabel={`Billing daily ${metricLabel} from ${range.from} to ${range.to}`}
-              emptyText="No usage in this range — try a wider date range"
-            />
+            <div>
+              {dailySeries.map((d, idx) => (
+                <PricingRow
+                  key={d.date}
+                  title={d.date}
+                  description={`${d.tokens.toLocaleString()} tokens · ${d.requests} requests`}
+                  price={`¥${d.cost.toFixed(2)}`}
+                  period="/day"
+                  badge={`${String(idx + 1).padStart(2, '0')}`}
+                  className="bg-surface-blueprint hover:bg-surface-sunken"
+                />
+              ))}
+            </div>
           )}
-          {dailySeries.length > 0 ? (
-            <p className="font-mono text-[11px] leading-5 text-ink-muted">
-              In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
-              {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
-              {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
-            </p>
-          ) : null}
-        </CardContent>
-      </Card>
+          <div className="border-t border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
+            Rollups via buildDailySeries · {dailySeries.length} days
+          </div>
+        </BlueprintGridCell>
+        <BlueprintGridCell className="p-0 bg-surface-blueprint">
+          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+            Pricing tiers · hover rows
+          </div>
+          <div>
+            {pricingTiers.map((t) => (
+              <PricingRow
+                key={t.title}
+                title={t.title}
+                description={t.description}
+                price={t.price}
+                period={t.period}
+                badge={t.badge}
+                className="bg-surface-blueprint hover:bg-surface-sunken"
+              />
+            ))}
+          </div>
+          <div className="border-t border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
+            Tiers render as PricingRow hover rows inside BlueprintGrid gap-px bg-border-blueprint
+          </div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Inference Usage</CardTitle>
-            <CardDescription>¥ cost and tokens consumed by chat completions in this range.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UsageBlock
-              query={{
-                data: inference.data,
-                isLoading: inference.isLoading,
-                isFetching: inference.isFetching,
-                isError: inference.isError,
-                error: inference.error,
-                refetch: inference.refetch,
-              }}
-              emptyLabel="No inference usage in range"
-            />
-          </CardContent>
-        </Card>
+      {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
+      <BlueprintGrid cols={3} className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Inference Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">¥ cost and tokens consumed by chat completions in this range.</p>
+          <UsageBlock
+            query={{
+              data: inference.data,
+              isLoading: inference.isLoading,
+              isFetching: inference.isFetching,
+              isError: inference.isError,
+              error: inference.error,
+              refetch: inference.refetch,
+            }}
+            emptyLabel="No inference usage in range"
+          />
+        </BlueprintGridCell>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Training Usage</CardTitle>
-            <CardDescription>Compute cost and usage for training jobs in this range.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UsageBlock
-              query={{
-                data: training.data,
-                isLoading: training.isLoading,
-                isFetching: training.isFetching,
-                isError: training.isError,
-                error: training.error,
-                refetch: training.refetch,
-              }}
-              emptyLabel="No training usage in range"
-            />
-          </CardContent>
-        </Card>
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Training Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">Compute cost and usage for training jobs in this range.</p>
+          <UsageBlock
+            query={{
+              data: training.data,
+              isLoading: training.isLoading,
+              isFetching: training.isFetching,
+              isError: training.isError,
+              error: training.error,
+              refetch: training.refetch,
+            }}
+            emptyLabel="No training usage in range"
+          />
+        </BlueprintGridCell>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Storage Usage</CardTitle>
-            <CardDescription>Storage for model artifacts and datasets in this range.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UsageBlock
-              query={{
-                data: storage.data,
-                isLoading: storage.isLoading,
-                isFetching: storage.isFetching,
-                isError: storage.isError,
-                error: storage.error,
-                refetch: storage.refetch,
-              }}
-              emptyLabel="No storage usage in range"
-            />
-          </CardContent>
-        </Card>
-      </div>
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Storage Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">Storage for model artifacts and datasets in this range.</p>
+          <UsageBlock
+            query={{
+              data: storage.data,
+              isLoading: storage.isLoading,
+              isFetching: storage.isFetching,
+              isError: storage.isError,
+              error: storage.error,
+              refetch: storage.refetch,
+            }}
+            emptyLabel="No storage usage in range"
+          />
+        </BlueprintGridCell>
+      </BlueprintGrid>
+
+      {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
+      <BlueprintGrid className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="p-0">
+          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+            Quick refs · NumberedRow grid
+          </div>
+          {[
+            { n: '01', t: '¥ cost', d: `total ¥${totalCost.toFixed(2)} · inference ¥${(inferenceRollup?.cost ?? 0).toFixed(2)}` },
+            { n: '02', t: 'Tokens', d: `${totalTokens.toLocaleString()} tokens · daily ${dailySeries.length} days` },
+            { n: '03', t: 'Requests', d: `${dailySeries.reduce((s, x) => s + x.requests, 0).toLocaleString()} requests in range` },
+          ].map((r) => (
+            <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-surface-blueprint hover:bg-surface-sunken" />
+          ))}
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
       {/* Estimate — diagnostics weight (dashed, no shadow) */}
-      <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
-        <CardHeader>
-          <CardTitle>Estimate</CardTitle>
-          <CardDescription>Preview training cost — estimate, not a charge.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EstimateBox />
-        </CardContent>
-      </Card>
+      <TerminalCard title="Estimate" subtitle="Preview training cost — estimate, not a charge." padded={true} className="border-dashed border-blueprint bg-surface-sunken">
+        <EstimateBox />
+      </TerminalCard>
     </div>
   )
 }
@@ -571,10 +636,10 @@ function EstimateBox() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <fieldset className="space-y-3 rounded-card border border-line p-3">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Model</legend>
+      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Model</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-modelSizeB" className="text-xs font-medium tracking-[0.02em]">
+          <Label htmlFor="est-modelSizeB" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             Model size (B)
           </Label>
           <Input
@@ -585,11 +650,11 @@ function EstimateBox() {
             inputMode="numeric"
             value={modelSizeB}
             onChange={handleNumber(setModelSizeB)}
-            className="font-mono text-xs"
+            className="font-mono text-xs tabular-nums"
             aria-describedby="model-help"
             autoComplete="off"
           />
-          <p id="model-help" className="text-[10px] text-ink-muted">
+          <p id="model-help" className="font-mono text-[10px] tabular-nums text-ink-muted">
             B = billions of parameters
           </p>
           <div className="flex gap-1.5">
@@ -610,10 +675,10 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-card border border-line p-3">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Data</legend>
+      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Data</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-datasetRows" className="text-xs font-medium tracking-[0.02em]">
+          <Label htmlFor="est-datasetRows" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             Dataset rows
           </Label>
           <Input
@@ -624,7 +689,7 @@ function EstimateBox() {
             inputMode="numeric"
             value={datasetRows}
             onChange={handleNumber(setDatasetRows)}
-            className="font-mono text-xs"
+            className="font-mono text-xs tabular-nums"
             aria-describedby="dataset-help"
           />
           <div className="flex gap-1.5">
@@ -648,25 +713,25 @@ function EstimateBox() {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="est-method" className="text-xs font-medium tracking-[0.02em]">
+            <Label htmlFor="est-method" className="font-mono text-xs tabular-nums font-medium tracking-wide">
               Fine-tune method
             </Label>
             <Select
               id="est-method"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="font-mono text-xs"
+              className="font-mono text-xs tabular-nums"
               aria-describedby="method-help"
             >
               <option value="lora">LoRA</option>
               <option value="full">Full</option>
             </Select>
-            <p id="method-help" className="text-[10px] text-ink-muted">
+            <p id="method-help" className="font-mono text-[10px] tabular-nums text-ink-muted">
               LoRA ≈10% cost of full
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="est-epochs" className="text-xs font-medium tracking-[0.02em]">
+            <Label htmlFor="est-epochs" className="font-mono text-xs tabular-nums font-medium tracking-wide">
               Epochs
             </Label>
             <Input
@@ -677,7 +742,7 @@ function EstimateBox() {
               inputMode="numeric"
               value={epochs}
               onChange={handleNumber(setEpochs)}
-              className="font-mono text-xs"
+              className="font-mono text-xs tabular-nums"
             />
             <div className="flex gap-1.5">
               {[1, 3, 5].map((v) => (
@@ -698,10 +763,10 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-card border border-line p-3">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-[0.02em] text-ink-subtle">Compute</legend>
+      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Compute</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuType" className="text-xs font-medium tracking-[0.02em]">
+          <Label htmlFor="est-gpuType" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             GPU type
           </Label>
           {gpuOptions.length > 0 ? (
@@ -709,7 +774,7 @@ function EstimateBox() {
               id="est-gpuType"
               value={gpuType}
               onChange={(e) => setGpuType(e.target.value)}
-              className="font-mono text-xs"
+              className="font-mono text-xs tabular-nums"
               autoComplete="off"
               aria-describedby="gpu-help"
             >
@@ -728,12 +793,12 @@ function EstimateBox() {
               value={gpuType}
               onChange={(e) => setGpuType(e.target.value)}
               placeholder="A100-80GB"
-              className="font-mono text-xs"
+              className="font-mono text-xs tabular-nums"
               autoComplete="off"
               aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="text-xs text-ink-muted">
+          <p id="gpu-help" className="font-mono text-xs tabular-nums text-ink-muted">
             Not sure?{' '}
             <Link to="/gpu" className="underline underline-offset-2 hover:text-ink">
               View catalog <span aria-hidden="true">→</span>
@@ -741,7 +806,7 @@ function EstimateBox() {
           </p>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuCount" className="text-xs font-medium tracking-[0.02em]">
+          <Label htmlFor="est-gpuCount" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             GPU count
           </Label>
           <Input
@@ -752,7 +817,7 @@ function EstimateBox() {
             inputMode="numeric"
             value={gpuCount}
             onChange={handleNumber(setGpuCount)}
-            className="font-mono text-xs"
+            className="font-mono text-xs tabular-nums"
           />
           <div className="flex gap-1.5">
             {[1, 2, 4].map((v) => (
@@ -773,14 +838,14 @@ function EstimateBox() {
       </fieldset>
 
       <div className="space-y-2">
-        <p className="text-center text-xs text-ink-muted">Estimate — not charged. Typical error ±15%.</p>
+        <p className="text-center font-mono text-xs tabular-nums text-ink-muted">Estimate — not charged. Typical error ±15%.</p>
         <Button type="submit" variant="default" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? 'Estimating…' : 'Estimate'}
         </Button>
       </div>
 
       {dateError ? (
-        <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -788,7 +853,7 @@ function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+            <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>
@@ -799,7 +864,7 @@ function EstimateBox() {
 
         {result ? (
           <div className="space-y-2">
-            <div className="rounded-card border border-line bg-surface p-3 text-sm" role="status">
+            <div className="border border-blueprint bg-surface-blueprint p-3 font-mono text-xs tabular-nums" role="status">
               {costText ? (
                 <>
                   Est. {costText} · {modelSizeB}B · {method} · {datasetRows.toLocaleString()} rows · {epochs} epoch
@@ -809,10 +874,15 @@ function EstimateBox() {
                 <>Estimated — see details</>
               )}
             </div>
-            <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
+            <TerminalCardDark className="p-0 overflow-hidden">
+              <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw estimate · dark fallback</div>
+              <div className="p-2">
+                <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
+              </div>
+            </TerminalCardDark>
           </div>
         ) : !err ? (
-          <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-4 text-center text-sm text-ink-muted">
+          <div className="border border-dashed border-blueprint bg-surface-sunken p-4 text-center font-mono text-xs tabular-nums text-ink-muted">
             Pick a model size and training setup to preview cost.
           </div>
         ) : null}

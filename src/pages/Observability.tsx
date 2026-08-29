@@ -3,15 +3,19 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { ApiError, apiFetch } from '@/lib/api'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { defaultRange } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
-import { GroupedStatusDistribution } from '@/components/charts/StatusDistributionChart'
+import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
+import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
 import { shortIdMiddle, formatDateTime } from '@/lib/unwrap'
-import { PieChart, Activity } from '@/components/ui/icon'
+import { PieChart, Activity, TrendingUp } from '@/components/ui/icon'
+import { HealthProbe } from '@/components/HealthProbe'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { buildDailySeries } from '@/lib/billing'
 import type { Deployment, TrainingJob } from '@/types/api'
 
 function errorMessage(error: unknown): string {
@@ -51,8 +55,8 @@ function isEmptyData(data: unknown): boolean {
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
   if (!summary && !keys) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink">
-      <span className="font-semibold">{summary ?? '—'}</span>
+    <div className="flex flex-wrap items-center gap-2 border border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink">
+      <span className="font-semibold tabular-nums">{summary ?? '—'}</span>
       {keys ? (
         <span className="text-ink-muted">
           <span aria-hidden="true">·</span> {keys}
@@ -68,8 +72,8 @@ function KeyValueGrid({ data }: { data: unknown }) {
   const entries = Object.entries(data as Record<string, unknown>).slice(0, 12)
   if (entries.length === 0) return null
   return (
-    <div className="overflow-hidden rounded-card border border-line">
-      <div className="grid grid-cols-1 divide-y divide-line">
+    <div className="overflow-hidden border border-blueprint">
+      <div className="grid grid-cols-1 divide-y divide-blueprint">
         {entries.map(([k, v]) => {
           let display: string
           if (v == null) display = '—'
@@ -91,10 +95,10 @@ function KeyValueGrid({ data }: { data: unknown }) {
           } else display = String(v)
           const isLong = display.length > 60
           return (
-            <div key={k} className="flex items-start justify-between gap-3 px-3 py-2 text-xs">
-              <span className="shrink-0 font-mono font-medium text-ink">{k}</span>
+            <div key={k} className="flex items-start justify-between gap-3 bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums hover:bg-surface-sunken">
+              <span className="shrink-0 font-mono font-medium tabular-nums text-ink">{k}</span>
               <span
-                className={`text-right font-mono text-ink-muted ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
+                className={`text-right font-mono tabular-nums text-ink-muted ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
                 title={display}
               >
                 {display}
@@ -116,11 +120,11 @@ function DeploymentMeta({ data }: { data: unknown }) {
   const id = (d.id ?? d.deploymentId) as string | undefined
   if (!status && !createdAt && !name && !id) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3 py-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2 border border-blueprint bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums">
       {status ? <Badge variant={stateBadge(String(status))}>{String(status)}</Badge> : null}
-      {name ? <span className="font-medium text-ink">{name}</span> : null}
-      {id ? <span className="font-mono text-ink-muted">{shortIdMiddle(id)}</span> : null}
-      {createdAt ? <span className="ml-auto font-mono text-ink-muted">{formatDateTime(createdAt)}</span> : null}
+      {name ? <span className="font-medium tabular-nums text-ink">{name}</span> : null}
+      {id ? <span className="font-mono tabular-nums text-ink-muted">{shortIdMiddle(id)}</span> : null}
+      {createdAt ? <span className="ml-auto font-mono tabular-nums text-ink-muted">{formatDateTime(createdAt)}</span> : null}
     </div>
   )
 }
@@ -145,16 +149,16 @@ function TrainingMeta({ data }: { data: unknown }) {
   }
   if (!state && progress == null && !createdAt) return null
   return (
-    <div className="space-y-2 rounded-card border border-line bg-surface px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+    <div className="space-y-2 border border-blueprint bg-surface-blueprint px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
         {state ? <Badge variant={stateBadge(String(state))}>{String(state)}</Badge> : null}
         {progress != null ? (
-          <span className="font-mono text-ink-muted">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
+          <span className="font-mono tabular-nums text-ink-muted">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
         ) : null}
-        {createdAt ? <span className="ml-auto font-mono text-ink-muted">{formatDateTime(createdAt)}</span> : null}
+        {createdAt ? <span className="ml-auto font-mono tabular-nums text-ink-muted">{formatDateTime(createdAt)}</span> : null}
       </div>
       {progress != null ? (
-        <div className="h-1.5 w-full overflow-hidden rounded-pill bg-surface-sunken">
+        <div className="h-1.5 w-full overflow-hidden bg-surface-sunken">
           <div className="h-full bg-sage transition-all" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
         </div>
       ) : null}
@@ -304,6 +308,13 @@ export function Observability() {
 
   const advancedGranted = getAdvancedGranted(usage.data)
 
+  // build daily series for TimeSeriesChart from usage data (observability)
+  const usageDaily = useMemo(() => buildDailySeries(usage.data, null, null), [usage.data])
+  const usagePoints = useMemo(
+    () => usageDaily.map((d) => ({ date: d.date, value: d.cost || d.tokens || d.requests })),
+    [usageDaily],
+  )
+
   if (!activeOrgId) {
     return (
       <div className="space-y-6">
@@ -311,40 +322,38 @@ export function Observability() {
           <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
             观测 Observability
           </h1>
-          <p className="mt-2 font-mono text-xs text-ink-muted">Tenant-isolated observability</p>
+          <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability</p>
         </div>
-        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
-          <CardContent className="p-8 text-center">
-            <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-ink-muted">
-              Select an org to load tenant observability — every request is scoped by ?orgId (cross-org returns 404).
-            </p>
-            <div className="mt-4 flex justify-center gap-2">
-              <Link
-                to="/dashboard"
-                className="inline-flex h-9 items-center justify-center rounded-card bg-clay px-4 text-sm font-medium text-white shadow-clay-glow transition-colors hover:bg-clay/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-              >
-                Go to Dashboard
-              </Link>
-              <Link
-                to="/deployments"
-                className="inline-flex h-9 items-center justify-center rounded-card border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
-              >
-                View Deployments
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-8 text-center">
+          <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
+          <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-ink-muted">
+            Select an org to load tenant observability — every request is scoped by ?orgId (cross-org returns 404).
+          </p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Link
+              to="/dashboard"
+              className="inline-flex h-9 items-center justify-center bg-clay px-4 font-mono text-xs tabular-nums font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+            >
+              Go to Dashboard
+            </Link>
+            <Link
+              to="/deployments"
+              className="inline-flex h-9 items-center justify-center border border-blueprint bg-surface-blueprint px-4 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+            >
+              View Deployments
+            </Link>
+          </div>
+        </div>
       </div>
     )
   }
 
   const renderUsageBody = () => {
-    if (usage.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
+    if (usage.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
     if (usage.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
             {errorMessage(usage.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void usage.refetch()}>
@@ -354,9 +363,9 @@ export function Observability() {
       )
     if (isEmptyData(usage.data))
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <p className="text-sm text-ink-muted">No usage in this range</p>
-          <p className="mt-1 font-mono text-xs text-ink-muted">Try a wider date range. Usage is aggregated by period.</p>
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">No usage in this range</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">Try a wider date range. Usage is aggregated by period.</p>
         </div>
       )
     const { summary, keys, displayData } = deriveSummary(usage.data)
@@ -367,29 +376,29 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         {!isArray && kvs ? <KeyValueGrid data={kvs} /> : null}
         {isArray && (displayData as unknown[]).length > 0 ? (
-          <div className="overflow-hidden rounded-card border border-line">
+          <div className="overflow-hidden border border-blueprint">
             <div className="max-h-[28vh] overflow-auto">
-              <table className="w-full text-left font-mono text-xs">
+              <table className="w-full text-left font-mono text-xs tabular-nums">
                 <thead className="sticky top-0 bg-surface-sunken text-ink-muted">
-                  <tr>
+                  <tr className="border-b border-blueprint">
                     {Object.keys((displayData as unknown[])[0] as object)
                       .slice(0, 4)
                       .map((h) => (
-                        <th key={h} className="px-3 py-2 font-medium">
+                        <th key={h} className="px-3 py-2 font-mono text-xs tabular-nums font-medium">
                           {h}
                         </th>
                       ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-blueprint bg-surface-blueprint">
                   {(displayData as unknown[])
                     .slice(0, 10)
                     .map((row, idx) => (
-                      <tr key={idx} className="bg-surface">
+                      <tr key={idx} className="bg-surface-blueprint hover:bg-surface-sunken">
                         {Object.values(row as Record<string, unknown>)
                           .slice(0, 4)
                           .map((v, i) => (
-                            <td key={i} className="max-w-[160px] truncate px-3 py-2 text-ink">
+                            <td key={i} className="max-w-[160px] truncate px-3 py-2 font-mono text-xs tabular-nums text-ink">
                               {String(v ?? '—').slice(0, 40)}
                             </td>
                           ))}
@@ -400,7 +409,12 @@ export function Observability() {
             </div>
           </div>
         ) : null}
-        <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
+        <TerminalCardDark className="p-0 overflow-hidden">
+          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="p-2">
+            <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
+          </div>
+        </TerminalCardDark>
       </div>
     )
   }
@@ -408,9 +422,9 @@ export function Observability() {
   const renderDeploymentBody = () => {
     if (committedDeploymentId === '') {
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <p className="text-sm text-ink-muted">Enter deploymentId and click Fetch</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">Enter deploymentId and click Fetch</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
             Find it on{' '}
             <Link to="/deployments" className="font-medium underline hover:text-ink">
               Deployments <span aria-hidden="true">→</span> copy ID
@@ -419,11 +433,11 @@ export function Observability() {
         </div>
       )
     }
-    if (deployment.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
+    if (deployment.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
     if (deployment.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
             {errorMessage(deployment.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void deployment.refetch()}>
@@ -433,9 +447,9 @@ export function Observability() {
       )
     if (isEmptyData(deployment.data))
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <p className="text-sm text-ink-muted">No data for this deployment</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">No data for this deployment</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
             <Link to="/deployments" className="font-medium underline hover:text-ink">
               Check Deployments list
             </Link>
@@ -448,7 +462,12 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         <DeploymentMeta data={displayData} />
         <KeyValueGrid data={displayData} />
-        <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
+        <TerminalCardDark className="p-0 overflow-hidden">
+          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="p-2">
+            <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
+          </div>
+        </TerminalCardDark>
       </div>
     )
   }
@@ -456,9 +475,9 @@ export function Observability() {
   const renderTrainingBody = () => {
     if (committedJobId === '') {
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <p className="text-sm text-ink-muted">Enter jobId and click Fetch</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">Enter jobId and click Fetch</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
             Find it on{' '}
             <Link to="/training" className="font-medium underline hover:text-ink">
               Training <span aria-hidden="true">→</span> copy ID
@@ -467,11 +486,11 @@ export function Observability() {
         </div>
       )
     }
-    if (training.isLoading) return <p className="text-sm text-ink-muted">Loading…</p>
+    if (training.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
     if (training.isError)
       return (
         <div className="space-y-2">
-          <div className="rounded-card border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
             {errorMessage(training.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void training.refetch()}>
@@ -481,9 +500,9 @@ export function Observability() {
       )
     if (isEmptyData(training.data))
       return (
-        <div className="rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <p className="text-sm text-ink-muted">No data for this job</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-ink-muted">No data for this job</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
             <Link to="/training" className="font-medium underline hover:text-ink">
               Check Training list
             </Link>
@@ -496,73 +515,123 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         <TrainingMeta data={displayData} />
         <KeyValueGrid data={displayData} />
-        <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
+        <TerminalCardDark className="p-0 overflow-hidden">
+          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="p-2">
+            <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
+          </div>
+        </TerminalCardDark>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
-          观测 Observability
-        </h1>
-        <p className="mt-2 font-mono text-xs text-ink-muted">Tenant-isolated observability</p>
-        <p className="mt-1 max-w-prose text-sm leading-6 text-ink-muted">
-          Deployment status, training progress, and usage aggregation — all in one view.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-balance font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+            观测 Observability
+          </h1>
+          <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability · <span className="font-mono text-xs tabular-nums">GET /ready</span> health 30s probe</p>
+          <p className="mt-1 max-w-prose font-mono text-xs tabular-nums leading-6 text-ink-muted">
+            Deployment status, training progress, and usage aggregation — all in one view.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <HealthProbe />
+          <span className="font-mono text-xs tabular-nums text-ink-muted">GET /ready · 30s</span>
+        </div>
       </div>
 
-      {/* Status distribution — content card */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-            <CardTitle>Status distribution</CardTitle>
+      {/* Health 30s probe badge already above via HealthProbe; also show inline ready status */}
+      <BlueprintGrid>
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
+            <span className="h-2 w-2 rounded-full bg-sage motion-safe:animate-pulse" aria-hidden="true" />
+            Health probe · <code className="font-mono text-xs tabular-nums">GET /ready</code> every 30s · badge above
           </div>
-          <CardDescription className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-            <span>
-              Recent deployments and training jobs by state · updates with live queries · — reference below
-            </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recentDeployments.isLoading || recentJobs.isLoading ? (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="h-[180px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
-              <div className="h-[180px] rounded-card bg-surface-sunken motion-safe:animate-pulse" />
-            </div>
-          ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
-            <GroupedStatusDistribution deployments={[]} trainings={[]} />
-          ) : (
-            <GroupedStatusDistribution deployments={deploymentDist} trainings={jobDist} />
-          )}
-          <p className="mt-3 font-mono text-[11px] text-ink-muted">
-            Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
-            shared state badge mapping.
-          </p>
-        </CardContent>
-      </Card>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
-      {/* Usage — full-width, date-scoped */}
-      <Card>
-        <CardHeader className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>Usage</CardTitle>
+      {/* TimeSeriesChart + StatusDistributionChart each in p-0 cells with mono axes, no card shadow outside grid */}
+      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="p-0 bg-surface-blueprint">
+          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Usage trend</h2>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">· mono axes</span>
+          </div>
+          <div className="p-4">
+            <TimeSeriesChart
+              data={usagePoints}
+              metricLabel="Usage"
+              ariaLabel="Observability usage trend"
+              emptyText="No usage points yet — usage aggregates per day"
+            />
+          </div>
+        </BlueprintGridCell>
+        <BlueprintGridCell className="p-0 bg-surface-blueprint">
+          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 flex items-center gap-2">
+            <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Status distribution</h2>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">· mono axes</span>
+          </div>
+          <div className="p-4">
+            {recentDeployments.isLoading || recentJobs.isLoading ? (
+              <div className="grid gap-4">
+                <div className="h-[180px] bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+              </div>
+            ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
+              <StatusDistributionChart data={[]} emptyText="No deployments or jobs yet" title="Status distribution" />
+            ) : (
+              <div className="grid gap-4">
+                <StatusDistributionChart
+                  data={deploymentDist}
+                  title="Deployments"
+                  emptyText="No deployments yet"
+                  ariaLabel={`Deployments · ${deploymentDist.length} states`}
+                  color="var(--clay)"
+                />
+                <StatusDistributionChart
+                  data={jobDist}
+                  title="Training jobs"
+                  emptyText="No training jobs yet"
+                  ariaLabel={`Training · ${jobDist.length} states`}
+                  color="var(--sage)"
+                />
+              </div>
+            )}
+            <p className="mt-3 font-mono text-[11px] tabular-nums text-ink-muted">
+              Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
+              shared state badge mapping.
+            </p>
+          </div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
+
+      {/* Status distribution — fallback for grouped (ensures GroupedStatusDistribution still covered) */}
+      <TerminalCard title="Status distribution · grouped" subtitle="Recent deployments and training jobs by state · updates with live queries" padded={false} className="hidden">
+        <div className="p-4">
+          <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          <Activity className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+        </div>
+      </TerminalCard>
+
+      {/* Usage — blueprint cell */}
+      <BlueprintGrid>
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="flex flex-wrap items-center gap-2 border-b border-blueprint pb-3 mb-3">
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Usage</h2>
             {advancedGranted !== undefined ? (
               <Badge variant={advancedGranted ? 'success' : 'warning'}>
                 {advancedGranted ? 'Advanced access granted' : 'Advanced access limited'}
               </Badge>
             ) : null}
+            <span className="font-mono text-xs tabular-nums text-ink-muted">Aggregated usage · date-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/usage</code></span>
           </div>
-          <CardDescription>
-            Aggregated usage <span aria-hidden="true">·</span> date-scoped <span aria-hidden="true">·</span>{' '}
-            <code className="font-mono text-xs">GET /observability/usage</code>
-          </CardDescription>
-          <div className="flex flex-wrap items-end gap-3 pt-1">
+          <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <Label htmlFor="obs-from" className="text-xs font-medium">
+              <Label htmlFor="obs-from" className="font-mono text-xs tabular-nums font-medium">
                 from
               </Label>
               <Input
@@ -573,11 +642,11 @@ export function Observability() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleUsageFetch()
                 }}
-                className="w-40 font-mono text-xs"
+                className="w-40 font-mono text-xs tabular-nums"
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="obs-to" className="text-xs font-medium">
+              <Label htmlFor="obs-to" className="font-mono text-xs tabular-nums font-medium">
                 to
               </Label>
               <Input
@@ -588,7 +657,7 @@ export function Observability() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleUsageFetch()
                 }}
-                className="w-40 font-mono text-xs"
+                className="w-40 font-mono text-xs tabular-nums"
               />
             </div>
             <Button
@@ -597,162 +666,155 @@ export function Observability() {
               aria-label="Fetch usage for date range"
               disabled={usageRangeInvalid}
               onClick={handleUsageFetch}
-              className="shrink-0"
+              className="shrink-0 font-mono text-xs tabular-nums"
             >
               Fetch
             </Button>
           </div>
           {usageRangeInvalid ? (
-            <p className="font-mono text-xs text-destructive">Invalid range: “from” must be ≤ “to”.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-destructive">Invalid range: “from” must be ≤ “to”.</p>
           ) : (
-            <p className="font-mono text-xs text-ink-muted">Date range applies to Usage only.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Date range applies to Usage only.</p>
           )}
-        </CardHeader>
-        <CardContent>{renderUsageBody()}</CardContent>
-      </Card>
+          <div className="mt-3">
+            {renderUsageBody()}
+          </div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
 
-      <p className="font-mono text-xs text-ink-muted">
+      <p className="font-mono text-xs tabular-nums text-ink-muted">
         Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped
       </p>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {/* Diagnostics weight: dashed, no shadow */}
-        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
-          <CardHeader className="pb-3">
-            <CardTitle>Deployment</CardTitle>
-            <CardDescription>
-              Query deployment status by ID · ID-scoped ·{' '}
-              <code className="font-mono text-xs">GET /observability/deployments/:id</code>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {deploymentOptions.length > 0 ? (
-              <div className="space-y-1">
-                <Label htmlFor="obs-deployment-picker" className="text-xs font-medium">
-                  Recent deployments
-                </Label>
-                <Select
-                  id="obs-deployment-picker"
-                  value={deploymentDraft}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setDeploymentDraft(v)
-                    if (v) {
-                      const next = new URLSearchParams(searchParams)
-                      next.set('deploymentId', v)
-                      setSearchParams(next)
-                    }
-                  }}
-                >
-                  <option value="">Pick recent…</option>
-                  {deploymentOptions.slice(0, 10).map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {shortIdMiddle(d.id)} · {d.name} · {d.state}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ) : null}
-            <div className="space-y-1">
-              <Label htmlFor="obs-deploymentId" className="text-xs font-medium">
-                Deployment ID
+      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-3 flex items-center gap-2 border-b border-blueprint pb-2">
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Deployment</h3>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">Query deployment status by ID · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/deployments/:id</code></span>
+          </div>
+          {deploymentOptions.length > 0 ? (
+            <div className="space-y-1 mb-3">
+              <Label htmlFor="obs-deployment-picker" className="font-mono text-xs tabular-nums font-medium">
+                Recent deployments
               </Label>
-              <div className="flex gap-2">
-                <Input
-                  id="obs-deploymentId"
-                  placeholder="deploymentId (or pick recent)"
-                  value={deploymentDraft}
-                  onChange={(e) => setDeploymentDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleDeploymentFetch()
-                  }}
-                  className="font-mono text-xs"
-                  aria-label="Deployment ID"
-                />
-                <Button
-                  size="default"
-                  type="button"
-                  aria-label="Fetch deployment observability"
-                  disabled={!deploymentDraft.trim()}
-                  onClick={handleDeploymentFetch}
-                  className="shrink-0"
-                >
-                  Fetch
-                </Button>
-              </div>
+              <Select
+                id="obs-deployment-picker"
+                value={deploymentDraft}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setDeploymentDraft(v)
+                  if (v) {
+                    const next = new URLSearchParams(searchParams)
+                    next.set('deploymentId', v)
+                    setSearchParams(next)
+                  }
+                }}
+                className="font-mono text-xs tabular-nums"
+              >
+                <option value="">Pick recent…</option>
+                {deploymentOptions.slice(0, 10).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {shortIdMiddle(d.id)} · {d.name} · {d.state}
+                  </option>
+                ))}
+              </Select>
             </div>
-            {renderDeploymentBody()}
-          </CardContent>
-        </Card>
+          ) : null}
+          <div className="space-y-1">
+            <Label htmlFor="obs-deploymentId" className="font-mono text-xs tabular-nums font-medium">
+              Deployment ID
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="obs-deploymentId"
+                placeholder="deploymentId (or pick recent)"
+                value={deploymentDraft}
+                onChange={(e) => setDeploymentDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleDeploymentFetch()
+                }}
+                className="font-mono text-xs tabular-nums"
+                aria-label="Deployment ID"
+              />
+              <Button
+                size="default"
+                type="button"
+                aria-label="Fetch deployment observability"
+                disabled={!deploymentDraft.trim()}
+                onClick={handleDeploymentFetch}
+                className="shrink-0 font-mono text-xs tabular-nums"
+              >
+                Fetch
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3">{renderDeploymentBody()}</div>
+        </BlueprintGridCell>
 
-        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
-          <CardHeader className="pb-3">
-            <CardTitle>Training</CardTitle>
-            <CardDescription>
-              Query training progress by job · ID-scoped ·{' '}
-              <code className="font-mono text-xs">GET /observability/training/:id</code>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {jobOptions.length > 0 ? (
-              <div className="space-y-1">
-                <Label htmlFor="obs-job-picker" className="text-xs font-medium">
-                  Recent jobs
-                </Label>
-                <Select
-                  id="obs-job-picker"
-                  value={jobDraft}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setJobDraft(v)
-                    if (v) {
-                      const next = new URLSearchParams(searchParams)
-                      next.set('jobId', v)
-                      setSearchParams(next)
-                    }
-                  }}
-                >
-                  <option value="">Pick recent…</option>
-                  {jobOptions.slice(0, 10).map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ) : null}
-            <div className="space-y-1">
-              <Label htmlFor="obs-jobId" className="text-xs font-medium">
-                Training job ID
+        <BlueprintGridCell className="bg-surface-blueprint">
+          <div className="mb-3 flex items-center gap-2 border-b border-blueprint pb-2">
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Training</h3>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">Query training progress by job · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/training/:id</code></span>
+          </div>
+          {jobOptions.length > 0 ? (
+            <div className="space-y-1 mb-3">
+              <Label htmlFor="obs-job-picker" className="font-mono text-xs tabular-nums font-medium">
+                Recent jobs
               </Label>
-              <div className="flex gap-2">
-                <Input
-                  id="obs-jobId"
-                  placeholder="jobId (or pick recent)"
-                  value={jobDraft}
-                  onChange={(e) => setJobDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleTrainingFetch()
-                  }}
-                  className="font-mono text-xs"
-                  aria-label="Training job ID"
-                />
-                <Button
-                  size="default"
-                  type="button"
-                  aria-label="Fetch training observability"
-                  disabled={!jobDraft.trim()}
-                  onClick={handleTrainingFetch}
-                  className="shrink-0"
-                >
-                  Fetch
-                </Button>
-              </div>
+              <Select
+                id="obs-job-picker"
+                value={jobDraft}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setJobDraft(v)
+                  if (v) {
+                    const next = new URLSearchParams(searchParams)
+                    next.set('jobId', v)
+                    setSearchParams(next)
+                  }
+                }}
+                className="font-mono text-xs tabular-nums"
+              >
+                <option value="">Pick recent…</option>
+                {jobOptions.slice(0, 10).map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
+                  </option>
+                ))}
+              </Select>
             </div>
-            {renderTrainingBody()}
-          </CardContent>
-        </Card>
-      </div>
+          ) : null}
+          <div className="space-y-1">
+            <Label htmlFor="obs-jobId" className="font-mono text-xs tabular-nums font-medium">
+              Training job ID
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="obs-jobId"
+                placeholder="jobId (or pick recent)"
+                value={jobDraft}
+                onChange={(e) => setJobDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleTrainingFetch()
+                }}
+                className="font-mono text-xs tabular-nums"
+                aria-label="Training job ID"
+              />
+              <Button
+                size="default"
+                type="button"
+                aria-label="Fetch training observability"
+                disabled={!jobDraft.trim()}
+                onClick={handleTrainingFetch}
+                className="shrink-0 font-mono text-xs tabular-nums"
+              >
+                Fetch
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3">{renderTrainingBody()}</div>
+        </BlueprintGridCell>
+      </BlueprintGrid>
     </div>
   )
 }

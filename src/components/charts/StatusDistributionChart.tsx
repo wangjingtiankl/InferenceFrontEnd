@@ -33,7 +33,7 @@ export function StatusDistributionChart({
   if (total === 0 || data.length === 0) {
     return (
       <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} — no data`}>
-        <div className="flex min-h-[180px] flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
+        <div className="flex min-h-[180px] flex-col items-center justify-center border border-dashed border-blueprint bg-surface-sunken p-6 text-center shadow-none">
           <PieChart className="h-6 w-6 text-ink-muted" aria-hidden="true" />
           <p className="mt-2 text-sm font-medium text-ink">{emptyText}</p>
           <p className="mt-1 text-xs leading-5 text-ink-muted">{title ? `${title} will appear here once resources exist.` : 'Distribution appears once items exist.'}</p>
@@ -65,12 +65,12 @@ export function StatusDistributionChart({
       {title ? (
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-          <h4 className="font-serif text-sm font-semibold tracking-tight text-ink">{title}</h4>
-          <span className="font-mono text-xs text-ink-muted">· {total} total</span>
+          <h4 className="font-mono text-xs font-medium tabular-nums tracking-wide text-ink">{title}</h4>
+          <span className="font-mono text-xs tabular-nums tracking-wide text-ink-muted">· {total} total</span>
         </div>
       ) : null}
 
-      <div className="space-y-2 rounded-card border border-line bg-surface p-4">
+      <div className="space-y-2 border border-blueprint bg-surface-blueprint p-4 shadow-none">
         {sorted.map((item) => {
           const pct = total > 0 ? (item.count / total) * 100 : 0
           const widthPct = max > 0 ? (item.count / max) * 100 : 0
@@ -78,8 +78,8 @@ export function StatusDistributionChart({
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium capitalize text-ink">{item.label.replaceAll('_', ' ')}</span>
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="font-mono text-xs font-medium tabular-nums capitalize tracking-wide text-ink">{item.label.replaceAll('_', ' ')}</span>
+                <span className="font-mono text-xs tabular-nums tracking-wide text-ink-muted">
                   {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
                 </span>
               </div>
@@ -98,8 +98,8 @@ export function StatusDistributionChart({
         })}
       </div>
 
-      {/* visible summary for sighted + hidden table for screen reader */}
-      <p className="font-mono text-xs text-ink-muted" aria-hidden="true">
+      {/* visible summary mono axes */}
+      <p className="font-mono text-xs tabular-nums tracking-wide text-ink-muted" aria-hidden="true">
         {sorted.length} status{sorted.length > 1 ? 'es' : ''} · leading {sorted[0]!.label.replaceAll('_', ' ')} ({sorted[0]!.count})
       </p>
 
