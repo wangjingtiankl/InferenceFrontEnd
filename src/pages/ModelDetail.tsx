@@ -6,13 +6,14 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Loader2, X } from 'lucide-react'
+import { Loader2, X, ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { Input, Label } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
+import { JsonViewer } from '@/components/JsonViewer'
+import { formatDateTime } from '@/lib/unwrap'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
 
-// handle both API shapes: { model } vs { data: { model } } vs bare
 function unwrapModel(data: unknown): Model | undefined {
   const d = data as Record<string, unknown>
   if (!d) return undefined
@@ -32,7 +33,6 @@ function unwrapVersion(data: unknown): ModelVersion | undefined {
     const inner = (d as { data: unknown }).data as Record<string, unknown>
     if (inner && 'version' in inner) return (inner as { version: ModelVersion }).version
   }
-  // bare version
   if ('id' in d && 'lifecycleState' in d) return d as unknown as ModelVersion
   return undefined
 }
@@ -48,23 +48,6 @@ function unwrapVersions(data: unknown): ModelVersion[] {
     if (Array.isArray(inner)) return inner as ModelVersion[]
   }
   return []
-}
-
-function formatDate(iso?: string | null): string {
-  if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleString('en-CA', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    })
-  } catch {
-    return iso
-  }
 }
 
 export function ModelDetail() {
@@ -89,11 +72,9 @@ export function ModelDetail() {
     enabled: !!modelId && !!activeOrgId,
   })
 
-  // Versions list: try dedicated list endpoint, fallback via deployments with Promise.all
   const versionsListQ = useQuery({
     queryKey: ['model-versions-list', modelId, activeOrgId],
     queryFn: async () => {
-      // preferred: GET /models/:id/versions
       try {
         const r = await apiFetch<unknown>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined })
         const arr = unwrapVersions(r)
@@ -101,9 +82,8 @@ export function ModelDetail() {
         const single = unwrapVersion(r)
         if (single) return [single]
       } catch {
-        // fall through to deployments fallback
+        // fall through
       }
-      // fallback: discover via deployments pinning this model — concurrent fetch
       const deps = await apiFetch<unknown>('/deployments', { orgId: activeOrgId ?? undefined })
       const d = deps as { deployments?: Array<{ versionId: string; modelId?: string }> }
       const list = Array.isArray(d.deployments) ? d.deployments : []
@@ -125,7 +105,6 @@ export function ModelDetail() {
     enabled: !!modelId && !!activeOrgId,
   })
 
-  // Poll single version when validating
   const polledVersionQ = useQuery({
     queryKey: ['model-version', modelId, createdVersionId, activeOrgId],
     queryFn: () => apiFetch<unknown>(`/models/${modelId}/versions/${createdVersionId}`, { orgId: activeOrgId ?? undefined }),
@@ -158,7 +137,6 @@ export function ModelDetail() {
     return undefined
   }, [polledVersion?.lifecycleState, createdVersionId])
 
-  // merge polled version into list for display
   const versions: ModelVersion[] = (() => {
     const base = versionsListQ.data ?? []
     if (!createdVersionId) return base
@@ -240,22 +218,22 @@ export function ModelDetail() {
     }
   }
 
-  if (!activeOrgId) return <div className="text-sm text-zinc-600">Select org.</div>
+  if (!activeOrgId) return <div className="text-sm text-ink-muted">Select org.</div>
   if (modelQ.isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-7 w-40 animate-pulse rounded bg-[oklch(0.92_0.01_75)]" />
-        <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] p-6 space-y-3">
-          <div className="h-4 w-32 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
-          <div className="h-3 w-full animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
-          <div className="h-3 w-2/3 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+        <div className="h-7 w-40 animate-pulse rounded-xl bg-surface-sunken" />
+        <div className="rounded-card border border-line bg-surface p-6 space-y-3 shadow-paper">
+          <div className="h-4 w-32 animate-pulse rounded-xl bg-surface-sunken" />
+          <div className="h-3 w-full animate-pulse rounded-xl bg-surface-sunken" />
+          <div className="h-3 w-2/3 animate-pulse rounded-xl bg-surface-sunken" />
         </div>
-        <div className="rounded-2xl border border-[oklch(0.92_0.01_75)] p-6 space-y-3">
-          <div className="h-4 w-28 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+        <div className="rounded-card border border-line bg-surface p-6 space-y-3 shadow-paper">
+          <div className="h-4 w-28 animate-pulse rounded-xl bg-surface-sunken" />
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
-            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
-            <div className="h-9 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
+            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
+            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
+            <div className="h-9 animate-pulse rounded-xl bg-surface-sunken" />
           </div>
         </div>
       </div>
@@ -264,73 +242,89 @@ export function ModelDetail() {
   if (modelQ.isError) {
     const e = modelQ.error
     const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
-    return <div className="rounded bg-red-50 p-3 text-sm text-red-700">{text}</div>
+    return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{text}</div>
   }
 
   const model = unwrapModel(modelQ.data)
+  const modelName = model?.name ?? modelId ?? ''
 
   return (
     <div className="space-y-6">
-      {/* header */}
-      <div className="flex items-center gap-3 min-w-0">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+        <Link to="/models" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+          模型<span aria-hidden="true"> · </span>Models
+        </Link>
+        <span aria-hidden="true" className="text-ink-muted">
+          <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <span aria-current="page" className="max-w-[32ch] truncate font-medium text-ink" title={modelName}>
+          {modelName}
+        </span>
+        <span aria-hidden="true" className="text-ink-muted">
+          <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <span className="font-mono text-ink-muted">版本</span>
+      </nav>
+
+      <div className="flex flex-wrap items-center gap-3 min-w-0">
         <Link
           to="/models"
-          className="shrink-0 rounded text-sm text-[oklch(0.50_0.02_55)] underline underline-offset-4 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] focus-visible:ring-offset-1"
+          aria-label="返回模型列表"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay shrink-0"
         >
-          ← Models
+          <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          返回模型
         </Link>
-        <h1 className="min-w-0 flex-1 truncate break-words font-serif text-2xl font-bold tracking-tight text-[oklch(0.21_0.015_55)]" title={model?.name ?? modelId}>
-          {model?.name ?? modelId}
+        <h1 className="min-w-0 flex-1 truncate break-words font-serif text-2xl font-bold tracking-tight text-ink" title={modelName}>
+          {modelName}
         </h1>
         {model?.lifecycleState && <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0">{model.lifecycleState}</Badge>}
       </div>
 
-      {/* (a) Model meta */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+      <Card variant="result">
         <CardHeader>
-          <CardTitle className="font-serif">Model</CardTitle>
+          <CardTitle>Model</CardTitle>
           <CardDescription>Basic information about this model.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-zinc-600">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
               id {model?.id ?? modelId}
               {model?.id && (
                 <button
                   type="button"
                   onClick={() => handleCopy(model.id, 'id')}
-                  className="inline-flex h-6 items-center rounded border border-[oklch(0.92_0.01_75)] bg-white px-2 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  className="inline-flex h-6 items-center rounded-xl border border-line bg-surface px-2 text-xs font-medium hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                   aria-label="Copy model id"
                 >
                   {copied === 'id' ? 'Copied' : 'Copy'}
                 </button>
               )}
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-zinc-600">
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-muted">
               defaultVersionId {model?.defaultVersionId ?? '—'}
               {model?.defaultVersionId && (
                 <button
                   type="button"
                   onClick={() => handleCopy(model.defaultVersionId!, 'defaultVersionId')}
-                  className="inline-flex h-6 items-center rounded border border-[oklch(0.92_0.01_75)] bg-white px-2 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  className="inline-flex h-6 items-center rounded-xl border border-line bg-surface px-2 text-xs font-medium hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                   aria-label="Copy default version id"
                 >
                   {copied === 'defaultVersionId' ? 'Copied' : 'Copy'}
                 </button>
               )}
             </span>
-            <span className="text-xs text-[oklch(0.50_0.02_55)]" title={model?.createdAt ?? ''}>
-              {model?.createdAt ? formatDate(model.createdAt) : ''}
+            <span className="text-xs text-ink-muted" title={model?.createdAt ?? ''}>
+              {formatDateTime(model?.createdAt)}
             </span>
           </div>
-          {model?.description && <p className="max-w-prose text-sm leading-6 text-[oklch(0.50_0.02_55)]">{model.description}</p>}
+          {model?.description && <p className="max-w-prose text-sm leading-6 text-ink-muted">{model.description}</p>}
         </CardContent>
       </Card>
 
-      {/* (b) Create Version */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+      <Card variant="primary">
         <CardHeader>
-          <CardTitle className="font-serif">Create Version</CardTitle>
+          <CardTitle>Create Version</CardTitle>
           <CardDescription>Upload model weights to create a new version. Architecture detection runs automatically.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -345,7 +339,7 @@ export function ModelDetail() {
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="font-mono text-xs"
               />
-              <p id="weight-help" className="text-xs leading-none text-[oklch(0.50_0.02_55)]">
+              <p id="weight-help" className="text-xs leading-none text-ink-muted">
                 Hashed with WebCrypto <span aria-hidden="true">·</span> any size — sha256 computed in browser
               </p>
             </div>
@@ -359,7 +353,7 @@ export function ModelDetail() {
                 className="font-mono text-xs"
                 aria-describedby="manifest-help"
               />
-              <p id="manifest-help" className="text-xs leading-none text-[oklch(0.50_0.02_55)]">
+              <p id="manifest-help" className="text-xs leading-none text-ink-muted">
                 Optional · defaults to models/{'{'}org{'}'}/{modelId ? '{model}' : '{model}'}/{'{'}ts{'}'}/manifest.json
               </p>
             </div>
@@ -374,9 +368,9 @@ export function ModelDetail() {
             </Button>
           </div>
           <div aria-live="polite" className="space-y-2">
-            {progress && <div className="rounded border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] p-2 font-mono text-xs text-zinc-700">{progress}</div>}
-            {msg && <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
-            {err && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>}
+            {progress && <div className="rounded-xl border border-line bg-surface-sunken p-2 font-mono text-xs text-ink">{progress}</div>}
+            {msg && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</div>}
+            {err && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</div>}
           </div>
           {polledVersion && polledVersion.lifecycleState === 'validating' && (
             <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
@@ -389,13 +383,13 @@ export function ModelDetail() {
             </div>
           )}
           {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-            <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 p-2 text-xs font-medium text-emerald-800">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[oklch(0.62_0.07_145)]" aria-hidden />
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-xs font-medium text-emerald-800">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-sage" aria-hidden="true" />
               <span>{polledVersion.lifecycleState === 'available' ? 'Ready to deploy' : polledVersion.lifecycleState}</span>
               {polledVersion.lifecycleState === 'available' ? (
                 <Link
                   to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
-                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-emerald-200 bg-white px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                  className="ml-auto inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-emerald-200 bg-surface px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                 >
                   Deploy this version <span aria-hidden="true">→</span>
                 </Link>
@@ -405,14 +399,12 @@ export function ModelDetail() {
         </CardContent>
       </Card>
 
-      {/* (c) Versions list table */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+      <Card variant="result">
         <CardHeader>
-          <CardTitle className="font-serif">Versions</CardTitle>
+          <CardTitle>Versions</CardTitle>
           <CardDescription>New versions are validated automatically. Status updates in real time.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* tag filter */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1 max-w-xs">
               <Input placeholder="Filter by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="font-mono text-xs pr-8" aria-label="Filter by tag" />
@@ -420,7 +412,7 @@ export function ModelDetail() {
                 <IconButton
                   type="button"
                   onClick={() => setTagFilter('')}
-                  className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-zinc-500 hover:bg-zinc-100"
+                  className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-ink-muted hover:bg-surface-sunken"
                   aria-label="Clear filter"
                   size="sm"
                   variant="ghost"
@@ -433,13 +425,13 @@ export function ModelDetail() {
 
           {versionsListQ.isLoading ? (
             <div className="space-y-2">
-              <div className="h-8 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
-              <div className="h-10 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
-              <div className="h-10 animate-pulse rounded bg-[oklch(0.96_0.01_75)]" />
-              <div className="h-10 animate-pulse rounded bg-[oklch(0.94_0.012_75)]" />
+              <div className="h-8 animate-pulse rounded-xl bg-surface-sunken" />
+              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
+              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
+              <div className="h-10 animate-pulse rounded-xl bg-surface-sunken" />
             </div>
           ) : versionsListQ.isError ? (
-            <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center justify-between gap-2">
               <span>
                 {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
                   (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
@@ -450,12 +442,12 @@ export function ModelDetail() {
               </Button>
             </div>
           ) : filteredVersions.length === 0 ? (
-            <div className="text-sm text-zinc-500">{versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}</div>
+            <div className="text-sm text-ink-muted">{versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}</div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+            <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Model versions</caption>
-                <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+                <thead className="bg-surface-sunken text-xs text-ink-muted">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">#</th>
                     <th scope="col" className="px-3 py-2 font-medium">Tag</th>
@@ -468,7 +460,7 @@ export function ModelDetail() {
                 </thead>
                 <tbody>
                   {filteredVersions.map((v) => (
-                    <tr key={v.id} className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
+                    <tr key={v.id} className="border-b border-line last:border-0">
                       <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">#{v.versionNumber}</td>
                       <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{v.tag ?? '—'}</td>
                       <td className="px-3 py-2 whitespace-nowrap">
@@ -478,23 +470,23 @@ export function ModelDetail() {
                         <DetectionCell dr={v.detectionResult} />
                       </td>
                       <td className="hidden px-3 py-2 font-mono text-xs whitespace-nowrap lg:table-cell">{v.lineageType}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-zinc-500 whitespace-nowrap" title={v.createdAt ?? ''}>
-                        {v.createdAt ? formatDate(v.createdAt) : '—'}
+                      <td className="px-3 py-2 font-mono text-xs text-ink-muted whitespace-nowrap" title={v.createdAt ?? ''}>
+                        {formatDateTime(v.createdAt)}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         {v.lifecycleState === 'available' ? (
                           <Link
                             to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
-                            className="inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-[oklch(0.92_0.01_75)] bg-white px-3 text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                            className="inline-flex h-8 min-h-[32px] min-w-[88px] items-center justify-center rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
                           >
                             Deploy
                           </Link>
                         ) : v.lifecycleState === 'validating' ? (
                           <span className="inline-flex items-center gap-1 text-xs text-blue-700">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
                           </span>
                         ) : (
-                          <span className="font-mono text-xs text-zinc-400">—</span>
+                          <span className="font-mono text-xs text-ink-muted">—</span>
                         )}
                       </td>
                     </tr>
@@ -505,12 +497,14 @@ export function ModelDetail() {
           )}
         </CardContent>
       </Card>
+
+      <JsonViewer data={modelQ.data} title="Raw payload" defaultCollapsed variant="reference" collapsedLabel="Diagnostics — full model JSON for debugging" />
     </div>
   )
 }
 
 function DetectionCell({ dr }: { dr: DetectionResult }) {
-  if (!dr) return <span className="text-xs text-zinc-400">—</span>
+  if (!dr) return <span className="text-xs text-ink-muted">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
     <div className="space-y-1 max-w-[280px]">
@@ -521,22 +515,22 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
         <Badge variant={confidenceBadge(dr.confidence) as never} className="text-xs">
           {dr.confidence}
         </Badge>
-        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-zinc-500">{dr.minVramMb} MB</span>}
+        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs text-ink-muted">{dr.minVramMb} MB</span>}
       </div>
       {(dr.architecture || typeof dr.detectedVia === 'number') && (
-        <div className="truncate font-mono text-xs text-zinc-500" title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}>
+        <div className="truncate font-mono text-xs text-ink-muted" title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}>
           {dr.architecture && <span className="truncate">{dr.architecture}</span>}
-          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-zinc-400" aria-hidden="true"> · </span>}
-          {typeof dr.detectedVia === 'number' && <span className="text-zinc-400">via {dr.detectedVia}</span>}
+          {dr.architecture && typeof dr.detectedVia === 'number' && <span className="text-ink-muted" aria-hidden="true"> · </span>}
+          {typeof dr.detectedVia === 'number' && <span className="text-ink-muted">via {dr.detectedVia}</span>}
         </div>
       )}
       {hasDetails && (
         <details className="group">
-          <summary className="cursor-pointer list-none text-xs text-[oklch(0.50_0.02_55)] underline underline-offset-2 hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">Details</summary>
+          <summary className="cursor-pointer list-none text-xs text-ink-muted underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-xl">Details</summary>
           <div className="mt-1 space-y-1">
             {dr.warnings && dr.warnings.length > 0 && <div className="text-xs text-amber-700">warnings: {dr.warnings.join(', ')}</div>}
             {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-              <div className="font-mono text-xs text-zinc-500">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+              <div className="font-mono text-xs text-ink-muted">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
             )}
           </div>
         </details>

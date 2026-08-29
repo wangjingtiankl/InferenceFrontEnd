@@ -5,6 +5,9 @@ import { apiFetch } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { JsonViewer } from '@/components/JsonViewer'
+import { formatDateTime } from '@/lib/unwrap'
+import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import type { TrainingJob } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
@@ -28,24 +31,13 @@ const FLOW = [
   'completed',
 ] as const
 
-function formatUtc(v: unknown): string {
-  if (v == null || v === '') return '—'
-  try {
-    const d = new Date(String(v))
-    if (Number.isNaN(d.getTime())) return String(v)
-    return d.toLocaleString('en-US', { timeZone: 'UTC', hour12: false }) + ' UTC'
-  } catch {
-    return String(v ?? '—')
-  }
-}
-
 function CopyBtn({ value, label }: { value: string; label?: string }) {
   if (!value || value === '—') return null
   return (
     <button
       type="button"
       onClick={() => void navigator.clipboard.writeText(String(value))}
-      className="inline-flex h-6 shrink-0 items-center rounded-md border border-[oklch(0.92_0.01_75)] bg-white px-1.5 text-[10px] font-medium leading-none text-[oklch(0.50_0.02_55)] hover:bg-[oklch(0.98_0.012_75)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+      className="inline-flex h-6 shrink-0 items-center rounded-xl border border-line bg-surface px-1.5 text-[10px] font-medium leading-none text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
       title={label ? `${label}: ${value}` : value}
       aria-label={`Copy ${label ?? value}`}
     >
@@ -88,32 +80,45 @@ export function TrainingDetail() {
   if (!activeOrgId)
     return (
       <div className="space-y-6">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+          <Link to="/training" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+            训练<span aria-hidden="true"> · </span>Training
+          </Link>
+          <span aria-hidden="true" className="text-ink-muted">
+            <ChevronRight className="h-3 w-3" aria-hidden="true" />
+          </span>
+          <span aria-current="page" className="max-w-[28ch] truncate font-medium text-ink" title={id}>
+            {id ?? '—'}
+          </span>
+        </nav>
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/training"
-            className="text-sm text-[oklch(0.50_0.02_55)] underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+            aria-label="返回训练列表"
+            className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay shrink-0"
           >
-            ← Training
+            <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            返回训练
           </Link>
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
             Training job
           </h1>
         </div>
-        <Card className="border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] shadow-none">
+        <Card variant="reference">
           <CardContent className="p-8 text-center">
-            <p className="font-serif text-sm font-medium text-[oklch(0.21_0.015_55)]">No organization selected</p>
-            <p className="mt-1 font-mono text-xs text-[oklch(0.50_0.02_55)]">
+            <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
+            <p className="mt-1 font-mono text-xs text-ink-muted">
               Select an org to view this training job — every request is scoped by{' '}
-              <code className="rounded border border-[oklch(0.92_0.01_75)] bg-white px-1 py-0.5">?orgId=</code>
+              <code className="rounded-xl border border-line bg-surface px-1 py-0.5">?orgId=</code>
             </p>
           </CardContent>
         </Card>
       </div>
     )
-  if (q.isLoading) return <div className="text-sm text-zinc-500">Loading…</div>
+  if (q.isLoading) return <div className="text-sm text-ink-muted">Loading…</div>
   if (q.isError) {
     const msg = q.error instanceof Error ? q.error.message : 'Failed'
-    return <div className="rounded bg-red-50 p-3 text-sm text-red-700">{msg}</div>
+    return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{msg}</div>
   }
 
   const data = q.data as { job: TrainingJob; progress?: unknown; status?: unknown } | undefined
@@ -124,9 +129,8 @@ export function TrainingDetail() {
     hyperparameters?: Record<string, unknown>
   } & Record<string, unknown>
 
-  if (!job) return <div className="rounded bg-red-50 p-3 text-sm text-red-700">Training job not found</div>
+  if (!job) return <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Training job not found</div>
 
-  // derive lineage fields that may live on job or job.spec
   const sourceJobId =
     (job.sourceJobId as string | null | undefined) ??
     (job.spec?.sourceJobId as string | undefined) ??
@@ -139,14 +143,12 @@ export function TrainingDetail() {
     null
   const rawProgress = data?.progress
   const rawStatus = data?.status
-  // details = spec + hyperparameters + progress/status for raw view
   const detailsPayload = {
     job,
     ...(rawProgress !== undefined ? { progress: rawProgress } : {}),
     ...(rawStatus !== undefined ? { status: rawStatus } : {}),
   }
 
-  // resume guard
   const isOom = Boolean(job.error && /OOM|out of memory/i.test(String(job.error)))
   const specMax = (job.spec as Record<string, unknown> | undefined)?.['maxResumeCount'] as number | undefined
   const specMax2 = (job.spec as Record<string, unknown> | undefined)?.['maxResume'] as number | undefined
@@ -162,7 +164,6 @@ export function TrainingDetail() {
         : ''
   const resumePending = resumeMut.isPending
 
-  // hyperparameters derive
   let hyper: Record<string, unknown> | null = null
   const h1 = (job.spec as Record<string, unknown> | undefined)?.hyperparameters as Record<string, unknown> | undefined
   const h2 = (job as unknown as Record<string, unknown>).hyperparameters as Record<string, unknown> | undefined
@@ -171,8 +172,6 @@ export function TrainingDetail() {
   } else if (h2 && typeof h2 === 'object' && !Array.isArray(h2) && Object.keys(h2).length > 0) {
     hyper = h2
   } else {
-    // fallback: spec itself may hold hyperparameters flat
-    // only treat spec as hyperparameters if it contains no known job top-level keys beyond hyper-like
     const specRec = job.spec as Record<string, unknown> | undefined
     if (specRec && typeof specRec === 'object' && !Array.isArray(specRec)) {
       const knownNotHyper: Record<string, true> = {
@@ -190,41 +189,28 @@ export function TrainingDetail() {
       }
       const entries = Object.entries(specRec)
       const filtered = entries.filter(([k]) => !knownNotHyper[k])
-      // if spec has hyperparameters keys mixed in, use filtered; if spec is purely hyperparameters (no known keys), use whole spec
       if (entries.length > 0) {
         if (filtered.length === entries.length && entries.length > 0) {
-          // spec is flat hyperparameters (e.g. { learning_rate, epochs })
-          // heuristic: if spec looks like hyper map (small keys, no ULID values), treat as hyper
-          // but to avoid false positive when spec is empty, require at least one hyper-like key
           const hyperLikeKeys = ['learning_rate', 'lr', 'epochs', 'batch_size', 'batchSize', 'weight_decay', 'warmup', 'lora_r', 'lora_alpha', 'dropout', 'max_steps', 'gradient_accumulation']
           const hasHyperLike = entries.some(([k]) => hyperLikeKeys.includes(k) || k.includes('rate') || k.includes('epoch') || k.includes('batch'))
           if (hasHyperLike || entries.length <= 6) {
-            // if no known keys and small, assume it is hyperparameters only when h1/h2 missing but spec has content
-            // However to avoid showing job spec as hyper when it clearly is job spec (contains baseModelId etc), we already filtered
-            // So pure hyper case -> use spec
             hyper = specRec
           }
         } else if (filtered.length > 0) {
           hyper = Object.fromEntries(filtered) as Record<string, unknown>
-          // if filtered is too generic (still contains job-like), keep only if has hyper-like
           if (Object.keys(hyper).length === 0) hyper = null
         }
       }
-      // final fallback strict: if we used specRec directly but it still contains known keys, null out
       if (hyper === specRec) {
         const hasKnown = Object.keys(specRec).some((k) => !!knownNotHyper[k])
         if (hasKnown) {
-          // spec contains known keys, so filtered should have been used; if we are here it means spec was pure but had known? shouldn't happen
-          // fallback to filtered
           const f = Object.fromEntries(Object.entries(specRec).filter(([k]) => !knownNotHyper[k]))
           hyper = Object.keys(f).length > 0 ? f : null
         }
       }
     }
   }
-  // if hyper still empty or not object, null
   if (hyper && (typeof hyper !== 'object' || Array.isArray(hyper) || Object.keys(hyper).length === 0)) hyper = null
-  // also exclude case where hyper is same as spec and spec had no hyper-like content -> already handled
 
   const idStr = String(job.id)
   const baseModelIdStr = String(job.baseModelId ?? '—')
@@ -235,19 +221,32 @@ export function TrainingDetail() {
 
   return (
     <div className="space-y-6">
-      {/* Header — back Link + Display job id mono + stateBadge */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+        <Link to="/training" className="rounded px-1 py-0.5 hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay">
+          训练<span aria-hidden="true"> · </span>Training
+        </Link>
+        <span aria-hidden="true" className="text-ink-muted">
+          <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <span aria-current="page" className="max-w-[28ch] truncate font-mono text-ink" title={idStr}>
+          {idStr.slice(0, 8)}…
+        </span>
+      </nav>
+
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/training"
-          className="text-sm text-[oklch(0.50_0.02_55)] underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+          aria-label="返回训练列表"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay shrink-0"
         >
-          ← Training
+          <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          返回训练
         </Link>
-        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-[oklch(0.21_0.015_55)] text-balance">
+        <h1 className="font-serif text-[clamp(1.75rem,4vw,2.25rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">
           Training job
         </h1>
         <span className="inline-flex items-center gap-1.5">
-          <span className="font-mono text-xs text-[oklch(0.50_0.02_55)] break-all" title={idStr}>
+          <span className="font-mono text-xs text-ink-muted break-all" title={idStr}>
             {idStr}
           </span>
           <CopyBtn value={idStr} label="job id" />
@@ -255,27 +254,27 @@ export function TrainingDetail() {
         <Badge variant={stateBadge(job.state) as never}>{job.state}</Badge>
       </div>
 
-      {/* Meta */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+      <Card variant="result">
         <CardHeader>
-          <CardTitle className="font-serif">Meta</CardTitle>
+          <CardTitle>Meta</CardTitle>
           <CardDescription>
             Training 10-state — <code className="font-mono text-xs">queued <span aria-hidden="true">→</span> provisioning <span aria-hidden="true">→</span> initializing <span aria-hidden="true">→</span> running <span aria-hidden="true">→</span> checkpointing <span aria-hidden="true">→</span> finalizing <span aria-hidden="true">→</span> completed</code> plus{' '}
             <code className="font-mono text-xs">failed / cancelling <span aria-hidden="true">→</span> cancelled</code> <span aria-hidden="true">·</span> poll {TRAINING_POLL_MS}ms while active
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+          <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+              <caption className="sr-only">Training job meta</caption>
+              <thead className="bg-surface-sunken text-xs text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Field</th>
-                  <th className="px-3 py-2 font-medium">Value</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Field</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Value</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">baseModelId</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">baseModelId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     <span className="inline-flex items-center gap-1.5">
                       <span>{baseModelIdStr}</span>
@@ -283,8 +282,8 @@ export function TrainingDetail() {
                     </span>
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">baseVersionId</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">baseVersionId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     <span className="inline-flex items-center gap-1.5">
                       <span>{baseVersionIdStr}</span>
@@ -292,8 +291,8 @@ export function TrainingDetail() {
                     </span>
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">datasetId</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">datasetId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     <span className="inline-flex items-center gap-1.5">
                       <span>{datasetIdStr}</span>
@@ -301,18 +300,18 @@ export function TrainingDetail() {
                     </span>
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">method</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">method</th>
                   <td className="px-3 py-2 font-mono text-xs">{job.method}</td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">gpuType × count</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">gpuType × count</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     {job.gpuType} × {job.gpuCount}
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">sourceJobId</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">sourceJobId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     {sourceJobId ? (
                       <span className="inline-flex items-center gap-1.5">
@@ -320,12 +319,12 @@ export function TrainingDetail() {
                         <CopyBtn value={String(sourceJobId)} label="sourceJobId" />
                       </span>
                     ) : (
-                      <span className="text-[oklch(0.50_0.02_55)]">—</span>
+                      <span className="text-ink-muted">—</span>
                     )}
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">outputVersionId</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">outputVersionId</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     {job.outputVersionId ? (
                       <span className="inline-flex flex-wrap items-center gap-2">
@@ -334,19 +333,19 @@ export function TrainingDetail() {
                         {job.state === 'completed' && (
                           <Link
                             to={`/models/${job.baseModelId}`}
-                            className="underline decoration-[oklch(0.92_0.01_75)] underline-offset-4 hover:text-[oklch(0.21_0.015_55)]"
+                            className="underline decoration-line underline-offset-4 hover:text-ink"
                           >
                             View model <span aria-hidden="true">·</span> lineage
                           </Link>
                         )}
                       </span>
                     ) : (
-                      <span className="text-[oklch(0.50_0.02_55)]">— null until completed (fine_tune)</span>
+                      <span className="text-ink-muted">— null until completed (fine_tune)</span>
                     )}
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">resumeCount</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">resumeCount</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     <span className="inline-flex items-center gap-2">
                       <span>
@@ -359,17 +358,17 @@ export function TrainingDetail() {
                     </span>
                   </td>
                 </tr>
-                <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                  <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">created / updated</td>
+                <tr className="border-b border-line last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">created / updated</th>
                   <td className="px-3 py-2 font-mono text-xs">
-                    <span title={String(job.createdAt)}>{formatUtc(job.createdAt)}</span>
+                    <span title={String(job.createdAt)}>{formatDateTime(job.createdAt)}</span>
                     {' / '}
-                    <span title={String(job.updatedAt)}>{formatUtc(job.updatedAt)}</span>
+                    <span title={String(job.updatedAt)}>{formatDateTime(job.updatedAt)}</span>
                   </td>
                 </tr>
                 {job.error && (
-                  <tr className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                    <td className="px-3 py-2 text-[oklch(0.50_0.02_55)]">error</td>
+                  <tr className="border-b border-line last:border-0">
+                    <th scope="row" className="px-3 py-2 text-left font-normal text-ink-muted">error</th>
                     <td className="px-3 py-2 text-xs text-red-600 break-all">{job.error}</td>
                   </tr>
                 )}
@@ -378,19 +377,20 @@ export function TrainingDetail() {
           </div>
           {hyper && (
             <div className="mt-6">
-              <h3 className="mb-2 font-serif text-sm font-semibold text-[oklch(0.21_0.015_55)]">Hyperparameters</h3>
-              <div className="overflow-x-auto rounded-xl border border-[oklch(0.92_0.01_75)]">
+              <h3 className="mb-2 font-serif text-sm font-semibold text-ink">Hyperparameters</h3>
+              <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-[oklch(0.98_0.012_75)] text-xs text-[oklch(0.50_0.02_55)]">
+                  <caption className="sr-only">Hyperparameters</caption>
+                  <thead className="bg-surface-sunken text-xs text-ink-muted">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Key</th>
-                      <th className="px-3 py-2 font-medium">Value</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Key</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Value</th>
                     </tr>
                   </thead>
                   <tbody>
                     {Object.entries(hyper).map(([k, v]) => (
-                      <tr key={k} className="border-b border-[oklch(0.92_0.01_75)] last:border-0">
-                        <td className="px-3 py-2 font-mono text-xs text-[oklch(0.50_0.02_55)]">{k}</td>
+                      <tr key={k} className="border-b border-line last:border-0">
+                        <th scope="row" className="px-3 py-2 font-mono text-xs text-ink-muted text-left font-normal">{k}</th>
                         <td className="px-3 py-2 font-mono text-xs break-all">{typeof v === 'string' ? v : JSON.stringify(v)}</td>
                       </tr>
                     ))}
@@ -402,13 +402,13 @@ export function TrainingDetail() {
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               onClick={() => void q.refetch()}
-              className="inline-flex h-8 items-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)]"
+              className="inline-flex h-8 items-center rounded-xl border border-line bg-surface px-3 text-xs font-medium hover:bg-surface-sunken"
             >
               Refresh
             </button>
             <button
               onClick={() => void navigator.clipboard.writeText(idStr)}
-              className="inline-flex h-8 items-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-3 text-xs font-medium hover:bg-[oklch(0.98_0.012_75)]"
+              className="inline-flex h-8 items-center rounded-xl border border-line bg-surface px-3 text-xs font-medium hover:bg-surface-sunken"
             >
               Copy job ID
             </button>
@@ -436,10 +436,9 @@ export function TrainingDetail() {
         </CardContent>
       </Card>
 
-      {/* Stage — textual stepper */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
+      <Card variant="result">
         <CardHeader>
-          <CardTitle className="font-serif">Stage</CardTitle>
+          <CardTitle>Stage</CardTitle>
           <CardDescription>
             Polls every {TRAINING_POLL_MS}ms while{' '}
             <code className="font-mono text-xs">{ACTIVE_STATES.join(' / ')}</code> — stops at{' '}
@@ -448,7 +447,7 @@ export function TrainingDetail() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <div className="mb-2 text-xs font-medium tracking-wide text-[oklch(0.50_0.02_55)]">Main flow</div>
+            <div className="mb-2 text-xs font-medium tracking-wide text-ink-muted">Main flow</div>
             <div className="flex flex-wrap items-center gap-1.5">
               {FLOW.map((s, idx) => {
                 const isCurrent = job.state === s
@@ -460,77 +459,63 @@ export function TrainingDetail() {
                       className={
                         isCurrent
                           ? isCompleted
-                            ? 'bg-[oklch(0.62_0.07_145)] text-white border-transparent shadow-[0_2px_8px_oklch(0.62_0.07_145/0.25)]'
-                            : 'bg-[oklch(0.58_0.14_35)] text-white border-transparent shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]'
+                            ? 'bg-sage text-white border-transparent shadow-clay-glow'
+                            : 'bg-clay text-white border-transparent shadow-clay-glow'
                           : ''
                       }
                       aria-current={isCurrent ? 'step' : undefined}
                     >
                       {s}
                     </Badge>
-                    {idx < FLOW.length - 1 && <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>}
+                    {idx < FLOW.length - 1 && <span className="text-xs text-ink-muted" aria-hidden="true">→</span>}
                   </span>
                 )
               })}
-              <span className="mx-1 hidden h-px w-6 bg-[oklch(0.92_0.01_75)] sm:inline-block" aria-hidden />
+              <span className="mx-1 hidden h-px w-6 bg-line sm:inline-block" aria-hidden="true" />
               <Badge
                 variant={stateBadge('failed') as never}
-                className={job.state === 'failed' ? 'bg-[oklch(0.58_0.14_35)] text-white border-transparent' : ''}
+                className={job.state === 'failed' ? 'bg-clay text-white border-transparent' : ''}
                 aria-current={job.state === 'failed' ? 'step' : undefined}
               >
                 failed
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">terminal</span>
-              <span className="mx-1 hidden h-px w-6 bg-[oklch(0.92_0.01_75)] sm:inline-block" aria-hidden />
+              <span className="text-xs text-ink-muted">terminal</span>
+              <span className="mx-1 hidden h-px w-6 bg-line sm:inline-block" aria-hidden="true" />
               <Badge
                 variant={stateBadge('cancelling') as never}
-                className={job.state === 'cancelling' ? 'bg-[oklch(0.58_0.14_35)] text-white border-transparent shadow-[0_2px_8px_oklch(0.58_0.14_35/0.25)]' : ''}
+                className={job.state === 'cancelling' ? 'bg-clay text-white border-transparent shadow-clay-glow' : ''}
                 aria-current={job.state === 'cancelling' ? 'step' : undefined}
               >
                 cancelling
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]" aria-hidden="true">→</span>
+              <span className="text-xs text-ink-muted" aria-hidden="true">→</span>
               <Badge
                 variant={stateBadge('cancelled') as never}
-                className={job.state === 'cancelled' ? 'bg-[oklch(0.58_0.14_35)] text-white border-transparent' : ''}
+                className={job.state === 'cancelled' ? 'bg-clay text-white border-transparent' : ''}
                 aria-current={job.state === 'cancelled' ? 'step' : undefined}
               >
                 cancelled
               </Badge>
-              <span className="text-xs text-[oklch(0.50_0.02_55)]">terminal</span>
+              <span className="text-xs text-ink-muted">terminal</span>
             </div>
-            <p className="mt-2 text-xs text-[oklch(0.50_0.02_55)]">
+            <p className="mt-2 text-xs text-ink-muted">
               Training progresses queued <span aria-hidden="true">→</span> provisioning <span aria-hidden="true">→</span> initializing <span aria-hidden="true">→</span> running <span aria-hidden="true">→</span> checkpointing <span aria-hidden="true">→</span> finalizing <span aria-hidden="true">→</span> completed. Failed can exit from any
               active state; cancelling <span aria-hidden="true">→</span> cancelled.
             </p>
-            <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">
-              Current status: <span className="font-semibold text-[oklch(0.58_0.14_35)]">{job.state}</span>
+            <p className="mt-1 text-xs text-ink-muted">
+              Current status: <span className="font-semibold text-clay">{job.state}</span>
             </p>
-            <p className="mt-1 text-xs text-[oklch(0.50_0.02_55)]">Badges show progression; failed is terminal from any active state</p>
+            <p className="mt-1 text-xs text-ink-muted">Badges show progression; failed is terminal from any active state</p>
           </div>
 
-          <div className="rounded-xl border border-dashed border-[oklch(0.88_0.01_75)] bg-[oklch(0.98_0.012_75)] p-3 text-xs leading-relaxed text-[oklch(0.50_0.02_55)]">
+          <div className="rounded-xl border border-dashed border-line-strong bg-surface-sunken p-3 text-xs leading-relaxed text-ink-muted">
             Status updates automatically.{' '}
             {job.state === 'failed' ? 'You can resume a failed job.' : job.state === 'completed' ? 'Training completed successfully.' : 'Training in progress.'}
           </div>
         </CardContent>
       </Card>
 
-      {/* Raw JSON details  */}
-      <Card className="rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]">
-        <CardHeader>
-          <CardTitle className="font-serif">Raw</CardTitle>
-          <CardDescription>Full job payload — progress/status JSON-lines from NodeAgent when present.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <details>
-            <summary className="cursor-pointer text-xs font-medium text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] rounded">
-              Raw JSON details
-            </summary>
-            <pre className="mt-2 overflow-auto rounded bg-zinc-900 p-3 text-xs text-zinc-100 font-mono">{JSON.stringify(detailsPayload, null, 2)}</pre>
-          </details>
-        </CardContent>
-      </Card>
+      <JsonViewer data={detailsPayload} title="Raw" defaultCollapsed variant="reference" collapsedLabel="Full job payload — progress/status JSON-lines from NodeAgent when present" />
     </div>
   )
 }

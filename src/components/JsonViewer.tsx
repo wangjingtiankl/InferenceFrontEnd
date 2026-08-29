@@ -11,6 +11,7 @@ type JsonViewerProps = {
   maxHeight?: string
   className?: string
   collapsedLabel?: string
+  variant?: 'result' | 'reference'
 }
 
 function escapeHtml(s: string): string {
@@ -24,6 +25,7 @@ export function JsonViewer({
   maxHeight = '320px',
   className,
   collapsedLabel,
+  variant = 'result',
 }: JsonViewerProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [copied, setCopied] = useState(false)
@@ -48,10 +50,9 @@ export function JsonViewer({
   const highlighted = useMemo(() => {
     if (!query.trim()) return null
     const q = query.trim()
-    // case-insensitive highlight; escape HTML first then wrap matches
     const escaped = escapeHtml(json)
     const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-    return escaped.replace(re, '<mark class="rounded bg-amber-200 px-0.5 text-amber-900">$1</mark>')
+    return escaped.replace(re, '<mark class="rounded-sm bg-amber-200 px-0.5 text-amber-900">$1</mark>')
   }, [json, query])
 
   const countLabel = useMemo(() => {
@@ -63,18 +64,20 @@ export function JsonViewer({
     return null
   }, [data])
 
+  const variantClasses = variant === 'reference' ? 'border-dashed border-line-strong shadow-none' : 'border-line shadow-paper'
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-2xl border border-[oklch(0.92_0.01_75)] bg-white shadow-[0_4px_16px_oklch(0_0_0/0.04)]',
+        'overflow-hidden rounded-card border bg-surface',
+        variantClasses,
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-sunken px-3 py-2">
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+          className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-medium text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
           aria-expanded={!collapsed}
         >
           <span
@@ -85,13 +88,13 @@ export function JsonViewer({
           </span>
           {title}
           {countLabel ? (
-            <span className="font-mono text-[10px] text-[oklch(0.50_0.02_55)]">
+            <span className="font-mono text-[10px] text-ink-muted">
               <span aria-hidden="true">· </span>
               {countLabel}
             </span>
           ) : null}
           {collapsedLabel && collapsed ? (
-            <span className="hidden text-[10px] text-[oklch(0.50_0.02_55)] sm:inline">
+            <span className="hidden text-[10px] text-ink-muted sm:inline">
               <span aria-hidden="true">· </span>
               {collapsedLabel}
             </span>
@@ -106,13 +109,13 @@ export function JsonViewer({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
                 aria-label="Search JSON"
-                className="h-7 w-28 rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-2 pr-6 font-mono text-xs text-[oklch(0.21_0.015_55)] placeholder:text-[oklch(0.50_0.02_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)] sm:w-32"
+                className="h-7 w-28 rounded-xl border border-line bg-surface px-2 pr-6 font-mono text-xs text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:w-32"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-[oklch(0.50_0.02_55)] hover:text-[oklch(0.21_0.015_55)]"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-ink-muted hover:text-ink"
                   aria-label="Clear search"
                   size="sm"
                 >
@@ -124,7 +127,7 @@ export function JsonViewer({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-7 items-center rounded-xl border border-[oklch(0.92_0.01_75)] bg-white px-2.5 font-mono text-xs font-medium text-[oklch(0.21_0.015_55)] hover:bg-[oklch(0.98_0.012_75)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+            className="inline-flex h-7 items-center rounded-xl border border-line bg-surface px-2.5 font-mono text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
           >
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -133,21 +136,20 @@ export function JsonViewer({
 
       {!collapsed && (
         <div className="relative">
-          {/* mobile search */}
-          <div className="border-b border-[oklch(0.92_0.01_75)] px-3 py-2 sm:hidden">
+          <div className="border-b border-line px-3 py-2 sm:hidden">
             <div className="relative">
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search JSON…"
                 aria-label="Search JSON"
-                className="h-7 w-full rounded-xl border border-[oklch(0.92_0.01_75)] bg-[oklch(0.98_0.012_75)] px-2 pr-6 font-mono text-xs placeholder:text-[oklch(0.50_0.02_55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.58_0.14_35)]"
+                className="h-7 w-full rounded-xl border border-line bg-surface-sunken px-2 pr-6 font-mono text-xs placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-[oklch(0.50_0.02_55)]"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded p-0.5 text-ink-muted"
                   aria-label="Clear search"
                   size="sm"
                 >
@@ -158,7 +160,7 @@ export function JsonViewer({
           </div>
 
           <pre
-            className="overflow-auto bg-[oklch(0.98_0.012_75)] p-3 pr-4 font-mono text-xs leading-5 text-[oklch(0.21_0.015_55)]"
+            className="overflow-auto bg-surface-sunken p-3 pr-4 font-mono text-xs leading-5 text-ink"
             style={{ maxHeight }}
           >
             {highlighted ? (
