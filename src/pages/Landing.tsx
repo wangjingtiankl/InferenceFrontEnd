@@ -250,8 +250,8 @@ export function Landing() {
               <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" /> org-scoped · gateway SSE · scale-to-zero
             </div>
             <h1
-              className="mt-6 font-semibold leading-none tracking-[-0.045em] text-[#FAFAFA] landing-grid-reveal"
-              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: '60px' }}
+              className="mt-6 font-semibold leading-[0.95] tracking-[-0.02em] text-[#FAFAFA] landing-grid-reveal"
+              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(36px, 5vw, 60px)' }}
             >
               你的模型，你的 API。
               <br />
@@ -270,13 +270,13 @@ export function Landing() {
             </div>
 
             {/* copyable curl + grid-reveal + ping-once */}
-            <div className="landing-grid-reveal mt-6 flex min-w-0 items-center gap-2 border border-[#222225] bg-[#111113] p-2">
+            <div className="landing-grid-reveal mt-6 flex min-w-0 items-center gap-3 border border-[#2a2a2e] bg-[#111113] p-3">
               <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-[#FAFAFA]">{CURL + '\n' + CURL2}</pre>
               <button
                 type="button"
                 onClick={handleCopy}
                 aria-label={copied ? '已复制' : '复制命令'}
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${copied ? 'border-[#6366F1] text-[#6366F1] landing-ping-once' : 'border-[#222225]'}`}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center border bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${copied ? 'border-[#6366F1] text-[#6366F1] landing-ping-once' : 'border-[#2a2a2e]'}`}
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
@@ -287,12 +287,13 @@ export function Landing() {
               <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-[#4338CA] px-6 font-mono text-sm font-medium text-white hover:bg-[#4338CA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">
                 开始使用 <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
-              <a href="#tabs" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-[#222225] bg-[#000] px-5 font-mono text-xs font-medium text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+              <a href="#tabs" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-[#3f3f46] bg-[#000] px-5 font-mono text-sm font-medium text-[#FAFAFA] hover:border-[#52525b] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
                 观看演示
               </a>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-[#71717a]">
+            <div className="mt-2 font-mono text-xs text-[#71717a]">新用户赠 $20 · 无需信用卡 · org-scoped 隔离</div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-[#71717a]">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" /> HttpOnly 会话</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" /> Bearer sk-* 推理</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#A1A1AA]" aria-hidden="true" /> org-scoped 隔离</span>
@@ -300,7 +301,7 @@ export function Landing() {
           </div>
 
           {/* Right terminal #11112b + 8×3 indigo matrix decoration */}
-          <div className="hidden min-w-0 lg:block">
+          <div className="min-w-0 lg:block">
             <div className="relative overflow-hidden border border-[#222225] bg-[#11112b] landing-grid-reveal">
               {/* 8×3靛蓝矩阵底层装饰 */}
               <div className="pointer-events-none absolute inset-0 opacity-[0.28]" aria-hidden="true">
@@ -371,25 +372,30 @@ export function Landing() {
 
         {/* Logo wall — marquee capable */}
         <section className="border-b border-[#222225] bg-[#000] px-4 py-4 sm:px-6" aria-label="生态">
-          <div className="hidden sm:flex items-center justify-between gap-6 font-mono text-xs tracking-wide text-[#71717a]">
-            <span>vLLM</span><span className="text-[#3f3f46]" aria-hidden="true">·</span>
-            <span>TGI</span><span className="text-[#3f3f46]" aria-hidden="true">·</span>
-            <span>RunPod</span><span className="text-[#3f3f46]" aria-hidden="true">·</span>
-            <span>Aliyun PAI</span><span className="text-[#3f3f46]" aria-hidden="true">·</span>
-            <span>S3</span><span className="text-[#3f3f46]" aria-hidden="true">·</span>
+          <div className="hidden sm:flex items-center justify-between gap-6 font-mono text-xs tracking-wide text-[#A1A1AA]">
+            <span>vLLM</span><span className="text-[#52525b]" aria-hidden="true">·</span>
+            <span>TGI</span><span className="text-[#52525b]" aria-hidden="true">·</span>
+            <span>RunPod</span><span className="text-[#52525b]" aria-hidden="true">·</span>
+            <span>Aliyun PAI</span><span className="text-[#52525b]" aria-hidden="true">·</span>
+            <span>S3</span><span className="text-[#52525b]" aria-hidden="true">·</span>
             <span>HuggingFace</span>
-            <span className="ml-auto hidden items-center gap-2 text-[#6366F1] lg:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] landing-status-pulse" aria-hidden="true" /> GpuSource · ServingRuntime · TrainingFramework 可插拔</span>
+            <span className="ml-auto hidden items-center gap-2 text-[#6366F1] sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] landing-status-pulse" aria-hidden="true" /> GpuSource · ServingRuntime · TrainingFramework 可插拔</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs tracking-wide text-[#71717a] sm:hidden">
-            <span>vLLM</span><span className="text-[#3f3f46]">·</span><span>TGI</span><span className="text-[#3f3f46]">·</span><span>S3</span><span className="text-[#3f3f46]">·</span><span>HuggingFace</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs tracking-wide text-[#A1A1AA] sm:hidden">
+            <span>vLLM</span><span className="text-[#52525b]">·</span><span>TGI</span><span className="text-[#52525b]">·</span><span>RunPod</span><span className="text-[#52525b]">·</span><span>Aliyun PAI</span><span className="text-[#52525b]">·</span><span>S3</span><span className="text-[#52525b]">·</span><span>HuggingFace</span>
           </div>
         </section>
 
-        {/* 01-07 grid · H3 20px/400 + stagger + hover */}
+        {/* 01-07 grid · H3 20px/400 + stagger + hover — last odd spans 2 */}
         <section id="features" className="border-b border-[#222225]">
           <div className="grid gap-px bg-[#222225] md:grid-cols-2 landing-stagger">
-            {FEATURES.map((f) => (
-              <div key={f.n} className="group min-w-0 bg-[#000] p-6 transition-colors duration-150 hover:bg-[#0a0a0a] focus-within:bg-[#0a0a0a]">
+            {FEATURES.map((f, idx) => {
+              const isLastOdd = FEATURES.length % 2 === 1 && idx === FEATURES.length - 1
+              return (
+                <div
+                  key={f.n}
+                  className={`group min-w-0 p-6 transition-colors duration-150 hover:bg-[#0a0a0a] focus-within:bg-[#0a0a0a] ${isLastOdd ? 'bg-[#0a0a0a] md:col-span-2 border-t border-[#222225]/50' : 'bg-[#000]'}`}
+                >
                 <div className="font-mono text-xs tracking-wide text-[#6366F1]">// {f.n}</div>
                 <h3
                   className={`mt-2 text-xl leading-tight tracking-tight group-hover:text-white ${f.bold ? 'font-semibold text-[#FAFAFA]' : 'font-normal text-[#FAFAFA]'}`}
@@ -400,7 +406,8 @@ export function Landing() {
                 <p className="mt-2 text-sm leading-6 text-[#A1A1AA]">{f.desc}</p>
                 <p className="mt-2 font-mono text-xs leading-5 text-[#71717a]" aria-hidden="true">{f.mono}</p>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

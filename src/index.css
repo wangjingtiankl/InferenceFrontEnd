@@ -491,7 +491,7 @@
   height: var(--section-gap); min-height: var(--section-gap);
   border-top: 1px solid #222225; border-bottom: 1px solid #222225;
   background: #000; display: flex; align-items: center; justify-content: center;
-  font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.08em; color: #3f3f46;
+  font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.08em; color: #71717a;
 }
 .landing-rhythm--inner {
   display: inline-flex; align-items: center; gap: 0.75rem; opacity: 0.9;
