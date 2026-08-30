@@ -184,14 +184,14 @@ export function Login() {
 
               <Button
                 type="submit"
-                className="w-full rounded-full bg-[#FAFAFA] text-[#000] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                className="w-full rounded-full bg-[#FAFAFA] hover:bg-white disabled:bg-[#FAFAFA] !text-[#000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 disabled={loading}
                 aria-busy={loading}
               >
                 {loading ? (
                   <>
                     <span
-                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
+                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-[#000]/30 border-t-[#000]"
                       aria-hidden
                     />
                     登录中…

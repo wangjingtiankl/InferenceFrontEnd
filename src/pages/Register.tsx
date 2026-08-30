@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
-import { IconButton } from '@/components/ui/icon-button'
-import { X } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -20,7 +18,6 @@ export function Register() {
   const [loading, setLoading] = useState(false)
   const [showPw, setShowPw] = useState(false)
   const [capsOn, setCapsOn] = useState(false)
-  const [showForgot, setShowForgot] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
 
@@ -32,15 +29,6 @@ export function Register() {
       errorRef.current?.focus()
     }
   }, [err])
-
-  useEffect(() => {
-    if (!showForgot) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setShowForgot(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [showForgot])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -202,14 +190,14 @@ export function Register() {
 
               <Button
                 type="submit"
-                className="w-full rounded-full bg-[#FAFAFA] text-[#000] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                className="w-full rounded-full bg-[#FAFAFA] hover:bg-white disabled:bg-[#FAFAFA] !text-[#000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 disabled={loading}
                 aria-busy={loading}
               >
                 {loading ? (
                   <>
                     <span
-                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
+                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-[#000]/30 border-t-[#000]"
                       aria-hidden
                     />
                     创建中…
@@ -231,53 +219,12 @@ export function Register() {
                 </Link>
               </p>
               <p className="text-xs text-[#A1A1AA]">
-                <button
-                  type="button"
-                  onClick={() => setShowForgot(true)}
-                  className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
-                >
-                  忘记密码？
-                </button>
-                <span className="mx-1.5" aria-hidden="true">·</span>
                 <span>需要帮助？联系组织管理员</span>
               </p>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>
-
-      {showForgot && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#000]/30 p-4 motion-reduce:transition-none"
-          onClick={() => setShowForgot(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="forgot-title"
-            className="relative w-full max-w-sm rounded-none border border-[#222225] bg-[#111113] p-6 shadow-none motion-safe:transition-colors motion-reduce:transition-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <IconButton
-              type="button"
-              onClick={() => setShowForgot(false)}
-              aria-label="Close"
-              className="absolute right-3 top-3 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-            <h2 id="forgot-title" className="font-mono text-sm font-bold tracking-[-0.01em] text-[#FAFAFA]">
-              忘记密码？ <span className="font-sans font-normal text-[#A1A1AA]">· Forgot password?</span>
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
-              暂不支持自助重置 — 请联系组织管理员重置密码。
-            </p>
-            <p className="mt-1 font-mono text-xs leading-relaxed text-[#A1A1AA]">
-              No self-serve reset — contact your org owner to reset your password.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

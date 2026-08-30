@@ -15,6 +15,8 @@ import {
   ChevronRight,
   ChevronDown,
   RotateCcw,
+  Menu,
+  X,
 } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 
@@ -136,7 +138,7 @@ const TESTIMONIALS = [
 const FAQS = [
   { q: '与自建 vLLM 有何不同？', a: '自建需手写 config、选卡、写 autoscale；InferenceAndTrain 用 5 级 Fallback 自动识别 14 家族，sizing/plan 自动出 L4×1 $0.42/h，并提供 OpenAI/Anthropic 双协议网关与 ModelVersion 二次缓存。' },
   { q: '学习是什么意思？', a: '每次部署的 sizing 选择与冷启动命中都会沉淀为偏好。右上角「已学习 12 条偏好」是真实计数；下次同类权重直接命中最优解，BlobCache 4.2GB → 1.1s，不调不计费。' },
-  { q: '支持哪些模型？', a: '14 families 覆盖 Llama3 / Qwen3 / DeepSeek / GLM-4 / Mistral / Yi 等 safetensors / GGUF；未知结构走规则探测 + 置信度输出，422 会给出冲突建议而非静默失败。' },
+  { q: '支持哪些模型？', a: '14 families 覆盖 Llama3.1 / Qwen2.5 / DeepSeek-V3 / GLM-4 / Mistral / Yi 等 safetensors / GGUF；未知结构走规则探测 + 置信度输出，422 会给出冲突建议而非静默失败。' },
   { q: '代码会被训练吗？', a: '不会。权重走 presigned S3 直传，sha256 校验后仅作推理/训练输入；网关 SSE 透传，不落盘 prompt。org-scoped 隔离，跨 org 返回 404 而非 403。' },
   { q: '团队如何共享？', a: 'HttpOnly 会话 + org 隔离 + Bearer sk-* 网关鉴权。同一 org 内 deployment.name 即 model，团队成员用同一 sk 前缀零改动切 SDK；用量按 org·by day 聚合。' },
   { q: '价格如何？', a: 'PRO $19/月含 $20 额度，闲时缩零；推理按 forward-pass per-token，加载/空闲不计。Go $1 / Provider $15 / Max 10× $100 / Max 20× $200 阶梯，sizing/plan 预览成本再下单。' },
@@ -230,6 +232,7 @@ export function Landing() {
   const [inferExpanded, setInferExpanded] = useState(false)
   const [trainExpanded, setTrainExpanded] = useState(false)
   const [activeProcess, setActiveProcess] = useState(0)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const tabsRef = useRef<HTMLDivElement>(null)
   const trainTabsRef = useRef<HTMLDivElement>(null)
   const processTabsRef = useRef<HTMLDivElement>(null)
@@ -276,7 +279,7 @@ export function Landing() {
     <div className="min-h-screen overflow-x-hidden bg-[#000] text-[#FAFAFA] antialiased">
       <div className="mx-auto max-w-[1280px] border-x border-[#222225] bg-[#000]">
         {/* Announcement pill — marquee on sm+ */}
-        <div className="flex min-w-0 items-center justify-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-4 py-2 text-center font-mono text-xs leading-5 text-[#A1A1AA]">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[#222225] bg-[#0a0a0a] px-4 py-2 text-center font-mono text-xs leading-5 text-[#A1A1AA]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6366F1] landing-status-pulse" aria-hidden="true" />
             <span className="text-[#FAFAFA]">新用户赠 $20 额度</span>
@@ -284,8 +287,8 @@ export function Landing() {
           <span className="text-[#3f3f46]">·</span>
           <span>冷启动&lt;12s</span>
           <span className="text-[#3f3f46]">·</span>
-          <span className="hidden sm:inline">已支持 Llama3 / Qwen3 / DeepSeek</span>
-          <span className="sm:hidden">Llama3 · Qwen3 · DeepSeek</span>
+          <span className="hidden sm:inline">已支持 Llama3.1 / Qwen2.5 / DeepSeek-V3</span>
+          <span className="sm:hidden">Llama3.1 · Qwen2.5 · DeepSeek-V3</span>
         </div>
 
         {/* Nav */}
@@ -299,11 +302,31 @@ export function Landing() {
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="主导航">
             <a href="#features" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">功能</a>
             <a href="#pricing" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">价格</a>
-            <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">文档</a>
+            <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">API Spec</a>
             <Link to={user ? '/dashboard' : '/login'} className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">控制台</Link>
             <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-[#FAFAFA] px-5 font-mono text-xs font-medium tracking-wide text-[#000] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">注册</Link>
+            <button
+              type="button"
+              aria-label={mobileNavOpen ? '关闭导航菜单' : '打开导航菜单'}
+              aria-expanded={mobileNavOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:hidden"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </nav>
         </header>
+        {mobileNavOpen ? (
+          <nav id="mobile-nav" aria-label="移动端导航" className="border-b border-[#222225] bg-[#000] sm:hidden">
+            <div className="flex flex-col py-1">
+              <a href="#features" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset">功能</a>
+              <a href="#pricing" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset">价格</a>
+              <a href="/openapi.yaml" target="_blank" rel="noreferrer" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset">API Spec</a>
+              <Link to={user ? '/dashboard' : '/login'} onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset">控制台</Link>
+            </div>
+          </nav>
+        ) : null}
 
         {/* Hero 1.15fr:420px · py-16 + indigo 8×3 matrix + metrics */}
         <section className="grid gap-8 border-b border-[#222225] px-4 py-10 sm:px-6 lg:grid-cols-[1.15fr_420px] lg:py-16">
@@ -354,7 +377,6 @@ export function Landing() {
               </a>
             </div>
 
-            <div className="mt-2 font-mono text-xs text-[#71717a]">新用户赠 $20 · 无需信用卡 · org-scoped 隔离</div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-[#71717a]">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" /> HttpOnly 会话</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" /> Bearer sk-* 推理</span>
@@ -556,7 +578,7 @@ export function Landing() {
                 <ul className="relative mt-6 space-y-2.5 font-mono text-xs leading-6 text-white/90">
                   {curProcess.after.map((a) => (
                     <li key={a} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#a7f3d0]" aria-hidden="true" />
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#22c55e]" aria-hidden="true" />
                       <span>{a}</span>
                     </li>
                   ))}
@@ -635,21 +657,21 @@ export function Landing() {
             <div className="inline-flex items-center gap-2 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs tracking-wide text-white/90">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" /> GOAT · 全网最超值套餐
             </div>
-            <div className="mt-3 font-mono text-xs tracking-wide text-white/70">PRO · 推荐</div>
-            <div className="mt-1 flex items-baseline gap-2">
+            <div className="mt-3 font-mono text-xs tracking-wide text-white/70">PRO · 限时特惠</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>$19</span>
               <span className="font-mono text-xs text-white/70">/mo</span>
-              <span className="ml-2 font-mono text-xs text-white/50 line-through">$28</span>
-              <span className="font-mono text-xs font-medium text-[#a7f3d0]">GOAT $10 限时</span>
+              <span className="ml-2 font-mono text-xs text-white/50 line-through">$29</span>
+              <span className="font-mono text-xs font-medium text-[#22c55e]">原价 $29 · GOAT 限时省 $10</span>
             </div>
             <p className="mt-2 font-mono text-xs leading-5 text-white/80">含 $20 额度 · 闲时缩零 · org-scoped · 订阅即得</p>
-            <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-white px-6 font-mono text-sm font-medium text-[#4338CA] hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-[#FAFAFA] px-6 font-mono text-sm font-medium text-[#000] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
               订阅 PRO <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </Link>
             <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
-              <span className="border border-white/20 bg-white/10 px-2 py-0.5">Llama3</span>
-              <span className="border border-white/20 bg-white/10 px-2 py-0.5">Qwen3</span>
-              <span className="border border-white/20 bg-white/10 px-2 py-0.5">DeepSeek</span>
+              <span className="border border-white/20 bg-white/10 px-2 py-0.5">Llama3.1</span>
+              <span className="border border-white/20 bg-white/10 px-2 py-0.5">Qwen2.5</span>
+              <span className="border border-white/20 bg-white/10 px-2 py-0.5">DeepSeek-V3</span>
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5">
               <span className="inline-flex items-center gap-1 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs text-white/90">含 $20 额度</span>
@@ -789,7 +811,7 @@ export function Landing() {
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <Link to="/register" className="inline-flex h-10 items-center justify-center rounded-full bg-[#4338CA] px-8 font-mono text-sm font-medium text-white hover:bg-[#4338CA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:hidden">开始使用 →</Link>
-              <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-[#222225] bg-[#000] px-6 font-mono text-xs font-medium text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">阅读文档</a>
+              <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-[#222225] bg-[#000] px-6 font-mono text-xs font-medium text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">查看 API Spec</a>
               <span className="font-mono text-xs text-[#71717a]">新用户赠 $20 · 无需信用卡 · org-scoped</span>
             </div>
           </div>
