@@ -8,7 +8,7 @@ import { HealthProbe } from '@/components/HealthProbe'
 import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
-import { NAV_ITEMS } from '@/lib/nav'
+import { NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MoreHorizontal, X } from 'lucide-react'
 
@@ -16,22 +16,9 @@ const nav = NAV_ITEMS
 
 const dashboardNav = nav[0]!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
-const railGroups: { heading: string; items: typeof nav }[] = [
-  {
-    heading: '构建 Build',
-    items: ['/models', '/datasets'].map((to) => byTo[to]!).filter(Boolean) as typeof nav,
-  },
-  {
-    heading: '运行 Operate',
-    items: ['/deployments', '/playground', '/gpu', '/quantization', '/training']
-      .map((to) => byTo[to]!)
-      .filter(Boolean) as typeof nav,
-  },
-  {
-    heading: '治理 Govern',
-    items: ['/keys', '/billing', '/observability'].map((to) => byTo[to]!).filter(Boolean) as typeof nav,
-  },
-]
+const NAV_RECENT_KEY = 'nav_recent'
+const HEADER_PRIMARY_TOS = ['/dashboard', '/models', '/deployments', '/playground', '/training'] as const
+const MOBILE_OVERFLOW_TOS = ['/datasets', '/quantization', '/gpu', '/keys', '/billing', '/observability'] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
@@ -47,16 +34,56 @@ export function Layout() {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
+  const [recents, setRecents] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const raw = window.localStorage.getItem(NAV_RECENT_KEY)
+      const parsed = raw ? (JSON.parse(raw) as string[]) : []
+      return Array.isArray(parsed) ? parsed.slice(0, 4) : []
+    } catch {
+      return []
+    }
+  })
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(NAV_RECENT_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as string[]
+        if (Array.isArray(parsed) && parsed.length) setRecents(parsed.slice(0, 4))
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  useEffect(() => {
+    const path = location.pathname
+    const sorted = [...nav].sort((a, b) => b.to.length - a.to.length)
+    const matched = sorted.find((n) => path === n.to || path.startsWith(`${n.to}/`))
+    const to = matched ? matched.to : null
+    if (!to) return
+    setRecents((prev) => {
+      const next = [to, ...prev.filter((p) => p !== to)].slice(0, 4)
+      if (next.length === prev.length && next.every((v, i) => v === prev[i])) return prev
+      try {
+        window.localStorage.setItem(NAV_RECENT_KEY, JSON.stringify(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }, [location.pathname])
+
   const active = orgs.find((o) => o.id === activeOrgId)
 
-  // Mobile: 5 primary by nav order (slice 0-5) + More drawer for remaining 6
-  const mobilePrimary = nav.slice(0, 5)
-  const mobileOverflow = nav.slice(5)
+  const headerPrimary = HEADER_PRIMARY_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
+  const mobilePrimary = headerPrimary
+  const mobileOverflow = MOBILE_OVERFLOW_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
 
   return (
     <div className="min-h-screen bg-[#000] text-[#FAFAFA]">
@@ -99,9 +126,9 @@ export function Layout() {
             </div>
           )}
 
-          {/* header inner nav — enterprise sharp */}
+          {/* header inner nav — enterprise sharp — 5 primary Build+Run */}
           <nav aria-label="顶部主导航" className="hidden items-center gap-1 xl:flex">
-            {nav.slice(0, 5).map((n) => (
+            {headerPrimary.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
@@ -188,8 +215,53 @@ export function Layout() {
         <aside className="hidden w-[220px] shrink-0 border-r border-[#222225] bg-[#000] lg:block" aria-label="侧边栏">
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label="桌面侧边栏导航">
             <div className="space-y-4">
-              {/* 总览 */}
-              <div className="space-y-1">
+              {recents.length > 0 ? (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">最近访问</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          window.localStorage.removeItem(NAV_RECENT_KEY)
+                        } catch {
+                          // ignore
+                        }
+                        setRecents([])
+                      }}
+                      className="mr-3 font-mono text-[10px] tracking-wide text-[#71717a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                    >
+                      清除
+                    </button>
+                  </div>
+                  <div className="space-y-1">
+                    {recents.map((to) => {
+                      const n = byTo[to]
+                      if (!n) return null
+                      return (
+                        <NavLink
+                          key={`recent-${n.to}`}
+                          to={n.to}
+                          end={n.to === '/dashboard' || n.to === '/'}
+                          className={({ isActive }) =>
+                            cn(
+                              pillRailBase,
+                              isActive
+                                ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                                : 'border-transparent font-mono text-xs text-[#71717a] hover:border-[#222225] hover:text-[#FAFAFA]',
+                            )
+                          }
+                        >
+                          <span className="font-medium tracking-tight">{n.label}</span>
+                          <span className="font-mono text-xs tracking-wide opacity-60">{n.sub}</span>
+                        </NavLink>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+              {/* 总览 Dashboard solo with separation */}
+              <div className="space-y-1 border-b border-[#1a1a1e] pb-2 mb-2">
                 <NavLink
                   to={dashboardNav.to}
                   end
@@ -207,9 +279,9 @@ export function Layout() {
 
               <div className="h-px bg-[#222225]" aria-hidden="true" />
 
-              {railGroups.map((group) => (
+              {NAV_GROUPS.map((group) => (
                 <div key={group.heading} className="space-y-2">
-                  <div className="px-2 py-1 font-mono text-xs tracking-wide text-[#71717a]">{group.heading}</div>
+                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">{group.heading}</p>
                   <div className="space-y-1">
                     {group.items.map((n) => (
                       <NavLink
@@ -304,21 +376,30 @@ export function Layout() {
                   </IconButton>
                 </div>
                 <div className="h-px bg-[#222225]" aria-hidden="true" />
-                {mobileOverflow.map((n) => (
-                  <NavLink
-                    key={n.to}
-                    to={n.to}
-                    onClick={() => setMobileMoreOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex h-8 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
-                        isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
-                      )
-                    }
-                  >
-                    {n.label} <span aria-hidden="true">·</span> {n.sub}
-                  </NavLink>
-                ))}
+                {NAV_GROUPS.map((group) => {
+                  const items = group.items.filter((it) => mobileOverflow.some((m) => m.to === it.to))
+                  if (!items.length) return null
+                  return (
+                    <div key={group.heading} className="space-y-1">
+                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">{group.heading}</p>
+                      {items.map((n) => (
+                        <NavLink
+                          key={n.to}
+                          to={n.to}
+                          onClick={() => setMobileMoreOpen(false)}
+                          className={({ isActive }) =>
+                            cn(
+                              'flex h-8 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+                              isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
+                            )
+                          }
+                        >
+                          {n.label} <span aria-hidden="true">·</span> {n.sub}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

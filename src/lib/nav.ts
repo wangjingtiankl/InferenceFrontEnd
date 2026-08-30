@@ -20,3 +20,24 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/billing', label: '账单', sub: 'Billing', keywords: 'zhangdan billing zd 账单' },
   { to: '/observability', label: '观测', sub: 'Observability', keywords: 'guanche guance observability gc 观测' },
 ]
+
+export const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
+  {
+    heading: 'Build',
+    items: (['/models', '/datasets', '/training', '/quantization'] as const)
+      .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
+      .filter(Boolean) as NavItem[],
+  },
+  {
+    heading: 'Run',
+    items: (['/deployments', '/playground', '/gpu'] as const)
+      .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
+      .filter(Boolean) as NavItem[],
+  },
+  {
+    heading: 'Manage',
+    items: (['/keys', '/billing', '/observability'] as const)
+      .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
+      .filter(Boolean) as NavItem[],
+  },
+]

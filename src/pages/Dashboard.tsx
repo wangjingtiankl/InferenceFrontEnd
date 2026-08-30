@@ -226,6 +226,134 @@ export function Dashboard() {
         <span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>
       </div>
 
+      {(() => {
+        const showOnboarding = !models.isLoading && !deployments.isLoading && (!hasModels || !hasDeployments)
+        if (!showOnboarding) return null
+        const onboardingSteps: { n: string; title: string; desc: string; done: boolean }[] = [
+          {
+            n: '01',
+            title: '上传模型',
+            desc: 'infertrain push 上传权重，sha256 校验后沉淀版本',
+            done: hasModels,
+          },
+          {
+            n: '02',
+            title: '探测与资源预估',
+            desc: '自动探测 14 家族 + sizing/plan 出 L4 计价',
+            done: hasModels,
+          },
+          {
+            n: '03',
+            title: '部署并验证',
+            desc: '一键部署 · /ready 探活 · Gateway SSE 验证',
+            done: hasDeployments,
+          },
+          {
+            n: '04',
+            title: '计费查看',
+            desc: '按 forward-pass 计费 · /billing/inference/usage 按日聚合',
+            done: !!billingRollup && !billing.isError,
+          },
+        ]
+        return (
+          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+            <BlueprintGridCell className="bg-[#000] p-6 motion-reduce:transition-none">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2
+                    className="text-base font-semibold leading-tight tracking-tight text-[#FAFAFA]"
+                    style={{ fontFamily: '"Source Serif 4", "Noto Serif SC", serif' }}
+                  >
+                    开始使用 · 从 0 到上线
+                  </h2>
+                  <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">4 步从 0 到上线 · 完成一项即亮起 · 手动按需推进</p>
+                  <p className="mt-1 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">
+                    点击切换 → 手动浏览
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs text-[#A1A1AA]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                  新手指引
+                </span>
+              </div>
+
+              <ol className="mt-5 grid gap-2 sm:grid-cols-2" aria-label="上手清单 · 0 到上线">
+                {onboardingSteps.map((step) => (
+                  <li
+                    key={step.n}
+                    className={`flex items-start gap-3 border bg-[#111113] px-3 py-3 ${step.done ? 'border-[#22c55e]/30' : 'border-[#222225]'}`}
+                  >
+                    <span
+                      className={`mt-1 h-2 w-2 shrink-0 rounded-full ${step.done ? 'bg-[#22c55e] shadow-[0_0_8px_rgba(34,197,94,0.4)]' : 'border border-[#71717a] bg-transparent'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-xs tracking-wide text-[#71717a]">{step.n}</span>
+                        <span className="text-sm font-medium leading-none text-[#FAFAFA]">{step.title}</span>
+                        {step.done ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" aria-hidden="true" />
+                        ) : (
+                          <Circle className="h-3.5 w-3.5 shrink-0 text-[#71717a]" aria-hidden="true" />
+                        )}
+                        <span className={`ml-auto font-mono text-xs ${step.done ? 'text-[#22c55e]' : 'text-[#71717a]'}`}>
+                          {step.done ? '已完成' : '待完成'}
+                        </span>
+                      </span>
+                      <span className="mt-1 block font-mono text-xs leading-5 text-[#A1A1AA]">{step.desc}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  to="/models"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                >
+                  <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  上传模型
+                </Link>
+                <Link
+                  to="/deployments"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                >
+                  <Rocket className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  去部署
+                </Link>
+                <Link
+                  to="/billing"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                >
+                  <Wallet className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  查看计费
+                </Link>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="mt-4 flex items-center gap-3 border border-dashed border-[#222225] bg-[#000] px-3 py-3 opacity-60"
+              >
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#111113] font-mono text-xs text-[#71717a]">
+                  DEMO
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-xs font-medium text-[#FAFAFA]">demo-qwen-7b</span>
+                  <span className="block truncate font-mono text-xs leading-5 text-[#A1A1AA]">
+                    示例 — 创建你的首个部署以查看实时数据
+                  </span>
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs text-[#71717a]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#71717a]" aria-hidden="true" />
+                  预览
+                </span>
+              </div>
+              <div className="mt-2 font-mono text-xs leading-5 text-[#71717a]">Demo preview — 仅展示布局，创建部署后替换为实时数据</div>
+            </BlueprintGridCell>
+          </BlueprintGrid>
+        )
+      })()}
+
       <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
         <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">

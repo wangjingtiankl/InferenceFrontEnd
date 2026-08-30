@@ -6,7 +6,7 @@ import { ApiError, apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
-import { defaultRange } from '@/lib/utils'
+import { defaultRange, toDateInput } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
@@ -203,6 +203,7 @@ export function Observability() {
   const [toDraft, setToDraft] = useState(committedTo)
   const [deploymentDraft, setDeploymentDraft] = useState(committedDeploymentId)
   const [jobDraft, setJobDraft] = useState(committedJobId)
+  const [pickerFilter, setPickerFilter] = useState('')
 
   useEffect(() => {
     setFromDraft(searchParams.get('from') ?? defaultR.from)
@@ -226,6 +227,14 @@ export function Observability() {
   }
 
   const usageRangeInvalid = Boolean(fromDraft && toDraft && fromDraft > toDraft)
+
+  const handleObsPreset = (days: number) => {
+    const t = toDateInput(new Date().toISOString())
+    const f = days === 0 ? t : toDateInput(new Date(Date.now() - days * 864e5).toISOString())
+    setFromDraft(f)
+    setToDraft(t)
+    updateParams({ from: f, to: t })
+  }
 
   const handleDeploymentFetch = () => {
     const trimmed = deploymentDraft.trim()
@@ -286,6 +295,32 @@ export function Observability() {
 
   const deploymentOptions = (recentDeployments.data as unknown as Deployment[] | undefined) ?? []
   const jobOptions = (recentJobs.data as unknown as TrainingJob[] | undefined) ?? []
+
+  const filteredDeployments = useMemo(() => {
+    const f = pickerFilter.toLowerCase().trim()
+    if (!f) return deploymentOptions.slice(0, 10)
+    return deploymentOptions
+      .filter((d) => {
+        const name = String((d as Record<string, unknown>).name ?? '').toLowerCase()
+        const id = String((d as Record<string, unknown>).id ?? '').toLowerCase()
+        const state = String((d as Record<string, unknown>).state ?? (d as Record<string, unknown>).status ?? '').toLowerCase()
+        return name.includes(f) || id.includes(f) || state.includes(f)
+      })
+      .slice(0, 10)
+  }, [deploymentOptions, pickerFilter])
+
+  const filteredJobs = useMemo(() => {
+    const f = pickerFilter.toLowerCase().trim()
+    if (!f) return jobOptions.slice(0, 10)
+    return jobOptions
+      .filter((j) => {
+        const name = String((j as Record<string, unknown>).name ?? (j as Record<string, unknown>).method ?? '').toLowerCase()
+        const id = String((j as Record<string, unknown>).id ?? '').toLowerCase()
+        const state = String((j as Record<string, unknown>).state ?? (j as Record<string, unknown>).status ?? '').toLowerCase()
+        return name.includes(f) || id.includes(f) || state.includes(f)
+      })
+      .slice(0, 10)
+  }, [jobOptions, pickerFilter])
 
   // status distribution aggregates
   const deploymentDist = useMemo(() => {
@@ -671,8 +706,37 @@ export function Observability() {
               Fetch
             </Button>
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleObsPreset(0)}
+              className="font-mono text-xs tabular-nums"
+            >
+              Today
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleObsPreset(7)}
+              className="font-mono text-xs tabular-nums"
+            >
+              7d
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleObsPreset(30)}
+              className="font-mono text-xs tabular-nums"
+            >
+              30d
+            </Button>
+          </div>
           {usageRangeInvalid ? (
-            <p className="mt-2 font-mono text-xs tabular-nums text-[#ef4444]">Invalid range: “from” must be ≤ “to”.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-[#ef4444]">开始时间不能晚于结束</p>
           ) : (
             <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Date range applies to Usage only.</p>
           )}
@@ -685,6 +749,19 @@ export function Observability() {
       <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
         Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped
       </p>
+
+      <div className="space-y-1">
+        <Label htmlFor="obs-picker-filter" className="font-mono text-xs tabular-nums font-medium">
+          Filter deployments & jobs
+        </Label>
+        <Input
+          id="obs-picker-filter"
+          placeholder="按部署名筛选"
+          value={pickerFilter}
+          onChange={(e) => setPickerFilter(e.target.value)}
+          className="font-mono text-xs tabular-nums"
+        />
+      </div>
 
       <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
         <BlueprintGridCell className="bg-[#111113]">
@@ -712,7 +789,7 @@ export function Observability() {
                 className="font-mono text-xs tabular-nums"
               >
                 <option value="">Pick recent…</option>
-                {deploymentOptions.slice(0, 10).map((d) => (
+                {filteredDeployments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {shortIdMiddle(d.id)} · {d.name} · {d.state}
                   </option>
@@ -776,7 +853,7 @@ export function Observability() {
                 className="font-mono text-xs tabular-nums"
               >
                 <option value="">Pick recent…</option>
-                {jobOptions.slice(0, 10).map((j) => (
+                {filteredJobs.map((j) => (
                   <option key={j.id} value={j.id}>
                     {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
                   </option>

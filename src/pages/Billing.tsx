@@ -6,7 +6,7 @@ import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
-import { getBillingRollup, buildDailySeries } from '@/lib/billing'
+import { getBillingRollup, buildDailySeries, priceFootnote, formatCurrencyPair } from '@/lib/billing'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
 import { BarChart3, TrendingUp } from '@/components/ui/icon'
@@ -93,29 +93,177 @@ function UsageBlock({
       )
     }
     const rollup = getBillingRollup(query.data)
+    const hasDeploymentCost = (() => {
+      const keywords = ['deploy', 'gpu', 'inference']
+      const deepHas = (v: unknown, depth = 0): boolean => {
+        if (depth > 4 || v == null) return false
+        if (typeof v !== 'object') return false
+        const obj = v as Record<string, unknown>
+        for (const k of Object.keys(obj)) {
+          const low = k.toLowerCase()
+          if (keywords.some((kw) => low.includes(kw))) return true
+          const val = obj[k]
+          if (val != null && typeof val === 'object' && deepHas(val, depth + 1)) return true
+        }
+        if (Array.isArray(v)) {
+          for (const item of v as unknown[]) if (deepHas(item as unknown, depth + 1)) return true
+        }
+        return false
+      }
+      try {
+        return deepHas(query.data)
+      } catch {
+        return false
+      }
+    })()
+    const formatTokensCompact = (n: number): string => {
+      if (!Number.isFinite(n)) return '—'
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+      return n.toLocaleString()
+    }
+    if (rollup) {
+      const costMain =
+        rollup.cost != null ? `¥${rollup.cost.toFixed(2)} · ~$${(rollup.cost * 0.14).toFixed(2)}` : '—'
+      const costPair = rollup.cost != null ? formatCurrencyPair(rollup.cost) : '—'
+      const tokensMain = rollup.tokens != null ? formatTokensCompact(rollup.tokens) : '—'
+      const tokensFull = rollup.tokens != null ? rollup.tokens.toLocaleString() : '—'
+      const recordsMain = rollup.records != null ? `${rollup.records.toLocaleString()}` : '—'
+      return (
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-px bg-[#222225] border border-[#222225]">
+            <div className="bg-[#111113] p-3">
+              <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">费用 Cost</div>
+              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{costMain}</div>
+              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">{costPair}</div>
+            </div>
+            <div className="bg-[#111113] p-3">
+              <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">Tokens</div>
+              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{tokensMain}</div>
+              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">{tokensFull} tokens</div>
+            </div>
+            <div className="bg-[#111113] p-3">
+              <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">条目 Records</div>
+              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{recordsMain}</div>
+              <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">records</div>
+            </div>
+          </div>
+          <p className="font-mono text-xs tabular-nums text-[#71717a]">
+            计费币种 CNY · {priceFootnote} · 按量 /h 由 ¥/s ×3600 计算
+          </p>
+          {hasDeploymentCost ? (
+            <Link
+              to="/observability"
+              className="inline-flex font-mono text-xs tabular-nums text-[#6366F1] hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+            >
+              按部署查看 → Observability
+            </Link>
+          ) : null}
+          <TerminalCardDark className="p-0 overflow-hidden">
+            <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+            <div className="p-2">
+              <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
+            </div>
+          </TerminalCardDark>
+        </div>
+      )
+    }
+    // rollup null but data is object — human MetricGrid with mapped keys
+    if (typeof query.data === 'object' && !Array.isArray(query.data)) {
+      const obj = query.data as Record<string, unknown>
+      const entries = Object.entries(obj).slice(0, 12)
+      if (entries.length > 0) {
+        const labelMap: Record<string, string> = {
+          cost: '费用',
+          totalCost: '费用',
+          totalCostCny: '费用',
+          totalCostCNY: '费用',
+          costCny: '费用',
+          tokens: 'Tokens',
+          totalTokens: 'Tokens',
+          records: '条目',
+          count: '条目',
+          gpuSeconds: 'GPU·秒',
+          gpu_seconds: 'GPU·秒',
+          gpu: 'GPU·秒',
+        }
+        const formatVal = (k: string, v: unknown): string => {
+          if (v == null) return '—'
+          if (typeof v === 'number' && Number.isFinite(v)) {
+            const lk = k.toLowerCase()
+            if (lk.includes('cost')) return `¥${v.toFixed(2)} · ~$${(v * 0.14).toFixed(2)}`
+            if (lk.includes('token')) return formatTokensCompact(v)
+            if (lk.includes('gpu')) return `${v.toLocaleString()}s`
+            return v.toLocaleString()
+          }
+          if (typeof v === 'string' || typeof v === 'boolean') return String(v)
+          if (Array.isArray(v)) return `${v.length} items`
+          try {
+            const s = String(v)
+            if (s === '[object Object]') {
+              const keys = Object.keys(v as object)
+              return keys.length ? `${keys.length} keys` : '{}'
+            }
+            return s.length > 80 ? `${s.slice(0, 80)}…` : s
+          } catch {
+            return '[object]'
+          }
+        }
+        return (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-px bg-[#222225] border border-[#222225]">
+              {entries.map(([k, v]) => {
+                const label = labelMap[k] ?? labelMap[k.toLowerCase()] ?? k
+                return (
+                  <div key={k} className="bg-[#111113] p-3">
+                    <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">{label}</div>
+                    <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA] truncate" title={String(v ?? '')}>
+                      {formatVal(k, v)}
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">{k}</div>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="font-mono text-xs tabular-nums text-[#71717a]">
+              计费币种 CNY · {priceFootnote} · 按量 /h 由 ¥/s ×3600 计算
+            </p>
+            {hasDeploymentCost ? (
+              <Link
+                to="/observability"
+                className="inline-flex font-mono text-xs tabular-nums text-[#6366F1] hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+              >
+                按部署查看 → Observability
+              </Link>
+            ) : null}
+            <TerminalCardDark className="p-0 overflow-hidden">
+              <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+              <div className="p-2">
+                <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
+              </div>
+            </TerminalCardDark>
+          </div>
+        )
+      }
+    }
     const summary = formatSummary(query.data)
     return (
       <div className="space-y-2">
-        {rollup ? (
-          <div className="flex flex-wrap items-baseline gap-3 border border-[#222225] bg-[#111113] px-3 py-2">
-            {rollup.cost != null ? (
-              <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">¥{rollup.cost.toFixed(2)}</span>
-            ) : null}
-            {rollup.tokens != null ? (
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{rollup.tokens.toLocaleString()} tokens</span>
-            ) : null}
-            {rollup.records != null ? (
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{rollup.records} records</span>
-            ) : null}
-            {rollup.cost == null && rollup.tokens == null && summary ? (
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{summary}</span>
-            ) : null}
-            <span className="ml-auto font-mono text-[12px] tabular-nums tracking-wide text-[#A1A1AA]">in range</span>
-          </div>
-        ) : summary ? (
+        {summary ? (
           <div className="border border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             {summary} <span aria-hidden="true">·</span> in range
           </div>
+        ) : null}
+        <p className="font-mono text-xs tabular-nums text-[#71717a]">
+          计费币种 CNY · {priceFootnote} · 按量 /h 由 ¥/s ×3600 计算
+        </p>
+        {hasDeploymentCost ? (
+          <Link
+            to="/observability"
+            className="inline-flex font-mono text-xs tabular-nums text-[#6366F1] hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+          >
+            按部署查看 → Observability
+          </Link>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
@@ -377,6 +525,17 @@ export function Billing() {
               </Button>
             </div>
           </div>
+          <p className="mt-3 font-mono text-xs tabular-nums text-[#71717a]">
+            计费币种 CNY · {priceFootnote} · 按量 /h 由 ¥/s ×3600 计算
+          </p>
+          {hasAnyData && (inferenceRollup?.cost != null || trainingRollup?.cost != null) ? (
+            <Link
+              to="/observability"
+              className="mt-2 inline-flex font-mono text-xs tabular-nums text-[#6366F1] hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+            >
+              按部署查看 → Observability
+            </Link>
+          ) : null}
         </BlueprintGridCell>
       </BlueprintGrid>
 

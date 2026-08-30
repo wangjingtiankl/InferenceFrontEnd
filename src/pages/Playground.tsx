@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
+import { CopyableId } from '@/components/CopyableId'
+import { shortId } from '@/lib/unwrap'
 import type { Deployment, GatewayError } from '@/types/api'
 
 const STREAMABLE_STATES: Record<string, true> = {
@@ -33,7 +35,8 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 export function Playground() {
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs } = useOrg()
+  const active = orgs.find((o) => o.id === activeOrgId) ?? null
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
   const [apiKey, setApiKey] = useState(() => (activeOrgId ? (getStoredApiKey(activeOrgId) ?? '') : ''))
@@ -595,30 +598,106 @@ export function Playground() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="pg-deployment">Deployment name — determines model</Label>
+              <Label htmlFor="deployment">
+                Deployment (becomes <span className="font-mono text-xs">model: </span>
+                <code className="rounded-sm bg-[#111113] px-1 py-0.5 font-mono text-xs text-[#A1A1AA]">deployment.name</code>)
+              </Label>
+              {streamableDeployments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {streamableDeployments.slice(0, 4).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setDeployment(d.name)}
+                      className="inline-flex items-center gap-1.5 rounded-none border border-[#222225] bg-[#111113] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#2a2a2e] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0 motion-transition-fast"
+                      aria-label={`Use deployment ${d.name}`}
+                      title={`${d.name} · ${d.state}`}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: d.state === 'ready' || d.state === 'idle' ? '#22c55e' : '#6366F1' }}
+                        aria-hidden="true"
+                      />
+                      <span className="max-w-[14ch] truncate">{d.name}</span>
+                    </button>
+                  ))}
+                  {allDeployments.length - streamableDeployments.length > 0 && (
+                    <span className="font-mono text-xs text-[#71717a]">
+                      {allDeployments.length - streamableDeployments.length} non-streamable (provisioning/failed)
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="flex gap-2 items-start">
-                <div className="flex-1">
+                <div className="flex-1 space-y-1.5">
                   <Input
                     ref={deploymentRef}
-                    id="pg-deployment"
-                    list="pg-deployment-list"
+                    id="deployment"
+                    list="deployment-list"
                     value={deployment}
                     onChange={(e) => setDeployment(e.target.value)}
-                    placeholder="my-deployment"
+                    placeholder="my-qwen-7b (deployment.name) → model"
                     className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : deploymentInvalidForA11y ? 'border-[#6366F1]/30 ring-1 ring-[#6366F1]/20' : ''}`}
                     aria-label="Deployment name"
-                    aria-describedby="pg-deployment-help"
+                    aria-describedby="deployment-help"
                     aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
                     autoComplete="off"
                     spellCheck={false}
                   />
-                  <datalist id="pg-deployment-list">
+                  <datalist id="deployment-list">
                     {streamableDeployments.map((d) => (
                       <option key={d.id} value={d.name}>
                         {d.name} ({d.state})
                       </option>
                     ))}
                   </datalist>
+                  <p className="font-mono text-xs leading-4 text-[#71717a]">
+                    Used as <code className="rounded-sm bg-[#111113] px-1 py-0.5 font-mono text-xs text-[#A1A1AA]">model</code> in gateway — 选择就绪部署，名称即 model 字段{' '}
+                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
+                      /deployments
+                    </a>
+                  </p>
+                  {deployment.trim() && (
+                    <div className="rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs">
+                      <span className="text-[#71717a]">model:</span> &quot;{deployment.trim()}&quot; <span className="text-[#71717a]">← deployment.name</span>
+                    </div>
+                  )}
+                  {deploymentInvalidForA11y ? (
+                    <p className="font-mono text-xs leading-4 text-[#ef4444]" role="alert">
+                      该 deployment 非 streamable — 请选择 ready/idle 状态的部署
+                      <span className="mx-1" aria-hidden="true">
+                        ·
+                      </span>
+                      <a href="/deployments" className="underline hover:text-[#ef4444]">
+                        View deployments
+                      </a>
+                    </p>
+                  ) : deploymentMissing ? (
+                    <p id="deployment-help" className="text-xs leading-4 text-[#ef4444]">
+                      Deployment name required — pick an active deployment.
+                    </p>
+                  ) : (
+                    <p id="deployment-help" className="text-xs leading-4 text-[#A1A1AA]">
+                      Only active deployments can stream responses.
+                      <span className="mx-1" aria-hidden="true">
+                        ·
+                      </span>
+                      <a href="/deployments" className="underline hover:text-[#FAFAFA]">
+                        View deployments
+                      </a>
+                      {streamableDeployments.length > 0 && (
+                        <span className="ml-1 font-mono">
+                          <span aria-hidden="true">· </span>
+                          {streamableDeployments.length} ready
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {isOrgMissing && (
+                    <p className="text-xs leading-4 text-[#ef4444]" role="alert">
+                      No organization selected — choose one in the header.
+                    </p>
+                  )}
                 </div>
                 <Badge
                   variant="outline"
@@ -629,44 +708,15 @@ export function Playground() {
                   {streamableDeployments.length} active{allDeployments.length !== streamableDeployments.length ? ` · ${allDeployments.length} total` : ''}
                 </Badge>
               </div>
-              <p
-                id="pg-deployment-help"
-                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-[#6366F1]' : deploymentMissing ? 'text-[#ef4444]' : 'text-[#A1A1AA]'}`}
-              >
-                {deploymentInvalidForA11y ? (
-                  <>
-                    Not an active deployment — only ready/idle/available/cold_starting can stream
-                    <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
-                      View deployments
-                    </a>
-                  </>
-                ) : deploymentMissing ? (
-                  <>Deployment name required — pick an active deployment.</>
-                ) : (
-                  <>
-                    Only active deployments can stream responses.
-                    <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
-                      View deployments
-                    </a>
-                    {streamableDeployments.length > 0 && (
-                      <span className="ml-1 font-mono">
-                        <span aria-hidden="true">· </span>
-                        {streamableDeployments.length} ready
-                      </span>
-                    )}
-                  </>
-                )}
-              </p>
-              {isOrgMissing && (
-                <p className="text-xs leading-4 text-[#ef4444]" role="alert">
-                  No organization selected — choose one in the header.
-                </p>
-              )}
             </div>
 
             <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-mono text-xs text-[#71717a]" aria-label="Active org context">
+                <span>
+                  Active org: {activeOrgId ? shortId(activeOrgId) : '—'} · {active?.name ?? ''}
+                </span>
+                {activeOrgId && <CopyableId id={activeOrgId} len={8} />}
+              </div>
               <Label htmlFor="pg-apikey">API Key — sk-… (Bearer)</Label>
               <div className="flex gap-2 items-start">
                 <div className="relative flex-1">

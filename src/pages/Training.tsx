@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -45,6 +45,17 @@ const METHOD_TITLES: Record<string, string> = {
 }
 
 const FALLBACK_GPU_TYPES = ['A100-80G', 'A100-40G', 'V100-32G', 'T4-16G'] as const
+
+const RECOMMENDED_GPUS: Record<string, string[]> = {
+  sft: ['A100-80G', 'A100-40G'],
+  dpo: ['A100-80G'],
+  lora: ['A100-40G', 'V100-32G'],
+  qlora: ['T4-16G', 'V100-32G'],
+  full_ft: ['A100-80G'],
+  ppo: ['A100-80G'],
+}
+
+const METHOD_ORDER: Array<TrainingJob['method']> = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
 
 function clampGpuCount(v: unknown): number {
   const n = Math.floor(Number(v) || 1)
@@ -116,12 +127,29 @@ export function Training() {
   const [baseModelId, setBaseModelId] = useState('')
   const [baseVersionId, setBaseVersionId] = useState('')
   const [datasetId, setDatasetId] = useState('')
-  const [method, setMethod] = useState<TrainingJob['method']>('lora')
+  const [method, setMethod] = useState<TrainingJob['method']>('sft')
   const [gpuType, setGpuType] = useState('A100-80G')
   const [gpuCount, setGpuCount] = useState<number | ''>(1)
   const [err, setErr] = useState<string | null>(null)
   const [errCode, setErrCode] = useState<string | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' ? localStorage.getItem('training_advanced') === 'true' : false
+    } catch {
+      return false
+    }
+  })
+  const [datasetSearch, setDatasetSearch] = useState('')
+  const [groupFilter, setGroupFilter] = useState<'all' | 'active' | 'terminal'>('all')
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('training_advanced', String(advancedOpen))
+    } catch {
+      // ignore
+    }
+  }, [advancedOpen])
 
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
@@ -264,11 +292,54 @@ export function Training() {
     return m
   }, [jobs])
 
+  const activeCount = useMemo(() => {
+    let n = 0
+    for (const s of ACTIVE_STATES) n += stateCounts.get(s) ?? 0
+    return n
+  }, [stateCounts])
+  const terminalCount = useMemo(() => {
+    let n = 0
+    for (const s of TERMINAL_STATES) n += stateCounts.get(s) ?? 0
+    return n
+  }, [stateCounts])
+
+  const filteredJobs = useMemo(() => {
+    if (groupFilter === 'active') return jobs.filter((j) => ACTIVE_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
+    if (groupFilter === 'terminal') return jobs.filter((j) => TERMINAL_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
+    return jobs
+  }, [jobs, groupFilter])
+
   const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number; price?: number }> => {
     const parsed = extractGpuTypes(gpuCatalog.data as unknown)
     if (parsed.length) return parsed
     return FALLBACK_GPU_TYPES.map((n) => ({ name: n }))
   }, [gpuCatalog.data])
+
+  const filteredDatasets = useMemo(() => {
+    const q = datasetSearch.trim().toLowerCase()
+    if (!q) return datasetOptions
+    return datasetOptions.filter((d) => {
+      const r = d as unknown as Record<string, unknown>
+      const name = String(r.name ?? '').toLowerCase()
+      const id = String(r.id ?? '').toLowerCase()
+      const fmt = String(r.format ?? '').toLowerCase()
+      return name.includes(q) || id.includes(q) || fmt.includes(q)
+    })
+  }, [datasetOptions, datasetSearch])
+
+  const recommendedForMethod = RECOMMENDED_GPUS[method] ?? []
+  const isRecommendedGpu = recommendedForMethod.includes(gpuType)
+
+  const gpuHint = useMemo(() => {
+    if (isRecommendedGpu) {
+      if (method === 'qlora' && gpuType === 'T4-16G') return 'T4 推荐用于 QLoRA 节省显存'
+      if (method === 'qlora') return '推荐用于 QLoRA · 低显存微调'
+      if (method === 'sft' && gpuType.startsWith('A100')) return '推荐用于 SFT · 大显存全参'
+      if (method === 'lora') return '推荐用于 LoRA · 轻量适配器'
+      return '推荐组合 · 已匹配方法'
+    }
+    return '该 GPU 非推荐'
+  }, [isRecommendedGpu, method, gpuType])
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
 
@@ -285,33 +356,10 @@ export function Training() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + filter + live indicator reserved without shift */}
+        {/* header — title + live indicator */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222225] bg-[#111113] px-4 py-4">
           <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">训练 Training</h1>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Select value={filterState} onChange={(e) => setFilterState(e.target.value)} className="h-9 w-44 rounded-full border-[#222225] bg-[#111113] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:ring-[#6366F1]" aria-label="Filter by state">
-              <option value="">All states</option>
-              <optgroup label="Active (7)">
-                {ACTIVE_STATES.map((s) => {
-                  const c = stateCounts.get(s) ?? 0
-                  return (
-                    <option key={s} value={s}>
-                      {c > 0 ? `${s} (${c})` : s}
-                    </option>
-                  )
-                })}
-              </optgroup>
-              <optgroup label="Terminal (3)">
-                {TERMINAL_STATES.map((s) => {
-                  const c = stateCounts.get(s) ?? 0
-                  return (
-                    <option key={s} value={s}>
-                      {c > 0 ? `${s} (${c})` : s}
-                    </option>
-                  )
-                })}
-              </optgroup>
-            </Select>
             <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{count} jobs</span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
               <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
@@ -323,106 +371,442 @@ export function Training() {
           </div>
         </div>
 
-        {/* submit — blueprint grid */}
+        {/* state filter — chip group (client-side) + count badges */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#000] px-4 py-3">
+          <span className="font-mono text-xs text-[#A1A1AA]">筛选</span>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by state group">
+            <button
+              type="button"
+              onClick={() => setGroupFilter('all')}
+              aria-pressed={groupFilter === 'all'}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'all' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+            >
+              全部 {count > 0 ? `(${count})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupFilter('active')}
+              aria-pressed={groupFilter === 'active'}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'active' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+            >
+              活动中({activeCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupFilter('terminal')}
+              aria-pressed={groupFilter === 'terminal'}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'terminal' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+            >
+              已结束({terminalCount})
+            </button>
+          </div>
+          <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#71717a] md:inline-flex" aria-hidden="true">
+            <span className="h-1 w-1 rounded-full bg-[#222225]" /> 客户端筛选 · 服务端筛选在高级中
+          </span>
+        </div>
+
+        {/* submit — progressive disclosure: ≤4 visible groups */}
         <BlueprintGrid cols={1} className="gap-px bg-[#222225] border-0">
           <BlueprintGridCell className="bg-[#111113] p-4">
-            <div className="space-y-3" onKeyDown={handleCardKeyDown}>
+            <div className="space-y-4" onKeyDown={handleCardKeyDown}>
               <div>
                 <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Submit job</h2>
                 <p className="mt-1 text-xs leading-4 text-[#A1A1AA]">Submit a new training job · queued → provisioning → initializing → running → checkpointing → finalizing → completed. Polls every {TRAINING_POLL_MS}ms while active.</p>
               </div>
-              <div className="grid gap-3 md:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="baseModelId">baseModelId</Label>
-                  <Input id="baseModelId" list="baseModel-datalist" value={baseModelId} onChange={(e) => { setBaseModelId(e.target.value); setBaseVersionId('') }} placeholder="model id" className="font-mono text-xs focus-visible:ring-[#6366F1]" />
-                  <datalist id="baseModel-datalist">
-                    {modelOptions.map((m) => {
-                      const id = String((m as unknown as Record<string, unknown>).id ?? '')
-                      const name = String((m as unknown as Record<string, unknown>).name ?? id)
-                      return <option key={id || name} value={id} label={`${name} · ${shortId(id)}`} />
-                    })}
-                  </datalist>
-                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Paste ULID or pick from org cache · auto-clears version</span>
+
+              {/* Row 1: base model + version chips — model select first, then version chips appear only after model chosen */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">1</span>
+                  <Label className="text-[#FAFAFA]">基础模型 · Base model</Label>
+                  {baseModelId ? <span className="font-mono text-xs text-[#A1A1AA] hidden md:inline">· 已选 {shortId(baseModelId)} · {versionOptions.length} available</span> : null}
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="baseVersionId">baseVersionId</Label>
-                  <Input id="baseVersionId" list="baseVersion-datalist" value={baseVersionId} onChange={(e) => setBaseVersionId(e.target.value)} placeholder="version id" className="font-mono text-xs focus-visible:ring-[#6366F1]" disabled={!baseModelId} />
-                  <datalist id="baseVersion-datalist">
-                    {versionOptions.map((v) => {
-                      const id = String((v as unknown as Record<string, unknown>).id ?? '')
-                      return <option key={id} value={id} label={`${shortId(id)} · available`} />
-                    })}
-                  </datalist>
-                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Available versions only</span>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="datasetId">datasetId</Label>
-                  <Input id="datasetId" list="dataset-datalist" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} placeholder="from Datasets" className="font-mono text-xs focus-visible:ring-[#6366F1]" />
-                  <datalist id="dataset-datalist">
-                    {datasetOptions.map((d) => {
-                      const id = String((d as unknown as Record<string, unknown>).id ?? '')
-                      const name = String((d as unknown as Record<string, unknown>).name ?? id)
-                      return <option key={id || name} value={id} label={name} />
-                    })}
-                  </datalist>
-                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Paste ULID or pick from Datasets</span>
+                <div className="grid gap-3 md:grid-cols-[280px_1fr]">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="training-model-select" className="sr-only">baseModelId</Label>
+                    <Select
+                      id="training-model-select"
+                      value={baseModelId}
+                      onChange={(e) => {
+                        setBaseModelId(e.target.value)
+                        setBaseVersionId('')
+                      }}
+                      aria-label="Select base model"
+                      className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                    >
+                      <option value="">{modelsQ.isLoading ? 'Loading…' : '— 选择模型 —'}</option>
+                      {modelOptions.map((m) => {
+                        const id = String((m as unknown as Record<string, unknown>).id ?? '')
+                        const name = String((m as unknown as Record<string, unknown>).name ?? id)
+                        return (
+                          <option key={id || name} value={id}>
+                            {name} · {shortId(id)}
+                          </option>
+                        )
+                      })}
+                    </Select>
+                    <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{modelsQ.isLoading ? '加载中…' : `${modelOptions.length} models · 选择后显示版本`}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">baseVersionId · 可用版本</span>
+                    {!baseModelId ? (
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#71717a]">先选择模型以查看可用版本</div>
+                    ) : versionsQ.isLoading ? (
+                      <div className="flex min-h-9 items-center gap-2 rounded-none border border-[#222225] bg-[#111113] px-3 py-2">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#A1A1AA] border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                        <span className="font-mono text-xs text-[#A1A1AA]">加载版本…</span>
+                      </div>
+                    ) : versionOptions.length === 0 ? (
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#A1A1AA]">无可用版本 · 请先发布 available 版本</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select base version">
+                        {versionOptions.map((v) => {
+                          const id = String((v as unknown as Record<string, unknown>).id ?? '')
+                          const isSelected = baseVersionId === id
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => setBaseVersionId(id)}
+                              aria-pressed={isSelected}
+                              className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${isSelected ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+                              title={id}
+                            >
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-[#6366F1]'}`} aria-hidden="true" />
+                              {shortId(id)}
+                              <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-[#0a0a0a] text-[#A1A1AA] border border-[#222225]'}`}>available</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    {baseModelId && versionOptions.length > 0 ? (
+                      <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{baseVersionId ? `已选 ${shortId(baseVersionId)}` : '选择一个 available 版本 · 仅展示 available'}</span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="method">method</Label>
-                  <Select id="method" value={method} onChange={(e) => setMethod(e.target.value as TrainingJob['method'])} aria-label="Training method" className="focus-visible:ring-[#6366F1]">
-                    <option value="sft" title="Supervised fine-tune">sft</option>
-                    <option value="dpo" title="Direct preference optimization">dpo</option>
-                    <option value="lora" title="LoRA adapter">lora</option>
-                    <option value="qlora" title="Quantized LoRA">qlora</option>
-                    <option value="full_ft" title="Full fine-tune">full_ft</option>
-                    <option value="ppo" title="PPO RLHF">ppo</option>
-                  </Select>
+              {/* Row 2: dataset picker — searchable combobox as cards/chips */}
+              <div className="space-y-2 border-t border-[#222225] pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">2</span>
+                  <Label className="text-[#FAFAFA]">数据集 · Dataset</Label>
+                  {datasetId ? <span className="font-mono text-xs text-[#A1A1AA] hidden md:inline">· 已选 {shortId(datasetId)}</span> : null}
+                  <span className="ml-auto font-mono text-xs text-[#71717a]">{datasets.isLoading ? '加载中…' : `${datasetOptions.length} datasets`}</span>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="gpuType">gpuType</Label>
-                  <Select id="gpuType" value={gpuType} onChange={(e) => setGpuType(e.target.value)} aria-label="GPU type" className="font-mono text-xs focus-visible:ring-[#6366F1]">
-                    {catalogTypes.map((g) => {
-                      const label = g.vramGb != null && g.price != null ? `${g.name} · ${g.vramGb}GB · ¥${g.price}/s` : g.name
-                      return (
-                        <option key={g.name} value={g.name}>
-                          {label}
-                        </option>
-                      )
-                    })}
-                  </Select>
-                  <details className="group">
-                    <summary className="cursor-pointer font-mono text-xs text-[#A1A1AA] underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">Custom gpuType</summary>
-                    <Input value={gpuType} onChange={(e) => setGpuType(e.target.value)} placeholder="A100-80G" className="mt-1 font-mono text-xs focus-visible:ring-[#6366F1]" />
-                  </details>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Input
+                        value={datasetSearch}
+                        onChange={(e) => setDatasetSearch(e.target.value)}
+                        placeholder="搜索数据集 · 名称 / 格式 / ID"
+                        aria-label="Search datasets"
+                        className="h-8 rounded-none border-[#222225] bg-[#000] pl-8 font-mono text-xs focus-visible:ring-[#6366F1]"
+                      />
+                      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717a]">⌕</span>
+                    </div>
+                    {datasetSearch ? (
+                      <button
+                        type="button"
+                        onClick={() => setDatasetSearch('')}
+                        className="inline-flex h-8 shrink-0 items-center rounded-full border border-[#222225] bg-[#111113] px-3 font-mono text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                      >
+                        清空
+                      </button>
+                    ) : null}
+                  </div>
+                  {datasets.isLoading ? (
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="h-[56px] animate-pulse rounded-none border border-[#222225] bg-[#111113] motion-reduce:animate-none" />
+                      ))}
+                    </div>
+                  ) : datasets.isError ? (
+                    <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs text-[#A1A1AA]">
+                      加载失败 · {datasets.error instanceof Error ? datasets.error.message : 'Failed'}
+                      <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 text-xs font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">重试</button>
+                    </div>
+                  ) : filteredDatasets.length === 0 ? (
+                    <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-4 text-center">
+                      <p className="font-mono text-xs text-[#A1A1AA]">{datasetOptions.length === 0 ? '暂无数据集 · 请先在 Datasets 创建' : `无匹配 “${datasetSearch}”`}</p>
+                    </div>
+                  ) : (
+                    <div className="grid max-h-[220px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label="Select dataset">
+                      {filteredDatasets.map((d) => {
+                        const r = d as unknown as Record<string, unknown>
+                        const id = String(r.id ?? '')
+                        const name = String(r.name ?? id)
+                        const fmt = String(r.format ?? '—')
+                        const rowCount = r.rowCount != null ? String(r.rowCount) : '—'
+                        const selected = datasetId === id
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setDatasetId(id)}
+                            aria-pressed={selected}
+                            className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${selected ? 'border-[#6366F1] bg-[#6366F1]/10' : 'border-[#222225] bg-[#000] hover:bg-[#0a0a0a] hover:border-[#2a2a2e]'}`}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-[#FAFAFA]' : 'text-[#FAFAFA] group-hover:text-[#FAFAFA]'}`}>{name}</span>
+                              <span className="mt-0.5 block truncate font-mono text-xs text-[#A1A1AA]">{shortId(id)} · {fmt} · {rowCount} rows</span>
+                            </span>
+                            <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#71717a] group-hover:border-[#3f3f46]'}`} aria-hidden="true">
+                              {selected ? '✓' : '·'}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {datasetId ? (
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#A1A1AA]">
+                      <span>已选</span>
+                      <CopyableId id={datasetId} />
+                      <button type="button" onClick={() => setDatasetId('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">清除</button>
+                    </div>
+                  ) : (
+                    <span className="block font-mono text-xs leading-none text-[#A1A1AA]">选择一个数据集 · 显示 rowCount / 格式 预览；手动输入在高级中</span>
+                  )}
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="gpuCount">gpuCount</Label>
-                  <Input
-                    id="gpuCount"
-                    type="number"
-                    min={1}
-                    max={32}
-                    value={gpuCount}
-                    onChange={(e) => {
-                      const v = e.target.value
-                      if (v === '') setGpuCount('')
-                      else setGpuCount(clampGpuCount(v))
-                    }}
-                    onBlur={() => {
-                      if (gpuCount === '') setGpuCount(1)
-                      else setGpuCount(clampGpuCount(gpuCount))
-                    }}
-                    className="focus-visible:ring-[#6366F1]"
-                  />
+              </div>
+
+              {/* Row 3: method chips + gpuType + gpuCount — always visible */}
+              <div className="space-y-3 border-t border-[#222225] pt-4">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">3</span>
+                  <Label className="text-[#FAFAFA]">方法与算力 · Method + GPU</Label>
+                  <span className="ml-auto hidden font-mono text-xs text-[#71717a] md:inline">推荐标记 · 不阻断提交</span>
                 </div>
-                <div className="flex items-end">
-                  <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full rounded-full focus-visible:ring-[#6366F1]">
-                    Submit
-                  </Button>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">method</span>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Training method">
+                      {METHOD_ORDER.map((m) => {
+                        const isSelected = method === m
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setMethod(m)}
+                            aria-pressed={isSelected}
+                            className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${isSelected ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+                            title={METHOD_TITLES[m] ?? m}
+                          >
+                            {m}
+                            <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-[#71717a]'}`}>{METHOD_TITLES[m] ?? ''}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <span className="block font-mono text-xs leading-none text-[#71717a]">选择微调方法 · 影响推荐 GPU</span>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-[1fr_140px_1fr]">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gpuType">gpuType</Label>
+                      <Select
+                        id="gpuType"
+                        value={gpuType}
+                        onChange={(e) => setGpuType(e.target.value)}
+                        aria-label="GPU type"
+                        className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                      >
+                        {catalogTypes.map((g) => {
+                          const isRec = recommendedForMethod.includes(g.name)
+                          const labelBase = g.vramGb != null && g.price != null ? `${g.name} · ${g.vramGb}GB · ¥${g.price}/s` : g.name
+                          return (
+                            <option key={g.name} value={g.name}>
+                              {isRec ? `${labelBase} · 推荐` : labelBase}
+                            </option>
+                          )
+                        })}
+                      </Select>
+                      <span className="flex items-center gap-1.5 font-mono text-xs leading-4 text-[#A1A1AA]" aria-live="polite">
+                        <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-[#6366F1]' : 'bg-[#A1A1AA]'}`} />
+                        {gpuHint}
+                        {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-[#6366F1]/20 bg-[#6366F1]/10 px-1.5 py-0 font-mono text-xs leading-none text-[#6366F1]">推荐</span> : null}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gpuCount">gpuCount</Label>
+                      <Select
+                        id="gpuCount"
+                        value={String(gpuCount === '' ? 1 : gpuCount)}
+                        onChange={(e) => setGpuCount(Number(e.target.value) as never)}
+                        aria-label="GPU count"
+                        className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                      >
+                        {[1, 2, 4, 8].map((n) => (
+                          <option key={n} value={String(n)}>
+                            {n}
+                          </option>
+                        ))}
+                      </Select>
+                      <span className="block font-mono text-xs leading-none text-[#A1A1AA]">1 · 2 · 4 · 8</span>
+                    </div>
+
+                    <div className="flex items-end">
+                      <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full rounded-full focus-visible:ring-[#6366F1] focus-visible:ring-offset-[#000]">
+                        Submit
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="font-mono text-xs leading-4 text-[#71717a]">⌘+Enter 快速提交 · 推荐不阻断提交，提交时仍校验服务端配额与校验</p>
                 </div>
+              </div>
+
+              {/* Advanced disclosure — hides custom gpuType free-text, FALLBACK details, manual ULID inputs, state filter fallback */}
+              <div className="border-t border-[#222225] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setAdvancedOpen((v) => !v)}
+                  aria-expanded={advancedOpen}
+                  aria-controls="training-advanced"
+                  className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${advancedOpen ? 'bg-[#6366F1] border-[#6366F1]' : 'bg-transparent border-[#A1A1AA]'}`} />
+                    高级 · Advanced {advancedOpen ? '— 收起' : '— 展开手动输入 / 自定义 GPU / 完整筛选'}
+                  </span>
+                  <span aria-hidden="true" className="ml-2 text-[#71717a]">{advancedOpen ? '−' : '+'}</span>
+                </button>
+
+                {advancedOpen ? (
+                  <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-[#222225] bg-[#000] p-3">
+                    {/* manual ULID inputs fallback */}
+                    <div className="space-y-2">
+                      <p className="font-mono text-xs font-medium text-[#FAFAFA]">手动输入 · Manual ULID fallback</p>
+                      <div className="grid gap-3 md:grid-cols-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="baseModelId-manual">baseModelId (手动)</Label>
+                          <Input
+                            id="baseModelId-manual"
+                            value={baseModelId}
+                            onChange={(e) => {
+                              setBaseModelId(e.target.value)
+                              setBaseVersionId('')
+                            }}
+                            placeholder="model ULID"
+                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                          />
+                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">粘贴 ULID · 自动清空版本</span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="baseVersionId-manual">baseVersionId (手动)</Label>
+                          <Input
+                            id="baseVersionId-manual"
+                            value={baseVersionId}
+                            onChange={(e) => setBaseVersionId(e.target.value)}
+                            placeholder="version ULID"
+                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                            disabled={!baseModelId}
+                          />
+                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">可用版本 · 可粘贴</span>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="datasetId-manual">datasetId (手动)</Label>
+                          <Input
+                            id="datasetId-manual"
+                            value={datasetId}
+                            onChange={(e) => setDatasetId(e.target.value)}
+                            placeholder="dataset ULID"
+                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                          />
+                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">粘贴或上方卡片选择</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* custom gpuType free-text + FALLBACK details + gpuCount full range */}
+                    <div className="grid gap-3 border-t border-[#222225] pt-3 md:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="gpuType-custom">Custom gpuType</Label>
+                        <Input
+                          id="gpuType-custom"
+                          value={gpuType}
+                          onChange={(e) => setGpuType(e.target.value)}
+                          placeholder="A100-80G"
+                          className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                        />
+                        <span className="block font-mono text-xs leading-none text-[#A1A1AA]">自由文本 · 覆盖上方选择</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="gpuCount-custom">gpuCount (1–32)</Label>
+                        <Input
+                          id="gpuCount-custom"
+                          type="number"
+                          min={1}
+                          max={32}
+                          value={gpuCount}
+                          onChange={(e) => {
+                            const v = e.target.value
+                            if (v === '') setGpuCount('')
+                            else setGpuCount(clampGpuCount(v))
+                          }}
+                          onBlur={() => {
+                            if (gpuCount === '') setGpuCount(1)
+                            else setGpuCount(clampGpuCount(gpuCount))
+                          }}
+                          className="focus-visible:ring-[#6366F1]"
+                        />
+                        <span className="block font-mono text-xs leading-none text-[#A1A1AA]">完整 1–32 · 上方快捷 1/2/4/8</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">可用 GPU (FALLBACK)</span>
+                        <details className="group rounded-none border border-[#222225] bg-[#111113] px-3 py-2">
+                          <summary className="cursor-pointer list-none font-mono text-xs text-[#A1A1AA] underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">展开 FALLBACK_GPU_TYPES</summary>
+                          <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Fallback GPU types">
+                            {FALLBACK_GPU_TYPES.map((n) => (
+                              <span key={n} className="inline-flex items-center rounded-full border border-[#222225] bg-[#000] px-2 py-0.5 font-mono text-xs text-[#A1A1AA]">
+                                {n}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="mt-2 font-mono text-xs leading-4 text-[#71717a]">catalog 为空时回退到此列表 · 实际以 /gpu/catalog 为准</p>
+                        </details>
+                      </div>
+                    </div>
+
+                    {/* state filter fallback — original Select */}
+                    <div className="space-y-1.5 border-t border-[#222225] pt-3">
+                      <Label htmlFor="training-state-select-advanced">服务端状态筛选 · Server state filter</Label>
+                      <Select
+                        id="training-state-select-advanced"
+                        value={filterState}
+                        onChange={(e) => setFilterState(e.target.value)}
+                        className="h-9 w-full max-w-[320px] rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                        aria-label="Filter by state (server)"
+                      >
+                        <option value="">All states (server)</option>
+                        <optgroup label="Active (7)">
+                          {ACTIVE_STATES.map((s) => {
+                            const c = stateCounts.get(s) ?? 0
+                            return (
+                              <option key={s} value={s}>
+                                {c > 0 ? `${s} (${c})` : s}
+                              </option>
+                            )
+                          })}
+                        </optgroup>
+                        <optgroup label="Terminal (3)">
+                          {TERMINAL_STATES.map((s) => {
+                            const c = stateCounts.get(s) ?? 0
+                            return (
+                              <option key={s} value={s}>
+                                {c > 0 ? `${s} (${c})` : s}
+                              </option>
+                            )
+                          })}
+                        </optgroup>
+                      </Select>
+                      <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">服务端 ?state 参数 · 上方芯片为客户端快速筛选，二者可叠加</span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               {err && (
@@ -467,22 +851,31 @@ export function Training() {
             <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Retry</button>
           </div>
         ) : jobs.length === 0 ? (
-          filterState ? (
+          filterState || groupFilter !== 'all' ? (
             <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
               <p className="font-mono text-sm font-medium text-[#FAFAFA]">无匹配任务 · No matching jobs</p>
-              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">No jobs in state “{filterState}” — try another filter or clear to see all.</p>
-              <button type="button" onClick={() => setFilterState('')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">清除筛选 · Clear filter</button>
+              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">No jobs in {filterState ? `state “${filterState}”` : groupFilter !== 'all' ? `group “${groupFilter}”` : 'this filter'} — try another filter or clear to see all.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => setFilterState('')} className="inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">清除服务端筛选</button>
+                <button type="button" onClick={() => setGroupFilter('all')} className="inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">清除客户端筛选</button>
+              </div>
             </div>
           ) : (
             <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
               <p className="font-mono text-sm font-medium text-[#FAFAFA]">暂无训练任务 · No jobs yet</p>
               <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-[#A1A1AA]">Select a validated baseVersion + dataset, then submit your first training job. The queue is FIFO — output version appears when the job reaches completed.</p>
-              <button type="button" onClick={() => document.getElementById('baseModelId')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-[#FAFAFA] px-5 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">去提交任务 · Submit first job</button>
+              <button type="button" onClick={() => document.getElementById('training-model-select')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-[#FAFAFA] px-5 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">去提交任务 · Submit first job</button>
             </div>
           )
+        ) : filteredJobs.length === 0 ? (
+          <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+            <p className="font-mono text-sm font-medium text-[#FAFAFA]">无匹配任务 · No matching jobs</p>
+            <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">客户端筛选 “{groupFilter}” 无结果 · 共 {count} 任务</p>
+            <button type="button" onClick={() => setGroupFilter('all')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">清除筛选 · Clear filter</button>
+          </div>
         ) : (
           <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-            {jobs.map((j, idx) => {
+            {filteredJobs.map((j, idx) => {
               const jr = j as unknown as Record<string, unknown>
               const jId = String(jr.id ?? `job-${idx}`)
               const jState = String(jr.state ?? 'unknown')

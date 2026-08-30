@@ -106,6 +106,21 @@ function numericCost(r: RawUsageRecord): number {
 }
 
 /**
+ * Approximate FX footnote — 1 CNY ≈ $0.14. For display only, not for settlement.
+ */
+export const priceFootnote = '1 CNY ≈ $0.14 · 报价为估算'
+
+/**
+ * Formats a per-second CNY price with approximate USD footnote.
+ * Returns "¥{cny}/s · ≈${(cny*0.14).toFixed(4)}/s" or "—" for null.
+ */
+export function formatCurrencyPair(cny: number | null | undefined): string {
+  if (cny == null || !Number.isFinite(cny)) return '—'
+  const usd = cny * 0.14
+  return `¥${cny.toFixed(2)}/s · ≈$${usd.toFixed(4)}/s`
+}
+
+/**
  * Builds per-day aggregates across inference / training / storage raw payloads.
  * Each day sums costCny + qty (tokens proxy) + record count (requests proxy).
  */

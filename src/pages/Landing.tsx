@@ -234,35 +234,28 @@ export function Landing() {
   const trainTabsRef = useRef<HTMLDivElement>(null)
   const processTabsRef = useRef<HTMLDivElement>(null)
 
-  // dual helix 5s auto-rotate (infer + train independent) — retained for legacy but hidden
+  // helix infer/train — manual click only (auto-rotate disabled per density review)
+  // auto-rotate removed — manual browse only, see "点击切换 → 手动浏览"
   useEffect(() => {
-    if (paused) return
-    const m = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (m.matches) return
-    const id = window.setInterval(() => {
-      setActiveInfer((v) => (v + 1) % INFER_TABS.length)
-      setActiveTrain((v) => (v + 1) % TRAIN_TABS.length)
-    }, 5000)
-    return () => window.clearInterval(id)
-  }, [paused])
+    // intentionally no auto-rotate for INFER_TABS / TRAIN_TABS — manual click only
+    return
+  }, [])
 
-  // process 5-card auto-rotate 4.5s — single focus
+  // process 5-card auto-rotate 5s — single focus, pause on hover/focus via paused state (clearInterval on mouseEnter)
   useEffect(() => {
     if (paused) return
     const m = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (m.matches) return
     const id = window.setInterval(() => {
       setActiveProcess((v) => (v + 1) % PROCESS_STEPS.length)
-    }, 4500)
+    }, 5000)
     return () => window.clearInterval(id)
   }, [paused])
 
-  // testimonial auto
+  // testimonial — manual only (auto-rotate disabled)
   useEffect(() => {
-    const m = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (m.matches) return
-    const id = window.setInterval(() => setTestimonialIdx((v) => (v + 1) % TESTIMONIALS.length), 4500)
-    return () => window.clearInterval(id)
+    // testimonial auto-rotate disabled — manual via prev/next buttons only
+    return
   }, [])
 
   const handleCopy = async () => {
@@ -530,7 +523,10 @@ export function Landing() {
                 {s.label}
               </button>
             ))}
-            <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#71717a] sm:inline-flex">
+            <span className="ml-auto hidden items-center gap-1 font-mono text-xs tracking-wide text-[#71717a] sm:inline-flex" aria-hidden="true">
+              点击切换 → 手动浏览
+            </span>
+            <span className="hidden items-center gap-1.5 font-mono text-xs text-[#71717a] sm:inline-flex">
               {String(activeProcess + 1).padStart(2, '0')} / 05
             </span>
           </div>
