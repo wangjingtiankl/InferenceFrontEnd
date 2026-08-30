@@ -1,0 +1,267 @@
+// In-memory mock database for the backend-less dev experience (VITE_MOCK=true).
+// Entities mirror src/types/api.ts (which mirrors openapi.yaml). All state lives in
+// process memory: `pnpm dev` restarts reset to seed(). Timers drive the deployment
+// (§6.1) and training (§6.2) state machines via tick() on a 1s interval.
+
+export type DeploymentState =
+  | 'creating'
+  | 'provisioning'
+  | 'loading'
+  | 'ready'
+  | 'idle'
+  | 'scaling_down'
+  | 'scaled_to_zero'
+  | 'cold_starting'
+  | 'failed'
+
+export type TrainingState =
+  | 'queued'
+  | 'provisioning'
+  | 'initializing'
+  | 'running'
+  | 'checkpointing'
+  | 'finalizing'
+  | 'completed'
+  | 'failed'
+  | 'cancelling'
+  | 'cancelled'
+
+export type UserRow = {
+  id: string
+  email: string
+  name: string
+  password: string // plaintext — mock only, never a real credential store
+  createdAt: string
+}
+
+export type OrgRow = {
+  id: string
+  name: string
+  slug: string
+  createdAt: string
+}
+
+export type OrgMember = { orgId: string; userId: string; role: 'owner' | 'member' }
+
+export type SessionRow = { token: string; userId: string; expiresAt: number }
+
+export type ApiKeyRow = {
+  id: string
+  orgId: string
+  name: string
+  prefix: string
+  key: string // plaintext sk-* — mock gateway matches on it
+  scopes: string[]
+  revoked?: boolean
+  createdAt: string
+}
+
+export type DetectionResultRow = {
+  family: string
+  architecture?: string | null
+  parameterCount?: number
+  quantizationState?: { kind: 'none' | 'prequantized'; method?: string | null; bits?: number | null }
+  confidence: 'high' | 'medium' | 'low' | 'very_low'
+  warnings?: string[]
+  compatibleRuntimes?: { runtime: string; priority: number }[]
+  minVramMb?: number
+  detectedVia?: number
+}
+
+export type ModelRow = {
+  id: string
+  orgId: string
+  name: string
+  description?: string | null
+  defaultVersionId: string | null
+  lifecycleState: 'active' | 'deprecated' | 'deleted'
+  createdAt: string
+  updatedAt: string
+}
+
+export type ModelVersionRow = {
+  id: string
+  orgId: string
+  modelId: string
+  versionNumber: number
+  tag?: string | null
+  lifecycleState: 'validating' | 'available' | 'failed' | 'deprecated' | 'deleted'
+  visibility: 'private' | 'public'
+  manifestUri: string
+  detectionResult: DetectionResultRow | null
+  lineageType: 'upload' | 'fine_tune' | 'quantize'
+  parentModelId?: string | null
+  parentVersionId?: string | null
+  sourceJobId?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number }
+
+export type DeploymentRow = {
+  id: string
+  orgId: string
+  modelId: string
+  versionId: string
+  name: string
+  state: DeploymentState
+  gpuType: string
+  gpuCount: number
+  tensorParallelSize?: number
+  pipelineParallelSize?: number
+  runtimeConfig?: Record<string, unknown>
+  pricing?: { pricePerSecondCny?: number; currency?: string }
+  idleTimeoutSeconds: number
+  endpointUrl: string | null
+  stateChangedAt: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type DatasetRow = {
+  id: string
+  orgId: string
+  name: string
+  format: 'jsonl' | 'csv' | 'parquet' | 'hf_dataset'
+  schema: { fields?: Record<string, string> }
+  rowCount: number
+  manifestUri: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type TrainingJobRow = {
+  id: string
+  orgId: string
+  baseModelId: string
+  baseVersionId: string
+  datasetId: string
+  method: 'sft' | 'dpo' | 'lora' | 'qlora' | 'full_ft' | 'ppo'
+  hyperparameters?: Record<string, unknown>
+  gpuType: string
+  gpuCount: number
+  state: TrainingState
+  spec?: Record<string, unknown>
+  outputVersionId: string | null
+  error?: string | null
+  resumeCount: number
+  oom: boolean
+  progressStep: number // 0..PROGRESS_TOTAL
+  stateChangedAt: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type BlobRow = { sha256: string; orgId: string; sizeBytes: number; refcount: number; createdAt: string }
+
+export type UsageRecordRow = {
+  periodStart: string
+  periodEnd: string
+  qty: number
+  costCny: number
+}
+
+export type Db = {
+  users: UserRow[]
+  orgs: OrgRow[]
+  memberships: OrgMember[]
+  sessions: Map<string, SessionRow>
+  apiKeys: ApiKeyRow[]
+  models: ModelRow[]
+  versions: ModelVersionRow[]
+  gpuTypes: GpuTypeRow[]
+  deployments: DeploymentRow[]
+  datasets: DatasetRow[]
+  jobs: TrainingJobRow[]
+  blobs: Map<string, BlobRow>
+  usage: UsageRecordRow[]
+  notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
+  auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
+  webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
+  now: () => number
+}
+
+export const GPU_CATALOG: GpuTypeRow[] = [
+  { id: 'A100-80G', vramMb: 81920, pricePerSecondCny: 0.0061 },
+  { id: 'A100-40G', vramMb: 40960, pricePerSecondCny: 0.0034 },
+  { id: 'L20-48G', vramMb: 49152, pricePerSecondCny: 0.0021 },
+  { id: 'L40S-48G', vramMb: 49152, pricePerSecondCny: 0.0027 },
+  { id: 'H20-96G', vramMb: 98304, pricePerSecondCny: 0.0089 },
+  { id: '4090-24G', vramMb: 24576, pricePerSecondCny: 0.0012 },
+]
+
+// State-machine dwell times (ms) — compressed vs prod (30-120s) so the whole
+// lifecycle is observable in a demo without waiting minutes. coldStartMs is
+// deliberately SHORTER than the advertised Retry-After (5s) so a tick at 1s
+// granularity always flips the deployment to ready before the client retries.
+export const TIMINGS = {
+  versionValidationMs: 6000, // validating → available
+  deployment: { creating: 2000, provisioning: 3000, loading: 3000 },
+  coldStartMs: 4000, // cold_starting → ready (warm-pool fast path, < Retry-After: 5)
+  idleAfterMs: 600_000, // ready → idle after 10min (prod: idleTimeoutSeconds) — long enough for a demo session
+  training: { queued: 3000, provisioning: 3000, initializing: 3000, finalizing: 3000, checkpointing: 2500, cancelling: 3000 },
+  trainingRunMs: 45_000, // running progress 0 → 100
+} as const
+
+export const PROGRESS_TOTAL = 500
+
+let counter = 0
+export function newId(prefix: string): string {
+  counter += 1
+  const t = Date.now().toString(36).toUpperCase()
+  const c = counter.toString(36).toUpperCase().padStart(4, '0')
+  const r = Math.random().toString(36).toUpperCase().slice(2, 6)
+  return `01J${prefix.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, 'X')}${t}${c}${r}`
+}
+
+export function isoNow(now: () => number): string {
+  return new Date(now()).toISOString()
+}
+
+export function createDb(now: () => number = Date.now): Db {
+  return {
+    users: [],
+    orgs: [],
+    memberships: [],
+    sessions: new Map(),
+    apiKeys: [],
+    models: [],
+    versions: [],
+    gpuTypes: GPU_CATALOG.map((g) => ({ ...g })),
+    deployments: [],
+    datasets: [],
+    jobs: [],
+    blobs: new Map(),
+    usage: [],
+    notifications: [],
+    auditEvents: [],
+    webhooks: [],
+    now,
+  }
+}
+
+export function findOrg(db: Db, orgId: string | undefined): OrgRow | null {
+  if (!orgId) return null
+  return db.orgs.find((o) => o.id === orgId) ?? null
+}
+
+export function orgModels(db: Db, orgId: string): ModelRow[] {
+  return db.models.filter((m) => m.orgId === orgId && m.lifecycleState !== 'deleted')
+}
+
+export function modelVersions(db: Db, orgId: string, modelId: string): ModelVersionRow[] {
+  return db.versions.filter((v) => v.orgId === orgId && v.modelId === modelId && v.lifecycleState !== 'deleted')
+}
+
+export function orgDeployments(db: Db, orgId: string): DeploymentRow[] {
+  return db.deployments.filter((d) => d.orgId === orgId)
+}
+
+export function orgDatasets(db: Db, orgId: string): DatasetRow[] {
+  return db.datasets.filter((d) => d.orgId === orgId)
+}
+
+export function orgJobs(db: Db, orgId: string): TrainingJobRow[] {
+  return db.jobs.filter((j) => j.orgId === orgId)
+}

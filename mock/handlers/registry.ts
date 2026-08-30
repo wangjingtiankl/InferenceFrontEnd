@@ -1,0 +1,730 @@
+// Model registry, artifact storage, sizing, GPU sourcing, deployments, quantization,
+// plus read-only pool/queue/dispatch ops. Shapes mirror F:/InferenceAndTrain modules
+// (ok() envelope = {success:true,data}); a few frontend-only gaps are filled and noted.
+
+import { fail, ok, json, type Ctx, type Route } from '../router'
+import { newId, isoNow, GPU_CATALOG, type DeploymentRow, type ModelRow, type ModelVersionRow } from '../db'
+import { setDeploymentState } from '../machines'
+import { bodyObject, detectFromName, hashInt, notFoundInOrg, planFromDetection, requireFields, resolveOrg } from './util'
+
+function orgModel(ctx: Ctx, orgId: string, modelId: string): ModelRow | null {
+  const m = ctx.db.models.find((x) => x.id === modelId && x.orgId === orgId && x.lifecycleState !== 'deleted')
+  if (!m) notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+  return m ?? null
+}
+
+function orgVersion(ctx: Ctx, orgId: string, modelId: string | undefined, versionId: string): ModelVersionRow | null {
+  const v = ctx.db.versions.find((x) => x.id === versionId && x.orgId === orgId && (modelId ? x.modelId === modelId : true) && x.lifecycleState !== 'deleted')
+  if (!v) notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+  return v ?? null
+}
+
+function fakeManifest(version: ModelVersionRow): Record<string, unknown> {
+  return {
+    orgId: version.orgId,
+    modelId: version.modelId,
+    versionId: version.id,
+    blobs: [{ sha256: 'a'.repeat(64), size: 988_000_000, originalPath: `${version.tag ?? 'weights'}.safetensors` }],
+    manifestUri: version.manifestUri,
+    createdAt: version.createdAt,
+  }
+}
+
+export const registryRoutes: Route[] = [
+  // ── Models ──
+  {
+    method: 'GET',
+    pattern: '/models',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const limit = clampLimit(ctx.query.get('limit'))
+      const models = ctx.db.models
+        .filter((m) => m.orgId === org.orgId && m.lifecycleState !== 'deleted')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+      ok(ctx, 200, { models })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/models',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['name'])) return
+      const name = String(b.name).slice(0, 200)
+      const now = isoNow(ctx.db.now)
+      const model: ModelRow = {
+        id: newId('mdl'),
+        orgId: org.orgId,
+        name,
+        description: typeof b.description === 'string' ? b.description : null,
+        defaultVersionId: null,
+        lifecycleState: 'active',
+        createdAt: now,
+        updatedAt: now,
+      }
+      ctx.db.models.push(model)
+      ok(ctx, 200, { model })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/models/:modelId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
+      if (!model) return
+      ok(ctx, 200, { model })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/models/:modelId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
+      if (!model) return
+      model.lifecycleState = 'deleted'
+      model.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { deleted: true })
+    },
+  },
+
+  // ── Versions ──
+  {
+    // NOTE: the real backend has no list-versions route; the console calls it, so
+    // the mock fills the gap (frontend-only surface).
+    method: 'GET',
+    pattern: '/models/:modelId/versions',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      if (!orgModel(ctx, org.orgId, ctx.params.modelId!)) return
+      const versions = ctx.db.versions
+        .filter((v) => v.modelId === ctx.params.modelId && v.orgId === org.orgId && v.lifecycleState !== 'deleted')
+        .sort((a, b) => b.versionNumber - a.versionNumber)
+      ok(ctx, 200, { versions })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/models/:modelId/versions',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
+      if (!model) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['manifestUri'])) return
+      const siblings = ctx.db.versions.filter((v) => v.modelId === model.id)
+      const now = isoNow(ctx.db.now)
+      // Detection runs synchronously (composition with detectionDeps): version is
+      // born `available` with detectionResult filled, per the real module.
+      const version: ModelVersionRow = {
+        id: newId('ver'),
+        orgId: org.orgId,
+        modelId: model.id,
+        versionNumber: siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1,
+        tag: typeof b.tag === 'string' ? b.tag : null,
+        lifecycleState: 'available',
+        visibility: 'private',
+        manifestUri: String(b.manifestUri),
+        detectionResult: detectFromName(model.name),
+        lineageType: b.lineageType === 'fine_tune' || b.lineageType === 'quantize' ? b.lineageType : 'upload',
+        parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,
+        parentVersionId: typeof b.parentVersionId === 'string' ? b.parentVersionId : null,
+        sourceJobId: typeof b.sourceJobId === 'string' ? b.sourceJobId : null,
+        createdAt: now,
+        updatedAt: now,
+      }
+      ctx.db.versions.push(version)
+      if (!model.defaultVersionId) model.defaultVersionId = version.id
+      ok(ctx, 200, { version })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/models/:modelId/versions/:versionId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
+      if (!version) return
+      ok(ctx, 200, { version })
+    },
+  },
+  {
+    method: 'PATCH',
+    pattern: '/models/:modelId/versions/:versionId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
+      if (!version) return
+      const b = bodyObject(ctx)
+      if (b.action === 'deprecate') {
+        if (version.lifecycleState !== 'available') {
+          fail(ctx, 409, 'model-registry.INVALID_STATE_TRANSITION', `deprecate requires available (current: ${version.lifecycleState})`)
+          return
+        }
+        version.lifecycleState = 'deprecated'
+      }
+      if (typeof b.tag !== 'undefined') version.tag = b.tag === null ? null : String(b.tag)
+      if (typeof b.lifecycleState === 'string') {
+        const legal: ModelVersionRow['lifecycleState'][] = ['validating', 'available', 'failed', 'deprecated', 'deleted']
+        const next = b.lifecycleState as ModelVersionRow['lifecycleState']
+        if (!legal.includes(next)) {
+          fail(ctx, 409, 'model-registry.INVALID_STATE_TRANSITION', `Illegal lifecycle transition → ${next}`)
+          return
+        }
+        version.lifecycleState = next
+      }
+      version.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { version })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/models/:modelId/versions/:versionId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
+      if (!version) return
+      version.lifecycleState = 'deleted'
+      version.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { deleted: true })
+    },
+  },
+
+  // ── Artifacts ──
+  {
+    method: 'POST',
+    pattern: '/artifacts/blobs/init-upload',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      const sha256 = typeof b.sha256 === 'string' ? b.sha256 : ''
+      if (!/^[a-f0-9]{64}$/.test(sha256)) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'sha256 must be 64 lowercase hex chars', { param: 'sha256' })
+        return
+      }
+      // uploadUrl is same-origin relative; the mock middleware accepts the PUT at
+      // /__mock/blob/:sha (the real dev S3 mock hands out an unreachable fake-AWS URL).
+      ok(ctx, 200, { uploadUrl: `/__mock/blob/${sha256}`, blobKey: `blobs/${sha256}` })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/artifacts/blobs/complete',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      const sha256 = typeof b.sha256 === 'string' ? b.sha256 : ''
+      const existing = ctx.db.blobs.get(sha256)
+      if (!existing) {
+        fail(ctx, 404, 'artifact-storage.BLOB_NOT_FOUND', 'PUT the blob before complete (dedup by sha256)')
+        return
+      }
+      existing.refcount += 1
+      ok(ctx, 200, { blob: { sha256, size: b.size ?? existing.sizeBytes, originalPath: b.originalPath ?? null } })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/artifacts/manifests/:modelId/:versionId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = ctx.db.versions.find((v) => v.id === ctx.params.versionId && v.modelId === ctx.params.modelId && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'artifact-storage.MANIFEST_NOT_FOUND', 'Manifest')
+      ok(ctx, 200, { manifest: fakeManifest(version) })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/artifacts/manifests/:modelId/:versionId',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, { deleted: true })
+    },
+  },
+
+  // ── Sizing ──
+  {
+    method: 'POST',
+    pattern: '/sizing/plan',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const b = bodyObject(ctx)
+      const detection = (b.detection ?? b.detectionResult) as Record<string, unknown> | undefined
+      let det: ReturnType<typeof detectFromName> | null = null
+      if (detection && typeof detection === 'object') {
+        det = detection as typeof det
+      } else if (typeof b.versionId === 'string' && b.versionId) {
+        const version = ctx.db.versions.find((v) => v.id === b.versionId)
+        if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+        det = version.detectionResult ?? detectFromName(ctx.db.models.find((m) => m.id === version.modelId)?.name ?? 'unknown')
+      } else if (typeof b.modelId === 'string' && b.modelId) {
+        det = detectFromName(ctx.db.models.find((m) => m.id === b.modelId)?.name ?? 'unknown')
+      }
+      if (!det) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Provide detection (or versionId/modelId to infer it)')
+        return
+      }
+      const { plan } = planFromDetection(det as never)
+      // Backend wraps {plan}; the console wizard reads planObj.gpuType directly off
+      // the peeled result, so the plan is returned flat (wrapper would defeat it).
+      ok(ctx, 200, plan)
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/sizing/validate-override',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const b = bodyObject(ctx)
+      const gpuType = String(b.gpuType ?? '')
+      const gpuCount = Number(b.gpuCount ?? 1)
+      const gpu = GPU_CATALOG.find((g) => g.id === gpuType)
+      if (!gpu) {
+        ok(ctx, 200, { result: { valid: false, code: 'gpu-sizing.GPU_TYPE_UNKNOWN', suggestions: GPU_CATALOG.map((g) => g.id) } })
+        return
+      }
+      let minVram = 16384
+      const detection = (b.detection ?? b.detectionResult) as { minVramMb?: number } | undefined
+      if (detection && typeof detection.minVramMb === 'number') minVram = detection.minVramMb
+      else if (typeof b.versionId === 'string') minVram = ctx.db.versions.find((v) => v.id === b.versionId)?.detectionResult?.minVramMb ?? 16384
+      if (gpu.vramMb * gpuCount < minVram) {
+        ok(ctx, 200, {
+          result: {
+            valid: false,
+            code: 'gpu-sizing.INSUFFICIENT_VRAM',
+            suggestions: GPU_CATALOG.filter((g) => g.vramMb * gpuCount >= minVram).map((g) => g.id),
+          },
+        })
+        return
+      }
+      const { plan } = planFromDetection({ minVramMb: minVram } as never)
+      ok(ctx, 200, { result: { valid: true, plan: { ...plan, gpuType, gpuCount } } })
+    },
+  },
+
+  // ── GPU ──
+  {
+    method: 'GET',
+    pattern: '/gpu/catalog',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      // Flat {specs, offerings, lastRefreshedAt} — the backend nests under
+      // `catalog`, which the console's peeler returns unpeeled and breaks both
+      // GPU pages. Entries carry vramGb (backend) + vramMb/pricePerSecondCny
+      // (frontend GpuType).
+      const specs = ctx.db.gpuTypes.map((g) => ({
+        id: g.id,
+        name: g.id,
+        vramGb: Math.round(g.vramMb / 1024),
+        vramMb: g.vramMb,
+        pricePerSecondCny: g.pricePerSecondCny,
+      }))
+      const offerings: Record<string, unknown> = {}
+      for (const g of ctx.db.gpuTypes) {
+        offerings[g.id] = [
+          {
+            spec: { id: g.id, name: g.id, vramGb: Math.round(g.vramMb / 1024) },
+            pricePerGpuHour: Number((g.pricePerSecondCny * 3600).toFixed(2)),
+            preemptible: false,
+            providerId: 'mock',
+          },
+        ]
+      }
+      ok(ctx, 200, { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/gpu/capacity/:gpuType',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const gpu = ctx.db.gpuTypes.find((g) => g.id === ctx.params.gpuType)
+      if (!gpu) return void fail(ctx, 404, 'gpu-sourcing.GPU_TYPE_UNKNOWN', `Unknown gpuType ${ctx.params.gpuType}`)
+      const h = hashInt(gpu.id + new Date().toISOString().slice(0, 10))
+      const total = 8 + (h % 16)
+      const available = total - (h % 5)
+      ok(ctx, 200, {
+        capacity: {
+          gpuType: gpu.id,
+          availableCount: available,
+          estimatedWaitMs: available > 0 ? 0 : 30_000,
+          totalNodes: total,
+          availableNodes: available,
+          utilizationPct: Number((((total - available) / total) * 100).toFixed(1)),
+          pricePerSecondCny: gpu.pricePerSecondCny,
+        },
+      })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/gpu/nodes/acquire',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const b = bodyObject(ctx)
+      const handleId = newId('hnd')
+      ok(ctx, 200, { handle: { handleId, providerId: 'mock', request: { gpuType: String(b.gpuType ?? 'A100-80G'), count: Number(b.count ?? 1) } } })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/gpu/nodes/:handleId/status',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, { status: { handleId: ctx.params.handleId, state: 'ready', nodes: [`mock-${String(ctx.params.handleId).toLowerCase()}-1`], endpoint: `${String(ctx.params.handleId).toLowerCase()}.internal:8080` } })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/gpu/nodes/release',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, { released: true })
+    },
+  },
+
+  // ── Deployments ──
+  {
+    method: 'GET',
+    pattern: '/deployments',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const limit = clampLimit(ctx.query.get('limit') ?? '50')
+      const deployments = ctx.db.deployments
+        .filter((d) => d.orgId === org.orgId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+      ok(ctx, 200, { deployments })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/deployments',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['modelId', 'versionId', 'name'])) return
+      const model = ctx.db.models.find((m) => m.id === b.modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')
+      if (!model) return void notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+      const version = ctx.db.versions.find((v) => v.id === b.versionId && v.modelId === model.id && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      if (version.lifecycleState !== 'available') {
+        fail(ctx, 409, 'model-registry.VERSION_NOT_AVAILABLE', `Version ${version.id} is ${version.lifecycleState}, not available`)
+        return
+      }
+      const name = String(b.name).slice(0, 200)
+      if (ctx.db.deployments.some((d) => d.orgId === org.orgId && d.name === name)) {
+        fail(ctx, 409, 'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', `Deployment name "${name}" already taken in this org`)
+        return
+      }
+      // Backend requires the full `plan`; the console wizard sends flattened
+      // gpuType/gpuCount — accept both.
+      const plan = b.plan && typeof b.plan === 'object' ? (b.plan as Record<string, unknown>) : b
+      const gpuType = String(plan.gpuType ?? 'A100-80G')
+      const gpu = ctx.db.gpuTypes.find((g) => g.id === gpuType)
+      if (!gpu) {
+        fail(ctx, 400, 'gpu-sizing.GPU_TYPE_UNKNOWN', `Unknown gpuType ${gpuType}`)
+        return
+      }
+      const gpuCount = Math.max(1, Number(plan.gpuCount ?? 1) || 1)
+      const nowIso = isoNow(ctx.db.now)
+      const deployment: DeploymentRow = {
+        id: newId('dep'),
+        orgId: org.orgId,
+        modelId: model.id,
+        versionId: version.id,
+        name,
+        state: 'creating',
+        gpuType,
+        gpuCount,
+        tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
+        pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
+        runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
+        pricing: { pricePerSecondCny: Number((gpu.pricePerSecondCny * gpuCount).toFixed(6)), currency: 'CNY' },
+        idleTimeoutSeconds: Number(b.idleTimeoutSeconds ?? 300) || 300,
+        endpointUrl: null,
+        stateChangedAt: ctx.db.now(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+      ctx.db.deployments.push(deployment)
+      ok(ctx, 200, { deployment })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/deployments/:deploymentId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      ok(ctx, 200, { deployment: d })
+    },
+  },
+  {
+    method: 'PATCH',
+    pattern: '/deployments/:deploymentId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      const b = bodyObject(ctx)
+      if (b.action === 'start') {
+        setDeploymentState(ctx.db, d, 'ready', ctx.db.now())
+        d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
+      } else if (b.action === 'fail') {
+        setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
+        d.endpointUrl = null
+      } else {
+        if (typeof b.name === 'string' && b.name) {
+          if (ctx.db.deployments.some((x) => x.orgId === org.orgId && x.name === b.name && x.id !== d.id)) {
+            fail(ctx, 409, 'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', `Deployment name "${b.name}" already taken`)
+            return
+          }
+          d.name = b.name.slice(0, 200)
+        }
+        if (typeof b.idleTimeoutSeconds === 'number') d.idleTimeoutSeconds = Math.max(30, b.idleTimeoutSeconds)
+      }
+      d.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { deployment: d })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/deployments/:deploymentId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      // Contract §6.1: DELETE → failed (releases nodes); replacement must be created new.
+      setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
+      d.endpointUrl = null
+      ok(ctx, 200, { deleted: true })
+    },
+  },
+
+  // ── Quantization ──
+  {
+    method: 'GET',
+    pattern: '/quantization/options/:versionId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = ctx.db.versions.find((v) => v.id === ctx.params.versionId && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      if (!version.detectionResult) {
+        fail(ctx, 409, 'quantization.VERSION_NOT_DETECTED', 'Version has no detection result — upload with detection first')
+        return
+      }
+      const minVram = version.detectionResult.minVramMb ?? 16384
+      const weights = minVram * 0.82
+      const overhead = minVram * 0.18 + 1536
+      ok(ctx, 200, {
+        options: [
+          { method: 'awq', bits: 4, estimatedVramMb: Math.round(weights * 0.3 + overhead) },
+          { method: 'gptq', bits: 4, estimatedVramMb: Math.round(weights * 0.3 + overhead) },
+          { method: 'gguf', bits: 4, estimatedVramMb: Math.round(weights * 0.35 + overhead) },
+          { method: 'bitsandbytes_4bit', bits: 4, estimatedVramMb: Math.round(weights * 0.35 + overhead) },
+          { method: 'fp8', bits: 8, estimatedVramMb: Math.round(weights * 0.55 + overhead) },
+        ],
+        // Extra key keeps peelToCanonical from stripping {options} to a bare array —
+        // Quantization.tsx reads opts.data?.options.
+        versionId: version.id,
+      })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/quantization/pre-quantize',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      const versionId = typeof b.versionId === 'string' ? b.versionId : typeof b.sourceVersionId === 'string' ? b.sourceVersionId : undefined
+      if (!requireFields(ctx, { ...b, versionId }, ['versionId', 'method', 'bits'])) return
+      const version = ctx.db.versions.find((v) => v.id === versionId && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      const method = String(b.method)
+      const bits = Number(b.bits)
+      if (!['awq', 'gptq', 'gguf'].includes(method) || ![4, 8].includes(bits)) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'method must be awq|gptq|gguf and bits 4|8')
+        return
+      }
+      const siblings = ctx.db.versions.filter((v) => v.modelId === version.modelId)
+      const now = isoNow(ctx.db.now)
+      const derived: ModelVersionRow = {
+        id: newId('ver'),
+        orgId: org.orgId,
+        modelId: version.modelId,
+        versionNumber: siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1,
+        tag: `${method}${bits}`,
+        lifecycleState: 'available', // backend pre-quantize returns an available derived version
+        visibility: 'private',
+        manifestUri: `models/${org.orgId}/${version.modelId}/${siblings.length + 1}/manifest.json`,
+        detectionResult: version.detectionResult,
+        lineageType: 'quantize',
+        parentModelId: version.modelId,
+        parentVersionId: version.id,
+        sourceJobId: newId('qjob'),
+        createdAt: now,
+        updatedAt: now,
+      }
+      ctx.db.versions.push(derived)
+      ok(ctx, 200, { version: derived, manifest: fakeManifest(derived), jobId: derived.sourceJobId, costCny: 1.84 })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/quantization/select',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['versionId'])) return
+      const version = ctx.db.versions.find((v) => v.id === b.versionId && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      const method = String(b.userPreference ?? b.method ?? 'bitsandbytes_4bit')
+      const minVram = version.detectionResult?.minVramMb ?? 16384
+      const weights = minVram * 0.82
+      const overhead = minVram * 0.18 + 1536
+      const est = (factor: number) => Math.round(weights * factor + overhead)
+      // bitsandbytes realtime — runtime selection only, no derived version.
+      ok(ctx, 200, {
+        selection: { method, bits: method === 'fp8' ? 8 : 4, estimatedVramMb: est(method === 'fp8' ? 0.55 : 0.35), quantized: true, source: typeof b.userPreference === 'string' ? 'user_preference' : 'auto' },
+        fallbackChain: [
+          { method: 'awq', bits: 4, reason: 'compatible', estimatedVramMb: est(0.3) },
+          { method: 'gguf', bits: 4, reason: 'universal', estimatedVramMb: est(0.35) },
+          { method: 'fp16', bits: 16, reason: 'fp16', estimatedVramMb: minVram },
+        ],
+      })
+    },
+  },
+
+  // ── Pool / Queue / Dispatch (read-only ops) ──
+  {
+    method: 'GET',
+    pattern: '/pool/state',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const nodes = ctx.db.deployments
+        .filter((d) => d.state === 'ready')
+        .slice(0, 4)
+        .map((d, i) => ({
+          nodeId: `mock-node-${i + 1}`,
+          providerId: 'mock',
+          gpuType: d.gpuType,
+          gpuCount: d.gpuCount,
+          endpoint: `mock-node-${i + 1}.internal:8080`,
+          state: 'ready',
+          preemptible: false,
+        }))
+      ok(ctx, 200, {
+        state: { nodes, deploymentRequestCounts: {}, warmNodes: nodes.slice(0, 1) },
+        pool: {
+          // `pool` alias — the console unwraps `.pool` when present
+          warm: { targetSize: 2, currentSize: nodes.length, gpuType: 'A100-80G' },
+          directives: [
+            { gpuType: 'A100-80G', minIdle: 1, maxIdle: 2, enabled: true },
+            { gpuType: 'L20-48G', minIdle: 0, maxIdle: 1, enabled: true },
+          ],
+          reclaimAfterSeconds: 900,
+        },
+      })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/queue/state',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, {
+        policyId: 'fifo-default',
+        entries: [],
+        length: 0,
+        queue: { depth: 0, oldestEnqueuedAt: null, order: [], policy: 'fifo', maxConcurrency: 5 },
+      })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/dispatch/runtimes',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, {
+        runtimes: [
+          { runtimeId: 'vllm', activeLoads: ctx.db.deployments.filter((d) => d.state === 'ready').length, version: '0.6.3', healthy: true },
+          { runtimeId: 'sglang', activeLoads: 0, version: '0.3.6', healthy: true },
+        ],
+      })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/dispatch/runtimes/:runtimeId/health',
+    handler: (ctx) => {
+      ok(ctx, 200, { runtimeId: ctx.params.runtimeId, activeLoads: 0, healthy: true })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/dispatch/frameworks',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, {
+        frameworks: [
+          { frameworkId: 'llama_factory', activeJobs: ctx.db.jobs.filter((j) => !['completed', 'cancelled', 'failed'].includes(j.state)).length, healthy: true },
+        ],
+      })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/dispatch/frameworks/:frameworkId/health',
+    handler: (ctx) => {
+      ok(ctx, 200, { frameworkId: ctx.params.frameworkId, activeJobs: 0, healthy: true })
+    },
+  },
+  {
+    // Not on the real backend; the console's dispatch panel calls it — filled in.
+    method: 'GET',
+    pattern: '/dispatch/config',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      ok(ctx, 200, {
+        config: {
+          defaultRuntime: 'vllm',
+          defaultFramework: 'llama_factory',
+          maxBatchSize: 32,
+          enableChunkedPrefill: true,
+          coldStartHoldThresholdMs: 5000,
+        },
+      })
+    },
+  },
+]
+
+function clampLimit(raw: string | null): number {
+  const n = Number(raw ?? 20)
+  if (!Number.isFinite(n) || n <= 0) return 20
+  return Math.min(100, Math.floor(n))
+}

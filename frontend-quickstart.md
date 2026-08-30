@@ -8,7 +8,7 @@ agent-audience: context
 
 > Goal: frontend team ships without reading `src/`. Only `docs/openapi.yaml` + `docs/frontend-contract.md` + this file.
 
-## 1. Three ways to run
+## 1. Four ways to run
 
 ### A. Staging (recommended, zero setup)
 ```
@@ -41,6 +41,14 @@ npx swagger-mock-api docs/openapi.yaml --port 3001
 # or: prism mock docs/openapi.yaml
 ```
 Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding when backend is down.
+
+### D. Frontend-embedded mock (recommended for UI work — zero setup, everything clickable)
+```bash
+# in the frontend repo
+cp .env.example .env            # ensure VITE_MOCK="true"
+pnpm dev                        # :5173 — banner prints demo credentials
+```
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 22 prefixes in-process: cookie auth, org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 

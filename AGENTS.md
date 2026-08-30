@@ -25,9 +25,11 @@ pnpm sync:openapi                # copy openapi.yaml from ../InferenceAndTrain/d
 pnpm sync:openapi:check          # CI drift check (sha256 8-char, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 22 prefixes
+# in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
-**Env:** `cp .env.example .env` — single var `VITE_API_BASE=""` (same-origin via proxy, recommended). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
+**Env:** `cp .env.example .env` — `VITE_API_BASE=""` (same-origin via proxy, recommended) + `VITE_MOCK` (`"true"` = in-process backend mock, `mock/`; `"false"`/unset = real backend on :3000). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
 
 **Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`) `depends_on: backend`.
 
@@ -78,6 +80,7 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 | `frontend-contract.md` / `frontend-quickstart.md` | Semantics & runbook (state machines, error envelope, SSE/upload flows; staging vs local vs mock) |
 | `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 22 prefixes → `backend:3000` (`proxy_buffering off` for SSE); multi-stage `node:22→nginx:alpine` `4173:80` |
 | `scripts/` + `.token-baseline.json` | `sync-openapi.mjs` (sha256 8-char drift), `check-tokens.mjs` (token guard baseline) |
+| `mock/` | **In-process backend mock** (`VITE_MOCK=true`, dev+preview) — full API surface, state machines, SSE gateway, seed data; never imported by `src/`; see `mock/README.md` |
 
 Proxy 22 prefixes: `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts` (16 SPA-like use `bypassHtml` → `/index.html`; nginx mirrors with `~ ^/(…)` + `proxy_buffering off`/`proxy_cache off`).
 
@@ -115,7 +118,7 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx'] }`. Two specs: `src/lib/transport.contract.test.ts` (envelope peeling, mocks `fetch`), `src/lib/unwrap.test.ts` (`// @ts-nocheck`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }`. Specs: `src/lib/transport.contract.test.ts` (envelope peeling, mocks `fetch`), `src/lib/unwrap.test.ts` (`// @ts-nocheck`), plus mock suites `mock/contract.test.ts` (wire shapes vs console peelers), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/machines.test.ts` (fake-clock state machines) with harness `mock/testkit.ts`. No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run

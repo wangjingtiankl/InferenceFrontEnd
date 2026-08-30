@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mockApiPlugin } from './mock/index'
 
 // Mirrors F:\InferenceAndTrain/web/vite.config.ts proxy table
 // so HttpOnly `session` cookie flows same-origin via `credentials:"include"`.
@@ -20,51 +21,57 @@ const bypassHtml = (
   return undefined
 }
 
-export default defineConfig({
-  plugins: [react()],
-  resolve: { alias: { '@': path.resolve(__dirname, './src') } },
-  server: {
-    port: 5173,
-    proxy: {
-      '/auth': 'http://localhost:3000',
-      '/orgs': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/audit': 'http://localhost:3000',
-      '/notifications': 'http://localhost:3000',
-      '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/webhooks': 'http://localhost:3000',
-      '/health': 'http://localhost:3000',
-      '/ready': 'http://localhost:3000',
-      '/models': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/deployments': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/training': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/datasets': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/gpu': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/sizing': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/dispatch': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/pool': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/queue': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/quantization': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
-      '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, '')
+  // VITE_MOCK=true → in-process backend mock (mock/), zero real backend needed.
+  const mockEnabled = ['true', '1', 'on', 'yes'].includes(String(env.VITE_MOCK ?? '').toLowerCase())
+
+  return {
+    plugins: [react(), mockApiPlugin({ enabled: mockEnabled })],
+    resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+    server: {
+      port: 5173,
+      proxy: {
+        '/auth': 'http://localhost:3000',
+        '/orgs': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/audit': 'http://localhost:3000',
+        '/notifications': 'http://localhost:3000',
+        '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/webhooks': 'http://localhost:3000',
+        '/health': 'http://localhost:3000',
+        '/ready': 'http://localhost:3000',
+        '/models': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/deployments': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/training': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/datasets': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/gpu': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/sizing': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/dispatch': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/pool': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/queue': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/quantization': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
+      },
     },
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
-    chunkSizeWarningLimit: 500,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand'],
+    build: {
+      outDir: 'dist',
+      sourcemap: true,
+      chunkSizeWarningLimit: 500,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand'],
+          },
         },
       },
     },
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
-  },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'mock/**/*.test.ts'],
+    },
+  }
 })

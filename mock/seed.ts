@@ -1,0 +1,379 @@
+// Deterministic demo seed — mirrors the staging narrative in frontend-quickstart.md:
+// org "acme", user test@example.com / Test1234!, model qwen-test (available),
+// ready deployment "qwen-test" (warm), plus entities to exercise every state.
+
+import {
+  createDb,
+  GPU_CATALOG,
+  TIMINGS,
+  type Db,
+  type DeploymentRow,
+  type TrainingJobRow,
+} from './db'
+
+export const DEMO = {
+  email: 'test@example.com',
+  password: 'Test1234!',
+  orgName: 'acme',
+  apiKey: 'sk-demo-0123456789abcdef0123456789abcdef',
+  deploymentName: 'qwen-test',
+} as const
+
+export function seedDb(now: () => number = Date.now): Db {
+  const db = createDb(now)
+  const t = now()
+  const iso = (ms: number) => new Date(ms).toISOString()
+  const t0 = t - 14 * 864e5
+
+  db.users.push({
+    id: 'usr_test000000000000000000',
+    email: DEMO.email,
+    name: 'Test User',
+    password: DEMO.password,
+    createdAt: iso(t0),
+  })
+  db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
+  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_test000000000000000000', role: 'owner' })
+
+  db.apiKeys.push({
+    id: 'key_demo0000000000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'staging-demo',
+    prefix: 'sk-demo',
+    key: DEMO.apiKey,
+    scopes: ['inference'],
+    createdAt: iso(t0 + 864e5),
+  })
+
+  // ── Models & versions ──
+  db.models.push({
+    id: 'mdl_qwentest000000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'qwen-test',
+    description: 'Qwen2-0.5B-Instruct demo model (seeded)',
+    defaultVersionId: 'ver_qwenv10000000000000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 2 * 864e5),
+    updatedAt: iso(t0 + 2 * 864e5),
+  })
+  db.versions.push({
+    id: 'ver_qwenv10000000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_qwentest000000000000000',
+    versionNumber: 1,
+    tag: 'instruct',
+    lifecycleState: 'available',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/1/manifest.json',
+    detectionResult: {
+      family: 'qwen',
+      architecture: 'Qwen2ForCausalLM',
+      parameterCount: 0.5,
+      quantizationState: { kind: 'none', method: null, bits: null },
+      confidence: 'high',
+      warnings: [],
+      compatibleRuntimes: [
+        { runtime: 'vllm', priority: 1 },
+        { runtime: 'sglang', priority: 2 },
+        { runtime: 'tgi', priority: 3 },
+      ],
+      minVramMb: 2048,
+      detectedVia: 2,
+    },
+    lineageType: 'upload',
+    createdAt: iso(t0 + 2 * 864e5),
+    updatedAt: iso(t0 + 2 * 864e5),
+  })
+  // Second version left in `validating` so the versions poll (validating→available) is observable.
+  db.versions.push({
+    id: 'ver_qwenv20000000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_qwentest000000000000000',
+    versionNumber: 2,
+    tag: 'instruct-awq',
+    lifecycleState: 'validating',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/2/manifest.json',
+    detectionResult: null,
+    lineageType: 'upload',
+    createdAt: iso(t - 60_000),
+    updatedAt: iso(t - 60_000),
+  })
+
+  db.models.push({
+    id: 'mdl_llamademo0000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'llama-demo',
+    description: 'Llama-3-8B demo model (seeded)',
+    defaultVersionId: 'ver_llamav100000000000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 3 * 864e5),
+    updatedAt: iso(t0 + 3 * 864e5),
+  })
+  db.versions.push({
+    id: 'ver_llamav100000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_llamademo0000000000000',
+    versionNumber: 1,
+    tag: '8b-instruct',
+    lifecycleState: 'available',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/1/manifest.json',
+    detectionResult: {
+      family: 'llama',
+      architecture: 'LlamaForCausalLM',
+      parameterCount: 8,
+      quantizationState: { kind: 'none', method: null, bits: null },
+      confidence: 'high',
+      warnings: ['minVram estimated from FP16 weights'],
+      compatibleRuntimes: [
+        { runtime: 'vllm', priority: 1 },
+        { runtime: 'tgi', priority: 2 },
+      ],
+      minVramMb: 17408,
+      detectedVia: 1,
+    },
+    lineageType: 'upload',
+    createdAt: iso(t0 + 3 * 864e5),
+    updatedAt: iso(t0 + 3 * 864e5),
+  })
+
+  // ── Deployments ──
+  const deployments: DeploymentRow[] = [
+    {
+      id: 'dep_qwentest0000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_qwentest000000000000000',
+      versionId: 'ver_qwenv10000000000000000',
+      name: 'qwen-test',
+      state: 'ready',
+      gpuType: 'A100-80G',
+      gpuCount: 1,
+      tensorParallelSize: 1,
+      pipelineParallelSize: 1,
+      runtimeConfig: { runtime: 'vllm', maxModelLen: 8192, gpuMemoryUtilization: 0.9 },
+      pricing: { pricePerSecondCny: 0.0061, currency: 'CNY' },
+      idleTimeoutSeconds: 300,
+      endpointUrl: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000',
+      stateChangedAt: t - 5000, // freshly ready — stays streamable for the demo session (idleAfterMs window)
+      createdAt: iso(t - 10 * 864e5),
+      updatedAt: iso(t - 10 * 864e5),
+    },
+    {
+      // scaled_to_zero — inference on it triggers the 503 cold_start flow (§4.3)
+      id: 'dep_llamacold000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_llamademo0000000000000',
+      versionId: 'ver_llamav100000000000000',
+      name: 'llama-cold',
+      state: 'scaled_to_zero',
+      gpuType: 'A100-40G',
+      gpuCount: 1,
+      tensorParallelSize: 1,
+      pipelineParallelSize: 1,
+      runtimeConfig: { runtime: 'vllm', maxModelLen: 4096 },
+      pricing: { pricePerSecondCny: 0.0034, currency: 'CNY' },
+      idleTimeoutSeconds: 120,
+      endpointUrl: null,
+      stateChangedAt: t - 3600_000,
+      createdAt: iso(t - 2 * 864e5),
+      updatedAt: iso(t - 3600_000),
+    },
+    {
+      // failed terminal state — UI shows the "create replacement" CTA path
+      id: 'dep_faileddemo00000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_llamademo0000000000000',
+      versionId: 'ver_llamav100000000000000',
+      name: 'failed-demo',
+      state: 'failed',
+      gpuType: 'L20-48G',
+      gpuCount: 2,
+      runtimeConfig: { runtime: 'vllm' },
+      pricing: { pricePerSecondCny: 0.0042, currency: 'CNY' },
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      stateChangedAt: t - 864e5,
+      createdAt: iso(t - 864e5 - 600_000),
+      updatedAt: iso(t - 864e5),
+    },
+  ]
+  db.deployments.push(...deployments)
+
+  // ── Datasets ──
+  db.datasets.push(
+    {
+      id: 'ds_sftdemo000000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'sft-demo-chat',
+      format: 'jsonl',
+      schema: { fields: { input: 'text', output: 'text' } },
+      rowCount: 1200,
+      manifestUri: 's3://mock-bucket/datasets/sft-demo-chat/manifest.json',
+      createdAt: iso(t - 5 * 864e5),
+      updatedAt: iso(t - 5 * 864e5),
+    },
+    {
+      id: 'ds_dpopairs00000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'dpo-preference-pairs',
+      format: 'jsonl',
+      schema: { fields: { prompt: 'text', chosen: 'text', rejected: 'text' } },
+      rowCount: 860,
+      manifestUri: 's3://mock-bucket/datasets/dpo-preference-pairs/manifest.json',
+      createdAt: iso(t - 4 * 864e5),
+      updatedAt: iso(t - 4 * 864e5),
+    },
+  )
+
+  // ── Training jobs ──
+  const jobs: TrainingJobRow[] = [
+    {
+      id: 'job_completed000000000000',
+      orgId: 'org_acme000000000000000000',
+      baseModelId: 'mdl_llamademo0000000000000',
+      baseVersionId: 'ver_llamav100000000000000',
+      datasetId: 'ds_sftdemo000000000000000',
+      method: 'lora',
+      hyperparameters: { epochs: 3, lr: 3e-4, batchSize: 8 },
+      gpuType: 'A100-80G',
+      gpuCount: 1,
+      state: 'completed',
+      spec: { framework: 'torchtune', maxSteps: 500 },
+      outputVersionId: 'ver_llamav2ft0000000000000',
+      resumeCount: 0,
+      oom: false,
+      progressStep: 500,
+      stateChangedAt: t - 3 * 864e5,
+      createdAt: iso(t - 3 * 864e5 - 600_000),
+      updatedAt: iso(t - 3 * 864e5),
+    },
+    {
+      id: 'job_running00000000000000',
+      orgId: 'org_acme000000000000000000',
+      baseModelId: 'mdl_qwentest000000000000000',
+      baseVersionId: 'ver_qwenv10000000000000000',
+      datasetId: 'ds_sftdemo000000000000000',
+      method: 'sft',
+      hyperparameters: { epochs: 2, lr: 1e-4, batchSize: 16 },
+      gpuType: 'L20-48G',
+      gpuCount: 1,
+      state: 'provisioning',
+      spec: { framework: 'torchtune', maxSteps: 500 },
+      outputVersionId: null,
+      resumeCount: 0,
+      oom: false,
+      progressStep: 0,
+      stateChangedAt: t - 4_000, // flows queued→…→running shortly after boot; completes in ~1min
+      createdAt: iso(t - 60_000),
+      updatedAt: iso(t - 4_000),
+    },
+    {
+      id: 'job_failed000000000000000',
+      orgId: 'org_acme000000000000000000',
+      baseModelId: 'mdl_llamademo0000000000000',
+      baseVersionId: 'ver_llamav100000000000000',
+      datasetId: 'ds_dpopairs00000000000000',
+      method: 'dpo',
+      hyperparameters: { epochs: 1, beta: 0.1 },
+      gpuType: '4090-24G',
+      gpuCount: 1,
+      state: 'failed',
+      spec: { framework: 'torchtune' },
+      outputVersionId: null,
+      error: 'torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB',
+      resumeCount: 0,
+      oom: true, // OOM → non-recoverable, resume must 409 (§6.2)
+      progressStep: 180,
+      stateChangedAt: t - 2 * 864e5,
+      createdAt: iso(t - 2 * 864e5 - 600_000),
+      updatedAt: iso(t - 2 * 864e5),
+    },
+  ]
+  db.jobs.push(...jobs)
+
+  // Derived fine-tune version produced by the completed job
+  db.versions.push({
+    id: 'ver_llamav2ft0000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_llamademo0000000000000',
+    versionNumber: 2,
+    tag: 'lora-ft',
+    lifecycleState: 'available',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/2/manifest.json',
+    detectionResult: db.versions[1]!.detectionResult,
+    lineageType: 'fine_tune',
+    parentModelId: 'mdl_llamademo0000000000000',
+    parentVersionId: 'ver_llamav100000000000000',
+    sourceJobId: 'job_completed000000000000',
+    createdAt: iso(t - 3 * 864e5),
+    updatedAt: iso(t - 3 * 864e5),
+  })
+
+  // ── Billing usage: 7 days of hourly inference rollups (deterministic) ──
+  const hours = 7 * 24
+  for (let i = hours; i >= 0; i--) {
+    const start = t - i * 3600_000
+    const wave = Math.sin((i % 24) / 24 * Math.PI * 2)
+    const qty = Math.round(4200 + 2600 * wave + (i % 5) * 130)
+    db.usage.push({
+      periodStart: new Date(start).toISOString(),
+      periodEnd: new Date(start + 3600_000).toISOString(),
+      qty,
+      costCny: Number(((qty / 1000) * 0.02).toFixed(4)),
+    })
+  }
+
+  // ── Notifications / audit / webhooks (framework surfaces; UI reads via Layout only) ──
+  db.notifications.push(
+    {
+      id: 'ntf_deploy000000000000000',
+      orgId: 'org_acme000000000000000000',
+      level: 'info',
+      title: 'Deployment ready',
+      body: 'qwen-test is ready on A100-80G×1 (mock seed).',
+      read: false,
+      createdAt: iso(t - 3600_000),
+    },
+    {
+      id: 'ntf_billing00000000000000',
+      orgId: 'org_acme000000000000000000',
+      level: 'warning',
+      title: 'Usage milestone',
+      body: 'Inference usage exceeded 500k tokens this week (mock seed).',
+      read: false,
+      createdAt: iso(t - 7200_000),
+    },
+  )
+  db.auditEvents.push(
+    {
+      id: 'aud_apikey00000000000000',
+      orgId: 'org_acme000000000000000000',
+      actor: DEMO.email,
+      action: 'api-key.create',
+      target: 'staging-demo',
+      createdAt: iso(t0 + 864e5),
+    },
+    {
+      id: 'aud_deploy00000000000000',
+      orgId: 'org_acme000000000000000000',
+      actor: DEMO.email,
+      action: 'deployment.create',
+      target: 'qwen-test',
+      createdAt: iso(t - 10 * 864e5),
+    },
+  )
+  db.webhooks.push({
+    id: 'whk_demo00000000000000000',
+    orgId: 'org_acme000000000000000000',
+    url: 'https://example.com/hooks/saaskit-mock',
+    events: ['deployment.ready', 'training.completed'],
+    active: true,
+    createdAt: iso(t0 + 864e5),
+  })
+
+  void GPU_CATALOG
+  void TIMINGS
+  return db
+}
