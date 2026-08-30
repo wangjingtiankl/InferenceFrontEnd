@@ -21,8 +21,8 @@ export type PricingRowProps = {
 }
 
 /**
- * PricingRow — hover row for pricing tiers / dense blueprint rows.
- * Uses bg-surface-blueprint, border-blueprint, tabular-nums for price, hover/focus/disabled/loading.
+ * PricingRow — hover row for pricing tiers / dense enterprise rows.
+ * Enterprise Black: bg-[#111113], border-[#222225], hover:bg-[#0a0a0a], ring-[#6366F1], mono tabular-nums.
  */
 export function PricingRow({
   title,
@@ -45,13 +45,13 @@ export function PricingRow({
   const isInteractive = Boolean(href || onClick || onAction) && !isDisabled
 
   const baseClasses = cn(
-    'group flex w-full items-center justify-between gap-4 bg-surface-blueprint px-4 py-3 text-left shadow-none',
-    'border-b border-blueprint last:border-b-0',
+    'group flex w-full items-center justify-between gap-4 bg-[#111113] px-4 py-3 text-left shadow-none',
+    'border-b border-[#222225] last:border-b-0',
     'transition-colors duration-fast motion-reduce:transition-none',
-    highlighted ? 'bg-surface-sunken' : null,
+    highlighted ? 'bg-[#0a0a0a]' : null,
     isInteractive
-      ? 'hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset cursor-pointer'
-      : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset',
+      ? 'hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset cursor-pointer'
+      : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset',
     isDisabled ? 'pointer-events-none opacity-50 cursor-not-allowed' : null,
     loading ? 'cursor-wait' : null,
     className,
@@ -65,9 +65,9 @@ export function PricingRow({
 
   const priceBlock = price ? (
     <span className="shrink-0 text-right">
-      <span className="block font-mono text-sm font-medium tabular-nums text-ink">{price}</span>
+      <span className="block font-mono text-sm font-medium tabular-nums text-[#FAFAFA]">{price}</span>
       {period ? (
-        <span className="block font-mono text-xs tabular-nums text-ink-muted">{period}</span>
+        <span className="block font-mono text-xs tabular-nums text-[#A1A1AA]">{period}</span>
       ) : null}
     </span>
   ) : null
@@ -76,27 +76,27 @@ export function PricingRow({
     <>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-ink">{title}</span>
+          <span className="truncate text-sm font-medium text-[#FAFAFA]">{title}</span>
           {badge ? (
-            <span className="shrink-0 rounded-pill border border-line bg-surface px-2 py-0.5 font-mono text-xs tabular-nums text-ink-muted">
+            <span className="shrink-0 rounded-full border border-[#222225] bg-[#111113] px-2 py-0.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
               {badge}
             </span>
           ) : null}
           {highlighted ? (
-            <span className="shrink-0 rounded-pill bg-venom px-2 py-0.5 font-mono text-xs text-white">
+            <span className="shrink-0 rounded-full bg-[#6366F1] px-2 py-0.5 font-mono text-xs text-white">
               •
             </span>
           ) : null}
         </span>
         {description ? (
-          <span className="mt-0.5 block truncate text-xs leading-4 text-ink-muted">{description}</span>
+          <span className="mt-0.5 block truncate text-xs leading-4 text-[#A1A1AA]">{description}</span>
         ) : null}
         {features && features.length ? (
           <span className="mt-1 flex flex-wrap gap-1.5">
             {features.map((f) => (
               <span
                 key={f}
-                className="rounded-pill border border-blueprint bg-surface-blueprint px-2 py-0.5 font-mono text-xs tabular-nums text-ink-subtle"
+                className="rounded-full border border-[#222225] bg-[#111113] px-2 py-0.5 font-mono text-xs tabular-nums text-[#71717a]"
               >
                 {f}
               </span>
@@ -107,7 +107,7 @@ export function PricingRow({
       {priceBlock}
       {loading ? (
         <Loader2
-          className="h-3.5 w-3.5 shrink-0 text-ink-muted motion-safe:animate-spin motion-reduce:animate-none"
+          className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA] motion-safe:animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
       ) : actionLabel && onAction ? (
@@ -116,9 +116,9 @@ export function PricingRow({
           onClick={handleAction}
           disabled={isDisabled}
           className={cn(
-            'shrink-0 rounded-pill border border-line bg-surface px-3 py-1 font-mono text-xs font-medium tabular-nums text-ink',
+            'shrink-0 rounded-full border border-[#222225] bg-[#111113] px-3 py-1 font-mono text-xs font-medium tabular-nums text-[#FAFAFA]',
             'transition-colors duration-fast motion-reduce:transition-none',
-            'hover:bg-surface-sunken hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom',
+            'hover:bg-[#0a0a0a] hover:border-[#222225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0 focus-visible:ring-offset-[#000]',
             isDisabled ? 'opacity-50 pointer-events-none' : null,
           )}
         >

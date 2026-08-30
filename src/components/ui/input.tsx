@@ -6,7 +6,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       type={type}
       className={cn(
-        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:border-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint disabled:opacity-50 dark:bg-surface dark:text-ink dark:placeholder:text-ink-muted dark:border-line motion-reduce:transition-none',
+        'flex h-9 w-full rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -20,7 +20,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
   ({ className, ...props }, ref) => (
     <textarea
       className={cn(
-        'flex min-h-[80px] w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:border-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint disabled:opacity-50 dark:bg-surface dark:text-ink dark:placeholder:text-ink-muted dark:border-line motion-reduce:transition-none',
+        'flex min-h-[80px] w-full rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -34,7 +34,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className, children, ...props }, ref) => (
     <select
       className={cn(
-        'flex h-9 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:border-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint disabled:opacity-50 dark:bg-surface dark:text-ink dark:border-line motion-reduce:transition-none',
+        'flex h-9 w-full rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -47,5 +47,5 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 Select.displayName = 'Select'
 
 export const Label = ({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
-  <label className={cn('text-sm font-medium', className)} {...props} />
+  <label className={cn('font-mono text-xs font-medium tracking-tight text-[#A1A1AA]', className)} {...props} />
 )

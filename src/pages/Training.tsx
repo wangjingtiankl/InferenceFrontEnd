@@ -234,14 +234,14 @@ export function Training() {
   if (!activeOrgId) {
     return (
       <BlueprintShell>
-        <div className="flex items-center justify-between gap-4 border-b border-blueprint bg-surface-blueprint px-4 py-4">
-          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
-          <span className="inline-flex items-center rounded-pill border border-line bg-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-ink">0 jobs</span>
+        <div className="flex items-center justify-between gap-4 border-b border-[#222225] bg-[#111113] px-4 py-4">
+          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">训练 Training</h1>
+          <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">0 jobs</span>
         </div>
-        <div className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
-          <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
-          <p className="mt-1 font-mono text-xs leading-5 text-ink-muted">Select an org to list and submit training jobs — every request is scoped by ?orgId.</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-pill border border-line bg-surface px-4 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none">Select org</a>
+        <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
+          <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
+          <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">Select an org to list and submit training jobs — every request is scoped by ?orgId.</p>
+          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Select org</a>
         </div>
       </BlueprintShell>
     )
@@ -286,10 +286,10 @@ export function Training() {
     <BlueprintShell>
       <div className="space-y-0">
         {/* header — title + filter + live indicator reserved without shift */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-4">
-          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">训练 Training</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222225] bg-[#111113] px-4 py-4">
+          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">训练 Training</h1>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Select value={filterState} onChange={(e) => setFilterState(e.target.value)} className="h-9 w-44 focus-visible:ring-venom" aria-label="Filter by state">
+            <Select value={filterState} onChange={(e) => setFilterState(e.target.value)} className="h-9 w-44 rounded-full border-[#222225] bg-[#111113] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:ring-[#6366F1]" aria-label="Filter by state">
               <option value="">All states</option>
               <optgroup label="Active (7)">
                 {ACTIVE_STATES.map((s) => {
@@ -312,9 +312,9 @@ export function Training() {
                 })}
               </optgroup>
             </Select>
-            <span className="inline-flex items-center rounded-pill border border-line bg-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-ink">{count} jobs</span>
-            <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface-blueprint px-2.5 py-1 font-mono text-xs tabular-nums text-ink-muted">
-              <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-pill motion-reduce:animate-none ${isPolling ? 'bg-venom motion-safe:animate-pulse' : 'bg-line'}`} />
+            <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{count} jobs</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+              <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
               <span className="min-w-[3ch] text-center">{isPolling ? 'Live' : 'Idle'}</span>
             </span>
             <span className="sr-only" aria-live="polite" aria-atomic="true">
@@ -324,17 +324,17 @@ export function Training() {
         </div>
 
         {/* submit — blueprint grid */}
-        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint border-0">
-          <BlueprintGridCell className="bg-surface-blueprint p-4">
+        <BlueprintGrid cols={1} className="gap-px bg-[#222225] border-0">
+          <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-3" onKeyDown={handleCardKeyDown}>
               <div>
-                <h2 className="font-serif text-sm font-bold leading-none tracking-tight text-ink">Submit job</h2>
-                <p className="mt-1 text-xs leading-4 text-ink-muted">Submit a new training job · queued → provisioning → initializing → running → checkpointing → finalizing → completed. Polls every {TRAINING_POLL_MS}ms while active.</p>
+                <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Submit job</h2>
+                <p className="mt-1 text-xs leading-4 text-[#A1A1AA]">Submit a new training job · queued → provisioning → initializing → running → checkpointing → finalizing → completed. Polls every {TRAINING_POLL_MS}ms while active.</p>
               </div>
               <div className="grid gap-3 md:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="baseModelId">baseModelId</Label>
-                  <Input id="baseModelId" list="baseModel-datalist" value={baseModelId} onChange={(e) => { setBaseModelId(e.target.value); setBaseVersionId('') }} placeholder="model id" className="font-mono text-xs focus-visible:ring-venom" />
+                  <Input id="baseModelId" list="baseModel-datalist" value={baseModelId} onChange={(e) => { setBaseModelId(e.target.value); setBaseVersionId('') }} placeholder="model id" className="font-mono text-xs focus-visible:ring-[#6366F1]" />
                   <datalist id="baseModel-datalist">
                     {modelOptions.map((m) => {
                       const id = String((m as unknown as Record<string, unknown>).id ?? '')
@@ -342,22 +342,22 @@ export function Training() {
                       return <option key={id || name} value={id} label={`${name} · ${shortId(id)}`} />
                     })}
                   </datalist>
-                  <span className="block font-mono text-xs leading-none text-ink-muted">Paste ULID or pick from org cache · auto-clears version</span>
+                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Paste ULID or pick from org cache · auto-clears version</span>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="baseVersionId">baseVersionId</Label>
-                  <Input id="baseVersionId" list="baseVersion-datalist" value={baseVersionId} onChange={(e) => setBaseVersionId(e.target.value)} placeholder="version id" className="font-mono text-xs focus-visible:ring-venom" disabled={!baseModelId} />
+                  <Input id="baseVersionId" list="baseVersion-datalist" value={baseVersionId} onChange={(e) => setBaseVersionId(e.target.value)} placeholder="version id" className="font-mono text-xs focus-visible:ring-[#6366F1]" disabled={!baseModelId} />
                   <datalist id="baseVersion-datalist">
                     {versionOptions.map((v) => {
                       const id = String((v as unknown as Record<string, unknown>).id ?? '')
                       return <option key={id} value={id} label={`${shortId(id)} · available`} />
                     })}
                   </datalist>
-                  <span className="block font-mono text-xs leading-none text-ink-muted">Available versions only</span>
+                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Available versions only</span>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="datasetId">datasetId</Label>
-                  <Input id="datasetId" list="dataset-datalist" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} placeholder="from Datasets" className="font-mono text-xs focus-visible:ring-venom" />
+                  <Input id="datasetId" list="dataset-datalist" value={datasetId} onChange={(e) => setDatasetId(e.target.value)} placeholder="from Datasets" className="font-mono text-xs focus-visible:ring-[#6366F1]" />
                   <datalist id="dataset-datalist">
                     {datasetOptions.map((d) => {
                       const id = String((d as unknown as Record<string, unknown>).id ?? '')
@@ -365,14 +365,14 @@ export function Training() {
                       return <option key={id || name} value={id} label={name} />
                     })}
                   </datalist>
-                  <span className="block font-mono text-xs leading-none text-ink-muted">Paste ULID or pick from Datasets</span>
+                  <span className="block font-mono text-xs leading-none text-[#A1A1AA]">Paste ULID or pick from Datasets</span>
                 </div>
               </div>
 
               <div className="grid gap-3 md:grid-cols-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="method">method</Label>
-                  <Select id="method" value={method} onChange={(e) => setMethod(e.target.value as TrainingJob['method'])} aria-label="Training method" className="focus-visible:ring-venom">
+                  <Select id="method" value={method} onChange={(e) => setMethod(e.target.value as TrainingJob['method'])} aria-label="Training method" className="focus-visible:ring-[#6366F1]">
                     <option value="sft" title="Supervised fine-tune">sft</option>
                     <option value="dpo" title="Direct preference optimization">dpo</option>
                     <option value="lora" title="LoRA adapter">lora</option>
@@ -383,7 +383,7 @@ export function Training() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="gpuType">gpuType</Label>
-                  <Select id="gpuType" value={gpuType} onChange={(e) => setGpuType(e.target.value)} aria-label="GPU type" className="font-mono text-xs focus-visible:ring-venom">
+                  <Select id="gpuType" value={gpuType} onChange={(e) => setGpuType(e.target.value)} aria-label="GPU type" className="font-mono text-xs focus-visible:ring-[#6366F1]">
                     {catalogTypes.map((g) => {
                       const label = g.vramGb != null && g.price != null ? `${g.name} · ${g.vramGb}GB · ¥${g.price}/s` : g.name
                       return (
@@ -394,8 +394,8 @@ export function Training() {
                     })}
                   </Select>
                   <details className="group">
-                    <summary className="cursor-pointer font-mono text-xs text-ink-muted underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom">Custom gpuType</summary>
-                    <Input value={gpuType} onChange={(e) => setGpuType(e.target.value)} placeholder="A100-80G" className="mt-1 font-mono text-xs focus-visible:ring-venom" />
+                    <summary className="cursor-pointer font-mono text-xs text-[#A1A1AA] underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">Custom gpuType</summary>
+                    <Input value={gpuType} onChange={(e) => setGpuType(e.target.value)} placeholder="A100-80G" className="mt-1 font-mono text-xs focus-visible:ring-[#6366F1]" />
                   </details>
                 </div>
                 <div className="space-y-1.5">
@@ -415,28 +415,28 @@ export function Training() {
                       if (gpuCount === '') setGpuCount(1)
                       else setGpuCount(clampGpuCount(gpuCount))
                     }}
-                    className="focus-visible:ring-venom"
+                    className="focus-visible:ring-[#6366F1]"
                   />
                 </div>
                 <div className="flex items-end">
-                  <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full rounded-pill focus-visible:ring-venom">
+                  <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full rounded-full focus-visible:ring-[#6366F1]">
                     Submit
                   </Button>
                 </div>
               </div>
 
               {err && (
-                <div className={`rounded-row p-3 text-sm ${isQuotaError ? 'border border-dashed border-line-strong bg-surface-sunken text-ink' : 'border border-destructive bg-surface text-ink'}`}>
+                <div className={`rounded-none p-3 text-sm ${isQuotaError ? 'border border-dashed border-[#222225] bg-[#000] text-[#FAFAFA]' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444]'}`}>
                   <span className="font-mono text-xs break-all">{err}</span>
                   {isQuotaError && (
-                    <div className="mt-1.5 rounded-row border border-dashed border-line bg-surface px-2.5 py-2 font-mono text-xs leading-5 text-ink-muted">
-                      QUOTA_EXCEEDED / NO_CAPACITY — choose other <code className="rounded-row bg-surface-sunken px-1 py-0.5 font-mono text-xs">gpuType</code> or retry · gated by queue-policy FIFO + entitlements
+                    <div className="mt-1.5 rounded-none border border-dashed border-[#222225] bg-[#000] px-2.5 py-2 font-mono text-xs leading-5 text-[#A1A1AA]">
+                      QUOTA_EXCEEDED / NO_CAPACITY — choose other <code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">gpuType</code> or retry · gated by queue-policy FIFO + entitlements
                     </div>
                   )}
                 </div>
               )}
               {!err && (
-                <div className="rounded-row border border-dashed border-line-strong bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-ink-muted">
+                <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 text-xs leading-relaxed text-[#A1A1AA]">
                   Job status updates automatically every {TRAINING_POLL_MS}ms while queued → completed. Output version is created when training completes.
                 </div>
               )}
@@ -446,42 +446,42 @@ export function Training() {
 
         {/* list states */}
         {list.isLoading ? (
-          <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
             {[0, 1, 2].map((i) => (
-              <BlueprintGridCell key={i} className="bg-surface-blueprint p-4">
+              <BlueprintGridCell key={i} className="bg-[#111113] p-4">
                 <div className="flex items-center gap-4">
-                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-pill bg-surface-sunken motion-reduce:animate-none" />
+                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-40 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
-                    <div className="h-3 w-56 animate-pulse rounded-row bg-surface-sunken motion-reduce:animate-none" />
+                    <div className="h-3 w-40 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
+                    <div className="h-3 w-56 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
                   </div>
                 </div>
               </BlueprintGridCell>
             ))}
           </BlueprintGrid>
         ) : list.isError ? (
-          <div className="border border-dashed border-line-strong bg-surface-blueprint p-6 text-center">
-            <p className="font-serif text-sm font-medium text-ink">Failed to load jobs</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-ink-muted">The training queue could not be fetched. Check org scope and retry.</p>
-            <p className="mt-1 font-mono text-xs break-all text-ink-muted">{list.error instanceof Error ? list.error.message : 'Failed'}</p>
-            <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-pill border border-line bg-surface px-4 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none">Retry</button>
+          <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+            <p className="font-mono text-sm font-medium text-[#FAFAFA]">Failed to load jobs</p>
+            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">The training queue could not be fetched. Check org scope and retry.</p>
+            <p className="mt-1 font-mono text-xs break-all text-[#A1A1AA]">{list.error instanceof Error ? list.error.message : 'Failed'}</p>
+            <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Retry</button>
           </div>
         ) : jobs.length === 0 ? (
           filterState ? (
-            <div className="border border-dashed border-line-strong bg-surface-blueprint p-6 text-center">
-              <p className="font-serif text-sm font-medium text-ink">无匹配任务 · No matching jobs</p>
-              <p className="mt-1 text-xs leading-5 text-ink-muted">No jobs in state “{filterState}” — try another filter or clear to see all.</p>
-              <button type="button" onClick={() => setFilterState('')} className="mt-3 inline-flex min-h-8 items-center rounded-pill border border-line bg-surface px-4 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none">清除筛选 · Clear filter</button>
+            <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+              <p className="font-mono text-sm font-medium text-[#FAFAFA]">无匹配任务 · No matching jobs</p>
+              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">No jobs in state “{filterState}” — try another filter or clear to see all.</p>
+              <button type="button" onClick={() => setFilterState('')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">清除筛选 · Clear filter</button>
             </div>
           ) : (
-            <div className="border border-dashed border-line-strong bg-surface-blueprint p-8 text-center">
-              <p className="font-serif text-sm font-medium text-ink">暂无训练任务 · No jobs yet</p>
-              <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-ink-muted">Select a validated baseVersion + dataset, then submit your first training job. The queue is FIFO — output version appears when the job reaches completed.</p>
-              <button type="button" onClick={() => document.getElementById('baseModelId')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-pill bg-ink px-5 text-xs font-medium tabular-nums text-white hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none">去提交任务 · Submit first job</button>
+            <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
+              <p className="font-mono text-sm font-medium text-[#FAFAFA]">暂无训练任务 · No jobs yet</p>
+              <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-[#A1A1AA]">Select a validated baseVersion + dataset, then submit your first training job. The queue is FIFO — output version appears when the job reaches completed.</p>
+              <button type="button" onClick={() => document.getElementById('baseModelId')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-[#FAFAFA] px-5 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">去提交任务 · Submit first job</button>
             </div>
           )
         ) : (
-          <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
+          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
             {jobs.map((j, idx) => {
               const jr = j as unknown as Record<string, unknown>
               const jId = String(jr.id ?? `job-${idx}`)
@@ -497,11 +497,11 @@ export function Training() {
                     <Badge variant={stateBadge(jState) as never} className="font-mono text-xs tabular-nums">
                       {jState}
                     </Badge>
-                    <span className="font-mono text-xs tabular-nums text-ink-muted">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
-                    <span aria-hidden="true" className="text-ink-muted">·</span>
-                    <span className="font-mono text-xs text-ink-muted">{jMethod}</span>
+                    <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
+                    <span aria-hidden="true" className="text-[#A1A1AA]">·</span>
+                    <span className="font-mono text-xs text-[#A1A1AA]">{jMethod}</span>
                     <span className="ml-1 inline-flex items-center gap-1">
-                      <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-pill border border-line bg-surface px-3 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none">
+                      <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">
                         Detail
                       </Link>
                       {canCancel && (
@@ -512,7 +512,7 @@ export function Training() {
                             e.stopPropagation()
                             setConfirmCancelId(jId)
                           }}
-                          className="inline-flex h-7 items-center rounded-pill border border-line bg-surface px-3 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
+                          className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
                         >
                           Cancel
                         </button>
@@ -525,7 +525,7 @@ export function Training() {
                             e.stopPropagation()
                             resume.mutate(jId)
                           }}
-                          className="inline-flex h-7 items-center rounded-pill border border-line bg-surface px-3 text-xs font-medium tabular-nums text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
+                          className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
                         >
                           Resume
                         </button>
@@ -539,7 +539,7 @@ export function Training() {
                         <span aria-hidden="true">→</span> <span>output</span> <CopyableId id={jr.outputVersionId} />
                       </>
                     ) : null}
-                    {jr.error ? <span className="break-all text-destructive">{String(jr.error)}</span> : null}
+                    {jr.error ? <span className="break-all text-[#ef4444]">{String(jr.error)}</span> : null}
                   </span>
                 </NumberedRow>
               )

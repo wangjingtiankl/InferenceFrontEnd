@@ -51,8 +51,8 @@ function UsageBlock({
   if (isLoading) {
     return (
       <div className="space-y-2" aria-busy="true">
-        <div className="h-10 bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
-        <div className="h-20 border border-dashed border-blueprint bg-surface-sunken motion-safe:animate-pulse" />
+        <div className="h-10 bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
+        <div className="h-20 border border-dashed border-[#222225] bg-[#222225] motion-safe:animate-pulse" />
       </div>
     )
   }
@@ -60,7 +60,7 @@ function UsageBlock({
     const msg = query.error instanceof Error ? query.error.message : 'Failed to load'
     return (
       <div className="space-y-2">
-        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
+        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
           {msg}
         </div>
         {query.refetch ? (
@@ -87,7 +87,7 @@ function UsageBlock({
 
     if (isEmptyArray || isEmptyObj || nestedEmpty) {
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
           {emptyLabel}
         </div>
       )
@@ -97,28 +97,28 @@ function UsageBlock({
     return (
       <div className="space-y-2">
         {rollup ? (
-          <div className="flex flex-wrap items-baseline gap-3 border border-blueprint bg-surface-blueprint px-3 py-2">
+          <div className="flex flex-wrap items-baseline gap-3 border border-[#222225] bg-[#111113] px-3 py-2">
             {rollup.cost != null ? (
-              <span className="font-mono text-sm font-semibold tabular-nums text-ink">¥{rollup.cost.toFixed(2)}</span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">¥{rollup.cost.toFixed(2)}</span>
             ) : null}
             {rollup.tokens != null ? (
-              <span className="font-mono text-xs tabular-nums text-ink-muted">{rollup.tokens.toLocaleString()} tokens</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{rollup.tokens.toLocaleString()} tokens</span>
             ) : null}
             {rollup.records != null ? (
-              <span className="font-mono text-xs tabular-nums text-ink-muted">{rollup.records} records</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{rollup.records} records</span>
             ) : null}
             {rollup.cost == null && rollup.tokens == null && summary ? (
-              <span className="font-mono text-xs tabular-nums text-ink-muted">{summary}</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{summary}</span>
             ) : null}
-            <span className="ml-auto font-mono text-[12px] tabular-nums tracking-wide text-ink-muted">in range</span>
+            <span className="ml-auto font-mono text-[12px] tabular-nums tracking-wide text-[#A1A1AA]">in range</span>
           </div>
         ) : summary ? (
-          <div className="border border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
+          <div className="border border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             {summary} <span aria-hidden="true">·</span> in range
           </div>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -127,7 +127,7 @@ function UsageBlock({
     )
   }
   return (
-    <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
+    <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
       {emptyLabel}
     </div>
   )
@@ -249,15 +249,15 @@ export function Billing() {
   if (!activeOrgId)
     return (
       <div className="space-y-6">
-        <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#FAFAFA]">
           账单 Billing
         </h1>
-        <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-8 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">Select an organization to view billing.</p>
+        <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-8 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Select an organization to view billing.</p>
           <div className="mt-4 flex justify-center">
             <Link
               to="/dashboard"
-              className="inline-flex h-8 items-center justify-center border border-blueprint bg-surface-blueprint px-3 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+              className="inline-flex h-8 items-center justify-center border border-[#222225] bg-[#111113] px-3 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
             >
               Go to dashboard
             </Link>
@@ -276,7 +276,7 @@ export function Billing() {
     <div className="space-y-6">
       {/* Header: serif Display + range controls */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+        <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#FAFAFA]">
           账单 Billing
         </h1>
         <form
@@ -329,17 +329,17 @@ export function Billing() {
         </form>
       </div>
       {dateError ? (
-        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
+        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
           {dateError}
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[12px] tabular-nums text-ink-muted">
+        <div className="font-mono text-[12px] tabular-nums text-[#A1A1AA]">
           Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
         </div>
       ) : null}
-      <p className="max-w-[65ch] text-pretty font-mono text-xs tabular-nums leading-6 text-ink-muted">
-        Review cost and consumption for the selected organization and date range. Totals are CNY (¥). Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-border-blueprint.
+      <p className="max-w-[65ch] text-pretty font-mono text-xs tabular-nums leading-6 text-[#A1A1AA]">
+        Review cost and consumption for the selected organization and date range. Totals are CNY (¥). Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-[#222225].
       </p>
 
       {/* Total strip — blueprint cell */}
@@ -347,13 +347,13 @@ export function Billing() {
         <BlueprintGridCell>
           <div className="flex flex-wrap items-baseline gap-4">
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-xl font-semibold tabular-nums text-ink">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
-              <span className="font-mono text-xs tabular-nums text-ink-muted">
+              <span className="font-mono text-xl font-semibold tabular-nums text-[#FAFAFA]">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
                 CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
-                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-xs tabular-nums text-ink-muted">No usage yet</span> : null}
+                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-xs tabular-nums text-[#A1A1AA]">No usage yet</span> : null}
               </span>
             </div>
-            <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums text-ink-muted">
+            <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
               <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
               <span aria-hidden="true">·</span>
               <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
@@ -368,7 +368,7 @@ export function Billing() {
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {lastFetchedAt ? (
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
                   Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
                 </span>
               ) : null}
@@ -382,13 +382,13 @@ export function Billing() {
 
       {/* Daily time series — p-0 cell with TimeSeriesChart mono axes, no card shadow outside grid */}
       <BlueprintGrid>
-        <BlueprintGridCell className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blueprint bg-surface-blueprint px-4 py-3">
+        <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222225] bg-[#111113] px-4 py-3">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-ink">Daily overview</h2>
+              <BarChart3 className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">Daily overview</h2>
             </div>
-            <div className="flex items-center gap-1 border border-blueprint bg-surface-sunken p-1" role="group" aria-label="Metric switch">
+            <div className="flex items-center gap-1 border border-[#222225] bg-[#0a0a0a] p-1" role="group" aria-label="Metric switch">
               {(['cost', 'tokens', 'requests'] as const).map((m) => (
                 <button
                   key={m}
@@ -397,8 +397,8 @@ export function Billing() {
                   onClick={() => setMetric(m)}
                   className={
                     metric === m
-                      ? 'bg-clay px-3 py-1 font-mono text-xs tabular-nums font-medium text-white'
-                      : 'px-3 py-1 font-mono text-xs tabular-nums font-medium text-ink-muted hover:bg-surface-blueprint hover:text-ink'
+                      ? 'bg-[#6366F1] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA]'
+                      : 'px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#A1A1AA] hover:bg-[#111113] hover:text-[#FAFAFA]'
                   }
                 >
                   {m === 'cost' ? '花费' : m === 'tokens' ? 'Tokens' : 'Requests'}
@@ -406,8 +406,8 @@ export function Billing() {
               ))}
             </div>
           </div>
-          <div className="px-2 py-2 flex items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
-            <TrendingUp className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+          <div className="px-2 py-2 flex items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
+            <TrendingUp className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
             <span>
               按日 · {metricLabel} — {dailySeries.length} day{dailySeries.length !== 1 ? 's' : ''} in range ·{' '}
               {metric === 'cost'
@@ -417,15 +417,15 @@ export function Billing() {
                   : 'request count'}
             </span>
           </div>
-          <div className="p-4 bg-surface-blueprint">
+          <div className="p-4 bg-[#111113]">
             {(inference.isLoading || training.isLoading || storage.isLoading) &&
             dailySeries.length === 0 &&
             !inference.data &&
             !training.data &&
             !storage.data ? (
               <div className="space-y-2" aria-busy="true">
-                <div className="h-[220px] bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
-                <div className="h-4 w-40 bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+                <div className="h-[220px] bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
+                <div className="h-4 w-40 bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
               </div>
             ) : (
               <TimeSeriesChart
@@ -437,7 +437,7 @@ export function Billing() {
               />
             )}
             {dailySeries.length > 0 ? (
-              <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-ink-muted">
+              <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-[#A1A1AA]">
                 In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
                 {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
                 {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
@@ -447,14 +447,14 @@ export function Billing() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-border-blueprint */}
-      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="p-0 bg-surface-blueprint">
-          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+      {/* Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-[#222225] */}
+      <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
+          <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">
             Daily rollups · {dailySeries.length} days · hover rows
           </div>
           {dailySeries.length === 0 ? (
-            <div className="p-6 text-center font-mono text-xs tabular-nums text-ink-muted">No daily rollups in this range</div>
+            <div className="p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">No daily rollups in this range</div>
           ) : (
             <div>
               {dailySeries.map((d, idx) => (
@@ -465,17 +465,17 @@ export function Billing() {
                   price={`¥${d.cost.toFixed(2)}`}
                   period="/day"
                   badge={`${String(idx + 1).padStart(2, '0')}`}
-                  className="bg-surface-blueprint hover:bg-surface-sunken"
+                  className="bg-[#111113] hover:bg-[#0a0a0a]"
                 />
               ))}
             </div>
           )}
-          <div className="border-t border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
+          <div className="border-t border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             Rollups via buildDailySeries · {dailySeries.length} days
           </div>
         </BlueprintGridCell>
-        <BlueprintGridCell className="p-0 bg-surface-blueprint">
-          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+        <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
+          <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">
             Pricing tiers · hover rows
           </div>
           <div>
@@ -487,21 +487,21 @@ export function Billing() {
                 price={t.price}
                 period={t.period}
                 badge={t.badge}
-                className="bg-surface-blueprint hover:bg-surface-sunken"
+                className="bg-[#111113] hover:bg-[#0a0a0a]"
               />
             ))}
           </div>
-          <div className="border-t border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink-muted">
-            Tiers render as PricingRow hover rows inside BlueprintGrid gap-px bg-border-blueprint
+          <div className="border-t border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
+            Tiers render as PricingRow hover rows inside BlueprintGrid gap-px bg-[#222225]
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
 
       {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
-      <BlueprintGrid cols={3} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Inference Usage</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">¥ cost and tokens consumed by chat completions in this range.</p>
+      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Inference Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-[#A1A1AA]">¥ cost and tokens consumed by chat completions in this range.</p>
           <UsageBlock
             query={{
               data: inference.data,
@@ -515,9 +515,9 @@ export function Billing() {
           />
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Training Usage</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">Compute cost and usage for training jobs in this range.</p>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Training Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Compute cost and usage for training jobs in this range.</p>
           <UsageBlock
             query={{
               data: training.data,
@@ -531,9 +531,9 @@ export function Billing() {
           />
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Storage Usage</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-ink-muted">Storage for model artifacts and datasets in this range.</p>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Storage Usage</div>
+          <p className="mb-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Storage for model artifacts and datasets in this range.</p>
           <UsageBlock
             query={{
               data: storage.data,
@@ -549,9 +549,9 @@ export function Billing() {
       </BlueprintGrid>
 
       {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
-      <BlueprintGrid className="gap-px bg-border-blueprint">
+      <BlueprintGrid className="gap-px bg-[#222225]">
         <BlueprintGridCell className="p-0">
-          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-ink">
+          <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">
             Quick refs · NumberedRow grid
           </div>
           {[
@@ -559,13 +559,13 @@ export function Billing() {
             { n: '02', t: 'Tokens', d: `${totalTokens.toLocaleString()} tokens · daily ${dailySeries.length} days` },
             { n: '03', t: 'Requests', d: `${dailySeries.reduce((s, x) => s + x.requests, 0).toLocaleString()} requests in range` },
           ].map((r) => (
-            <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-surface-blueprint hover:bg-surface-sunken" />
+            <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-[#111113] hover:bg-[#0a0a0a]" />
           ))}
         </BlueprintGridCell>
       </BlueprintGrid>
 
       {/* Estimate — diagnostics weight (dashed, no shadow) */}
-      <TerminalCard title="Estimate" subtitle="Preview training cost — estimate, not a charge." padded={true} className="border-dashed border-blueprint bg-surface-sunken">
+      <TerminalCard title="Estimate" subtitle="Preview training cost — estimate, not a charge." padded={true} className="border-dashed border-[#222225] bg-[#0a0a0a]">
         <EstimateBox />
       </TerminalCard>
     </div>
@@ -632,12 +632,12 @@ function EstimateBox() {
     else setter(0)
   }
 
-  const chipActive = (active: boolean) => (active ? 'border-clay bg-surface-sunken text-ink' : '')
+  const chipActive = (active: boolean) => (active ? 'border-[#6366F1] bg-[#0a0a0a] text-[#FAFAFA]' : '')
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Model</legend>
+      <fieldset className="space-y-3 border border-[#222225] bg-[#111113] p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-[#71717a]">Model</legend>
         <div className="space-y-1">
           <Label htmlFor="est-modelSizeB" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             Model size (B)
@@ -654,7 +654,7 @@ function EstimateBox() {
             aria-describedby="model-help"
             autoComplete="off"
           />
-          <p id="model-help" className="font-mono text-[12px] tabular-nums text-ink-muted">
+          <p id="model-help" className="font-mono text-[12px] tabular-nums text-[#A1A1AA]">
             B = billions of parameters
           </p>
           <div className="flex gap-1.5">
@@ -675,8 +675,8 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Data</legend>
+      <fieldset className="space-y-3 border border-[#222225] bg-[#111113] p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-[#71717a]">Data</legend>
         <div className="space-y-1">
           <Label htmlFor="est-datasetRows" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             Dataset rows
@@ -726,7 +726,7 @@ function EstimateBox() {
               <option value="lora">LoRA</option>
               <option value="full">Full</option>
             </Select>
-            <p id="method-help" className="font-mono text-[12px] tabular-nums text-ink-muted">
+            <p id="method-help" className="font-mono text-[12px] tabular-nums text-[#A1A1AA]">
               LoRA ≈10% cost of full
             </p>
           </div>
@@ -763,8 +763,8 @@ function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 border border-blueprint bg-surface-blueprint p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-ink-subtle">Compute</legend>
+      <fieldset className="space-y-3 border border-[#222225] bg-[#111113] p-3">
+        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-[#71717a]">Compute</legend>
         <div className="space-y-1">
           <Label htmlFor="est-gpuType" className="font-mono text-xs tabular-nums font-medium tracking-wide">
             GPU type
@@ -798,9 +798,9 @@ function EstimateBox() {
               aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="font-mono text-xs tabular-nums text-ink-muted">
+          <p id="gpu-help" className="font-mono text-xs tabular-nums text-[#A1A1AA]">
             Not sure?{' '}
-            <Link to="/gpu" className="underline underline-offset-2 hover:text-ink">
+            <Link to="/gpu" className="underline underline-offset-2 hover:text-[#FAFAFA]">
               View catalog <span aria-hidden="true">→</span>
             </Link>
           </p>
@@ -838,14 +838,14 @@ function EstimateBox() {
       </fieldset>
 
       <div className="space-y-2">
-        <p className="text-center font-mono text-xs tabular-nums text-ink-muted">Estimate — not charged. Typical error ±15%.</p>
+        <p className="text-center font-mono text-xs tabular-nums text-[#A1A1AA]">Estimate — not charged. Typical error ±15%.</p>
         <Button type="submit" variant="default" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? 'Estimating…' : 'Estimate'}
         </Button>
       </div>
 
       {dateError ? (
-        <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
+        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -853,7 +853,7 @@ function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive" role="alert">
+            <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>
@@ -864,7 +864,7 @@ function EstimateBox() {
 
         {result ? (
           <div className="space-y-2">
-            <div className="border border-blueprint bg-surface-blueprint p-3 font-mono text-xs tabular-nums" role="status">
+            <div className="border border-[#222225] bg-[#111113] p-3 font-mono text-xs tabular-nums" role="status">
               {costText ? (
                 <>
                   Est. {costText} · {modelSizeB}B · {method} · {datasetRows.toLocaleString()} rows · {epochs} epoch
@@ -875,14 +875,14 @@ function EstimateBox() {
               )}
             </div>
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw estimate · dark fallback</div>
+              <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw estimate · dark fallback</div>
               <div className="p-2">
                 <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
               </div>
             </TerminalCardDark>
           </div>
         ) : !err ? (
-          <div className="border border-dashed border-blueprint bg-surface-sunken p-4 text-center font-mono text-xs tabular-nums text-ink-muted">
+          <div className="border border-dashed border-[#222225] bg-[#000] p-4 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
             Pick a model size and training setup to preview cost.
           </div>
         ) : null}

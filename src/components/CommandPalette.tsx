@@ -231,11 +231,11 @@ export function CommandPalette() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Meta+K Control+K"
-        className="hidden h-9 items-center gap-2 rounded-full border border-blueprint bg-surface-blueprint px-3 text-sm text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint sm:inline-flex lg:inline-flex"
+        className="hidden h-9 items-center gap-2 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-mono text-[#A1A1AA] transition-colors hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:inline-flex lg:inline-flex"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
         <span className="hidden xl:inline">搜索</span>
-        <span className="hidden items-center gap-1 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted xl:inline-flex">
+        <span className="hidden items-center gap-1 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] xl:inline-flex">
           ⌘K
         </span>
       </button>
@@ -246,7 +246,7 @@ export function CommandPalette() {
         aria-label="打开命令面板"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-blueprint bg-surface-blueprint text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint sm:hidden"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#222225] bg-[#111113] font-mono text-[#A1A1AA] transition-colors hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:hidden"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -258,7 +258,7 @@ export function CommandPalette() {
             type="button"
             aria-label="关闭命令面板"
             onClick={close}
-            className="absolute inset-0 bg-ink/20 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#000]/60 backdrop-blur-sm"
             tabIndex={-1}
           />
           {/* dialog */}
@@ -266,11 +266,11 @@ export function CommandPalette() {
             role="dialog"
             aria-modal="true"
             aria-label="命令面板"
-            className="palette-panel relative flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-card border border-line bg-surface shadow-paper-lg"
+            className="palette-panel relative flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-[#222225] bg-[#111113] shadow-none"
           >
             {/* search input row */}
-            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <Search className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden="true" />
+            <div className="flex items-center gap-3 border-b border-[#222225] px-4 py-3">
+              <Search className="h-5 w-5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
               <input
                 ref={inputRef}
                 value={query}
@@ -283,12 +283,12 @@ export function CommandPalette() {
                 aria-label="搜索命令"
                 aria-controls="palette-listbox"
                 aria-activedescendant={filtered[activeIdx] ? `palette-opt-${filtered[activeIdx]!.id}` : undefined}
-                className="h-8 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                className="h-8 w-full bg-transparent font-mono text-sm text-[#FAFAFA] placeholder:text-[#71717a] focus:outline-none"
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
               />
-              <span className="hidden shrink-0 rounded-md border border-line bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted sm:inline-flex">
+              <span className="hidden shrink-0 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] sm:inline-flex">
                 ESC
               </span>
             </div>
@@ -296,17 +296,17 @@ export function CommandPalette() {
             {/* list */}
             <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label="命令结果">
               {isLoading ? (
-                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-ink-muted" role="status" aria-live="polite" aria-busy="true">
+                <div className="flex items-center justify-center gap-2 px-4 py-10 font-mono text-sm text-[#A1A1AA]" role="status" aria-live="polite" aria-busy="true">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>加载中…</span>
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="px-4 py-10 text-center" role="status" aria-live="polite">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-card border border-dashed border-line-strong bg-surface-sunken text-ink-muted">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-none border border-dashed border-[#222225] bg-[#000] font-mono text-[#A1A1AA]">
                     <Search className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 font-serif text-sm font-medium text-ink">无匹配结果</p>
-                  <p className="mt-1 text-xs text-ink-muted">试试其他关键词，或按 ESC 关闭</p>
+                  <p className="mt-3 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">无匹配结果</p>
+                  <p className="mt-1 font-mono text-xs text-[#A1A1AA]">试试其他关键词，或按 ESC 关闭</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -320,7 +320,7 @@ export function CommandPalette() {
                       <>
                         {routes.length ? (
                           <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-ink-muted">页面</div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">页面</div>
                             <div className="space-y-1">
                               {routes.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
@@ -335,18 +335,18 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
-                                      active ? 'bg-ink text-white' : 'text-ink hover:bg-ink/[0.06]',
+                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+                                      active ? 'bg-[#6366F1] text-white' : 'text-[#FAFAFA] hover:bg-[#0a0a0a]',
                                     ].join(' ')}
                                   >
                                     <span className="flex items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-xl border text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border font-mono text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-[#222225] bg-[#0a0a0a] text-[#A1A1AA]'].join(' ')}>
                                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="font-medium tracking-tight">{it.label}</span>
-                                      <span className={['font-mono text-xs tracking-wide', active ? 'text-white/80' : 'text-ink-muted'].join(' ')}>{it.sub}</span>
+                                      <span className={['font-mono text-xs tracking-wide', active ? 'text-white/80' : 'text-[#A1A1AA]'].join(' ')}>{it.sub}</span>
                                     </span>
-                                    <span className={['hidden font-mono text-xs sm:inline', active ? 'text-white/70' : 'text-ink-muted'].join(' ')}>{it.hint}</span>
+                                    <span className={['hidden font-mono text-xs sm:inline', active ? 'text-white/70' : 'text-[#A1A1AA]'].join(' ')}>{it.hint}</span>
                                   </button>
                                 )
                               })}
@@ -356,7 +356,7 @@ export function CommandPalette() {
 
                         {entities.length ? (
                           <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-ink-muted">常用实体</div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">常用实体</div>
                             <div className="space-y-1">
                               {entities.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
@@ -372,20 +372,20 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full h-9 items-center justify-between gap-3 rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
-                                      active ? 'bg-ink text-white' : 'text-ink hover:bg-ink/[0.06]',
+                                      'flex w-full h-9 items-center justify-between gap-3 rounded-full px-4 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+                                      active ? 'bg-[#6366F1] text-white' : 'text-[#FAFAFA] hover:bg-[#0a0a0a]',
                                     ].join(' ')}
                                   >
                                     <span className="flex min-w-0 items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                      <span className={['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none border', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-[#222225] bg-[#0a0a0a] text-[#A1A1AA]'].join(' ')}>
                                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0">
                                         <span className="block truncate font-medium tracking-tight">{it.label}</span>
-                                        <span className={['block truncate font-mono text-xs', active ? 'text-white/80' : 'text-ink-muted'].join(' ')}>{it.hint || it.sub}</span>
+                                        <span className={['block truncate font-mono text-xs', active ? 'text-white/80' : 'text-[#A1A1AA]'].join(' ')}>{it.hint || it.sub}</span>
                                       </span>
                                     </span>
-                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 font-mono text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-line bg-surface-sunken text-ink-muted'].join(' ')}>
+                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 font-mono text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-[#222225] bg-[#0a0a0a] text-[#A1A1AA]'].join(' ')}>
                                       {it.sub}
                                     </span>
                                   </button>
@@ -402,7 +402,7 @@ export function CommandPalette() {
             </div>
 
             {/* footer hint */}
-            <div className="flex items-center justify-between border-t border-line bg-surface-sunken px-3 py-2 font-mono text-xs text-ink-muted">
+            <div className="flex items-center justify-between border-t border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs text-[#A1A1AA]">
               <span className="hidden sm:inline">↑↓ 选择 · 回车 跳转 · ESC 关闭</span>
               <span className="sm:hidden">↑↓ 选择 · ↵ 跳转</span>
               <span className="hidden sm:inline">⌘K / Ctrl+K 唤起</span>

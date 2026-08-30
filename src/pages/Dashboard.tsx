@@ -84,18 +84,18 @@ export function Dashboard() {
   if (!activeOrgId) {
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
-          <BlueprintGridCell className="border border-dashed border-line-strong bg-surface-sunken p-8 text-center motion-reduce:transition-none">
-            <h2 className="font-serif text-sm font-medium text-ink">未选择组织</h2>
-            <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">创建或选择一个组织以开始。</p>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">从顶部选择组织以查看模型与部署。每个组织完全隔离。</p>
-            <p className="text-xs text-ink-muted">使用顶部组织切换器创建或选择工作区。</p>
+        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+          <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center motion-reduce:transition-none">
+            <h2 className="font-mono text-sm font-medium text-[#FAFAFA]">未选择组织</h2>
+            <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">创建或选择一个组织以开始。</p>
+            <p className="mt-2 text-sm leading-6 text-[#A1A1AA]">从顶部选择组织以查看模型与部署。每个组织完全隔离。</p>
+            <p className="text-xs text-[#A1A1AA]">使用顶部组织切换器创建或选择工作区。</p>
             <div className="mt-4 flex justify-center">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })}
-                className="rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
               >
                 在顶部选择组织
               </Button>
@@ -222,18 +222,18 @@ export function Dashboard() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-h1 text-ink motion-reduce:transition-none">总览 Dashboard</h1>
+        <h1 className="font-mono text-lg text-[#FAFAFA] motion-reduce:transition-none">总览 Dashboard</h1>
         <span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>
       </div>
 
-      <BlueprintGrid cols={3} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">
-            <h2 className="flex items-center gap-2 font-serif text-sm font-semibold tracking-tight text-ink">
-              <Database className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
+              <Database className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
               模型 Models
             </h2>
-            <p className="font-mono text-xs tabular-nums text-ink-muted">注册表 — 校验后可用</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">注册表 — 校验后可用</p>
           </div>
           <div className="mt-4 space-y-3">
             {models.isLoading ? (
@@ -241,12 +241,12 @@ export function Dashboard() {
                 加载中…
               </Badge>
             ) : models.isError ? (
-              <div role="alert" className="rounded-row border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+              <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
                 <p className="font-mono text-xs leading-5 break-words">{errorMessage(models.error)}</p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void models.refetch()}
                 >
                   重试
@@ -254,15 +254,15 @@ export function Dashboard() {
               </div>
             ) : !hasModels ? (
               <div className="space-y-3">
-                <div className="rounded-none border border-dashed border-line-strong bg-surface-sunken px-3 py-3 flex items-center gap-2 motion-reduce:transition-none">
+                <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 flex items-center gap-2 motion-reduce:transition-none">
                   <Badge variant="secondary" className="font-mono text-xs">
                     0
                   </Badge>
-                  <span className="text-xs text-ink-muted">还没有模型 — 上传权重以开始</span>
+                  <span className="text-xs text-[#A1A1AA]">还没有模型 — 上传权重以开始</span>
                 </div>
                 <Link
                   to="/models"
-                  className="inline-flex min-h-11 items-center justify-center rounded-control bg-clay px-4 text-sm font-medium text-white shadow-clay-glow hover:bg-clay/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white shadow-none hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   去上传
                 </Link>
@@ -271,7 +271,7 @@ export function Dashboard() {
               <div className="space-y-3">
                 <Link
                   to="/models"
-                  className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none rounded-pill"
+                  className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none rounded-full"
                   aria-label={`${modelCount} 个模型`}
                 >
                   <Badge variant={stateBadge('available')} className="font-mono text-xs">
@@ -281,7 +281,7 @@ export function Dashboard() {
                 <div>
                   <Link
                     to="/models"
-                    className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   >
                     管理模型
                   </Link>
@@ -291,13 +291,13 @@ export function Dashboard() {
           </div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">
-            <h2 className="flex items-center gap-2 font-serif text-sm font-semibold tracking-tight text-ink">
-              <Server className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
+              <Server className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
               部署 Deployments
             </h2>
-            <p className="font-mono text-xs tabular-nums text-ink-muted">在线端点 — 自动扩缩容</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">在线端点 — 自动扩缩容</p>
           </div>
           <div className="mt-4 space-y-3">
             {deployments.isLoading ? (
@@ -305,12 +305,12 @@ export function Dashboard() {
                 加载中…
               </Badge>
             ) : deployments.isError ? (
-              <div role="alert" className="rounded-row border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+              <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
                 <p className="font-mono text-xs leading-5 break-words">{errorMessage(deployments.error)}</p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void deployments.refetch()}
                 >
                   重试
@@ -318,15 +318,15 @@ export function Dashboard() {
               </div>
             ) : !hasDeployments ? (
               <div className="space-y-3">
-                <div className="rounded-none border border-dashed border-line-strong bg-surface-sunken px-3 py-3 flex items-center gap-2 motion-reduce:transition-none">
+                <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 flex items-center gap-2 motion-reduce:transition-none">
                   <Badge variant="secondary" className="font-mono text-xs">
                     0
                   </Badge>
-                  <span className="text-xs text-ink-muted">还没有部署</span>
+                  <span className="text-xs text-[#A1A1AA]">还没有部署</span>
                 </div>
                 <Link
                   to="/deployments"
-                  className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   查看部署
                 </Link>
@@ -335,7 +335,7 @@ export function Dashboard() {
               <div className="space-y-3">
                 <Link
                   to="/deployments"
-                  className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none rounded-pill"
+                  className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none rounded-full"
                   aria-label={`${deploymentCount} 个部署`}
                 >
                   <Badge variant={stateBadge('ready')} className="font-mono text-xs">
@@ -345,7 +345,7 @@ export function Dashboard() {
                 <div>
                   <Link
                     to="/deployments"
-                    className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   >
                     查看部署
                   </Link>
@@ -355,13 +355,13 @@ export function Dashboard() {
           </div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">
-            <h2 className="flex items-center gap-2 font-serif text-sm font-semibold tracking-tight text-ink">
-              <Wallet className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
+              <Wallet className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
               本月推理花费
             </h2>
-            <p className="font-mono text-xs tabular-nums text-ink-muted">当月累计 · 按账单汇总口径</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">当月累计 · 按账单汇总口径</p>
           </div>
           <div className="mt-4 space-y-3">
             {billing.isLoading ? (
@@ -369,12 +369,12 @@ export function Dashboard() {
                 加载中…
               </Badge>
             ) : billing.isError ? (
-              <div role="alert" className="rounded-row border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+              <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
                 <p className="font-mono text-xs leading-5 break-words">{errorMessage(billing.error)}</p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void billing.refetch()}
                 >
                   重试
@@ -382,11 +382,11 @@ export function Dashboard() {
               </div>
             ) : monthlyCost == null && monthlyTokens == null && monthlyRecords == null ? (
               <div className="space-y-2">
-                <div className="font-mono text-lg font-semibold text-ink">¥0.00</div>
-                <p className="text-xs text-ink-muted">本月暂无推理用量</p>
+                <div className="font-mono text-lg font-semibold text-[#FAFAFA]">¥0.00</div>
+                <p className="text-xs text-[#A1A1AA]">本月暂无推理用量</p>
                 <Link
                   to="/billing"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   查看账单 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -394,17 +394,17 @@ export function Dashboard() {
             ) : (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-xl font-semibold text-ink">{monthlyCost != null ? `¥${monthlyCost.toFixed(2)}` : '¥0.00'}</span>
-                  <span className="text-xs text-ink-muted">CNY</span>
+                  <span className="font-mono text-xl font-semibold text-[#FAFAFA]">{monthlyCost != null ? `¥${monthlyCost.toFixed(2)}` : '¥0.00'}</span>
+                  <span className="text-xs text-[#A1A1AA]">CNY</span>
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs font-mono text-ink-muted">
+                <div className="flex flex-wrap gap-2 text-xs font-mono text-[#A1A1AA]">
                   {monthlyTokens != null ? <span>{monthlyTokens.toLocaleString()} tokens</span> : null}
                   {monthlyTokens != null && monthlyRecords != null ? <span aria-hidden="true">·</span> : null}
                   {monthlyRecords != null ? <span>{monthlyRecords} 次</span> : null}
                 </div>
                 <Link
                   to="/billing"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   查看账单 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -416,52 +416,52 @@ export function Dashboard() {
 
       <div className="grid gap-4 md:grid-cols-5">
         <div className="md:col-span-3">
-          <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
-            <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+            <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
               <div className="space-y-1.5">
-                <h2 className="flex items-center gap-2 font-serif text-sm font-semibold tracking-tight text-ink">
-                  <Activity className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
+                  <Activity className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                   部署状态分布
                 </h2>
-                <p className="font-mono text-xs tabular-nums text-ink-muted">按状态聚合，实时反映扩缩容与健康情况</p>
+                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">按状态聚合，实时反映扩缩容与健康情况</p>
               </div>
               <div className="mt-4">
                 {deployments.isLoading ? (
-                  <div className="h-16 rounded-row bg-surface-sunken motion-safe:animate-pulse motion-reduce:animate-none" aria-busy="true" aria-label="加载部署状态中" />
+                  <div className="h-16 rounded-none bg-[#111113] motion-safe:animate-pulse motion-reduce:animate-none" aria-busy="true" aria-label="加载部署状态中" />
                 ) : deployments.isError ? (
-                  <div className="rounded-none border border-dashed border-line-strong bg-surface-sunken px-3 py-3 text-sm text-ink-muted motion-reduce:transition-none">加载失败，请重试。</div>
+                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">加载失败，请重试。</div>
                 ) : deploymentCount === 0 ? (
-                  <div className="rounded-none border border-dashed border-line-strong bg-surface-sunken px-3 py-3 text-sm text-ink-muted motion-reduce:transition-none">还没有部署 — 发布第一个版本以查看分布。</div>
+                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">还没有部署 — 发布第一个版本以查看分布。</div>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                       {distributionEntries.map(([state, count]) => (
-                        <span key={state} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs motion-reduce:transition-none">
+                        <span key={state} className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 text-xs motion-reduce:transition-none">
                           <Badge variant={stateBadge(state)} className="px-1.5 py-0 text-[12px] leading-none">
                             {state}
                           </Badge>
-                          <span className="font-mono text-ink">{String(count ?? 0)}</span>
+                          <span className="font-mono text-[#FAFAFA]">{String(count ?? 0)}</span>
                         </span>
                       ))}
                     </div>
-                    <div className="h-2 overflow-hidden rounded-pill bg-surface-sunken">
+                    <div className="h-2 overflow-hidden rounded-full bg-[#222225]">
                       <div className="flex h-full">
                         {distributionEntries.map(([state, count]) => {
                           const c = count ?? 0
                           const pct = deploymentCount ? (c / deploymentCount) * 100 : 0
                           const bg =
                             state === 'ready' || state === 'idle'
-                              ? 'bg-sage'
+                              ? 'bg-[#22c55e]'
                               : state === 'failed'
-                                ? 'bg-destructive'
+                                ? 'bg-[#ef4444]'
                                 : state === 'scaling_down' || state === 'scaled_to_zero'
-                                  ? 'bg-ink-muted'
-                                  : 'bg-clay'
+                                  ? 'bg-[#A1A1AA]'
+                                  : 'bg-[#6366F1]'
                           return <div key={state} className={bg} style={{ width: `${pct}%` }} aria-hidden="true" />
                         })}
                       </div>
                     </div>
-                    <p className="text-xs text-ink-muted">{deploymentCount} 个部署 · 来自 /deployments 实时数据</p>
+                    <p className="text-xs text-[#A1A1AA]">{deploymentCount} 个部署 · 来自 /deployments 实时数据</p>
                   </div>
                 )}
               </div>
@@ -470,27 +470,27 @@ export function Dashboard() {
         </div>
 
         <div className="md:col-span-2">
-          <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
-            <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+            <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
               <div className="space-y-1.5">
-                <h2 className="flex items-center gap-2 font-serif text-sm font-semibold tracking-tight text-ink">
-                  <AlertTriangle className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
+                  <AlertTriangle className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                   值得关注
                 </h2>
-                <p className="font-mono text-xs tabular-nums text-ink-muted">即将缩容到零或需要关注的部署</p>
+                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">即将缩容到零或需要关注的部署</p>
               </div>
               <div className="mt-4">
                 {deployments.isLoading ? (
                   <div className="space-y-2" aria-busy="true">
-                    <div className="h-11 rounded-row bg-surface-sunken motion-safe:animate-pulse motion-reduce:animate-none" />
-                    <div className="h-11 rounded-row bg-surface-sunken motion-safe:animate-pulse motion-reduce:animate-none" />
+                    <div className="h-11 rounded-none bg-[#111113] motion-safe:animate-pulse motion-reduce:animate-none" />
+                    <div className="h-11 rounded-none bg-[#111113] motion-safe:animate-pulse motion-reduce:animate-none" />
                   </div>
                 ) : attention.length === 0 ? (
-                  <div className="flex items-start gap-2 rounded-none border border-dashed border-line-strong bg-surface-sunken px-3 py-3 motion-reduce:transition-none">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden="true" />
+                  <div className="flex items-start gap-2 rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 motion-reduce:transition-none">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-ink">一切正常</p>
-                      <p className="text-xs leading-4 text-ink-muted">没有即将休眠或失败的部署。</p>
+                      <p className="text-sm font-medium text-[#FAFAFA]">一切正常</p>
+                      <p className="text-xs leading-4 text-[#A1A1AA]">没有即将休眠或失败的部署。</p>
                     </div>
                   </div>
                 ) : (
@@ -499,19 +499,19 @@ export function Dashboard() {
                       <li key={dep.id}>
                         <Link
                           to={`/deployments/${dep.id}`}
-                          className="flex min-h-11 items-center justify-between gap-3 rounded-row border border-line bg-surface px-3 py-2 text-left hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-none border border-[#222225] bg-[#111113] px-3 py-2 text-left hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-mono text-xs font-medium text-ink" title={dep.name}>
+                            <span className="block truncate font-mono text-xs font-medium text-[#FAFAFA]" title={dep.name}>
                               {dep.name}
                             </span>
-                            <span className="block truncate text-xs text-ink-muted">{dep.reason}</span>
+                            <span className="block truncate text-xs text-[#A1A1AA]">{dep.reason}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             <Badge variant={stateBadge(dep.state)} className="text-[12px]">
                               {dep.state}
                             </Badge>
-                            <Clock className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                            <Clock className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
                           </span>
                         </Link>
                       </li>
@@ -524,11 +524,11 @@ export function Dashboard() {
         </div>
       </div>
 
-      <BlueprintGrid cols={1} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="bg-surface-blueprint p-6 motion-reduce:transition-none">
+      <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">
-            <h2 className="font-serif text-sm font-semibold tracking-tight text-ink">快速开始</h2>
-            <p className="font-mono text-xs tabular-nums text-ink-muted">从上传到试跑，四步完成首个推理</p>
+            <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">快速开始</h2>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">从上传到试跑，四步完成首个推理</p>
           </div>
           <ol className="mt-4 space-y-2" aria-label="上手清单">
             {checklist.map((step, idx) => {
@@ -538,26 +538,26 @@ export function Dashboard() {
                 <li key={step.id}>
                   <Link
                     to={step.to}
-                    className="flex min-h-11 items-center gap-3 rounded-row border border-line bg-surface px-3 py-3 hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+                    className="flex min-h-11 items-center gap-3 rounded-none border border-[#222225] bg-[#111113] px-3 py-3 hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                     aria-label={`${step.title} — ${done ? '已完成' : '待完成'}`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-surface-sunken">
-                      <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111113]">
+                      <Icon className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-ink">
+                        <span className="text-sm font-medium text-[#FAFAFA]">
                           {idx + 1}. {step.title}
                         </span>
                         {done ? (
-                          <CheckCircle2 className="h-4 w-4 text-sage" aria-hidden="true" />
+                          <CheckCircle2 className="h-4 w-4 text-[#22c55e]" aria-hidden="true" />
                         ) : (
-                          <Circle className="h-4 w-4 text-ink-subtle" aria-hidden="true" />
+                          <Circle className="h-4 w-4 text-[#71717a]" aria-hidden="true" />
                         )}
                       </span>
-                      <span className="block text-xs text-ink-muted">{step.desc}</span>
+                      <span className="block text-xs text-[#A1A1AA]">{step.desc}</span>
                     </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#71717a]" aria-hidden="true" />
                   </Link>
                 </li>
               )
@@ -566,21 +566,21 @@ export function Dashboard() {
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               to="/models"
-              className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Database className="mr-1.5 h-4 w-4" aria-hidden="true" />
               去模型
             </Link>
             <Link
               to="/deployments"
-              className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Server className="mr-1.5 h-4 w-4" aria-hidden="true" />
               去部署
             </Link>
             <Link
               to="/playground"
-              className="inline-flex min-h-11 items-center justify-center rounded-control bg-clay px-4 text-sm font-medium text-white shadow-clay-glow hover:bg-clay/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white shadow-none hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Play className="mr-1.5 h-4 w-4" aria-hidden="true" />
               去演练场

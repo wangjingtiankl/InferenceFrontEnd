@@ -16,7 +16,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       role="group"
       aria-label="主题 · Theme"
       className={cn(
-        'inline-flex items-center rounded-full border border-line bg-surface p-0.5 shadow-paper dark:border-line dark:bg-surface dark:shadow-none',
+        'inline-flex items-center rounded-full border border-[#222225] bg-[#111113] p-0.5 shadow-none',
         className,
       )}
     >
@@ -31,10 +31,10 @@ export function ThemeToggle({ className }: { className?: string }) {
             title={`${o.label} · ${o.short}`}
             onClick={() => setTheme(o.value)}
             className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 dark:focus-visible:ring-offset-surface',
+              'inline-flex h-7 items-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
               active
-                ? 'bg-ink text-white shadow-sm dark:bg-white dark:text-ink'
-                : 'text-ink-muted hover:bg-surface-sunken hover:text-ink dark:hover:bg-surface-sunken',
+                ? 'bg-[#FAFAFA] text-[#000] shadow-sm'
+                : 'text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]',
             )}
           >
             {o.value === 'light' ? (

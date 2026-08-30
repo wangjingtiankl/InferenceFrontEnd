@@ -59,7 +59,7 @@ function Illustration({ kind }: { kind: EmptyStateIllustrationKind }) {
   return (
     <div
       aria-hidden="true"
-      className="flex h-14 w-14 items-center justify-center rounded-card border border-line bg-surface text-ink-muted shadow-paper"
+      className="flex h-14 w-14 items-center justify-center rounded-none border border-[#222225] bg-[#111113] font-mono text-[#A1A1AA] shadow-none"
     >
       {node}
     </div>
@@ -70,11 +70,11 @@ function FilteredIllustration() {
   return (
     <div
       aria-hidden="true"
-      className="flex h-14 w-14 items-center justify-center rounded-card border border-line bg-surface text-ink-muted shadow-paper"
+      className="flex h-14 w-14 items-center justify-center rounded-none border border-[#222225] bg-[#111113] font-mono text-[#A1A1AA] shadow-none"
     >
       <span className="relative flex items-center justify-center">
         <Search className="h-6 w-6" aria-hidden="true" />
-        <SearchX className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-pill bg-surface text-ink-muted" aria-hidden="true" />
+        <SearchX className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-[#111113] font-mono text-[#A1A1AA]" aria-hidden="true" />
       </span>
     </div>
   )
@@ -98,7 +98,7 @@ export function EmptyState({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex min-h-[188px] flex-col items-center justify-center gap-3 rounded-card border border-dashed border-line-strong bg-surface-sunken px-6 py-8 text-center shadow-none',
+        'flex min-h-[188px] flex-col items-center justify-center gap-3 rounded-none border border-dashed border-[#222225] bg-[#000] px-6 py-8 text-center font-mono shadow-none',
         className,
       )}
     >
@@ -107,11 +107,11 @@ export function EmptyState({
       </div>
 
       <div className="space-y-1.5">
-        <h3 className="font-serif text-sm font-medium leading-none tracking-tight text-ink text-balance">
+        <h3 className="font-mono text-sm font-semibold leading-none tracking-tight text-[#FAFAFA] text-balance">
           {title}
         </h3>
         {description ? (
-          <p className="mx-auto max-w-[60ch] text-xs leading-relaxed text-ink-muted text-balance">
+          <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-[#A1A1AA] text-balance">
             {description}
           </p>
         ) : null}
@@ -125,7 +125,7 @@ export function EmptyState({
             variant="outline"
             size="default"
             onClick={onClearFilters}
-            className="min-h-11 rounded-control border-line bg-surface px-4 text-sm font-medium"
+            className="min-h-11 rounded-full border-[#222225] bg-[#111113] px-4 font-mono text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]"
           >
             {clearLabel}
           </Button>
@@ -134,10 +134,8 @@ export function EmptyState({
       </div>
 
       {isFiltered && !onClearFilters && !secondaryAction && !action ? (
-        <p className="font-mono text-xs text-ink-muted">尝试调整筛选条件或清除筛选后重试。</p>
+        <p className="font-mono text-xs text-[#A1A1AA]">尝试调整筛选条件或清除筛选后重试。</p>
       ) : null}
     </div>
   )
 }
-
-

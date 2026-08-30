@@ -15,7 +15,7 @@ type CopyableIdProps = {
 export function CopyableId({ id, len = 8, middle = false, className, monoClassName }: CopyableIdProps) {
   const [copied, setCopied] = useState(false)
   const full = String(id ?? '')
-  if (!full) return <span className={cn('font-mono text-xs text-ink-muted', monoClassName)}>—</span>
+  if (!full) return <span className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}>—</span>
   const short = middle ? shortIdMiddle(full) : shortId(full, len)
   const { title } = idDisplayProps(full, { len, middle })
 
@@ -30,7 +30,7 @@ export function CopyableId({ id, len = 8, middle = false, className, monoClassNa
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       <span
-        className={cn('font-mono text-xs text-ink-muted', monoClassName)}
+        className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}
         title={title}
       >
         {short}
@@ -46,10 +46,8 @@ export function CopyableId({ id, len = 8, middle = false, className, monoClassNa
           void handleCopy()
         }}
       >
-        {copied ? <Check className="h-3 w-3 text-sage" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+        {copied ? <Check className="h-3 w-3 text-[#22c55e]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
       </IconButton>
     </span>
   )
 }
-
-

@@ -10,22 +10,22 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
-    'bg-clay text-white hover:bg-clay border border-transparent shadow-clay-glow dark:shadow-none dark:border-clay/20 disabled:bg-clay/60 disabled:text-white/90 disabled:shadow-none disabled:border-transparent motion-reduce:transition-none',
+    'bg-[#6366F1] text-white hover:bg-[#6366F1]/90 border border-transparent shadow-none disabled:bg-[#6366F1]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
   secondary:
-    'bg-surface-sunken text-ink border border-line hover:bg-surface-sunken dark:bg-surface-sunken dark:text-ink dark:border-line dark:hover:bg-surface-sunken disabled:bg-surface-sunken/60 disabled:text-ink-muted disabled:border-line motion-reduce:transition-none',
+    'bg-[#111113] text-[#FAFAFA] border border-[#222225] hover:bg-[#0a0a0a] hover:border-[#2a2a2e] disabled:bg-[#111113]/60 disabled:text-[#A1A1AA] disabled:border-[#222225] motion-reduce:transition-none',
   outline:
-    'border border-line bg-white hover:bg-surface-sunken hover:border-line-strong text-ink dark:bg-surface dark:text-ink dark:border-line dark:hover:bg-surface-sunken disabled:bg-surface-sunken/50 disabled:text-ink-muted disabled:border-line motion-reduce:transition-none',
+    'border border-[#222225] bg-[#000] hover:bg-[#111113] hover:border-[#3f3f46] text-[#FAFAFA] disabled:bg-[#000]/50 disabled:text-[#71717a] disabled:border-[#222225] motion-reduce:transition-none',
   ghost:
-    'border border-transparent hover:bg-surface-sunken text-ink-muted hover:text-ink dark:text-ink-muted dark:hover:bg-surface-sunken dark:hover:text-ink disabled:text-ink-muted/60 disabled:bg-transparent motion-reduce:transition-none',
+    'border border-transparent hover:bg-[#111113] text-[#A1A1AA] hover:text-[#FAFAFA] disabled:text-[#71717a]/60 disabled:bg-transparent motion-reduce:transition-none',
   destructive:
-    'bg-destructive text-white hover:bg-destructive/90 border border-transparent dark:shadow-none disabled:bg-destructive/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
+    'bg-[#ef4444] text-white hover:bg-[#ef4444]/90 border border-transparent shadow-none disabled:bg-[#ef4444]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-8 px-3 text-xs rounded-xl',
-  default: 'h-9 px-4 py-2 text-sm rounded-xl',
-  lg: 'h-10 px-8 text-sm rounded-xl',
-  icon: 'h-9 w-9 rounded-xl',
+  sm: 'h-8 px-4 text-xs rounded-full',
+  default: 'h-9 px-5 py-2 text-xs rounded-full',
+  lg: 'h-11 px-6 text-sm rounded-full',
+  icon: 'h-9 w-9 rounded-full',
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -35,7 +35,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
+          'inline-flex items-center justify-center font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
           variants[variant],
           sizes[size],
           loading ? 'cursor-wait' : null,

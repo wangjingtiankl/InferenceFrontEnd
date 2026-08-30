@@ -3,11 +3,11 @@ import { cn } from '@/lib/utils'
 
 type CardVariant = 'primary' | 'result' | 'reference'
 
-// Legacy paper card chrome contracted to blueprint tokens — shadow-paper removed, use BlueprintShell/Grid for new surfaces
+// Enterprise Black — Landing philosophy: sharp 0 radius, hairline #222225, no shadow
 const variantClasses: Record<CardVariant, string> = {
-  primary: 'bg-surface-blueprint border border-blueprint shadow-none',
-  result: 'bg-surface-blueprint border border-blueprint shadow-none',
-  reference: 'bg-surface-blueprint border border-dashed border-line-strong shadow-none',
+  primary: 'bg-[#111113] border border-[#222225] shadow-none',
+  result: 'bg-[#111113] border border-[#222225] shadow-none',
+  reference: 'bg-[#000] border border-dashed border-[#2a2a2e] shadow-none',
 }
 
 export function Card({
@@ -15,7 +15,7 @@ export function Card({
   variant = 'result',
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { variant?: CardVariant }) {
-  return <div className={cn('rounded-card', variantClasses[variant], className)} {...props} />
+  return <div className={cn('rounded-none', variantClasses[variant], className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -23,11 +23,11 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('font-serif text-lg font-bold leading-none tracking-tight text-ink', className)} {...props} />
+  return <h3 className={cn('font-mono text-sm font-semibold leading-none tracking-tight text-[#FAFAFA]', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-sm leading-5 text-ink-muted', className)} {...props} />
+  return <p className={cn('font-mono text-xs leading-5 text-[#A1A1AA]', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

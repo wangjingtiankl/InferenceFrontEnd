@@ -92,19 +92,19 @@ export function ListRow({
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       className={cn(
-        'group flex items-center gap-4 rounded-row border border-blueprint bg-surface-blueprint p-4 text-left motion-transition-fast motion-reduce:transition-none hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-2 focus-visible:ring-offset-surface-blueprint',
+        'group flex items-center gap-4 rounded-none border border-[#222225] bg-[#111113] p-4 text-left font-mono motion-transition-fast motion-reduce:transition-none hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
         className,
       )}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-medium text-sm text-ink">{title}</span>
+          <span className="truncate font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{title}</span>
           {badgeNode}
           {primarySpec != null && primarySpec !== '' ? (
-            <span className="font-mono text-xs text-ink-muted">{primarySpec}</span>
+            <span className="font-mono text-xs text-[#A1A1AA]">{primarySpec}</span>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-[#A1A1AA]">
           <span className="truncate" title={fullId}>
             {short}
           </span>
@@ -121,12 +121,12 @@ export function ListRow({
               void handleCopy(e)
             }}
           >
-            {copied ? <Check className="h-3 w-3 text-sage" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+            {copied ? <Check className="h-3 w-3 text-[#22c55e]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           </IconButton>
         </div>
-        {description ? <p className="line-clamp-2 text-xs leading-5 text-ink-muted">{description}</p> : null}
+        {description ? <p className="line-clamp-2 font-mono text-xs leading-5 text-[#A1A1AA]">{description}</p> : null}
         {expandContent && expanded ? (
-          <div className="mt-2 border-t border-line pt-2 text-xs leading-5 text-ink-muted" onClick={(e) => e.stopPropagation()}>
+          <div className="mt-2 border-t border-[#222225] pt-2 font-mono text-xs leading-5 text-[#A1A1AA]" onClick={(e) => e.stopPropagation()}>
             {expandContent}
           </div>
         ) : null}
@@ -159,7 +159,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="h-[72px] motion-safe:animate-pulse motion-reduce:animate-none rounded-row border border-blueprint bg-surface-sunken"
+          className="h-[72px] motion-safe:animate-pulse motion-reduce:animate-none rounded-none border border-[#222225] bg-[#222225]"
         />
       ))}
     </div>
@@ -216,18 +216,18 @@ export function ListError({
       role="alert"
       aria-live="polite"
       className={cn(
-        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-destructive/20 bg-surface-blueprint px-4 py-3 text-sm text-ink shadow-none motion-reduce:transition-none',
+        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-3 font-mono text-sm shadow-none motion-reduce:transition-none',
         className,
       )}
     >
-      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-ink">{message}</span>
+      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-[#ef4444]">{message}</span>
       {onRetry ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="min-h-9 shrink-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint motion-reduce:transition-none"
+          className="min-h-9 shrink-0 rounded-full font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
         >
           重试 · Retry
         </Button>

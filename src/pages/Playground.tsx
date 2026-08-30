@@ -581,7 +581,7 @@ export function Playground() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-ink">Playground</h1>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-[#FAFAFA]">Playground</h1>
         <Badge variant="outline" className="font-mono text-xs" aria-label="Secure inference — Gateway SSE, Bearer auth per org">
           Secure inference
         </Badge>
@@ -605,7 +605,7 @@ export function Playground() {
                     value={deployment}
                     onChange={(e) => setDeployment(e.target.value)}
                     placeholder="my-deployment"
-                    className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-destructive ring-2 ring-destructive/20' : deploymentInvalidForA11y ? 'border-clay/30 ring-1 ring-clay/20' : ''}`}
+                    className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : deploymentInvalidForA11y ? 'border-[#6366F1]/30 ring-1 ring-[#6366F1]/20' : ''}`}
                     aria-label="Deployment name"
                     aria-describedby="pg-deployment-help"
                     aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
@@ -631,13 +631,13 @@ export function Playground() {
               </div>
               <p
                 id="pg-deployment-help"
-                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-clay' : deploymentMissing ? 'text-destructive' : 'text-ink-muted'}`}
+                className={`text-xs leading-4 ${deploymentInvalidForA11y ? 'text-[#6366F1]' : deploymentMissing ? 'text-[#ef4444]' : 'text-[#A1A1AA]'}`}
               >
                 {deploymentInvalidForA11y ? (
                   <>
                     Not an active deployment — only ready/idle/available/cold_starting can stream
                     <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-ink">
+                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
                       View deployments
                     </a>
                   </>
@@ -647,7 +647,7 @@ export function Playground() {
                   <>
                     Only active deployments can stream responses.
                     <span className="mx-1" aria-hidden="true">·</span>
-                    <a href="/deployments" className="underline hover:text-ink">
+                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
                       View deployments
                     </a>
                     {streamableDeployments.length > 0 && (
@@ -660,7 +660,7 @@ export function Playground() {
                 )}
               </p>
               {isOrgMissing && (
-                <p className="text-xs leading-4 text-destructive" role="alert">
+                <p className="text-xs leading-4 text-[#ef4444]" role="alert">
                   No organization selected — choose one in the header.
                 </p>
               )}
@@ -678,7 +678,7 @@ export function Playground() {
                     onBlur={() => setApiKey((v) => v.trim())}
                     placeholder="sk-..."
                     type={showKey ? 'text' : 'password'}
-                    className={`font-mono text-sm pr-10 transition-colors ${apiKeyMissing ? 'border-destructive ring-2 ring-destructive/20' : ''}`}
+                    className={`font-mono text-sm pr-10 transition-colors ${apiKeyMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : ''}`}
                     autoComplete="off"
                     spellCheck={false}
                     aria-invalid={apiKeyMissing ? true : undefined}
@@ -689,7 +689,7 @@ export function Playground() {
                     size="icon"
                     onClick={() => setShowKey((v) => !v)}
                     aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-ink-muted hover:text-ink"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[#A1A1AA] hover:text-[#FAFAFA]"
                     title={showKey ? 'Hide API key' : 'Show API key'}
                   >
                     {showKey ? (
@@ -711,13 +711,13 @@ export function Playground() {
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {saved ? 'Saved for this org' : ''}
               </div>
-              <p className="text-xs leading-4 text-ink-muted">
-                <a href="/keys" className="underline hover:text-ink">
+              <p className="text-xs leading-4 text-[#A1A1AA]">
+                <a href="/keys" className="underline hover:text-[#FAFAFA]">
                   Create an API key in API Keys
                 </a>{' '}
                 — it is sent securely with each request.
                 {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-sage">Saved for {activeOrgId.slice(0, 8)}…</span>
+                  <span className="ml-2 font-mono text-xs text-[#6366F1]">Saved for {activeOrgId.slice(0, 8)}…</span>
                 )}
               </p>
             </div>
@@ -726,16 +726,16 @@ export function Playground() {
           <details
             open={advancedOpen}
             onToggle={(e) => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
-            className="rounded-xl border border-line bg-surface-sunken/60 p-3 transition-colors"
+            className="rounded-none border border-[#222225] bg-[#0a0a0a]/60 p-3 transition-colors"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#FAFAFA]">
               <span>Advanced — Route & Generation</span>
               {!advancedOpen && (
-                <span className="ml-auto truncate font-mono text-xs font-normal text-ink-muted" title={advancedSummary}>
+                <span className="ml-auto truncate font-mono text-xs font-normal text-[#A1A1AA]" title={advancedSummary}>
                   {advancedSummary}
                 </span>
               )}
-              <span className="text-ink-muted ml-1 shrink-0" aria-hidden="true">
+              <span className="text-[#A1A1AA] ml-1 shrink-0" aria-hidden="true">
                 {advancedOpen ? (
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
@@ -760,7 +760,7 @@ export function Playground() {
                   <option value="embeddings">/v1/embeddings</option>
                   <option value="messages">/v1/messages (Anthropic)</option>
                 </Select>
-                <p id="pg-route-help" className="text-xs leading-4 text-ink-muted">
+                <p id="pg-route-help" className="text-xs leading-4 text-[#A1A1AA]">
                   Chat=OpenAI chat <span aria-hidden="true">·</span> Completions=legacy <span aria-hidden="true">·</span> Messages=Anthropic
                 </p>
               </div>
@@ -780,7 +780,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-ink-muted">Creativity 0–2 (default 0.7)</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">Creativity 0–2 (default 0.7)</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pg-maxtokens">Max tokens</Label>
@@ -797,7 +797,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-ink-muted">Upper bound 1–8192</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">Upper bound 1–8192</p>
               </div>
               <div className="space-y-1.5 flex flex-col justify-end pb-1">
                 <Label htmlFor="pg-stream" className="sr-only">
@@ -809,11 +809,11 @@ export function Playground() {
                     type="checkbox"
                     checked={stream}
                     onChange={(e) => setStream(e.target.checked)}
-                    className="h-4 w-4 rounded-sm border-line text-clay transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-0"
+                    className="h-4 w-4 rounded-none border-[#222225] text-[#6366F1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0"
                   />
                   Stream response
                 </label>
-                <p className="text-xs leading-4 text-ink-muted">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
               </div>
             </div>
           </details>
@@ -846,7 +846,7 @@ export function Playground() {
               Clear
             </Button>
             {showUndo && (
-              <span className="inline-flex items-center gap-2 text-xs text-ink-muted">
+              <span className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
                 Cleared —
                 <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">
                   Undo
@@ -860,7 +860,7 @@ export function Playground() {
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="flex flex-wrap items-center gap-2 rounded-card border border-clay/20 bg-clay/5 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 px-3 py-2"
             >
               <AnnouncementPill variant="warning" size="sm" aria-label="503 cold_start — warming up">
                 503 cold_start — warming up
@@ -870,14 +870,14 @@ export function Playground() {
                     ? ' — retrying now…'
                     : ' — retrying automatically'}
               </AnnouncementPill>
-              <span className="text-xs leading-4 text-clay">Scaling from zero can take ~30s</span>
-              <span className="font-mono text-xs text-ink-muted">model is deployment name · credentials omit</span>
+              <span className="text-xs leading-4 text-[#6366F1]">Scaling from zero can take ~30s</span>
+              <span className="font-mono text-xs text-[#A1A1AA]">model is deployment name · credentials omit</span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => abortRef.current?.abort()}
                 type="button"
-                className="ml-auto h-7 text-xs focus-visible:ring-venom"
+                className="ml-auto h-7 text-xs focus-visible:ring-[#6366F1]"
               >
                 Abort
               </Button>
@@ -886,7 +886,7 @@ export function Playground() {
                 variant="default"
                 onClick={() => void run()}
                 type="button"
-                className="h-7 text-xs focus-visible:ring-venom"
+                className="h-7 text-xs focus-visible:ring-[#6366F1]"
               >
                 {coldStartRemaining !== null && coldStartRemaining > 0 ? `Retry after ${coldStartRemaining}s` : 'Retry now'}
               </Button>
@@ -897,7 +897,7 @@ export function Playground() {
             <div
               role="alert"
               aria-live="assertive"
-              className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm leading-5 text-destructive whitespace-pre-wrap break-all"
+              className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-sm leading-5 text-[#ef4444] whitespace-pre-wrap break-all"
             >
               {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
               {err}
@@ -910,18 +910,18 @@ export function Playground() {
                   <AnnouncementPill variant="danger" size="sm" aria-label="429 rate limited — Retry-After">
                     429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED
                   </AnnouncementPill>
-                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-surface focus-visible:ring-venom">
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
                     {retryCountdown !== null && retryCountdown > 0
                       ? `Retry after ${retryCountdown}s`
                       : retryAfter !== null
                         ? `Retry after ${retryAfter}s`
                         : 'Retry'}
                   </Button>
-                  <a href="/billing" className="text-xs underline hover:text-destructive">
+                  <a href="/billing" className="text-xs underline hover:text-[#ef4444]">
                     View usage &amp; billing
                   </a>
                   {retryCountdown !== null && retryCountdown > 0 && (
-                    <span className="text-xs text-destructive">retrying in {retryCountdown}s…</span>
+                    <span className="text-xs text-[#ef4444]">retrying in {retryCountdown}s…</span>
                   )}
                 </div>
               )}
@@ -934,14 +934,14 @@ export function Playground() {
                     503 cold_start — retry after {retryAfter !== null ? `${retryAfter}s` : '5s'}
                   </AnnouncementPill>
                   <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
-                    <Button size="sm" variant="outline" type="button" className="bg-surface focus-visible:ring-venom">
+                    <Button size="sm" variant="outline" type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
                       View deployment → /deployments/{deployment.trim() || '…'}
                     </Button>
                   </a>
-                  <Button size="sm" variant="default" onClick={() => void run()} type="button" className="focus-visible:ring-venom">
+                  <Button size="sm" variant="default" onClick={() => void run()} type="button" className="focus-visible:ring-[#6366F1]">
                     Retry
                   </Button>
-                  <span className="text-xs text-destructive">Scaling from zero can take ~30s</span>
+                  <span className="text-xs text-[#ef4444]">Scaling from zero can take ~30s</span>
                 </div>
               )}
               {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
@@ -963,7 +963,7 @@ export function Playground() {
           headerAction={
             <div className="flex items-center gap-2">
               {isStreaming ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-clay" aria-live="polite" aria-atomic="true">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6366F1]" aria-live="polite" aria-atomic="true">
                   <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   Streaming
                 </span>
@@ -987,14 +987,14 @@ export function Playground() {
             {coldStart && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
                 <AnnouncementPill variant="warning" size="sm">503 cold_start — retry after {coldStartRemaining !== null ? `${coldStartRemaining}s` : '5s'}</AnnouncementPill>
-                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-venom">Retry</Button>
-                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-venom">Abort</Button>
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">Retry</Button>
+                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">Abort</Button>
               </div>
             )}
             {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
                 <AnnouncementPill variant="danger" size="sm">429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED</AnnouncementPill>
-                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-venom">
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">
                   {retryCountdown !== null && retryCountdown > 0 ? `Retry after ${retryCountdown}s` : 'Retry'}
                 </Button>
               </div>
@@ -1006,12 +1006,12 @@ export function Playground() {
                 tabIndex={0}
                 aria-label="Model output"
                 aria-live="polite"
-                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-card bg-ink p-4 font-mono text-sm leading-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom motion-reduce:transition-none"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-sm leading-6 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && (
                   <span
-                    className="inline-block h-4 w-0.5 translate-y-0.5 bg-white motion-safe:animate-pulse motion-reduce:animate-none ml-0.5 align-middle"
+                    className="inline-block h-4 w-0.5 translate-y-0.5 bg-[#FAFAFA] motion-safe:animate-pulse motion-reduce:animate-none ml-0.5 align-middle"
                     aria-hidden="true"
                   />
                 )}
@@ -1029,7 +1029,7 @@ export function Playground() {
                       if (el) el.scrollTop = el.scrollHeight
                     }}
                     type="button"
-                    className="shadow-paper motion-reduce:transition-none focus-visible:ring-venom"
+                    className="shadow-none motion-reduce:transition-none focus-visible:ring-[#6366F1]"
                     aria-label="Jump to bottom — resume auto-follow"
                   >
                     <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -1038,7 +1038,7 @@ export function Playground() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted" aria-live="polite" aria-atomic="true">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#A1A1AA]" aria-live="polite" aria-atomic="true">
               {ttfbMs !== null && (
                 <span className="inline-flex items-center gap-1" aria-label={`Time to first byte ${ttfbMs} milliseconds`}>
                   <Timer className="h-3 w-3" aria-hidden="true" />
@@ -1047,8 +1047,8 @@ export function Playground() {
               )}
               {totalMs !== null && <span>· total {totalMs}ms</span>}
               {output && <span>· {output.length} chars</span>}
-              {!autoFollow && output.length > 300 && <span className="text-ink-muted">· paused — scrolled up</span>}
-              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-clay">· waiting for first byte…</span>}
+              {!autoFollow && output.length > 300 && <span className="text-[#A1A1AA]">· paused — scrolled up</span>}
+              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-[#6366F1]">· waiting for first byte…</span>}
             </div>
             <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
               {isStreaming ? `Streaming ${output.length} characters, TTFB ${ttfbMs ?? 'pending'}ms` : output ? `Output ${output.length} characters, total ${totalMs ?? '?'}ms` : ''}
@@ -1063,20 +1063,20 @@ export function Playground() {
           </CardHeader>
           <CardContent>
             <details open={rawEvents.length > 0} className="group">
-              <summary className="cursor-pointer list-none text-xs font-medium text-ink-muted group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay rounded-sm">
+              <summary className="cursor-pointer list-none text-xs font-medium text-[#A1A1AA] group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] rounded-none">
                 <span className="inline-flex items-center gap-1">Show events</span>
                 <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
               <pre
                 ref={eventsRef}
-                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-xs leading-5 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
                 tabIndex={0}
                 aria-label="Raw SSE events"
               >
                 {rawEvents.length ? rawEvents.join('\n') : 'No events yet'}
               </pre>
             </details>
-            {!rawEvents.length && <p className="mt-2 text-xs text-ink-muted">Streaming responses appear here as they arrive.</p>}
+            {!rawEvents.length && <p className="mt-2 text-xs text-[#A1A1AA]">Streaming responses appear here as they arrive.</p>}
           </CardContent>
         </Card>
       </div>

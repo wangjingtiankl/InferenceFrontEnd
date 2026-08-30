@@ -52,7 +52,7 @@ export function JsonViewer({
     const q = query.trim()
     const escaped = escapeHtml(json)
     const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-    return escaped.replace(re, '<mark class="rounded-sm bg-clay/20 px-0.5 text-clay">$1</mark>')
+    return escaped.replace(re, '<mark class="rounded-none bg-[#6366F1]/20 px-0.5 text-[#6366F1]">$1</mark>')
   }, [json, query])
 
   const countLabel = useMemo(() => {
@@ -64,20 +64,20 @@ export function JsonViewer({
     return null
   }, [data])
 
-  const variantClasses = variant === 'reference' ? 'border-dashed border-line-strong shadow-none' : 'border-line shadow-paper'
+  const variantClasses = variant === 'reference' ? 'border-dashed border-[#2a2a2e] shadow-none' : 'border-[#222225] shadow-none'
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-card border bg-surface',
+        'overflow-hidden rounded-none border bg-[#111113]',
         variantClasses,
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-sunken px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-3 py-2">
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-medium text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-xs font-medium text-[#FAFAFA] hover:bg-[#111113] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
           aria-expanded={!collapsed}
         >
           <span
@@ -88,13 +88,13 @@ export function JsonViewer({
           </span>
           {title}
           {countLabel ? (
-            <span className="font-mono text-[12px] text-ink-muted">
+            <span className="font-mono text-[12px] text-[#A1A1AA]">
               <span aria-hidden="true">· </span>
               {countLabel}
             </span>
           ) : null}
           {collapsedLabel && collapsed ? (
-            <span className="hidden text-[12px] text-ink-muted sm:inline">
+            <span className="hidden text-[12px] text-[#A1A1AA] sm:inline">
               <span aria-hidden="true">· </span>
               {collapsedLabel}
             </span>
@@ -109,13 +109,13 @@ export function JsonViewer({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
                 aria-label="Search JSON"
-                className="h-7 w-28 rounded-xl border border-line bg-surface px-2 pr-6 font-mono text-xs text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay sm:w-32"
+                className="h-7 w-28 rounded-none border border-[#222225] bg-[#111113] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:w-32"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-lg p-0.5 text-ink-muted hover:text-ink"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA] hover:text-[#FAFAFA]"
                   aria-label="Clear search"
                   size="sm"
                 >
@@ -127,7 +127,7 @@ export function JsonViewer({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-7 items-center rounded-xl border border-line bg-surface px-2.5 font-mono text-xs font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+            className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 font-mono text-xs font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
           >
             {copied ? 'Copied' : 'Copy'}
           </button>
@@ -136,20 +136,20 @@ export function JsonViewer({
 
       {!collapsed && (
         <div className="relative">
-          <div className="border-b border-line px-3 py-2 sm:hidden">
+          <div className="border-b border-[#222225] px-3 py-2 sm:hidden">
             <div className="relative">
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search JSON…"
                 aria-label="Search JSON"
-                className="h-7 w-full rounded-xl border border-line bg-surface-sunken px-2 pr-6 font-mono text-xs placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                className="h-7 w-full rounded-none border border-[#222225] bg-[#0a0a0a] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-lg p-0.5 text-ink-muted"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA]"
                   aria-label="Clear search"
                   size="sm"
                 >
@@ -160,7 +160,7 @@ export function JsonViewer({
           </div>
 
           <pre
-            className="overflow-auto bg-surface-sunken p-3 pr-4 font-mono text-xs leading-5 text-ink"
+            className="overflow-auto bg-[#0a0a0a] p-3 pr-4 font-mono text-xs leading-5 text-[#FAFAFA]"
             style={{ maxHeight }}
           >
             {highlighted ? (

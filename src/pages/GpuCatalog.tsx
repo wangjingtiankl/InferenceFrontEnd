@@ -116,7 +116,7 @@ function PoolSummary({ data }: { data: unknown }) {
     else if (state && typeof state === 'object' && !Array.isArray(state)) obj = state
     else if (warmPool && typeof warmPool === 'object' && !Array.isArray(warmPool)) obj = warmPool
   }
-  if (!obj || typeof obj !== 'object') return <div className="text-sm text-ink-muted">No pool data.</div>
+  if (!obj || typeof obj !== 'object') return <div className="text-sm text-[#A1A1AA]">No pool data.</div>
 
   const warm = Number(obj.warm ?? obj.available ?? obj.poolSize ?? obj.warmCount ?? obj.active) || null
   const total = Number(obj.capacity ?? obj.total ?? obj.totalSize ?? obj.maxPoolSize ?? obj.size) || null
@@ -152,24 +152,24 @@ function PoolSummary({ data }: { data: unknown }) {
   if (!hasWarm && badges.length === 0) {
     return (
       <div className="space-y-2">
-        <div className="text-sm font-medium text-ink">Idle — No warm pools</div>
-        {ago ? <div className="text-xs text-ink-muted">Updated {ago}</div> : null}
+        <div className="text-sm font-medium text-[#FAFAFA]">Idle — No warm pools</div>
+        {ago ? <div className="text-xs text-[#A1A1AA]">Updated {ago}</div> : null}
       </div>
     )
   }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-mono text-lg font-medium tracking-tight text-ink">
+        <span className="font-mono text-lg font-medium tracking-tight text-[#FAFAFA]">
           Warm {warmFinal ?? '—'} / Total {totalFinal ?? '—'}
         </span>
-        {ago ? <span className="text-xs text-ink-muted">updated {ago}</span> : null}
+        {ago ? <span className="text-xs text-[#A1A1AA]">updated {ago}</span> : null}
       </div>
       {badges.length ? (
         <div className="flex flex-wrap gap-1.5">
           {badges.map((b) => (
-            <Badge key={b.name} variant="outline" className="gap-1.5 bg-surface font-mono text-xs font-normal">
-              <span aria-hidden className="h-2 w-2 rounded-full bg-sage" />
+            <Badge key={b.name} variant="outline" className="gap-1.5 bg-[#111113] font-mono text-xs font-normal">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-[#6366F1]" />
               {b.name} <span aria-hidden="true">·</span> {b.count}
             </Badge>
           ))}
@@ -188,7 +188,7 @@ function QueueSummary({ data }: { data: unknown }) {
     if (q && typeof q === 'object' && !Array.isArray(q)) rec = q
     else if (s && typeof s === 'object' && !Array.isArray(s)) rec = s
   }
-  if (!rec) return <div className="text-sm text-ink-muted">No queue data.</div>
+  if (!rec) return <div className="text-sm text-[#A1A1AA]">No queue data.</div>
   const depthRaw = (rec.depth ?? rec.len ?? rec.queueDepth ?? rec.size ?? rec.length ?? rec.pending) as unknown
   let depth: number | null = null
   if (depthRaw != null && depthRaw !== '') depth = Number(depthRaw)
@@ -207,23 +207,23 @@ function QueueSummary({ data }: { data: unknown }) {
   const p95 = fmtSec(rec.p95 ?? rec.p95Ms ?? rec.latencyP95)
   const eta = fmtSec(rec.eta ?? rec.etaSeconds ?? rec.estimatedWait)
   if ((depth == null || depth === 0) && !p50 && !p95 && !eta) {
-    return <div className="text-sm text-ink-muted">Idle — no queued jobs</div>
+    return <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div>
   }
-  if (depth === 0) return <div className="text-sm text-ink-muted">Idle — no queued jobs</div>
+  if (depth === 0) return <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div>
   return (
     <div className="space-y-1.5">
-      <div className="font-mono text-sm font-medium text-ink">
+      <div className="font-mono text-sm font-medium text-[#FAFAFA]">
         Depth {depth ?? '—'}
-        {p50 ? <span className="font-normal text-ink"> — p50 {p50}</span> : null}
+        {p50 ? <span className="font-normal text-[#FAFAFA]"> — p50 {p50}</span> : null}
         {p95 ? (
-          <span className="font-normal text-ink-muted">
+          <span className="font-normal text-[#A1A1AA]">
             {' '}
             <span aria-hidden="true">·</span> p95 {p95}
           </span>
         ) : null}
       </div>
-      {eta ? <div className="text-xs text-ink-muted">ETA {eta}</div> : null}
-      {depth == null && !p50 && !p95 ? <div className="text-sm text-ink-muted">Idle — no queued jobs</div> : null}
+      {eta ? <div className="text-xs text-[#A1A1AA]">ETA {eta}</div> : null}
+      {depth == null && !p50 && !p95 ? <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div> : null}
     </div>
   )
 }
@@ -264,11 +264,11 @@ function parseRuntimes(data: unknown): string[] {
 
 function RuntimePills({ data }: { data: unknown }) {
   const runtimes = parseRuntimes(data)
-  if (!runtimes.length) return <div className="text-sm text-ink-muted">No runtimes data.</div>
+  if (!runtimes.length) return <div className="text-sm text-[#A1A1AA]">No runtimes data.</div>
   return (
     <div className="flex flex-wrap gap-1.5">
       {runtimes.map((rt) => (
-        <Badge key={rt} variant="outline" className="bg-surface font-mono text-xs font-normal">
+        <Badge key={rt} variant="outline" className="bg-[#111113] font-mono text-xs font-normal">
           {rt}
         </Badge>
       ))}
@@ -286,14 +286,14 @@ function ConfigSummary({ data }: { data: unknown }) {
     else if (dc && typeof dc === 'object') obj = dc
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    if (Array.isArray(data) && (data as unknown[]).length) return <div className="text-xs text-ink-muted">{(data as unknown[]).length} entries</div>
-    return <div className="text-sm text-ink-muted">No dispatch config.</div>
+    if (Array.isArray(data) && (data as unknown[]).length) return <div className="text-xs text-[#A1A1AA]">{(data as unknown[]).length} entries</div>
+    return <div className="text-sm text-[#A1A1AA]">No dispatch config.</div>
   }
   const keys = Object.keys(obj)
-  if (!keys.length) return <div className="text-sm text-ink-muted">No dispatch config.</div>
+  if (!keys.length) return <div className="text-sm text-[#A1A1AA]">No dispatch config.</div>
   return (
     <div className="space-y-2">
-      <div className="text-xs text-ink-muted">{keys.length} keys</div>
+      <div className="text-xs text-[#A1A1AA]">{keys.length} keys</div>
       <div className="flex flex-wrap gap-1.5">
         {keys.slice(0, 12).map((k) => {
           const v = obj[k]
@@ -307,13 +307,13 @@ function ConfigSummary({ data }: { data: unknown }) {
                   : '…'
           const label = valStr.length > 20 ? `${k}: ${valStr.slice(0, 20)}…` : `${k}: ${valStr}`
           return (
-            <Badge key={k} variant="outline" className="bg-surface font-mono text-xs font-normal">
+            <Badge key={k} variant="outline" className="bg-[#111113] font-mono text-xs font-normal">
               {label}
             </Badge>
           )
         })}
       </div>
-      {keys.length > 12 ? <div className="text-xs text-ink-muted">+{keys.length - 12} more</div> : null}
+      {keys.length > 12 ? <div className="text-xs text-[#A1A1AA]">+{keys.length - 12} more</div> : null}
     </div>
   )
 }
@@ -327,7 +327,7 @@ function CapacitySummary({ data }: { data: unknown }) {
     if (cap && typeof cap === 'object' && !Array.isArray(cap)) rec = cap
     else if (st && typeof st === 'object' && !Array.isArray(st)) rec = st
   }
-  if (!rec) return <div className="text-sm text-ink-muted">No capacity data.</div>
+  if (!rec) return <div className="text-sm text-[#A1A1AA]">No capacity data.</div>
   const avail = Number(rec.available ?? rec.free ?? rec.availableCount ?? rec.stock ?? rec.count) ?? null
   const availNum = Number.isFinite(avail as number) ? (avail as number) : null
   const total = Number(rec.total ?? rec.capacity ?? rec.max ?? rec.size ?? rec.poolSize) ?? null
@@ -345,29 +345,29 @@ function CapacitySummary({ data }: { data: unknown }) {
   const hasNumbers = (availNum != null && Number.isFinite(availNum)) || (totalNum != null && Number.isFinite(totalNum))
   if (!hasNumbers) {
     const keys = Object.keys(rec)
-    if (!keys.length) return <div className="text-sm text-ink-muted">No capacity data.</div>
+    if (!keys.length) return <div className="text-sm text-[#A1A1AA]">No capacity data.</div>
     return (
       <div className="space-y-2">
-        <div className="font-mono text-sm font-medium text-ink">Capacity data</div>
-        <div className="text-xs text-ink-muted">{keys.length} fields</div>
+        <div className="font-mono text-sm font-medium text-[#FAFAFA]">Capacity data</div>
+        <div className="text-xs text-[#A1A1AA]">{keys.length} fields</div>
       </div>
     )
   }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm font-medium text-ink">
+        <span className="font-mono text-sm font-medium text-[#FAFAFA]">
           Available {availNum ?? '—'} / Total {totalNum ?? '—'}
         </span>
         {availNum != null ? (
-          <Badge variant="outline" className="gap-1.5 bg-surface font-mono text-xs font-normal">
-            <span aria-hidden className="h-2 w-2 rounded-full bg-sage" />
+          <Badge variant="outline" className="gap-1.5 bg-[#111113] font-mono text-xs font-normal">
+            <span aria-hidden className="h-2 w-2 rounded-full bg-[#6366F1]" />
             {availNum} free
           </Badge>
         ) : null}
-        {priceText ? <Badge variant="outline" className="bg-surface font-mono text-xs font-normal">{priceText}</Badge> : null}
+        {priceText ? <Badge variant="outline" className="bg-[#111113] font-mono text-xs font-normal">{priceText}</Badge> : null}
       </div>
-      {ago ? <div className="text-xs text-ink-muted">Updated {ago}</div> : null}
+      {ago ? <div className="text-xs text-[#A1A1AA]">Updated {ago}</div> : null}
     </div>
   )
 }
@@ -451,8 +451,8 @@ export function GpuCatalog() {
   if (!activeOrgId) {
     return (
       <div className="space-y-6 pb-20">
-        <div className="overflow-hidden border border-dashed border-line-strong bg-surface-sunken p-6 text-center">
-          <div className="font-mono text-xs text-ink-muted">Select an organization to view GPU catalog.</div>
+        <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <div className="font-mono text-xs text-[#A1A1AA]">Select an organization to view GPU catalog.</div>
         </div>
       </div>
     )
@@ -516,15 +516,15 @@ export function GpuCatalog() {
   }
 
   const SizingNote = (
-    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+    <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#A1A1AA]">
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
         POST /sizing/plan
       </span>
       <span aria-hidden="true">·</span>
       <span>catalog → plan.gpuType / gpuCount / tp / pp</span>
       <span aria-hidden="true">·</span>
-      <span className="text-ink">size before spend</span>
+      <span className="text-[#FAFAFA]">size before spend</span>
     </div>
   )
 
@@ -532,12 +532,12 @@ export function GpuCatalog() {
     <div className="space-y-6 pb-20">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="font-serif text-h1 font-bold leading-[1.1] text-ink">GPU Catalog</h1>
-          <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-ink-muted">
+          <h1 className="font-serif text-h1 font-bold leading-[1.1] text-[#FAFAFA]">GPU Catalog</h1>
+          <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
             算力市场 <span aria-hidden="true">·</span> 按小时计费 <span aria-hidden="true">·</span> {count} types
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 border-blueprint bg-surface-blueprint font-mono text-xs tabular-nums text-ink">
+        <Badge variant="outline" className="shrink-0 border-[#222225] bg-[#111113] font-mono text-xs tabular-nums text-[#FAFAFA]">
           {count} types
         </Badge>
       </div>
@@ -546,25 +546,25 @@ export function GpuCatalog() {
       <BlueprintGrid>
         <BlueprintGridCell className="p-0">
           <TerminalCard title="Available GPUs · sizing plan + catalog" subtitle="Available types in org — hourly billing, capacity live below. Select a row to check capacity." padded={false}>
-            <div className="px-4 py-2.5 border-b border-blueprint bg-surface-blueprint">{SizingNote}</div>
+            <div className="px-4 py-2.5 border-b border-[#222225] bg-[#111113]">{SizingNote}</div>
             {catalog.isLoading ? (
-              <div className="p-4 font-mono text-xs text-ink-muted">Loading…</div>
+              <div className="p-4 font-mono text-xs text-[#A1A1AA]">Loading…</div>
             ) : catalog.isError ? (
               <div className="p-4">
-                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs text-ink-muted">{errorMessage(catalog.error)}</div>
+                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(catalog.error)}</div>
                 <Button variant="outline" size="sm" className="mt-3" onClick={() => void catalog.refetch()}>
                   Retry
                 </Button>
               </div>
             ) : gpus.length === 0 ? (
-              <div className="border border-dashed border-blueprint bg-surface-sunken p-4 font-mono text-xs text-ink-muted">No GPUs available <span aria-hidden="true">·</span> 暂无算力</div>
+              <div className="border border-dashed border-[#222225] bg-[#000] p-4 font-mono text-xs text-[#A1A1AA]">No GPUs available <span aria-hidden="true">·</span> 暂无算力</div>
             ) : (
               <div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left font-mono text-xs tabular-nums" aria-label="GPU catalog">
                     <caption className="sr-only">GPU catalog — types, VRAM, price per hour, availability</caption>
-                    <thead className="bg-surface-blueprint text-ink-muted">
-                      <tr className="border-b border-blueprint">
+                    <thead className="bg-[#0a0a0a] text-[#FAFAFA] font-mono">
+                      <tr className="border-b border-[#222225]">
                         {[
                           { id: 'type', label: 'GPU Type' },
                           { id: 'memory', label: 'VRAM' },
@@ -573,11 +573,11 @@ export function GpuCatalog() {
                         ].map((col) => {
                           const active = sortKey === col.id
                           return (
-                            <th key={col.id} scope="col" className="whitespace-nowrap px-3 py-2.5 text-xs font-medium tracking-wide text-ink-muted">
+                            <th key={col.id} scope="col" className="whitespace-nowrap px-3 py-2.5 text-xs font-medium tracking-wide text-[#FAFAFA] font-mono">
                               <button
                                 type="button"
                                 onClick={() => handleSort(col.id)}
-                                className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+                                className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                               >
                                 {col.label}
                                 <span aria-hidden="true" className="text-[12px]">{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
@@ -587,7 +587,7 @@ export function GpuCatalog() {
                         })}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-blueprint bg-surface-blueprint">
+                    <tbody className="divide-y divide-[#222225] bg-[#111113]">
                       {sortedGpus.map((g, idx) => {
                         const id = gpuId(g)
                         const rowId = id !== '—' ? String((g as unknown as Record<string, unknown>).id ?? (g as unknown as Record<string, unknown>).type ?? id) : `row-${idx}`
@@ -602,24 +602,24 @@ export function GpuCatalog() {
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (id !== '—') setGpuType(id) } }}
                             className={
                               selected
-                                ? 'bg-clay/[0.06] ring-1 ring-inset ring-clay/15 cursor-pointer'
-                                : 'bg-surface-blueprint hover:bg-surface-sunken cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-inset'
+                                ? 'bg-[#6366F1]/10 ring-1 ring-inset ring-[#6366F1]/15 cursor-pointer'
+                                : 'bg-[#111113] hover:bg-[#0a0a0a] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset'
                             }
                           >
-                            <td className="px-3 py-2.5 font-medium tabular-nums text-ink">{gpuId(g)}</td>
+                            <td className="px-3 py-2.5 font-medium tabular-nums text-[#FAFAFA]">{gpuId(g)}</td>
                             <td className="px-3 py-2.5">
                               <span className="inline-flex flex-col">
-                                <span className="font-mono text-sm font-semibold tabular-nums text-ink">{gpuMemoryLabel(g)}</span>
-                                <span className="font-mono text-xs tabular-nums text-ink-muted">显存</span>
+                                <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{gpuMemoryLabel(g)}</span>
+                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">显存</span>
                               </span>
                             </td>
                             <td className="px-3 py-2.5">
                               <span className="inline-flex flex-col">
-                                <span className="font-mono text-sm font-semibold tabular-nums text-ink">{gpuPriceUnified(g).text}</span>
-                                <span className="font-mono text-xs tabular-nums text-ink-muted">CNY</span>
+                                <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{gpuPriceUnified(g).text}</span>
+                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">CNY</span>
                               </span>
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-ink-muted">{gpuAvailableLabel(g)}</td>
+                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">{gpuAvailableLabel(g)}</td>
                           </tr>
                         )
                       })}
@@ -627,7 +627,7 @@ export function GpuCatalog() {
                   </table>
                 </div>
                 {/* raw payload preserves dark JsonViewer fallback via TerminalCardDark */}
-                <div className="border-t border-blueprint p-3 bg-surface-blueprint">
+                <div className="border-t border-[#222225] p-3 bg-[#111113]">
                   <TerminalCardDark className="p-0 overflow-hidden">
                     <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
                     <div className="p-3">
@@ -643,7 +643,7 @@ export function GpuCatalog() {
           <TerminalCard title="Live Capacity" subtitle="Free/total for selected type in this org — updated live." padded={true}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
               <div className="min-w-0 flex-1">
-                <Label htmlFor="gpu-type-select" className="font-mono text-xs tabular-nums tracking-wide text-ink-muted">
+                <Label htmlFor="gpu-type-select" className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
                   GPU Type
                 </Label>
                 <Select
@@ -681,10 +681,10 @@ export function GpuCatalog() {
             </div>
 
             {capacity.isLoading || capacity.isFetching ? (
-              <div className="mt-3 font-mono text-xs tabular-nums text-ink-muted">Loading capacity…</div>
+              <div className="mt-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Loading capacity…</div>
             ) : capacity.isError ? (
               <div className="mt-3">
-                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">{errorMessage(capacity.error)}</div>
+                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error)}</div>
                 <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>
                   Retry
                 </Button>
@@ -697,23 +697,23 @@ export function GpuCatalog() {
                 </TerminalCardDark>
               </div>
             ) : (
-              <div className="mt-3 border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">Select a GPU type and query capacity.</div>
+              <div className="mt-3 border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Select a GPU type and query capacity.</div>
             )}
           </TerminalCard>
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* diagnostics as blueprint grid gap-px bg-border-blueprint */}
-      <BlueprintGrid cols={3} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Dispatch</div>
+      {/* diagnostics as blueprint grid gap-px bg-[#222225] */}
+      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Dispatch</div>
           <div className="space-y-4">
             <div>
-              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted">Runtimes</div>
+              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Runtimes</div>
               {dispatchRuntimes.isLoading ? (
-                <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
               ) : dispatchRuntimes.isError ? (
-                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
                   <div>{errorMessage(dispatchRuntimes.error)}</div>
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
                     Retry
@@ -727,15 +727,15 @@ export function GpuCatalog() {
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="font-mono text-xs tabular-nums text-ink-muted">No runtimes data.</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No runtimes data.</div>
               )}
             </div>
-            <div className="border-t border-blueprint pt-4">
-              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-ink-muted">Configuration</div>
+            <div className="border-t border-[#222225] pt-4">
+              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Configuration</div>
               {dispatchConfig.isLoading ? (
-                <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
               ) : dispatchConfig.isError ? (
-                <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
                   <div>{errorMessage(dispatchConfig.error)}</div>
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
                     Retry
@@ -749,18 +749,18 @@ export function GpuCatalog() {
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="font-mono text-xs tabular-nums text-ink-muted">No dispatch config.</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No dispatch config.</div>
               )}
             </div>
           </div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Pool</div>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Pool</div>
           {pool.isLoading ? (
-            <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+            <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
           ) : pool.isError ? (
-            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
               <div>{errorMessage(pool.error)}</div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
                 Retry
@@ -774,16 +774,16 @@ export function GpuCatalog() {
               </TerminalCardDark>
             </div>
           ) : (
-            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">No pool state.</div>
+            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No pool state.</div>
           )}
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-ink-muted">Queue</div>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Queue</div>
           {queue.isLoading ? (
-            <div className="font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+            <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
           ) : queue.isError ? (
-            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">
+            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
               <div>{errorMessage(queue.error)}</div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
                 Retry
@@ -797,7 +797,7 @@ export function GpuCatalog() {
               </TerminalCardDark>
             </div>
           ) : (
-            <div className="border border-dashed border-blueprint bg-surface-sunken p-3 font-mono text-xs tabular-nums text-ink-muted">No queue state.</div>
+            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No queue state.</div>
           )}
         </BlueprintGridCell>
       </BlueprintGrid>

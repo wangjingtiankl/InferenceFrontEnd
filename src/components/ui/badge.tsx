@@ -2,13 +2,13 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const colors = {
-  default: 'bg-ink text-white border-transparent dark:bg-white dark:text-background dark:border-line',
-  secondary: 'bg-surface-sunken text-ink border-line dark:bg-surface-sunken dark:text-ink dark:border-line',
-  success: 'bg-sage/10 text-sage border-sage/20 dark:bg-sage/15 dark:text-sage dark:border-sage/30',
-  warning: 'bg-clay/10 text-clay border-clay/20 dark:bg-clay/15 dark:text-clay dark:border-clay/30',
-  danger: 'bg-destructive/10 text-destructive border-destructive/20 dark:bg-destructive/15 dark:text-destructive dark:border-destructive/30',
-  info: 'bg-sage/10 text-ink border-ink/10 dark:bg-white/10 dark:text-ink dark:border-white/15',
-  outline: 'border border-line text-ink bg-white dark:bg-surface dark:text-ink dark:border-line',
+  default: 'bg-[#6366F1] text-white border-transparent',
+  secondary: 'bg-[#111113] text-[#A1A1AA] border-[#222225]',
+  success: 'bg-[#22c55e]/15 text-[#22c55e] border-[#22c55e]/20',
+  warning: 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/20',
+  danger: 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/20',
+  info: 'bg-[#6366F1]/15 text-[#6366F1] border-[#6366F1]/20',
+  outline: 'border border-[#222225] text-[#A1A1AA] bg-[#000]',
 } as const
 
 type BadgeVariant = keyof typeof colors
@@ -21,7 +21,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+        'inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium tracking-tight',
         colors[variant],
         className,
       )}

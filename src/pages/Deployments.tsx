@@ -162,13 +162,13 @@ export function Deployments() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">部署 Deployments</h1>
+          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">部署 Deployments</h1>
           <Badge variant="outline" className="shrink-0 font-mono text-xs">0 deployments</Badge>
         </div>
-        <Card className="border-dashed border-line-strong bg-surface-sunken shadow-none">
+        <Card className="border border-dashed border-[#222225] bg-[#000] shadow-none">
           <CardContent className="p-8 text-center">
-            <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
-            <p className="mt-1 text-xs text-ink-muted">Select an organization to manage deployments.</p>
+            <p className="font-serif text-sm font-medium text-[#FAFAFA]">No organization selected</p>
+            <p className="mt-1 text-xs text-[#A1A1AA]">Select an organization to manage deployments.</p>
           </CardContent>
         </Card>
       </div>
@@ -178,17 +178,17 @@ export function Deployments() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink text-balance">部署 Deployments</h1>
+        <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">部署 Deployments</h1>
         <Badge variant="outline" className="shrink-0 font-mono text-xs">{count} deployments</Badge>
       </div>
 
-      <div className="flex items-center gap-2 font-mono text-xs text-ink-muted" aria-hidden="true">
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-line bg-surface-sunken text-xs font-semibold">1</span>
+      <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]" aria-hidden="true">
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] text-xs font-semibold">1</span>
         <span>Sizing</span>
-        <span className="text-ink-muted" aria-hidden="true">→</span>
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${plan ? 'border-clay bg-clay text-white' : 'border-line bg-surface'} text-xs font-semibold`}>2</span>
-        <span className={plan ? 'text-ink font-medium' : ''}>Deploy</span>
-        <span className="text-ink-muted" aria-hidden="true">→</span>
+        <span className="text-[#A1A1AA]" aria-hidden="true">→</span>
+        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${plan ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113]'} text-xs font-semibold`}>2</span>
+        <span className={plan ? 'text-[#FAFAFA] font-medium' : ''}>Deploy</span>
+        <span className="text-[#A1A1AA]" aria-hidden="true">→</span>
         <span>Observe</span>
       </div>
 
@@ -196,20 +196,20 @@ export function Deployments() {
       {/* Blueprint state machine — creating→provisioning→loading→ready + idle branch as numbered cells */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium tracking-wide text-ink-muted">Deployment state machine — creating → provisioning → loading → ready + idle branch</p>
+          <p className="text-xs font-medium tracking-wide text-[#A1A1AA]">Deployment state machine — creating → provisioning → loading → ready + idle branch</p>
           <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
             <span
-              className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-sage' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
+              className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-[#6366F1]' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
               role="status"
               aria-hidden={!isPolling}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
               polling <span aria-hidden="true">·</span> {DEPLOYMENT_POLL_MS / 1000}s
             </span>
             <span className="sr-only">{isPolling ? `Polling every ${DEPLOYMENT_POLL_MS / 1000} seconds` : 'Idle'}</span>
           </div>
         </div>
-        <BlueprintGrid className="gap-px bg-border-blueprint rounded-card overflow-hidden" cols={2}>
+        <BlueprintGrid className="gap-px bg-[#222225] rounded-none overflow-hidden" cols={2}>
           {MAIN_FLOW.map((s, idx) => {
             const n = String(idx + 1).padStart(2, '0')
             return (
@@ -218,7 +218,7 @@ export function Deployments() {
                 num={n}
                 title={s}
                 description={STATE_DESCRIPTIONS[s]}
-                className="focus-visible:ring-venom"
+                className="focus-visible:ring-[#6366F1]"
               >
                 <span className="mt-1 inline-flex">
                   <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
@@ -234,7 +234,7 @@ export function Deployments() {
                 num={n}
                 title={s}
                 description={STATE_DESCRIPTIONS[s]}
-                className="focus-visible:ring-venom"
+                className="focus-visible:ring-[#6366F1]"
               >
                 <span className="mt-1 inline-flex">
                   <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
@@ -250,7 +250,7 @@ export function Deployments() {
                 num={n}
                 title={s}
                 description={STATE_DESCRIPTIONS[s]}
-                className="focus-visible:ring-venom"
+                className="focus-visible:ring-[#6366F1]"
               >
                 <span className="mt-1 inline-flex">
                   <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
@@ -259,7 +259,7 @@ export function Deployments() {
             )
           })}
         </BlueprintGrid>
-        <p className="font-mono text-xs text-ink-muted">Polling every {DEPLOYMENT_POLL_MS / 1000}s while in creating, provisioning, loading, cold_starting, scaling_down — indicator reserves layout to avoid shift.</p>
+        <p className="font-mono text-xs text-[#A1A1AA]">Polling every {DEPLOYMENT_POLL_MS / 1000}s while in creating, provisioning, loading, cold_starting, scaling_down — indicator reserves layout to avoid shift.</p>
       </div>
 
 <Card>
@@ -281,7 +281,7 @@ export function Deployments() {
                   })}
                 </Select>
               </div>
-              <span className="block text-xs leading-none text-ink-muted">Required</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">Required</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="dep-versionId">Version</Label>
@@ -303,7 +303,7 @@ export function Deployments() {
                   ) : null}
                 </Select>
               </div>
-              <span className="block text-xs leading-none text-ink-muted">Required <span aria-hidden="true">·</span> Available versions only</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">Required <span aria-hidden="true">·</span> Available versions only</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sizing-gpuType">GPU Type</Label>
@@ -314,7 +314,7 @@ export function Deployments() {
                   return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB ¥{String(gr.pricePerSecondCny ?? '?')}/s</option>
                 })}
               </Select>
-              <span className="block text-xs leading-none text-ink-muted">Available GPU types</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">Available GPU types</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sizing-gpuCount">GPU Count</Label>
@@ -323,7 +323,7 @@ export function Deployments() {
                   <option key={n} value={n}>{n}</option>
                 ))}
               </Select>
-              <span className="block text-xs leading-none text-ink-muted">Select count</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">Select count</span>
             </div>
           </div>
 
@@ -338,39 +338,39 @@ export function Deployments() {
               Preview resources
             </Button>
             <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>Refresh</Button>
-            {!plan ? <span className="inline-flex items-center text-xs text-ink-muted">Preview resources before deploying</span> : null}
+            {!plan ? <span className="inline-flex items-center text-xs text-[#A1A1AA]">Preview resources before deploying</span> : null}
           </div>
 
           {plan && (
-            <div className="space-y-2 rounded-card border border-line bg-surface-sunken p-4">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink">
-                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" />{plan.gpuType}×{plan.gpuCount}</span>
-                <span className="text-ink-muted">tp:{plan.tensorParallelSize}</span>
-                <span className="text-ink-muted">pp:{plan.pipelineParallelSize}</span>
-                <span className="text-ink-muted" aria-hidden="true">·</span>
+            <div className="space-y-2 rounded-none border border-[#222225] bg-[#111113] p-4">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#FAFAFA]">
+                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" />{plan.gpuType}×{plan.gpuCount}</span>
+                <span className="text-[#A1A1AA]">tp:{plan.tensorParallelSize}</span>
+                <span className="text-[#A1A1AA]">pp:{plan.pipelineParallelSize}</span>
+                <span className="text-[#A1A1AA]" aria-hidden="true">·</span>
                 <span>¥{plan.costPreview?.pricePerSecondCny ?? '?'} /s</span>
                 {plan.costPreview?.pricePerHourCny != null && (
-                  <span className="text-ink-muted">¥{plan.costPreview.pricePerHourCny}/h</span>
+                  <span className="text-[#A1A1AA]">¥{plan.costPreview.pricePerHourCny}/h</span>
                 )}
-                <span className="rounded-pill bg-sage px-2 py-0.5 font-mono text-xs font-semibold text-white">validated</span>
+                <span className="rounded-full bg-[#22c55e] px-2 py-0.5 font-mono text-xs font-semibold text-white">validated</span>
               </div>
-              <div className="text-xs leading-5 text-ink-muted">Deployment will use the planned resources. Ensure VRAM meets requirements.</div>
+              <div className="text-xs leading-5 text-[#A1A1AA]">Deployment will use the planned resources. Ensure VRAM meets requirements.</div>
             </div>
           )}
 
           {!plan && modelId.trim() && versionId.trim() && effectiveGpuType ? (
-            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-              <span className="text-xs text-ink-muted">Advanced</span>
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#222225] pt-3">
+              <span className="text-xs text-[#A1A1AA]">Advanced</span>
               <Button size="sm" variant="outline" onClick={() => create.mutate()} loading={create.isPending} className="font-mono text-xs">
                 Skip preview — deploy directly
               </Button>
-              <span className="text-xs text-ink-muted max-w-[50ch]">Validates server-side; may fail with INSUFFICIENT_VRAM. Use sizing/validate-override if needed.</span>
+              <span className="text-xs text-[#A1A1AA] max-w-[50ch]">Validates server-side; may fail with INSUFFICIENT_VRAM. Use sizing/validate-override if needed.</span>
             </div>
           ) : null}
 
-          {planErr && <div className="rounded-row border border-destructive bg-surface p-3 text-sm text-ink">{planErr}</div>}
+          {planErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{planErr}</div>}
           {catalogQ.isError && (
-            <div className="rounded-row border border-destructive bg-surface p-3 text-sm text-ink">
+            <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
               {catalogQ.error instanceof Error ? catalogQ.error.message : 'Failed to load GPU catalog'}
             </div>
           )}
@@ -387,18 +387,18 @@ export function Deployments() {
             <div className="space-y-1.5">
               <Label htmlFor="dep-name">Deployment name</Label>
               <Input id="dep-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="my-deployment" />
-              <span className="block text-xs leading-none text-ink-muted">Used as model name for inference</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">Used as model name for inference</span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="dep-idle">Idle timeout (seconds)</Label>
               <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} />
-              <span className="block text-xs leading-4 text-ink-muted">Auto-scales to zero after idle timeout</span>
+              <span className="block text-xs leading-4 text-[#A1A1AA]">Auto-scales to zero after idle timeout</span>
             </div>
             <div className="space-y-1.5">
               <Label>Planned resources</Label>
-              <div className="flex items-center gap-2 rounded-card border border-line bg-surface-sunken px-3 py-2.5 font-mono text-xs">
+              <div className="flex items-center gap-2 rounded-none border border-[#222225] bg-[#111113] px-3 py-2.5 font-mono text-xs">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sage motion-safe:animate-pulse motion-reduce:animate-none" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" />
                   {plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ¥${plan.costPreview?.pricePerSecondCny}/s` : `${effectiveGpuType || '—'}×${gpuCount} · Manual`}
                 </span>
                 <Button
@@ -413,7 +413,7 @@ export function Deployments() {
                   Edit
                 </Button>
               </div>
-              <span className="block text-xs leading-none text-ink-muted">{plan ? `Planned: ${plan.gpuType}×${plan.gpuCount}` : 'Preview required'}</span>
+              <span className="block text-xs leading-none text-[#A1A1AA]">{plan ? `Planned: ${plan.gpuType}×${plan.gpuCount}` : 'Preview required'}</span>
             </div>
           </div>
 
@@ -433,8 +433,8 @@ export function Deployments() {
             <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Refresh</Button>
           </div>
 
-          {deployErr && <div className="rounded-row border border-destructive bg-surface p-3 text-sm text-ink">{deployErr}</div>}
-          {create.isSuccess && <div role="status" aria-live="polite" className="rounded-row border border-line bg-surface p-3 text-xs text-ink">Deployed — status will update automatically</div>}
+          {deployErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{deployErr}</div>}
+          {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-[#222225] bg-[#111113] p-3 text-xs text-[#FAFAFA]">Deployed — status will update automatically</div>}
         </CardContent>
       </Card>
 
@@ -458,7 +458,7 @@ export function Deployments() {
                 <Button
                   type="button"
                   variant="default"
-                  className="min-h-11 rounded-control px-5 text-sm font-medium"
+                  className="min-h-11 rounded-full px-5 text-sm font-medium"
                   onClick={() => {
                     document.getElementById('sizing-gpuType')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                     document.getElementById('sizing-gpuType')?.focus()
@@ -493,7 +493,7 @@ export function Deployments() {
                           <span aria-hidden="true">·</span>
                           <span>idle {String(dr.idleTimeoutSeconds ?? '—')}s</span>
                         </div>
-                        {dr.endpointUrl ? <div className="truncate">endpoint {String(dr.endpointUrl)}</div> : <div className="text-ink-muted">no endpoint yet</div>}
+                        {dr.endpointUrl ? <div className="truncate">endpoint {String(dr.endpointUrl)}</div> : <div className="text-[#A1A1AA]">no endpoint yet</div>}
                       </div>
                     }
                   />

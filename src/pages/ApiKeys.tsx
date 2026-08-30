@@ -106,11 +106,11 @@ export function ApiKeys() {
 
   if (!activeOrgId) {
     return (
-      <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-        <div role="alert" className="font-mono text-xs tabular-nums text-ink-subtle">
+      <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+        <div role="alert" className="font-mono text-xs tabular-nums text-[#71717a]">
           Select an organization to manage API keys.
         </div>
-        <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Choose an org to view and create gateway keys.</p>
+        <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Choose an org to view and create gateway keys.</p>
       </div>
     )
   }
@@ -164,24 +164,24 @@ export function ApiKeys() {
     <div className="space-y-6">
       {/* Header: serif H1 + single helper line */}
       <div className="space-y-1">
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-ink">密钥 API Keys</h1>
-        <p className="max-w-[65ch] font-mono text-xs tabular-nums text-ink-muted">
+        <h1 className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">密钥 API Keys</h1>
+        <p className="max-w-[65ch] font-mono text-xs tabular-nums text-[#A1A1AA]">
           Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs tabular-nums">sk-…</span> prefix logged, plaintext shown once.
-          <span className="ml-2 text-ink">/keys</span> route · per-org map via getStoredApiKey
+          <span className="ml-2 text-[#FAFAFA]">/keys</span> route · per-org map via getStoredApiKey
         </p>
         {storedKey ? (
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
-              Stored for this org: <span className="font-medium tabular-nums text-ink">{storedKey.slice(0, 12)}…</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
+              Stored for this org: <span className="font-medium tabular-nums text-[#FAFAFA]">{storedKey.slice(0, 12)}…</span>
             </span>
             <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 font-mono text-xs tabular-nums">
               Copy stored
             </Button>
-            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-ink">Go to Playground → key prefilled</Link>
+            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-[#FAFAFA]">Go to Playground → key prefilled</Link>
           </div>
         ) : (
-          <p className="font-mono text-xs tabular-nums text-ink-muted">No stored key for this org yet — create one below.</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No stored key for this org yet — create one below.</p>
         )}
       </div>
 
@@ -201,11 +201,11 @@ export function ApiKeys() {
                 className="font-mono text-xs tabular-nums"
               />
               {isDuplicate && (
-                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-clay">
+                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-[#6366F1]">
                   Name already exists — choose a unique name
                 </p>
               )}
-              <p className="font-mono text-xs tabular-nums text-ink-muted">
+              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
                 Name is for you only — not the token. Scopes default to inference; manage per-key below.
               </p>
             </div>
@@ -218,33 +218,33 @@ export function ApiKeys() {
         </form>
 
         {lastKey && (
-          <div className="mt-4 overflow-hidden border border-blueprint bg-surface-blueprint">
-            <div className="border-b border-blueprint bg-clay/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-clay">Copy now — shown once. This key will not be displayed again.</div>
+          <div className="mt-4 overflow-hidden border border-[#222225] bg-[#111113]">
+            <div className="border-b border-[#222225] bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-[#6366F1]">Copy now — shown once. This key will not be displayed again.</div>
             <div className="p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <code title={lastKey} className="flex-1 min-w-0 break-all border border-blueprint bg-surface-terminal px-2 py-2 font-mono text-xs tabular-nums text-white">
+                <code title={lastKey} className="flex-1 min-w-0 break-all border border-[#222225] bg-[#0a0a0a] px-2 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
                   {lastKey}
                 </code>
                 <Button size="default" variant="outline" onClick={handleCopy} className="font-mono text-xs tabular-nums">
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
-                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-ink-subtle">
+                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-[#71717a]">
                   Go to Playground <span aria-hidden="true">→</span> key prefilled
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
                 {copied ? 'Key copied to clipboard' : ''}
               </span>
-              <label className="mt-3 flex items-start gap-2 border border-blueprint bg-surface-blueprint p-2.5">
+              <label className="mt-3 flex items-start gap-2 border border-[#222225] bg-[#111113] p-2.5">
                 <input
                   type="checkbox"
                   checked={savedAck}
                   onChange={(e) => setSavedAck(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 border border-blueprint text-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+                  className="mt-0.5 h-4 w-4 shrink-0 border border-[#222225] text-[#6366F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                 />
-                <span className="font-mono text-xs tabular-nums leading-4 text-ink">
+                <span className="font-mono text-xs tabular-nums leading-4 text-[#FAFAFA]">
                   I have saved this key in a secure location
-                  <span className="block font-mono text-xs tabular-nums font-normal text-ink-muted">You will not see it again. Dismissing clears it from this view.</span>
+                  <span className="block font-mono text-xs tabular-nums font-normal text-[#A1A1AA]">You will not see it again. Dismissing clears it from this view.</span>
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -260,27 +260,27 @@ export function ApiKeys() {
                 >
                   I saved it — dismiss
                 </Button>
-                <span className="font-mono text-xs tabular-nums text-ink-muted">Requires checkbox — prevents accidental loss.</span>
+                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Requires checkbox — prevents accidental loss.</span>
               </div>
             </div>
           </div>
         )}
 
         {err && (
-          <div role="alert" className="mt-3 border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums break-words text-destructive">
+          <div role="alert" className="mt-3 border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-[#ef4444]">
             {err}
           </div>
         )}
       </TerminalCard>
 
-      {/* List — NumberedRow/PricingRow grid inside BlueprintGrid gap-px bg-border-blueprint */}
-      <BlueprintGrid className="gap-px bg-border-blueprint">
+      {/* List — NumberedRow/PricingRow grid inside BlueprintGrid gap-px bg-[#222225] */}
+      <BlueprintGrid className="gap-px bg-[#222225]">
         <BlueprintGridCell className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blueprint bg-surface-blueprint px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222225] bg-[#111113] px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-ink">Keys</h2>
-              <span className="font-mono text-xs tabular-nums text-ink-muted">— masked · plaintext never shown again · {keys.length} total</span>
-              <span className="font-mono text-xs tabular-nums text-ink-muted">/keys</span>
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">Keys</h2>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">— masked · plaintext never shown again · {keys.length} total</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">/keys</span>
             </div>
             <div className="flex gap-2">
               <Input
@@ -302,10 +302,10 @@ export function ApiKeys() {
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-ink-muted">Loading…</div>
+            <div className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
           ) : list.isError ? (
             <div className="p-4">
-              <div role="alert" className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums break-words text-destructive">
+              <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-[#ef4444]">
                 {errorMessage(list.error)}
               </div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>
@@ -313,13 +313,13 @@ export function ApiKeys() {
               </Button>
             </div>
           ) : keys.length === 0 ? (
-            <div className="p-6 text-center font-mono text-xs tabular-nums text-ink-muted">
+            <div className="p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
               No keys yet. Create one above — it will appear here as a masked prefix <span className="font-mono tabular-nums">sk-…</span>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="p-4 font-mono text-xs tabular-nums text-ink-muted">No matches for “{q}”.</p>
+            <p className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">No matches for “{q}”.</p>
           ) : (
-            <div className="divide-y divide-blueprint">
+            <div className="divide-y divide-[#222225]">
               {filtered.map((k, idx) => {
                 const num = String(idx + 1).padStart(2, '0')
                 const prefix = k.prefix ?? 'sk-…'
@@ -332,11 +332,11 @@ export function ApiKeys() {
                     num={num}
                     title={k.name}
                     description={`${prefix} · ${created} · ${k.id.slice(0, 8)}`}
-                    className="bg-surface-blueprint hover:bg-surface-sunken"
+                    className="bg-[#111113] hover:bg-[#0a0a0a]"
                   >
                     <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 border border-blueprint bg-surface-sunken px-2 py-1 font-mono text-xs tabular-nums text-ink">
-                        <span className="h-1.5 w-1.5 rounded-full bg-venom" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 border border-[#222225] bg-[#0a0a0a] px-2 py-1 font-mono text-xs tabular-nums text-[#FAFAFA]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
                         {prefix}
                       </span>
                       <Button
@@ -363,7 +363,7 @@ export function ApiKeys() {
                       </Button>
                     </div>
                     {revokeErr && revokeId === k.id ? (
-                      <p className="font-mono text-[12px] tabular-nums break-words text-destructive" role="alert">
+                      <p className="font-mono text-[12px] tabular-nums break-words text-[#ef4444]" role="alert">
                         {revokeErr}
                       </p>
                     ) : null}
@@ -374,14 +374,14 @@ export function ApiKeys() {
           )}
 
           {/* footer mono count */}
-          <div className="border-t border-blueprint bg-surface-blueprint px-4 py-2.5 font-mono text-xs tabular-nums text-ink-muted">
+          <div className="border-t border-[#222225] bg-[#111113] px-4 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
             {keys.length} key{keys.length !== 1 ? 's' : ''} · {sortedCount} visible · mono · sk-* · org {activeOrgId?.slice(0, 8)}
           </div>
 
           {keys.length > 0 && (
-            <div className="border-t border-blueprint p-3 bg-surface-blueprint">
+            <div className="border-t border-[#222225] p-3 bg-[#111113]">
               <TerminalCardDark className="p-0 overflow-hidden">
-                <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+                <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
                 <div className="p-3">
                   <JsonViewer data={list.data} title="Raw response" defaultCollapsed variant="reference" />
                 </div>

@@ -55,14 +55,14 @@ function isEmptyData(data: unknown): boolean {
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
   if (!summary && !keys) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-blueprint bg-surface-sunken px-3 py-2 font-mono text-xs tabular-nums text-ink">
+    <div className="flex flex-wrap items-center gap-2 border border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
       <span className="font-semibold tabular-nums">{summary ?? '—'}</span>
       {keys ? (
-        <span className="text-ink-muted">
+        <span className="text-[#A1A1AA]">
           <span aria-hidden="true">·</span> {keys}
         </span>
       ) : null}
-      <span className="ml-auto text-ink-muted">Data</span>
+      <span className="ml-auto text-[#A1A1AA]">Data</span>
     </div>
   )
 }
@@ -72,8 +72,8 @@ function KeyValueGrid({ data }: { data: unknown }) {
   const entries = Object.entries(data as Record<string, unknown>).slice(0, 12)
   if (entries.length === 0) return null
   return (
-    <div className="overflow-hidden border border-blueprint">
-      <div className="grid grid-cols-1 divide-y divide-blueprint">
+    <div className="overflow-hidden border border-[#222225]">
+      <div className="grid grid-cols-1 divide-y divide-[#222225]">
         {entries.map(([k, v]) => {
           let display: string
           if (v == null) display = '—'
@@ -95,10 +95,10 @@ function KeyValueGrid({ data }: { data: unknown }) {
           } else display = String(v)
           const isLong = display.length > 60
           return (
-            <div key={k} className="flex items-start justify-between gap-3 bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums hover:bg-surface-sunken">
-              <span className="shrink-0 font-mono font-medium tabular-nums text-ink">{k}</span>
+            <div key={k} className="flex items-start justify-between gap-3 bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums hover:bg-[#0a0a0a]">
+              <span className="shrink-0 font-mono font-medium tabular-nums text-[#FAFAFA]">{k}</span>
               <span
-                className={`text-right font-mono tabular-nums text-ink-muted ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
+                className={`text-right font-mono tabular-nums text-[#A1A1AA] ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
                 title={display}
               >
                 {display}
@@ -120,11 +120,11 @@ function DeploymentMeta({ data }: { data: unknown }) {
   const id = (d.id ?? d.deploymentId) as string | undefined
   if (!status && !createdAt && !name && !id) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-blueprint bg-surface-blueprint px-3 py-2 font-mono text-xs tabular-nums">
+    <div className="flex flex-wrap items-center gap-2 border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums">
       {status ? <Badge variant={stateBadge(String(status))}>{String(status)}</Badge> : null}
-      {name ? <span className="font-medium tabular-nums text-ink">{name}</span> : null}
-      {id ? <span className="font-mono tabular-nums text-ink-muted">{shortIdMiddle(id)}</span> : null}
-      {createdAt ? <span className="ml-auto font-mono tabular-nums text-ink-muted">{formatDateTime(createdAt)}</span> : null}
+      {name ? <span className="font-medium tabular-nums text-[#FAFAFA]">{name}</span> : null}
+      {id ? <span className="font-mono tabular-nums text-[#A1A1AA]">{shortIdMiddle(id)}</span> : null}
+      {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTime(createdAt)}</span> : null}
     </div>
   )
 }
@@ -149,17 +149,17 @@ function TrainingMeta({ data }: { data: unknown }) {
   }
   if (!state && progress == null && !createdAt) return null
   return (
-    <div className="space-y-2 border border-blueprint bg-surface-blueprint px-3 py-2">
+    <div className="space-y-2 border border-[#222225] bg-[#111113] px-3 py-2">
       <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
         {state ? <Badge variant={stateBadge(String(state))}>{String(state)}</Badge> : null}
         {progress != null ? (
-          <span className="font-mono tabular-nums text-ink-muted">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
+          <span className="font-mono tabular-nums text-[#A1A1AA]">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
         ) : null}
-        {createdAt ? <span className="ml-auto font-mono tabular-nums text-ink-muted">{formatDateTime(createdAt)}</span> : null}
+        {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTime(createdAt)}</span> : null}
       </div>
       {progress != null ? (
-        <div className="h-1.5 w-full overflow-hidden bg-surface-sunken">
-          <div className="h-full bg-sage transition-all" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
+        <div className="h-1.5 w-full overflow-hidden bg-[#222225]">
+          <div className="h-full bg-[#6366F1] transition-all" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
         </div>
       ) : null}
     </div>
@@ -319,26 +319,26 @@ export function Observability() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+          <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA]">
             观测 Observability
           </h1>
-          <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability</p>
+          <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Tenant-isolated observability</p>
         </div>
-        <div className="overflow-hidden border border-dashed border-blueprint bg-surface-sunken p-8 text-center">
-          <p className="font-serif text-sm font-medium text-ink">No organization selected</p>
-          <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-ink-muted">
+        <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-8 text-center">
+          <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
+          <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">
             Select an org to load tenant observability — every request is scoped by ?orgId (cross-org returns 404).
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link
               to="/dashboard"
-              className="inline-flex h-9 items-center justify-center bg-clay px-4 font-mono text-xs tabular-nums font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+              className="inline-flex h-9 items-center justify-center bg-[#6366F1] px-4 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
             >
               Go to Dashboard
             </Link>
             <Link
               to="/deployments"
-              className="inline-flex h-9 items-center justify-center border border-blueprint bg-surface-blueprint px-4 font-mono text-xs tabular-nums font-medium text-ink hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom"
+              className="inline-flex h-9 items-center justify-center border border-[#222225] bg-[#111113] px-4 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
             >
               View Deployments
             </Link>
@@ -349,11 +349,11 @@ export function Observability() {
   }
 
   const renderUsageBody = () => {
-    if (usage.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
+    if (usage.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
     if (usage.isError)
       return (
         <div className="space-y-2">
-          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
+          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
             {errorMessage(usage.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void usage.refetch()}>
@@ -363,9 +363,9 @@ export function Observability() {
       )
     if (isEmptyData(usage.data))
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">No usage in this range</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">Try a wider date range. Usage is aggregated by period.</p>
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No usage in this range</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">Try a wider date range. Usage is aggregated by period.</p>
         </div>
       )
     const { summary, keys, displayData } = deriveSummary(usage.data)
@@ -376,11 +376,11 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         {!isArray && kvs ? <KeyValueGrid data={kvs} /> : null}
         {isArray && (displayData as unknown[]).length > 0 ? (
-          <div className="overflow-hidden border border-blueprint">
+          <div className="overflow-hidden border border-[#222225]">
             <div className="max-h-[28vh] overflow-auto">
               <table className="w-full text-left font-mono text-xs tabular-nums">
-                <thead className="sticky top-0 bg-surface-sunken text-ink-muted">
-                  <tr className="border-b border-blueprint">
+                <thead className="sticky top-0 bg-[#0a0a0a] text-[#A1A1AA]">
+                  <tr className="border-b border-[#222225]">
                     {Object.keys((displayData as unknown[])[0] as object)
                       .slice(0, 4)
                       .map((h) => (
@@ -390,15 +390,15 @@ export function Observability() {
                       ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-blueprint bg-surface-blueprint">
+                <tbody className="divide-y divide-[#222225] bg-[#111113]">
                   {(displayData as unknown[])
                     .slice(0, 10)
                     .map((row, idx) => (
-                      <tr key={idx} className="bg-surface-blueprint hover:bg-surface-sunken">
+                      <tr key={idx} className="bg-[#111113] hover:bg-[#0a0a0a]">
                         {Object.values(row as Record<string, unknown>)
                           .slice(0, 4)
                           .map((v, i) => (
-                            <td key={i} className="max-w-[160px] truncate px-3 py-2 font-mono text-xs tabular-nums text-ink">
+                            <td key={i} className="max-w-[160px] truncate px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
                               {String(v ?? '—').slice(0, 40)}
                             </td>
                           ))}
@@ -410,7 +410,7 @@ export function Observability() {
           </div>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
           <div className="p-2">
             <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -422,22 +422,22 @@ export function Observability() {
   const renderDeploymentBody = () => {
     if (committedDeploymentId === '') {
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">Enter deploymentId and click Fetch</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Enter deploymentId and click Fetch</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
             Find it on{' '}
-            <Link to="/deployments" className="font-medium underline hover:text-ink">
+            <Link to="/deployments" className="font-medium underline hover:text-[#FAFAFA]">
               Deployments <span aria-hidden="true">→</span> copy ID
             </Link>
           </p>
         </div>
       )
     }
-    if (deployment.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
+    if (deployment.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
     if (deployment.isError)
       return (
         <div className="space-y-2">
-          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
+          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
             {errorMessage(deployment.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void deployment.refetch()}>
@@ -447,10 +447,10 @@ export function Observability() {
       )
     if (isEmptyData(deployment.data))
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">No data for this deployment</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
-            <Link to="/deployments" className="font-medium underline hover:text-ink">
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No data for this deployment</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+            <Link to="/deployments" className="font-medium underline hover:text-[#FAFAFA]">
               Check Deployments list
             </Link>
           </p>
@@ -463,7 +463,7 @@ export function Observability() {
         <DeploymentMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
           <div className="p-2">
             <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -475,22 +475,22 @@ export function Observability() {
   const renderTrainingBody = () => {
     if (committedJobId === '') {
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">Enter jobId and click Fetch</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Enter jobId and click Fetch</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
             Find it on{' '}
-            <Link to="/training" className="font-medium underline hover:text-ink">
+            <Link to="/training" className="font-medium underline hover:text-[#FAFAFA]">
               Training <span aria-hidden="true">→</span> copy ID
             </Link>
           </p>
         </div>
       )
     }
-    if (training.isLoading) return <p className="font-mono text-xs tabular-nums text-ink-muted">Loading…</p>
+    if (training.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
     if (training.isError)
       return (
         <div className="space-y-2">
-          <div className="border border-destructive/20 bg-destructive/5 p-3 font-mono text-xs tabular-nums text-destructive">
+          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
             {errorMessage(training.error)}
           </div>
           <Button size="default" variant="outline" type="button" onClick={() => void training.refetch()}>
@@ -500,10 +500,10 @@ export function Observability() {
       )
     if (isEmptyData(training.data))
       return (
-        <div className="border border-dashed border-blueprint bg-surface-sunken p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-ink-muted">No data for this job</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-ink-muted">
-            <Link to="/training" className="font-medium underline hover:text-ink">
+        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No data for this job</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+            <Link to="/training" className="font-medium underline hover:text-[#FAFAFA]">
               Check Training list
             </Link>
           </p>
@@ -516,7 +516,7 @@ export function Observability() {
         <TrainingMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
           <div className="p-2">
             <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -529,37 +529,37 @@ export function Observability() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-balance font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-ink">
+          <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA]">
             观测 Observability
           </h1>
-          <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Tenant-isolated observability · <span className="font-mono text-xs tabular-nums">GET /ready</span> health 30s probe</p>
-          <p className="mt-1 max-w-prose font-mono text-xs tabular-nums leading-6 text-ink-muted">
+          <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Tenant-isolated observability · <span className="font-mono text-xs tabular-nums">GET /ready</span> health 30s probe</p>
+          <p className="mt-1 max-w-prose font-mono text-xs tabular-nums leading-6 text-[#A1A1AA]">
             Deployment status, training progress, and usage aggregation — all in one view.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <HealthProbe />
-          <span className="font-mono text-xs tabular-nums text-ink-muted">GET /ready · 30s</span>
+          <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">GET /ready · 30s</span>
         </div>
       </div>
 
       {/* Health 30s probe badge already above via HealthProbe; also show inline ready status */}
       <BlueprintGrid>
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-ink-muted">
-            <span className="h-2 w-2 rounded-full bg-sage motion-safe:animate-pulse" aria-hidden="true" />
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
+            <span className="h-2 w-2 rounded-full bg-[#6366F1] motion-safe:animate-pulse" aria-hidden="true" />
             Health probe · <code className="font-mono text-xs tabular-nums">GET /ready</code> every 30s · badge above
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
 
       {/* TimeSeriesChart + StatusDistributionChart each in p-0 cells with mono axes, no card shadow outside grid */}
-      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="p-0 bg-surface-blueprint">
-          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Usage trend</h2>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">· mono axes</span>
+      <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
+          <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Usage trend</h2>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· mono axes</span>
           </div>
           <div className="p-4">
             <TimeSeriesChart
@@ -570,16 +570,16 @@ export function Observability() {
             />
           </div>
         </BlueprintGridCell>
-        <BlueprintGridCell className="p-0 bg-surface-blueprint">
-          <div className="border-b border-blueprint bg-surface-blueprint px-4 py-3 flex items-center gap-2">
-            <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Status distribution</h2>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">· mono axes</span>
+        <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
+          <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 flex items-center gap-2">
+            <PieChart className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Status distribution</h2>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· mono axes</span>
           </div>
           <div className="p-4">
             {recentDeployments.isLoading || recentJobs.isLoading ? (
               <div className="grid gap-4">
-                <div className="h-[180px] bg-surface-sunken motion-safe:animate-pulse border border-blueprint" />
+                <div className="h-[180px] bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
               </div>
             ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
               <StatusDistributionChart data={[]} emptyText="No deployments or jobs yet" title="Status distribution" />
@@ -590,18 +590,18 @@ export function Observability() {
                   title="Deployments"
                   emptyText="No deployments yet"
                   ariaLabel={`Deployments · ${deploymentDist.length} states`}
-                  color="var(--clay)"
+                  color="#6366F1"
                 />
                 <StatusDistributionChart
                   data={jobDist}
                   title="Training jobs"
                   emptyText="No training jobs yet"
                   ariaLabel={`Training · ${jobDist.length} states`}
-                  color="var(--sage)"
+                  color="#6366F1"
                 />
               </div>
             )}
-            <p className="mt-3 font-mono text-[13px] tabular-nums text-ink-muted">
+            <p className="mt-3 font-mono text-[13px] tabular-nums text-[#A1A1AA]">
               Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
               shared state badge mapping.
             </p>
@@ -612,22 +612,22 @@ export function Observability() {
       {/* Status distribution — fallback for grouped (ensures GroupedStatusDistribution still covered) */}
       <TerminalCard title="Status distribution · grouped" subtitle="Recent deployments and training jobs by state · updates with live queries" padded={false} className="hidden">
         <div className="p-4">
-          <PieChart className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-          <Activity className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+          <PieChart className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+          <Activity className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
         </div>
       </TerminalCard>
 
       {/* Usage — blueprint cell */}
       <BlueprintGrid>
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="flex flex-wrap items-center gap-2 border-b border-blueprint pb-3 mb-3">
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Usage</h2>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] pb-3 mb-3">
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Usage</h2>
             {advancedGranted !== undefined ? (
               <Badge variant={advancedGranted ? 'success' : 'warning'}>
                 {advancedGranted ? 'Advanced access granted' : 'Advanced access limited'}
               </Badge>
             ) : null}
-            <span className="font-mono text-xs tabular-nums text-ink-muted">Aggregated usage · date-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/usage</code></span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Aggregated usage · date-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/usage</code></span>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
@@ -672,9 +672,9 @@ export function Observability() {
             </Button>
           </div>
           {usageRangeInvalid ? (
-            <p className="mt-2 font-mono text-xs tabular-nums text-destructive">Invalid range: “from” must be ≤ “to”.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-[#ef4444]">Invalid range: “from” must be ≤ “to”.</p>
           ) : (
-            <p className="mt-2 font-mono text-xs tabular-nums text-ink-muted">Date range applies to Usage only.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Date range applies to Usage only.</p>
           )}
           <div className="mt-3">
             {renderUsageBody()}
@@ -682,15 +682,15 @@ export function Observability() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      <p className="font-mono text-xs tabular-nums text-ink-muted">
+      <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
         Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped
       </p>
 
-      <BlueprintGrid cols={2} className="gap-px bg-border-blueprint">
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-3 flex items-center gap-2 border-b border-blueprint pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Deployment</h3>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">Query deployment status by ID · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/deployments/:id</code></span>
+      <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Deployment</h3>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query deployment status by ID · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/deployments/:id</code></span>
           </div>
           {deploymentOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
@@ -751,10 +751,10 @@ export function Observability() {
           <div className="mt-3">{renderDeploymentBody()}</div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-surface-blueprint">
-          <div className="mb-3 flex items-center gap-2 border-b border-blueprint pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-ink">Training</h3>
-            <span className="font-mono text-xs tabular-nums text-ink-muted">Query training progress by job · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/training/:id</code></span>
+        <BlueprintGridCell className="bg-[#111113]">
+          <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Training</h3>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query training progress by job · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/training/:id</code></span>
           </div>
           {jobOptions.length > 0 ? (
             <div className="space-y-1 mb-3">

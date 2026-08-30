@@ -88,19 +88,19 @@ function ToastViewport({
 function variantStyles(variant: ToastVariant): string {
   switch (variant) {
     case 'success':
-      return 'border-sage/20 bg-surface shadow-paper'
+      return 'border-[#22c55e]/20 bg-[#111113] shadow-none'
     case 'error':
-      return 'border-destructive/20 bg-surface shadow-paper'
+      return 'border-[#ef4444]/20 bg-[#111113] shadow-none'
     case 'info':
     default:
-      return 'border-line bg-surface shadow-paper'
+      return 'border-[#222225] bg-[#111113] shadow-none'
   }
 }
 
 function IconFor({ variant }: { variant: ToastVariant }): React.ReactElement {
-  if (variant === 'success') return <CheckCircle2 className="h-4 w-4 text-sage" aria-hidden="true" />
-  if (variant === 'error') return <AlertTriangle className="h-4 w-4 text-destructive" aria-hidden="true" />
-  return <Info className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+  if (variant === 'success') return <CheckCircle2 className="h-4 w-4 text-[#22c55e]" aria-hidden="true" />
+  if (variant === 'error') return <AlertTriangle className="h-4 w-4 text-[#ef4444]" aria-hidden="true" />
+  return <Info className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
 }
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }): React.ReactElement {
@@ -111,7 +111,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
       ref={ref}
       role="status"
       className={cn(
-        'pointer-events-auto flex items-start gap-3 rounded-xl border p-3 text-sm motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none',
+        'pointer-events-auto flex items-start gap-3 rounded-none border p-3 text-sm motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none',
         variantStyles(item.variant),
       )}
     >
@@ -119,16 +119,16 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         <IconFor variant={item.variant} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-medium leading-5 text-ink">{item.title}</p>
+        <p className="font-mono font-medium leading-5 text-[#FAFAFA]">{item.title}</p>
         {item.description ? (
-          <p className="mt-0.5 break-words text-xs leading-4 text-ink-muted">{item.description}</p>
+          <p className="mt-0.5 break-words font-mono text-xs leading-4 text-[#A1A1AA]">{item.description}</p>
         ) : null}
       </div>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-transparent bg-transparent text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay motion-reduce:transition-none"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-transparent bg-transparent text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

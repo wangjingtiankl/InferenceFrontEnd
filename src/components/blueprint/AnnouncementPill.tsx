@@ -6,15 +6,15 @@ export type AnnouncementPillVariant = 'default' | 'venom' | 'goat' | 'clay' | 'o
 export type AnnouncementPillSize = 'sm' | 'md'
 
 const variantClasses: Record<AnnouncementPillVariant, string> = {
-  default: 'border-line bg-surface text-ink hover:bg-surface-sunken',
-  outline: 'border-line bg-transparent text-ink-muted hover:bg-surface-sunken hover:text-ink',
-  venom: 'border-venom/20 bg-venom/10 text-venom hover:bg-venom/15',
-  success: 'border-venom/20 bg-venom/10 text-venom hover:bg-venom/15',
-  goat: 'border-goat/20 bg-goat/10 text-goat hover:bg-goat/15',
-  info: 'border-goat/20 bg-goat/10 text-goat hover:bg-goat/15',
-  clay: 'border-clay/20 bg-clay/10 text-clay hover:bg-clay/15',
-  warning: 'border-clay/20 bg-clay/10 text-clay hover:bg-clay/15',
-  danger: 'border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/15',
+  default: 'border-[#222225] bg-[#111113] text-[#FAFAFA] hover:bg-[#0a0a0a]',
+  outline: 'border-[#222225] bg-transparent text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]',
+  venom: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/15',
+  success: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/15',
+  goat: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
+  info: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
+  clay: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
+  warning: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
+  danger: 'border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444] hover:bg-[#ef4444]/15',
 }
 
 const sizeClasses: Record<AnnouncementPillSize, string> = {
@@ -24,8 +24,8 @@ const sizeClasses: Record<AnnouncementPillSize, string> = {
 
 /**
  * AnnouncementPill — mono pill variants for cold_start, rate-limit, hero mono action.
- * Handles default / hover / focus-visible (ring-venom) / disabled / loading / prefers-reduced-motion.
- * No hard-coded oklch; uses var(--...) tokens via Tailwind.
+ * Handles default / hover / focus-visible (ring-[#6366F1]) / disabled / loading / prefers-reduced-motion.
+ * Enterprise Black: bg-[#111113] / border-[#222225] / indigo ring, mono.
  */
 export type AnnouncementPillProps = React.HTMLAttributes<HTMLSpanElement> & {
   variant?: AnnouncementPillVariant
@@ -51,9 +51,9 @@ export function AnnouncementPill({
   const isInteractive = Boolean(href || onClick) && !isDisabled
 
   const base = cn(
-    'inline-flex items-center gap-1.5 rounded-pill border font-mono font-medium tabular-nums shadow-none',
+    'inline-flex items-center gap-1.5 rounded-full border font-mono font-medium tabular-nums shadow-none',
     'transition-colors duration-fast motion-reduce:transition-none',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-1',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]',
     variantClasses[variant],
     sizeClasses[size],
     isDisabled ? 'pointer-events-none opacity-50 cursor-not-allowed' : null,

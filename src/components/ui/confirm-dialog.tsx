@@ -102,24 +102,24 @@ export function ConfirmDialog({
           onOpenChange(false)
           onCancel?.()
         }}
-        className="absolute inset-0 bg-ink/40 motion-safe:transition-opacity motion-safe:duration-150 motion-reduce:transition-none"
+        className="absolute inset-0 bg-[#000]/60 motion-safe:transition-opacity motion-safe:duration-150 motion-reduce:transition-none"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
-        className="relative w-full max-w-md rounded-none border border-blueprint bg-surface-blueprint p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
+        className="relative w-full max-w-md rounded-none border border-[#222225] bg-[#111113] p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-destructive">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444]">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="confirm-title" className="font-serif text-base font-bold leading-5 text-ink">
+            <h2 id="confirm-title" className="font-mono text-base font-semibold leading-5 tracking-tight text-[#FAFAFA]">
               {title}
             </h2>
-            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-5 text-ink-muted">
+            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-[#A1A1AA]">
               {description}
             </p>
           </div>

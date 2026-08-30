@@ -6,17 +6,17 @@ type Size = 'sm' | 'default' | 'icon'
 
 const variantClasses: Record<Variant, string> = {
   default:
-    'bg-clay text-white hover:bg-clay shadow-clay-glow dark:shadow-none dark:border dark:border-clay/20',
+    'bg-[#6366F1] text-white hover:bg-[#6366F1]/90 shadow-none border border-transparent',
   outline:
-    'border border-line bg-white hover:bg-surface-sunken text-ink dark:bg-surface dark:border-line dark:hover:bg-surface-sunken dark:text-ink',
+    'border border-[#222225] bg-[#000] hover:bg-[#111113] text-[#FAFAFA] hover:border-[#3f3f46]',
   ghost:
-    'text-ink-muted hover:bg-surface-sunken hover:text-ink dark:text-ink-muted dark:hover:bg-surface-sunken dark:hover:text-ink',
+    'text-[#A1A1AA] hover:bg-[#111113] hover:text-[#FAFAFA] border border-transparent',
 }
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'h-9 w-9 rounded-xl',
-  default: 'h-9 w-9 rounded-xl',
-  icon: 'h-9 w-9 rounded-xl',
+  sm: 'h-9 w-9 rounded-full',
+  default: 'h-9 w-9 rounded-full',
+  icon: 'h-9 w-9 rounded-full',
 }
 
 /**
@@ -40,7 +40,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-venom focus-visible:ring-offset-1 focus-visible:ring-offset-surface-blueprint disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
+          'inline-flex items-center justify-center font-mono font-medium motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
           variantClasses[variant],
           sizeClasses[size],
           className,

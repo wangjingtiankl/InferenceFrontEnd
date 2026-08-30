@@ -23,7 +23,7 @@ export function TimeSeriesChart({
   valueFormatter,
   emptyText = 'No data in this range',
   ariaLabel,
-  color = 'var(--clay)',
+  color = '#6366F1',
 }: TimeSeriesChartProps) {
   const fmt = valueFormatter ?? ((v: number) => formatTick(v))
 
@@ -36,10 +36,10 @@ export function TimeSeriesChart({
   if (data.length === 0) {
     return (
       <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series, no data`}>
-        <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-blueprint bg-surface-sunken p-6 text-center shadow-none">
-          <TrendingUp className="h-6 w-6 text-ink-muted" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-ink">{emptyText}</p>
-          <p className="mt-1 max-w-[32ch] text-xs leading-5 text-ink-muted">
+        <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-[#222225] bg-[#000] p-6 text-center shadow-none">
+          <TrendingUp className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
+          <p className="mt-2 text-sm font-medium text-[#FAFAFA]">{emptyText}</p>
+          <p className="mt-1 max-w-[32ch] text-xs leading-5 text-[#A1A1AA]">
             Try a wider date range. Daily aggregates appear here once usage is recorded.
           </p>
         </div>
@@ -119,7 +119,7 @@ export function TimeSeriesChart({
 
   return (
     <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series with ${data.length} points`} className="space-y-2">
-      <div className="overflow-x-auto border border-blueprint bg-surface-blueprint shadow-none">
+      <div className="overflow-x-auto border border-[#222225] bg-[#111113] shadow-none">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-[220px] w-full min-w-[420px]"
@@ -137,7 +137,7 @@ export function TimeSeriesChart({
                 x2={W - PAD_R}
                 y1={y}
                 y2={y}
-                stroke="var(--line)"
+                stroke="#222225"
                 strokeWidth={1}
                 strokeDasharray={idx === 1 ? '4 4' : undefined}
                 opacity={0.9}
@@ -145,8 +145,8 @@ export function TimeSeriesChart({
             )
           })}
           {/* axes baseline */}
-          <line x1={PAD_L} x2={W - PAD_R} y1={PAD_T + plotH} y2={PAD_T + plotH} stroke="var(--line-strong)" strokeWidth={1} />
-          <line x1={PAD_L} x2={PAD_L} y1={PAD_T} y2={PAD_T + plotH} stroke="var(--line)" strokeWidth={1} />
+          <line x1={PAD_L} x2={W - PAD_R} y1={PAD_T + plotH} y2={PAD_T + plotH} stroke="#222225" strokeWidth={1} />
+          <line x1={PAD_L} x2={PAD_L} y1={PAD_T} y2={PAD_T + plotH} stroke="#222225" strokeWidth={1} />
 
           {/* y labels */}
           {yTicks.map((t, idx) => (
@@ -156,7 +156,7 @@ export function TimeSeriesChart({
               y={yScale(t) + 4}
               textAnchor="end"
               fontSize={10}
-              fill="var(--ink-muted)"
+              fill="#A1A1AA"
               fontFamily="JetBrains Mono, monospace"
             >
               {fmt(t)}
@@ -172,10 +172,10 @@ export function TimeSeriesChart({
           {/* dots */}
           {points.map((p, i) => (
             <g key={i}>
-              <circle cx={p.x} cy={p.y} r={data.length === 1 ? 6 : 3.5} fill={color} stroke="white" strokeWidth={2} />
+              <circle cx={p.x} cy={p.y} r={data.length === 1 ? 6 : 3.5} fill={color} stroke="#111113" strokeWidth={2} />
               {/* value label for single point */}
               {data.length === 1 ? (
-                <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize={11} fill="var(--ink)" fontFamily="JetBrains Mono, monospace" fontWeight={600}>
+                <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize={11} fill="#FAFAFA" fontFamily="JetBrains Mono, monospace" fontWeight={600}>
                   {fmt(p.d.value)}
                 </text>
               ) : null}
@@ -193,7 +193,7 @@ export function TimeSeriesChart({
                 y={H - 10}
                 textAnchor="middle"
                 fontSize={10}
-                fill="var(--ink-muted)"
+                fill="#A1A1AA"
                 fontFamily="JetBrains Mono, monospace"
               >
                 {label}
@@ -204,7 +204,7 @@ export function TimeSeriesChart({
       </div>
 
       {/* visible summary mono axes */}
-      <p className="font-mono text-xs tabular-nums tracking-wide text-ink-muted" aria-hidden="true">
+      <p className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]" aria-hidden="true">
         {metricLabel}: {data.length} day{data.length > 1 ? 's' : ''} · {fmt(values[0]!)} → {fmt(values[values.length - 1]!)}
         {values.length > 1 && values[0] !== values[values.length - 1] ? (
           <span> ({values[values.length - 1]! > values[0]! ? '↑' : '↓'} {fmt(Math.abs(values[values.length - 1]! - values[0]!))})</span>
