@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-30T11:20:00.000Z",
+  "title": "Design System: InferenceAndTrain Console",
+  "extensions": {
+    "colorMeta": {
+      "background": { "role": "neutral", "displayName": "Paper White", "canonical": "oklch(1 0 0)", "tonalRamp": ["oklch(1 0 0)", "oklch(0.97 0.003 250)", "oklch(0.86 0.005 250)"] },
+      "foreground": { "role": "neutral", "displayName": "Paper Ink", "canonical": "oklch(0.17 0.005 250)", "tonalRamp": ["oklch(0.17 0.005 250)", "oklch(0.48 0.005 250)", "oklch(0.42 0.015 55)"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(0.17 0.005 250)", "tonalRamp": ["oklch(0.17 0.005 250)", "oklch(0.48 0.005 250)", "oklch(0.95 0.012 75)"] },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(0.86 0.005 250)", "tonalRamp": ["oklch(0.86 0.005 250)", "oklch(0.80 0.005 250)", "oklch(0.82 0.005 250)"] },
+      "primary": { "role": "primary", "displayName": "Clay Ink", "canonical": "oklch(0.17 0.005 250)", "tonalRamp": ["oklch(0.17 0.005 250)", "oklch(0.58 0.14 35)", "oklch(0.62 0.15 35)"] },
+      "sage": { "role": "secondary", "displayName": "Sage", "canonical": "oklch(0.52 0.19 145)", "tonalRamp": ["oklch(0.52 0.19 145)", "oklch(0.64 0.08 145)", "oklch(0.55 0.18 145)"] },
+      "goat": { "role": "tertiary", "displayName": "Goat", "canonical": "oklch(0.48 0.24 276)", "tonalRamp": ["oklch(0.48 0.24 276)"] },
+      "enterprise-bg": { "role": "neutral", "displayName": "Enterprise Black", "canonical": "#000000", "tonalRamp": ["#000000", "#0a0a0a", "#111113"] },
+      "enterprise-surface": { "role": "neutral", "displayName": "Enterprise Surface", "canonical": "#111113", "tonalRamp": ["#111113", "#11112b", "#0a0a0a"] },
+      "enterprise-indigo": { "role": "primary", "displayName": "Enterprise Indigo", "canonical": "#6366F1", "tonalRamp": ["#6366F1", "#4338CA", "#818CF8"] },
+      "enterprise-indigo-strong": { "role": "primary", "displayName": "Enterprise Indigo Strong", "canonical": "#4338CA", "tonalRamp": ["#4338CA"] },
+      "destructive": { "role": "neutral", "displayName": "Destructive", "canonical": "oklch(0.62 0.19 25)", "tonalRamp": ["oklch(0.62 0.19 25)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headlines only — landing. Serif, clamped." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles — serif 700 1.625rem." },
+      "title": { "displayName": "Title", "purpose": "Card titles, blueprint cells — serif 700 1.25rem." },
+      "body": { "displayName": "Body", "purpose": "Running prose, table cells — Public Sans 0.9375rem/1.6, 65-75ch." },
+      "label": { "displayName": "Label", "purpose": "Meta, captions, rail pills — sans 0.8125rem 500 0.02em." },
+      "mono": { "displayName": "Mono", "purpose": "Machine strings — sha256, curl, codes — JetBrains Mono 0.8125rem." }
+    },
+    "shadows": [
+      { "name": "paper", "value": "0 4px 16px oklch(0 0 0 / 0.04)", "purpose": "Resting card on white (Dashboard cells)." },
+      { "name": "paper-lg", "value": "0 8px 24px oklch(0 0 0 / 0.04)", "purpose": "Elevated panel / dialog on white." },
+      { "name": "clay-glow", "value": "0 2px 8px oklch(0.58 0.14 35 / 0.25)", "purpose": "Accent CTA lift." },
+      { "name": "dark-border", "value": "0 0 0 1px oklch(0.30 0.012 75 / 0.9), 0 1px 2px oklch(0 0 0 / 0.35)", "purpose": "Border elevation on black — replaces shadow." }
+    ],
+    "motion": [
+      { "name": "duration-fast", "value": "150ms", "purpose": "Hover, status crossfade." },
+      { "name": "duration-base", "value": "220ms", "purpose": "Route enter, list enter, transitions." },
+      { "name": "duration-slow", "value": "360ms", "purpose": "Grid-reveal, emphasis." },
+      { "name": "ease-default", "value": "cubic-bezier(0.25, 0.1, 0.25, 1)", "purpose": "Default state transitions." },
+      { "name": "ease-enter", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Enter / reveal — expo out." },
+      { "name": "ease-exit", "value": "cubic-bezier(0.4, 0, 1, 1)", "purpose": "Exit." },
+      { "name": "stagger-step", "value": "50ms", "purpose": "List stagger delay per child." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Paper primary action — ink fill, mono label.",
+      "html": "<button class=\"ds-btn-primary\">Deploy</button>",
+      "css": ".ds-btn-primary{background:var(--primary);color:var(--primary-foreground);border:none;border-radius:8px;padding:8px 16px;font-family:\"JetBrains Mono\",monospace;font-size:12px;font-weight:500;letter-spacing:-0.01em;transition:background 150ms cubic-bezier(0.25,0.1,0.25,1),transform 150ms cubic-bezier(0.25,0.1,0.25,1)}.ds-btn-primary:hover{background:#6366F1;transform:translateY(-1px)}.ds-btn-primary:focus-visible{outline:2px solid #6366F1;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary / ghost on paper.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost{background:transparent;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:8px 16px;font-family:\"JetBrains Mono\",monospace;font-size:12px;font-weight:500;transition:background 150ms ease,border-color 150ms ease}.ds-btn-ghost:hover{background:var(--surface-sunken);border-color:var(--line)}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Paper card — blueprint surface or plain.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Model v1 · Llama 7B</div><div class=\"ds-card-meta\">// detect · confidence 0.98</div></div>",
+      "css": ".ds-card{background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 4px 16px oklch(0 0 0 / 0.04)}.ds-card-title{font-family:\"Source Serif 4\",serif;font-weight:700;font-size:1.25rem;letter-spacing:-0.01em}.ds-card-meta{font-family:\"JetBrains Mono\",monospace;font-size:12px;color:var(--ink-muted);margin-top:8px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form field — hairline border, ring focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"my-qwen-7b\" />",
+      "css": ".ds-input{background:var(--card);color:var(--foreground);border:1px solid var(--input);border-radius:8px;padding:8px 12px;font-family:\"Public Sans\",sans-serif;font-size:0.9375rem;line-height:1.6;width:100%}.ds-input::placeholder{color:var(--ink-muted)}.ds-input:focus{outline:none;border-color:var(--ring);box-shadow:0 0 0 2px var(--ring)}"
+    },
+    {
+      "name": "Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "State badge — sole owner of terminal color via stateBadge().",
+      "html": "<span class=\"ds-badge\">ready</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;background:var(--muted);color:var(--ink-muted);border-radius:9999px;padding:2px 8px;font-family:\"JetBrains Mono\",monospace;font-size:11px;font-weight:500;letter-spacing:0.02em;border:1px solid var(--line)}"
+    },
+    {
+      "name": "Terminal Card",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Dark terminal code block — #111113 / #11112b, scan-dot ambient.",
+      "html": "<div class=\"ds-terminal\"><div class=\"ds-terminal-head\">› infertrain push ./my-qwen-7b</div><pre>hashing · sha256 4.2 GB\nPOST /artifacts/blobs/init-upload → 201</pre></div>",
+      "css": ".ds-terminal{background:#111113;border:1px solid #222225;border-radius:16px;padding:16px;color:#FAFAFA;position:relative;overflow:hidden}.ds-terminal-head{font-family:\"JetBrains Mono\",monospace;font-size:12px;color:#A1A1AA;margin-bottom:12px}.ds-terminal pre{font-family:\"JetBrains Mono\",monospace;font-size:12px;line-height:1.5;color:#FAFAFA;margin:0;overflow-x:auto}"
+    },
+    {
+      "name": "Nav Pill",
+      "kind": "nav",
+      "refersTo": "nav-pill",
+      "description": "Enterprise rail pill — enterprise-black nav, mono 12px.",
+      "html": "<a class=\"ds-nav-pill\" href=\"#\">Models</a>",
+      "css": ".ds-nav-pill{display:inline-flex;align-items:center;height:28px;padding:0 12px;border:1px solid transparent;font-family:\"JetBrains Mono\",monospace;font-size:12px;font-weight:500;letter-spacing:-0.01em;color:#A1A1AA;transition:all 150ms ease;text-decoration:none}.ds-nav-pill:hover{color:#FAFAFA;background:#1a1a1e;border-color:#222225}.ds-nav-pill[aria-current=\"page\"]{color:#FAFAFA;background:#1a1a1e;border-color:#2a2a2e}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Blueprint Drafting Table with a Terminal Live on Top",
+    "overview": "Paper-white with hairline blueprint grid meets enterprise-black with indigo signal and terminal liveness. Serif for titles (archival authority), sans for every interactive surface, mono for every machine string. Restrained duotone — neutrals carry 90% of surface; indigo (black) / clay (paper) carry state and primary action only. Depth is hairline + luminance, never shadow on black; motion is tiered 150/220/360ms with expo ease and stagger, collapsing to 0.01ms on prefers-reduced-motion.",
+    "keyCharacteristics": [
+      "Paper-white + enterprise-black duotone; indigo single carrier ≤10%",
+      "Hairline blueprint grid + luminance depth; shadow only as state response",
+      "Serif<title / sans<body / mono<machine — one scale, tighter ratio",
+      "State is the interface: stateBadge owns color; JsonViewer not JSON.stringify",
+      "Motion 150/220/360ms transform+opacity; reduced-motion to crossfade"
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "One saturated hue carries primary action per surface: indigo on black, clay on paper. Its rarity is the point.", "section": "colors" },
+      { "name": "The OKLCH-Only Rule", "body": "No oklch() outside src/index.css; no zinc/emerald/amber/red/blue/slate/gray in src/; state color only via stateBadge()/badge.tsx.", "section": "colors" },
+      { "name": "The Serif-on-Title Rule", "body": "Serif on h1–h3 and emphatic quotes only; every button, input, nav pill, table head, badge is sans or mono.", "section": "typography" },
+      { "name": "The Mono-Means-Machine Rule", "body": "Machine-produced strings (id, curl, sha256, error code, model field, SSE data:) are font-mono.", "section": "typography" },
+      { "name": "The Flat-by-Default Rule", "body": "Surfaces flat at rest; depth via hairline or luminance step. Shadow only on hover/modal — border on black where shadow is invisible.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use OKLCH semantic tokens (text-ink, border-line, bg-surface, bg-clay, text-sage) and enterprise hex only; reference var(--…) in CSS.",
+      "Do show state as text+badge (503 cold_start · Retry-After 5s) never color alone.",
+      "Do animate only transform+opacity tiered 150/220/360ms; reduced-motion to 0.01ms crossfade.",
+      "Do keep heading text-wrap:balance and prose 65-75ch; pre/terminal overflow-x:auto at every breakpoint.",
+      "Do mirror 22-proxy-prefix table in vite.config.ts + nginx.conf when adding routes."
+    ],
+    "donts": [
+      "Don't use cream/sand body (oklch L 0.84-0.97 C<0.06 hue 40-100); body is oklch(1 0 0) white / #000 black.",
+      "Don't use zinc/emerald/amber/red/blue/slate/gray in src/; state via stateBadge only.",
+      "Don't use bare rounded (4px); use control 8px / card 16px / row 12px / pill 9999px.",
+      "Don't use border-left>1px as colored stripe; use full borders, tints, or numbers/icons.",
+      "Don't use background-clip:text gradient; use weight/size for emphasis.",
+      "Don't default to glassmorphism; rare and purposeful, or nothing.",
+      "Don't ship hero-metric big-number or identical icon+heading+text grids; vary topology.",
+      "Don't add eyebrow kicker above every section or 01/02/03 where order isn't information.",
+      "Don't mix auth surfaces; apiFetch cookie vs gatewayFetch Bearer sk-* are distinct.",
+      "Don't duplicate envelope peeling; extend peelEnvelope/peelArray/peelPaginated/peelOne.",
+      "Don't animate layout properties; use transform/opacity with reduced-motion fallback.",
+      "Don't gate visibility on class transition; reveals enhance already-visible default."
+    ]
+  }
+}

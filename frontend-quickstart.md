@@ -1,3 +1,9 @@
+---
+last-verified: 2026-08-30
+verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+agent-audience: context
+---
+
 # Frontend Quickstart — Zero Repo Access
 
 > Goal: frontend team ships without reading `src/`. Only `docs/openapi.yaml` + `docs/frontend-contract.md` + this file.

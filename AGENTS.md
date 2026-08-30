@@ -1,3 +1,9 @@
+---
+last-verified: 2026-08-30
+verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+agent-audience: context
+---
+
 # Repository Guidelines
 
 ## Project Overview
@@ -49,24 +55,23 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
 
-**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts:peelEnvelope/peelArray/peelPaginated/peelOne` + `src/lib/api.ts:peelToCanonical` canonicalize 6+ variants — add new collection/singleton keys there, not per-callsite.
+**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts:peelEnvelope/peelArray/peelPaginated/peelOne` canonicalize 6+ variants — add new collection/singleton keys there, not per-callsite. `src/lib/api.ts:peelToCanonical` is private (called inside `apiFetch`), not for direct import.
 
-**Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via `src/hooks/usePoll.ts` (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000`). See `frontend-contract.md §§7.1-7.4` for full sequences.
+**Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
 ## Key Files & Directories
 
 | Path | Purpose |
 |------|---------|
 | `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
-| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 15 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
+| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 17 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope`/`peelArray`/`peelPaginated` (extend keys here) |
-| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, `DEPLOYMENT_POLL_MS`, `TRAINING_POLL_MS` |
-| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, `extractUser` 3 shapes) |
-| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify 3 response shapes |
+| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, `DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` (polling via TanStack Query `refetchInterval`) |
+| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
+| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |
 | `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) |
-| `src/hooks/usePoll.ts` | `usePoll(key,fetcher,{enabled,interval,stopWhen})` + `useIntervalImmediate` |
-| `src/pages/` | 15 pages: `Landing`, `Dashboard`, `Models`, `ModelDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `Datasets`, `Training`, `TrainingDetail`, `Quantization`, `GpuCatalog`, `ApiKeys`, `Billing`, `Observability`, `Login`/`Register` |
+| `src/pages/` | 17 pages: `Landing`, `Dashboard`, `Models`, `ModelDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `Datasets`, `Training`, `TrainingDetail`, `Quantization`, `GpuCatalog`, `ApiKeys`, `Billing`, `Observability`, `Login`, `Register` |
 | `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher), `HealthProbe.tsx` (`GET /ready` 30s), `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives |
 | `vite.config.ts` | Alias `@` + 22 proxy prefixes (mirrors `F:/InferenceAndTrain/web/vite.config.ts`) + `test:{jsdom,globals,include}` |
 | `openapi.yaml` | OpenAPI 3.1.0 — **never edit** (source `../InferenceAndTrain/docs/openapi.yaml`) |
@@ -74,7 +79,7 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 | `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 22 prefixes → `backend:3000` (`proxy_buffering off` for SSE); multi-stage `node:22→nginx:alpine` `4173:80` |
 | `scripts/` + `.token-baseline.json` | `sync-openapi.mjs` (sha256 8-char drift), `check-tokens.mjs` (token guard baseline) |
 
-Proxy 22 prefixes: `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts` (14 SPA-like use `bypassHtml` → `/index.html`; nginx mirrors with `~ ^/(…)` + `proxy_buffering off`/`proxy_cache off`).
+Proxy 22 prefixes: `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts` (16 SPA-like use `bypassHtml` → `/index.html`; nginx mirrors with `~ ^/(…)` + `proxy_buffering off`/`proxy_cache off`).
 
 ## Code Conventions
 
@@ -82,7 +87,7 @@ Proxy 22 prefixes: `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/a
 
 **Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav from `src/lib/nav.ts:NAV_ITEMS`.
 
-**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + `InlineError` (`code:message` + Retry). `429→retryAfter`, `503→cold_start` (`COLD_START_HOLD_MS`).
+**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export). `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
 ```ts
 const model = await apiFetch<Model>(`/models/${id}`, { orgId: activeOrgId })
@@ -90,7 +95,7 @@ const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployme
 for await (const chunk of readSSE(res)) { /* delta */ }
 ```
 
-**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via `usePoll(key,fetcher,{enabled,interval,stopWhen})` until terminal state, not fixed count.
+**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via TanStack Query `refetchInterval` until terminal state, not fixed count.
 
 **Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→`/`. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
@@ -98,7 +103,7 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 - Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`.
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
-- Never duplicate envelope unwrapping — extend `src/lib/transport.ts` / `src/lib/api.ts:peelToCanonical`.
+- Never duplicate envelope unwrapping — extend `src/lib/transport.ts` (`peelEnvelope/peelArray/peelPaginated/peelOne`; `peelToCanonical` is private inside `apiFetch`).
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 
 ## Git Workflow & Boundaries
@@ -118,4 +123,4 @@ npx vitest run src/lib/transport.contract.test.ts
 pnpm typecheck && npx vitest run            # type + tests
 ```
 
-Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/api.ts` error branching, `src/stores/auth.ts:extractUser`, `src/hooks/usePoll.ts`, `sha256Hex` upload.
+Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback, TanStack `refetchInterval` polling, `sha256Hex` upload.

@@ -1,3 +1,9 @@
+---
+last-verified: 2026-08-30
+verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+agent-audience: contract
+---
+
 # Frontend Contract — InferenceAndTrain
 
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `docs/openapi.yaml` is the machine-readable source; this doc is the semantics the YAML can't capture.
@@ -311,4 +317,4 @@ Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edit
 
 ## 12. Glossary
 
-**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` + private peel in `src/lib/api.ts`) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `.scratch/envelope-adapter/`).
+**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` + private peel in `src/lib/api.ts`) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `src/lib/transport.ts` — `.scratch/` scratchpad is not committed).
