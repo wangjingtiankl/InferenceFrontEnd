@@ -2,152 +2,120 @@
 
 ## Project Overview
 
-Vite + React 19 SPA console for **InferenceAndTrain** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/quantization. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs.
-
-## Architecture & Data Flow
-
-**Stack:** Vite 6, React 19, TS 5.8 strict, Zustand, TanStack Query 5, React Router 7, Tailwind 3.
-
-```
-Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit + 17 modules)--> PG / S3 / GPU
-         --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
-```
-
-**Dual auth:** Control-plane `apiFetch` (`credentials:"include"`, HttpOnly `session` cookie, same-origin) vs. gateway `gatewayFetch` (`Authorization: Bearer sk-*` on `/v1/*`, cookie ignored). See `frontend-contract.md` §2.
-
-**State & data:** Zustand for auth/org (`src/stores/`), TanStack Query for server state (retry 1, `refetchOnWindowFocus: false`, `staleTime 3000`). `App.tsx:AuthGate` → `refresh()` on mount; `Protected` guards all app routes.
-
-**Org isolation:** Every org-scoped call appends `?orgId=activeOrgId` (from `localStorage[ACTIVE_ORG_KEY]`). Cross-org returns `404`, not `403`. Invisible to caller — always pass `orgId` via `apiFetch(..., { orgId })` / `buildUrl`.
-
-**Key flows:**
-- **Presigned upload (3-step):** `sha256Hex(file)` (WebCrypto) → `POST /artifacts/blobs/init-upload` → `PUT uploadUrl` → `POST /artifacts/blobs/complete` → `POST /models/:id/versions` (`lineage: upload`) — see `src/pages/ModelDetail.tsx`.
-- **Sizing → Deploy:** `GET /models/:id/versions/:v` (detectionResult, 14 families) + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments`.
-- **Inference SSE:** `gatewayFetch` + `readSSE()`/`sseParseStream()` (`src/lib/api.ts`), handles `503 cold_start` + `429 retryAfter`.
-- **Polling:** `usePoll` (`src/hooks/usePoll.ts`) wraps `useQuery({ refetchInterval })` with `stopWhen`; `DEPLOYMENT_POLLING_STATES` / `TRAINING_ACTIVE` in `src/lib/constants.ts`.
-
-## Key Directories
-
-| Path | Purpose |
-|------|---------|
-| `src/main.tsx` | Entry — `QueryClient` + `ErrorBoundary` + `App` mount |
-| `src/App.tsx` | Router — `/login`, `/register` public; `Protected(Layout)` for 14 app routes |
-| `src/pages/` | 15 pages: `Dashboard`, `Models`, `ModelDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `Datasets`, `Training`, `TrainingDetail`, `Quantization`, `GpuCatalog`, `ApiKeys`, `Billing`, `Observability`, `Login`/`Register` |
-| `src/components/` | `Layout.tsx` (header, org switcher, nav), `HealthProbe.tsx` (`GET /ready` every 30s), `ErrorBoundary.tsx`, `ui/` primitives |
-| `src/stores/` | Zustand: `auth.ts` (session hydration via `/auth/me` fallback `/auth/session`, `extractUser` handles 3 wrapper shapes), `org.ts` (orgs + `activeOrgId` in localStorage, 3 response shapes) |
-| `src/lib/` | `api.ts` (central fetch), `utils.ts` (`cn`, `slugify`, `sha256Hex`, `getStoredApiKey`), `constants.ts` (poll budgets, state machines) |
-| `src/types/api.ts` | Hand-curated contracts mirroring `openapi.yaml` (ErrorEnvelope, Deployment 9-state, TrainingJob 10-state, etc.) |
-| `src/hooks/usePoll.ts` | Polling hook + `useIntervalImmediate` |
-| `scripts/sync-openapi.mjs` | Syncs `openapi.yaml` from `../InferenceAndTrain/docs/openapi.yaml` |
+Vite 6 + React 19 SPA console for **InferenceAndTrain** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/quantization. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
 
 ## Development Commands
 
-Package manager: **pnpm** (lockfile `pnpm-lock.yaml` v9). Node ≥22 (Dockerfile `node:22-alpine`). No `packageManager`/`engines` field — use `corepack enable`.
+Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packageManager`/`engines` — use `corepack enable`.
 
 ```bash
-pnpm install --frozen-lockfile   # install
-pnpm dev                         # Vite dev :5173 (proxies 22 prefixes → :3000)
-pnpm build                       # tsc --noEmit && vite build → dist/ (sourcemap)
+corepack enable && pnpm install --frozen-lockfile
+pnpm dev                         # Vite :5173, 22 prefixes → :3000
+pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap)
 pnpm preview                     # serve dist
-pnpm typecheck                   # tsc --noEmit (CI verification)
-pnpm sync:openapi                # copy openapi.yaml from backend source of truth
-pnpm sync:openapi:check          # CI drift check (exits 1 if hash ≠ 284c6461)
+pnpm typecheck                   # tsc --noEmit (CI gate)
+pnpm check:tokens                # Paper×Clay×Sage guard vs .token-baseline.json
+pnpm sync:openapi                # copy openapi.yaml from ../InferenceAndTrain/docs/openapi.yaml
+pnpm sync:openapi:check          # CI drift check (sha256 8-char, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
+npx vitest run                   # tests (no "test" script — run via npx)
 ```
 
-`pnpm lint` / `pnpm format` scripts exist but **broken** — `eslint`/`prettier` not in `devDeps` and no config files; do not rely on them until deps added.
+**Env:** `cp .env.example .env` — single var `VITE_API_BASE=""` (same-origin via proxy, recommended). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
 
-**Env:** `cp .env.example .env` — single var `VITE_API_BASE=""` (same-origin via proxy). Staging override `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. `ARG VITE_API_BASE` baked at `docker build`.
+**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`) `depends_on: backend`.
 
-**Docker:** `docker compose up --build` (frontend `4173:80` → nginx, `proxy_buffering off` for SSE, `try_files $uri /index.html`).
-
-**Verify:** `pnpm typecheck && pnpm build` + `curl http://localhost:5173/ready` (or `curl http://localhost:3000/ready`).
-
-## Code Conventions & Common Patterns
-
-**TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules`, `ES2022`/`ESNext`, `@/*` → `src/*` alias, `jsx: react-jsx`. `src/vite-env.d.ts` types `VITE_API_BASE`.
-
-**Formatting:** Tailwind-driven (`index.css` OKLCH vars for `border/input/ring/...` — Paper×Clay×Sage: `--ink`/`--clay`/`--sage` etc via `var(--...)`). `cn()` in `src/lib/utils.ts` for class merging. No enforced eslint/prettier currently. This project uses OKLCH, not HSL.
-
-**Naming:** Components `PascalCase` (`ModelDetail.tsx`), hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS = 3000`), API helpers `apiFetch`/`gatewayFetch`.
-
-**Error handling:** Two error classes in `src/lib/api.ts` — `ApiError` (control-plane `ErrorEnvelope { code: "domain.CODE", message }`) vs `GatewayApiError` (`{ error: { type, code } }`). `parseError` branches on shape + extracts `Retry-After`. `ErrorBoundary` + `InlineError` display `code:message` with Retry/Reload.
-
-```ts
-// Control-plane (org-scoped, cookie auth)
-const data = await apiFetch<Model>('/models/123', { orgId: activeOrgId })
-const list = await apiFetch<{data: Model[]}>('/models', { params: { limit: 20 }, orgId })
-
-// Gateway (Bearer, model = deployment name not id)
-const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployment.name, stream: true })
-for await (const chunk of readSSE(res)) { /* SSE delta */ }
-```
-
-**Async:** `async/await` everywhere; `readSSE` is `AsyncGenerator<string>`; `usePoll(key, fetcher, { enabled, interval, stopWhen })` for state machines; `COLD_START_HOLD_MS 5000` / `DEPLOYMENT_POLL_BUDGET_MS 120_000`.
-
-**State management:** Zustand only — no Context/Redux. `create<State>((set) => ({ ... }))`; `activeOrgId` persisted via `localStorage`. TanStack Query for server cache; never duplicate server state in Zustand.
-
-**Routing:** `BrowserRouter` + `Routes` in `App.tsx`; `Protected` wrapper checks `useAuth().user`; wildcard `*` → `/`.
-
-**Do not:** Edit `openapi.yaml` in place (source of truth is `../InferenceAndTrain/docs/openapi.yaml` — use `pnpm sync:openapi`); hardcode `orgId` (use `useOrg().activeOrgId`); use `fetch` directly (use `apiFetch`/`gatewayFetch`).
+**Verify (CI gate):** `pnpm typecheck && pnpm build && npx vitest run` + `curl http://localhost:5173/ready` (or `:3000/ready`).
 
 ## Design Constraints
 
-Paper×Clay×Sage tokens are the single source of truth (`DESIGN.md` → `src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`).
+Paper×Clay×Sage tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). All colors OKLCH — see `src/index.css :root`.
 
-- **No bare `rounded`** — bare `rounded` (= 4px) is forbidden. Use semantic tiers `rounded-control` (controls/buttons/inputs, 0.75rem), `rounded-card` (cards/containers, 1rem), `rounded-row` (list rows, 0.5rem), `rounded-pill` (badges, 9999px), or explicit `rounded-md/lg/xl/2xl`. Default radius is `var(--radius)` (`borderRadius.DEFAULT` for ticket 14). Guard: `bareRounded`.
-- **No hard-coded `oklch(`** — never write `oklch(` literals outside `src/index.css` variable definitions. Use semantic Tailwind tokens `text-ink` / `text-ink-muted` / `text-ink-subtle` / `border-line` / `border-line-strong` / `bg-surface` / `bg-surface-sunken` / `bg-clay` / `text-sage` etc (which resolve to `var(--ink)` …). Guard: `oklch`.
-- **No Tailwind default colors** — never use `zinc-*` / `emerald-*` / `amber-*` / `red-*` / `blue-*` / `slate-*` / `gray-*` in `src/`. Use Paper×Clay×Sage tokens; state colors must go through `stateBadge()` / `badge.tsx` variants only. Guard: `tailwind`.
-- **No raw JSON in JSX** — never render `JSON.stringify` directly; use `JsonViewer` / `CopyableId` + `unwrap` helpers. Guard: `jsonStringify`.
+- **No bare `rounded`** — forbidden (=4px). Use `rounded-control` (0.75rem), `rounded-card` (1rem), `rounded-row` (0.5rem), `rounded-pill` (9999px), or `rounded-md/lg/xl/2xl`. Guard: `bareRounded`.
+- **No hard-coded `oklch(`** — never outside `src/index.css`. Use `text-ink`/`border-line`/`bg-surface`/`bg-clay`/`text-sage`. Guard: `oklch`.
+- **No Tailwind default colors** — never `zinc-*`/`emerald-*`/`amber-*`/`red-*`/`blue-*`/`slate-*`/`gray-*` in `src/`. State colors via `stateBadge()`/`badge.tsx` only. Guard: `tailwind`.
+- **No raw JSON in JSX** — never `JSON.stringify` in JSX; use `JsonViewer`/`CopyableId` + `unwrap` helpers. Guard: `jsonStringify` (baseline allows 1 in Playground).
 
-All color variables are OKLCH (`oklch(L C H)`), not HSL — see `src/index.css` `:root`.
+## Architecture & Data Flow
 
-## Important Files
+```
+Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
+         --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
+```
 
-| File | Why it matters |
-|------|---------------|
-| `src/main.tsx` | Entry — QueryClient config |
-| `src/App.tsx` | All routes + auth gate |
+**Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id.
+
+**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000` in `src/main.tsx`) — never duplicate server state in Zustand.
+
+**Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
+
+**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts:peelEnvelope/peelArray/peelPaginated/peelOne` + `src/lib/api.ts:peelToCanonical` canonicalize 6+ variants — add new collection/singleton keys there, not per-callsite.
+
+**Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via `src/hooks/usePoll.ts` (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000`). See `frontend-contract.md §§7.1-7.4` for full sequences.
+
+## Key Files & Directories
+
+| Path | Purpose |
+|------|---------|
+| `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
+| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 15 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
-| `src/lib/constants.ts` | Poll intervals, state-machine arrays (`DEPLOYMENT_POLLING_STATES`, `TRAINING_ACTIVE`) |
-| `src/stores/auth.ts` | Session hydration, login/register/logout |
-| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify |
-| `src/types/api.ts` | API contracts (Deployment/Training/Model/DetectionResult) |
-| `vite.config.ts` | Alias `@` + 22 proxy prefixes (mirrors backend `web/vite.config.ts`) |
-| `openapi.yaml` | OpenAPI 3.1.0 contract (609 lines, 16 tags) — never edit directly |
-| `frontend-contract.md` | Semantics YAML can't capture (state machines, error envelope, upload/SSE flows) |
-| `frontend-quickstart.md` | Runbook: staging vs local vs mock modes |
-| `nginx.conf` | Prod proxy + SSE `proxy_buffering off` + SPA fallback |
-| `Dockerfile` / `docker-compose.yml` | Multi-stage `node:22` → `nginx:alpine`, `4173:80` |
-| `scripts/sync-openapi.mjs` | OpenAPI drift detection (sha256 8-char hash) |
+| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope`/`peelArray`/`peelPaginated` (extend keys here) |
+| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, `DEPLOYMENT_POLL_MS`, `TRAINING_POLL_MS` |
+| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, `extractUser` 3 shapes) |
+| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify 3 response shapes |
+| `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) |
+| `src/hooks/usePoll.ts` | `usePoll(key,fetcher,{enabled,interval,stopWhen})` + `useIntervalImmediate` |
+| `src/pages/` | 15 pages: `Landing`, `Dashboard`, `Models`, `ModelDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `Datasets`, `Training`, `TrainingDetail`, `Quantization`, `GpuCatalog`, `ApiKeys`, `Billing`, `Observability`, `Login`/`Register` |
+| `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher), `HealthProbe.tsx` (`GET /ready` 30s), `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives |
+| `vite.config.ts` | Alias `@` + 22 proxy prefixes (mirrors `F:/InferenceAndTrain/web/vite.config.ts`) + `test:{jsdom,globals,include}` |
+| `openapi.yaml` | OpenAPI 3.1.0 — **never edit** (source `../InferenceAndTrain/docs/openapi.yaml`) |
+| `frontend-contract.md` / `frontend-quickstart.md` | Semantics & runbook (state machines, error envelope, SSE/upload flows; staging vs local vs mock) |
+| `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 22 prefixes → `backend:3000` (`proxy_buffering off` for SSE); multi-stage `node:22→nginx:alpine` `4173:80` |
+| `scripts/` + `.token-baseline.json` | `sync-openapi.mjs` (sha256 8-char drift), `check-tokens.mjs` (token guard baseline) |
 
-## Runtime/Tooling Preferences
+Proxy 22 prefixes: `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts` (14 SPA-like use `bypassHtml` → `/index.html`; nginx mirrors with `~ ^/(…)` + `proxy_buffering off`/`proxy_cache off`).
 
-- **Runtime:** Node ≥22. **Package manager:** pnpm ≥11 (`pnpm-lock.yaml` only — no `yarn.lock`/`package-lock.json`/`bun.lockb`). Use `corepack enable && pnpm install --frozen-lockfile`.
-- **Build:** `tsc --noEmit && vite build` → `dist/` (`sourcemap: true`). No test bundling config.
-- **Dev proxy:** 22 prefixes (`/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts`) → `http://localhost:3000` (dev) / `http://backend:3000` (nginx prod).
-- **Styling:** Tailwind 3.4 + PostCSS + autoprefixer; `tailwind.config.js` extends OKLCH CSS vars (`src/index.css` `--ink`/`--line`/`--surface`/`--clay`/`--sage` etc via `var(--...)`); this project uses OKLCH, not HSL.
-- **No eslint/prettier** installed despite scripts — add deps + config before using `pnpm lint`/`format`.
-- **No `.nvmrc`/`.node-version`/`.editorconfig`**.
+## Code Conventions
+
+**TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules` (`ES2022`/`ESNext`/`bundler`, `@/*`→`src/*`, `jsx:react-jsx`). `src/vite-env.d.ts` types `VITE_API_BASE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` (no `clsx`/`tw-merge`).
+
+**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav from `src/lib/nav.ts:NAV_ITEMS`.
+
+**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + `InlineError` (`code:message` + Retry). `429→retryAfter`, `503→cold_start` (`COLD_START_HOLD_MS`).
+
+```ts
+const model = await apiFetch<Model>(`/models/${id}`, { orgId: activeOrgId })
+const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployment.name, stream: true })
+for await (const chunk of readSSE(res)) { /* delta */ }
+```
+
+**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via `usePoll(key,fetcher,{enabled,interval,stopWhen})` until terminal state, not fixed count.
+
+**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→`/`. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+
+**Boundaries (verifiable):**
+- Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
+- Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`.
+- Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
+- Never duplicate envelope unwrapping — extend `src/lib/transport.ts` / `src/lib/api.ts:peelToCanonical`.
+- No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
+
+## Git Workflow & Boundaries
+
+- **Branch:** `master` (no `main`). Conventional commits: `feat:`, `fix:`, `chore(checkpoint):`, `style(…):` — see `git log --oneline`.
+- **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm typecheck && pnpm build && npx vitest run`.
+- **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
+- **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA
 
-**Current state: no test infrastructure.** No framework, no `test` script, no `*.test.*`/`*.spec.*` files, no `setupFiles`, no coverage, no CI (no `.github/workflows`).
-
-- **Closest verifiable checks:** `pnpm typecheck` and `pnpm build`; manual `curl /ready`; `frontend-postman.json` collection (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`).
-- **Backend reference:** `../InferenceAndTrain/test/isolation-proof.test.ts` etc. exist but not in this repo.
-
-**When adding tests (recommended: Vitest + React Testing Library + jsdom + MSW):**
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx'] }`. Two specs: `src/lib/transport.contract.test.ts` (envelope peeling, mocks `fetch`), `src/lib/unwrap.test.ts` (`// @ts-nocheck`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
-pnpm add -D vitest jsdom @testing-library/react @testing-library/jest-dom msw
-# add to package.json: "test": "vitest", "test:coverage": "vitest run --coverage"
-pnpm test                # watch
-pnpm test -- --run       # CI single run
+npx vitest run                              # single run
+npx vitest run src/lib/transport.contract.test.ts
+pnpm typecheck && npx vitest run            # type + tests
 ```
 
-- Place tests as `src/**/*.test.tsx` + `e2e/**` (Playwright for cold-start/503/SSE).
-- Mock `apiFetch`/`gatewayFetch`/`readSSE` via MSW; mock `localStorage[ACTIVE_ORG_KEY]` and HttpOnly cookie (`credentials:"include"`).
-- Prime candidates: `src/lib/api.ts` error branching, `src/stores/auth.ts` `extractUser`, `src/hooks/usePoll.ts`, presigned upload `sha256Hex` flow.
-- Add separate `tsconfig` include for test globs; add `test` block to `vite.config.ts` (`environment: jsdom`, `setupFiles`).
-
-No coverage thresholds defined — establish with `c8`/`v8` when Vitest is added.
+Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/api.ts` error branching, `src/stores/auth.ts:extractUser`, `src/hooks/usePoll.ts`, `sha256Hex` upload.
