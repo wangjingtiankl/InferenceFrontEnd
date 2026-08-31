@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
@@ -26,6 +27,8 @@ export function ApiKeys() {
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [name, setName] = useState('')
   const [lastKey, setLastKey] = useState<string | null>(null)
   const [savedAck, setSavedAck] = useState(false)
@@ -81,6 +84,29 @@ export function ApiKeys() {
       }
       setErr(null)
       void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+      const ret = searchParams.get('return')
+      if (ret) {
+        let safe = false
+        let decodedTarget: string | null = null
+        try {
+          const decoded = decodeURIComponent(ret)
+          const isInternalPath =
+            decoded.startsWith('/') &&
+            !decoded.startsWith('//') &&
+            !decoded.includes('\\') &&
+            !decoded.includes('\0')
+          if (isInternalPath) {
+            // Validate via URL parsing against dummy origin to reject protocol/host tricks; allow : for query values like ?filter=state:running
+            const url = new URL(decoded, 'http://dummy.local')
+            safe = url.host === 'dummy.local' && url.pathname.startsWith('/')
+            if (safe) decodedTarget = decoded
+          }
+        } catch {
+          safe = false
+          decodedTarget = null
+        }
+        if (safe && decodedTarget) navigate(decodedTarget, { replace: true })
+      }
     },
     onError: (e) => {
       const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create key'
@@ -164,13 +190,12 @@ export function ApiKeys() {
 
   return (
     <div className="space-y-6">
-      {/* Header: serif H1 + single helper line */}
+      <PageHeader
+        title="密钥"
+        enTitle="API Keys"
+        description="Org-scoped Bearer tokens for gateway inference · sk-… prefix logged, plaintext shown once. /keys route · per-org map via getStoredApiKey"
+      />
       <div className="space-y-1">
-        <h1 className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">密钥 API Keys</h1>
-        <p className="max-w-[65ch] font-mono text-xs tabular-nums text-[#A1A1AA]">
-          Org-scoped Bearer tokens for gateway inference <span aria-hidden="true">·</span> <span className="font-mono text-xs tabular-nums">sk-…</span> prefix logged, plaintext shown once.
-          <span className="ml-2 text-[#FAFAFA]">/keys</span> route · per-org map via getStoredApiKey
-        </p>
         {storedKey ? (
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5">
@@ -252,7 +277,7 @@ export function ApiKeys() {
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
-                  variant="default"
+                  variant="outline"
                   disabled={!savedAck}
                   onClick={() => {
                     setLastKey(null)
@@ -281,7 +306,7 @@ export function ApiKeys() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222225] bg-[#111113] px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">Keys</h2>
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">— masked · plaintext never shown again · {keys.length} total</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· masked · plaintext never shown again · {keys.length} total</span>
               <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">/keys</span>
             </div>
             <div className="flex gap-2">
@@ -321,7 +346,7 @@ export function ApiKeys() {
               </p>
               <Button
                 size="sm"
-                variant="default"
+                variant="outline"
                 className="rounded-full"
                 onClick={() => document.getElementById('apikey-name')?.focus()}
               >

@@ -43,7 +43,7 @@ export function NumberedRow({
     // motion: crossfade colors only, instant when reduced
     'transition-colors duration-fast motion-reduce:transition-none',
     isInteractive
-      ? 'hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset cursor-pointer motion-safe:hover:bg-[#0a0a0a]'
+      ? 'hover:bg-enterprise-raised hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset cursor-pointer'
       : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset',
     isDisabled ? 'pointer-events-none opacity-50 cursor-not-allowed' : null,
     loading ? 'cursor-wait' : null,

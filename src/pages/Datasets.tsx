@@ -5,9 +5,10 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { IconButton } from '@/components/ui/icon-button'
-import { Copy } from '@/components/ui/icon'
+import { CopyableId } from '@/components/CopyableId'
+import { AlertCircle } from '@/components/ui/icon'
 import { useToast } from '@/components/ui/toast'
+import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Dataset } from '@/types/api'
@@ -70,7 +71,7 @@ export function Datasets() {
     setOk(null)
     const nErr = !name.trim() ? 'Name required' : null
     const s = source.trim()
-    const sErr = !s ? 'Source required' : !s.startsWith('s3://') ? 'Source must start with s3://' : null
+    const sErr = s && !s.startsWith('s3://') ? 'Source must start with s3://' : null
     setNameErr(nErr)
     setSourceErr(sErr)
     if (nErr || sErr) {
@@ -85,8 +86,11 @@ export function Datasets() {
     return (
       <BlueprintShell>
         <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <h1 className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">数据集 Datasets</h1>
-          <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">Manage training datasets — s3:// manifest + JSONL/CSV/Parquet.</p>
+          <PageHeader
+            title="数据集"
+            enTitle="Datasets"
+            description="Manage training datasets — s3:// manifest + JSONL/CSV/Parquet."
+          />
         </div>
         <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
           <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
@@ -135,28 +139,29 @@ export function Datasets() {
     <BlueprintShell>
       <div className="space-y-0">
         {/* header — title + count + live indicator reserved without shift */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <div className="min-w-0 space-y-1">
-            <h1 className="font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]">数据集 Datasets</h1>
-            <p className="max-w-[65ch] text-xs leading-5 text-[#A1A1AA]">
-              Manage training datasets — s3:// manifest + JSONL/CSV/Parquet, then reference the id when submitting a training job.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">
-              {count}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-              <span
-                aria-hidden="true"
-                className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`}
-              />
-              <span className="min-w-[3ch] text-center">{isFetching ? 'Live' : 'Idle'}</span>
-            </span>
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {isFetching ? 'Refreshing datasets' : 'Datasets idle'}
-            </span>
-          </div>
+        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
+          <PageHeader
+            title="数据集"
+            enTitle="Datasets"
+            description="Manage training datasets — s3:// manifest + JSONL/CSV/Parquet, then reference the id when submitting a training job."
+            actions={
+              <>
+                <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">
+                  {count}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`}
+                  />
+                  <span className="min-w-[3ch] text-center">{isFetching ? 'Live' : 'Idle'}</span>
+                </span>
+                <span className="sr-only" aria-live="polite" aria-atomic="true">
+                  {isFetching ? 'Refreshing datasets' : 'Datasets idle'}
+                </span>
+              </>
+            }
+          />
         </div>
 
         {/* create form — blueprint cell */}
@@ -169,7 +174,7 @@ export function Datasets() {
               </div>
               <form onSubmit={handleSubmit} noValidate className="space-y-3">
                 <div className="grid gap-3 md:grid-cols-3">
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 md:col-span-3">
                     <Label htmlFor="ds-name">Name *</Label>
                     <Input
                       id="ds-name"
@@ -178,19 +183,21 @@ export function Datasets() {
                         setName(e.target.value)
                         if (nameErr) setNameErr(null)
                       }}
+                      onBlur={() => setNameErr(!name.trim() ? 'Name required' : null)}
                       placeholder="my-dataset"
                       aria-invalid={!!nameErr}
                       aria-describedby={nameErr ? 'ds-name-err' : undefined}
-                      className="focus-visible:ring-[#6366F1]"
+                      className={nameErr ? 'border-[#ef4444] focus-visible:ring-[#ef4444]' : 'focus-visible:ring-[#6366F1]'}
                     />
                     {nameErr && (
-                      <p id="ds-name-err" role="alert" className="font-mono text-xs text-[#ef4444]">
+                      <p id="ds-name-err" role="alert" className="inline-flex items-center gap-1 font-mono text-xs text-[#ef4444]">
+                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                         {nameErr}
                       </p>
                     )}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ds-source">Source *</Label>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <Label htmlFor="ds-source">Source</Label>
                     <Input
                       id="ds-source"
                       value={source}
@@ -198,13 +205,18 @@ export function Datasets() {
                         setSource(e.target.value)
                         if (sourceErr) setSourceErr(null)
                       }}
+                      onBlur={() => {
+                        const s = source.trim()
+                        setSourceErr(s && !s.startsWith('s3://') ? 'Source must start with s3://' : null)
+                      }}
                       placeholder="s3://bucket/datasets/my-ds/manifest.json"
-                      className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                      className={`font-mono text-xs ${sourceErr ? 'border-[#ef4444] focus-visible:ring-[#ef4444]' : 'focus-visible:ring-[#6366F1]'}`}
                       aria-invalid={!!sourceErr}
                       aria-describedby={sourceErr ? 'ds-source-err' : 'ds-source-help'}
                     />
                     {sourceErr ? (
-                      <p id="ds-source-err" role="alert" className="font-mono text-xs text-[#ef4444]">
+                      <p id="ds-source-err" role="alert" className="inline-flex items-center gap-1 font-mono text-xs text-[#ef4444]">
+                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                         {sourceErr}
                       </p>
                     ) : (
@@ -213,7 +225,7 @@ export function Datasets() {
                       </p>
                     )}
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 md:col-span-1">
                     <Label htmlFor="ds-format">Format</Label>
                     <Select id="ds-format" value={format} onChange={(e) => setFormat(e.target.value as Dataset['format'])} className="focus-visible:ring-[#6366F1]">
                       <option value="jsonl">jsonl</option>
@@ -385,30 +397,13 @@ export function Datasets() {
                     <span aria-hidden="true" className="text-[#A1A1AA]">
                       ·
                     </span>
-                    <span className="max-w-[28ch] truncate font-mono text-xs text-[#A1A1AA]" title={manifestStr}>
-                      manifest {manifestStr}
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-[#A1A1AA]">
+                      <span className="shrink-0">manifest</span>
+                      <CopyableId value={manifestStr} len={60} monoClassName="max-w-[28ch] truncate" className="max-w-[28ch] truncate" />
                     </span>
-                    <IconButton
-                      aria-label={`Copy manifest ${manifestStr}`}
-                      title={manifestStr}
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 w-6 shrink-0 focus-visible:ring-[#6366F1]"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        void navigator.clipboard.writeText(manifestStr).catch(() => {})
-                      }}
-                    >
-                      <Copy className="h-3 w-3" aria-hidden="true" />
-                    </IconButton>
-                    <a
-                      href={`/training?datasetId=${encodeURIComponent(idStr)}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 font-mono text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
-                    >
+                    <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#000] px-3 py-1 font-mono text-xs text-[#A1A1AA] group-hover:border-[#3f3f46] group-hover:text-[#FAFAFA]" aria-hidden="true">
                       Use in Training →
-                    </a>
+                    </span>
                   </span>
                 </NumberedRow>
               )

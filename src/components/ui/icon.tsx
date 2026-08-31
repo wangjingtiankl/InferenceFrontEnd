@@ -28,6 +28,7 @@ export {
   Rocket,
   Wallet,
   AlertTriangle,
+  AlertCircle,
   Clock,
   Activity,
   Play,

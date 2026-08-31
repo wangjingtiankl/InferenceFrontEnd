@@ -9,6 +9,7 @@ import { Input, Label } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
+import { PageHeader } from '@/components/PageHeader'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { formatDate } from '@/lib/unwrap'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -71,14 +72,15 @@ export function Models() {
   if (!activeOrgId) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="font-mono text-lg font-bold leading-none tracking-[-0.02em] text-[#FAFAFA]">
-            模型 Models
-          </h1>
-          <Badge variant="outline" className="font-mono text-xs tabular-nums">
-            0 models
-          </Badge>
-        </div>
+        <PageHeader
+          title="模型"
+          enTitle="Models"
+          actions={
+            <Badge variant="outline" className="font-mono text-xs tabular-nums">
+              0 models
+            </Badge>
+          }
+        />
         <BlueprintShell className="overflow-hidden">
           <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
             <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
@@ -100,19 +102,16 @@ export function Models() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-mono text-lg font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">
-            模型 Models
-          </h1>
-          <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
-            Models <span aria-hidden="true">·</span> Model registry <span aria-hidden="true">·</span> ?orgId={activeOrgId ?? '—'}
-          </p>
-        </div>
-        <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-          {count} models
-        </Badge>
-      </div>
+      <PageHeader
+        title="模型"
+        enTitle="Models"
+        description={`Model registry · ?orgId=${activeOrgId ?? '—'}`}
+        actions={
+          <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+            {count} models
+          </Badge>
+        }
+      />
 
       <BlueprintShell className="overflow-hidden rounded-none sm:rounded-none">
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">

@@ -5,18 +5,30 @@ import { useOrg } from '@/stores/org'
 import { ApiError, apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { defaultRange, toDateInput } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
 import { shortIdMiddle, formatDateTime } from '@/lib/unwrap'
-import { PieChart, Activity, TrendingUp } from '@/components/ui/icon'
+import { CopyableId } from '@/components/CopyableId'
+import { ListSkeleton, ListError } from '@/components/ui/list-row'
+import { PieChart, Activity, TrendingUp, Loader2 } from '@/components/ui/icon'
 import { HealthProbe } from '@/components/HealthProbe'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { PageHeader } from '@/components/PageHeader'
 import { buildDailySeries } from '@/lib/billing'
 import type { Deployment, TrainingJob } from '@/types/api'
+
+const obsCnyFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', useGrouping: false })
+const obsUsdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', useGrouping: false })
+function obsFormatTokensCompact(n: number): string {
+  if (!Number.isFinite(n)) return '—'
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return n.toLocaleString()
+}
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
@@ -52,6 +64,28 @@ function isEmptyData(data: unknown): boolean {
   return false
 }
 
+// display-layer field label map — Chinese labels with original key kept as title
+const observabilityFieldLabelMap: Record<string, string> = {
+  periodStart: '开始时间',
+  periodEnd: '结束时间',
+  qty: '数量',
+  costCny: '费用 (¥)',
+  cost: '费用',
+  deploymentId: '部署 ID',
+  tokens: 'Tokens',
+  records: '条目',
+  gpuSeconds: 'GPU·秒',
+  gpu_seconds: 'GPU·秒',
+  gpu: 'GPU·秒',
+  totalCost: '费用',
+  totalCostCny: '费用',
+  totalCostCNY: '费用',
+  totalTokens: 'Tokens',
+  count: '条目',
+  value: '费用',
+  aggregation: '聚合',
+}
+
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
   if (!summary && !keys) return null
   return (
@@ -76,8 +110,24 @@ function KeyValueGrid({ data }: { data: unknown }) {
       <div className="grid grid-cols-1 divide-y divide-[#222225]">
         {entries.map(([k, v]) => {
           let display: string
+          let titleDisplay: string | undefined
           if (v == null) display = '—'
-          else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') display = String(v)
+          else if (typeof v === 'number' && Number.isFinite(v)) {
+            const lk = k.toLowerCase()
+            if (lk.includes('cost')) {
+              display = `${obsCnyFormatter.format(v)} · ~${obsUsdFormatter.format(v * 0.14)}`
+              titleDisplay = String(v)
+            } else if (lk.includes('token') || lk === 'qty' || lk.includes('qty')) {
+              const compact = obsFormatTokensCompact(v)
+              display = compact
+              titleDisplay = String(v)
+            } else if (lk.includes('gpu')) {
+              display = `${v.toLocaleString()}s`
+              titleDisplay = String(v)
+            } else {
+              display = String(v)
+            }
+          } else if (typeof v === 'string' || typeof v === 'boolean') display = String(v)
           else if (Array.isArray(v)) display = `${v.length} items`
           else if (typeof v === 'object') {
             try {
@@ -93,13 +143,16 @@ function KeyValueGrid({ data }: { data: unknown }) {
               display = '[object]'
             }
           } else display = String(v)
+          const effectiveTitle = titleDisplay ?? display
           const isLong = display.length > 60
           return (
             <div key={k} className="flex items-start justify-between gap-3 bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums hover:bg-[#0a0a0a]">
-              <span className="shrink-0 font-mono font-medium tabular-nums text-[#FAFAFA]">{k}</span>
+              <span className="shrink-0 font-mono font-medium tabular-nums text-[#FAFAFA]" title={k}>
+                {observabilityFieldLabelMap[k] ?? k}
+              </span>
               <span
                 className={`text-right font-mono tabular-nums text-[#A1A1AA] ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
-                title={display}
+                title={effectiveTitle}
               >
                 {display}
               </span>
@@ -353,12 +406,7 @@ export function Observability() {
   if (!activeOrgId) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA]">
-            观测 Observability
-          </h1>
-          <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Tenant-isolated observability</p>
-        </div>
+        <PageHeader title="观测" enTitle="Observability" description="Tenant-isolated observability" />
         <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-8 text-center">
           <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
           <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">
@@ -384,18 +432,8 @@ export function Observability() {
   }
 
   const renderUsageBody = () => {
-    if (usage.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
-    if (usage.isError)
-      return (
-        <div className="space-y-2">
-          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
-            {errorMessage(usage.error)}
-          </div>
-          <Button size="default" variant="outline" type="button" onClick={() => void usage.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )
+    if (usage.isLoading) return <ListSkeleton count={3} />
+    if (usage.isError) return <ListError message={errorMessage(usage.error)} onRetry={() => void usage.refetch()} />
     if (isEmptyData(usage.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
@@ -411,18 +449,21 @@ export function Observability() {
         <SummaryBar summary={summary} keys={keys} />
         {!isArray && kvs ? <KeyValueGrid data={kvs} /> : null}
         {isArray && (displayData as unknown[]).length > 0 ? (
-          <div className="overflow-hidden border border-[#222225]">
+          <div className="table-wrap overflow-hidden border border-[#222225]">
             <div className="max-h-[28vh] overflow-auto">
               <table className="w-full text-left font-mono text-xs tabular-nums">
-                <thead className="sticky top-0 bg-[#0a0a0a] text-[#A1A1AA]">
+                <thead className="sticky top-0 bg-[#111113] text-[#A1A1AA]">
                   <tr className="border-b border-[#222225]">
-                    {Object.keys((displayData as unknown[])[0] as object)
-                      .slice(0, 4)
-                      .map((h) => (
-                        <th key={h} className="px-3 py-2 font-mono text-xs tabular-nums font-medium">
-                          {h}
-                        </th>
-                      ))}
+                    {(() => {
+                      const labelMap = observabilityFieldLabelMap
+                      return Object.keys((displayData as unknown[])[0] as object)
+                        .slice(0, 4)
+                        .map((h) => (
+                          <th key={h} title={h} className="px-3 py-2 font-mono text-xs tabular-nums font-medium">
+                            {labelMap[h] ?? h}
+                          </th>
+                        ))
+                    })()}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#222225] bg-[#111113]">
@@ -430,13 +471,54 @@ export function Observability() {
                     .slice(0, 10)
                     .map((row, idx) => (
                       <tr key={idx} className="bg-[#111113] hover:bg-[#0a0a0a]">
-                        {Object.values(row as Record<string, unknown>)
+                        {Object.entries(row as Record<string, unknown>)
                           .slice(0, 4)
-                          .map((v, i) => (
-                            <td key={i} className="max-w-[160px] truncate px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
-                              {String(v ?? '—').slice(0, 40)}
-                            </td>
-                          ))}
+                          .map(([k, v], i) => {
+                            if (typeof v === 'number' && Number.isFinite(v)) {
+                              const lk = k.toLowerCase()
+                              let display: string
+                              let titleVal = String(v)
+                              if (lk.includes('cost')) {
+                                display = obsCnyFormatter.format(v)
+                              } else if (lk.includes('token') || lk === 'qty' || lk.includes('qty')) {
+                                display = obsFormatTokensCompact(v)
+                              } else {
+                                display = String(v)
+                              }
+                              const isLong = display.length > 60
+                              return (
+                                <td
+                                  key={i}
+                                  className={`max-w-[28ch] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA] ${isLong ? 'break-all' : 'truncate'}`}
+                                  title={titleVal}
+                                >
+                                  <span title={titleVal} className={isLong ? 'break-all' : 'truncate'}>
+                                    {display}
+                                  </span>
+                                </td>
+                              )
+                            }
+                            const raw = String(v ?? '—')
+                            const isLongPath =
+                              raw.includes('s3://') ||
+                              (raw.includes('manifest') && raw.includes('/')) ||
+                              (raw.length > 48 && raw.includes('/') && (raw.match(/\//g)?.length ?? 0) >= 2)
+                            return (
+                              <td
+                                key={i}
+                                className="max-w-[28ch] truncate px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]"
+                                title={raw}
+                              >
+                                {isLongPath ? (
+                                  <CopyableId value={raw} len={60} monoClassName="max-w-[28ch] truncate" className="max-w-[28ch]" />
+                                ) : (
+                                  <span className={raw.length > 60 ? 'break-all' : 'truncate'} title={raw}>
+                                    {raw.slice(0, 80)}
+                                  </span>
+                                )}
+                              </td>
+                            )
+                          })}
                       </tr>
                     ))}
                 </tbody>
@@ -468,18 +550,8 @@ export function Observability() {
         </div>
       )
     }
-    if (deployment.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
-    if (deployment.isError)
-      return (
-        <div className="space-y-2">
-          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
-            {errorMessage(deployment.error)}
-          </div>
-          <Button size="default" variant="outline" type="button" onClick={() => void deployment.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )
+    if (deployment.isLoading) return <ListSkeleton count={3} />
+    if (deployment.isError) return <ListError message={errorMessage(deployment.error)} onRetry={() => void deployment.refetch()} />
     if (isEmptyData(deployment.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
@@ -521,18 +593,8 @@ export function Observability() {
         </div>
       )
     }
-    if (training.isLoading) return <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</p>
-    if (training.isError)
-      return (
-        <div className="space-y-2">
-          <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]">
-            {errorMessage(training.error)}
-          </div>
-          <Button size="default" variant="outline" type="button" onClick={() => void training.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )
+    if (training.isLoading) return <ListSkeleton count={3} />
+    if (training.isError) return <ListError message={errorMessage(training.error)} onRetry={() => void training.refetch()} />
     if (isEmptyData(training.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
@@ -562,21 +624,17 @@ export function Observability() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA]">
-            观测 Observability
-          </h1>
-          <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Tenant-isolated observability · <span className="font-mono text-xs tabular-nums">GET /ready</span> health 30s probe</p>
-          <p className="mt-1 max-w-prose font-mono text-xs tabular-nums leading-6 text-[#A1A1AA]">
-            Deployment status, training progress, and usage aggregation — all in one view.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <HealthProbe />
-          <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">GET /ready · 30s</span>
-        </div>
-      </div>
+      <PageHeader
+        title="观测"
+        enTitle="Observability"
+        description="Tenant-isolated observability · GET /ready health 30s probe · Deployment status, training progress, and usage aggregation · all in one view."
+        actions={
+          <>
+            <HealthProbe />
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">GET /ready · 30s</span>
+          </>
+        }
+      />
 
       {/* Health 30s probe badge already above via HealthProbe; also show inline ready status */}
       <BlueprintGrid>
@@ -625,14 +683,14 @@ export function Observability() {
                   title="Deployments"
                   emptyText="No deployments yet"
                   ariaLabel={`Deployments · ${deploymentDist.length} states`}
-                  color="#6366F1"
+                  getColor={(label) => stateColorHex(label)}
                 />
                 <StatusDistributionChart
                   data={jobDist}
                   title="Training jobs"
                   emptyText="No training jobs yet"
                   ariaLabel={`Training · ${jobDist.length} states`}
-                  color="#6366F1"
+                  getColor={(label) => stateColorHex(label)}
                 />
               </div>
             )}
@@ -662,8 +720,14 @@ export function Observability() {
                 {advancedGranted ? 'Advanced access granted' : 'Advanced access limited'}
               </Badge>
             ) : null}
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Aggregated usage · date-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/usage</code></span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Aggregated usage · date-scoped</span>
           </div>
+          <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <div className="mt-2">
+              <CopyableId label="接口" value="/observability/usage" />
+            </div>
+          </details>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
               <Label htmlFor="obs-from" className="font-mono text-xs tabular-nums font-medium">
@@ -699,11 +763,19 @@ export function Observability() {
               size="default"
               type="button"
               aria-label="Fetch usage for date range"
-              disabled={usageRangeInvalid}
+              disabled={usageRangeInvalid || usage.isFetching || usage.isPending}
+              aria-busy={usage.isFetching || usage.isPending || undefined}
               onClick={handleUsageFetch}
               className="shrink-0 font-mono text-xs tabular-nums"
             >
-              Fetch
+              {usage.isFetching || usage.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Fetching…
+                </>
+              ) : (
+                'Fetch'
+              )}
             </Button>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -767,8 +839,14 @@ export function Observability() {
         <BlueprintGridCell className="bg-[#111113]">
           <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
             <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Deployment</h3>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query deployment status by ID · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/deployments/:id</code></span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query deployment status by ID · ID-scoped</span>
           </div>
+          <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <div className="mt-2">
+              <CopyableId label="接口" value="/observability/deployments/:id" />
+            </div>
+          </details>
           {deploymentOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
               <Label htmlFor="obs-deployment-picker" className="font-mono text-xs tabular-nums font-medium">
@@ -815,13 +893,22 @@ export function Observability() {
               />
               <Button
                 size="default"
+                variant="outline"
                 type="button"
                 aria-label="Fetch deployment observability"
-                disabled={!deploymentDraft.trim()}
+                disabled={!deploymentDraft.trim() || deployment.isFetching || deployment.isPending}
+                aria-busy={deployment.isFetching || deployment.isPending || undefined}
                 onClick={handleDeploymentFetch}
                 className="shrink-0 font-mono text-xs tabular-nums"
               >
-                Fetch
+                {deployment.isFetching || deployment.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    Fetching…
+                  </>
+                ) : (
+                  'Fetch'
+                )}
               </Button>
             </div>
           </div>
@@ -831,8 +918,14 @@ export function Observability() {
         <BlueprintGridCell className="bg-[#111113]">
           <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
             <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Training</h3>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query training progress by job · ID-scoped · <code className="font-mono text-xs tabular-nums">GET /observability/training/:id</code></span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query training progress by job · ID-scoped</span>
           </div>
+          <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <div className="mt-2">
+              <CopyableId label="接口" value="/observability/training/:id" />
+            </div>
+          </details>
           {jobOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
               <Label htmlFor="obs-job-picker" className="font-mono text-xs tabular-nums font-medium">
@@ -879,13 +972,22 @@ export function Observability() {
               />
               <Button
                 size="default"
+                variant="outline"
                 type="button"
                 aria-label="Fetch training observability"
-                disabled={!jobDraft.trim()}
+                disabled={!jobDraft.trim() || training.isFetching || training.isPending}
+                aria-busy={training.isFetching || training.isPending || undefined}
                 onClick={handleTrainingFetch}
                 className="shrink-0 font-mono text-xs tabular-nums"
               >
-                Fetch
+                {training.isFetching || training.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    Fetching…
+                  </>
+                ) : (
+                  'Fetch'
+                )}
               </Button>
             </div>
           </div>

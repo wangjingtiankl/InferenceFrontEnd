@@ -57,6 +57,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
  * Explicit loading fallback — avoids white flash / layout shift.
  * Fixed min-height keeps Layout chrome stable while chunk loads.
  * Chunk load failures bubble to the global ErrorBoundary (main.tsx) which shows Retry/Reload.
+ * Tailwind arbitrary: keep max(40vh,200px) without space (space requires max(40vh,_200px) or purge drops it).
  */
 function RouteFallback() {
   return (
@@ -64,7 +65,7 @@ function RouteFallback() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="flex min-h-[40vh] items-center justify-center p-8"
+      className="flex min-h-[max(40vh,200px)] items-center justify-center p-8"
     >
       <div className="flex flex-col items-center gap-3 font-mono text-sm text-[#A1A1AA]">
         <div

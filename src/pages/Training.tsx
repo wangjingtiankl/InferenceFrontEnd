@@ -10,6 +10,7 @@ import { Badge, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
@@ -262,9 +263,12 @@ export function Training() {
   if (!activeOrgId) {
     return (
       <BlueprintShell>
-        <div className="flex items-center justify-between gap-4 border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">训练 Training</h1>
-          <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">0 jobs</span>
+        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
+          <PageHeader
+            title="训练"
+            enTitle="Training"
+            actions={<span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">0 jobs</span>}
+          />
         </div>
         <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
           <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
@@ -357,18 +361,23 @@ export function Training() {
     <BlueprintShell>
       <div className="space-y-0">
         {/* header — title + live indicator */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">训练 Training</h1>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{count} jobs</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-              <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
-              <span className="min-w-[3ch] text-center">{isPolling ? 'Live' : 'Idle'}</span>
-            </span>
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {isPolling ? `Polling every ${TRAINING_POLL_MS}ms` : 'Polling paused — no active jobs'}
-            </span>
-          </div>
+        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
+          <PageHeader
+            title="训练"
+            enTitle="Training"
+            actions={
+              <>
+                <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{count} jobs</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                  <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
+                  <span className="min-w-[3ch] text-center">{isPolling ? 'Live' : 'Idle'}</span>
+                </span>
+                <span className="sr-only" aria-live="polite" aria-atomic="true">
+                  {isPolling ? `Polling every ${TRAINING_POLL_MS}ms` : 'Polling paused — no active jobs'}
+                </span>
+              </>
+            }
+          />
         </div>
 
         {/* state filter — chip group (client-side) + count badges */}

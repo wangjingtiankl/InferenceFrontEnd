@@ -84,15 +84,19 @@ export function ListRow({
 
   const aria = ariaLabel ?? `${title}${badgeLabel ? ` ${badgeLabel}` : ''}${typeof primarySpec === 'string' ? ` ${primarySpec}` : ''}`
 
+  const isClickable = Boolean(href || onSelect)
   return (
     <div
-      role="button"
-      tabIndex={0}
-      aria-label={aria}
-      onClick={handleSelect}
-      onKeyDown={handleKeyDown}
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      aria-label={isClickable ? aria : undefined}
+      onClick={isClickable ? handleSelect : undefined}
+      onKeyDown={isClickable ? handleKeyDown : undefined}
       className={cn(
-        'group flex items-center gap-4 rounded-none border border-[#222225] bg-[#111113] p-4 text-left font-mono motion-transition-fast motion-reduce:transition-none hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+        'group flex items-center gap-4 rounded-none border border-[#222225] bg-[#111113] p-4 text-left font-mono motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none',
+        isClickable
+          ? 'cursor-pointer hover:bg-[#1A1A1E] hover:border-[#2a2a2e]'
+          : 'cursor-default',
         className,
       )}
     >

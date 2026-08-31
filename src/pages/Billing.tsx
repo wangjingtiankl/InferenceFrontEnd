@@ -9,17 +9,25 @@ import { toDateInput } from '@/lib/utils'
 import { getBillingRollup, buildDailySeries, priceFootnote, formatCurrencyPair } from '@/lib/billing'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
-import { BarChart3, TrendingUp } from '@/components/ui/icon'
+import { BarChart3, TrendingUp, Loader2 } from '@/components/ui/icon'
+import { Calendar } from 'lucide-react'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PricingRow } from '@/components/blueprint/PricingRow'
+import { PageHeader } from '@/components/PageHeader'
+import { EmptyState } from '@/components/ui/empty-state'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { ListSkeleton, ListError } from '@/components/ui/list-row'
+import { CopyableId } from '@/components/CopyableId'
+
+const cnyFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', useGrouping: false })
+const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', useGrouping: false })
 
 function formatSummary(data: unknown): string | null {
   const rollup = getBillingRollup(data)
   if (rollup) {
     const parts: string[] = []
-    if (rollup.cost != null) parts.push(`¥${rollup.cost.toFixed(2)}`)
+    if (rollup.cost != null) parts.push(cnyFormatter.format(rollup.cost))
     if (rollup.tokens != null) parts.push(`${rollup.tokens.toLocaleString()} tokens`)
     if (rollup.records != null) parts.push(`${rollup.records} records`)
     return parts.join(' · ')
@@ -47,29 +55,10 @@ function UsageBlock({
   query: { data: unknown; isLoading: boolean; isFetching?: boolean; isError: boolean; error: unknown; refetch?: () => void }
   emptyLabel: string
 }) {
-  const isLoading = query.isLoading || !!query.isFetching
-  if (isLoading) {
-    return (
-      <div className="space-y-2" aria-busy="true">
-        <div className="h-10 bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
-        <div className="h-20 border border-dashed border-[#222225] bg-[#222225] motion-safe:animate-pulse" />
-      </div>
-    )
-  }
+  if (query.isLoading) return <ListSkeleton count={3} />
   if (query.isError) {
     const msg = query.error instanceof Error ? query.error.message : 'Failed to load'
-    return (
-      <div className="space-y-2">
-        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
-          {msg}
-        </div>
-        {query.refetch ? (
-          <Button variant="outline" size="sm" onClick={() => query.refetch?.()}>
-            Retry
-          </Button>
-        ) : null}
-      </div>
-    )
+    return <ListError message={msg} onRetry={query.refetch} />
   }
   if (query.data !== undefined && query.data !== null) {
     const isEmptyArray = Array.isArray(query.data) && query.data.length === 0
@@ -87,11 +76,7 @@ function UsageBlock({
 
     if (isEmptyArray || isEmptyObj || nestedEmpty) {
       return (
-        <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <BarChart3 className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{emptyLabel}</p>
-          <p className="font-mono text-xs text-[#71717a]">Try wider date range</p>
-        </div>
+        <EmptyState illustration="generic" title={emptyLabel} description="Try a wider date range" />
       )
     }
     const rollup = getBillingRollup(query.data)
@@ -126,7 +111,9 @@ function UsageBlock({
     }
     if (rollup) {
       const costMain =
-        rollup.cost != null ? `¥${rollup.cost.toFixed(2)} · ~$${(rollup.cost * 0.14).toFixed(2)}` : '—'
+        rollup.cost != null
+          ? `${cnyFormatter.format(rollup.cost)} · ~${usdFormatter.format(rollup.cost * 0.14)}`
+          : '—'
       const costPair = rollup.cost != null ? formatCurrencyPair(rollup.cost) : '—'
       const tokensMain = rollup.tokens != null ? formatTokensCompact(rollup.tokens) : '—'
       const tokensFull = rollup.tokens != null ? rollup.tokens.toLocaleString() : '—'
@@ -141,7 +128,12 @@ function UsageBlock({
             </div>
             <div className="bg-[#111113] p-3">
               <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">Tokens</div>
-              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{tokensMain}</div>
+              <div
+                className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]"
+                title={rollup.tokens != null ? String(rollup.tokens) : undefined}
+              >
+                {tokensMain}
+              </div>
               <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">{tokensFull} tokens</div>
             </div>
             <div className="bg-[#111113] p-3">
@@ -175,12 +167,17 @@ function UsageBlock({
       const obj = query.data as Record<string, unknown>
       const entries = Object.entries(obj).slice(0, 12)
       if (entries.length > 0) {
+        // display-layer field label map — Chinese labels with original key kept as muted title
         const labelMap: Record<string, string> = {
+          periodStart: '开始时间',
+          periodEnd: '结束时间',
+          qty: '数量',
+          costCny: '费用 (¥)',
+          deploymentId: '部署 ID',
           cost: '费用',
           totalCost: '费用',
           totalCostCny: '费用',
           totalCostCNY: '费用',
-          costCny: '费用',
           tokens: 'Tokens',
           totalTokens: 'Tokens',
           records: '条目',
@@ -193,7 +190,7 @@ function UsageBlock({
           if (v == null) return '—'
           if (typeof v === 'number' && Number.isFinite(v)) {
             const lk = k.toLowerCase()
-            if (lk.includes('cost')) return `¥${v.toFixed(2)} · ~$${(v * 0.14).toFixed(2)}`
+            if (lk.includes('cost')) return `${cnyFormatter.format(v)} · ~${usdFormatter.format(v * 0.14)}`
             if (lk.includes('token')) return formatTokensCompact(v)
             if (lk.includes('gpu')) return `${v.toLocaleString()}s`
             return v.toLocaleString()
@@ -216,12 +213,22 @@ function UsageBlock({
             <div className="grid grid-cols-2 gap-px bg-[#222225] border border-[#222225]">
               {entries.map(([k, v]) => {
                 const label = labelMap[k] ?? labelMap[k.toLowerCase()] ?? k
+                const rawStr = typeof v === 'string' ? v : ''
+                const isLongPath = rawStr.length > 28 && (rawStr.includes('s3://') || rawStr.includes('/') || rawStr.includes('manifest'))
                 return (
                   <div key={k} className="bg-[#111113] p-3">
-                    <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]">{label}</div>
-                    <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA] truncate" title={String(v ?? '')}>
-                      {formatVal(k, v)}
+                    <div className="font-mono text-[11px] tabular-nums tracking-wide text-[#71717a]" title={k}>
+                      {label}
                     </div>
+                    {isLongPath ? (
+                      <div className="mt-1 max-w-[28ch] truncate" title={rawStr}>
+                        <CopyableId value={rawStr} len={60} monoClassName="max-w-[28ch] truncate font-mono text-sm font-semibold tabular-nums" className="max-w-[28ch]" />
+                      </div>
+                    ) : (
+                      <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-[#FAFAFA] truncate" title={String(v ?? '')}>
+                        {formatVal(k, v)}
+                      </div>
+                    )}
                     <div className="mt-1 font-mono text-[11px] tabular-nums text-[#71717a]">{k}</div>
                   </div>
                 )
@@ -295,10 +302,33 @@ export function Billing() {
   const [dateError, setDateError] = useState<string | null>(null)
   const [lastFetchedAt, setLastFetchedAt] = useState<Date | null>(null)
   const [metric, setMetric] = useState<'cost' | 'tokens' | 'requests'>('cost')
+  function isInvalidRange(a: string, b: string): boolean {
+    if (!a || !b) return true
+    const da = new Date(a)
+    const db = new Date(b)
+    if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return true
+    return da > db
+  }
+  const isRangeInvalid = isInvalidRange(from, to)
+  const isSevenActive = (() => {
+    if (!from || !to) return false
+    const toDate = new Date(`${to}T00:00:00Z`)
+    if (Number.isNaN(toDate.getTime())) return false
+    const expectedFrom = toDateInput(new Date(toDate.getTime() - 7 * 864e5).toISOString())
+    return from === expectedFrom
+  })()
+  const isThirtyActive = (() => {
+    if (!from || !to) return false
+    const toDate = new Date(`${to}T00:00:00Z`)
+    if (Number.isNaN(toDate.getTime())) return false
+    const expectedFrom = toDateInput(new Date(toDate.getTime() - 30 * 864e5).toISOString())
+    return from === expectedFrom
+  })()
 
   const inference = useQuery({
     queryKey: ['billing-inference', activeOrgId, range.from, range.to],
     queryFn: () => {
+      if (!range.from || !range.to) throw new Error('Select both dates')
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/inference/usage', {
@@ -306,12 +336,13 @@ export function Billing() {
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId,
+    enabled: !!activeOrgId && !!range.from && !!range.to,
   })
 
   const training = useQuery({
     queryKey: ['billing-training', activeOrgId, range.from, range.to],
     queryFn: () => {
+      if (!range.from || !range.to) throw new Error('Select both dates')
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/training/usage', {
@@ -319,12 +350,13 @@ export function Billing() {
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId,
+    enabled: !!activeOrgId && !!range.from && !!range.to,
   })
 
   const storage = useQuery({
     queryKey: ['billing-storage', activeOrgId, range.from, range.to],
     queryFn: () => {
+      if (!range.from || !range.to) throw new Error('Select both dates')
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/storage/usage', {
@@ -332,7 +364,7 @@ export function Billing() {
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId,
+    enabled: !!activeOrgId && !!range.from && !!range.to,
   })
 
   const isFetching = !!inference.isFetching || !!training.isFetching || !!storage.isFetching
@@ -358,7 +390,7 @@ export function Billing() {
   }, [dailySeries, metric])
 
   const metricFormatter = useMemo(() => {
-    if (metric === 'cost') return (v: number) => `¥${v.toFixed(2)}`
+    if (metric === 'cost') return (v: number) => cnyFormatter.format(v)
     if (metric === 'tokens') return (v: number) => `${Math.round(v).toLocaleString()}`
     return (v: number) => `${Math.round(v).toLocaleString()}`
   }, [metric])
@@ -366,7 +398,11 @@ export function Billing() {
   const metricLabel = metric === 'cost' ? 'Cost (¥)' : metric === 'tokens' ? 'Tokens' : 'Requests'
 
   const handleFetch = () => {
-    if (new Date(from) > new Date(to)) {
+    if (!from || !to) {
+      setDateError('Select both dates')
+      return
+    }
+    if (isInvalidRange(from, to)) {
       setDateError('From date must be before To date')
       return
     }
@@ -380,7 +416,7 @@ export function Billing() {
     const f = toDateInput(new Date(Date.now() - days * 864e5).toISOString())
     setFrom(f)
     setTo(t)
-    if (new Date(f) > new Date(t)) {
+    if (isInvalidRange(f, t)) {
       setDateError('From date must be before To date')
       return
     }
@@ -390,7 +426,7 @@ export function Billing() {
   }
 
   const handleCopyTotal = async () => {
-    const text = `¥${totalCost.toFixed(2)} CNY · ${range.from} – ${range.to}`
+    const text = `${cnyFormatter.format(totalCost)} CNY · ${range.from} – ${range.to}`
     try {
       await navigator.clipboard.writeText(text)
     } catch {
@@ -401,9 +437,7 @@ export function Billing() {
   if (!activeOrgId)
     return (
       <div className="space-y-6">
-        <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#FAFAFA]">
-          账单 Billing
-        </h1>
+        <PageHeader title="账单" enTitle="Billing" description="Select an organization to view billing." />
         <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-8 text-center">
           <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Select an organization to view billing.</p>
           <div className="mt-4 flex justify-center">
@@ -426,17 +460,17 @@ export function Billing() {
 
   return (
     <div className="space-y-6">
-      {/* Header: serif Display + range controls */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-balance font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#FAFAFA]">
-          账单 Billing
-        </h1>
-        <form
+      <PageHeader
+        title="账单"
+        enTitle="Billing"
+        description="Review cost and consumption for the selected organization and date range. Totals are CNY (¥)."
+        actions={
+<form
           onSubmit={(e) => {
             e.preventDefault()
             handleFetch()
           }}
-          className="flex min-w-0 flex-wrap items-end gap-3"
+          className="flex min-w-0 flex-col gap-2"
         >
           <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">Date range</legend>
@@ -444,42 +478,71 @@ export function Billing() {
               <Label htmlFor="billing-from" className="font-mono text-xs tabular-nums font-medium tracking-wide">
                 From date
               </Label>
-              <Input
-                id="billing-from"
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs tabular-nums"
-                aria-invalid={!!dateError}
-              />
+              <div className="relative">
+                <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" aria-hidden="true" />
+                <Input
+                  id="billing-from"
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-xs tabular-nums"
+                  aria-invalid={isRangeInvalid || !!dateError}
+                />
+              </div>
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="billing-to" className="font-mono text-xs tabular-nums font-medium tracking-wide">
                 To date
               </Label>
-              <Input
-                id="billing-to"
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-xs tabular-nums"
-                aria-invalid={!!dateError}
-              />
+              <div className="relative">
+                <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" aria-hidden="true" />
+                <Input
+                  id="billing-to"
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-xs tabular-nums"
+                  aria-invalid={isRangeInvalid || !!dateError}
+                />
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 pb-[2px]">
-              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(7)} className="font-mono text-xs tabular-nums">
+            <div className="bg-[#0a0a0a] rounded-full p-1 flex gap-1">
+              <button
+                type="button"
+                aria-pressed={isSevenActive}
+                onClick={() => handlePreset(7)}
+                className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors ${isSevenActive ? 'bg-[#6366F1] text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+              >
                 Last 7 days
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => handlePreset(30)} className="font-mono text-xs tabular-nums">
+              </button>
+              <button
+                type="button"
+                aria-pressed={isThirtyActive}
+                onClick={() => handlePreset(30)}
+                className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors ${isThirtyActive ? 'bg-[#6366F1] text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+              >
                 Last 30 days
-              </Button>
+              </button>
             </div>
-            <Button type="submit" size="default" disabled={isFetching} aria-busy={isFetching} className="font-mono text-xs tabular-nums">
-              {isFetching ? 'Fetching…' : 'Fetch'}
+            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="font-mono text-xs tabular-nums">
+              {isFetching ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Fetching…
+                </>
+              ) : (
+                'Fetch'
+              )}
             </Button>
           </fieldset>
+          {isRangeInvalid ? (
+            <p role="alert" className="font-mono text-xs text-[#ef4444]">
+              结束需晚于开始
+            </p>
+          ) : null}
         </form>
-      </div>
+        }
+      />
       {dateError ? (
         <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#ef4444]" role="alert">
           {dateError}
@@ -490,27 +553,25 @@ export function Billing() {
           Updated <span aria-hidden="true">·</span> {lastFetchedAt.toLocaleString()}
         </div>
       ) : null}
-      <p className="max-w-[65ch] text-pretty font-mono text-xs tabular-nums leading-6 text-[#A1A1AA]">
-        Review cost and consumption for the selected organization and date range. Totals are CNY (¥). Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-[#222225].
-      </p>
+
 
       {/* Total strip — blueprint cell */}
       <BlueprintGrid>
         <BlueprintGridCell>
           <div className="flex flex-wrap items-baseline gap-4">
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-xl font-semibold tabular-nums text-[#FAFAFA]">¥{rollupReady && hasAnyData ? totalCost.toFixed(2) : '0.00'}</span>
+              <span className="font-mono text-xl font-semibold tabular-nums text-[#FAFAFA]">{rollupReady && hasAnyData ? cnyFormatter.format(totalCost) : cnyFormatter.format(0)}</span>
               <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">
                 CNY <span aria-hidden="true">·</span> {range.from} – {range.to}
                 {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-xs tabular-nums text-[#A1A1AA]">No usage yet</span> : null}
               </span>
             </div>
             <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
-              <span>Inference ¥{(inferenceRollup?.cost ?? 0).toFixed(2)}</span>
+              <span>Inference {cnyFormatter.format(inferenceRollup?.cost ?? 0)}</span>
               <span aria-hidden="true">·</span>
-              <span>Training ¥{(trainingRollup?.cost ?? 0).toFixed(2)}</span>
+              <span>Training {cnyFormatter.format(trainingRollup?.cost ?? 0)}</span>
               <span aria-hidden="true">·</span>
-              <span>Storage ¥{(storageRollup?.cost ?? 0).toFixed(2)}</span>
+              <span>Storage {cnyFormatter.format(storageRollup?.cost ?? 0)}</span>
               {totalTokens > 0 ? (
                 <>
                   <span aria-hidden="true">·</span>
@@ -601,7 +662,7 @@ export function Billing() {
             )}
             {dailySeries.length > 0 ? (
               <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-[#A1A1AA]">
-                In range totals — cost ¥{dailySeries.reduce((s, d) => s + d.cost, 0).toFixed(2)} · tokens{' '}
+                In range totals · cost {cnyFormatter.format(dailySeries.reduce((s, d) => s + d.cost, 0))} · tokens{' '}
                 {dailySeries.reduce((s, d) => s + d.tokens, 0).toLocaleString()} · requests{' '}
                 {dailySeries.reduce((s, d) => s + d.requests, 0).toLocaleString()}
               </p>
@@ -625,7 +686,7 @@ export function Billing() {
                   key={d.date}
                   title={d.date}
                   description={`${d.tokens.toLocaleString()} tokens · ${d.requests} requests`}
-                  price={`¥${d.cost.toFixed(2)}`}
+                  price={cnyFormatter.format(d.cost)}
                   period="/day"
                   badge={`${String(idx + 1).padStart(2, '0')}`}
                   className="bg-[#111113] hover:bg-[#0a0a0a]"
@@ -718,7 +779,7 @@ export function Billing() {
             Quick refs · NumberedRow grid
           </div>
           {[
-            { n: '01', t: '¥ cost', d: `total ¥${totalCost.toFixed(2)} · inference ¥${(inferenceRollup?.cost ?? 0).toFixed(2)}` },
+            { n: '01', t: '¥ cost', d: `total ${cnyFormatter.format(totalCost)} · inference ${cnyFormatter.format(inferenceRollup?.cost ?? 0)}` },
             { n: '02', t: 'Tokens', d: `${totalTokens.toLocaleString()} tokens · daily ${dailySeries.length} days` },
             { n: '03', t: 'Requests', d: `${dailySeries.reduce((s, x) => s + x.requests, 0).toLocaleString()} requests in range` },
           ].map((r) => (
@@ -786,7 +847,7 @@ function EstimateBox() {
   }
 
   const rollup = getBillingRollup(result)
-  const costText = rollup?.cost != null ? `¥${rollup.cost.toFixed(2)}` : null
+  const costText = rollup?.cost != null ? cnyFormatter.format(rollup.cost) : null
 
   const handleNumber = (setter: (v: number) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.valueAsNumber
@@ -1002,7 +1063,7 @@ function EstimateBox() {
 
       <div className="space-y-2">
         <p className="text-center font-mono text-xs tabular-nums text-[#A1A1AA]">Estimate — not charged. Typical error ±15%.</p>
-        <Button type="submit" variant="default" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
+        <Button type="submit" variant="outline" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? 'Estimating…' : 'Estimate'}
         </Button>
       </div>

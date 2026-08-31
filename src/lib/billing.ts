@@ -110,14 +110,23 @@ function numericCost(r: RawUsageRecord): number {
  */
 export const priceFootnote = '1 CNY ≈ $0.14 · 报价为估算'
 
+const cnyPerSecFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', useGrouping: false })
+const usdPerSec4Formatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+  useGrouping: false,
+})
+
 /**
  * Formats a per-second CNY price with approximate USD footnote.
- * Returns "¥{cny}/s · ≈${(cny*0.14).toFixed(4)}/s" or "—" for null.
+ * Returns "¥1811.95/s · ≈$253.6700/s" style via Intl (no grouping), or "—" for null.
  */
 export function formatCurrencyPair(cny: number | null | undefined): string {
   if (cny == null || !Number.isFinite(cny)) return '—'
   const usd = cny * 0.14
-  return `¥${cny.toFixed(2)}/s · ≈$${usd.toFixed(4)}/s`
+  return `${cnyPerSecFormatter.format(cny)}/s · ≈${usdPerSec4Formatter.format(usd)}/s`
 }
 
 /**

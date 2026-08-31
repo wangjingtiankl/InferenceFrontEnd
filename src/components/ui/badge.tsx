@@ -30,8 +30,23 @@ export function Badge({
   )
 }
 
+export function normalizeState(label: string): string {
+  return label.toLowerCase().trim().replace(/[-_\s]+/g, '_').replace(/^_+|_+$/g, '')
+}
+
+export const STATE_HEX: Record<BadgeVariant, string> = {
+  success: '#22c55e',
+  danger: '#ef4444',
+  warning: '#f59e0b',
+  info: '#6366F1',
+  secondary: '#A1A1AA',
+  default: '#6366F1',
+  outline: '#A1A1AA',
+}
+
 // 9 deployment states + 10 training states (canonical)
 export function stateBadge(state: string): BadgeVariant {
+  const normalized = normalizeState(state)
   const map: Record<string, BadgeVariant> = {
     // deployment 9: creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed
     creating: 'info',
@@ -58,5 +73,11 @@ export function stateBadge(state: string): BadgeVariant {
     deleted: 'danger',
     deprecated: 'warning',
   }
-  return map[state] ?? 'secondary'
+  return map[normalized] ?? 'secondary'
+}
+
+export function stateColorHex(state: string): string {
+  const normalized = normalizeState(state)
+  const v = stateBadge(normalized)
+  return STATE_HEX[v] ?? STATE_HEX.secondary
 }

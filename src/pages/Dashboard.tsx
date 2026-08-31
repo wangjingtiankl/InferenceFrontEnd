@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { getBillingRollup } from '@/lib/billing'
+import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import {
   Upload,
@@ -221,10 +222,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="font-mono text-lg text-[#FAFAFA] motion-reduce:transition-none">总览 Dashboard</h1>
-        <span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>
-      </div>
+      <PageHeader title="总览" enTitle="Dashboard" actions={<span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>} />
 
       {(() => {
         const showOnboarding = !models.isLoading && !deployments.isLoading && (!hasModels || !hasDeployments)

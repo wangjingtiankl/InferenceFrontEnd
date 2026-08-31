@@ -11,6 +11,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MoreHorizontal, X } from 'lucide-react'
+import { Breadcrumb } from '@/components/Breadcrumb'
 
 const nav = NAV_ITEMS
 
@@ -21,9 +22,9 @@ const MOBILE_OVERFLOW_TOS = ['/datasets', '/quantization', '/gpu', '/keys', '/bi
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
-  'inline-flex h-7 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
+  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
 const pillRailBase =
-  'flex h-8 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
+  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
 
 export function Layout() {
   const { user, logout } = useAuth()
@@ -99,7 +100,7 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-8 w-[112px] shrink-0 truncate border border-[#222225] bg-[#111113] px-2 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:w-[128px] sm:px-2 xl:w-[140px] 2xl:w-[150px]"
+              className="h-10 w-[112px] shrink-0 truncate border border-[#222225] bg-[#111113] px-2 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:w-[128px] sm:px-2 xl:w-[140px] 2xl:w-[150px]"
               aria-label="选择组织"
             >
               <option value="" disabled>
@@ -120,7 +121,7 @@ export function Layout() {
                 aria-expanded={showCreate}
                 aria-label="新建组织"
                 title="新建组织"
-                className="h-8 w-8 shrink-0 border border-[#222225] bg-[#111113] p-0 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                className="h-10 w-10 shrink-0 border border-[#222225] bg-[#111113] p-0 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
               >
                 ＋
               </Button>
@@ -144,7 +145,7 @@ export function Layout() {
                     placeholder="新建组织"
                     value={newOrg}
                     onChange={(e) => setNewOrg(e.target.value)}
-                    className="h-8 w-40 shrink-0 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-[#71717a] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1]"
+                    className="h-10 w-40 shrink-0 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-enterprise-subtle hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1]"
                     aria-label="新建组织名"
                     autoFocus
                   />
@@ -152,7 +153,7 @@ export function Layout() {
                     type="submit"
                     size="sm"
                     disabled={!newOrg.trim() || creating}
-                    className="h-8 shrink-0 whitespace-nowrap border border-[#FAFAFA] bg-[#FAFAFA] px-3 font-mono text-xs text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                    className="h-10 shrink-0 whitespace-nowrap border border-[#FAFAFA] bg-[#FAFAFA] px-3 font-mono text-xs text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
                   >
                     创建
                   </Button>
@@ -162,7 +163,7 @@ export function Layout() {
                     variant="ghost"
                     onClick={() => setShowCreate(false)}
                     aria-label="关闭"
-                    className="h-8 w-8 shrink-0 border border-transparent p-0 font-mono text-xs text-[#71717a] hover:text-[#FAFAFA]"
+                    className="h-10 w-10 shrink-0 border border-transparent p-0 font-mono text-xs text-enterprise-subtle hover:text-enterprise-text"
                   >
                     ✕
                   </Button>
@@ -179,7 +180,7 @@ export function Layout() {
                 await logout()
                 navigate('/login')
               }}
-              className="h-8 shrink-0 whitespace-nowrap border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+              className="h-10 shrink-0 whitespace-nowrap border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
             >
               退出
             </Button>
@@ -205,8 +206,14 @@ export function Layout() {
                     )
                   }
                 >
-                  <span className="font-medium tracking-tight">{dashboardNav.label}</span>
-                  <span className="font-mono text-xs tracking-wide opacity-60">{dashboardNav.sub}</span>
+                  {({ isActive }) => (
+                    <>
+                      <span className="font-medium tracking-tight">{dashboardNav.label}</span>
+                      <span className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}>
+                        {dashboardNav.sub}
+                      </span>
+                    </>
+                  )}
                 </NavLink>
               </div>
 
@@ -214,7 +221,7 @@ export function Layout() {
 
               {NAV_GROUPS.map((group) => (
                 <div key={group.heading} className="space-y-2">
-                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">{group.heading}</p>
+                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{group.heading}</p>
                   <div className="space-y-1">
                     {group.items.map((n) => (
                       <NavLink
@@ -228,8 +235,16 @@ export function Layout() {
                           )
                         }
                       >
-                        <span className="font-medium tracking-tight">{n.label}</span>
-                        <span className="font-mono text-xs tracking-wide opacity-60">{n.sub}</span>
+                        {({ isActive }) => (
+                          <>
+                            <span className="font-medium tracking-tight">{n.label}</span>
+                            <span
+                              className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}
+                            >
+                              {n.sub}
+                            </span>
+                          </>
+                        )}
                       </NavLink>
                     ))}
                   </div>
@@ -246,10 +261,11 @@ export function Layout() {
           className="min-w-0 flex-1 bg-[#000] p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:p-6 lg:pb-6"
           aria-label="主内容"
         >
+          <Breadcrumb />
           <div key={location.pathname} className="motion-route">
             <Outlet />
           </div>
-          <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-[#71717a]">
+          <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-enterprise-subtle">
             <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">
               Org-isolated <span aria-hidden="true">·</span> Secure
             </span>
@@ -265,8 +281,8 @@ export function Layout() {
         aria-label="移动端底部导航"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#222225] bg-[#000] lg:hidden"
       >
-        <div className="relative flex items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-          <div className="flex flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
+        <div className="relative flex min-h-10 items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <div className="flex min-h-10 flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
             {mobilePrimary.map((n) => (
               <NavLink
                 key={n.to}
@@ -296,7 +312,7 @@ export function Layout() {
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             {mobileMoreOpen && (
-              <div className="absolute bottom-full right-0 mb-2 flex min-w-[160px] flex-col gap-1 border border-[#222225] bg-[#000] p-1 shadow-none">
+              <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-[#222225] bg-[#000] p-1 shadow-none">
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">更多</span>
                   <IconButton
@@ -314,7 +330,7 @@ export function Layout() {
                   if (!items.length) return null
                   return (
                     <div key={group.heading} className="space-y-1">
-                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">{group.heading}</p>
+                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{group.heading}</p>
                       {items.map((n) => (
                         <NavLink
                           key={n.to}
@@ -322,7 +338,7 @@ export function Layout() {
                           onClick={() => setMobileMoreOpen(false)}
                           className={({ isActive }) =>
                             cn(
-                              'flex h-8 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+                              'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
                               isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
                             )
                           }

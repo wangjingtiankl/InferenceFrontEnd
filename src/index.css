@@ -196,7 +196,7 @@
     --enterprise-border-subtle: #1a1a1e;
     --enterprise-text: #FAFAFA;
     --enterprise-muted: #A1A1AA;
-    --enterprise-subtle: #71717a;
+    --enterprise-subtle: #76767E;
     --enterprise-dim: #3f3f46;
     --enterprise-indigo: #6366F1;
     --enterprise-indigo-strong: #4338CA;
@@ -253,7 +253,7 @@
     --enterprise-border-subtle: #1a1a1e;
     --enterprise-text: #FAFAFA;
     --enterprise-muted: #A1A1AA;
-    --enterprise-subtle: #71717a;
+    --enterprise-subtle: #8A8A93;
     --enterprise-dim: #3f3f46;
     --enterprise-indigo: #6366F1;
     --enterprise-indigo-strong: #4338CA;
@@ -312,7 +312,7 @@
       --enterprise-border-subtle: #1a1a1e;
       --enterprise-text: #FAFAFA;
       --enterprise-muted: #A1A1AA;
-      --enterprise-subtle: #71717a;
+      --enterprise-subtle: #8A8A93;
       --enterprise-dim: #3f3f46;
       --enterprise-indigo: #6366F1;
       --enterprise-indigo-strong: #4338CA;
@@ -559,3 +559,5 @@
 pre { overflow-x: auto; max-width: 100%; }
 /* 暗色终端内 pre 保持深色 */
 .landing-terminal pre { overflow-x: auto; }
+/* 表格横溢兜底 — 横滑不截断，触摸顺滑 */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }

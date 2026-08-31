@@ -1,4 +1,5 @@
 import { PieChart, Activity } from '@/components/ui/icon'
+import { stateBadge, stateColorHex } from '@/components/ui/badge'
 
 type DistItem = { label: string; count: number }
 
@@ -8,6 +9,7 @@ type StatusDistributionChartProps = {
   emptyText?: string
   ariaLabel?: string
   color?: string
+  getColor?: (label: string) => string
 }
 
 function totalCount(items: DistItem[]): number {
@@ -16,12 +18,20 @@ function totalCount(items: DistItem[]): number {
   return sum
 }
 
+function barColorFor(label: string): string {
+  const variant = stateBadge(label)
+  // Unknown labels fallback to indigo (info) rather than muted gray, preserving prior semantics
+  if (variant === 'secondary') return '#6366F1'
+  return stateColorHex(label)
+}
+
 export function StatusDistributionChart({
   title,
   data,
   emptyText = 'No items yet',
   ariaLabel,
-  color = '#6366F1',
+  color,
+  getColor,
 }: StatusDistributionChartProps) {
   const total = totalCount(data)
   const sorted = [...data].sort((a, b) => b.count - a.count)
@@ -75,6 +85,7 @@ export function StatusDistributionChart({
           const pct = total > 0 ? (item.count / total) * 100 : 0
           const widthPct = max > 0 ? (item.count / max) * 100 : 0
           const isSingle = data.length === 1
+          const barColor = getColor ? getColor(item.label) : (color ?? barColorFor(item.label))
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -88,7 +99,7 @@ export function StatusDistributionChart({
                   className="h-full rounded-full motion-transition"
                   style={{
                     width: `${Math.max(isSingle ? 100 : pct < 4 ? 4 : pct, widthPct > 0 ? widthPct : 0)}%`,
-                    background: color,
+                    background: barColor,
                     minWidth: item.count > 0 ? '6px' : '0',
                   }}
                 />

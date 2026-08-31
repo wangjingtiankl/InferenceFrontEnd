@@ -5,16 +5,19 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Copy, Check } from '@/components/ui/icon'
 
 type CopyableIdProps = {
-  id: unknown
+  id?: unknown
+  value?: unknown
+  label?: string
   len?: number
   middle?: boolean
   className?: string
   monoClassName?: string
-}
+} & ({ id: unknown } | { value: unknown })
 
-export function CopyableId({ id, len = 8, middle = false, className, monoClassName }: CopyableIdProps) {
+export function CopyableId({ id, value, label, len = 8, middle = false, className, monoClassName }: CopyableIdProps) {
   const [copied, setCopied] = useState(false)
-  const full = String(id ?? '')
+  const raw = (value ?? id) as unknown
+  const full = String(raw ?? '')
   if (!full) return <span className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}>—</span>
   const short = middle ? shortIdMiddle(full) : shortId(full, len)
   const { title } = idDisplayProps(full, { len, middle })
@@ -29,6 +32,7 @@ export function CopyableId({ id, len = 8, middle = false, className, monoClassNa
 
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
+      {label ? <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{label}</span> : null}
       <span
         className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}
         title={title}

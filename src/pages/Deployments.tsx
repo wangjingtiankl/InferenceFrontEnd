@@ -11,6 +11,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import type { Deployment, DeploymentPlan, GpuType, Model, ModelVersion } from '@/types/api'
@@ -246,10 +247,11 @@ export function Deployments() {
   if (!activeOrgId) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">部署 Deployments</h1>
-          <Badge variant="outline" className="shrink-0 font-mono text-xs">0 deployments</Badge>
-        </div>
+        <PageHeader
+          title="部署"
+          enTitle="Deployments"
+          actions={<Badge variant="outline" className="shrink-0 font-mono text-xs">0 deployments</Badge>}
+        />
         <Card className="border border-dashed border-[#222225] bg-[#000] shadow-none">
           <CardContent className="p-8 text-center">
             <p className="font-serif text-sm font-medium text-[#FAFAFA]">No organization selected</p>
@@ -262,35 +264,96 @@ export function Deployments() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">部署 Deployments</h1>
-        <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="outline" className="shrink-0 font-mono text-xs">{count} deployments</Badge>
-          <Button
-            size="sm"
-            variant={expertMode ? 'default' : 'outline'}
-            onClick={() => setExpertMode((v) => !v)}
-            aria-pressed={expertMode}
-            className="font-mono text-xs"
-          >
-            Expert mode
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="部署"
+        enTitle="Deployments"
+        actions={
+          <>
+            <Badge variant="outline" className="shrink-0 font-mono text-xs">{count} deployments</Badge>
+            <Button
+              size="sm"
+              variant={expertMode ? 'default' : 'outline'}
+              onClick={() => setExpertMode((v) => !v)}
+              aria-pressed={expertMode}
+              className="font-mono text-xs"
+            >
+              Expert mode
+            </Button>
+          </>
+        }
+      />
 
       {/* Wizard progress — 4 steps */}
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs" aria-label="Deployment wizard progress">
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs font-semibold ${step >= 1 ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA]'}`} aria-current={step === 1 ? 'step' : undefined}>1</span>
-        <span className={step === 1 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}>Pick model</span>
-        <span className="text-[#A1A1AA]" aria-hidden="true">→</span>
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs font-semibold ${canShowStep2 ? (step >= 2 ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA]') : 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'}`} aria-current={step === 2 ? 'step' : undefined}>2</span>
-        <span className={step === 2 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}>Pick version</span>
-        <span className="text-[#A1A1AA]" aria-hidden="true">→</span>
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs font-semibold ${canShowStep3 ? (step >= 3 ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA]') : 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'}`} aria-current={step === 3 ? 'step' : undefined}>3</span>
-        <span className={step === 3 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}>Sizing</span>
-        <span className="text-[#A1A1AA]" aria-hidden="true">→</span>
-        <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs font-semibold ${canShowStep4 ? (step >= 4 ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA]') : 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'}`} aria-current={step === 4 ? 'step' : undefined}>4</span>
-        <span className={step === 4 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}>Deploy</span>
+      <div className="flex items-center gap-0 font-mono text-xs" aria-label="Deployment wizard progress">
+        <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
+              step === 1
+                ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                : step > 1
+                  ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                  : 'border-[#222225] bg-[#111113] text-[#A1A1AA]'
+            }`}
+            aria-current={step === 1 ? 'step' : undefined}
+          >
+            {step > 1 ? '✓' : '1'}
+          </span>
+          <span className={`text-center ${step === 1 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}`}>Pick model</span>
+        </div>
+        <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 1 ? 'bg-[#6366F1]' : 'bg-[#222225]'}`} aria-hidden="true" />
+        <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep2 && step < 2 ? 'opacity-60' : ''}`}>
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
+              step === 2
+                ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                : step > 2
+                  ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                  : !canShowStep2
+                    ? 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'
+                    : 'border-[#222225] bg-[#111113] text-[#A1A1AA]'
+            }`}
+            aria-current={step === 2 ? 'step' : undefined}
+          >
+            {step > 2 ? '✓' : '2'}
+          </span>
+          <span className={`text-center ${step === 2 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}`}>Pick version</span>
+        </div>
+        <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 2 ? 'bg-[#6366F1]' : 'bg-[#222225]'}`} aria-hidden="true" />
+        <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep3 && step < 3 ? 'opacity-60' : ''}`}>
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
+              step === 3
+                ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                : step > 3
+                  ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                  : !canShowStep3
+                    ? 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'
+                    : 'border-[#222225] bg-[#111113] text-[#A1A1AA]'
+            }`}
+            aria-current={step === 3 ? 'step' : undefined}
+          >
+            {step > 3 ? '✓' : '3'}
+          </span>
+          <span className={`text-center ${step === 3 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}`}>Sizing</span>
+        </div>
+        <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 3 ? 'bg-[#6366F1]' : 'bg-[#222225]'}`} aria-hidden="true" />
+        <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep4 && step < 4 ? 'opacity-60' : ''}`}>
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
+              step === 4
+                ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                : step > 4
+                  ? 'border-[#6366F1] bg-[#6366F1] text-white'
+                  : !canShowStep4
+                    ? 'border-[#222225] bg-[#000] text-[#71717a] opacity-60'
+                    : 'border-[#222225] bg-[#111113] text-[#A1A1AA]'
+            }`}
+            aria-current={step === 4 ? 'step' : undefined}
+          >
+            {step > 4 ? '✓' : '4'}
+          </span>
+          <span className={`text-center ${step === 4 ? 'text-[#FAFAFA] font-medium' : 'text-[#A1A1AA]'}`}>Deploy</span>
+        </div>
         {canShowStep4 ? <span className="ml-2 hidden text-[#22c55e] sm:inline">✓ validated</span> : null}
       </div>
 
@@ -496,12 +559,13 @@ export function Deployments() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
-                  variant="default"
+                  variant={plan ? 'outline' : 'default'}
                   onClick={handlePlan}
                   loading={planLoading}
-                  disabled={!modelId.trim() || !versionId.trim()}
+                  disabled={planLoading || !modelId.trim() || !versionId.trim()}
+                  aria-busy={planLoading || undefined}
                 >
-                  Preview resources
+                  {planLoading ? 'Fetching…' : 'Preview resources'}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>Refresh</Button>
                 {!plan ? <span className="inline-flex items-center text-xs text-[#A1A1AA]">Preview resources before deploying</span> : null}
@@ -631,19 +695,42 @@ export function Deployments() {
                 </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Select model">
-                  {models.map((m) => {
+                  {models.map((m, idx) => {
                     const mr = m as unknown as Record<string, unknown>
                     const id = String(mr.id ?? '')
                     const isSelected = modelId === id
+                    const selectedIdx = models.findIndex((mm) => String((mm as unknown as Record<string, unknown>).id ?? '') === modelId)
+                    const rovingTabIndex = isSelected ? 0 : selectedIdx === -1 ? (idx === 0 ? 0 : -1) : -1
                     return (
-                      <button
+                      <div
                         key={id}
-                        type="button"
                         role="radio"
                         aria-checked={isSelected}
                         aria-label={`${String(mr.name ?? id)} ${shortId(id)} ${String(mr.lifecycleState ?? '')}`}
                         onClick={() => handleModelSelect(id)}
-                        className={`text-left rounded-none border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none ${isSelected ? 'border-[#6366F1] bg-[#111113] ring-2 ring-[#6366F1] ring-offset-2 ring-offset-[#000]' : 'border-[#222225] bg-[#111113] hover:border-[#3f3f46] hover:bg-[#0a0a0a]'}`}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            handleModelSelect(id)
+                            return
+                          }
+                          if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+                            e.preventDefault()
+                            const group = (e.currentTarget as HTMLElement).closest('[role="radiogroup"]')
+                            if (!group) return
+                            const items = Array.from(group.querySelectorAll('[role="radio"]')) as HTMLElement[]
+                            const curIdx = items.indexOf(e.currentTarget as HTMLElement)
+                            let nextIdx = curIdx
+                            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (curIdx + 1) % items.length
+                            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (curIdx - 1 + items.length) % items.length
+                            else if (e.key === 'Home') nextIdx = 0
+                            else if (e.key === 'End') nextIdx = items.length - 1
+                            const next = items[nextIdx]
+                            if (next) next.focus()
+                          }
+                        }}
+                        tabIndex={rovingTabIndex}
+                        className={`flex flex-col rounded-none border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] cursor-pointer motion-reduce:transition-none ${isSelected ? 'border-[#6366F1] bg-[#111113] ring-2 ring-[#6366F1] ring-offset-2 ring-offset-[#000]' : 'border-[#222225] bg-[#111113] hover:border-[#3f3f46] hover:bg-[#0a0a0a]'}`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-mono text-sm font-medium leading-none text-[#FAFAFA] truncate">{String(mr.name ?? id)}</span>
@@ -655,7 +742,10 @@ export function Deployments() {
                           <CopyableId id={mr.id} />
                         </div>
                         {selectedModel && isSelected ? <span className="mt-2 inline-flex rounded-full bg-[#6366F1] px-2 py-0.5 font-mono text-xs font-semibold text-white">selected</span> : null}
-                      </button>
+                        <span className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-[#222225] bg-[#000] px-4 py-1.5 font-mono text-xs font-medium text-[#FAFAFA] group-hover:border-[#3f3f46] group-hover:bg-[#0a0a0a]" aria-hidden="true">
+                          选择此模型 →
+                        </span>
+                      </div>
                     )
                   })}
                 </div>
@@ -712,7 +802,7 @@ export function Deployments() {
                     <Input value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} placeholder="filter versions by id or tag" className="max-w-sm font-mono text-xs" aria-label="Filter versions" disabled={!canShowStep2} />
                     {versionFilter ? <Button size="sm" variant="ghost" onClick={() => setVersionFilter('')} className="font-mono text-xs">Clear</Button> : null}
                   </div>
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select version">
+                  <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Select version">
                     {filteredAvailableVersions.map((v) => {
                       const vr = v as unknown as Record<string, unknown>
                       const id = String(vr.id ?? '')
@@ -781,13 +871,14 @@ export function Deployments() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
-                      variant="default"
+                      variant={plan ? 'outline' : 'default'}
                       onClick={handlePlan}
                       loading={planLoading}
-                      disabled={!modelId.trim() || !versionId.trim()}
+                      disabled={planLoading || !modelId.trim() || !versionId.trim()}
+                      aria-busy={planLoading || undefined}
                       id="sizing-preview-btn"
                     >
-                      Preview resources
+                      {planLoading ? 'Fetching…' : 'Preview resources'}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>Refresh</Button>
                     {!plan ? <span className="inline-flex items-center font-mono text-xs text-[#A1A1AA]">Preview resources before deploying</span> : <span className="inline-flex items-center font-mono text-xs text-[#22c55e]">Hint: validated — continue to Deploy ↓</span>}
@@ -959,7 +1050,7 @@ export function Deployments() {
               action={
                 <Button
                   type="button"
-                  variant="default"
+                  variant="outline"
                   className="min-h-11 rounded-full px-5 text-sm font-medium"
                   onClick={() => {
                     document.getElementById('deploy-step-1')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })

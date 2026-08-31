@@ -8,6 +8,7 @@ import { Label, Select } from '@/components/ui/input'
 import { JsonViewer } from '@/components/JsonViewer'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { PageHeader } from '@/components/PageHeader'
 import type { GpuType } from '@/types/api'
 
 function gpuId(g: unknown): string {
@@ -531,17 +532,16 @@ export function GpuCatalog() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col">
-          <h1 className="font-serif text-h1 font-bold leading-[1.1] text-[#FAFAFA]">GPU Catalog</h1>
-          <p className="mt-1 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
-            算力市场 <span aria-hidden="true">·</span> 按小时计费 <span aria-hidden="true">·</span> {count} types
-          </p>
-        </div>
-        <Badge variant="outline" className="shrink-0 border-[#222225] bg-[#111113] font-mono text-xs tabular-nums text-[#FAFAFA]">
-          {count} types
-        </Badge>
-      </div>
+      <PageHeader
+        title="算力市场"
+        enTitle="GPU Catalog"
+        description={`按小时计费 · ${count} types`}
+        actions={
+          <Badge variant="outline" className="shrink-0 border-[#222225] bg-[#111113] font-mono text-xs tabular-nums text-[#FAFAFA]">
+            {count} types
+          </Badge>
+        }
+      />
 
       {/* catalog + capacity inside light TerminalCard cell + BlueprintGrid */}
       <BlueprintGrid>

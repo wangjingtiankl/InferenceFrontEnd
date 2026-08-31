@@ -23,9 +23,9 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
   sm: 'h-8 px-4 text-xs rounded-full',
-  default: 'h-9 px-5 py-2 text-xs rounded-full',
+  default: 'h-10 px-5 py-2 text-xs rounded-full',
   lg: 'h-11 px-6 text-sm rounded-full',
-  icon: 'h-9 w-9 rounded-full',
+  icon: 'h-10 w-10 rounded-full',
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
