@@ -355,7 +355,7 @@ export function Dashboard() {
       })()}
 
       <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
-        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none min-h-[148px] flex flex-col">
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Database className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
@@ -363,7 +363,7 @@ export function Dashboard() {
             </h2>
             <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">注册表 — 校验后可用</p>
           </div>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex-1 space-y-3">
             {models.isLoading ? (
               <Badge variant="outline" aria-busy="true" aria-label="加载模型中" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
                 加载中…
@@ -419,7 +419,7 @@ export function Dashboard() {
           </div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none min-h-[148px] flex flex-col">
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Server className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
@@ -427,7 +427,7 @@ export function Dashboard() {
             </h2>
             <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">在线端点 — 自动扩缩容</p>
           </div>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex-1 space-y-3">
             {deployments.isLoading ? (
               <Badge variant="outline" aria-busy="true" aria-label="加载部署中" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
                 加载中…
@@ -483,7 +483,7 @@ export function Dashboard() {
           </div>
         </BlueprintGridCell>
 
-        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
+        <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none min-h-[148px] flex flex-col">
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Wallet className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
@@ -491,7 +491,7 @@ export function Dashboard() {
             </h2>
             <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">当月累计 · 按账单汇总口径</p>
           </div>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex-1 space-y-3">
             {billing.isLoading ? (
               <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
                 加载中…

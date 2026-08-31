@@ -377,6 +377,7 @@ export function GpuCatalog() {
   const [gpuType, setGpuType] = useState('')
   const [sortKey, setSortKey] = useState<'price' | 'memory' | 'type' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [gpuTab, setGpuTab] = useState<'pool' | 'queue' | 'config' | 'capacity'>('pool')
 
   const catalog = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
@@ -561,7 +562,7 @@ export function GpuCatalog() {
             ) : (
               <div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left font-mono text-xs tabular-nums" aria-label="GPU catalog">
+                  <table className="min-w-[720px] w-full text-left font-mono text-xs tabular-nums" aria-label="GPU catalog">
                     <caption className="sr-only">GPU catalog — types, VRAM, price per hour, availability</caption>
                     <thead className="bg-[#0a0a0a] text-[#FAFAFA] font-mono">
                       <tr className="border-b border-[#222225]">
@@ -703,104 +704,148 @@ export function GpuCatalog() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* diagnostics as blueprint grid gap-px bg-[#222225] */}
-      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
-        <BlueprintGridCell className="bg-[#111113]">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Dispatch</div>
-          <div className="space-y-4">
-            <div>
-              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Runtimes</div>
-              {dispatchRuntimes.isLoading ? (
+      {/* diagnostics as tabs — Pool/Queue/Config/Capacity */}
+      <div className="border border-[#222225] bg-[#000]">
+        <div role="tablist" aria-label="GPU diagnostics" className="flex items-center gap-1 border-b border-[#222225] bg-[#111113] px-2 py-1">
+          {([
+            { id: 'pool', label: 'Pool' },
+            { id: 'queue', label: 'Queue' },
+            { id: 'config', label: 'Config' },
+            { id: 'capacity', label: 'Capacity' },
+          ] as const).map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={gpuTab === t.id}
+              aria-controls={`gpu-panel-${t.id}`}
+              id={`gpu-tab-${t.id}`}
+              onClick={() => setGpuTab(t.id)}
+              className={`inline-flex h-7 items-center rounded-full border px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${gpuTab === t.id ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="p-4">
+          {gpuTab === 'pool' ? (
+            <div id="gpu-panel-pool" role="tabpanel" aria-labelledby="gpu-tab-pool" tabIndex={0}>
+              {pool.isLoading ? (
                 <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
-              ) : dispatchRuntimes.isError ? (
+              ) : pool.isError ? (
                 <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  <div>{errorMessage(dispatchRuntimes.error)}</div>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
+                  <div>{errorMessage(pool.error)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
                     Retry
                   </Button>
                 </div>
-              ) : dispatchRuntimes.data ? (
+              ) : pool.data ? (
                 <div className="space-y-2">
-                  <RuntimePills data={dispatchRuntimes.data} />
+                  <PoolSummary data={pool.data} />
                   <TerminalCardDark className="p-2">
-                    <JsonViewer data={dispatchRuntimes.data} title="Raw runtimes" defaultCollapsed />
+                    <JsonViewer data={pool.data} title="Raw pool" defaultCollapsed />
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No runtimes data.</div>
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No pool state.</div>
               )}
             </div>
-            <div className="border-t border-[#222225] pt-4">
-              <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Configuration</div>
-              {dispatchConfig.isLoading ? (
+          ) : null}
+          {gpuTab === 'queue' ? (
+            <div id="gpu-panel-queue" role="tabpanel" aria-labelledby="gpu-tab-queue" tabIndex={0}>
+              {queue.isLoading ? (
                 <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
-              ) : dispatchConfig.isError ? (
+              ) : queue.isError ? (
                 <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  <div>{errorMessage(dispatchConfig.error)}</div>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
+                  <div>{errorMessage(queue.error)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
                     Retry
                   </Button>
                 </div>
-              ) : dispatchConfig.data ? (
+              ) : queue.data ? (
                 <div className="space-y-2">
-                  <ConfigSummary data={dispatchConfig.data} />
+                  <QueueSummary data={queue.data} />
                   <TerminalCardDark className="p-2">
-                    <JsonViewer data={dispatchConfig.data} title="Raw config" defaultCollapsed />
+                    <JsonViewer data={queue.data} title="Raw queue" defaultCollapsed />
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No dispatch config.</div>
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No queue state.</div>
               )}
             </div>
-          </div>
-        </BlueprintGridCell>
-
-        <BlueprintGridCell className="bg-[#111113]">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Pool</div>
-          {pool.isLoading ? (
-            <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
-          ) : pool.isError ? (
-            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-              <div>{errorMessage(pool.error)}</div>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
-                Retry
-              </Button>
+          ) : null}
+          {gpuTab === 'config' ? (
+            <div id="gpu-panel-config" role="tabpanel" aria-labelledby="gpu-tab-config" tabIndex={0} className="space-y-4">
+              <div>
+                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Runtimes</div>
+                {dispatchRuntimes.isLoading ? (
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                ) : dispatchRuntimes.isError ? (
+                  <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                    <div>{errorMessage(dispatchRuntimes.error)}</div>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : dispatchRuntimes.data ? (
+                  <div className="space-y-2">
+                    <RuntimePills data={dispatchRuntimes.data} />
+                    <TerminalCardDark className="p-2">
+                      <JsonViewer data={dispatchRuntimes.data} title="Raw runtimes" defaultCollapsed />
+                    </TerminalCardDark>
+                  </div>
+                ) : (
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No runtimes data.</div>
+                )}
+              </div>
+              <div className="border-t border-[#222225] pt-4">
+                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Configuration</div>
+                {dispatchConfig.isLoading ? (
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                ) : dispatchConfig.isError ? (
+                  <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                    <div>{errorMessage(dispatchConfig.error)}</div>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : dispatchConfig.data ? (
+                  <div className="space-y-2">
+                    <ConfigSummary data={dispatchConfig.data} />
+                    <TerminalCardDark className="p-2">
+                      <JsonViewer data={dispatchConfig.data} title="Raw config" defaultCollapsed />
+                    </TerminalCardDark>
+                  </div>
+                ) : (
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No dispatch config.</div>
+                )}
+              </div>
             </div>
-          ) : pool.data ? (
-            <div className="space-y-2">
-              <PoolSummary data={pool.data} />
-              <TerminalCardDark className="p-2">
-                <JsonViewer data={pool.data} title="Raw pool" defaultCollapsed />
-              </TerminalCardDark>
+          ) : null}
+          {gpuTab === 'capacity' ? (
+            <div id="gpu-panel-capacity" role="tabpanel" aria-labelledby="gpu-tab-capacity" tabIndex={0}>
+              {capacity.isLoading || capacity.isFetching ? (
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading capacity…</div>
+              ) : capacity.isError ? (
+                <div>
+                  <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error)}</div>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>
+                    Retry
+                  </Button>
+                </div>
+              ) : capacity.data ? (
+                <div className="space-y-3">
+                  <CapacitySummary data={capacity.data} />
+                  <TerminalCardDark className="p-3">
+                    <JsonViewer data={capacity.data} title="Raw capacity" defaultCollapsed />
+                  </TerminalCardDark>
+                </div>
+              ) : (
+                <div className="border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Select a GPU type and query capacity.</div>
+              )}
             </div>
-          ) : (
-            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No pool state.</div>
-          )}
-        </BlueprintGridCell>
-
-        <BlueprintGridCell className="bg-[#111113]">
-          <div className="mb-3 font-mono text-xs font-medium tracking-wide text-[#A1A1AA]">Queue</div>
-          {queue.isLoading ? (
-            <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
-          ) : queue.isError ? (
-            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-              <div>{errorMessage(queue.error)}</div>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
-                Retry
-              </Button>
-            </div>
-          ) : queue.data ? (
-            <div className="space-y-2">
-              <QueueSummary data={queue.data} />
-              <TerminalCardDark className="p-2">
-                <JsonViewer data={queue.data} title="Raw queue" defaultCollapsed />
-              </TerminalCardDark>
-            </div>
-          ) : (
-            <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No queue state.</div>
-          )}
-        </BlueprintGridCell>
-      </BlueprintGrid>
+          ) : null}
+        </div>
+      </div>
     </div>
   )
 }

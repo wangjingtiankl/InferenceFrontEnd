@@ -83,6 +83,7 @@ export function DeploymentDetail() {
           <p className="mt-1 text-xs leading-5 text-[#ef4444]">
             {status === 404 ? 'Not found — cross-org access returns 404 not 403 (single-mechanism isolation).' : 'Failed to load deployment.'}
           </p>
+          {status === 404 ? <p lang="zh-CN" className="mt-1 text-xs leading-5 text-[#A1A1AA]">可用ID：可从 /deployments 列表复制</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="text-[#A1A1AA]">requested</span>
             <CopyableId id={id} len={12} />
@@ -106,9 +107,15 @@ export function DeploymentDetail() {
       <div className="space-y-3">
         <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-4" role="alert">
           <p className="font-mono text-xs font-semibold text-[#ef4444]">404 deployment-lifecycle.DEPLOYMENT_NOT_FOUND: Deployment not found</p>
+          <p lang="zh-CN" className="mt-1 text-xs leading-5 text-[#A1A1AA]">可用ID：可从 /deployments 列表复制</p>
           <div className="mt-2 flex items-center gap-2 font-mono text-xs">
             <CopyableId id={id} len={12} />
             <span className="text-[#A1A1AA]" title={nameProps.title}>{nameProps.short}</span>
+          </div>
+          <div className="mt-3">
+            <Link to="/deployments" className="inline-flex h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+              Back to deployments
+            </Link>
           </div>
         </div>
       </div>
@@ -178,12 +185,12 @@ export function DeploymentDetail() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-none border border-[#222225]">
-            <table className="w-full text-left text-sm">
+            <table className="min-w-[720px] w-full text-left text-sm">
               <caption className="sr-only">Deployment configuration</caption>
               <thead className="bg-[#0a0a0a] text-xs text-[#FAFAFA] font-mono">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Field</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Value</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Field</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Value</th>
                 </tr>
               </thead>
               <tbody>

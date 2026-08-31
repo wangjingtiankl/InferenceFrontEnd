@@ -22,6 +22,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       {OPTIONS.map((o) => {
         const active = theme === o.value
+        const isAuto = o.value === 'system'
         return (
           <button
             key={o.value}
@@ -33,7 +34,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             className={cn(
               'inline-flex h-7 items-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
               active
-                ? 'bg-[#FAFAFA] text-[#000] shadow-sm'
+                ? `bg-[#FAFAFA] text-[#000] shadow-sm ${isAuto ? 'ring-1 ring-[#6366F1]' : ''}`
                 : 'text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]',
             )}
           >

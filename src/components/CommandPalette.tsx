@@ -34,6 +34,7 @@ function matches(query: string, hay: string): boolean {
 }
 
 const ENTITY_LIMIT = 6
+const SHORTCUT_LABEL = '⌘K / Ctrl+K'
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
@@ -265,7 +266,7 @@ export function CommandPalette() {
         <Search className="h-4 w-4" aria-hidden="true" />
         <span className="hidden xl:inline">搜索</span>
         <span className="hidden items-center gap-1 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] xl:inline-flex">
-          ⌘K
+          {SHORTCUT_LABEL}
         </span>
       </button>
       {/* mobile icon trigger — keeps palette reachable without keyboard */}
@@ -471,7 +472,7 @@ export function CommandPalette() {
             <div className="flex items-center justify-between border-t border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs text-[#A1A1AA]">
               <span className="hidden sm:inline">↑↓ 选择 · 回车 跳转 · ESC 关闭</span>
               <span className="sm:hidden">↑↓ 选择 · ↵ 跳转</span>
-              <span className="hidden sm:inline">⌘K / Ctrl+K 唤起</span>
+              <span className="hidden sm:inline">{SHORTCUT_LABEL} 唤起</span>
             </div>
           </div>
         </div>

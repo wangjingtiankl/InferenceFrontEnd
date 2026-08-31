@@ -87,8 +87,10 @@ function UsageBlock({
 
     if (isEmptyArray || isEmptyObj || nestedEmpty) {
       return (
-        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
-          {emptyLabel}
+        <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+          <BarChart3 className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{emptyLabel}</p>
+          <p className="font-mono text-xs text-[#71717a]">Try wider date range</p>
         </div>
       )
     }
@@ -275,8 +277,10 @@ function UsageBlock({
     )
   }
   return (
-    <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
-      {emptyLabel}
+    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+      <BarChart3 className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
+      <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{emptyLabel}</p>
+      <p className="font-mono text-xs text-[#71717a]">Try wider date range</p>
     </div>
   )
 }

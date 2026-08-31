@@ -227,7 +227,7 @@ export function Models() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left">
+                <table className="min-w-[720px] w-full text-left">
                   <caption className="sr-only">Models</caption>
                   <thead className="bg-[#111113]">
                     <tr className="border-b border-[#222225]">

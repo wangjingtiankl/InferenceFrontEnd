@@ -39,7 +39,8 @@ export function Layout() {
     try {
       const raw = window.localStorage.getItem(NAV_RECENT_KEY)
       const parsed = raw ? (JSON.parse(raw) as string[]) : []
-      return Array.isArray(parsed) ? parsed.slice(0, 4) : []
+      const list = Array.isArray(parsed) ? parsed.filter((t) => t !== dashboardNav.to && byTo[t]).slice(0, 4) : []
+      return list
     } catch {
       return []
     }
@@ -54,7 +55,17 @@ export function Layout() {
       const raw = window.localStorage.getItem(NAV_RECENT_KEY)
       if (raw) {
         const parsed = JSON.parse(raw) as string[]
-        if (Array.isArray(parsed) && parsed.length) setRecents(parsed.slice(0, 4))
+        if (Array.isArray(parsed) && parsed.length) {
+          const filtered = parsed.filter((t) => t !== dashboardNav.to && byTo[t]).slice(0, 4)
+          setRecents(filtered)
+          if (filtered.length !== parsed.length || filtered.some((v, i) => v !== parsed[i])) {
+            try {
+              window.localStorage.setItem(NAV_RECENT_KEY, JSON.stringify(filtered))
+            } catch {
+              // ignore
+            }
+          }
+        }
       }
     } catch {
       // ignore
@@ -66,7 +77,7 @@ export function Layout() {
     const sorted = [...nav].sort((a, b) => b.to.length - a.to.length)
     const matched = sorted.find((n) => path === n.to || path.startsWith(`${n.to}/`))
     const to = matched ? matched.to : null
-    if (!to) return
+    if (!to || to === dashboardNav.to || !byTo[to]) return
     setRecents((prev) => {
       const next = [to, ...prev.filter((p) => p !== to)].slice(0, 4)
       if (next.length === prev.length && next.every((v, i) => v === prev[i])) return prev
@@ -84,6 +95,7 @@ export function Layout() {
   const headerPrimary = HEADER_PRIMARY_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
   const mobilePrimary = headerPrimary
   const mobileOverflow = MOBILE_OVERFLOW_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
+  const dedupedRecents = recents.filter((t) => t !== dashboardNav.to && byTo[t])
 
   return (
     <div className="min-h-screen bg-[#000] text-[#FAFAFA]">
@@ -96,7 +108,7 @@ export function Layout() {
 
       {/* header — enterprise 55px hairline #222225 like Landing */}
       <header className="sticky top-0 z-40 flex h-[55px] items-center border-b border-[#222225] bg-[#000]">
-        <div className="mx-auto flex w-full max-w-[1280px] items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 sm:px-6 lg:gap-4">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-7 w-7 items-center justify-center border border-[#222225] bg-[#FAFAFA] font-mono text-xs font-bold tracking-widest text-[#000]">
               IA
@@ -145,13 +157,17 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2.5">
-            <ThemeToggle />
-            <CommandPalette />
+          <div className="ml-auto flex min-w-0 flex-nowrap items-center gap-2.5">
+            <span className="shrink-0">
+              <ThemeToggle />
+            </span>
+            <span className="shrink-0">
+              <CommandPalette />
+            </span>
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-8 border border-[#222225] bg-[#111113] px-3 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+              className="h-8 max-w-[160px] shrink-0 truncate border border-[#222225] bg-[#111113] px-3 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
               aria-label="选择组织"
             >
               <option value="" disabled>
@@ -175,13 +191,13 @@ export function Layout() {
                   setCreating(false)
                 }
               }}
-              className="hidden items-center gap-1 md:flex"
+              className="hidden shrink-0 items-center gap-1 md:flex"
             >
               <Input
                 placeholder="新建组织"
                 value={newOrg}
                 onChange={(e) => setNewOrg(e.target.value)}
-                className="h-8 w-32 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-[#71717a] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1]"
+                className="h-8 w-28 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-[#71717a] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1] lg:w-32"
                 aria-label="新建组织名"
               />
               <Button
@@ -193,7 +209,7 @@ export function Layout() {
                 创建
               </Button>
             </form>
-            <div className="hidden font-mono text-xs text-[#A1A1AA] sm:block">{user?.email}</div>
+            <div className="hidden shrink-0 font-mono text-xs text-[#A1A1AA] sm:block">{user?.email}</div>
             <Button
               variant="ghost"
               size="sm"
@@ -201,7 +217,7 @@ export function Layout() {
                 await logout()
                 navigate('/login')
               }}
-              className="h-8 border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+              className="h-8 shrink-0 border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
             >
               退出
             </Button>
@@ -215,7 +231,7 @@ export function Layout() {
         <aside className="hidden w-[220px] shrink-0 border-r border-[#222225] bg-[#000] lg:block" aria-label="侧边栏">
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label="桌面侧边栏导航">
             <div className="space-y-4">
-              {recents.length > 0 ? (
+              {dedupedRecents.length > 0 ? (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[#71717a] uppercase">最近访问</p>
@@ -235,7 +251,7 @@ export function Layout() {
                     </button>
                   </div>
                   <div className="space-y-1">
-                    {recents.map((to) => {
+                    {dedupedRecents.map((to) => {
                       const n = byTo[to]
                       if (!n) return null
                       return (
@@ -333,7 +349,7 @@ export function Layout() {
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#222225] bg-[#000] lg:hidden"
       >
         <div className="relative flex items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-          <div className="flex flex-1 items-center gap-1 overflow-x-auto pr-2">
+          <div className="flex flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
             {mobilePrimary.map((n) => (
               <NavLink
                 key={n.to}

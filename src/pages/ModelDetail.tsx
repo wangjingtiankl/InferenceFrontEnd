@@ -488,7 +488,7 @@ export function ModelDetail() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto rounded-none border border-[#222225]">
-                    <table className="w-full text-left">
+                    <table className="min-w-[720px] w-full text-left">
                       <caption className="sr-only">Model versions</caption>
                       <thead className="bg-[#111113] text-[#A1A1AA]">
                         <tr className="border-b border-[#222225]">

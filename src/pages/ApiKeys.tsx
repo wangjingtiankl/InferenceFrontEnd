@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { Eye, EyeOff } from '@/components/ui/icon'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
 function errorMessage(error: unknown): string {
@@ -37,6 +38,7 @@ export function ApiKeys() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'newest' | 'oldest' | 'name'>('newest')
   const [storedKey, setStoredKey] = useState<string | null>(null)
+  const [visible, setVisible] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (!activeOrgId) return
@@ -313,8 +315,18 @@ export function ApiKeys() {
               </Button>
             </div>
           ) : keys.length === 0 ? (
-            <div className="p-6 text-center font-mono text-xs tabular-nums text-[#A1A1AA]">
-              No keys yet. Create one above — it will appear here as a masked prefix <span className="font-mono tabular-nums">sk-…</span>
+            <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
+                No keys yet. Create one above — it will appear here as a masked prefix <span className="font-mono tabular-nums">sk-…</span>
+              </p>
+              <Button
+                size="sm"
+                variant="default"
+                className="rounded-full"
+                onClick={() => document.getElementById('apikey-name')?.focus()}
+              >
+                Create API Key
+              </Button>
             </div>
           ) : filtered.length === 0 ? (
             <p className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">No matches for “{q}”.</p>
@@ -326,19 +338,32 @@ export function ApiKeys() {
                 const created = (() => {
                   try { return formatApiDate(k.createdAt) } catch { return k.createdAt }
                 })()
+                const isVisible = !!visible[k.id]
+                const masked = prefix.startsWith('sk-') && prefix.length >= 7 ? `sk-****${prefix.slice(-4)}` : prefix
+                const display = isVisible ? prefix : masked
                 return (
                   <NumberedRow
                     key={k.id}
                     num={num}
                     title={k.name}
-                    description={`${prefix} · ${created} · ${k.id.slice(0, 8)}`}
+                    description={`${display} · ${created} · ${k.id.slice(0, 8)}`}
                     className="bg-[#111113] hover:bg-[#0a0a0a]"
                   >
                     <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 border border-[#222225] bg-[#0a0a0a] px-2 py-1 font-mono text-xs tabular-nums text-[#FAFAFA]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
-                        {prefix}
+                        {display}
                       </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={isVisible ? 'Hide API key' : 'Show API key'}
+                        title={isVisible ? 'Hide' : 'Show'}
+                        onClick={() => setVisible((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
+                        className="h-7 w-7 p-0 font-mono text-xs tabular-nums"
+                      >
+                        {isVisible ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"

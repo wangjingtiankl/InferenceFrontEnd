@@ -9,15 +9,23 @@ export function HealthProbe() {
     refetchInterval: 30000,
     retry: 1,
   })
-  if (q.isLoading) return <span key="loading" className="motion-status inline-flex"><Badge variant="outline">Checking…</Badge></span>
-  if (q.isError)
-    return (
-      <span key="error" className="motion-status inline-flex">
+  return (
+    <span className="motion-status inline-flex" role="status" aria-live="polite" aria-atomic="true">
+      {q.isLoading ? (
+        <Badge variant="outline">Checking…</Badge>
+      ) : q.isError ? (
         <Badge variant="danger" title={q.error instanceof Error ? q.error.message : 'error'}>
           API down
         </Badge>
-      </span>
-    )
-  if (q.data?.status === 'ok') return <span key="ok" className="motion-status inline-flex"><Badge variant="success">Operational</Badge></span>
-  return <span key={String(q.data?.status ?? 'unknown')} className="motion-status inline-flex"><Badge variant="warning">{q.data?.status ?? 'unknown'}</Badge></span>
+      ) : q.data?.status === 'ok' ? (
+        <Badge variant="success" title="当前后端健康：operational">
+          Operational
+        </Badge>
+      ) : (
+        <Badge variant="warning" title={`当前后端健康：${q.data?.status ?? 'unknown'}`}>
+          {q.data?.status ?? 'unknown'}
+        </Badge>
+      )}
+    </span>
+  )
 }

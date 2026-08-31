@@ -40,4 +40,6 @@ export {
   Sun,
   Moon,
   Monitor,
+  Eye,
+  EyeOff,
 } from 'lucide-react'

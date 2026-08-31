@@ -23,7 +23,7 @@ export function TimeSeriesChart({
   valueFormatter,
   emptyText = 'No data in this range',
   ariaLabel,
-  color = '#6366F1',
+  color = 'var(--enterprise-indigo, #6366F1)',
 }: TimeSeriesChartProps) {
   const fmt = valueFormatter ?? ((v: number) => formatTick(v))
 
@@ -164,7 +164,7 @@ export function TimeSeriesChart({
           ))}
 
           {/* area fill */}
-          {areaD ? <path d={areaD} fill={color} opacity={0.08} /> : null}
+          {areaD ? <path d={areaD} fill={color} opacity={0.12} /> : null}
 
           {/* line */}
           {points.length === 1 ? null : <path d={pathD} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}

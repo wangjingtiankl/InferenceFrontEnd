@@ -166,30 +166,57 @@ export function Quantization() {
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-4">
-              <div className="grid gap-3 md:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="quant-modelId">modelId</Label>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className={modelId ? 'space-y-1.5' : 'space-y-1.5 md:col-span-2'}>
+                  <Label htmlFor="quant-modelId">modelId — VersionSelector</Label>
                   <div className="flex gap-2">
-                    <Input id="quant-modelId" value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId('') }} placeholder="select or paste" className="flex-1 overflow-hidden font-mono text-xs focus-visible:ring-[#6366F1]" aria-busy={modelsQ.isLoading} />
-                    <Select id="quant-model-select" value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId('') }} className="w-32 shrink-0 overflow-hidden font-mono text-xs focus-visible:ring-[#6366F1]" aria-label="Pick model" aria-busy={modelsQ.isLoading}>
-                      <option value="">{modelsQ.isLoading ? 'Loading…' : '— select —'}</option>
-                      {models.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.id.slice(0, 8)}</option>)}
+                    <Input
+                      id="quant-modelId"
+                      value={modelId}
+                      onChange={(e) => {
+                        setModelId(e.target.value)
+                        setVersionId('')
+                      }}
+                      placeholder="select or paste"
+                      className="flex-1 font-mono text-xs focus-visible:ring-[#6366F1]"
+                      aria-label="Model ID"
+                    />
+                    <Select
+                      id="quant-model-select"
+                      value={modelId}
+                      onChange={(e) => {
+                        setModelId(e.target.value)
+                        setVersionId('')
+                      }}
+                      className="w-32 shrink-0 font-mono text-xs focus-visible:ring-[#6366F1]"
+                      aria-label="Pick model"
+                      aria-busy={modelsQ.isLoading}
+                    >
+                      <option value="">{modelsQ.isLoading ? 'Loading…' : '— select model —'}</option>
+                      {models.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} · {m.id.slice(0, 8)}
+                        </option>
+                      ))}
                     </Select>
                   </div>
                   {modelsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-[#222225] bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">Loading models…</span></div>}
+                  {!modelId && <p className="font-mono text-xs text-[#A1A1AA]">首选模型 — 选择后显示可用版本（可粘贴任意 modelId）</p>}
                 </div>
-                <div className="space-y-1.5 md:col-span-2">
-                  <Label htmlFor="quant-versionId">versionId</Label>
-                  <div className="flex gap-2">
-                    <Input id="quant-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder="available version or derived" className="flex-1 overflow-hidden font-mono text-xs focus-visible:ring-[#6366F1]" disabled={!modelId} />
-                    <Select id="quant-version-select" value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 overflow-hidden font-mono text-xs focus-visible:ring-[#6366F1]" disabled={!modelId || versionsQ.isLoading} aria-label="Pick version" aria-busy={versionsQ.isLoading}>
-                      <option value="">{!modelId ? '— pick model —' : versionsQ.isLoading ? 'Loading…' : '— available —'}</option>
-                      {versions.filter((v) => v.lifecycleState === 'available').map((v) => <option key={v.id} value={v.id}>{v.id.slice(0, 8)} · {v.lifecycleState}</option>)}
-                    </Select>
-                    <Button variant="outline" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching} className="shrink-0 rounded-full focus-visible:ring-[#6366F1]"> {opts.isFetching ? 'Loading…' : 'Fetch'} </Button>
+                {modelId ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="quant-versionId">versionId</Label>
+                    <div className="flex gap-2">
+                      <Input id="quant-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder="available version or derived" className="flex-1 font-mono text-xs focus-visible:ring-[#6366F1]" />
+                      <Select id="quant-version-select" value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 font-mono text-xs focus-visible:ring-[#6366F1]" disabled={versionsQ.isLoading} aria-label="Pick version" aria-busy={versionsQ.isLoading}>
+                        <option value="">{versionsQ.isLoading ? 'Loading…' : '— available —'}</option>
+                        {versions.filter((v) => v.lifecycleState === 'available').map((v) => <option key={v.id} value={v.id}>{v.id.slice(0, 8)} · {v.lifecycleState}</option>)}
+                      </Select>
+                      <Button variant="outline" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching} className="shrink-0 rounded-full focus-visible:ring-[#6366F1]"> {opts.isFetching ? 'Loading…' : 'Fetch'} </Button>
+                    </div>
+                    {versionsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-[#222225] bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">Loading versions…</span></div>}
                   </div>
-                  {versionsQ.isLoading && modelId && <div className="flex h-9 items-center gap-2 rounded-none border border-[#222225] bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">Loading versions…</span></div>}
-                </div>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2 break-all font-mono text-xs text-[#A1A1AA]">
                 <span title={activeOrgId} className="inline-flex items-center gap-1">orgId <span className="text-[#FAFAFA] tabular-nums">{shortOrg}</span><button type="button" onClick={handleCopyOrg} className="rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0.5 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none" title={activeOrgId}>{copied ? 'Copied!' : 'Copy'}</button></span>
@@ -249,10 +276,13 @@ export function Quantization() {
                   <JsonViewer data={opts.data} title={`Raw JSON — ${options.length} options`} defaultCollapsed variant="reference" />
                 </div>
               ) : (
-                <div className="border border-dashed border-[#222225] bg-[#000] p-4 text-center">
+                <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
+                  <span className="inline-flex h-8 w-8 items-center justify-center border border-[#222225] bg-[#111113] text-[#A1A1AA]">
+                    <span aria-hidden="true" className="font-mono text-xs">◇</span>
+                  </span>
                   <p className="font-mono text-sm font-medium text-[#FAFAFA]">Awaiting version</p>
-                  <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">Enter a <span className="font-mono text-xs">versionId</span> and fetch options. The response distinguishes<span className="font-mono text-xs"> awq / gptq / gguf</span> (pre-quantize → derived version) from <span className="font-mono text-xs">bitsandbytes_4bit / fp8</span> (realtime, runtime-handled).</p>
-                  <p className="mt-1 font-mono text-xs text-[#A1A1AA]">Pro tip: pick an <code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">available</code> version from the dropdown.</p>
+                  <p className="max-w-[48ch] text-xs leading-5 text-[#A1A1AA]">Enter a <span className="font-mono text-xs">versionId</span> and fetch options. The response distinguishes<span className="font-mono text-xs"> awq / gptq / gguf</span> (pre-quantize → derived version) from <span className="font-mono text-xs">bitsandbytes_4bit / fp8</span> (realtime, runtime-handled).</p>
+                  <p className="font-mono text-xs text-[#A1A1AA]">Pro tip: pick an <code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">available</code> version from the dropdown.</p>
                 </div>
               )}
             </div>

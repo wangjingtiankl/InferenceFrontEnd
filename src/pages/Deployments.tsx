@@ -319,14 +319,14 @@ export function Deployments() {
             return (
               <div
                 key={s}
-                className={`relative bg-[#111113] p-3 ${present ? 'opacity-100' : 'opacity-50'} border-t-2 ${present ? 'border-t-[#6366F1]' : 'border-t-transparent'}`}
+                className={`relative p-3 ${present ? 'bg-[#6366F1]/15 ring-1 ring-inset ring-[#6366F1]/30 opacity-100' : 'bg-[#000] opacity-60'}`}
                 aria-label={`${s} ${cnt} deployments`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold tracking-tight text-[#FAFAFA]">{s}</span>
-                  {cnt > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6366F1] px-1.5 font-mono text-xs font-semibold text-white tabular-nums">{cnt}</span> : <span className="font-mono text-xs text-[#71717a]">0</span>}
+                  <span className={`font-mono text-xs font-semibold tracking-tight ${present ? 'text-white' : 'text-[#A1A1AA]'}`}>{s}</span>
+                  {cnt > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6366F1] px-1.5 font-mono text-xs font-bold text-white tabular-nums">{cnt}</span> : <span className="font-mono text-xs text-[#71717a]">0</span>}
                 </div>
-                <p className="mt-1 font-mono text-xs leading-4 text-[#A1A1AA]">{STATE_DESCRIPTIONS[s]}</p>
+                <p className={`mt-1 font-mono text-xs leading-4 ${present ? 'text-[#FAFAFA]' : 'text-[#71717a]'}`}>{STATE_DESCRIPTIONS[s]}</p>
                 <span className="mt-2 inline-flex">
                   <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
                 </span>
@@ -358,12 +358,12 @@ export function Deployments() {
               const cnt = stateCounts[s] ?? 0
               const present = cnt > 0
               return (
-                <div key={s} className={`bg-[#111113] px-3 py-2 ${present ? 'opacity-100' : 'opacity-60'}`}>
+                <div key={s} className={`px-3 py-2 ${present ? 'bg-[#6366F1]/15 ring-1 ring-inset ring-[#6366F1]/30 opacity-100' : 'bg-[#000] opacity-60'}`}>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono text-xs font-medium tracking-tight text-[#FAFAFA]">{s}</span>
-                    <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-[#6366F1] text-white' : 'bg-[#222225] text-[#A1A1AA]'}`}>{cnt}</span>
+                    <span className={`font-mono text-xs font-medium tracking-tight ${present ? 'text-white font-bold' : 'text-[#71717a]'}`}>{s}</span>
+                    <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-[#6366F1] text-white font-bold' : 'bg-[#222225] text-[#71717a]'}`}>{cnt}</span>
                   </div>
-                  <p className="mt-0.5 font-mono text-xs leading-4 text-[#71717a]">{STATE_DESCRIPTIONS[s]}</p>
+                  <p className={`mt-0.5 font-mono text-xs leading-4 ${present ? 'text-[#FAFAFA]' : 'text-[#71717a]'}`}>{STATE_DESCRIPTIONS[s]}</p>
                   <span className="mt-1 inline-flex">
                     <Badge variant={stateBadge(s) as never} className="font-mono text-xs scale-90 origin-left">{s}</Badge>
                   </span>

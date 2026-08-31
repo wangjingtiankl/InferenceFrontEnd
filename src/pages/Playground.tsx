@@ -150,6 +150,7 @@ export function Playground() {
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
+  const isValidSk = /^sk-[A-Za-z0-9_-]{16,}$/.test(apiKey.trim())
   const storedKey = activeOrgId ? getStoredApiKey(activeOrgId) : null
 
   const isModelMissing = errCode?.includes('MODEL_FIELD_MISSING') || errCode === 'api-gateway.MODEL_FIELD_MISSING'
@@ -211,7 +212,7 @@ export function Playground() {
   }
 
   function handleSave() {
-    if (activeOrgId && apiKey) {
+    if (activeOrgId && isValidSk) {
       setStoredApiKey(activeOrgId, apiKey.trim())
       setSaved(true)
       if (savedTimeoutRef.current !== null) window.clearTimeout(savedTimeoutRef.current)
@@ -302,7 +303,7 @@ export function Playground() {
     abortRef.current?.abort()
     const ac = new AbortController()
     abortRef.current = ac
-    if (activeOrgId && apiKey) setStoredApiKey(activeOrgId, apiKey.trim())
+    if (activeOrgId && isValidSk) setStoredApiKey(activeOrgId, apiKey.trim())
 
     const clampedTemp = clamp(Number(temperature), 0, 2)
     const clampedMax = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)
@@ -641,6 +642,7 @@ export function Playground() {
                     aria-label="Deployment name"
                     aria-describedby="deployment-help"
                     aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
+                    disabled={!activeOrgId}
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -728,10 +730,11 @@ export function Playground() {
                     onBlur={() => setApiKey((v) => v.trim())}
                     placeholder="sk-..."
                     type={showKey ? 'text' : 'password'}
-                    className={`font-mono text-sm pr-10 transition-colors ${apiKeyMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : ''}`}
+                    aria-describedby="apikey-hint"
+                    aria-invalid={!isValidSk && apiKey.length > 0 ? true : apiKeyMissing ? true : undefined}
+                    className={`font-mono text-sm pr-10 transition-colors ${!isValidSk && apiKey.length > 0 ? 'border-[#ef4444] ring-1 ring-[#ef4444]/20' : apiKeyMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : ''}`}
                     autoComplete="off"
                     spellCheck={false}
-                    aria-invalid={apiKeyMissing ? true : undefined}
                   />
                   <IconButton
                     type="button"
@@ -749,7 +752,14 @@ export function Playground() {
                     )}
                   </IconButton>
                 </div>
-                <Button size="sm" variant="outline" onClick={handleSave} type="button" className="mt-0.5 shrink-0">
+                <Button
+                  size="sm"
+                  variant={isValidSk ? 'default' : 'outline'}
+                  onClick={handleSave}
+                  type="button"
+                  disabled={!isValidSk}
+                  className={`mt-0.5 shrink-0 ${isValidSk ? 'bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : ''}`}
+                >
                   Save
                 </Button>
                 {saved && (
@@ -761,7 +771,7 @@ export function Playground() {
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {saved ? 'Saved for this org' : ''}
               </div>
-              <p className="text-xs leading-4 text-[#A1A1AA]">
+              <p id="apikey-hint" className="text-xs leading-4 text-[#A1A1AA]">
                 <a href="/keys" className="underline hover:text-[#FAFAFA]">
                   Create an API key in API Keys
                 </a>{' '}
@@ -769,6 +779,7 @@ export function Playground() {
                 {storedKey && activeOrgId && (
                   <span className="ml-2 font-mono text-xs text-[#6366F1]">Saved for {activeOrgId.slice(0, 8)}…</span>
                 )}
+                {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-[#ef4444]">需 sk- 前缀且至少 16 字符</span> : null}
               </p>
             </div>
           </div>
@@ -795,21 +806,22 @@ export function Playground() {
             </summary>
             <div className="mt-4 grid gap-4 md:grid-cols-4">
               <div className="space-y-1.5">
-                <Label htmlFor="pg-route" title="Chat=OpenAI chat, Completions=legacy prompt, Embeddings, Messages=Anthropic">
-                  Route — maps to path
-                </Label>
-                <Select
-                  id="pg-route"
-                  value={modelRoute}
-                  onChange={(e) => setModelRoute(e.target.value as typeof modelRoute)}
-                  title="Chat=OpenAI chat, Completions=legacy prompt, Embeddings, Messages=Anthropic"
-                  aria-describedby="pg-route-help"
-                >
-                  <option value="chat">/v1/chat/completions</option>
-                  <option value="completions">/v1/completions</option>
-                  <option value="embeddings">/v1/embeddings</option>
-                  <option value="messages">/v1/messages (Anthropic)</option>
-                </Select>
+                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">Route — maps to path</span>
+                <div role="radiogroup" aria-labelledby="pg-route-label" aria-describedby="pg-route-help" className="flex flex-wrap gap-1.5">
+                  {(['chat', 'completions', 'embeddings', 'messages'] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      role="radio"
+                      aria-checked={modelRoute === r}
+                      onClick={() => setModelRoute(r)}
+                      className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${modelRoute === r ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+                      title={ROUTE_PATH[r]}
+                    >
+                      {ROUTE_PATH[r]}
+                    </button>
+                  ))}
+                </div>
                 <p id="pg-route-help" className="text-xs leading-4 text-[#A1A1AA]">
                   Chat=OpenAI chat <span aria-hidden="true">·</span> Completions=legacy <span aria-hidden="true">·</span> Messages=Anthropic
                 </p>
