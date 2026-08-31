@@ -37,7 +37,7 @@ export function Register() {
     try {
       const trimmedEmail = email.trim()
       await register(trimmedEmail, password, name || undefined)
-      nav('/')
+      nav('/dashboard', { replace: true })
     } catch (ex) {
       const { message, debugCode, field } = humanizeAuthError(ex, 'Register failed')
       setErr({ message, debug: debugCode, field })

@@ -43,7 +43,7 @@ export function Login() {
     setLoading(true)
     try {
       await login(email, password)
-      nav('/')
+      nav('/dashboard', { replace: true })
     } catch (ex) {
       const { message, debugCode } = humanizeAuthError(ex, 'Login failed')
       setErr({ message, debug: debugCode })

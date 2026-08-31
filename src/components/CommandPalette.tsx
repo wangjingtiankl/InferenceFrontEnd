@@ -264,8 +264,8 @@ export function CommandPalette() {
         className="hidden h-9 items-center gap-2 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-mono text-[#A1A1AA] transition-colors hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:inline-flex lg:inline-flex"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden xl:inline">搜索</span>
-        <span className="hidden items-center gap-1 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] xl:inline-flex">
+        <span className="hidden 2xl:inline">搜索</span>
+        <span className="hidden items-center gap-1 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] 2xl:inline-flex">
           {SHORTCUT_LABEL}
         </span>
       </button>

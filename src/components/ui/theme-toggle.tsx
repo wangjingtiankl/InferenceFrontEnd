@@ -45,7 +45,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             ) : (
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{o.short}</span>
+            <span className="hidden 2xl:inline">{o.short}</span>
           </button>
         )
       })}
