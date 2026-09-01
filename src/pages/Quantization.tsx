@@ -31,7 +31,6 @@ export function Quantization() {
   const [derived, setDerived] = useState<ModelVersion | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const resultRef = useRef<HTMLDivElement>(null)
@@ -113,10 +112,6 @@ export function Quantization() {
     return () => window.clearInterval(id)
   }, [pending, startedAt])
   useEffect(() => { if (derived || result) { resultRef.current?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'start' }); resultRef.current?.focus() } }, [derived, result])
-  const handleCopyOrg = async () => {
-    if (!activeOrgId) return
-    try { await navigator.clipboard.writeText(activeOrgId); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { setCopied(false) }
-  }
   if (!activeOrgId)
     return (
       <BlueprintShell>
@@ -137,7 +132,6 @@ export function Quantization() {
   const selectedPre = preOptions.find((o) => o.method === preMethod && o.bits === bits) ?? null
   const selectedRt = rtOptions.find((o) => o.method === selectMethod) ?? null
   const statusText = [opts.isFetching ? t('quantization.status.fetching') : opts.isSuccess ? t('quantization.status.loaded', { count: options.length }) : '', opts.isError ? t('quantization.status.failedFetch') : '', pre.isPending ? t('quantization.status.baking', { time: elapsed }) : '', sel.isPending ? t('quantization.status.selecting', { time: elapsed }) : '', err ? t('quantization.status.error', { msg: err }) : '', derived ? t('quantization.status.derived', { id: derived.id, state: derived.lifecycleState ? t(`quantization.state.${derived.lifecycleState}`, { defaultValue: derived.lifecycleState }) : '' }) : result ? t('quantization.status.resultReady') : ''].filter(Boolean).join(' · ')
-  const shortOrg = activeOrgId ? `${activeOrgId.slice(0, 8)}…` : '—'
   const handleFetch = () => { if (!versionId.trim() || !activeOrgId) return; setErr(null); void opts.refetch() }
   const handlePreClick = () => { if (!versionId.trim()) return; setConfirmOpen(true) }
   const handleDismiss = () => { setResult(null); setDerived(null); setErr(null); setConfirmOpen(false) }
@@ -239,10 +233,6 @@ export function Quantization() {
                     )}
                   </div>
                 ) : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 break-all font-mono text-xs text-[#A1A1AA]">
-                <span title={activeOrgId} className="inline-flex items-center gap-1">{t('quantization.orgId')} <span className="text-[#FAFAFA] tabular-nums">{shortOrg}</span><button type="button" onClick={handleCopyOrg} className="rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0.5 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none" title={activeOrgId}>{copied ? t('common.copied') : t('common.copy')}</button></span>
-                <span className="hidden sm:inline" aria-hidden="true">·</span><span><code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">/quantization/options/{'{'}versionId{'}'}</code></span>
               </div>
               {versionId && modelId && <p className="break-all font-mono text-xs leading-5 text-[#A1A1AA]">{t('quantization.provenance', { modelId: modelId.slice(0, 8) + '…' })}</p>}
               {opts.isError && (

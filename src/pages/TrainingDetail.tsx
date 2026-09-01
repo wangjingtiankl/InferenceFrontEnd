@@ -101,7 +101,7 @@ export function TrainingDetail() {
           </div>
           <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
             <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('trainingDetail.noOrgTitle')}</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('trainingDetail.noOrgDesc')} <code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">?orgId=</code></p>
+            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('trainingDetail.noOrgDesc')}</p>
             <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.selectOrg')}</a>
           </div>
         </div>

@@ -427,7 +427,7 @@ export function ApiKeys() {
 
           {/* footer mono count */}
           <div className="border-t border-[#222225] bg-[#111113] px-4 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-            {t('keys.footer', { total: keys.length, visible: sortedCount, org: activeOrgId?.slice(0, 8) })}
+            {t('keys.footer', { total: keys.length, visible: sortedCount })}
           </div>
 
           {keys.length > 0 && (

@@ -330,7 +330,7 @@ export function ModelDetail() {
                       id="manifest-uri"
                       value={manifestUri}
                       onChange={(e) => setManifestUri(e.target.value)}
-                      placeholder={t('modelDetail.createVersion.manifestPlaceholder', { orgId: activeOrgId, modelId: modelId ?? '' })}
+                      placeholder={t('modelDetail.createVersion.manifestPlaceholder')}
                       className="rounded-none font-mono text-xs tabular-nums"
                       aria-describedby="manifest-help"
                     />

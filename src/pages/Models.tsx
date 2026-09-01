@@ -110,7 +110,7 @@ export function Models() {
     <div className="space-y-4">
       <PageHeader
         titleKey="models.title"
-        description={t('models.registryDescription', { orgId: activeOrgId ?? '—' })}
+        description={t('models.registryDescription')}
         actions={
           <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
             {t('models.count', { count: formatCount(count, locale) })}
