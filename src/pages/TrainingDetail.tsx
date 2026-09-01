@@ -2,7 +2,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
@@ -261,7 +261,12 @@ export function TrainingDetail() {
             <span className="font-mono text-xs tabular-nums text-[#A1A1AA] break-all" title={idStr}>{idStr}</span>
             <CopyBtn value={idStr} label="job id" />
           </span>
-          <Badge variant={stateBadge(job.state) as never} className="font-mono text-xs tabular-nums">{t(`training.states.${job.state}`, { defaultValue: job.state })}</Badge>
+          {(() => { const h = humanStateLabel(job.state); return (
+            <span className="inline-flex flex-col items-start gap-0.5">
+              <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
+              <Badge variant={stateBadge(job.state) as never} className="font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
+            </span>
+          )})()}
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
             <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>

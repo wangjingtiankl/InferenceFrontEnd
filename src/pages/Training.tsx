@@ -8,12 +8,13 @@ import { useLocale } from '@/stores/locale'
 import { formatPrice, formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
+import { QuantizePanel } from '@/components/QuantizePanel'
 import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
@@ -127,6 +128,14 @@ export function Training() {
     const next = new URLSearchParams(searchParams)
     if (v) next.set('state', v)
     else next.delete('state')
+    setSearchParams(next, { replace: true })
+  }
+
+  const tab = searchParams.get('tab') ?? 'jobs'
+  const setTab = (v: string) => {
+    const next = new URLSearchParams(searchParams)
+    if (!v || v === 'jobs') next.delete('tab')
+    else next.set('tab', v)
     setSearchParams(next, { replace: true })
   }
 
@@ -383,8 +392,36 @@ export function Training() {
           />
         </div>
 
-        {/* state filter — chip group (client-side) + count badges */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#000] px-4 py-3">
+        {/* tabs: 训练任务 | 模型瘦身 */}
+        <div className="flex items-center gap-2 border-b border-[#222225] bg-[#000] px-4" role="tablist" aria-label="training tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab !== 'quantize'}
+            onClick={() => setTab('jobs')}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${tab !== 'quantize' ? 'border-[#6366F1] text-[#FAFAFA]' : 'border-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+          >
+            训练任务
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'quantize'}
+            onClick={() => setTab('quantize')}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${tab === 'quantize' ? 'border-[#6366F1] text-[#FAFAFA]' : 'border-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+          >
+            模型瘦身 <span className="ml-1 rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0 text-[10px] font-normal text-[#A1A1AA]">Quantization</span>
+          </button>
+        </div>
+
+        {tab === 'quantize' ? (
+          <div className="p-4">
+            <QuantizePanel />
+          </div>
+        ) : (
+          <>
+            {/* state filter — chip group (client-side) + count badges */}
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#000] px-4 py-3">
           <span className="font-mono text-xs text-[#A1A1AA]">{t('common.filter')}</span>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('training.filterGroupAria')}>
             <button
@@ -897,9 +934,12 @@ export function Training() {
               return (
                 <NumberedRow key={jId} num={num} title={title} description={`${jMethod} · ${String(jr.gpuType ?? '—')}×${String(jr.gpuCount ?? '—')}`} href={`/training/${jId}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={stateBadge(jState) as never} className="font-mono text-xs tabular-nums">
-                      {t(`training.states.${jState}`, { defaultValue: jState })}
-                    </Badge>
+                    {(() => { const h = humanStateLabel(jState); return (
+                      <span className="inline-flex flex-col items-start gap-0.5">
+                        <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
+                        <Badge variant={stateBadge(jState) as never} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
+                      </span>
+                    )})()}
                     <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
                     <span aria-hidden="true" className="text-[#A1A1AA]">·</span>
                     <span className="font-mono text-xs text-[#A1A1AA]">{jMethod}</span>
@@ -942,6 +982,8 @@ export function Training() {
               )
             })}
           </BlueprintGrid>
+        )}
+          </>
         )}
       </div>
 

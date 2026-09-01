@@ -2,6 +2,14 @@
   "nav": {
     "dashboard": "总览",
     "dashboardSub": "Dashboard",
+    "dataPrep": "数据准备",
+    "dataPrepSub": "Data Prep",
+    "tuning": "模型调优",
+    "tuningSub": "Tuning",
+    "deploy": "模型上线",
+    "deploySub": "Deploy",
+    "integration": "应用集成",
+    "integrationSub": "Integration",
     "models": "模型",
     "modelsSub": "Models",
     "deployments": "部署",
@@ -25,7 +33,8 @@
     "groups": {
       "build": "构建",
       "run": "运行",
-      "manage": "管理"
+      "manage": "管理",
+      "workflow": "工作流"
     }
   },
   "layout": {
@@ -295,6 +304,72 @@
       "goModels": "去模型",
       "goDeployments": "去部署",
       "goPlayground": "去演练场"
+    },
+    "cards": {
+      "dataPrepTitle": "数据准备",
+      "dataPrepDesc": "上传你的客服对话，模型才会懂你的业务",
+      "tuningTitle": "模型调优",
+      "tuningDesc": "用你的数据让模型变聪明",
+      "deployTitle": "模型上线",
+      "deployDesc": "2分钟给你一个可调用的 API",
+      "integrationTitle": "应用集成",
+      "integrationDesc": "在线试试效果，满意再拿 Key 去生产"
+    },
+    "empty": {
+      "datasets": {
+        "value": "上传你的客服对话，模型才会懂你的业务",
+        "action": "去上传",
+        "example": "示例：customer-1k.jsonl · 1,000 条对话"
+      },
+      "training": {
+        "value": "用你的数据让模型变聪明，平均准确率 +9%",
+        "action": "去调优",
+        "example": "示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31"
+      },
+      "deployments": {
+        "value": "选个模型，2分钟给你一个可调用的 API",
+        "action": "去上线",
+        "example": "示例：qwen-7b · A100×1 · 2分钟就绪"
+      },
+      "playground": {
+        "value": "在线试试效果，满意再拿 Key 去生产",
+        "action": "去体验",
+        "example": "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
+      }
+    },
+    "increment": {
+      "title": "调优效果增量",
+      "before": "调优前",
+      "after": "调优后",
+      "delta": "增量",
+      "lossFallback": "loss ↓ {{before}}→{{after}}"
+    },
+    "summary": {
+      "viewDetail": "查看详情",
+      "monthUsage": "本月 {{count}}次 · {{cost}}"
+    },
+    "workflowHint": "可单独使用，串起来价值更大"
+  },
+  "empty": {
+    "datasets": {
+      "value": "上传你的客服对话，模型才会懂你的业务",
+      "action": "去上传",
+      "example": "示例：customer-1k.jsonl · 1,000 条对话"
+    },
+    "training": {
+      "value": "用你的数据让模型变聪明，平均准确率 +9%",
+      "action": "去调优",
+      "example": "示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31"
+    },
+    "deployments": {
+      "value": "选个模型，2分钟给你一个可调用的 API",
+      "action": "去上线",
+      "example": "示例：qwen-7b · A100×1 · 2分钟就绪"
+    },
+    "playground": {
+      "value": "在线试试效果，满意再拿 Key 去生产",
+      "action": "去体验",
+      "example": "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
     }
   },
   "models": {
@@ -1591,7 +1666,7 @@
       "noOrg": "未选择组织 — 请先选择一个。",
       "deploymentRequired": "请选择可用的部署",
       "apiKeyRequired": "请先创建 API 密钥",
-      "coldStart": "预热中 — 自动重试",
+      "coldStart": "按需唤醒中…5秒后自动重试",
       "aborted": "已中止 — 请求已取消。",
       "rateLimited": "已限流 — {{sec}}s 后重试"
     },
@@ -1772,16 +1847,15 @@
       "enterprise": "· 企业版"
     },
     "hero": {
-      "title1": "你的模型，你的 API。",
-      "title2": "5分钟上线。",
-      "subtitle": "上传权重，得到 OpenAI 兼容接口。闲时缩零，不调不计费。",
+      "title1": "你的权重，",
+      "title2": "一行 curl 即 API。",
+      "subtitle": "上传权重，自动检测模型家族、规划 L4 算力，一键得到 OpenAI 兼容的 SSE 接口。闲时缩零，不调用不计费。",
       "topBadge": "org-scoped · 网关 SSE · 闲时缩零",
       "workflowComment": "// 一次上传 · 识别家族 · 规划算力 · 部署 · 串流",
       "terminalHint": "// 终端 · SSE 串流 · org-scoped 网关",
       "badges": [
-        "仅 forward-pass 计费",
-        "冷启动<12s不计费",
-        "二次部署 1.1s 缓存"
+        "闲时缩零 · $0 · 自动伸缩",
+        "冷启动不计费 · 二次 1.1s"
       ],
       "copyCommand": "复制命令",
       "copied": "✓ 已复制",
@@ -1793,17 +1867,24 @@
         "org-scoped 隔离"
       ],
       "metrics": {
-        "deploy10x": "部署快 10 倍",
-        "deployDesc": "4m → 11s · BlobCache 二次缓存",
-        "idleZero": "闲时 0 计费",
-        "idleDesc": "缩零",
-        "noFail": "422 零失败",
-        "withHint": "带建议"
+        "deploy10x": "11s 就绪",
+        "deployDesc": "4m → 11s · 二次命中 BlobCache",
+        "idleZero": "闲时 $0",
+        "idleDesc": "缩零 · 自动伸缩",
+        "noFail": "422 带建议",
+        "withHint": "零静默失败"
       },
       "terminal": {
         "detect": "  ● 检测 LlamaForCausalLM 7B",
         "hit": "  → BlobCache 命中 4.2 GB → 1.1s",
-        "ready": "  ✓ 11s 就绪 · 已学习 12 条偏好"
+        "ready": "  ✓ 11s 就绪 · 已学习 12 条偏好",
+        "controls": {
+          "replay": "重放",
+          "pause": "暂停",
+          "play": "播放",
+          "copyEndpoint": "复制地址",
+          "live": "实时演示"
+        }
       }
     },
     "ecosystem": "生态",

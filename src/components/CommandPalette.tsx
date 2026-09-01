@@ -5,7 +5,7 @@ import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
 import { shortId } from '@/lib/unwrap'
 import { useTranslation } from 'react-i18next'
-import { NAV_ITEMS } from '@/lib/nav'
+import { HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
 import type { Model, Deployment, TrainingJob } from '@/types/api'
 
@@ -77,7 +77,7 @@ export function CommandPalette() {
 
   const routeItems: CommandItem[] = useMemo(
     () =>
-      NAV_ITEMS.map((n) => ({
+      [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => ({
         id: `route:${n.to}`,
         label: tr(n.labelKey),
         sub: tr(n.subKey),
@@ -142,7 +142,7 @@ export function CommandPalette() {
       if (!Array.isArray(parsed)) return []
       return parsed
         .slice(0, 4)
-        .map((to) => NAV_ITEMS.find((n) => n.to === to))
+        .map((to) => [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].find((n) => n.to === to))
         .filter((n): n is (typeof NAV_ITEMS)[number] => Boolean(n))
         .map((n) => ({
           id: `recent:${n.to}`,

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { useTranslation } from 'react-i18next'
@@ -134,8 +134,13 @@ export function DeploymentDetail() {
           {t('deploymentDetail.backToDeployments')}
         </Link>
         <h1 className="font-serif text-2xl font-bold tracking-tight text-[#FAFAFA] text-balance">{d.name}</h1>
-        <span key={d.state} className="motion-status inline-flex">
-          <Badge variant={stateBadge(d.state) as never}>{d.state}</Badge>
+        <span key={d.state} className="inline-flex flex-col items-start gap-0.5">
+          {(() => { const h = humanStateLabel(d.state); return (
+            <>
+              <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
+              <Badge variant={stateBadge(d.state) as never} title={d.state} className="font-mono text-xs">{h.label}</Badge>
+            </>
+          )})()}
         </span>
         <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
           <span

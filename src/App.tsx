@@ -9,7 +9,6 @@ const Landing = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.L
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })))
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })))
-const Models = lazy(() => import('@/pages/Models').then((m) => ({ default: m.Models })))
 const ModelDetail = lazy(() => import('@/pages/ModelDetail').then((m) => ({ default: m.ModelDetail })))
 const Deployments = lazy(() => import('@/pages/Deployments').then((m) => ({ default: m.Deployments })))
 const DeploymentDetail = lazy(
@@ -20,13 +19,6 @@ const Datasets = lazy(() => import('@/pages/Datasets').then((m) => ({ default: m
 const Training = lazy(() => import('@/pages/Training').then((m) => ({ default: m.Training })))
 const TrainingDetail = lazy(
   () => import('@/pages/TrainingDetail').then((m) => ({ default: m.TrainingDetail })),
-)
-const Quantization = lazy(() => import('@/pages/Quantization').then((m) => ({ default: m.Quantization })))
-const GpuCatalog = lazy(() => import('@/pages/GpuCatalog').then((m) => ({ default: m.GpuCatalog })))
-const ApiKeys = lazy(() => import('@/pages/ApiKeys').then((m) => ({ default: m.ApiKeys })))
-const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.Billing })))
-const Observability = lazy(
-  () => import('@/pages/Observability').then((m) => ({ default: m.Observability })),
 )
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -82,6 +74,12 @@ function withSuspense(node: React.ReactNode) {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>
 }
 
+function PreserveRedirect({ to }: { to: string }) {
+  const { search } = useLocation()
+  const suffix = search ? (to.includes('?') ? `&${search.slice(1)}` : search) : ''
+  return <Navigate to={`${to}${suffix}`} replace />
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -98,19 +96,19 @@ export function App() {
             }
           >
             <Route path="dashboard" element={withSuspense(<Dashboard />)} />
-            <Route path="models" element={withSuspense(<Models />)} />
-            <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
-            <Route path="deployments" element={withSuspense(<Deployments />)} />
-            <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
-            <Route path="playground" element={withSuspense(<Playground />)} />
             <Route path="datasets" element={withSuspense(<Datasets />)} />
             <Route path="training" element={withSuspense(<Training />)} />
             <Route path="training/:id" element={withSuspense(<TrainingDetail />)} />
-            <Route path="quantization" element={withSuspense(<Quantization />)} />
-            <Route path="gpu" element={withSuspense(<GpuCatalog />)} />
-            <Route path="keys" element={withSuspense(<ApiKeys />)} />
-            <Route path="billing" element={withSuspense(<Billing />)} />
-            <Route path="observability" element={withSuspense(<Observability />)} />
+            <Route path="deployments" element={withSuspense(<Deployments />)} />
+            <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
+            <Route path="playground" element={withSuspense(<Playground />)} />
+            <Route path="models" element={<PreserveRedirect to="/datasets?selectModel=1" />} />
+            <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
+            <Route path="quantization" element={<PreserveRedirect to="/training?tab=quantize" />} />
+            <Route path="gpu" element={<PreserveRedirect to="/deployments?selectGpu=1" />} />
+            <Route path="keys" element={<PreserveRedirect to="/playground?tab=keys" />} />
+            <Route path="billing" element={<PreserveRedirect to="/playground?tab=cost" />} />
+            <Route path="observability" element={<PreserveRedirect to="/playground?tab=observe" />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { shortId, copyText, formatRelativeTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy, Check, ChevronDown, ChevronUp } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
@@ -81,12 +81,29 @@ export function ListRow({
   }
 
   const badgeNode = badgeLabel ? (
-    <span key={badgeLabel} className="motion-status inline-flex">
-      <Badge variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}>{badgeLabel}</Badge>
-    </span>
+    (() => {
+      const human = humanStateLabel(badgeLabel)
+      return (
+        <span key={badgeLabel} className="motion-status inline-flex flex-col items-start gap-0.5">
+          <span className="font-mono text-xs font-medium leading-none text-[#FAFAFA]">
+            {human.label}
+            {human.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{human.hint}</span> : null}
+          </span>
+          <Badge
+            variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}
+            title={human.label}
+            aria-hidden="true"
+            className="font-mono text-[10px] leading-none"
+          >
+            {human.label}
+          </Badge>
+        </span>
+      )
+    })()
   ) : null
 
-  const aria = ariaLabel ?? `${title}${badgeLabel ? ` ${badgeLabel}` : ''}${typeof primarySpec === 'string' ? ` ${primarySpec}` : ''}`
+  const badgeA11yLabel = badgeLabel ? humanStateLabel(badgeLabel).label : ''
+  const aria = ariaLabel ?? `${title}${badgeA11yLabel ? ` ${badgeA11yLabel}` : ''}${typeof primarySpec === 'string' ? ` ${primarySpec}` : ''}`
 
   const isClickable = Boolean(href || onSelect)
   return (

@@ -2,6 +2,14 @@
   "nav": {
     "dashboard": "Dashboard",
     "dashboardSub": "Overview",
+    "dataPrep": "Data Prep",
+    "dataPrepSub": "Data Prep",
+    "tuning": "Tuning",
+    "tuningSub": "Tuning",
+    "deploy": "Deploy",
+    "deploySub": "Deploy",
+    "integration": "Integration",
+    "integrationSub": "Integration",
     "models": "Models",
     "modelsSub": "Models",
     "deployments": "Deployments",
@@ -25,7 +33,8 @@
     "groups": {
       "build": "Build",
       "run": "Run",
-      "manage": "Manage"
+      "manage": "Manage",
+      "workflow": "Workflow"
     }
   },
   "layout": {
@@ -295,6 +304,72 @@
       "goModels": "Go to models",
       "goDeployments": "Go to deployments",
       "goPlayground": "Go to playground"
+    },
+    "cards": {
+      "dataPrepTitle": "Data Prep",
+      "dataPrepDesc": "Upload your conversations",
+      "tuningTitle": "Tuning",
+      "tuningDesc": "Make the model smarter",
+      "deployTitle": "Deploy",
+      "deployDesc": "2-min API endpoint",
+      "integrationTitle": "Integration",
+      "integrationDesc": "Try online, then ship"
+    },
+    "empty": {
+      "datasets": {
+        "value": "Upload your customer chats — the model will learn your business",
+        "action": "Upload",
+        "example": "e.g. customer-1k.jsonl · 1,000 chats"
+      },
+      "training": {
+        "value": "Make the model smarter with your data — avg +9% accuracy",
+        "action": "Tune",
+        "example": "e.g. Qwen2-0.5B + 1k samples → loss 0.82→0.31"
+      },
+      "deployments": {
+        "value": "Pick a model, get a callable API in 2 minutes",
+        "action": "Deploy",
+        "example": "e.g. qwen-7b · A100×1 · ready in 2 min"
+      },
+      "playground": {
+        "value": "Try it live — take the key to prod when satisfied",
+        "action": "Try",
+        "example": "e.g. curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
+      }
+    },
+    "increment": {
+      "title": "Tuning lift",
+      "before": "Before",
+      "after": "After",
+      "delta": "Delta",
+      "lossFallback": "loss ↓ {{before}}→{{after}}"
+    },
+    "summary": {
+      "viewDetail": "View details",
+      "monthUsage": "{{count}} requests · {{cost}} this month"
+    },
+    "workflowHint": "Use alone or chain for more value"
+  },
+  "empty": {
+    "datasets": {
+      "value": "Upload your customer chats — the model will learn your business",
+      "action": "Upload",
+      "example": "e.g. customer-1k.jsonl · 1,000 chats"
+    },
+    "training": {
+      "value": "Make the model smarter with your data — avg +9% accuracy",
+      "action": "Tune",
+      "example": "e.g. Qwen2-0.5B + 1k samples → loss 0.82→0.31"
+    },
+    "deployments": {
+      "value": "Pick a model, get a callable API in 2 minutes",
+      "action": "Deploy",
+      "example": "e.g. qwen-7b · A100×1 · ready in 2 min"
+    },
+    "playground": {
+      "value": "Try it live — take the key to prod when satisfied",
+      "action": "Try",
+      "example": "e.g. curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
     }
   },
   "models": {
@@ -1772,16 +1847,15 @@
       "enterprise": "· Enterprise"
     },
     "hero": {
-      "title1": "Your model, your API.",
-      "title2": "Live in 5 minutes.",
-      "subtitle": "Upload weights, get an OpenAI-compatible API. Scales to zero when idle, pay only for what you use.",
+      "title1": "Your weights,",
+      "title2": "one curl to API.",
+      "subtitle": "Upload once. Auto-detect architecture, plan L4, get an OpenAI-compatible SSE endpoint. Scale to zero when idle.",
       "topBadge": "org-scoped · gateway SSE · scale-to-zero",
       "workflowComment": "// upload once · detect family · plan sizing · deploy · stream",
       "terminalHint": "// terminal · SSE streaming · org-scoped gateway",
       "badges": [
-        "Only forward-pass billed",
-        "Cold start <12s free",
-        "Second deploy 1.1s cache"
+        "Scale to zero · $0 · auto-scale",
+        "Cold start free · 1.1s warm"
       ],
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
@@ -1793,17 +1867,24 @@
         "org-scoped isolation"
       ],
       "metrics": {
-        "deploy10x": "10× faster deploy",
-        "deployDesc": "4m → 11s · BlobCache warm cache",
-        "idleZero": "Idle is $0",
-        "idleDesc": "Scale to zero · $0 · auto-scale",
-        "noFail": "Zero silent failures",
-        "withHint": "With hints"
+        "deploy10x": "11s ready",
+        "deployDesc": "4m → 11s · BlobCache warm",
+        "idleZero": "Idle ",
+        "idleDesc": "Scale to zero · auto-scale",
+        "noFail": "422 with hints",
+        "withHint": "Zero silent failure"
       },
       "terminal": {
         "detect": "  ● Detect LlamaForCausalLM 7B",
         "hit": "  → BlobCache hit 4.2 GB → 1.1s",
-        "ready": "  ✓ 11s ready · learned 12 preferences"
+        "ready": "  ✓ 11s ready · learned 12 preferences",
+        "controls": {
+          "replay": "Replay",
+          "pause": "Pause",
+          "play": "Play",
+          "copyEndpoint": "Copy",
+          "live": "Live demo"
+        }
       }
     },
     "ecosystem": "Ecosystem",

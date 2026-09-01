@@ -14,6 +14,7 @@ import { motionSafeScrollBehavior } from '@/lib/motion'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { GpuSelectCards } from '@/components/GpuSelectCards'
 import type { Deployment, DeploymentPlan, GpuType, Model, ModelVersion } from '@/types/api'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
@@ -478,6 +479,18 @@ export function Deployments() {
         ) : null}
         <p className="font-mono text-xs text-[#A1A1AA]">{t('deployments.pollingHint', { seconds: DEPLOYMENT_POLL_MS / 1000 })}</p>
       </div>
+
+      {searchParams.get('selectGpu') === '1' && activeOrgId ? (
+        <Card className="border-[#6366F1]/30" id="gpu-select">
+          <CardHeader>
+            <CardTitle>算力选择</CardTitle>
+            <CardDescription>已推荐 · 2分钟就绪 · 可切换查看</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GpuSelectCards activeOrgId={activeOrgId} selectedGpuType={effectiveGpuType} onSelect={setGpuType} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {expertMode ? (
         <>

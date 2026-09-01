@@ -44,40 +44,48 @@ export const STATE_HEX: Record<BadgeVariant, string> = {
   outline: '#A1A1AA',
 }
 
-// 9 deployment states + 10 training states (canonical)
+// canonical single source — variant + human label + hint. Add new lifecycle states here once.
+const STATE_CONFIG: Record<string, { variant: BadgeVariant; label: string; hint: string }> = {
+  // deployment 9
+  creating: { variant: 'info', label: '正在创建…', hint: '约10秒' },
+  provisioning: { variant: 'info', label: '正在准备算力…', hint: '约2分钟' },
+  loading: { variant: 'info', label: '正在加载模型…', hint: '约40秒' },
+  ready: { variant: 'success', label: '已就绪 · 可调用', hint: '' },
+  idle: { variant: 'success', label: '已就绪（空闲）', hint: '' },
+  scaling_down: { variant: 'warning', label: '正在释放资源…', hint: '约30秒' },
+  scaled_to_zero: { variant: 'warning', label: '已休眠 · 调用即唤醒', hint: '' },
+  cold_starting: { variant: 'info', label: '按需唤醒中…', hint: '5秒后自动重试' },
+  failed: { variant: 'danger', label: '未就绪', hint: '查看原因' },
+  // training 10
+  queued: { variant: 'info', label: '排队中…', hint: '' },
+  initializing: { variant: 'info', label: '初始化中…', hint: '约1分钟' },
+  running: { variant: 'info', label: '训练中…', hint: '' },
+  checkpointing: { variant: 'info', label: '保存进度中…', hint: '' },
+  finalizing: { variant: 'info', label: '收尾中…', hint: '' },
+  completed: { variant: 'success', label: '已完成', hint: '' },
+  cancelling: { variant: 'warning', label: '取消中…', hint: '' },
+  cancelled: { variant: 'danger', label: '已取消', hint: '' },
+  // model version extras — share palette, not new colors
+  available: { variant: 'success', label: '可用', hint: '' },
+  validating: { variant: 'info', label: '校验中…', hint: '' },
+  deleted: { variant: 'danger', label: '已删除', hint: '' },
+  deprecated: { variant: 'warning', label: '已弃用', hint: '' },
+}
+
 export function stateBadge(state: string): BadgeVariant {
   const normalized = normalizeState(state)
-  const map: Record<string, BadgeVariant> = {
-    // deployment 9: creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed
-    creating: 'info',
-    provisioning: 'info',
-    loading: 'info',
-    ready: 'success',
-    idle: 'success',
-    scaling_down: 'warning',
-    scaled_to_zero: 'warning',
-    cold_starting: 'info',
-    failed: 'danger',
-    // training 10: queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled
-    queued: 'info',
-    initializing: 'info',
-    running: 'info',
-    checkpointing: 'info',
-    finalizing: 'info',
-    completed: 'success',
-    cancelling: 'warning',
-    cancelled: 'danger',
-    // model version extras (validating→available lifecycle) — share palette, not new colors
-    available: 'success',
-    validating: 'info',
-    deleted: 'danger',
-    deprecated: 'warning',
-  }
-  return map[normalized] ?? 'secondary'
+  return STATE_CONFIG[normalized]?.variant ?? 'secondary'
 }
 
 export function stateColorHex(state: string): string {
   const normalized = normalizeState(state)
   const v = stateBadge(normalized)
   return STATE_HEX[v] ?? STATE_HEX.secondary
+}
+
+export function humanStateLabel(state: string): { label: string; hint: string } {
+  const n = normalizeState(state)
+  const cfg = STATE_CONFIG[n]
+  if (cfg) return { label: cfg.label, hint: cfg.hint }
+  return { label: state, hint: '' }
 }

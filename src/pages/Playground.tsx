@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Eye, EyeOff, ChevronUp, ChevronDown, Loader2, Timer, ArrowDown, ArrowRight } from 'lucide-react'
@@ -14,6 +14,7 @@ import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { PageHeader } from '@/components/PageHeader'
 import { CopyableId } from '@/components/CopyableId'
+import { JsonViewer } from '@/components/JsonViewer'
 import { shortId } from '@/lib/unwrap'
 import type { Deployment, GatewayError } from '@/types/api'
 import { useTranslation } from 'react-i18next'
@@ -69,6 +70,15 @@ export function Playground() {
     }
   })
   const [showUndo, setShowUndo] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const VALID_TABS = ['experience', 'keys', 'cost', 'observe'] as const
+  const rawTab = searchParams.get('tab')
+  const activeTab = (VALID_TABS as readonly string[]).includes(rawTab ?? '') ? (rawTab as typeof VALID_TABS[number]) : 'experience'
+  const setActiveTab = (tab: string) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', tab)
+    setSearchParams(next, { replace: true })
+  }
   // streaming feedback — TTFB / total + cursor + auto-follow scroll
   const [ttfbMs, setTtfbMs] = useState<number | null>(null)
   const [totalMs, setTotalMs] = useState<number | null>(null)
@@ -148,6 +158,21 @@ export function Playground() {
     queryKey: ['deployments', activeOrgId],
     queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
+  })
+  const keysQ = useQuery({
+    queryKey: ['api-keys', activeOrgId],
+    queryFn: () => apiFetch('/api-keys', { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && activeTab === 'keys',
+  })
+  const billingQ = useQuery({
+    queryKey: ['billing-inference-usage', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/billing/inference/usage', { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && (activeTab === 'cost' || activeTab === 'observe'),
+  })
+  const obsQ = useQuery({
+    queryKey: ['observability-usage', activeOrgId],
+    queryFn: () => apiFetch<unknown>('/observability/usage', { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && activeTab === 'observe',
   })
 
   const allDeployments = (deps.data ?? []) as Deployment[]
@@ -601,9 +626,98 @@ export function Playground() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('playground.controlsTitle')}</CardTitle>
+      <div className="flex items-center gap-2 border-b border-[#222225] bg-[#000] px-1" role="tablist" aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'experience'}
+          onClick={() => setActiveTab('experience')}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+        >
+          {t('playground.tabs.experience', { defaultValue: '体验' })}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'keys'}
+          onClick={() => setActiveTab('keys')}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+        >
+          {t('playground.tabs.keys', { defaultValue: '密钥' })}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'cost'}
+          onClick={() => setActiveTab('cost')}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'cost' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+        >
+          {t('playground.tabs.cost', { defaultValue: '调用与成本' })}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'observe'}
+          onClick={() => setActiveTab('observe')}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'observe' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+        >
+          {t('playground.tabs.observe', { defaultValue: '观测' })}
+        </button>
+      </div>
+
+      {activeTab === 'keys' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('playground.tabs.keys', { defaultValue: '密钥' })}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {keysQ.isLoading ? (
+              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.keys', { defaultValue: '加载密钥...' })}</div>
+            ) : keysQ.isError ? (
+              <div className="font-mono text-xs text-[#ef4444]">{keysQ.error instanceof Error ? keysQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
+            ) : (
+              <JsonViewer data={keysQ.data} title={t('playground.tabs.keys', { defaultValue: '密钥' })} defaultCollapsed={false} />
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {activeTab === 'cost' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('playground.tabs.cost', { defaultValue: '调用与成本' })}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {billingQ.isLoading ? (
+              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.billing', { defaultValue: '加载调用与成本...' })}</div>
+            ) : billingQ.isError ? (
+              <div className="font-mono text-xs text-[#ef4444]">{billingQ.error instanceof Error ? billingQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
+            ) : (
+              <JsonViewer data={billingQ.data} title={t('playground.tabs.cost', { defaultValue: '调用与成本' })} defaultCollapsed={false} />
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {activeTab === 'observe' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('playground.tabs.observe', { defaultValue: '观测' })}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {obsQ.isLoading ? (
+              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.observe', { defaultValue: '加载观测...' })}</div>
+            ) : obsQ.isError ? (
+              <div className="font-mono text-xs text-[#ef4444]">{obsQ.error instanceof Error ? obsQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
+            ) : (
+              <JsonViewer data={obsQ.data} title={t('playground.tabs.observe', { defaultValue: '观测' })} defaultCollapsed={false} />
+            )}
+          </CardContent>
+        </Card>
+      )}
+      {activeTab === 'experience' && (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('playground.controlsTitle')}</CardTitle>
           <CardDescription>{t('playground.controlsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1025,9 +1139,9 @@ export function Playground() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <TerminalCard
-          title={t('playground.terminalTitle', { model: deployment.trim() || 'no model' })}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <TerminalCard
+              title={t('playground.terminalTitle', { model: deployment.trim() || 'no model' })}
           subtitle={t('playground.terminalSubtitle', { path: ROUTE_PATH[modelRoute] })}
           headerAction={
             <div className="flex items-center gap-2">
@@ -1140,6 +1254,8 @@ export function Playground() {
           </CardContent>
         </Card>
       </div>
+        </>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { NAV_ITEMS } from '@/lib/nav'
+import { HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
 import { shortIdMiddle } from '@/lib/unwrap'
 
 function isProbablyHumanSlug(seg: string): boolean {
@@ -21,8 +21,18 @@ export function Breadcrumb() {
   const pathname = location.pathname
 
   const labelMap: Record<string, string> = Object.fromEntries(
-    NAV_ITEMS.map((n) => [n.to.slice(1), tr(n.labelKey)]),
+    [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => [n.to.slice(1), tr(n.labelKey)]),
   )
+
+  // Hidden top-level redirects: show friendly fallback label/target
+  const hiddenFallback: Record<string, { to: string; labelKey: string }> = {
+    gpu: { to: '/deployments?selectGpu=1', labelKey: 'nav.deploy' },
+    quantization: { to: '/training?tab=quantize', labelKey: 'nav.tuning' },
+    keys: { to: '/playground?tab=keys', labelKey: 'nav.integration' },
+    billing: { to: '/playground?tab=cost', labelKey: 'nav.integration' },
+    observability: { to: '/playground?tab=observe', labelKey: 'nav.integration' },
+    models: { to: '/datasets?selectModel=1', labelKey: 'nav.dataPrep' },
+  }
 
   function humanizeSegment(seg: string): string {
     if (!seg) return ''
@@ -51,9 +61,11 @@ export function Breadcrumb() {
   }
 
   const crumbs: Array<{ label: string; to?: string; title?: string }> = []
-  // Root — derived from first segment so breadcrumb stays consistent if Layout route nesting changes
-  const rootLabel = labelMap[first] ?? first
-  crumbs.push({ label: rootLabel, to: `/${first}` })
+  // Root — hidden redirects use friendly fallback (e.g. /gpu → Deploy, /quantization → Tuning)
+  const fallback = hiddenFallback[first]
+  const rootLabel = fallback ? tr(fallback.labelKey) : (labelMap[first] ?? first)
+  const rootTo = fallback ? fallback.to : `/${first}`
+  crumbs.push({ label: rootLabel, to: rootTo })
 
   // Remaining segments: derive label from URL pathname segments
   for (let i = 1; i < segments.length; i++) {

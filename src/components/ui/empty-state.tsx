@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
@@ -25,13 +26,19 @@ export type EmptyStateIllustrationKind =
 type EmptyStateProps = {
   variant?: EmptyStateVariant
   illustration?: EmptyStateIllustrationKind
-  title: string
+  title?: string
   description?: string
   action?: React.ReactNode
   secondaryAction?: React.ReactNode
   onClearFilters?: () => void
   clearLabel?: string
   className?: string
+  // B-convergence triple: valueLine 16px, action primary, example 12px mono
+  valueLine?: string
+  example?: string
+  hint?: string
+  actionTo?: string
+  actionLabel?: string
 }
 
 function Illustration({ kind }: { kind: EmptyStateIllustrationKind }) {
@@ -91,10 +98,36 @@ export function EmptyState({
   onClearFilters,
   clearLabel,
   className,
+  valueLine,
+  example,
+  hint,
+  actionTo,
+  actionLabel,
 }: EmptyStateProps) {
   const { t } = useTranslation()
   const resolvedClearLabel = clearLabel?.trim() ? clearLabel : t('common.clearFilters', { defaultValue: 'Clear filters' })
   const isFiltered = variant === 'filtered'
+
+  // B-convergence: if valueLine provided, render 16px semibold line, primary action, mono example
+  const hasTriple = !!valueLine
+  const isInternalAction = !!actionTo && (actionTo.startsWith('/') || actionTo.startsWith('#'))
+  const tripleAction = hasTriple && actionTo && actionLabel ? (
+    isInternalAction ? (
+      <Link
+        to={actionTo}
+        className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#6366F1] px-5 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+      >
+        {actionLabel}
+      </Link>
+    ) : (
+      <a
+        href={actionTo}
+        className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#6366F1] px-5 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+      >
+        {actionLabel}
+      </a>
+    )
+  ) : null
 
   return (
     <div
@@ -110,17 +143,30 @@ export function EmptyState({
       </div>
 
       <div className="space-y-1.5">
-        <h3 className="font-mono text-sm font-semibold leading-none tracking-tight text-[#FAFAFA] text-balance">
-          {title}
-        </h3>
-        {description ? (
-          <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-[#A1A1AA] text-balance">
-            {description}
-          </p>
-        ) : null}
+        {hasTriple ? (
+          <>
+            <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-[#FAFAFA] text-balance" style={{ fontSize: '16px' }}>
+              {valueLine}
+            </h3>
+            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-5 text-[#71717a] text-balance">{hint}</p> : null}
+            {description ? (
+              <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-[#A1A1AA] text-balance">{description}</p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {title ? <h3 className="font-mono text-sm font-semibold leading-none tracking-tight text-[#FAFAFA] text-balance">{title}</h3> : null}
+            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-5 text-[#71717a] text-balance">{hint}</p> : null}
+            {description ? (
+              <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-[#A1A1AA] text-balance">{description}</p>
+            ) : null}
+          </>
+        )}
+        {example ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-4 text-[#71717a] text-balance">{example}</p> : null}
       </div>
 
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+        {tripleAction ? <div className="flex min-h-11 items-center justify-center">{tripleAction}</div> : null}
         {action ? <div className="flex min-h-11 items-center justify-center">{action}</div> : null}
         {isFiltered && onClearFilters ? (
           <Button

@@ -19,8 +19,8 @@ const nav = NAV_ITEMS
 
 const dashboardNav = nav[0]!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
-const MOBILE_PRIMARY_TOS = ['/dashboard', '/models', '/deployments', '/playground', '/training'] as const
-const MOBILE_OVERFLOW_TOS = ['/datasets', '/quantization', '/gpu', '/keys', '/billing', '/observability'] as const
+const MOBILE_PRIMARY_TOS = ['/dashboard', '/datasets', '/training', '/deployments', '/playground'] as const
+const MOBILE_OVERFLOW_TOS = [] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
@@ -305,61 +305,65 @@ export function Layout() {
             ))}
           </div>
 
-          <div className="relative flex shrink-0 items-center">
-            <IconButton
-              aria-label={t('layout.moreNav')}
-              aria-expanded={mobileMoreOpen}
-              onClick={() => setMobileMoreOpen((v) => !v)}
-              className="border border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
-            >
-              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
-            {mobileMoreOpen && (
-              <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-[#222225] bg-[#000] p-1 shadow-none">
-                <div className="flex items-center justify-between px-2 py-1">
-                  <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">{t('layout.more')}</span>
-                  <IconButton
-                    aria-label={t('layout.closeMoreNav')}
-                    onClick={() => setMobileMoreOpen(false)}
-                    size="sm"
-                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </IconButton>
+          {mobileOverflow.length > 0 && (
+            <div className="relative flex shrink-0 items-center">
+              <IconButton
+                aria-label={t('layout.moreNav')}
+                aria-expanded={mobileMoreOpen}
+                onClick={() => setMobileMoreOpen((v) => !v)}
+                className="border border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+              >
+                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+              {mobileMoreOpen && (
+                <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-[#222225] bg-[#000] p-1 shadow-none">
+                  <div className="flex items-center justify-between px-2 py-1">
+                    <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">{t('layout.more')}</span>
+                    <IconButton
+                      aria-label={t('layout.closeMoreNav')}
+                      onClick={() => setMobileMoreOpen(false)}
+                      size="sm"
+                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                  <div className="h-px bg-[#222225]" aria-hidden="true" />
+                  {NAV_GROUPS.map((group) => {
+                    const items = group.items.filter((it) => mobileOverflow.some((m) => m.to === it.to))
+                    if (!items.length) return null
+                    return (
+                      <div key={group.headingKey} className="space-y-1">
+                        <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
+                        {items.map((n) => (
+                          <NavLink
+                            key={n.to}
+                            to={n.to}
+                            onClick={() => setMobileMoreOpen(false)}
+                            className={({ isActive }) =>
+                              cn(
+                                'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+                                isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
+                              )
+                            }
+                          >
+                            {tr(n.labelKey)} <span aria-hidden="true">·</span> {tr(n.subKey)}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )
+                  })}
                 </div>
-                <div className="h-px bg-[#222225]" aria-hidden="true" />
-                {NAV_GROUPS.map((group) => {
-                  const items = group.items.filter((it) => mobileOverflow.some((m) => m.to === it.to))
-                  if (!items.length) return null
-                  return (
-                    <div key={group.headingKey} className="space-y-1">
-                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
-                      {items.map((n) => (
-                        <NavLink
-                          key={n.to}
-                          to={n.to}
-                          onClick={() => setMobileMoreOpen(false)}
-                          className={({ isActive }) =>
-                            cn(
-                              'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
-                              isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
-                            )
-                          }
-                        >
-                          {tr(n.labelKey)} <span aria-hidden="true">·</span> {tr(n.subKey)}
-                        </NavLink>
-                      ))}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-12 top-0 h-full w-8 bg-gradient-to-l from-[#000] to-transparent"
-          />
+          {mobileOverflow.length > 0 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-12 top-0 h-full w-8 bg-gradient-to-l from-[#000] to-transparent"
+            />
+          )}
         </div>
       </nav>
     </div>

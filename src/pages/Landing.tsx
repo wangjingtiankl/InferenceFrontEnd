@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Copy,
-  Check,
   Terminal,
   Database,
   Search,
@@ -17,18 +15,29 @@ import {
   ChevronDown,
   Menu,
   X,
+  Pause,
+  Play,
+  RotateCcw,
 } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 
-const CURL = 'curl https://api.infertrain.ai/v1/chat/completions \\'
-const CURL2 = '  -H "Authorization: Bearer sk-..." -d \'{"model":"my-qwen-7b"}\''
-
 type Feature = { n: string; title: string; desc: string; mono: string; bold?: boolean }
 
-function Typewriter({ lines, replayKey }: { lines: string[]; replayKey?: number }) {
+const SSE_LINES = [
+  '→ curl /v1/chat/completions  -H "Authorization: Bearer sk-..."',
+  'data: {"choices":[{"delta":{"content":"Hello"}}]}',
+  'data: [DONE]',
+] as const
+
+function HeroTerminal({ lines, onCopyEndpoint }: { lines: string[]; onCopyEndpoint?: () => void }) {
+  const { t } = useTranslation()
   const [visibleCount, setVisibleCount] = useState(0)
   const [charCount, setCharCount] = useState(0)
+  const [phaseDone, setPhaseDone] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [replayKey, setReplayKey] = useState(0)
+  const [sseVisible, setSseVisible] = useState(0)
   const prefersReduced = useRef(false)
 
   useEffect(() => {
@@ -36,50 +45,161 @@ function Typewriter({ lines, replayKey }: { lines: string[]; replayKey?: number 
     if (prefersReduced.current) {
       setVisibleCount(lines.length)
       setCharCount(lines[lines.length - 1]?.length ?? 0)
+      setPhaseDone(true)
+      setSseVisible(SSE_LINES.length)
       return
     }
-    let idx = 0
-    let c = 0
-    setVisibleCount(0)
-    setCharCount(0)
-    const interval = window.setInterval(() => {
-      const cur = lines[idx] ?? ''
+  }, [lines])
+
+  useEffect(() => {
+    if (prefersReduced.current) return
+    if (paused) return
+    if (phaseDone) {
+      const t1 = window.setTimeout(() => setSseVisible((v) => Math.min(v + 1, SSE_LINES.length)), 280)
+      if (sseVisible < SSE_LINES.length) return () => window.clearTimeout(t1)
+      const t2 = window.setTimeout(() => {
+        setVisibleCount(0)
+        setCharCount(0)
+        setPhaseDone(false)
+        setSseVisible(0)
+        setReplayKey((k) => k + 1)
+      }, 3800)
+      return () => window.clearTimeout(t2)
+    }
+    let idx = visibleCount
+    let c = charCount
+    const cur = lines[idx] ?? ''
+    const isCmd = idx === 0
+    const speed = isCmd ? 18 : 22
+    const linePause = isCmd ? 260 : 180
+    const id = window.setTimeout(() => {
       if (c < cur.length) {
-        c += 1
-        setCharCount(c)
+        setCharCount(c + 1)
       } else if (idx < lines.length - 1) {
-        idx += 1
-        c = 0
-        setVisibleCount(idx)
+        setVisibleCount(idx + 1)
         setCharCount(0)
       } else {
-        setVisibleCount(lines.length)
-        window.setTimeout(() => {
-          idx = 0
-          c = 0
-          setVisibleCount(0)
-          setCharCount(0)
-        }, 3000)
+        setPhaseDone(true)
+        setSseVisible(0)
       }
-    }, 28)
-    return () => window.clearInterval(interval)
-  }, [lines, replayKey])
+    }, c < cur.length ? speed : linePause)
+    return () => window.clearTimeout(id)
+  }, [lines, visibleCount, charCount, phaseDone, paused, sseVisible])
+
+  const handleReplay = () => {
+    setVisibleCount(0)
+    setCharCount(0)
+    setPhaseDone(false)
+    setSseVisible(0)
+    setPaused(false)
+    setReplayKey((k) => k + 1)
+  }
 
   return (
-    <div className="font-mono text-xs leading-5">
-      {lines.map((line, i) => {
-        if (i < visibleCount) return <div key={i} className="whitespace-pre text-[#FAFAFA]/90">{line}</div>
-        if (i === visibleCount) {
-          const partial = line.slice(0, charCount)
-          return (
-            <div key={i} className="whitespace-pre text-[#FAFAFA]/90">
-              {partial}
-              <span className="ml-0.5 inline-block h-3 w-1.5 bg-[#6366F1] align-middle motion-reduce:animate-none" style={{ animation: 'cursor-blink 1s step-end infinite' }} aria-hidden="true" />
+    <div className="flex flex-col gap-3" role="region" aria-label={String(t('landing.hero.terminalHint'))}>
+      <div
+        className="min-h-[132px] font-mono text-xs leading-5"
+        role="log"
+        aria-live="polite"
+        aria-atomic="false"
+        key={replayKey}
+      >
+        {lines.map((line, i) => {
+          const isCmd = i === 0
+          const isHit = line.includes('BlobCache')
+          const isReady = line.includes('Ready') || line.includes('11s')
+          const isSuccess = line.includes('✓') || line.includes('就绪') || line.includes('ready')
+          let cls = 'whitespace-pre text-[#FAFAFA]/90'
+          if (isCmd) cls = 'whitespace-pre text-[#FAFAFA]'
+          else if (isHit) cls = 'whitespace-pre text-[#A5B4FC]'
+          else if (isReady) cls = 'whitespace-pre text-[#86EFAC]'
+          else if (isSuccess) cls = 'whitespace-pre text-[#22c55e]'
+          else if (line.includes('●')) cls = 'whitespace-pre text-[#FAFAFA]/85'
+          if (i < visibleCount) return <div key={i} className={cls}>{line}</div>
+          if (i === visibleCount) {
+            const partial = line.slice(0, charCount)
+            const showCursor = !phaseDone && sseVisible === 0
+            return (
+              <div key={i} className={cls}>
+                {partial}
+                {showCursor ? (
+                  <span
+                    className="ml-0.5 inline-block h-3 w-1.5 translate-y-px bg-[#6366F1] motion-reduce:animate-none"
+                    style={{ animation: 'cursor-blink 1s step-end infinite' }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </div>
+            )
+          }
+          return null
+        })}
+        {prefersReduced.current ? null : (
+          <span className="sr-only">{phaseDone ? String(t('landing.hero.terminal.controls.live')) : ''}</span>
+        )}
+      </div>
+
+      <div
+        className={`relative border bg-white/[0.04] p-3 font-mono text-xs leading-5 transition-all duration-500 ${phaseDone ? 'border-white/10 opacity-100 translate-y-0' : 'border-white/5 opacity-60 translate-y-1'}`}
+        aria-live="polite"
+      >
+        <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+        <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+        <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+        <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 flex-1 truncate text-white/50" title="api.infertrain.ai/v1/chat/completions">{SSE_LINES[0]}</span>
+          {onCopyEndpoint ? (
+            <button
+              type="button"
+              onClick={onCopyEndpoint}
+              className="hidden shrink-0 whitespace-nowrap border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-white/70 hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex"
+            >
+              {String(t('landing.hero.terminal.controls.copyEndpoint'))}
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-1 space-y-0.5">
+          {[SSE_LINES[1], SSE_LINES[2]].map((l, idx) => (
+            <div
+              key={l}
+              className={`transition-all duration-500 ${idx < sseVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1' } ${idx === 0 ? 'text-[#FAFAFA]' : 'text-white/60'}`}
+              style={{ transitionDelay: `${idx * 120}ms` }}
+            >
+              {l}
             </div>
-          )
-        }
-        return null
-      })}
+          ))}
+          {sseVisible === 0 && !prefersReduced.current ? <div className="h-5" aria-hidden="true" /> : null}
+        </div>
+        <div className={`landing-data-bar mt-3 h-px bg-white/10 ${phaseDone && sseVisible >= 2 ? 'opacity-100' : 'opacity-40'}`} aria-hidden="true">
+          <span className={`block h-px w-1/3 bg-[#6366F1] transition-all duration-700 ${sseVisible >= 2 ? 'opacity-100' : 'opacity-0 translate-x-0'}`} style={{ transform: sseVisible >= 2 ? 'translateX(200%)' : 'translateX(-100%)', transition: sseVisible >= 2 ? 'transform 1.2s ease-out' : undefined }} />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setPaused((v) => !v)}
+          aria-label={paused ? String(t('landing.hero.terminal.controls.play')) : String(t('landing.hero.terminal.controls.pause'))}
+          className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+        >
+          {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+          <span className="hidden sm:inline">{paused ? String(t('landing.hero.terminal.controls.play')) : String(t('landing.hero.terminal.controls.pause'))}</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleReplay}
+          aria-label={String(t('landing.hero.terminal.controls.replay'))}
+          className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+        >
+          <RotateCcw className="h-3 w-3" />
+          <span className="hidden sm:inline">{String(t('landing.hero.terminal.controls.replay'))}</span>
+        </button>
+        <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-white/40" aria-hidden="true">
+          <span className={`h-1.5 w-1.5 rounded-full ${phaseDone ? 'bg-[#22c55e] shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-[#6366F1] landing-status-pulse'}`} />
+          {phaseDone && sseVisible >= 2 ? 'streaming' : paused ? 'paused' : 'deploying'}
+        </span>
+      </div>
     </div>
   )
 }
@@ -99,9 +219,8 @@ function RhythmBand({ children }: { children?: React.ReactNode }) {
 export function Landing() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const [copied, setCopied] = useState(false)
+  const [terminalCopied, setTerminalCopied] = useState(false)
   const [testimonialIdx, setTestimonialIdx] = useState(0)
-  const replayKey = 0
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [activeProcess, setActiveProcess] = useState(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -230,13 +349,13 @@ export function Landing() {
     return () => window.clearInterval(id)
   }, [paused, PROCESS_STEPS.length])
 
-  const handleCopy = async () => {
+  const handleTerminalCopy = async () => {
     try {
-      await navigator.clipboard.writeText(`${CURL}\n${CURL2}`)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText('https://my-qwen-7b.infertrain.ai')
+      setTerminalCopied(true)
+      window.setTimeout(() => setTerminalCopied(false), 2000)
     } catch {
-      setCopied(false)
+      setTerminalCopied(false)
     }
   }
 
@@ -316,34 +435,20 @@ export function Landing() {
             <p className="mt-2 font-mono text-xs leading-5 text-[#71717a]" aria-hidden="true">{t('landing.hero.workflowComment')}</p>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">{t('landing.hero.badges.0')}</span>
-              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">{t('landing.hero.badges.1')}</span>
-              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#A1A1AA]">{t('landing.hero.badges.2')}</span>
+              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#D4D4D8]">{t('landing.hero.badges.0')}</span>
+              <span className="inline-flex items-center border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs leading-none text-[#D4D4D8]">{t('landing.hero.badges.1')}</span>
             </div>
-
-            <div className="landing-grid-reveal mt-6 flex min-w-0 items-center gap-3 border border-[#2a2a2e] bg-[#111113] p-3">
-              <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-[#FAFAFA]">{CURL + '\n' + CURL2}</pre>
-              <button
-                type="button"
-                onClick={handleCopy}
-                aria-label={copied ? t('landing.hero.copied') : t('landing.hero.copyCommand')}
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center border bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${copied ? 'border-[#6366F1] text-[#6366F1] landing-ping-once' : 'border-[#2a2a2e]'}`}
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-            {copied ? <p className="mt-1 font-mono text-xs text-[#22c55e] landing-fade-in" role="status">{t('landing.hero.copied')}</p> : null}
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-[#4338CA] px-6 font-mono text-sm font-medium text-white hover:bg-[#4338CA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">
                 {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
-              <a href="#tabs" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-[#3f3f46] bg-[#000] px-5 font-mono text-sm font-medium text-[#FAFAFA] hover:border-[#52525b] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+              <a href="#tabs" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-white/15 bg-white/[0.06] px-5 font-mono text-sm font-medium text-[#FAFAFA] backdrop-blur hover:border-white/25 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
                 {t('landing.hero.watchDemo')}
               </a>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-[#71717a]">
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-[#A1A1AA]">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[#A1A1AA]" aria-hidden="true" /> {t('landing.hero.authBadges.2')}</span>
@@ -352,14 +457,14 @@ export function Landing() {
 
           <div className="min-w-0 lg:block">
             <div className="relative overflow-hidden border border-[#222225] bg-[#11112b] landing-grid-reveal">
-              <div className="pointer-events-none absolute inset-0 opacity-[0.28]" aria-hidden="true">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(99,102,241,0.22)_1px,transparent_0)] [background-size:14px_14px]" />
-                <div className="absolute bottom-3 right-3 grid grid-cols-8 gap-1.5">
+              <div className="pointer-events-none absolute inset-0 opacity-[0.24]" aria-hidden="true">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(99,102,241,0.18)_1px,transparent_0)] [background-size:14px_14px]" />
+                <div className="absolute bottom-3 right-3 grid grid-cols-8 gap-1.5 opacity-60">
                   {Array.from({ length: 24 }).map((_, i) => (
                     <span
                       key={i}
-                      className="h-1.5 w-1.5 bg-[#6366F1]/35"
-                      style={{ opacity: 0.35 + (i % 4) * 0.16 }}
+                      className="h-1.5 w-1.5 bg-[#6366F1]/30"
+                      style={{ opacity: 0.3 + (i % 4) * 0.15 }}
                     />
                   ))}
                 </div>
@@ -369,34 +474,31 @@ export function Landing() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
                 <span className="ml-2 font-mono text-xs tracking-wide text-white/60">~/project · terminal</span>
+                <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-white/35 sm:inline-flex" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" /> live
+                </span>
               </div>
               <div className="relative p-4">
-                <Typewriter replayKey={replayKey} lines={heroTerminalLines} />
-                <div className="landing-data-bar mt-3" aria-hidden="true" />
-                <div className="relative mt-4 border border-white/10 bg-white/[0.04] p-3 font-mono text-xs leading-5 text-white/80">
-                  <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-                  <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-                  <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-                  <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-                  <div className="text-white/50">→ curl api.infertrain.ai/v1/chat/completions</div>
-                  <div className="mt-1 text-[#FAFAFA]">{"data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}"}</div>
-                  <div className="text-white/60">data: [DONE]</div>
-                </div>
+                <HeroTerminal lines={heroTerminalLines} onCopyEndpoint={handleTerminalCopy} />
               </div>
             </div>
-            <p className="mt-2 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">{t('landing.hero.terminalHint')}</p>
+            {terminalCopied ? (
+              <p className="mt-2 font-mono text-xs text-[#22c55e] landing-fade-in" role="status">{t('landing.hero.copied')}</p>
+            ) : (
+              <p className="mt-2 font-mono text-xs tracking-wide text-[#A1A1AA]" aria-hidden="true">{t('landing.hero.terminalHint')}</p>
+            )}
             <div className="mt-3 grid grid-cols-3 gap-px border border-[#222225] bg-[#222225]">
               <div className="bg-[#000] px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">{t('landing.hero.metrics.deploy10x')}</div>
-                <div className="font-mono text-xs text-[#71717a]">{t('landing.hero.metrics.deployDesc')}</div>
+                <div className="font-mono text-xs text-[#A1A1AA]">{t('landing.hero.metrics.deployDesc')}</div>
               </div>
               <div className="bg-[#0a0a0a] px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-[#FAFAFA]">{t('landing.hero.metrics.idleZero')}</div>
-                <div className="font-mono text-xs text-[#71717a]">{t('landing.hero.metrics.idleDesc')}</div>
+                <div className="font-mono text-xs text-[#A1A1AA]">{t('landing.hero.metrics.idleDesc')}</div>
               </div>
               <div className="bg-[#000] px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-[#22c55e]">{t('landing.hero.metrics.noFail')}</div>
-                <div className="font-mono text-xs text-[#71717a]">{t('landing.hero.metrics.withHint')}</div>
+                <div className="font-mono text-xs text-[#A1A1AA]">{t('landing.hero.metrics.withHint')}</div>
               </div>
             </div>
           </div>
