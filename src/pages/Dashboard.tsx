@@ -2,13 +2,16 @@ import * as React from 'react'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import { getBillingRollup } from '@/lib/billing'
+import { fmtCny, getBillingRollup } from '@/lib/billing'
+import { formatCount } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import {
@@ -43,6 +46,8 @@ function monthRangeIso(now: Date): { start: string; end: string; label: string }
 }
 
 export function Dashboard() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId } = useOrg()
 
   const ready = useQuery({
@@ -87,10 +92,10 @@ export function Dashboard() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center motion-reduce:transition-none">
-            <h2 className="font-mono text-sm font-medium text-[#FAFAFA]">未选择组织</h2>
-            <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">创建或选择一个组织以开始。</p>
-            <p className="mt-2 text-sm leading-6 text-[#A1A1AA]">从顶部选择组织以查看模型与部署。每个组织完全隔离。</p>
-            <p className="text-xs text-[#A1A1AA]">使用顶部组织切换器创建或选择工作区。</p>
+            <h2 className="font-mono text-sm font-medium text-[#FAFAFA]">{t('dashboard.noOrgTitle')}</h2>
+            <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.noOrgDesc')}</p>
+            <p className="mt-2 text-sm leading-6 text-[#A1A1AA]">{t('dashboard.noOrgHint')}</p>
+            <p className="text-xs text-[#A1A1AA]">{t('dashboard.noOrgHint2')}</p>
             <div className="mt-4 flex justify-center">
               <Button
                 variant="outline"
@@ -98,7 +103,7 @@ export function Dashboard() {
                 onClick={() => window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })}
                 className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
               >
-                在顶部选择组织
+                {t('dashboard.selectOrgAtTop')}
               </Button>
             </div>
           </BlueprintGridCell>
@@ -134,20 +139,23 @@ export function Dashboard() {
     for (const d of deploymentsList) {
       const dep = d as Deployment
       if (dep.state === 'scaling_down') {
-        items.push({ ...dep, reason: '正在缩容，30 秒后进入休眠' })
+        items.push({ ...dep, reason: t('dashboard.attention.scalingDown') })
       } else if (dep.state === 'idle') {
         const elapsedMs = Date.now() - new Date(dep.updatedAt).getTime()
         const remaining = dep.idleTimeoutSeconds * 1000 - elapsedMs
-        const reason = remaining > 0 && remaining < 120_000 ? `约 ${Math.max(0, Math.ceil(remaining / 1000))} 秒后缩容到零` : '空闲中，超时后将缩容到零'
+        const reason =
+          remaining > 0 && remaining < 120_000
+            ? t('dashboard.attention.idleSoon', { n: Math.max(0, Math.ceil(remaining / 1000)) })
+            : t('dashboard.attention.idleGeneric')
         items.push({ ...dep, reason })
       } else if (dep.state === 'failed') {
-        items.push({ ...dep, reason: '部署失败，需重建' })
+        items.push({ ...dep, reason: t('dashboard.attention.failed') })
       } else if (dep.state === 'scaled_to_zero') {
-        items.push({ ...dep, reason: '已休眠，推理将触发冷启动' })
+        items.push({ ...dep, reason: t('dashboard.attention.scaledToZero') })
       }
     }
     return items.slice(0, 5)
-  }, [deploymentsList])
+  }, [deploymentsList, t])
 
   const hasReady = useMemo(
     () => deploymentsList.some((d) => (d as Deployment).state === 'ready' || (d as Deployment).state === 'idle'),
@@ -158,19 +166,19 @@ export function Dashboard() {
   if (ready.isLoading) {
     healthBadge = (
       <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none">
-        检测中…
+        {t('dashboard.detecting')}
       </Badge>
     )
   } else if (ready.isError) {
     healthBadge = (
       <Badge variant="danger" title={errorMessage(ready.error)}>
-        API 不可用
+        {t('dashboard.apiUnavailable')}
       </Badge>
     )
   } else if (ready.data?.status === 'ok') {
-    healthBadge = <Badge variant="success">运行正常</Badge>
+    healthBadge = <Badge variant="success">{t('dashboard.operational')}</Badge>
   } else {
-    healthBadge = <Badge variant="warning">{ready.data?.status ?? '未知'}</Badge>
+    healthBadge = <Badge variant="warning">{(ready.data?.status as string) ?? t('dashboard.unknown')}</Badge>
   }
 
   const checklist: {
@@ -183,32 +191,32 @@ export function Dashboard() {
   }[] = [
     {
       id: 'upload',
-      title: '上传权重',
-      desc: '上传模型文件，自动检测格式',
+      title: t('dashboard.checklist.upload.title'),
+      desc: t('dashboard.checklist.upload.desc'),
       to: '/models',
       done: hasModels,
       icon: Upload,
     },
     {
       id: 'version',
-      title: '创建版本',
-      desc: '校验通过后变为可用',
+      title: t('dashboard.checklist.version.title'),
+      desc: t('dashboard.checklist.version.desc'),
       to: '/models',
       done: hasModels,
       icon: Layers,
     },
     {
       id: 'deploy',
-      title: '部署',
-      desc: '选择算力并发布为在线服务',
+      title: t('dashboard.checklist.deploy.title'),
+      desc: t('dashboard.checklist.deploy.desc'),
       to: '/deployments',
       done: hasDeployments,
       icon: Rocket,
     },
     {
       id: 'try',
-      title: '试跑',
-      desc: '在演练场发送一条推理请求',
+      title: t('dashboard.checklist.try.title'),
+      desc: t('dashboard.checklist.try.desc'),
       to: '/playground',
       done: hasReady,
       icon: Play,
@@ -222,7 +230,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="总览" enTitle="Dashboard" actions={<span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>} />
+      <PageHeader titleKey="dashboard.title" actions={<span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>} />
 
       {(() => {
         const showOnboarding = !models.isLoading && !deployments.isLoading && (!hasModels || !hasDeployments)
@@ -230,26 +238,26 @@ export function Dashboard() {
         const onboardingSteps: { n: string; title: string; desc: string; done: boolean }[] = [
           {
             n: '01',
-            title: '上传模型',
-            desc: 'infertrain push 上传权重，sha256 校验后沉淀版本',
+            title: t('dashboard.quickStart.uploadModel'),
+            desc: t('dashboard.quickStart.uploadDesc'),
             done: hasModels,
           },
           {
             n: '02',
-            title: '探测与资源预估',
-            desc: '自动探测 14 家族 + sizing/plan 出 L4 计价',
+            title: t('dashboard.quickStart.detect'),
+            desc: t('dashboard.quickStart.detectDesc'),
             done: hasModels,
           },
           {
             n: '03',
-            title: '部署并验证',
-            desc: '一键部署 · /ready 探活 · Gateway SSE 验证',
+            title: t('dashboard.quickStart.deployVerify'),
+            desc: t('dashboard.quickStart.deployDesc'),
             done: hasDeployments,
           },
           {
             n: '04',
-            title: '计费查看',
-            desc: '按 forward-pass 计费 · /billing/inference/usage 按日聚合',
+            title: t('dashboard.quickStart.billingView'),
+            desc: t('dashboard.quickStart.billingDesc'),
             done: !!billingRollup && !billing.isError,
           },
         ]
@@ -262,20 +270,20 @@ export function Dashboard() {
                     className="text-base font-semibold leading-tight tracking-tight text-[#FAFAFA]"
                     style={{ fontFamily: '"Source Serif 4", "Noto Serif SC", serif' }}
                   >
-                    开始使用 · 从 0 到上线
+                    {t('dashboard.quickStart.startFromZero')}
                   </h2>
-                  <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">4 步从 0 到上线 · 完成一项即亮起 · 手动按需推进</p>
+                  <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('dashboard.quickStart.fourSteps')}</p>
                   <p className="mt-1 font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">
-                    点击切换 → 手动浏览
+                    {t('dashboard.quickStart.clickToSwitch')}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs text-[#A1A1AA]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-                  新手指引
+                  {t('dashboard.quickStart.guide')}
                 </span>
               </div>
 
-              <ol className="mt-5 grid gap-2 sm:grid-cols-2" aria-label="上手清单 · 0 到上线">
+              <ol className="mt-5 grid gap-2 sm:grid-cols-2" aria-label={t('dashboard.quickStart.checklistLabel')}>
                 {onboardingSteps.map((step) => (
                   <li
                     key={step.n}
@@ -295,7 +303,7 @@ export function Dashboard() {
                           <Circle className="h-3.5 w-3.5 shrink-0 text-[#71717a]" aria-hidden="true" />
                         )}
                         <span className={`ml-auto font-mono text-xs ${step.done ? 'text-[#22c55e]' : 'text-[#71717a]'}`}>
-                          {step.done ? '已完成' : '待完成'}
+                          {step.done ? t('dashboard.quickStart.done') : t('dashboard.quickStart.todo')}
                         </span>
                       </span>
                       <span className="mt-1 block font-mono text-xs leading-5 text-[#A1A1AA]">{step.desc}</span>
@@ -310,21 +318,21 @@ export function Dashboard() {
                   className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  上传模型
+                  {t('dashboard.actions.uploadModel')}
                 </Link>
                 <Link
                   to="/deployments"
                   className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   <Rocket className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  去部署
+                  {t('dashboard.actions.goDeploy')}
                 </Link>
                 <Link
                   to="/billing"
                   className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
                   <Wallet className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  查看计费
+                  {t('dashboard.actions.viewBilling')}
                 </Link>
               </div>
 
@@ -333,20 +341,20 @@ export function Dashboard() {
                 className="mt-4 flex items-center gap-3 border border-dashed border-[#222225] bg-[#000] px-3 py-3 opacity-60"
               >
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#111113] font-mono text-xs text-[#71717a]">
-                  DEMO
+                  {t('common.demo', { defaultValue: 'DEMO' })}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-mono text-xs font-medium text-[#FAFAFA]">demo-qwen-7b</span>
                   <span className="block truncate font-mono text-xs leading-5 text-[#A1A1AA]">
-                    示例 — 创建你的首个部署以查看实时数据
+                    {t('dashboard.actions.demoPreview')}
                   </span>
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-xs text-[#71717a]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#71717a]" aria-hidden="true" />
-                  预览
+                  {t('dashboard.actions.preview')}
                 </span>
               </div>
-              <div className="mt-2 font-mono text-xs leading-5 text-[#71717a]">Demo preview — 仅展示布局，创建部署后替换为实时数据</div>
+              <div className="mt-2 font-mono text-xs leading-5 text-[#71717a]">{t('dashboard.actions.demoNote')}</div>
             </BlueprintGridCell>
           </BlueprintGrid>
         )
@@ -357,14 +365,14 @@ export function Dashboard() {
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Database className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-              模型 Models
+              {t('dashboard.models.title')}
             </h2>
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">注册表 — 校验后可用</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.models.subtitle')}</p>
           </div>
           <div className="mt-4 flex-1 space-y-3">
             {models.isLoading ? (
-              <Badge variant="outline" aria-busy="true" aria-label="加载模型中" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
-                加载中…
+              <Badge variant="outline" aria-busy="true" aria-label={t('dashboard.models.loading')} className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
+                {t('dashboard.models.loading')}
               </Badge>
             ) : models.isError ? (
               <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
@@ -375,7 +383,7 @@ export function Dashboard() {
                   className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void models.refetch()}
                 >
-                  重试
+                  {t('dashboard.models.retry')}
                 </Button>
               </div>
             ) : !hasModels ? (
@@ -384,13 +392,13 @@ export function Dashboard() {
                   <Badge variant="secondary" className="font-mono text-xs">
                     0
                   </Badge>
-                  <span className="text-xs text-[#A1A1AA]">还没有模型 — 上传权重以开始</span>
+                  <span className="text-xs text-[#A1A1AA]">{t('dashboard.models.empty')}</span>
                 </div>
                 <Link
                   to="/models"
                   className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white shadow-none hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
-                  去上传
+                  {t('dashboard.models.goUpload')}
                 </Link>
               </div>
             ) : (
@@ -398,10 +406,10 @@ export function Dashboard() {
                 <Link
                   to="/models"
                   className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none rounded-full"
-                  aria-label={`${modelCount} 个模型`}
+                  aria-label={t('dashboard.models.countAria', { count: formatCount(modelCount, locale) })}
                 >
                   <Badge variant={stateBadge('available')} className="font-mono text-xs">
-                    {String(modelCount)}
+                    {formatCount(modelCount, locale)}
                   </Badge>
                 </Link>
                 <div>
@@ -409,7 +417,7 @@ export function Dashboard() {
                     to="/models"
                     className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   >
-                    管理模型
+                    {t('dashboard.models.manage')}
                   </Link>
                 </div>
               </div>
@@ -421,14 +429,14 @@ export function Dashboard() {
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Server className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-              部署 Deployments
+              {t('dashboard.deployments.title')}
             </h2>
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">在线端点 — 自动扩缩容</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.deployments.subtitle')}</p>
           </div>
           <div className="mt-4 flex-1 space-y-3">
             {deployments.isLoading ? (
-              <Badge variant="outline" aria-busy="true" aria-label="加载部署中" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
-                加载中…
+              <Badge variant="outline" aria-busy="true" aria-label={t('dashboard.deployments.loading')} className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
+                {t('dashboard.deployments.loading')}
               </Badge>
             ) : deployments.isError ? (
               <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
@@ -439,7 +447,7 @@ export function Dashboard() {
                   className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void deployments.refetch()}
                 >
-                  重试
+                  {t('dashboard.deployments.retry')}
                 </Button>
               </div>
             ) : !hasDeployments ? (
@@ -448,13 +456,13 @@ export function Dashboard() {
                   <Badge variant="secondary" className="font-mono text-xs">
                     0
                   </Badge>
-                  <span className="text-xs text-[#A1A1AA]">还没有部署</span>
+                  <span className="text-xs text-[#A1A1AA]">{t('dashboard.deployments.empty')}</span>
                 </div>
                 <Link
                   to="/deployments"
                   className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
-                  查看部署
+                  {t('dashboard.deployments.viewDeployments')}
                 </Link>
               </div>
             ) : (
@@ -462,10 +470,10 @@ export function Dashboard() {
                 <Link
                   to="/deployments"
                   className="inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none rounded-full"
-                  aria-label={`${deploymentCount} 个部署`}
+                  aria-label={t('dashboard.deployments.countAria', { count: formatCount(deploymentCount, locale) })}
                 >
                   <Badge variant={stateBadge('ready')} className="font-mono text-xs">
-                    {String(deploymentCount)}
+                    {formatCount(deploymentCount, locale)}
                   </Badge>
                 </Link>
                 <div>
@@ -473,7 +481,7 @@ export function Dashboard() {
                     to="/deployments"
                     className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   >
-                    查看部署
+                    {t('dashboard.deployments.viewDeployments')}
                   </Link>
                 </div>
               </div>
@@ -485,14 +493,14 @@ export function Dashboard() {
           <div className="space-y-1.5">
             <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
               <Wallet className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-              本月推理花费
+              {t('dashboard.billing.title')}
             </h2>
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">当月累计 · 按账单汇总口径</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.billing.subtitle')}</p>
           </div>
           <div className="mt-4 flex-1 space-y-3">
             {billing.isLoading ? (
               <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none font-mono text-xs">
-                加载中…
+                {t('dashboard.billing.loading')}
               </Badge>
             ) : billing.isError ? (
               <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">
@@ -503,36 +511,35 @@ export function Dashboard() {
                   className="mt-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                   onClick={() => void billing.refetch()}
                 >
-                  重试
+                  {t('dashboard.billing.retry')}
                 </Button>
               </div>
             ) : monthlyCost == null && monthlyTokens == null && monthlyRecords == null ? (
               <div className="space-y-2">
-                <div className="font-mono text-lg font-semibold text-[#FAFAFA]">¥0.00</div>
-                <p className="text-xs text-[#A1A1AA]">本月暂无推理用量</p>
+                <div className="font-mono text-lg font-semibold text-[#FAFAFA]">{fmtCny(0, locale)}</div>
+                <p className="text-xs text-[#A1A1AA]">{t('dashboard.billing.empty')}</p>
                 <Link
                   to="/billing"
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
-                  查看账单 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('dashboard.billing.viewBilling')} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             ) : (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-mono text-xl font-semibold text-[#FAFAFA]">{monthlyCost != null ? `¥${monthlyCost.toFixed(2)}` : '¥0.00'}</span>
-                  <span className="text-xs text-[#A1A1AA]">CNY</span>
+                  <span className="font-mono text-xl font-semibold text-[#FAFAFA]">{monthlyCost != null ? fmtCny(monthlyCost, locale) : fmtCny(0, locale)}</span>
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs font-mono text-[#A1A1AA]">
-                  {monthlyTokens != null ? <span>{monthlyTokens.toLocaleString()} tokens</span> : null}
+                  {monthlyTokens != null ? <span>{t('billing.tokensCount', { count: formatCount(monthlyTokens, locale) })}</span> : null}
                   {monthlyTokens != null && monthlyRecords != null ? <span aria-hidden="true">·</span> : null}
-                  {monthlyRecords != null ? <span>{monthlyRecords} 次</span> : null}
+                  {monthlyRecords != null ? <span>{t('dashboard.billing.records', { count: formatCount(monthlyRecords, locale) })}</span> : null}
                 </div>
                 <Link
                   to="/billing"
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
                 >
-                  查看账单 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('dashboard.billing.viewBilling')} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             )}
@@ -547,17 +554,17 @@ export function Dashboard() {
               <div className="space-y-1.5">
                 <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
                   <Activity className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-                  部署状态分布
+                  {t('dashboard.distribution.title')}
                 </h2>
-                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">按状态聚合，实时反映扩缩容与健康情况</p>
+                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.distribution.subtitle')}</p>
               </div>
               <div className="mt-4">
                 {deployments.isLoading ? (
-                  <div className="h-16 rounded-none bg-[#111113] motion-safe:animate-pulse motion-reduce:animate-none" aria-busy="true" aria-label="加载部署状态中" />
+                  <div className="h-16 rounded-none bg-[#111113] motion-safe:animate-pulse motion-reduce:animate-none" aria-busy="true" aria-label={t('dashboard.distribution.loading')} />
                 ) : deployments.isError ? (
-                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">加载失败，请重试。</div>
+                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">{t('dashboard.distribution.loadFailed')}</div>
                 ) : deploymentCount === 0 ? (
-                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">还没有部署 — 发布第一个版本以查看分布。</div>
+                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 text-sm text-[#A1A1AA] motion-reduce:transition-none">{t('dashboard.distribution.empty')}</div>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
@@ -566,7 +573,7 @@ export function Dashboard() {
                           <Badge variant={stateBadge(state)} className="px-1.5 py-0 text-[12px] leading-none">
                             {state}
                           </Badge>
-                          <span className="font-mono text-[#FAFAFA]">{String(count ?? 0)}</span>
+                          <span className="font-mono text-[#FAFAFA]">{formatCount(count ?? 0, locale)}</span>
                         </span>
                       ))}
                     </div>
@@ -587,7 +594,7 @@ export function Dashboard() {
                         })}
                       </div>
                     </div>
-                    <p className="text-xs text-[#A1A1AA]">{deploymentCount} 个部署 · 来自 /deployments 实时数据</p>
+                    <p className="text-xs text-[#A1A1AA]">{t('dashboard.distribution.countNote', { count: formatCount(deploymentCount, locale) })}</p>
                   </div>
                 )}
               </div>
@@ -601,9 +608,9 @@ export function Dashboard() {
               <div className="space-y-1.5">
                 <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">
                   <AlertTriangle className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-                  值得关注
+                  {t('dashboard.attention.title')}
                 </h2>
-                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">即将缩容到零或需要关注的部署</p>
+                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.attention.subtitle')}</p>
               </div>
               <div className="mt-4">
                 {deployments.isLoading ? (
@@ -615,8 +622,8 @@ export function Dashboard() {
                   <div className="flex items-start gap-2 rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-3 motion-reduce:transition-none">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#22c55e]" aria-hidden="true" />
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-[#FAFAFA]">一切正常</p>
-                      <p className="text-xs leading-4 text-[#A1A1AA]">没有即将休眠或失败的部署。</p>
+                      <p className="text-sm font-medium text-[#FAFAFA]">{t('dashboard.attention.allGood')}</p>
+                      <p className="text-xs leading-4 text-[#A1A1AA]">{t('dashboard.attention.allGoodDesc')}</p>
                     </div>
                   </div>
                 ) : (
@@ -653,10 +660,10 @@ export function Dashboard() {
       <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
         <BlueprintGridCell className="bg-[#111113] p-6 motion-reduce:transition-none">
           <div className="space-y-1.5">
-            <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">快速开始</h2>
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">从上传到试跑，四步完成首个推理</p>
+            <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{t('dashboard.quickStart2.title')}</h2>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('dashboard.quickStart2.subtitle')}</p>
           </div>
-          <ol className="mt-4 space-y-2" aria-label="上手清单">
+          <ol className="mt-4 space-y-2" aria-label={t('dashboard.quickStart2.checklistLabel')}>
             {checklist.map((step, idx) => {
               const Icon = step.icon
               const done = step.done
@@ -665,7 +672,7 @@ export function Dashboard() {
                   <Link
                     to={step.to}
                     className="flex min-h-11 items-center gap-3 rounded-none border border-[#222225] bg-[#111113] px-3 py-3 hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
-                    aria-label={`${step.title} — ${done ? '已完成' : '待完成'}`}
+                    aria-label={`${step.title} — ${done ? t('dashboard.quickStart.done') : t('dashboard.quickStart.todo')}`}
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111113]">
                       <Icon className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
@@ -695,21 +702,21 @@ export function Dashboard() {
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Database className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              去模型
+              {t('dashboard.quickStart2.goModels')}
             </Link>
             <Link
               to="/deployments"
               className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Server className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              去部署
+              {t('dashboard.quickStart2.goDeployments')}
             </Link>
             <Link
               to="/playground"
               className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#6366F1] px-4 text-sm font-medium text-white shadow-none hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <Play className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              去演练场
+              {t('dashboard.quickStart2.goPlayground')}
             </Link>
           </div>
         </BlueprintGridCell>

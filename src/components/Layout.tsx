@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { HealthProbe } from '@/components/HealthProbe'
 import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MoreHorizontal, X } from 'lucide-react'
@@ -27,6 +29,8 @@ const pillRailBase =
   'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
 
 export function Layout() {
+  const { t } = useTranslation()
+  const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const { user, logout } = useAuth()
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
   const [newOrg, setNewOrg] = useState('')
@@ -43,8 +47,8 @@ export function Layout() {
   useEffect(() => {
     if (!showCreate) return
     function onDown(e: MouseEvent) {
-      const t = e.target as HTMLElement | null
-      if (!t?.closest('[data-create-popover]')) setShowCreate(false)
+      const t2 = e.target as HTMLElement | null
+      if (!t2?.closest('[data-create-popover]')) setShowCreate(false)
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setShowCreate(false)
@@ -66,7 +70,7 @@ export function Layout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-none focus:bg-[#FAFAFA] focus:px-4 focus:py-2 focus:text-[#000] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
       >
-        跳至主内容
+        {t('layout.skipToContent')}
       </a>
 
       {/* header — enterprise 55px hairline #222225 like Landing */}
@@ -75,8 +79,8 @@ export function Layout() {
           <Link
             to="/"
             className="flex shrink-0 items-center gap-3 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
-            aria-label="返回首页"
-            title="返回首页 Landing"
+            aria-label={t('layout.backToHome')}
+            title={t('layout.backToHomeTitle')}
           >
             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#FAFAFA] font-mono text-xs font-bold tracking-widest text-[#000]">
               IA
@@ -91,6 +95,9 @@ export function Layout() {
           </span>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <span className="flex shrink-0 items-center">
+              <LanguageSwitch />
+            </span>
             <span className="hidden shrink-0 lg:block">
               <ThemeToggle />
             </span>
@@ -100,11 +107,11 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-10 w-[112px] shrink-0 truncate border border-[#222225] bg-[#111113] px-2 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:w-[128px] sm:px-2 xl:w-[140px] 2xl:w-[150px]"
-              aria-label="选择组织"
+              className="h-10 min-w-[140px] w-auto shrink-0 truncate border border-[#222225] bg-[#111113] px-2 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:min-w-[150px] sm:px-2 xl:min-w-[160px] 2xl:min-w-[170px]"
+              aria-label={t('layout.selectOrg')}
             >
               <option value="" disabled>
-                {orgs.length ? '选择组织…' : '暂无组织'}
+                {orgs.length ? t('layout.selectOrgPlaceholder') : t('layout.noOrg')}
               </option>
               {orgs.map((o) => (
                 <option key={o.id} value={o.id} title={o.id}>
@@ -119,8 +126,8 @@ export function Layout() {
                 variant="ghost"
                 onClick={() => setShowCreate((v) => !v)}
                 aria-expanded={showCreate}
-                aria-label="新建组织"
-                title="新建组织"
+                aria-label={t('layout.newOrg')}
+                title={t('layout.newOrg')}
                 className="h-10 w-10 shrink-0 border border-[#222225] bg-[#111113] p-0 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
               >
                 ＋
@@ -142,11 +149,11 @@ export function Layout() {
                   className="absolute right-0 top-full z-50 mt-2 flex items-center gap-2 border border-[#222225] bg-[#000] p-2 shadow-lg"
                 >
                   <Input
-                    placeholder="新建组织"
+                    placeholder={t('layout.newOrgPlaceholder')}
                     value={newOrg}
                     onChange={(e) => setNewOrg(e.target.value)}
                     className="h-10 w-40 shrink-0 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-enterprise-subtle hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1]"
-                    aria-label="新建组织名"
+                    aria-label={t('layout.newOrgNameAria')}
                     autoFocus
                   />
                   <Button
@@ -155,14 +162,14 @@ export function Layout() {
                     disabled={!newOrg.trim() || creating}
                     className="h-10 shrink-0 whitespace-nowrap border border-[#FAFAFA] bg-[#FAFAFA] px-3 font-mono text-xs text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
                   >
-                    创建
+                    {t('layout.create')}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
                     onClick={() => setShowCreate(false)}
-                    aria-label="关闭"
+                    aria-label={t('layout.close')}
                     className="h-10 w-10 shrink-0 border border-transparent p-0 font-mono text-xs text-enterprise-subtle hover:text-enterprise-text"
                   >
                     ✕
@@ -182,7 +189,7 @@ export function Layout() {
               }}
               className="h-10 shrink-0 whitespace-nowrap border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
             >
-              退出
+              {t('layout.logout')}
             </Button>
           </div>
         </div>
@@ -191,8 +198,8 @@ export function Layout() {
       {/* outer enterprise shell — border-[#222225] max-w-[1280px], gap-px bg-[#222225] */}
       <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-[#222225] border-x border-b border-[#222225] max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">
         {/* rail — enterprise sharp */}
-        <aside className="hidden w-[220px] shrink-0 border-r border-[#222225] bg-[#000] lg:block" aria-label="侧边栏">
-          <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label="桌面侧边栏导航">
+        <aside className="hidden w-[220px] shrink-0 border-r border-[#222225] bg-[#000] lg:block" aria-label={t('layout.sidebar')}>
+          <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label={t('layout.desktopNav')}>
             <div className="space-y-4">
               {/* 总览 Dashboard solo with separation */}
               <div className="space-y-1 border-b border-[#1a1a1e] pb-2 mb-2">
@@ -208,9 +215,9 @@ export function Layout() {
                 >
                   {({ isActive }) => (
                     <>
-                      <span className="font-medium tracking-tight">{dashboardNav.label}</span>
+                      <span className="font-medium tracking-tight">{tr(dashboardNav.labelKey)}</span>
                       <span className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}>
-                        {dashboardNav.sub}
+                        {tr(dashboardNav.subKey)}
                       </span>
                     </>
                   )}
@@ -220,8 +227,8 @@ export function Layout() {
               <div className="h-px bg-[#222225]" aria-hidden="true" />
 
               {NAV_GROUPS.map((group) => (
-                <div key={group.heading} className="space-y-2">
-                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{group.heading}</p>
+                <div key={group.headingKey} className="space-y-2">
+                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
                   <div className="space-y-1">
                     {group.items.map((n) => (
                       <NavLink
@@ -237,11 +244,11 @@ export function Layout() {
                       >
                         {({ isActive }) => (
                           <>
-                            <span className="font-medium tracking-tight">{n.label}</span>
+                            <span className="font-medium tracking-tight">{tr(n.labelKey)}</span>
                             <span
                               className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}
                             >
-                              {n.sub}
+                              {tr(n.subKey)}
                             </span>
                           </>
                         )}
@@ -259,26 +266,22 @@ export function Layout() {
           id="main"
           tabIndex={-1}
           className="min-w-0 flex-1 bg-[#000] p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:p-6 lg:pb-6"
-          aria-label="主内容"
+          aria-label={t('layout.mainContent')}
         >
           <Breadcrumb />
           <div key={location.pathname} className="motion-route">
             <Outlet />
           </div>
           <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-enterprise-subtle">
-            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">
-              Org-isolated <span aria-hidden="true">·</span> Secure
-            </span>
-            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">
-              Models <span aria-hidden="true">·</span> Deployments <span aria-hidden="true">·</span> Training
-            </span>
+            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">{t('layout.orgIsolated')}</span>
+            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">{t('layout.modelsDeploymentsTraining')}</span>
           </div>
         </main>
       </div>
 
       {/* bottom bar — enterprise */}
       <nav
-        aria-label="移动端底部导航"
+        aria-label={t('layout.mobileNav')}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#222225] bg-[#000] lg:hidden"
       >
         <div className="relative flex min-h-10 items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
@@ -297,14 +300,14 @@ export function Layout() {
                   )
                 }
               >
-                {n.label}
+                {tr(n.labelKey)}
               </NavLink>
             ))}
           </div>
 
           <div className="relative flex shrink-0 items-center">
             <IconButton
-              aria-label="更多导航"
+              aria-label={t('layout.moreNav')}
               aria-expanded={mobileMoreOpen}
               onClick={() => setMobileMoreOpen((v) => !v)}
               className="border border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
@@ -314,9 +317,9 @@ export function Layout() {
             {mobileMoreOpen && (
               <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-[#222225] bg-[#000] p-1 shadow-none">
                 <div className="flex items-center justify-between px-2 py-1">
-                  <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">更多</span>
+                  <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">{t('layout.more')}</span>
                   <IconButton
-                    aria-label="关闭更多导航"
+                    aria-label={t('layout.closeMoreNav')}
                     onClick={() => setMobileMoreOpen(false)}
                     size="sm"
                     className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
@@ -329,8 +332,8 @@ export function Layout() {
                   const items = group.items.filter((it) => mobileOverflow.some((m) => m.to === it.to))
                   if (!items.length) return null
                   return (
-                    <div key={group.heading} className="space-y-1">
-                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{group.heading}</p>
+                    <div key={group.headingKey} className="space-y-1">
+                      <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
                       {items.map((n) => (
                         <NavLink
                           key={n.to}
@@ -343,7 +346,7 @@ export function Layout() {
                             )
                           }
                         >
-                          {n.label} <span aria-hidden="true">·</span> {n.sub}
+                          {tr(n.labelKey)} <span aria-hidden="true">·</span> {tr(n.subKey)}
                         </NavLink>
                       ))}
                     </div>

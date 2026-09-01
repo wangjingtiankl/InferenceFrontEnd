@@ -1,8 +1,10 @@
 import * as React from 'react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { shortId, copyText, formatRelativeTime } from '@/lib/unwrap'
+import { shortId, copyText, formatRelativeTimeLocale } from '@/lib/unwrap'
+import { useLocale } from '@/stores/locale'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy, Check, ChevronDown, ChevronUp } from '@/components/ui/icon'
@@ -47,13 +49,15 @@ export function ListRow({
   defaultExpanded = false,
   className,
 }: ListRowProps) {
+  const { t } = useTranslation()
+  const locale = useLocale((s) => s.locale)
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState(defaultExpanded)
 
   const fullId = String(id ?? '')
   const short = shortId(fullId, 8)
-  const { label: relativeLabel, title: relativeTitle } = formatRelativeTime(createdAt)
+  const { label: relativeLabel, title: relativeTitle } = formatRelativeTimeLocale(createdAt, locale)
 
   const handleCopy = async (e?: React.MouseEvent) => {
     e?.stopPropagation()
@@ -115,7 +119,7 @@ export function ListRow({
           <span aria-hidden="true">·</span>
           <span title={relativeTitle}>{relativeLabel}</span>
           <IconButton
-            aria-label={copied ? 'Copied' : `Copy ${fullId}`}
+            aria-label={copied ? t('common.copied') : t('common.copyId', { id: fullId })}
             title={fullId}
             size="sm"
             variant="ghost"
@@ -138,7 +142,7 @@ export function ListRow({
       <div className="flex shrink-0 items-center gap-1">
         {expandContent ? (
           <IconButton
-            aria-label={expanded ? 'Collapse details' : 'Expand details'}
+            aria-label={expanded ? t('common.collapseDetails') : t('common.expandDetails')}
             aria-expanded={expanded}
             size="sm"
             variant="ghost"
@@ -158,8 +162,9 @@ export function ListRow({
 }
 
 export function ListSkeleton({ count = 3, className }: { count?: number; className?: string }) {
+  const { t } = useTranslation()
   return (
-    <div className={cn('space-y-2', className)} aria-busy="true" aria-label="Loading">
+    <div className={cn('space-y-2', className)} aria-busy="true" aria-label={t('common.loading')}>
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
@@ -215,6 +220,7 @@ export function ListError({
   onRetry?: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <div
       role="alert"
@@ -233,7 +239,7 @@ export function ListError({
           onClick={onRetry}
           className="min-h-9 shrink-0 rounded-full font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
         >
-          重试 · Retry
+          {t('common.retry')}
         </Button>
       ) : null}
     </div>

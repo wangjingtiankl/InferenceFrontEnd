@@ -3,7 +3,9 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
-import { formatApiDate, getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { formatDateLocale } from '@/lib/unwrap'
+import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +17,7 @@ import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalC
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
+import { useTranslation } from 'react-i18next'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
 function errorMessage(error: unknown): string {
@@ -24,6 +27,8 @@ function errorMessage(error: unknown): string {
 }
 
 export function ApiKeys() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -78,9 +83,9 @@ export function ApiKeys() {
           setStoredApiKey(activeOrgId, key)
           setStoredKey(key)
         }
-        toast({ variant: 'success', title: 'API key created', description: 'Copy it now — it will not be shown again.' })
+        toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle'), description: t('keys.apiKeyCreatedDesc') })
       } else {
-        toast({ variant: 'success', title: 'API key created' })
+        toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle') })
       }
       setErr(null)
       void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
@@ -109,9 +114,9 @@ export function ApiKeys() {
       }
     },
     onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create key'
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('keys.failedToCreate')
       setErr(msg)
-      toast({ variant: 'error', title: 'Failed to create key', description: msg })
+      toast({ variant: 'error', title: t('keys.failedToCreate'), description: msg })
     },
   })
 
@@ -123,12 +128,12 @@ export function ApiKeys() {
       setConfirmRevoke(null)
       void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
       const revokedName = keys.find((k) => k.id === id)?.name ?? id.slice(0, 8)
-      toast({ variant: 'success', title: 'Key revoked', description: `${revokedName} revoked — gateway will reject it immediately.` })
+      toast({ variant: 'success', title: t('keys.keyRevokedTitle'), description: t('keys.keyRevokedDesc', { name: revokedName }) })
     },
     onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to revoke key'
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('keys.failedToRevoke')
       setRevokeErr(msg)
-      toast({ variant: 'error', title: 'Revoke failed', description: msg })
+      toast({ variant: 'error', title: t('keys.revokeFailedTitle'), description: msg })
     },
   })
 
@@ -136,9 +141,9 @@ export function ApiKeys() {
     return (
       <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-6 text-center">
         <div role="alert" className="font-mono text-xs tabular-nums text-[#71717a]">
-          Select an organization to manage API keys.
+          {t('keys.selectOrgToManage')}
         </div>
-        <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Choose an org to view and create gateway keys.</p>
+        <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.chooseOrg')}</p>
       </div>
     )
   }
@@ -159,7 +164,7 @@ export function ApiKeys() {
     if (!lastKey) return
     await navigator.clipboard.writeText(lastKey)
     setCopied(true)
-    toast({ variant: 'success', title: 'Copied to clipboard' })
+    toast({ variant: 'success', title: t('common.copied') })
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -167,7 +172,7 @@ export function ApiKeys() {
     try {
       await navigator.clipboard.writeText(prefix)
       setCopiedPrefix(prefix)
-      toast({ variant: 'success', title: 'Prefix copied', description: prefix })
+      toast({ variant: 'success', title: t('keys.prefixCopiedTitle'), description: prefix })
       setTimeout(() => setCopiedPrefix(null), 1500)
     } catch {
       // ignore
@@ -177,7 +182,7 @@ export function ApiKeys() {
   const handleCopyStored = async () => {
     if (!storedKey) return
     await navigator.clipboard.writeText(storedKey)
-    toast({ variant: 'success', title: 'Stored key copied' })
+    toast({ variant: 'success', title: t('keys.storedKeyCopiedTitle') })
   }
 
   const handleCreateSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -191,54 +196,53 @@ export function ApiKeys() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="密钥"
-        enTitle="API Keys"
-        description="Org-scoped Bearer tokens for gateway inference · sk-… prefix logged, plaintext shown once. /keys route · per-org map via getStoredApiKey"
+        titleKey="keys.title"
+        descriptionKey="keys.description"
       />
       <div className="space-y-1">
         {storedKey ? (
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
-              Stored for this org: <span className="font-medium tabular-nums text-[#FAFAFA]">{storedKey.slice(0, 12)}…</span>
+              {t('keys.storedForOrg')} <span className="font-medium tabular-nums text-[#FAFAFA]">{storedKey.slice(0, 12)}…</span>
             </span>
             <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 font-mono text-xs tabular-nums">
-              Copy stored
+              {t('keys.copyStored')}
             </Button>
-            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-[#FAFAFA]">Go to Playground → key prefilled</Link>
+            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-[#FAFAFA]">{t('keys.goToPlayground')}</Link>
           </div>
         ) : (
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No stored key for this org yet — create one below.</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.noStoredKey')}</p>
         )}
       </div>
 
       {/* Create — light TerminalCard */}
-      <TerminalCard title="Create key · /keys" subtitle="Create a new API key. Plaintext is shown once — store it securely. sk-* mono rows below." padded={true}>
+      <TerminalCard title={t('keys.createTitle')} subtitle={t('keys.createSubtitle')} padded={true}>
         <form onSubmit={handleCreateSubmit} className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-1.5">
-              <Label htmlFor="apikey-name" className="font-mono text-xs tabular-nums tracking-wide">Name</Label>
+              <Label htmlFor="apikey-name" className="font-mono text-xs tabular-nums tracking-wide">{t('keys.nameLabel')}</Label>
               <Input
                 id="apikey-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. playground-ci"
+                placeholder={t('keys.namePlaceholder')}
                 maxLength={64}
                 aria-describedby={isDuplicate ? 'apikey-name-duplicate' : undefined}
                 className="font-mono text-xs tabular-nums"
               />
               {isDuplicate && (
                 <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-[#6366F1]">
-                  Name already exists — choose a unique name
+                  {t('keys.nameDuplicate')}
                 </p>
               )}
               <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-                Name is for you only — not the token. Scopes default to inference; manage per-key below.
+                {t('keys.nameHint')}
               </p>
             </div>
             <div className="flex items-end">
               <Button type="submit" loading={create.isPending} disabled={isNameEmpty || isDuplicate}>
-                Create
+                {t('keys.create')}
               </Button>
             </div>
           </div>
@@ -246,21 +250,21 @@ export function ApiKeys() {
 
         {lastKey && (
           <div className="mt-4 overflow-hidden border border-[#222225] bg-[#111113]">
-            <div className="border-b border-[#222225] bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-[#6366F1]">Copy now — shown once. This key will not be displayed again.</div>
+            <div className="border-b border-[#222225] bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-[#6366F1]">{t('keys.copyNow')}</div>
             <div className="p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <code title={lastKey} className="flex-1 min-w-0 break-all border border-[#222225] bg-[#0a0a0a] px-2 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
                   {lastKey}
                 </code>
                 <Button size="default" variant="outline" onClick={handleCopy} className="font-mono text-xs tabular-nums">
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? t('common.copied') : t('common.copy')}
                 </Button>
                 <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-[#71717a]">
-                  Go to Playground <span aria-hidden="true">→</span> key prefilled
+                  {t('keys.goToPlayground')}
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
-                {copied ? 'Key copied to clipboard' : ''}
+                {copied ? t('keys.keyCopiedAria') : ''}
               </span>
               <label className="mt-3 flex items-start gap-2 border border-[#222225] bg-[#111113] p-2.5">
                 <input
@@ -270,8 +274,8 @@ export function ApiKeys() {
                   className="mt-0.5 h-4 w-4 shrink-0 border border-[#222225] text-[#6366F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                 />
                 <span className="font-mono text-xs tabular-nums leading-4 text-[#FAFAFA]">
-                  I have saved this key in a secure location
-                  <span className="block font-mono text-xs tabular-nums font-normal text-[#A1A1AA]">You will not see it again. Dismissing clears it from this view.</span>
+                  {t('keys.haveSaved')}
+                  <span className="block font-mono text-xs tabular-nums font-normal text-[#A1A1AA]">{t('keys.willNotSeeAgain')}</span>
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -282,12 +286,12 @@ export function ApiKeys() {
                   onClick={() => {
                     setLastKey(null)
                     setSavedAck(false)
-                    toast({ variant: 'info', title: 'Key dismissed', description: 'Stored locally for Playground via this browser.' })
+                    toast({ variant: 'info', title: t('keys.keyDismissedTitle'), description: t('keys.keyDismissedDesc') })
                   }}
                 >
-                  I saved it — dismiss
+                  {t('keys.savedDismiss')}
                 </Button>
-                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Requires checkbox — prevents accidental loss.</span>
+                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.requiresCheckbox')}</span>
               </div>
             </div>
           </div>
@@ -305,13 +309,13 @@ export function ApiKeys() {
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222225] bg-[#111113] px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">Keys</h2>
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· masked · plaintext never shown again · {keys.length} total</span>
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">/keys</span>
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">{t('keys.listTitle')}</h2>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.maskedHint', { count: keys.length })}</span>
+              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.routePath')}</span>
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="Filter by name or prefix"
+                placeholder={t('keys.filterPlaceholder')}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="h-8 w-40 font-mono text-xs tabular-nums"
@@ -321,28 +325,26 @@ export function ApiKeys() {
                 onChange={(e) => setSort(e.target.value as typeof sort)}
                 className="h-8 w-28 font-mono text-xs tabular-nums"
               >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="name">Name</option>
+                <option value="newest">{t('keys.sortNewest')}</option>
+                <option value="oldest">{t('keys.sortOldest')}</option>
+                <option value="name">{t('keys.sortName')}</option>
               </Select>
             </div>
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+            <div className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('common.loading')}</div>
           ) : list.isError ? (
             <div className="p-4">
               <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-[#ef4444]">
-                {errorMessage(list.error)}
+                {t('common.error')}: {errorMessage(list.error)}
               </div>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>
-                Retry
-              </Button>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>{t('common.retry')}</Button>
             </div>
           ) : keys.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
               <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-                No keys yet. Create one above — it will appear here as a masked prefix <span className="font-mono tabular-nums">sk-…</span>
+                {t('keys.noKeysYet')} <span className="font-mono tabular-nums">sk-…</span>
               </p>
               <Button
                 size="sm"
@@ -350,18 +352,18 @@ export function ApiKeys() {
                 className="rounded-full"
                 onClick={() => document.getElementById('apikey-name')?.focus()}
               >
-                Create API Key
+                {t('keys.createApiKey')}
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">No matches for “{q}”.</p>
+            <p className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.noMatchesFor', { q })}</p>
           ) : (
             <div className="divide-y divide-[#222225]">
               {filtered.map((k, idx) => {
                 const num = String(idx + 1).padStart(2, '0')
                 const prefix = k.prefix ?? 'sk-…'
                 const created = (() => {
-                  try { return formatApiDate(k.createdAt) } catch { return k.createdAt }
+                  try { return formatDateLocale(k.createdAt, locale) } catch { return k.createdAt }
                 })()
                 const isVisible = !!visible[k.id]
                 const masked = prefix.startsWith('sk-') && prefix.length >= 7 ? `sk-****${prefix.slice(-4)}` : prefix
@@ -382,8 +384,8 @@ export function ApiKeys() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={isVisible ? 'Hide API key' : 'Show API key'}
-                        title={isVisible ? 'Hide' : 'Show'}
+                        aria-label={isVisible ? t('keys.hideKeyAria') : t('keys.showKeyAria')}
+                        title={isVisible ? t('keys.hide') : t('keys.show')}
                         onClick={() => setVisible((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
                         className="h-7 w-7 p-0 font-mono text-xs tabular-nums"
                       >
@@ -395,7 +397,7 @@ export function ApiKeys() {
                         onClick={() => handleCopyPrefix(prefix)}
                         className="h-7 font-mono text-xs tabular-nums"
                       >
-                        {copiedPrefix === prefix ? 'Copied' : 'Copy'}
+                        {copiedPrefix === prefix ? t('common.copied') : t('common.copy')}
                       </Button>
                       <span className="flex flex-wrap gap-1">
                         {k.scopes?.length ? (
@@ -405,11 +407,11 @@ export function ApiKeys() {
                             </Badge>
                           ))
                         ) : (
-                          <Badge variant="outline" className="font-mono text-[12px] tabular-nums">active</Badge>
+                          <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{t('keys.active')}</Badge>
                         )}
                       </span>
                       <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
-                        Revoke
+                        {t('keys.revoke')}
                       </Button>
                     </div>
                     {revokeErr && revokeId === k.id ? (
@@ -425,15 +427,15 @@ export function ApiKeys() {
 
           {/* footer mono count */}
           <div className="border-t border-[#222225] bg-[#111113] px-4 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-            {keys.length} key{keys.length !== 1 ? 's' : ''} · {sortedCount} visible · mono · sk-* · org {activeOrgId?.slice(0, 8)}
+            {t('keys.footer', { total: keys.length, visible: sortedCount, org: activeOrgId?.slice(0, 8) })}
           </div>
 
           {keys.length > 0 && (
             <div className="border-t border-[#222225] p-3 bg-[#111113]">
               <TerminalCardDark className="p-0 overflow-hidden">
-                <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+                <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('keys.rawPayload')}</div>
                 <div className="p-3">
-                  <JsonViewer data={list.data} title="Raw response" defaultCollapsed variant="reference" />
+                  <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
                 </div>
               </TerminalCardDark>
             </div>
@@ -449,10 +451,10 @@ export function ApiKeys() {
             setRevokeId(null)
           }
         }}
-        title="Revoke API key?"
-        description={`Revoke "${confirmRevoke?.name ?? ''}" (${confirmRevoke?.prefix ?? 'sk-…'})? Gateway requests using this key will fail immediately with 401. This cannot be undone — you will need to create a new key.`}
-        confirmText="Revoke key"
-        cancelText="Cancel"
+        title={t('keys.revokeTitle')}
+        description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.prefix ?? 'sk-…' })}
+        confirmText={t('keys.revokeKey')}
+        cancelText={t('common.cancel')}
         variant="destructive"
         loading={revoke.isPending}
         onConfirm={() => {

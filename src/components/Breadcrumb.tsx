@@ -1,8 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { NAV_ITEMS } from '@/lib/nav'
 import { shortIdMiddle } from '@/lib/unwrap'
-
-const LABEL_MAP: Record<string, string> = Object.fromEntries(NAV_ITEMS.map((n) => [n.to.slice(1), n.label]))
 
 function isProbablyHumanSlug(seg: string): boolean {
   // Heuristic: human slugs like "imagenet-2012-subset-v2" have hyphen-separated tokens where ≥2 contain vowels
@@ -15,19 +14,26 @@ function isProbablyHumanSlug(seg: string): boolean {
   return vowelParts >= 2
 }
 
-function humanizeSegment(seg: string): string {
-  if (!seg) return ''
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)
-  const isUlidLike = /^01J[A-Z0-9]{10,}$/.test(seg)
-  const isLongHex = seg.length >= 16 && /^[a-f0-9-]+$/i.test(seg)
-  const isLongAlphanumeric = !isProbablyHumanSlug(seg) && seg.length >= 16 && /^[A-Za-z0-9_-]+$/.test(seg) && /[0-9]/.test(seg)
-  if (isUuid || isUlidLike || isLongHex || isLongAlphanumeric) return shortIdMiddle(seg)
-  return LABEL_MAP[seg] ?? seg.replaceAll('-', ' ')
-}
-
 export function Breadcrumb() {
+  const { t } = useTranslation()
+  const tr = t as unknown as (k: string) => string
   const location = useLocation()
   const pathname = location.pathname
+
+  const labelMap: Record<string, string> = Object.fromEntries(
+    NAV_ITEMS.map((n) => [n.to.slice(1), tr(n.labelKey)]),
+  )
+
+  function humanizeSegment(seg: string): string {
+    if (!seg) return ''
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg)
+    const isUlidLike = /^01J[A-Z0-9]{10,}$/.test(seg)
+    const isLongHex = seg.length >= 16 && /^[a-f0-9-]+$/i.test(seg)
+    const isLongAlphanumeric =
+      !isProbablyHumanSlug(seg) && seg.length >= 16 && /^[A-Za-z0-9_-]+$/.test(seg) && /[0-9]/.test(seg)
+    if (isUuid || isUlidLike || isLongHex || isLongAlphanumeric) return shortIdMiddle(seg)
+    return labelMap[seg] ?? seg.replaceAll('-', ' ')
+  }
 
   // Only render for secondary routes: more than one segment after leading /
   // e.g. /models/abc, /deployments/xyz, /training/123
@@ -46,7 +52,7 @@ export function Breadcrumb() {
 
   const crumbs: Array<{ label: string; to?: string; title?: string }> = []
   // Root — derived from first segment so breadcrumb stays consistent if Layout route nesting changes
-  const rootLabel = LABEL_MAP[first] ?? first
+  const rootLabel = labelMap[first] ?? first
   crumbs.push({ label: rootLabel, to: `/${first}` })
 
   // Remaining segments: derive label from URL pathname segments
@@ -69,7 +75,7 @@ export function Breadcrumb() {
   }
 
   return (
-    <nav aria-label="面包屑" className="mb-4 flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+    <nav aria-label={t('common.breadcrumb')} className="mb-4 flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
       <ol className="flex items-center gap-1.5">
         {crumbs.map((c, idx) => {
           const isCurrent = idx === crumbs.length - 1

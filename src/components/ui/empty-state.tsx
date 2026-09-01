@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -88,9 +89,11 @@ export function EmptyState({
   action,
   secondaryAction,
   onClearFilters,
-  clearLabel = '清除筛选 · Clear filters',
+  clearLabel,
   className,
 }: EmptyStateProps) {
+  const { t } = useTranslation()
+  const resolvedClearLabel = clearLabel?.trim() ? clearLabel : t('common.clearFilters', { defaultValue: 'Clear filters' })
   const isFiltered = variant === 'filtered'
 
   return (
@@ -127,14 +130,14 @@ export function EmptyState({
             onClick={onClearFilters}
             className="min-h-11 rounded-full border-[#222225] bg-[#111113] px-4 font-mono text-sm font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]"
           >
-            {clearLabel}
+            {resolvedClearLabel}
           </Button>
         ) : null}
         {secondaryAction ? <div className="flex min-h-11 items-center justify-center">{secondaryAction}</div> : null}
       </div>
 
       {isFiltered && !onClearFilters && !secondaryAction && !action ? (
-        <p className="font-mono text-xs text-[#A1A1AA]">尝试调整筛选条件或清除筛选后重试。</p>
+        <p className="font-mono text-xs text-[#A1A1AA]">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
       ) : null}
     </div>
   )

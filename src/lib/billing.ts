@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/config'
+
 export type DailyPoint = {
   date: string
   cost: number
@@ -107,32 +109,68 @@ function numericCost(r: RawUsageRecord): number {
 
 /**
  * Approximate FX footnote — 1 CNY ≈ $0.14. For display only, not for settlement.
+ * Kept as function for locale-awareness; legacy string import kept via compat getter.
  */
-export const priceFootnote = '1 CNY ≈ $0.14 · 报价为估算'
-
-const cnyPerSecFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', useGrouping: false })
-const usdPerSec4Formatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 4,
-  maximumFractionDigits: 4,
-  useGrouping: false,
-})
+export function priceFootnote(locale: Locale = 'zh'): string {
+  return locale === 'en' ? '1 CNY ≈ $0.14 · Estimate only' : '1 CNY ≈ $0.14 · 报价为估算'
+}
+// compat: legacy `priceFootnote` was a string; make function coerce to zh string when used as value
+;(priceFootnote as unknown as { toString: () => string }).toString = () => '1 CNY ≈ $0.14 · 报价为估算'
+;(priceFootnote as unknown as { valueOf: () => string }).valueOf = () => '1 CNY ≈ $0.14 · 报价为估算'
 
 /**
  * Formats a per-second CNY price with approximate USD footnote.
  * Returns "¥1811.95/s · ≈$253.6700/s" style via Intl (no grouping), or "—" for null.
  */
-export function formatCurrencyPair(cny: number | null | undefined): string {
+export function formatCurrencyPair(cny: number | null | undefined, locale: Locale = 'zh'): string {
   if (cny == null || !Number.isFinite(cny)) return '—'
   const usd = cny * 0.14
-  return `${cnyPerSecFormatter.format(cny)}/s · ≈${usdPerSec4Formatter.format(usd)}/s`
+  try {
+    const localeTag = locale === 'en' ? 'en-US' : 'zh-CN'
+    const cnyFmt = new Intl.NumberFormat(localeTag, { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol', useGrouping: false }).format(cny)
+    const usdFmt = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4,
+      useGrouping: false,
+    }).format(usd)
+    return `${cnyFmt}/s · ≈${usdFmt}/s`
+  } catch {
+    return `¥${cny.toFixed(2)}/s · ≈$${usd.toFixed(4)}/s`
+  }
 }
 
 /**
  * Builds per-day aggregates across inference / training / storage raw payloads.
  * Each day sums costCny + qty (tokens proxy) + record count (requests proxy).
  */
+
+export function fmtCnyPerSec(v: number, locale: Locale = 'zh'): string {
+  if (!Number.isFinite(v)) return '—'
+  try {
+    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol', useGrouping: false }).format(v) + '/s'
+  } catch {
+    return `¥${v.toFixed(2)}/s`
+  }
+}
+export function fmtUsdPerSec(v: number, locale: Locale = 'zh'): string {
+  if (!Number.isFinite(v)) return '—'
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', useGrouping: false }).format(v) + '/s'
+  } catch {
+    return `$${v.toFixed(2)}/s`
+  }
+}
+export function fmtCny(v: number, locale: Locale = 'zh'): string {
+  if (!Number.isFinite(v)) return '—'
+  try {
+    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }).format(v)
+  } catch {
+    return `¥${v.toFixed(2)}`
+  }
+}
+
 export function buildDailySeries(
   inferenceRaw: unknown,
   trainingRaw: unknown,

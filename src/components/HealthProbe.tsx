@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 
 export function HealthProbe() {
+  const { t } = useTranslation()
   const q = useQuery({
     queryKey: ['health-probe'],
     queryFn: () => apiFetch<{ status: string }>('/ready'),
@@ -12,18 +14,27 @@ export function HealthProbe() {
   return (
     <span className="motion-status inline-flex" role="status" aria-live="polite" aria-atomic="true">
       {q.isLoading ? (
-        <Badge variant="outline">Checking…</Badge>
+        <Badge variant="outline">{t('common.healthStatus.checking')}</Badge>
       ) : q.isError ? (
         <Badge variant="danger" title={q.error instanceof Error ? q.error.message : 'error'}>
-          API down
+          {t('common.healthStatus.down')}
         </Badge>
       ) : q.data?.status === 'ok' ? (
-        <Badge variant="success" title="当前后端健康：operational">
-          Operational
+        <Badge variant="success" title={t('common.healthStatus.status', { status: t('common.healthStatus.operational') })}>
+          {t('common.healthStatus.operational')}
         </Badge>
       ) : (
-        <Badge variant="warning" title={`当前后端健康：${q.data?.status ?? 'unknown'}`}>
-          {q.data?.status ?? 'unknown'}
+        <Badge
+          variant="warning"
+          title={
+            q.data?.status
+              ? (t('common.healthStatus.status', { status: q.data.status }) as string)
+              : t('common.healthStatus.unknown')
+          }
+        >
+          {q.data?.status
+            ? (t(`common.healthStatus.${q.data.status}`, { defaultValue: q.data.status }) as string)
+            : t('common.healthStatus.unknown')}
         </Badge>
       )}
     </span>

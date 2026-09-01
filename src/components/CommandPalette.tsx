@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
 import { shortId } from '@/lib/unwrap'
+import { useTranslation } from 'react-i18next'
 import { NAV_ITEMS } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
 import type { Model, Deployment, TrainingJob } from '@/types/api'
@@ -37,6 +38,8 @@ const ENTITY_LIMIT = 6
 const SHORTCUT_LABEL = '⌘K / Ctrl+K'
 
 export function CommandPalette() {
+  const { t, i18n } = useTranslation()
+  const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [activeIdx, setActiveIdx] = useState(0)
@@ -76,14 +79,14 @@ export function CommandPalette() {
     () =>
       NAV_ITEMS.map((n) => ({
         id: `route:${n.to}`,
-        label: n.label,
-        sub: n.sub,
+        label: tr(n.labelKey),
+        sub: tr(n.subKey),
         to: n.to,
         kind: 'route' as const,
         keywords: n.keywords ?? '',
         hint: n.to,
       })),
-    [],
+    [t, i18n.language],
   )
 
   const entityItems: CommandItem[] = useMemo(() => {
@@ -93,7 +96,7 @@ export function CommandPalette() {
       out.push({
         id: `model:${m.id}`,
         label: m.name || shortId(m.id),
-        sub: '模型',
+        sub: t('commandPalette.entityModel'),
         to: `/models/${m.id}`,
         kind: 'model',
         keywords: `${m.name} ${m.id} moxing`,
@@ -105,7 +108,7 @@ export function CommandPalette() {
       out.push({
         id: `dep:${d.id}`,
         label: d.name || shortId(d.id),
-        sub: '部署',
+        sub: t('commandPalette.entityDeployment'),
         to: `/deployments/${d.id}`,
         kind: 'deployment',
         keywords: `${d.name} ${d.id} ${d.gpuType ?? ''} bushu`,
@@ -117,7 +120,7 @@ export function CommandPalette() {
       out.push({
         id: `train:${j.id}`,
         label: shortId(j.id),
-        sub: '训练任务',
+        sub: t('commandPalette.entityTraining'),
         to: `/training/${j.id}`,
         kind: 'training',
         keywords: `${j.id} ${j.method ?? ''} ${j.state ?? ''} xunlian`,
@@ -125,7 +128,7 @@ export function CommandPalette() {
       })
     }
     return out
-  }, [modelsQ.data, deploymentsQ.data, trainingQ.data])
+  }, [modelsQ.data, deploymentsQ.data, trainingQ.data, t, i18n.language])
 
   const allItems = useMemo(() => [...routeItems, ...entityItems], [routeItems, entityItems])
 
@@ -143,8 +146,8 @@ export function CommandPalette() {
         .filter((n): n is (typeof NAV_ITEMS)[number] => Boolean(n))
         .map((n) => ({
           id: `recent:${n.to}`,
-          label: n.label,
-          sub: n.sub,
+          label: tr(n.labelKey),
+          sub: tr(n.subKey),
           to: n.to,
           kind: 'route' as const,
           keywords: n.keywords ?? '',
@@ -153,7 +156,7 @@ export function CommandPalette() {
     } catch {
       return []
     }
-  }, [open])
+  }, [open, t, i18n.language])
 
   const filtered = useMemo(() => {
     if (!query.trim()) {
@@ -257,14 +260,14 @@ export function CommandPalette() {
         ref={triggerRef}
         type="button"
         onClick={openPalette}
-        aria-label="打开命令面板"
+        aria-label={t('commandPalette.open')}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Meta+K Control+K"
         className="hidden h-9 items-center gap-2 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-mono text-[#A1A1AA] transition-colors hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:inline-flex lg:inline-flex"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden 2xl:inline">搜索</span>
+        <span className="hidden 2xl:inline">{t('common.search')}</span>
         <span className="hidden items-center gap-1 rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-xs text-[#A1A1AA] 2xl:inline-flex">
           {SHORTCUT_LABEL}
         </span>
@@ -273,7 +276,7 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={openPalette}
-        aria-label="打开命令面板"
+        aria-label={t('commandPalette.open')}
         aria-haspopup="dialog"
         aria-expanded={open}
         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#222225] bg-[#111113] font-mono text-[#A1A1AA] transition-colors hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:hidden"
@@ -286,7 +289,7 @@ export function CommandPalette() {
           {/* overlay */}
           <button
             type="button"
-            aria-label="关闭命令面板"
+            aria-label={t('commandPalette.close')}
             onClick={close}
             className="absolute inset-0 bg-[#000]/60 backdrop-blur-sm"
             tabIndex={-1}
@@ -295,7 +298,7 @@ export function CommandPalette() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="命令面板"
+            aria-label={t('commandPalette.title')}
             className="palette-panel relative flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-[#222225] bg-[#111113] shadow-none"
           >
             {/* search input row */}
@@ -309,8 +312,8 @@ export function CommandPalette() {
                   setActiveIdx(0)
                 }}
                 onKeyDown={onInputKeyDown}
-                placeholder="搜索页面、模型、部署… 试试“模型”或“deploy”"
-                aria-label="搜索命令"
+                placeholder={t('commandPalette.placeholder')}
+                aria-label={t('commandPalette.searchLabel')}
                 aria-controls="palette-listbox"
                 aria-activedescendant={filtered[activeIdx] ? `palette-opt-${filtered[activeIdx]!.id}` : undefined}
                 className="h-8 w-full bg-transparent font-mono text-sm text-[#FAFAFA] placeholder:text-[#71717a] focus:outline-none"
@@ -324,19 +327,19 @@ export function CommandPalette() {
             </div>
 
             {/* list */}
-            <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label="命令结果">
+            <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label={t('commandPalette.searchResults')}>
               {isLoading ? (
                 <div className="flex items-center justify-center gap-2 px-4 py-10 font-mono text-sm text-[#A1A1AA]" role="status" aria-live="polite" aria-busy="true">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>加载中…</span>
+                  <span>{t('commandPalette.loading')}</span>
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="px-4 py-10 text-center" role="status" aria-live="polite">
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-none border border-dashed border-[#222225] bg-[#000] font-mono text-[#A1A1AA]">
                     <Search className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">无匹配结果</p>
-                  <p className="mt-1 font-mono text-xs text-[#A1A1AA]">试试其他关键词，或按 ESC 关闭</p>
+                  <p className="mt-3 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{t('commandPalette.noResults')}</p>
+                  <p className="mt-1 font-mono text-xs text-[#A1A1AA]">{t('commandPalette.noResultsHint')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -352,7 +355,7 @@ export function CommandPalette() {
                       <>
                         {recents.length ? (
                           <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">Recent</div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">{t('commandPalette.groupRecent')}</div>
                             <div className="space-y-1">
                               {recents.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
@@ -387,7 +390,7 @@ export function CommandPalette() {
                         ) : null}
                         {routes.length ? (
                           <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">页面</div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">{t('commandPalette.groupPages')}</div>
                             <div className="space-y-1">
                               {routes.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
@@ -423,7 +426,7 @@ export function CommandPalette() {
 
                         {entities.length ? (
                           <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">常用实体</div>
+                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-[#A1A1AA]">{t('commandPalette.groupEntities')}</div>
                             <div className="space-y-1">
                               {entities.map((it) => {
                                 const gIdx = idxById.get(it.id) ?? -1
@@ -470,9 +473,9 @@ export function CommandPalette() {
 
             {/* footer hint */}
             <div className="flex items-center justify-between border-t border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs text-[#A1A1AA]">
-              <span className="hidden sm:inline">↑↓ 选择 · 回车 跳转 · ESC 关闭</span>
-              <span className="sm:hidden">↑↓ 选择 · ↵ 跳转</span>
-              <span className="hidden sm:inline">{SHORTCUT_LABEL} 唤起</span>
+              <span className="hidden sm:inline">{t('commandPalette.footer')}</span>
+              <span className="sm:hidden">{t('commandPalette.footerMobile')}</span>
+              <span className="hidden sm:inline">{t('commandPalette.shortcutHint')}</span>
             </div>
           </div>
         </div>

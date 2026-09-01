@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { CopyableId } from '@/components/CopyableId'
 import { shortId } from '@/lib/unwrap'
 import type { Deployment, GatewayError } from '@/types/api'
+import { useTranslation } from 'react-i18next'
 
 const STREAMABLE_STATES: Record<string, true> = {
   ready: true,
@@ -37,6 +38,7 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 export function Playground() {
+  const { t } = useTranslation()
   const { activeOrgId, orgs } = useOrg()
   const active = orgs.find((o) => o.id === activeOrgId) ?? null
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
@@ -161,7 +163,12 @@ export function Playground() {
 
   const clampedTempForDisplay = clamp(Number(temperature), 0, 2)
   const clampedMaxForDisplay = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)
-  const advancedSummary = `${ROUTE_PATH[modelRoute]} · temp ${clampedTempForDisplay} · ${clampedMaxForDisplay} tokens · ${stream ? 'streaming' : 'non-streaming'}`
+  const advancedSummary = t('playground.advancedSummary', {
+    path: ROUTE_PATH[modelRoute],
+    temp: clampedTempForDisplay,
+    tokens: clampedMaxForDisplay,
+    mode: stream ? t('playground.modeStreaming') : t('playground.modeNonStreaming'),
+  })
 
   function startColdCountdown(ra: number) {
     setColdStartRemaining(ra)
@@ -263,13 +270,13 @@ export function Playground() {
 
   async function run() {
     if (!activeOrgId) {
-      setErr('No organization selected — select one first.')
+      setErr(t('playground.errors.noOrg'))
       setErrCode('org.missing')
       setErrStatus(null)
       return
     }
     if (!deployment.trim()) {
-      setErr('Deployment name required — use the deployment name as the model.')
+      setErr(t('playground.errors.deploymentRequired'))
       setErrCode('api-gateway.MODEL_FIELD_MISSING')
       setErrStatus(null)
       // focus failing field next tick
@@ -277,7 +284,7 @@ export function Playground() {
       return
     }
     if (!apiKey.trim()) {
-      setErr('API key required — create one in API Keys and try again.')
+      setErr(t('playground.errors.apiKeyRequired'))
       setErrCode('api-gateway.AUTH_MISSING')
       setErrStatus(null)
       window.setTimeout(() => apiKeyRef.current?.focus(), 0)
@@ -338,14 +345,14 @@ export function Playground() {
         if (e instanceof GatewayApiError && e.status === 503) {
           const ra = Number.isFinite(e.retryAfter as number) && (e.retryAfter as number) > 0 ? (e.retryAfter as number) : 5
           const holdMs = ra * 1000
-          setColdStart('cold_start — retrying automatically')
+          setColdStart(t('playground.errors.coldStart'))
           startColdCountdown(ra)
           await new Promise<void>((resolve, reject) => {
-            const t = setTimeout(resolve, holdMs)
+            const timeoutId = setTimeout(resolve, holdMs)
             ac.signal.addEventListener(
               'abort',
               () => {
-                clearTimeout(t)
+                clearTimeout(timeoutId)
                 reject(new DOMException('Aborted', 'AbortError'))
               },
               { once: true },
@@ -366,14 +373,14 @@ export function Playground() {
         const raRaw = Number(res.headers.get('Retry-After') ?? '5')
         const retryAfterVal = Number.isFinite(raRaw) && raRaw > 0 ? raRaw : 5
         const holdMs = retryAfterVal * 1000
-        setColdStart('cold_start — retrying automatically')
+        setColdStart(t('playground.errors.coldStart'))
         startColdCountdown(retryAfterVal)
         await new Promise<void>((resolve, reject) => {
-          const t = setTimeout(resolve, holdMs)
+          const timeoutId = setTimeout(resolve, holdMs)
           ac.signal.addEventListener(
             'abort',
             () => {
-              clearTimeout(t)
+              clearTimeout(timeoutId)
               reject(new DOMException('Aborted', 'AbortError'))
             },
             { once: true },
@@ -397,7 +404,7 @@ export function Playground() {
           // ignore
         }
         throw new GatewayApiError(
-          { type: 'rate_limit_error', message: `Rate limited — retry after ${parsedRa ?? '?'}s`, code, param: null, retry_after: parsedRa },
+          { type: 'rate_limit_error', message: t('playground.errors.rateLimited', { sec: parsedRa ?? '?' }), code, param: null, retry_after: parsedRa },
           429,
           parsedRa,
         )
@@ -419,8 +426,8 @@ export function Playground() {
             throw new ApiError({ code: env.code, message: env.message, status: env.status ?? res.status, details: env.details, retryAfter: Number(res.headers.get('Retry-After') ?? 0) || null })
           }
         }
-        const t = await res.text().catch(() => res.statusText)
-        throw new ApiError({ code: `http.${res.status}`, message: t.slice(0, 800) || res.statusText, status: res.status, retryAfter: Number(res.headers.get('Retry-After') ?? 0) || null })
+        const bodyText = await res.text().catch(() => res.statusText)
+        throw new ApiError({ code: `http.${res.status}`, message: bodyText.slice(0, 800) || res.statusText, status: res.status, retryAfter: Number(res.headers.get('Retry-After') ?? 0) || null })
       }
 
       const ct = res.headers.get('content-type') ?? ''
@@ -431,7 +438,7 @@ export function Playground() {
       } else {
         const text = await res.text()
         if (!text) {
-          setOutput('(empty response)')
+          setOutput(t('playground.emptyResponse'))
           const elapsedEmpty = Math.round(performance.now() - startTimeRef.current)
           setTtfbMs(elapsedEmpty)
           setTotalMs(elapsedEmpty)
@@ -459,7 +466,7 @@ export function Playground() {
       setRetryCountdown(null)
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
-        setErr('Aborted — request was cancelled.')
+        setErr(t('playground.errors.aborted'))
         setErrCode('aborted')
         setErrStatus(null)
         clearColdCountdown()
@@ -475,7 +482,7 @@ export function Playground() {
             setRetryAfter(ra)
             setRetryCountdown(ra)
           }
-          setErr(`${e.code}: ${e.message} — retry after ${e.retryAfter ?? '?'}s`)
+          setErr(`${e.code}: ${e.message}`)
           setErrCode(e.code)
           setErrStatus(e.status)
           clearColdCountdown()
@@ -484,12 +491,11 @@ export function Playground() {
           // if retry already attempted and still 503, surface without second retry
           clearColdCountdown()
           setColdStart(null)
-          const ra = e.retryAfter ?? 5
-          setErr(`${e.code}: ${e.message} — Retry-After ${ra}s`)
+          setErr(`${e.code}: ${e.message} ${t('playground.retryAfter', { sec: e.retryAfter ?? 5 })}`)
           setErrCode(e.code)
           setErrStatus(e.status)
         } else {
-          setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` retry_after=${e.retryAfter}` : ''}`)
+          setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
           setErrCode(e.code)
           setErrStatus(e.status)
           clearColdCountdown()
@@ -498,7 +504,7 @@ export function Playground() {
         return
       }
       if (e instanceof ApiError) {
-        setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` retry_after=${e.retryAfter}` : ''}`)
+        setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
         setErrCode(e.code)
         setErrStatus(e.status)
         if (e.status === 429 && e.retryAfter) startRetryCountdown(e.retryAfter)
@@ -587,36 +593,32 @@ export function Playground() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="演练场"
-        enTitle="Playground"
+        titleKey="playground.title"
         actions={
-          <Badge variant="outline" className="font-mono text-xs" aria-label="Secure inference — Gateway SSE, Bearer auth per org">
-            Secure inference
+          <Badge variant="outline" className="font-mono text-xs" aria-label={t('playground.secureInference')}>
+            {t('playground.secureInference')}
           </Badge>
         }
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Controls</CardTitle>
-          <CardDescription>Select a deployment and authenticate with your API key. Responses stream in real time.</CardDescription>
+          <CardTitle>{t('playground.controlsTitle')}</CardTitle>
+          <CardDescription>{t('playground.controlsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!apiKey.trim() && (
             <div className="border border-[#2a2a2e] bg-[#0a0a0a] rounded-control p-3 font-mono text-xs">
-              未配置 API 密钥 —{' '}
+              {t('playground.noApiKey')}{' '}
               <Link to="/keys?return=/playground" className="underline decoration-[#6366F1] underline-offset-4">
-                去创建 <ArrowRight className="h-3 w-3 inline" aria-hidden="true" />
+                {t('playground.goCreate')} <ArrowRight className="h-3 w-3 inline" aria-hidden="true" />
               </Link>
-              ，创建后自动回填
+              {t('playground.afterCreateAuto')}
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="deployment">
-                Deployment (becomes <span className="font-mono text-xs">model: </span>
-                <code className="rounded-sm bg-[#111113] px-1 py-0.5 font-mono text-xs text-[#A1A1AA]">deployment.name</code>)
-              </Label>
+              <Label htmlFor="deployment">{t('playground.deploymentLabel')}</Label>
               {streamableDeployments.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {streamableDeployments.slice(0, 4).map((d) => (
@@ -625,7 +627,7 @@ export function Playground() {
                       type="button"
                       onClick={() => setDeployment(d.name)}
                       className="inline-flex items-center gap-1.5 rounded-none border border-[#222225] bg-[#111113] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#2a2a2e] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0 motion-transition-fast"
-                      aria-label={`Use deployment ${d.name}`}
+                      aria-label={t('playground.useDeployment', { name: d.name })}
                       title={`${d.name} · ${d.state}`}
                     >
                       <span
@@ -638,7 +640,7 @@ export function Playground() {
                   ))}
                   {allDeployments.length - streamableDeployments.length > 0 && (
                     <span className="font-mono text-xs text-[#71717a]">
-                      {allDeployments.length - streamableDeployments.length} non-streamable (provisioning/failed)
+                      {t('playground.nonStreamable', { count: allDeployments.length - streamableDeployments.length })}
                     </span>
                   )}
                 </div>
@@ -651,9 +653,9 @@ export function Playground() {
                     list="deployment-list"
                     value={deployment}
                     onChange={(e) => setDeployment(e.target.value)}
-                    placeholder="my-qwen-7b (deployment.name) → model"
+                    placeholder={t('playground.deploymentPlaceholder')}
                     className={`font-mono text-sm transition-colors ${deploymentMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : deploymentInvalidForA11y ? 'border-[#6366F1]/30 ring-1 ring-[#6366F1]/20' : ''}`}
-                    aria-label="Deployment name"
+                    aria-label={t('playground.aria.deploymentName')}
                     aria-describedby="deployment-help"
                     aria-invalid={deploymentMissing || deploymentInvalidForA11y ? true : undefined}
                     disabled={!activeOrgId}
@@ -668,70 +670,64 @@ export function Playground() {
                     ))}
                   </datalist>
                   <p className="font-mono text-xs leading-4 text-[#71717a]">
-                    Used as <code className="rounded-sm bg-[#111113] px-1 py-0.5 font-mono text-xs text-[#A1A1AA]">model</code> in gateway — 选择就绪部署，名称即 model 字段{' '}
+                    {t('playground.modelInGateway')}{' '}
                     <a href="/deployments" className="underline hover:text-[#FAFAFA]">
                       /deployments
                     </a>
                   </p>
                   {deployment.trim() && (
                     <div className="rounded-none border border-transparent bg-[#0a0a0a] px-3 py-2 font-mono text-xs">
-                      <span className="text-[#71717a]">model:</span> &quot;{deployment.trim()}&quot; <span className="text-[#71717a]">← deployment.name</span>
+                      <span className="text-[#71717a]">{t('playground.modelField', { defaultValue: 'model:' })}</span> &quot;{deployment.trim()}&quot; <span className="text-[#71717a]">{t('playground.deploymentNameHint', { defaultValue: '← deployment.name' })}</span>
                     </div>
                   )}
                   {deploymentInvalidForA11y ? (
                     <p className="font-mono text-xs leading-4 text-[#ef4444]" role="alert">
-                      该 deployment 非 streamable — 请选择 ready/idle 状态的部署
+                      {t('playground.notStreamable')}
                       <span className="mx-1" aria-hidden="true">
                         ·
                       </span>
-                      <a href="/deployments" className="underline hover:text-[#ef4444]">
-                        View deployments
-                      </a>
+                      <a href="/deployments" className="underline hover:text-[#ef4444]">{t('playground.viewDeployments')}</a>
                     </p>
                   ) : deploymentMissing ? (
                     <p id="deployment-help" className="text-xs leading-4 text-[#ef4444]">
-                      Deployment name required — pick an active deployment.
+                      {t('playground.deploymentNameRequired')}
                     </p>
                   ) : (
                     <p id="deployment-help" className="text-xs leading-4 text-[#A1A1AA]">
-                      Only active deployments can stream responses.
+                      {t('playground.deploymentHelp')}
                       <span className="mx-1" aria-hidden="true">
                         ·
                       </span>
-                      <a href="/deployments" className="underline hover:text-[#FAFAFA]">
-                        View deployments
-                      </a>
+                      <a href="/deployments" className="underline hover:text-[#FAFAFA]">{t('playground.viewDeployments')}</a>
                       {streamableDeployments.length > 0 && (
                         <span className="ml-1 font-mono">
                           <span aria-hidden="true">· </span>
-                          {streamableDeployments.length} ready
+                          {t('playground.readyCount', { count: streamableDeployments.length })}
                         </span>
                       )}
                     </p>
                   )}
                   {isOrgMissing && (
-                    <p className="text-xs leading-4 text-[#ef4444]" role="alert">
-                      No organization selected — choose one in the header.
-                    </p>
+                    <p className="text-xs leading-4 text-[#ef4444]" role="alert">{t('playground.noOrg')}</p>
                   )}
                 </div>
                 <Badge
                   variant="outline"
                   className="font-mono text-xs shrink-0 mt-1.5"
-                  aria-label={`${streamableDeployments.length} active deployments, ${allDeployments.length} total`}
-                  title={`${streamableDeployments.length} streamable of ${allDeployments.length} total`}
+                  aria-label={t('playground.activeDeploymentsAria', { active: streamableDeployments.length, total: allDeployments.length })}
+                  title={t('playground.streamableTitle', { active: streamableDeployments.length, total: allDeployments.length })}
                 >
-                  {streamableDeployments.length} active{allDeployments.length !== streamableDeployments.length ? ` · ${allDeployments.length} total` : ''}
+                  {t('playground.activeDeployments', { active: streamableDeployments.length, total: allDeployments.length })}
                 </Badge>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 font-mono text-xs text-[#71717a]" aria-label="Active org context">
-                <span>组织 · {activeOrgId ? shortId(activeOrgId) : '—'} ✓</span>
+              <div className="flex items-center gap-2 font-mono text-xs text-[#71717a]" aria-label={t('playground.aria.activeOrgContext')}>
+                <span>{t('playground.org')} {activeOrgId ? shortId(activeOrgId) : '—'} ✓</span>
                 {activeOrgId && <CopyableId id={activeOrgId} len={8} />}
               </div>
-              <Label htmlFor="pg-apikey">API Key — sk-… (Bearer)</Label>
+              <Label htmlFor="pg-apikey">{t('playground.apiKeyLabel')}</Label>
               <div className="flex gap-2 items-start">
                 <div className="relative flex-1">
                   <Input
@@ -740,7 +736,7 @@ export function Playground() {
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     onBlur={() => setApiKey((v) => v.trim())}
-                    placeholder="sk-..."
+                    placeholder={t('playground.apiKeyPlaceholder')}
                     type={showKey ? 'text' : 'password'}
                     aria-describedby="apikey-hint"
                     aria-invalid={!isValidSk && apiKey.length > 0 ? true : apiKeyMissing ? true : undefined}
@@ -753,9 +749,9 @@ export function Playground() {
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowKey((v) => !v)}
-                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    aria-label={showKey ? t('playground.hideApiKey') : t('playground.showApiKey')}
                     className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[#A1A1AA] hover:text-[#FAFAFA]"
-                    title={showKey ? 'Hide API key' : 'Show API key'}
+                    title={showKey ? t('playground.hideApiKey') : t('playground.showApiKey')}
                   >
                     {showKey ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -771,27 +767,21 @@ export function Playground() {
                   type="button"
                   disabled={!isValidSk}
                   className="mt-0.5 shrink-0"
-                >
-                  Save
-                </Button>
+                >{t('playground.save')}</Button>
                 {saved && (
-                  <Badge variant="success" className="font-mono text-xs mt-1 shrink-0" aria-label="Saved for this org">
-                    Saved
-                  </Badge>
+                  <Badge variant="success" className="font-mono text-xs mt-1 shrink-0" aria-label={t('playground.savedForOrg')}>{t('playground.saved')}</Badge>
                 )}
               </div>
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-                {saved ? 'Saved for this org' : ''}
+                {saved ? t('playground.savedForOrg') : ''}
               </div>
               <p id="apikey-hint" className="text-xs leading-4 text-[#A1A1AA]">
-                <a href="/keys" className="underline hover:text-[#FAFAFA]">
-                  Create an API key in API Keys
-                </a>{' '}
-                — it is sent securely with each request.
+                <a href="/keys" className="underline hover:text-[#FAFAFA]">{t('playground.createApiKeyHint')}</a>{' '}
+                {t('playground.secureHint')}
                 {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-[#6366F1]">Saved for {activeOrgId.slice(0, 8)}…</span>
+                  <span className="ml-2 font-mono text-xs text-[#6366F1]">{t('playground.savedFor', { id: activeOrgId.slice(0, 8) })}</span>
                 )}
-                {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-[#ef4444]">需 sk- 前缀且至少 16 字符</span> : null}
+                {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-[#ef4444]">{t('playground.apiKeyNeedPrefix')}</span> : null}
               </p>
             </div>
           </div>
@@ -802,7 +792,7 @@ export function Playground() {
             className="rounded-none border border-transparent bg-[#0a0a0a] p-3 transition-colors"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#FAFAFA]">
-              <span>Advanced — Route & Generation</span>
+              <span>{t('playground.advancedTitle')}</span>
               {!advancedOpen && (
                 <span className="ml-auto truncate font-mono text-xs font-normal text-[#A1A1AA]" title={advancedSummary}>
                   {advancedSummary}
@@ -818,7 +808,7 @@ export function Playground() {
             </summary>
             <div className="mt-4 grid gap-4 md:grid-cols-4">
               <div className="space-y-1.5">
-                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">Route — maps to path</span>
+                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">{t('playground.routeLabel')}</span>
                 <div role="radiogroup" aria-labelledby="pg-route-label" aria-describedby="pg-route-help" className="flex flex-wrap gap-1.5">
                   {(['chat', 'completions', 'embeddings', 'messages'] as const).map((r) => (
                     <button
@@ -835,11 +825,11 @@ export function Playground() {
                   ))}
                 </div>
                 <p id="pg-route-help" className="text-xs leading-4 text-[#A1A1AA]">
-                  Chat=OpenAI chat <span aria-hidden="true">·</span> Completions=legacy <span aria-hidden="true">·</span> Messages=Anthropic
+                  {t('playground.routeHelp')}
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pg-temperature">Temperature</Label>
+                <Label htmlFor="pg-temperature">{t('playground.temperatureLabel')}</Label>
                 <Input
                   id="pg-temperature"
                   type="number"
@@ -854,10 +844,10 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[#A1A1AA]">Creativity 0–2 (default 0.7)</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">{t('playground.temperatureHelp')}</p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pg-maxtokens">Max tokens</Label>
+                <Label htmlFor="pg-maxtokens">{t('playground.maxTokensLabel')}</Label>
                 <Input
                   id="pg-maxtokens"
                   type="number"
@@ -871,12 +861,10 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[#A1A1AA]">Upper bound 1–8192</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">{t('playground.maxTokensHelp')}</p>
               </div>
               <div className="space-y-1.5 flex flex-col justify-end pb-1">
-                <Label htmlFor="pg-stream" className="sr-only">
-                  Stream response toggle
-                </Label>
+                <Label htmlFor="pg-stream" className="sr-only">{t('playground.streamToggleAria')}</Label>
                 <label htmlFor="pg-stream" className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                   <input
                     id="pg-stream"
@@ -885,21 +873,21 @@ export function Playground() {
                     onChange={(e) => setStream(e.target.checked)}
                     className="h-4 w-4 rounded-none border-[#222225] text-[#6366F1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0"
                   />
-                  Stream response
+                  {t('playground.streamResponse')}
                 </label>
-                <p className="text-xs leading-4 text-[#A1A1AA]">{stream ? 'SSE streaming' : 'Single JSON response'}</p>
+                <p className="text-xs leading-4 text-[#A1A1AA]">{stream ? t('playground.sseStreaming') : t('playground.singleJson')}</p>
               </div>
             </div>
           </details>
 
           <div className="space-y-1.5 rounded-none border border-transparent bg-[#0a0a0a] p-3">
-            <Label htmlFor="pg-prompt">Prompt</Label>
+            <Label htmlFor="pg-prompt">{t('playground.promptLabel')}</Label>
             <Textarea
               id="pg-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
-              placeholder="Ask something…"
+              placeholder={t('playground.promptPlaceholder')}
               className="border-transparent bg-[#0a0a0a] focus-visible:border-[#6366F1]"
             />
           </div>
@@ -916,12 +904,12 @@ export function Playground() {
               {loading || isStreaming ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  Running…
+                  {t('playground.running')}
                 </>
               ) : stream ? (
-                'Run — Stream'
+                t('playground.runStream')
               ) : (
-                'Run'
+                t('playground.run')
               )}
             </Button>
             <Button
@@ -931,18 +919,12 @@ export function Playground() {
               type="button"
               className={`transition-colors ${loading || isStreaming ? 'motion-safe:animate-pulse border-[#6366F1]/30' : ''}`}
               aria-busy={loading || isStreaming || undefined}
-            >
-              Stop
-            </Button>
-            <Button variant="ghost" onClick={handleClear} type="button" className="transition-colors">
-              Clear
-            </Button>
+            >{t('playground.stop')}</Button>
+            <Button variant="ghost" onClick={handleClear} type="button" className="transition-colors">{t('playground.clear')}</Button>
             {showUndo && (
               <span className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
-                Cleared —
-                <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">
-                  Undo
-                </Button>
+                {t('playground.cleared')}
+                <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">{t('playground.undo')}</Button>
               </span>
             )}
           </div>
@@ -954,25 +936,24 @@ export function Playground() {
               aria-atomic="true"
               className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 px-3 py-2"
             >
-              <AnnouncementPill variant="warning" size="sm" aria-label="503 cold_start — warming up">
-                503 cold_start — warming up
+              <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.coldStartWarming')}>
+                {t('playground.coldStartWarming')}
+                {' — '}
                 {coldStartRemaining !== null && coldStartRemaining > 0
-                  ? ` — retry after ${coldStartRemaining}s`
+                  ? t('playground.retryAfter', { sec: coldStartRemaining })
                   : coldStartRemaining === 0
-                    ? ' — retrying now…'
-                    : ' — retrying automatically'}
+                    ? t('playground.retryNow')
+                    : t('playground.errors.coldStart')}
               </AnnouncementPill>
-              <span className="text-xs leading-4 text-[#6366F1]">Scaling from zero can take ~30s</span>
-              <span className="font-mono text-xs text-[#A1A1AA]">model is deployment name · credentials omit</span>
+              <span className="text-xs leading-4 text-[#6366F1]">{t('playground.scalingFromZero')}</span>
+              <span className="font-mono text-xs text-[#A1A1AA]">{t('playground.modelIsDeployment')}</span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => abortRef.current?.abort()}
                 type="button"
                 className="ml-auto h-7 text-xs focus-visible:ring-[#6366F1]"
-              >
-                Abort
-              </Button>
+              >{t('playground.abort')}</Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -980,7 +961,7 @@ export function Playground() {
                 type="button"
                 className="h-7 text-xs focus-visible:ring-[#6366F1]"
               >
-                {coldStartRemaining !== null && coldStartRemaining > 0 ? `Retry after ${coldStartRemaining}s` : 'Retry now'}
+                {coldStartRemaining !== null && coldStartRemaining > 0 ? t('playground.retryAfter', { sec: coldStartRemaining }) : t('playground.retryNow')}
               </Button>
             </div>
           )}
@@ -999,21 +980,19 @@ export function Playground() {
                 err?.includes('TOKEN_RATE_LIMITED') ||
                 err?.includes('RATE_LIMIT')) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <AnnouncementPill variant="danger" size="sm" aria-label="429 rate limited — Retry-After">
-                    429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED
+                  <AnnouncementPill variant="danger" size="sm" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
+                    429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED
                   </AnnouncementPill>
                   <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
                     {retryCountdown !== null && retryCountdown > 0
-                      ? `Retry after ${retryCountdown}s`
+                      ? t('playground.retryAfter', { sec: retryCountdown })
                       : retryAfter !== null
-                        ? `Retry after ${retryAfter}s`
-                        : 'Retry'}
+                        ? t('playground.retryAfter', { sec: retryAfter })
+                        : t('playground.retry')}
                   </Button>
-                  <a href="/billing" className="text-xs underline hover:text-[#ef4444]">
-                    View usage &amp; billing
-                  </a>
+                  <a href="/billing" className="text-xs underline hover:text-[#ef4444]">{t('playground.viewUsageBilling')}</a>
                   {retryCountdown !== null && retryCountdown > 0 && (
-                    <span className="text-xs text-[#ef4444]">retrying in {retryCountdown}s…</span>
+                    <span className="text-xs text-[#ef4444]">{t('playground.retryingIn', { sec: retryCountdown })}</span>
                   )}
                 </div>
               )}
@@ -1022,24 +1001,22 @@ export function Playground() {
                 errStatus === 503 ||
                 err?.toLowerCase().includes('cold_start')) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <AnnouncementPill variant="warning" size="sm" aria-label="503 cold_start">
-                    503 cold_start — retry after {retryAfter !== null ? `${retryAfter}s` : '5s'}
+                  <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.aria.coldStart')}>
+                    {t('playground.coldStartRetry', { sec: retryAfter !== null ? retryAfter : 5 })}
                   </AnnouncementPill>
                   <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
                     <Button size="sm" variant="outline" type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
-                      View deployment → /deployments/{deployment.trim() || '…'}
+                      {t('playground.viewDeployment', { name: deployment.trim() || '…' })}
                     </Button>
                   </a>
-                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="focus-visible:ring-[#6366F1]">
-                    Retry
-                  </Button>
-                  <span className="text-xs text-[#ef4444]">Scaling from zero can take ~30s</span>
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="focus-visible:ring-[#6366F1]">{t('playground.retry')}</Button>
+                  <span className="text-xs text-[#ef4444]">{t('playground.scalingFromZero')}</span>
                 </div>
               )}
               {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
                 <span className="ml-2 inline-flex">
-                  <Badge variant="danger" className="font-mono text-xs" aria-label="429 rate limited">
-                    429 TOKEN_RATE_LIMITED
+                  <Badge variant="danger" className="font-mono text-xs" aria-label={t('playground.aria.rateLimited')}>
+                    {t('playground.rateLimitedShort')}
                   </Badge>
                 </span>
               )}
@@ -1050,23 +1027,21 @@ export function Playground() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <TerminalCard
-          title={`Terminal — ${deployment.trim() || 'no model'} · model is deployment name`}
-          subtitle={`gatewayFetch/readSSE · ${ROUTE_PATH[modelRoute]} · credentials omit · org isolation`}
+          title={t('playground.terminalTitle', { model: deployment.trim() || 'no model' })}
+          subtitle={t('playground.terminalSubtitle', { path: ROUTE_PATH[modelRoute] })}
           headerAction={
             <div className="flex items-center gap-2">
               {isStreaming ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6366F1]" aria-live="polite" aria-atomic="true">
-                  <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  Streaming
-                </span>
+                  <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />{t('playground.streaming')}</span>
               ) : null}
               {ttfbMs !== null && totalMs !== null ? (
-                <Badge variant="outline" className="font-mono text-xs" aria-label={`TTFB ${ttfbMs}ms, total ${totalMs}ms`}>
-                  TTFB {ttfbMs}ms · {totalMs}ms
+                <Badge variant="outline" className="font-mono text-xs" aria-label={t('playground.ttfbTotal', { ttfb: ttfbMs, total: totalMs })}>
+                  {t('playground.ttfbTotal', { ttfb: ttfbMs, total: totalMs })}
                 </Badge>
               ) : ttfbMs !== null ? (
                 <Badge variant="outline" className="font-mono text-xs">
-                  TTFB {ttfbMs}ms
+                  {t('playground.ttfb', { ms: ttfbMs })}
                 </Badge>
               ) : null}
             </div>
@@ -1075,19 +1050,19 @@ export function Playground() {
         >
           {/* Token stream renders in terminal cell — gatewayFetch/readSSE */}
           <div className="space-y-3">
-            {/* 503 cold_start and 429 Retry-After as AnnouncementPill + retry affordance inside terminal */}
+            {/* cold start and rate limited pills inside terminal */}
             {coldStart && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
-                <AnnouncementPill variant="warning" size="sm">503 cold_start — retry after {coldStartRemaining !== null ? `${coldStartRemaining}s` : '5s'}</AnnouncementPill>
-                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">Retry</Button>
-                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">Abort</Button>
+                <AnnouncementPill variant="warning" size="sm">{t('playground.coldStartWarming')} {t('playground.retryAfter', { sec: coldStartRemaining ?? 5 })}</AnnouncementPill>
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">{t('playground.retry')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">{t('playground.abort')}</Button>
               </div>
             )}
             {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
-                <AnnouncementPill variant="danger" size="sm">429 Retry-After {retryAfter !== null ? `${retryAfter}s` : '?s'} — TOKEN_RATE_LIMITED</AnnouncementPill>
+                <AnnouncementPill variant="danger" size="sm">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
                 <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">
-                  {retryCountdown !== null && retryCountdown > 0 ? `Retry after ${retryCountdown}s` : 'Retry'}
+                  {retryCountdown !== null && retryCountdown > 0 ? t('playground.retryAfter', { sec: retryCountdown }) : t('playground.retry')}
                 </Button>
               </div>
             )}
@@ -1096,13 +1071,13 @@ export function Playground() {
                 ref={outputRef}
                 onScroll={handleOutputScroll}
                 tabIndex={0}
-                aria-label="Model output"
+                aria-label={t('playground.aria.modelOutput')}
                 aria-live="polite"
                 className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-sm leading-6 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && <span className="animate-pulse motion-reduce:animate-none" aria-hidden="true">▌</span>}
-                {!output && !isStreaming ? 'No output yet — run to see the response' : null}
+                {!output && !isStreaming ? t('playground.noOutput') : null}
               </pre>
               {!autoFollow && output.length > 300 && (
                 <div className="absolute bottom-3 right-3">
@@ -1117,53 +1092,51 @@ export function Playground() {
                     }}
                     type="button"
                     className="shadow-none motion-reduce:transition-none focus-visible:ring-[#6366F1]"
-                    aria-label="Jump to bottom — resume auto-follow"
+                    aria-label={t('playground.aria.jumpToBottom')}
                   >
-                    <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />
-                    Jump to bottom
-                  </Button>
+                    <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />{t('playground.jumpToBottom')}</Button>
                 </div>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs text-[#A1A1AA]" aria-live="polite" aria-atomic="true">
               {ttfbMs !== null && (
-                <span className="inline-flex items-center gap-1" aria-label={`Time to first byte ${ttfbMs} milliseconds`}>
+                <span className="inline-flex items-center gap-1" aria-label={t('playground.aria.timeToFirstByte', { ms: ttfbMs })}>
                   <Timer className="h-3 w-3" aria-hidden="true" />
-                  TTFB {ttfbMs}ms
+                  {t('playground.ttfb', { ms: ttfbMs })}
                 </span>
               )}
-              {totalMs !== null && <span>· total {totalMs}ms</span>}
-              {output && <span>· {output.length} chars</span>}
-              {!autoFollow && output.length > 300 && <span className="text-[#A1A1AA]">· paused — scrolled up</span>}
-              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-[#6366F1]">· waiting for first byte…</span>}
+              {totalMs !== null && <span>{t('playground.totalMs', { ms: totalMs })}</span>}
+              {output && <span>{t('playground.chars', { count: output.length })}</span>}
+              {!autoFollow && output.length > 300 && <span className="text-[#A1A1AA]">{t('playground.paused')}</span>}
+              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-[#6366F1]">{t('playground.waitingForFirstByte')}</span>}
             </div>
             <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-              {isStreaming ? `Streaming ${output.length} characters, TTFB ${ttfbMs ?? 'pending'}ms` : output ? `Output ${output.length} characters, total ${totalMs ?? '?'}ms` : ''}
+              {isStreaming ? t('playground.streamingChars', { count: output.length, ttfb: ttfbMs ?? 'pending' }) : output ? t('playground.outputChars', { count: output.length, total: totalMs ?? '?' }) : ''}
             </div>
           </div>
         </TerminalCard>
 
         <Card>
           <CardHeader>
-            <CardTitle>Events</CardTitle>
-            <CardDescription aria-live="polite">{rawEvents.length} event(s)</CardDescription>
+            <CardTitle>{t('playground.eventsTitle')}</CardTitle>
+            <CardDescription aria-live="polite">{t('playground.eventsTitle')} ({rawEvents.length})</CardDescription>
           </CardHeader>
           <CardContent>
             <details open={rawEvents.length > 0} className="group">
               <summary className="cursor-pointer list-none text-xs font-medium text-[#A1A1AA] group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] rounded-none">
-                <span className="inline-flex items-center gap-1">Show events</span>
+                <span className="inline-flex items-center gap-1">{t('playground.showEvents')}</span>
                 <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
               <pre
                 ref={eventsRef}
                 className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-xs leading-5 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
                 tabIndex={0}
-                aria-label="Raw SSE events"
+                aria-label={t('playground.rawSseAria')}
               >
-                {rawEvents.length ? rawEvents.join('\n') : 'No events yet'}
+                {rawEvents.length ? rawEvents.join('\n') : t('playground.noEvents')}
               </pre>
             </details>
-            {!rawEvents.length && <p className="mt-2 text-xs text-[#A1A1AA]">Streaming responses appear here as they arrive.</p>}
+            {!rawEvents.length && <p className="mt-2 text-xs text-[#A1A1AA]">{t('playground.streamingAppear')}</p>}
           </CardContent>
         </Card>
       </div>

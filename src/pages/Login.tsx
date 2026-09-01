@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -9,8 +10,8 @@ import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { humanizeAuthError } from '@/lib/authErrors'
 
-// 中英混排规则：UI 文案以中文为主，技术标识符（Email / Password / OpenAPI / sk-* / deployment.name 等）保留英文不翻译。
 export function Login() {
+  const { t } = useTranslation()
   const { login } = useAuth()
   const nav = useNavigate()
   const location = useLocation() as { state?: { email?: string } }
@@ -45,7 +46,7 @@ export function Login() {
       await login(email, password)
       nav('/dashboard', { replace: true })
     } catch (ex) {
-      const { message, debugCode } = humanizeAuthError(ex, 'Login failed')
+      const { message, debugCode } = humanizeAuthError(ex, t('auth.errors.loginFailed'), t)
       setErr({ message, debug: debugCode })
     } finally {
       setLoading(false)
@@ -62,14 +63,14 @@ export function Login() {
                 IA
               </div>
               <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-[#FAFAFA] text-balance">
-                登录 <span className="font-sans text-sm font-normal text-[#A1A1AA]">· Sign in</span>
+                {t('auth.loginTitle')}
               </h1>
             </div>
 
             <form onSubmit={submit} className="space-y-4">
               {isDemo ? (
                 <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA] motion-reduce:transition-none">
-                  demo <span aria-hidden="true">·</span> test@example.com / Test1234! <span aria-hidden="true">·</span> only in dev/demo
+                  {t('auth.demoAccounts')}
                 </div>
               ) : null}
               {err && (
@@ -84,7 +85,7 @@ export function Login() {
                   <p className="text-sm text-[#ef4444]">{err.message}</p>
                   {err.debug && (
                     <details className="mt-2">
-                      <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">Details</summary>
+                      <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
                       <p className="mt-1 font-mono text-xs text-[#ef4444]/80 break-all">{err.debug}</p>
                     </details>
                   )}
@@ -93,7 +94,10 @@ export function Login() {
 
               <div className="space-y-2">
                 <Label htmlFor="email">
-                  邮箱 <span className="font-normal text-[#A1A1AA]">· Email</span>
+                  {t('auth.email')}
+                  {t('auth.emailSub') !== t('auth.email') ? (
+                    <span className="font-normal text-[#A1A1AA]"> · {t('auth.emailSub')}</span>
+                  ) : null}
                 </Label>
                 <Input
                   id="email"
@@ -102,17 +106,26 @@ export function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder', { defaultValue: 'you@example.com' }) as string}
                   autoFocus
                   aria-invalid={!!err}
                   aria-describedby={err ? 'login-error' : undefined}
                   className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                  onInvalid={(e) => {
+                    const el = e.target as HTMLInputElement
+                    if (el.validity.valueMissing || el.validity.typeMismatch) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
+                    else el.setCustomValidity('')
+                  }}
+                  onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="password">
-                  密码 <span className="font-normal text-[#A1A1AA]">· Password</span>
+                  {t('auth.password')}
+                  {t('auth.passwordSub') !== t('auth.password') ? (
+                    <span className="font-normal text-[#A1A1AA]"> · {t('auth.passwordSub')}</span>
+                  ) : null}
                 </Label>
                 <div className="relative">
                   <Input
@@ -127,10 +140,16 @@ export function Login() {
                     aria-describedby={err ? 'login-error' : undefined}
                     onKeyUp={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
                     onKeyDown={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
+                    onInvalid={(e) => {
+                      const el = e.target as HTMLInputElement
+                      if (el.validity.valueMissing) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
+                      else el.setCustomValidity('')
+                    }}
+                    onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                   />
                   <button
                     type="button"
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
                     aria-pressed={showPw}
                     onClick={() => setShowPw((v) => !v)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
@@ -177,7 +196,7 @@ export function Login() {
                     <span className="inline-flex items-center rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
                       CAPS
                     </span>
-                    大写锁定已开启 <span aria-hidden="true">·</span> Caps Lock is on
+                    {t('auth.capsLockOn')}
                   </p>
                 )}
               </div>
@@ -194,22 +213,22 @@ export function Login() {
                       className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-[#000]/30 border-t-[#000]"
                       aria-hidden
                     />
-                    登录中…
+                    {t('auth.loggingIn')}
                   </>
                 ) : (
-                  '登录'
+                  t('auth.login')
                 )}
               </Button>
             </form>
 
             <div className="mt-6 space-y-3 text-center">
               <p className="text-sm text-[#A1A1AA]">
-                还没有账户？{' '}
+                {t('auth.noAccount')}{' '}
                 <Link
                   to="/register"
                   className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
                 >
-                  创建账户 <span aria-hidden="true">·</span> Create account
+                  {t('auth.goRegister')}
                 </Link>
               </p>
               <p className="text-xs text-[#A1A1AA]">
@@ -218,10 +237,10 @@ export function Login() {
                   onClick={() => setShowForgot(true)}
                   className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
                 >
-                  忘记密码？
+                  {t('auth.forgotPassword')}
                 </button>
                 <span className="mx-1.5" aria-hidden="true">·</span>
-                <span>需要帮助？联系组织管理员</span>
+                <span>{t('auth.needHelp')}</span>
               </p>
             </div>
           </BlueprintGridCell>
@@ -243,19 +262,19 @@ export function Login() {
             <IconButton
               type="button"
               onClick={() => setShowForgot(false)}
-              aria-label="Close"
+              aria-label={t('common.dismiss')}
               className="absolute right-3 top-3 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             <h2 id="forgot-title-login" className="font-mono text-sm font-bold tracking-[-0.01em] text-[#FAFAFA]">
-              忘记密码？ <span className="font-sans font-normal text-[#A1A1AA]">· Forgot password?</span>
+              {t('auth.forgotPassword')}
+              {t('auth.forgotPasswordSub') !== t('auth.forgotPassword') ? (
+                <span className="font-sans font-normal text-[#A1A1AA]"> · {t('auth.forgotPasswordSub')}</span>
+              ) : null}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
-              暂不支持自助重置 — 请联系组织管理员重置密码。
-            </p>
-            <p className="mt-1 font-mono text-xs leading-relaxed text-[#A1A1AA]">
-              No self-serve reset — contact your org owner to reset your password.
+              {t('auth.forgotHint')}
             </p>
           </div>
         </div>

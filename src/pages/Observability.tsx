@@ -10,7 +10,7 @@ import { defaultRange, toDateInput } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
-import { shortIdMiddle, formatDateTime } from '@/lib/unwrap'
+import { shortIdMiddle, formatDateTimeLocale } from '@/lib/unwrap'
 import { CopyableId } from '@/components/CopyableId'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { PieChart, Activity, TrendingUp, Loader2 } from '@/components/ui/icon'
@@ -18,16 +18,18 @@ import { HealthProbe } from '@/components/HealthProbe'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
-import { buildDailySeries } from '@/lib/billing'
+import { buildDailySeries, fmtCny } from '@/lib/billing'
+import { formatCount } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
+import { useTranslation } from 'react-i18next'
 import type { Deployment, TrainingJob } from '@/types/api'
+import type { Locale } from '@/i18n/config'
 
-const obsCnyFormatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY', useGrouping: false })
-const obsUsdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', useGrouping: false })
-function obsFormatTokensCompact(n: number): string {
+function obsFormatTokensCompact(n: number, locale: Locale): string {
   if (!Number.isFinite(n)) return '—'
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return n.toLocaleString()
+  return formatCount(n, locale)
 }
 
 function errorMessage(error: unknown): string {
@@ -64,29 +66,32 @@ function isEmptyData(data: unknown): boolean {
   return false
 }
 
-// display-layer field label map — Chinese labels with original key kept as title
-const observabilityFieldLabelMap: Record<string, string> = {
-  periodStart: '开始时间',
-  periodEnd: '结束时间',
-  qty: '数量',
-  costCny: '费用 (¥)',
-  cost: '费用',
-  deploymentId: '部署 ID',
-  tokens: 'Tokens',
-  records: '条目',
-  gpuSeconds: 'GPU·秒',
-  gpu_seconds: 'GPU·秒',
-  gpu: 'GPU·秒',
-  totalCost: '费用',
-  totalCostCny: '费用',
-  totalCostCNY: '费用',
-  totalTokens: 'Tokens',
-  count: '条目',
-  value: '费用',
-  aggregation: '聚合',
+// display-layer field label map — translated via t('observability.labels.*'), original key kept as title
+function getObservabilityFieldLabelMap(t: (k: string, o?: unknown) => string): Record<string, string> {
+  return {
+    periodStart: t('observability.labels.periodStart'),
+    periodEnd: t('observability.labels.periodEnd'),
+    qty: t('observability.labels.qty'),
+    costCny: t('observability.labels.costCny'),
+    cost: t('observability.labels.cost'),
+    deploymentId: t('observability.labels.deploymentId'),
+    tokens: t('observability.labels.tokens'),
+    records: t('observability.labels.records'),
+    gpuSeconds: t('observability.labels.gpuSeconds'),
+    gpu_seconds: t('observability.labels.gpuSeconds'),
+    gpu: t('observability.labels.gpu'),
+    totalCost: t('observability.labels.totalCost'),
+    totalCostCny: t('observability.labels.totalCostCny'),
+    totalCostCNY: t('observability.labels.totalCostCny'),
+    totalTokens: t('observability.labels.totalTokens'),
+    count: t('observability.labels.count'),
+    value: t('observability.labels.value'),
+    aggregation: t('observability.labels.aggregation'),
+  }
 }
 
 function SummaryBar({ summary, keys }: { summary: string | null; keys: string }) {
+  const { t } = useTranslation()
   if (!summary && !keys) return null
   return (
     <div className="flex flex-wrap items-center gap-2 border border-[#222225] bg-[#0a0a0a] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
@@ -96,12 +101,15 @@ function SummaryBar({ summary, keys }: { summary: string | null; keys: string })
           <span aria-hidden="true">·</span> {keys}
         </span>
       ) : null}
-      <span className="ml-auto text-[#A1A1AA]">Data</span>
+      <span className="ml-auto text-[#A1A1AA]">{t('observability.dataLabel')}</span>
     </div>
   )
 }
 
 function KeyValueGrid({ data }: { data: unknown }) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const labelMap = getObservabilityFieldLabelMap(t)
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   const entries = Object.entries(data as Record<string, unknown>).slice(0, 12)
   if (entries.length === 0) return null
@@ -115,27 +123,27 @@ function KeyValueGrid({ data }: { data: unknown }) {
           else if (typeof v === 'number' && Number.isFinite(v)) {
             const lk = k.toLowerCase()
             if (lk.includes('cost')) {
-              display = `${obsCnyFormatter.format(v)} · ~${obsUsdFormatter.format(v * 0.14)}`
+              display = `${fmtCny(v, locale)} · ~${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v * 0.14)}`
               titleDisplay = String(v)
             } else if (lk.includes('token') || lk === 'qty' || lk.includes('qty')) {
-              const compact = obsFormatTokensCompact(v)
+              const compact = obsFormatTokensCompact(v, locale)
               display = compact
               titleDisplay = String(v)
             } else if (lk.includes('gpu')) {
-              display = `${v.toLocaleString()}s`
+              display = `${formatCount(v, locale)}s`
               titleDisplay = String(v)
             } else {
               display = String(v)
             }
           } else if (typeof v === 'string' || typeof v === 'boolean') display = String(v)
-          else if (Array.isArray(v)) display = `${v.length} items`
+          else if (Array.isArray(v)) display = t('observability.recordsCount', { count: formatCount(v.length, locale) })
           else if (typeof v === 'object') {
             try {
               const s = String(v)
               if (s === '[object Object]') {
                 const keys = Object.keys(v as object)
                 const preview = keys.slice(0, 3).join(', ')
-                display = keys.length ? `${preview}${keys.length > 3 ? '…' : ''} (${keys.length} keys)` : '{}'
+                display = keys.length ? `${preview}${keys.length > 3 ? '…' : ''} (${t('observability.keysCount', { count: formatCount(keys.length, locale) })})` : '{}'
               } else {
                 display = s.length > 80 ? `${s.slice(0, 80)}…` : s
               }
@@ -148,7 +156,7 @@ function KeyValueGrid({ data }: { data: unknown }) {
           return (
             <div key={k} className="flex items-start justify-between gap-3 bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums hover:bg-[#0a0a0a]">
               <span className="shrink-0 font-mono font-medium tabular-nums text-[#FAFAFA]" title={k}>
-                {observabilityFieldLabelMap[k] ?? k}
+                {labelMap[k] ?? k}
               </span>
               <span
                 className={`text-right font-mono tabular-nums text-[#A1A1AA] ${isLong ? 'break-all' : 'max-w-[60%] truncate'}`}
@@ -165,6 +173,7 @@ function KeyValueGrid({ data }: { data: unknown }) {
 }
 
 function DeploymentMeta({ data }: { data: unknown }) {
+  const { locale } = useLocale()
   const d = data && typeof data === 'object' ? (data as Record<string, unknown>) : null
   if (!d) return null
   const status = (d.state ?? d.status ?? d.lifecycleState) as string | undefined
@@ -177,12 +186,13 @@ function DeploymentMeta({ data }: { data: unknown }) {
       {status ? <Badge variant={stateBadge(String(status))}>{String(status)}</Badge> : null}
       {name ? <span className="font-medium tabular-nums text-[#FAFAFA]">{name}</span> : null}
       {id ? <span className="font-mono tabular-nums text-[#A1A1AA]">{shortIdMiddle(id)}</span> : null}
-      {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTime(createdAt)}</span> : null}
+      {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTimeLocale(createdAt, locale)}</span> : null}
     </div>
   )
 }
 
 function TrainingMeta({ data }: { data: unknown }) {
+  const { locale } = useLocale()
   const d = data && typeof data === 'object' ? (data as Record<string, unknown>) : null
   if (!d) return null
   const state = (d.state ?? d.status) as string | undefined
@@ -208,7 +218,7 @@ function TrainingMeta({ data }: { data: unknown }) {
         {progress != null ? (
           <span className="font-mono tabular-nums text-[#A1A1AA]">{progress.toFixed(progress >= 10 ? 0 : 1)}%</span>
         ) : null}
-        {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTime(createdAt)}</span> : null}
+        {createdAt ? <span className="ml-auto font-mono tabular-nums text-[#A1A1AA]">{formatDateTimeLocale(createdAt, locale)}</span> : null}
       </div>
       {progress != null ? (
         <div className="h-1.5 w-full overflow-hidden bg-[#222225]">
@@ -219,10 +229,10 @@ function TrainingMeta({ data }: { data: unknown }) {
   )
 }
 
-function deriveSummary(data: unknown): { summary: string | null; keys: string; displayData: unknown } {
+function deriveSummary(data: unknown, t: (k: string, o?: unknown) => string, locale: Locale): { summary: string | null; keys: string; displayData: unknown } {
   const displayData = data
   let summary: string | null = null
-  if (Array.isArray(displayData)) summary = `${displayData.length} records`
+  if (Array.isArray(displayData)) summary = t('observability.recordsCount', { count: formatCount(displayData.length, locale) })
   else if (displayData && typeof displayData === 'object') {
     const r = displayData as Record<string, unknown>
     const arrCandidates = ['usage', 'records', 'items', 'deployments', 'jobs', 'data', 'list'] as const
@@ -233,9 +243,9 @@ function deriveSummary(data: unknown): { summary: string | null; keys: string; d
         break
       }
     }
-    if (found) summary = `${found.length} records`
-    else if (Array.isArray(r.data)) summary = `${(r.data as unknown[]).length} records`
-    else summary = `${Object.keys(r).length} keys`
+    if (found) summary = t('observability.recordsCount', { count: formatCount(found.length, locale) })
+    else if (Array.isArray(r.data)) summary = t('observability.recordsCount', { count: formatCount((r.data as unknown[]).length, locale) })
+    else summary = t('observability.keysCount', { count: formatCount(Object.keys(r).length, locale) })
   }
   const keys =
     displayData && typeof displayData === 'object' ? Object.keys(displayData as object).slice(0, 4).join(', ') : ''
@@ -243,6 +253,8 @@ function deriveSummary(data: unknown): { summary: string | null; keys: string; d
 }
 
 export function Observability() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -406,25 +418,21 @@ export function Observability() {
   if (!activeOrgId) {
     return (
       <div className="space-y-6">
-        <PageHeader title="观测" enTitle="Observability" description="Tenant-isolated observability" />
+        <PageHeader titleKey="observability.title" descriptionKey="observability.description" />
         <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-          <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
+          <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('observability.noOrgTitle')}</p>
           <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">
-            Select an org to load tenant observability — every request is scoped by ?orgId (cross-org returns 404).
+            {t('observability.noOrgDesc')}
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link
               to="/dashboard"
               className="inline-flex h-9 items-center justify-center bg-[#6366F1] px-4 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
-            >
-              Go to Dashboard
-            </Link>
+            >{t('observability.goToDashboard')}</Link>
             <Link
               to="/deployments"
               className="inline-flex h-9 items-center justify-center border border-[#222225] bg-[#111113] px-4 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
-            >
-              View Deployments
-            </Link>
+            >{t('observability.viewDeployments')}</Link>
           </div>
         </div>
       </div>
@@ -437,11 +445,11 @@ export function Observability() {
     if (isEmptyData(usage.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No usage in this range</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">Try a wider date range. Usage is aggregated by period.</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.noUsageInRange')}</p>
+          <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.tryWiderDateRange')}</p>
         </div>
       )
-    const { summary, keys, displayData } = deriveSummary(usage.data)
+    const { summary, keys, displayData } = deriveSummary(usage.data, t, locale)
     const isArray = Array.isArray(displayData)
     const kvs = !isArray ? (displayData as Record<string, unknown>) : null
     return (
@@ -455,7 +463,7 @@ export function Observability() {
                 <thead className="sticky top-0 bg-[#111113] text-[#A1A1AA]">
                   <tr className="border-b border-[#222225]">
                     {(() => {
-                      const labelMap = observabilityFieldLabelMap
+                      const labelMap = getObservabilityFieldLabelMap(t)
                       return Object.keys((displayData as unknown[])[0] as object)
                         .slice(0, 4)
                         .map((h) => (
@@ -479,9 +487,9 @@ export function Observability() {
                               let display: string
                               let titleVal = String(v)
                               if (lk.includes('cost')) {
-                                display = obsCnyFormatter.format(v)
+                                display = fmtCny(v, locale)
                               } else if (lk.includes('token') || lk === 'qty' || lk.includes('qty')) {
-                                display = obsFormatTokensCompact(v)
+                                display = obsFormatTokensCompact(v, locale)
                               } else {
                                 display = String(v)
                               }
@@ -527,7 +535,7 @@ export function Observability() {
           </div>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -540,11 +548,11 @@ export function Observability() {
     if (committedDeploymentId === '') {
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Enter deploymentId and click Fetch</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.enterDeploymentAndFetch')}</p>
           <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-            Find it on{' '}
+            {t('observability.findItOn')}{' '}
             <Link to="/deployments" className="font-medium underline hover:text-[#FAFAFA]">
-              Deployments <span aria-hidden="true">→</span> copy ID
+              {t('observability.deploymentsLink')}
             </Link>
           </p>
         </div>
@@ -555,22 +563,22 @@ export function Observability() {
     if (isEmptyData(deployment.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No data for this deployment</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.noDataForDeployment')}</p>
           <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <Link to="/deployments" className="font-medium underline hover:text-[#FAFAFA]">
-              Check Deployments list
+              {t('observability.checkDeploymentsList')}
             </Link>
           </p>
         </div>
       )
-    const { summary, keys, displayData } = deriveSummary(deployment.data)
+    const { summary, keys, displayData } = deriveSummary(deployment.data, t, locale)
     return (
       <div className="space-y-3">
         <SummaryBar summary={summary} keys={keys} />
         <DeploymentMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -583,11 +591,11 @@ export function Observability() {
     if (committedJobId === '') {
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Enter jobId and click Fetch</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.enterJobAndFetch')}</p>
           <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-            Find it on{' '}
+            {t('observability.findItOn')}{' '}
             <Link to="/training" className="font-medium underline hover:text-[#FAFAFA]">
-              Training <span aria-hidden="true">→</span> copy ID
+              {t('observability.trainingLink')}
             </Link>
           </p>
         </div>
@@ -598,22 +606,22 @@ export function Observability() {
     if (isEmptyData(training.data))
       return (
         <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">No data for this job</p>
+          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.noDataForJob')}</p>
           <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <Link to="/training" className="font-medium underline hover:text-[#FAFAFA]">
-              Check Training list
+              {t('observability.checkTrainingList')}
             </Link>
           </p>
         </div>
       )
-    const { summary, keys, displayData } = deriveSummary(training.data)
+    const { summary, keys, displayData } = deriveSummary(training.data, t, locale)
     return (
       <div className="space-y-3">
         <SummaryBar summary={summary} keys={keys} />
         <TrainingMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">Raw payload · dark fallback</div>
+          <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -625,13 +633,12 @@ export function Observability() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="观测"
-        enTitle="Observability"
-        description="Tenant-isolated observability · GET /ready health 30s probe · Deployment status, training progress, and usage aggregation · all in one view."
+        titleKey="observability.title"
+        descriptionKey="observability.headerDescription"
         actions={
           <>
             <HealthProbe />
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">GET /ready · 30s</span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.getReadyBadge')}</span>
           </>
         }
       />
@@ -641,7 +648,7 @@ export function Observability() {
         <BlueprintGridCell className="bg-[#111113]">
           <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
             <span className="h-2 w-2 rounded-full bg-[#6366F1] motion-safe:animate-pulse" aria-hidden="true" />
-            Health probe · <code className="font-mono text-xs tabular-nums">GET /ready</code> every 30s · badge above
+            {t('observability.healthProbePrefix')} <code className="font-mono text-xs tabular-nums">GET /ready</code> {t('observability.healthProbeSuffix')}
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
@@ -651,23 +658,24 @@ export function Observability() {
         <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
           <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Usage trend</h2>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· mono axes</span>
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">{t('observability.usageTrend')}</h2>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.monoAxes')}</span>
           </div>
           <div className="p-4">
             <TimeSeriesChart
               data={usagePoints}
-              metricLabel="Usage"
-              ariaLabel="Observability usage trend"
-              emptyText="No usage points yet — usage aggregates per day"
+              metricLabel={t('observability.usageTitle')}
+              valueFormatter={(v: number) => fmtCny(v, locale)}
+              ariaLabel={t('observability.usageTrend')}
+              emptyText={t('observability.noUsagePoints')}
             />
           </div>
         </BlueprintGridCell>
         <BlueprintGridCell className="p-0 border border-[#222225] bg-[#111113]">
           <div className="border-b border-[#222225] bg-[#111113] px-4 py-3 flex items-center gap-2">
             <PieChart className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Status distribution</h2>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">· mono axes</span>
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">{t('observability.statusDistribution')}</h2>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.monoAxes')}</span>
           </div>
           <div className="p-4">
             {recentDeployments.isLoading || recentJobs.isLoading ? (
@@ -675,35 +683,34 @@ export function Observability() {
                 <div className="h-[180px] bg-[#222225] motion-safe:animate-pulse border border-[#222225]" />
               </div>
             ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
-              <StatusDistributionChart data={[]} emptyText="No deployments or jobs yet" title="Status distribution" />
+              <StatusDistributionChart data={[]} emptyText={t('observability.noDeploymentsOrJobs')} title={t('observability.statusDistribution')} />
             ) : (
               <div className="grid gap-4">
                 <StatusDistributionChart
                   data={deploymentDist}
-                  title="Deployments"
-                  emptyText="No deployments yet"
-                  ariaLabel={`Deployments · ${deploymentDist.length} states`}
+                  title={t('observability.deploymentsTitle')}
+                  emptyText={t('observability.noDeploymentsYet')}
+                  ariaLabel={t('observability.deploymentsStates', { count: formatCount(deploymentDist.length, locale) })}
                   getColor={(label) => stateColorHex(label)}
                 />
                 <StatusDistributionChart
                   data={jobDist}
-                  title="Training jobs"
-                  emptyText="No training jobs yet"
-                  ariaLabel={`Training · ${jobDist.length} states`}
+                  title={t('observability.trainingJobsTitle')}
+                  emptyText={t('observability.noTrainingJobsYet')}
+                  ariaLabel={t('observability.trainingStates', { count: formatCount(jobDist.length, locale) })}
                   getColor={(label) => stateColorHex(label)}
                 />
               </div>
             )}
             <p className="mt-3 font-mono text-[13px] tabular-nums text-[#A1A1AA]">
-              Showing {deploymentOptions.length} deployments and {jobOptions.length} jobs from recent queries. Status colors via
-              shared state badge mapping.
+              {t('observability.showingCounts', { deployments: deploymentOptions.length, jobs: jobOptions.length })}
             </p>
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
 
       {/* Status distribution — fallback for grouped (ensures GroupedStatusDistribution still covered) */}
-      <TerminalCard title="Status distribution · grouped" subtitle="Recent deployments and training jobs by state · updates with live queries" padded={false} className="hidden">
+      <TerminalCard title={t('observability.groupedTitle')} subtitle={t('observability.groupedSubtitle')} padded={false} className="hidden">
         <div className="p-4">
           <PieChart className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
           <Activity className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
@@ -714,25 +721,23 @@ export function Observability() {
       <BlueprintGrid>
         <BlueprintGridCell className="bg-[#111113]">
           <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] pb-3 mb-3">
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Usage</h2>
+            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">{t('observability.usageTitle')}</h2>
             {advancedGranted !== undefined ? (
               <Badge variant={advancedGranted ? 'success' : 'warning'}>
-                {advancedGranted ? 'Advanced access granted' : 'Advanced access limited'}
+                {advancedGranted ? t('observability.advancedGranted') : t('observability.advancedLimited')}
               </Badge>
             ) : null}
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Aggregated usage · date-scoped</span>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.aggregatedUsage')}</span>
           </div>
           <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
-              <CopyableId label="接口" value="/observability/usage" />
+              <CopyableId label={t('observability.interface')} value="/observability/usage" />
             </div>
           </details>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <Label htmlFor="obs-from" className="font-mono text-xs tabular-nums font-medium">
-                from
-              </Label>
+              <Label htmlFor="obs-from" className="font-mono text-xs tabular-nums font-medium">{t('observability.from')}</Label>
               <Input
                 id="obs-from"
                 type="date"
@@ -745,9 +750,7 @@ export function Observability() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="obs-to" className="font-mono text-xs tabular-nums font-medium">
-                to
-              </Label>
+              <Label htmlFor="obs-to" className="font-mono text-xs tabular-nums font-medium">{t('observability.to')}</Label>
               <Input
                 id="obs-to"
                 type="date"
@@ -762,7 +765,7 @@ export function Observability() {
             <Button
               size="default"
               type="button"
-              aria-label="Fetch usage for date range"
+              aria-label={t('observability.fetchUsageAria')}
               disabled={usageRangeInvalid || usage.isFetching || usage.isPending}
               aria-busy={usage.isFetching || usage.isPending || undefined}
               onClick={handleUsageFetch}
@@ -771,11 +774,9 @@ export function Observability() {
               {usage.isFetching || usage.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  Fetching…
+                  {t('observability.fetching')}
                 </>
-              ) : (
-                'Fetch'
-              )}
+              ): (t('observability.fetch'))}
             </Button>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -785,32 +786,26 @@ export function Observability() {
               size="sm"
               onClick={() => handleObsPreset(0)}
               className="font-mono text-xs tabular-nums"
-            >
-              Today
-            </Button>
+            >{t('observability.today')}</Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => handleObsPreset(7)}
               className="font-mono text-xs tabular-nums"
-            >
-              7d
-            </Button>
+            >{t('observability.sevenDays')}</Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => handleObsPreset(30)}
               className="font-mono text-xs tabular-nums"
-            >
-              30d
-            </Button>
+            >{t('observability.thirtyDays')}</Button>
           </div>
           {usageRangeInvalid ? (
-            <p className="mt-2 font-mono text-xs tabular-nums text-[#ef4444]">开始时间不能晚于结束</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-[#ef4444]">{t('observability.startNotAfterEnd')}</p>
           ) : (
-            <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">Date range applies to Usage only.</p>
+            <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.dateRangeApplies')}</p>
           )}
           <div className="mt-3">
             {renderUsageBody()}
@@ -819,16 +814,16 @@ export function Observability() {
       </BlueprintGrid>
 
       <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-        Usage is date-scoped <span aria-hidden="true">·</span> Deployment & Training are ID-scoped
+        {t('observability.usageIsDateScoped')} <span aria-hidden="true">·</span> {t('observability.deploymentTrainingIdScoped')}
       </p>
 
       <div className="space-y-1">
         <Label htmlFor="obs-picker-filter" className="font-mono text-xs tabular-nums font-medium">
-          Filter deployments & jobs
+          {t('observability.filterDeploymentsJobs')}
         </Label>
         <Input
           id="obs-picker-filter"
-          placeholder="按部署名筛选"
+          placeholder={t('observability.filterByDeployment')}
           value={pickerFilter}
           onChange={(e) => setPickerFilter(e.target.value)}
           className="font-mono text-xs tabular-nums"
@@ -838,19 +833,19 @@ export function Observability() {
       <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
         <BlueprintGridCell className="bg-[#111113]">
           <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Deployment</h3>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query deployment status by ID · ID-scoped</span>
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">{t('observability.deploymentTitle')}</h3>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.queryDeploymentById')}</span>
           </div>
           <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
-              <CopyableId label="接口" value="/observability/deployments/:id" />
+              <CopyableId label={t('observability.interface')} value="/observability/deployments/:id" />
             </div>
           </details>
           {deploymentOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
               <Label htmlFor="obs-deployment-picker" className="font-mono text-xs tabular-nums font-medium">
-                Recent deployments
+                {t('observability.recentDeployments')}
               </Label>
               <Select
                 id="obs-deployment-picker"
@@ -866,7 +861,7 @@ export function Observability() {
                 }}
                 className="font-mono text-xs tabular-nums"
               >
-                <option value="">Pick recent…</option>
+                <option value="">{t('observability.pickRecent')}</option>
                 {filteredDeployments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {shortIdMiddle(d.id)} · {d.name} · {d.state}
@@ -876,26 +871,24 @@ export function Observability() {
             </div>
           ) : null}
           <div className="space-y-1">
-            <Label htmlFor="obs-deploymentId" className="font-mono text-xs tabular-nums font-medium">
-              Deployment ID
-            </Label>
+            <Label htmlFor="obs-deploymentId" className="font-mono text-xs tabular-nums font-medium">{t('observability.deploymentIdLabel')}</Label>
             <div className="flex gap-2">
               <Input
                 id="obs-deploymentId"
-                placeholder="deploymentId (or pick recent)"
+                placeholder={t('observability.deploymentIdPlaceholder')}
                 value={deploymentDraft}
                 onChange={(e) => setDeploymentDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleDeploymentFetch()
                 }}
                 className="font-mono text-xs tabular-nums"
-                aria-label="Deployment ID"
+                aria-label={t('observability.deploymentIdLabel')}
               />
               <Button
                 size="default"
                 variant="outline"
                 type="button"
-                aria-label="Fetch deployment observability"
+                aria-label={t('observability.fetchDeploymentAria')}
                 disabled={!deploymentDraft.trim() || deployment.isFetching || deployment.isPending}
                 aria-busy={deployment.isFetching || deployment.isPending || undefined}
                 onClick={handleDeploymentFetch}
@@ -904,11 +897,9 @@ export function Observability() {
                 {deployment.isFetching || deployment.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    Fetching…
+                    {t('observability.fetching')}
                   </>
-                ) : (
-                  'Fetch'
-                )}
+                ): (t('observability.fetch'))}
               </Button>
             </div>
           </div>
@@ -917,19 +908,19 @@ export function Observability() {
 
         <BlueprintGridCell className="bg-[#111113]">
           <div className="mb-3 flex items-center gap-2 border-b border-[#222225] pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">Training</h3>
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">Query training progress by job · ID-scoped</span>
+            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-[#FAFAFA]">{t('observability.trainingTitle')}</h3>
+            <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.queryTrainingByJob')}</span>
           </div>
           <details className="mb-3 border border-[#222225] bg-[#0a0a0a] px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">接口详情</summary>
+            <summary className="cursor-pointer font-mono text-xs tabular-nums text-[#A1A1AA]">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
-              <CopyableId label="接口" value="/observability/training/:id" />
+              <CopyableId label={t('observability.interface')} value="/observability/training/:id" />
             </div>
           </details>
           {jobOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
               <Label htmlFor="obs-job-picker" className="font-mono text-xs tabular-nums font-medium">
-                Recent jobs
+                {t('observability.recentJobs')}
               </Label>
               <Select
                 id="obs-job-picker"
@@ -945,7 +936,7 @@ export function Observability() {
                 }}
                 className="font-mono text-xs tabular-nums"
               >
-                <option value="">Pick recent…</option>
+                <option value="">{t('observability.pickRecent')}</option>
                 {filteredJobs.map((j) => (
                   <option key={j.id} value={j.id}>
                     {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
@@ -955,26 +946,24 @@ export function Observability() {
             </div>
           ) : null}
           <div className="space-y-1">
-            <Label htmlFor="obs-jobId" className="font-mono text-xs tabular-nums font-medium">
-              Training job ID
-            </Label>
+            <Label htmlFor="obs-jobId" className="font-mono text-xs tabular-nums font-medium">{t('observability.trainingJobIdLabel')}</Label>
             <div className="flex gap-2">
               <Input
                 id="obs-jobId"
-                placeholder="jobId (or pick recent)"
+                placeholder={t('observability.trainingJobIdPlaceholder')}
                 value={jobDraft}
                 onChange={(e) => setJobDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleTrainingFetch()
                 }}
                 className="font-mono text-xs tabular-nums"
-                aria-label="Training job ID"
+                aria-label={t('observability.trainingJobIdLabel')}
               />
               <Button
                 size="default"
                 variant="outline"
                 type="button"
-                aria-label="Fetch training observability"
+                aria-label={t('observability.fetchTrainingAria')}
                 disabled={!jobDraft.trim() || training.isFetching || training.isPending}
                 aria-busy={training.isFetching || training.isPending || undefined}
                 onClick={handleTrainingFetch}
@@ -983,11 +972,9 @@ export function Observability() {
                 {training.isFetching || training.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    Fetching…
+                    {t('observability.fetching')}
                   </>
-                ) : (
-                  'Fetch'
-                )}
+                ): (t('observability.fetch'))}
               </Button>
             </div>
           </div>

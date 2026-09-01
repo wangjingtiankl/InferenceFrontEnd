@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
 import { X, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 type JsonViewerProps = {
   data: unknown
@@ -20,13 +21,14 @@ function escapeHtml(s: string): string {
 
 export function JsonViewer({
   data,
-  title = 'Raw JSON',
+  title,
   defaultCollapsed = true,
   maxHeight = '320px',
   className,
   collapsedLabel,
   variant = 'result',
 }: JsonViewerProps) {
+  const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [copied, setCopied] = useState(false)
   const [query, setQuery] = useState('')
@@ -55,14 +57,20 @@ export function JsonViewer({
     return escaped.replace(re, '<mark class="rounded-none bg-[#6366F1]/20 px-0.5 text-[#6366F1]">$1</mark>')
   }, [json, query])
 
+  const resolvedTitle = title ?? t('common.rawJson')
+
   const countLabel = useMemo(() => {
-    if (Array.isArray(data)) return `${data.length} items`
+    if (Array.isArray(data)) {
+      const c = data.length
+      return c === 1 ? t('common.itemCount', { count: c }) : t('common.itemsCount', { count: c })
+    }
     if (data && typeof data === 'object') {
       const keys = Object.keys(data as object)
-      if (keys.length) return `${keys.length} keys`
+      const c = keys.length
+      if (c) return c === 1 ? t('common.keyCount', { count: c }) : t('common.keysCount', { count: c })
     }
     return null
-  }, [data])
+  }, [data, t])
 
   const variantClasses = variant === 'reference' ? 'border-dashed border-[#2a2a2e] shadow-none' : 'border-[#222225] shadow-none'
   return (
@@ -86,7 +94,7 @@ export function JsonViewer({
           >
             <ChevronRight className="h-3 w-3" aria-hidden="true" />
           </span>
-          {title}
+          {resolvedTitle}
           {countLabel ? (
             <span className="font-mono text-[12px] text-[#A1A1AA]">
               <span aria-hidden="true">· </span>
@@ -107,8 +115,8 @@ export function JsonViewer({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search…"
-                aria-label="Search JSON"
+                placeholder={t('common.searchPlaceholder')}
+                aria-label={t('common.searchJsonAria')}
                 className="h-7 w-28 rounded-none border border-[#222225] bg-[#111113] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:w-32"
               />
               {query ? (
@@ -116,7 +124,7 @@ export function JsonViewer({
                   type="button"
                   onClick={() => setQuery('')}
                   className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA] hover:text-[#FAFAFA]"
-                  aria-label="Clear search"
+                  aria-label={t('common.clearSearch')}
                   size="sm"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
@@ -129,7 +137,7 @@ export function JsonViewer({
             onClick={handleCopy}
             className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 font-mono text-xs font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
           >
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('common.copied') : t('common.copy')}
           </button>
         </div>
       </div>
@@ -141,8 +149,8 @@ export function JsonViewer({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search JSON…"
-                aria-label="Search JSON"
+                placeholder={t('common.searchJsonPlaceholder')}
+                aria-label={t('common.searchJsonAria')}
                 className="h-7 w-full rounded-none border border-[#222225] bg-[#0a0a0a] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
               />
               {query ? (
@@ -150,7 +158,7 @@ export function JsonViewer({
                   type="button"
                   onClick={() => setQuery('')}
                   className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA]"
-                  aria-label="Clear search"
+                  aria-label={t('common.clearSearch')}
                   size="sm"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />

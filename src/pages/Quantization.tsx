@@ -14,10 +14,11 @@ import { PageHeader } from '@/components/PageHeader'
 import { EmptyState } from '@/components/ui/empty-state'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
+import { useTranslation } from 'react-i18next'
 
 type OptionsResponse = { options: QuantizationOption[] }
-const EMPTY = 'No options for this version — try another available version.'
 export function Quantization() {
+  const { t } = useTranslation()
   const { activeOrgId } = useOrg()
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -59,12 +60,12 @@ export function Quantization() {
       setResult(data)
       setDerived(derivedVal)
       setConfirmOpen(false)
-      toast({ variant: 'success', title: 'Pre-quantize started', description: derivedVal?.id ? `Derived ${derivedVal.id.slice(0, 8)} baking` : `${preMethod} ${bits}b` })
+      toast({ variant: 'success', title: t('quantization.toast.preQuantizeStarted'), description: derivedVal?.id ? t('quantization.toast.derivedBaking', { id: derivedVal.id.slice(0, 8) }) : t('quantization.toast.preQuantizeDesc', { method: preMethod, bits }) })
     },
     onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed'
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('common.failed')
       setResult(null); setDerived(null); setErr(msg)
-      toast({ variant: 'error', title: 'Pre-quantize failed', description: msg })
+      toast({ variant: 'error', title: t('quantization.toast.preQuantizeFailed'), description: msg })
     },
   })
   const sel = useMutation({
@@ -74,12 +75,12 @@ export function Quantization() {
       const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
       const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
       setErr(null); setResult(data); setDerived(derivedVal)
-      toast({ variant: 'success', title: 'Realtime quant applied', description: selectMethod })
+      toast({ variant: 'success', title: t('quantization.toast.realtimeApplied'), description: t(`quantization.${selectMethod}`, { defaultValue: selectMethod }) })
     },
     onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed'
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('common.failed')
       setResult(null); setDerived(null); setErr(msg)
-      toast({ variant: 'error', title: 'Select failed', description: msg })
+      toast({ variant: 'error', title: t('quantization.toast.selectFailed'), description: msg })
     },
   })
   const pending = pre.isPending || sel.isPending
@@ -120,12 +121,12 @@ export function Quantization() {
     return (
       <BlueprintShell>
         <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <PageHeader title="量化" enTitle="Quantization" description="Compress a version for deployment." />
+          <PageHeader titleKey="quantization.title" descriptionKey="quantization.headerDesc" />
         </div>
         <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-          <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
-          <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">Select an org to view quantization options.</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Select org</a>
+          <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('quantization.noOrgTitle')}</p>
+          <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('quantization.noOrgDesc')}</p>
+          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('quantization.selectOrg')}</a>
         </div>
       </BlueprintShell>
     )
@@ -135,7 +136,7 @@ export function Quantization() {
   const baseline = options.length ? Math.max(...options.map((o) => o.estimatedVramMb)) : null
   const selectedPre = preOptions.find((o) => o.method === preMethod && o.bits === bits) ?? null
   const selectedRt = rtOptions.find((o) => o.method === selectMethod) ?? null
-  const statusText = [opts.isFetching ? 'Fetching options' : opts.isSuccess ? `Loaded ${options.length} options` : '', opts.isError ? 'Failed to fetch options' : '', pre.isPending ? `Baking pre-quantize ${elapsed}s` : '', sel.isPending ? `Applying realtime quant ${elapsed}s` : '', err ? `Error ${err}` : '', derived ? `Derived ${derived.id} ${derived.lifecycleState ?? ''}` : result ? 'Result ready' : ''].filter(Boolean).join(' · ')
+  const statusText = [opts.isFetching ? t('quantization.status.fetching') : opts.isSuccess ? t('quantization.status.loaded', { count: options.length }) : '', opts.isError ? t('quantization.status.failedFetch') : '', pre.isPending ? t('quantization.status.baking', { time: elapsed }) : '', sel.isPending ? t('quantization.status.selecting', { time: elapsed }) : '', err ? t('quantization.status.error', { msg: err }) : '', derived ? t('quantization.status.derived', { id: derived.id, state: derived.lifecycleState ? t(`quantization.state.${derived.lifecycleState}`, { defaultValue: derived.lifecycleState }) : '' }) : result ? t('quantization.status.resultReady') : ''].filter(Boolean).join(' · ')
   const shortOrg = activeOrgId ? `${activeOrgId.slice(0, 8)}…` : '—'
   const handleFetch = () => { if (!versionId.trim() || !activeOrgId) return; setErr(null); void opts.refetch() }
   const handlePreClick = () => { if (!versionId.trim()) return; setConfirmOpen(true) }
@@ -147,34 +148,34 @@ export function Quantization() {
         <div aria-live="polite" aria-atomic="true" className="sr-only">{statusText}</div>
         <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
           <PageHeader
-            title="量化"
-            enTitle="Quantization"
-            description="Compress a version for deployment — pre-quantize bakes weights into a derived version, select is realtime."
+            titleKey="quantization.title"
+            
+            descriptionKey="quantization.headerDesc"
             actions={
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
                 <span
                   aria-hidden="true"
                   className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching || pending ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`}
                 />
-                <span className="min-w-[3ch] text-center">{pending ? 'Baking' : isFetching ? 'Live' : 'Idle'}</span>
+                <span className="min-w-[3ch] text-center">{pending ? t('quantization.baking') : isFetching ? t('quantization.live') : t('quantization.idle')}</span>
               </span>
             }
           />
-          <span className="sr-only" aria-live="polite">{pending ? `Baking ${elapsed}s` : isFetching ? 'Fetching options' : 'Idle'}</span>
+          <span className="sr-only" aria-live="polite">{pending ? t('quantization.bakingWithTime', { time: elapsed }) : isFetching ? t('quantization.fetchingOptions') : t('quantization.idle')}</span>
         </div>
 
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Options</h2>
-              <p className="text-xs leading-4 text-[#A1A1AA]">View quantization options for the selected version. Shows estimated memory and available methods.</p>
+              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('quantization.optionsTitle')}</h2>
+              <p className="text-xs leading-4 text-[#A1A1AA]">{t('quantization.optionsDesc')}</p>
             </div>
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-4">
               <div className="grid gap-3 md:grid-cols-2">
                 <div className={modelId ? 'space-y-1.5' : 'space-y-1.5 md:col-span-2'}>
-                  <Label htmlFor="quant-modelId">modelId — VersionSelector</Label>
+                  <Label htmlFor="quant-modelId">{t('quantization.modelIdLabel')}</Label>
                   <div className="flex gap-2">
                     <Input
                       id="quant-modelId"
@@ -183,9 +184,9 @@ export function Quantization() {
                         setModelId(e.target.value)
                         setVersionId('')
                       }}
-                      placeholder="select or paste"
+                      placeholder={t('quantization.selectModelHint')}
                       className="flex-1 font-mono text-xs focus-visible:ring-[#6366F1]"
-                      aria-label="Model ID"
+                      aria-label={t('quantization.aria.modelId')}
                     />
                     <Select
                       id="quant-model-select"
@@ -195,10 +196,10 @@ export function Quantization() {
                         setVersionId('')
                       }}
                       className="w-32 shrink-0 font-mono text-xs focus-visible:ring-[#6366F1]"
-                      aria-label="Pick model"
+                      aria-label={t('quantization.aria.pickModel')}
                       aria-busy={modelsQ.isLoading}
                     >
-                      <option value="">{modelsQ.isLoading ? 'Loading…' : '— select model —'}</option>
+                      <option value="">{modelsQ.isLoading ? t('common.loading') : t('quantization.selectModel', { defaultValue: '— select model —' })}</option>
                       {models.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.name} · {m.id.slice(0, 8)}
@@ -206,49 +207,49 @@ export function Quantization() {
                       ))}
                     </Select>
                   </div>
-                  {modelsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-transparent bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">Loading models…</span></div>}
-                  {!modelId && <p className="font-mono text-xs text-[#A1A1AA]">首选模型 — 选择后显示可用版本（可粘贴任意 modelId）</p>}
+                  {modelsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-transparent bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">{t('quantization.loadingModels')}</span></div>}
+                  {!modelId && <p className="font-mono text-xs text-[#A1A1AA]">{t('quantization.form.preferredModel')}</p>}
                 </div>
                 {modelId ? (
                   <div className="space-y-1.5">
-                    <Label htmlFor="quant-versionId">versionId</Label>
+                    <Label htmlFor="quant-versionId">{t('quantization.versionIdLabel')}</Label>
                     <div className="flex gap-2">
-                      <Input id="quant-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder="available version or derived" className="flex-1 font-mono text-xs focus-visible:ring-[#6366F1]" />
+                      <Input id="quant-versionId" value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder={t('quantization.versionPlaceholder')} className="flex-1 font-mono text-xs focus-visible:ring-[#6366F1]" />
                       <Select
                         id="quant-version-select"
                         value={versionId}
                         onChange={(e) => setVersionId(e.target.value)}
                         className="w-36 shrink-0 font-mono text-xs focus-visible:ring-[#6366F1] disabled:cursor-not-allowed disabled:opacity-40"
                         disabled={versionsQ.isLoading || availableVersions.length === 0}
-                        aria-label="Pick version"
+                        aria-label={t('quantization.aria.pickVersion')}
                         aria-busy={versionsQ.isLoading}
                       >
-                        <option value="">{versionsQ.isLoading ? 'Loading…' : availableVersions.length === 0 ? '先去 Models 上传模型' : '— available —'}</option>
+                        <option value="">{versionsQ.isLoading ? t('common.loading') : availableVersions.length === 0 ? t('quantization.noModel') : t('quantization.available')}</option>
                         {availableVersions.map((v) => (
                           <option key={v.id} value={v.id}>
-                            {v.id.slice(0, 8)} · {v.lifecycleState}
+                            {v.id.slice(0, 8)} · {t(`quantization.state.${v.lifecycleState}`, { defaultValue: v.lifecycleState })}
                           </option>
                         ))}
                       </Select>
-                      <Button variant="outline" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching} className="shrink-0 rounded-full focus-visible:ring-[#6366F1]"> {opts.isFetching ? 'Loading…' : 'Fetch'} </Button>
+                      <Button variant="outline" onClick={handleFetch} disabled={!versionId.trim() || opts.isFetching} className="shrink-0 rounded-full focus-visible:ring-[#6366F1]">{opts.isFetching ? t('quantization.loading') : t('quantization.fetch')}</Button>
                     </div>
-                    {versionsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-transparent bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">Loading versions…</span></div>}
+                    {versionsQ.isLoading && <div className="flex h-9 items-center gap-2 rounded-none border border-transparent bg-[#0a0a0a] px-3" aria-busy="true"><div className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /><span className="font-mono text-xs text-[#A1A1AA]">{t('quantization.loadingVersions')}</span></div>}
                     {!versionsQ.isLoading && availableVersions.length === 0 && (
-                      <EmptyState illustration="models" title="无可用版本" description="先去 Models 上传模型" action={<Link to={`/models?orgId=${activeOrgId ?? ''}`} className="inline-flex h-8 items-center justify-center rounded-full border border-[#222225] bg-[#000] px-4 font-mono text-xs font-medium tracking-tight text-[#FAFAFA] hover:bg-[#111113] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">去选择模型</Link>} />
+                      <EmptyState illustration="models" title={t('quantization.noVersion')} description={t('quantization.noModel')} action={<Link to={`/models?orgId=${activeOrgId ?? ''}`} className="inline-flex h-8 items-center justify-center rounded-full border border-[#222225] bg-[#000] px-4 font-mono text-xs font-medium tracking-tight text-[#FAFAFA] hover:bg-[#111113] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">{t('quantization.selectModel')}</Link>} />
                     )}
                   </div>
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2 break-all font-mono text-xs text-[#A1A1AA]">
-                <span title={activeOrgId} className="inline-flex items-center gap-1">orgId <span className="text-[#FAFAFA] tabular-nums">{shortOrg}</span><button type="button" onClick={handleCopyOrg} className="rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0.5 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none" title={activeOrgId}>{copied ? 'Copied!' : 'Copy'}</button></span>
+                <span title={activeOrgId} className="inline-flex items-center gap-1">{t('quantization.orgId')} <span className="text-[#FAFAFA] tabular-nums">{shortOrg}</span><button type="button" onClick={handleCopyOrg} className="rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0.5 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none" title={activeOrgId}>{copied ? t('common.copied') : t('common.copy')}</button></span>
                 <span className="hidden sm:inline" aria-hidden="true">·</span><span><code className="rounded-none bg-[#0a0a0a] px-1 py-0.5 font-mono text-xs">/quantization/options/{'{'}versionId{'}'}</code></span>
               </div>
-              {versionId && modelId && <p className="break-all font-mono text-xs leading-5 text-[#A1A1AA]">Provenance — derived versions persist with <code className="font-mono text-xs">parentVersionId</code> = source <span aria-hidden="true">·</span> via <span className="text-[#FAFAFA] tabular-nums">{modelId.slice(0, 8)}…</span></p>}
+              {versionId && modelId && <p className="break-all font-mono text-xs leading-5 text-[#A1A1AA]">{t('quantization.provenance', { modelId: modelId.slice(0, 8) + '…' })}</p>}
               {opts.isError && (
                 <div className="border border-dashed border-[#222225] bg-[#000] p-4 text-center">
-                  <p className="font-mono text-sm font-medium text-[#FAFAFA]">Failed to fetch options</p>
+                  <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('quantization.failedFetchTitle')}</p>
                   <p className="mt-1 font-mono text-xs break-all leading-5 text-[#A1A1AA]">{opts.error instanceof ApiError ? `${opts.error.code}: ${opts.error.message}` : opts.error instanceof Error ? opts.error.message : 'Failed to fetch options'}</p>
-                  <button type="button" onClick={handleFetch} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Retry</button>
+                  <button type="button" onClick={handleFetch} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('common.retry')}</button>
                 </div>
               )}
               {opts.isFetching && !opts.data ? (
@@ -260,49 +261,49 @@ export function Quantization() {
                 <div className="space-y-3">
                   {baseline !== null && options.length > 0 && (
                     <div className="rounded-none border border-transparent bg-[#0a0a0a] p-3 font-mono text-xs leading-5 text-[#A1A1AA]">
-                      <span className="text-[#FAFAFA] tabular-nums">Source ~{baseline} MB</span>
+                      <span className="text-[#FAFAFA] tabular-nums">{t('quantization.source', { size: baseline })}</span>
                       {preOptions.slice(0, 2).map((o) => { const s = baseline - o.estimatedVramMb, pct = Math.round((s / baseline) * 100); return <span key={`cmp-${o.method}-${o.bits}`} className="ml-2"><span aria-hidden="true">→</span> {o.method} {o.bits}b {o.estimatedVramMb} MB (−{pct}%)</span> })}
                       {rtOptions.slice(0, 1).map((o) => { const s = baseline - o.estimatedVramMb, pct = Math.round((s / baseline) * 100); return <span key={`cmp-rt-${o.method}`} className="ml-2"><span aria-hidden="true">·</span> {o.method} {o.estimatedVramMb} MB (−{pct}%)</span> })}
                     </div>
                   )}
-                  {opts.isFetching && <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]" aria-busy="true"><span className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />Fetching options…</div>}
+                  {opts.isFetching && <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]" aria-busy="true"><span className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />{t('quantization.fetching')}</div>}
                   {options.length > 0 ? (
                     <BlueprintGrid cols={2} className="gap-px bg-[#222225]">
                       <BlueprintGridCell className="bg-[#111113] p-0">
-                        <div className="px-3 py-2 text-xs font-medium tracking-wide text-[#FAFAFA]">Pre-quantize — derived version <span className="font-mono text-xs text-[#A1A1AA]">(awq / gptq / gguf)</span></div>
+                        <div className="px-3 py-2 text-xs font-medium tracking-wide text-[#FAFAFA]">{t('quantization.preQuantizeTitle')} <span className="font-mono text-xs text-[#A1A1AA]">{t('quantization.preQuantizeMono')}</span></div>
                         <div className="gap-px bg-[#222225] grid">
                           {preOptions.length ? preOptions.map((o) => {
                             const pct = baseline ? Math.round(((baseline - o.estimatedVramMb) / baseline) * 100) : 0
                             return <PricingRow key={`${o.method}-${o.bits}`} title={o.method} description={`${o.bits}b · ${o.estimatedVramMb} MB est. VRAM ${baseline !== null && baseline !== o.estimatedVramMb ? `· −${pct}% vs source` : ''}`} badge={`${o.bits}b`} price={`${o.estimatedVramMb} MB`} period={`−${pct}%`} />
-                          }) : <div className="border border-transparent bg-[#0a0a0a] p-3 text-xs text-[#A1A1AA]">{EMPTY}</div>}
+                          }) : <div className="border border-transparent bg-[#0a0a0a] p-3 text-xs text-[#A1A1AA]">{t('quantization.noOptionsDesc')}</div>}
                         </div>
                       </BlueprintGridCell>
                       <BlueprintGridCell className="bg-[#111113] p-0">
-                        <div className="px-3 py-2 text-xs font-medium tracking-wide text-[#FAFAFA]">Realtime — no derived version <span className="font-mono text-xs text-[#A1A1AA]">(bitsandbytes / fp8)</span></div>
+                        <div className="px-3 py-2 text-xs font-medium tracking-wide text-[#FAFAFA]">{t('quantization.realtimeTitle')} <span className="font-mono text-xs text-[#A1A1AA]">{t('quantization.realtimeMono')}</span></div>
                         <div className="gap-px bg-[#222225] grid">
                           {rtOptions.length ? rtOptions.map((o) => {
                             const pct = baseline ? Math.round(((baseline - o.estimatedVramMb) / baseline) * 100) : 0
                             return <PricingRow key={`${o.method}-${o.bits}`} title={o.method} description={`${o.bits}b · ${o.estimatedVramMb} MB est. VRAM ${baseline !== null && baseline !== o.estimatedVramMb ? `· −${pct}%` : ''}`} badge={`${o.bits}b`} price={`${o.estimatedVramMb} MB`} period={`−${pct}%`} />
-                          }) : <div className="border border-transparent bg-[#0a0a0a] p-3 text-xs text-[#A1A1AA]">{EMPTY}</div>}
+                          }) : <div className="border border-transparent bg-[#0a0a0a] p-3 text-xs text-[#A1A1AA]">{t('quantization.noOptionsDesc')}</div>}
                         </div>
                       </BlueprintGridCell>
                     </BlueprintGrid>
                   ) : (
                     <div className="border border-dashed border-[#222225] bg-[#000] p-4 text-center">
-                      <p className="font-mono text-sm font-medium text-[#FAFAFA]">No options</p>
-                      <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{EMPTY}</p>
-                      <button type="button" onClick={handleFetch} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Try another version</button>
+                      <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('quantization.noOptionsTitle')}</p>
+                      <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('quantization.noOptionsDesc')}</p>
+                      <button type="button" onClick={handleFetch} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('quantization.tryAnotherVersion')}</button>
                     </div>
                   )}
-                  <JsonViewer data={opts.data} title={`Raw JSON — ${options.length} options`} defaultCollapsed variant="reference" />
+                  <JsonViewer data={opts.data} title={t('common.rawJsonWithCount', { count: options.length })} defaultCollapsed variant="reference" />
                 </div>
               ) : (
                 <EmptyState
                   illustration="models"
-                  title="等待选择版本"
-                  description="先在上方选择模型与可用版本，方可进行量化"
+                  title={t('quantization.waitVersion')}
+                  description={t('quantization.waitVersionDesc')}
                   action={
-                    <Link to={`/models?orgId=${activeOrgId ?? ''}`} className="inline-flex h-9 items-center justify-center rounded-full bg-[#6366F1] px-5 py-2 font-mono text-xs font-medium tracking-tight text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">去选择模型</Link>
+                    <Link to={`/models?orgId=${activeOrgId ?? ''}`} className="inline-flex h-9 items-center justify-center rounded-full bg-[#6366F1] px-5 py-2 font-mono text-xs font-medium tracking-tight text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">{t('quantization.selectModel')}</Link>
                   }
                 />
               )}
@@ -313,28 +314,28 @@ export function Quantization() {
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Quantize</h2>
-              <p className="text-xs leading-4 text-[#A1A1AA]">Two paths for the same source version. Org is fixed to the active org; IDs are mono.</p>
+              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('quantization.quantizeTitle')}</h2>
+              <p className="text-xs leading-4 text-[#A1A1AA]">{t('quantization.quantizeDesc')}</p>
             </div>
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-[#111113] p-0">
             <div className={`grid gap-px bg-[#222225] md:grid-cols-2 ${pending ? 'opacity-50' : ''}`}>
               <div className="border border-transparent bg-[#0a0a0a] p-4 space-y-3">
-                <div><h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Pre-quantize</h3><p className="mt-1 text-xs leading-4 text-[#A1A1AA]">Creates a derived version with quantized weights.</p></div>
+                <div><h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('quantization.preQuantizeHeading')}</h3><p className="mt-1 text-xs leading-4 text-[#A1A1AA]">{t('quantization.preQuantizeHeadingDesc')}</p></div>
                 <div className="grid gap-3 grid-cols-2">
-                  <div className="space-y-1"><Label htmlFor="quant-pre-method">method</Label><Select id="quant-pre-method" value={preMethod} onChange={(e) => setPreMethod(e.target.value as never)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="awq">awq — activation-aware (GPU)</option><option value="gptq">gptq — weight-only (GPU)</option><option value="gguf">gguf — CPU/edge</option></Select>{opts.data && selectedPre ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedPre.estimatedVramMb} MB{baseline !== null ? ` · −${Math.round(((baseline - selectedPre.estimatedVramMb) / baseline) * 100)}% vs ${baseline} MB` : ''}</span> : <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">awq/gptq for A100, gguf for CPU/edge</span>}</div>
-                  <div className="space-y-1"><Label htmlFor="quant-pre-bits">bits</Label><Select id="quant-pre-bits" value={String(bits)} onChange={(e) => setBits(Number(e.target.value) as 4 | 8)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="4">4 — halves VRAM</option><option value="8">8 — ~30% save</option></Select>{opts.data && selectedPre ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedPre.method} {selectedPre.bits}b ready</span> : null}</div>
+                  <div className="space-y-1"><Label htmlFor="quant-pre-method">{t('quantization.method')}</Label><Select id="quant-pre-method" value={preMethod} onChange={(e) => setPreMethod(e.target.value as never)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="awq">{t('quantization.awq')}</option><option value="gptq">{t('quantization.gptq')}</option><option value="gguf">{t('quantization.gguf')}</option></Select>{opts.data && selectedPre ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedPre.estimatedVramMb} MB{baseline !== null ? ` · −${Math.round(((baseline - selectedPre.estimatedVramMb) / baseline) * 100)}% vs ${baseline} MB` : ''}</span> : <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{t('quantization.awqGptqHelp')}</span>}</div>
+                  <div className="space-y-1"><Label htmlFor="quant-pre-bits">{t('quantization.bits')}</Label><Select id="quant-pre-bits" value={String(bits)} onChange={(e) => setBits(Number(e.target.value) as 4 | 8)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="4">{t('quantization.halvesVram')}</option><option value="8">{t('quantization.save30')}</option></Select>{opts.data && selectedPre ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedPre.method} {selectedPre.bits}b ready</span> : null}</div>
                 </div>
-                {opts.data && !selectedPre && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/5 p-2 font-mono text-xs text-[#6366F1]">No {preMethod} {bits}b option for this version — choose another combo or version.</div>}
-                <Button onClick={handlePreClick} loading={pre.isPending} disabled={!versionId.trim() || sel.isPending} className="w-full rounded-full focus-visible:ring-[#6366F1]">{pre.isPending ? `Baking… ${elapsed}s` : 'Pre-quantize → derived version'}</Button>
-                {pending ? <p className="font-mono text-xs tabular-nums text-[#A1A1AA]" aria-live="polite">{pre.isPending ? `Baking… ${elapsed}s` : sel.isPending ? `Selecting… ${elapsed}s` : ''}</p> : null}
+                {opts.data && !selectedPre && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/5 p-2 font-mono text-xs text-[#6366F1]">{t('quantization.noOptionForVersion', { method: preMethod, bits })}</div>}
+                <Button onClick={handlePreClick} loading={pre.isPending} disabled={!versionId.trim() || sel.isPending} className="w-full rounded-full focus-visible:ring-[#6366F1]">{pre.isPending ? t('quantization.bakingButton', { time: elapsed }) : t('quantization.preQuantizeButton')}</Button>
+                {pending ? <p className="font-mono text-xs tabular-nums text-[#A1A1AA]" aria-live="polite">{pre.isPending ? t('quantization.bakingButton', { time: elapsed }) : sel.isPending ? t('quantization.selectingButton', { time: elapsed }) : ''}</p> : null}
               </div>
               <div className="border border-transparent bg-[#0a0a0a] p-4 space-y-3">
-                <div><h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Select</h3><p className="mt-1 text-xs leading-4 text-[#A1A1AA]">Applies quantization at runtime — no new version.</p></div>
-                <div className="space-y-1"><Label htmlFor="quant-sel-method">method</Label><Select id="quant-sel-method" value={selectMethod} onChange={(e) => setSelectMethod(e.target.value as never)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="bitsandbytes_4bit">bitsandbytes_4bit — runtime 4bit</option><option value="fp8">fp8 — runtime 8bit</option></Select>{opts.data && selectedRt ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedRt.estimatedVramMb} MB{baseline !== null ? ` · −${Math.round(((baseline - selectedRt.estimatedVramMb) / baseline) * 100)}%` : ''}</span> : <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">no derived version — quantizes on load</span>}</div>
-                {opts.data && !selectedRt && rtOptions.length === 0 && <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-2 font-mono text-xs text-[#A1A1AA]">{EMPTY}</div>}
-                {opts.data && !selectedRt && rtOptions.length > 0 && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/5 p-2 font-mono text-xs text-[#6366F1]">No {selectMethod} option for this version — try another method.</div>}
-                <Button variant="outline" onClick={() => { setErr(null); void sel.mutateAsync().catch(() => {}) }} loading={sel.isPending} disabled={!versionId.trim() || pre.isPending} className="w-full rounded-full focus-visible:ring-[#6366F1]">{sel.isPending ? `Selecting… ${elapsed}s` : 'Select realtime quant'}</Button>
+                <div><h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('quantization.selectHeading')}</h3><p className="mt-1 text-xs leading-4 text-[#A1A1AA]">{t('quantization.selectHeadingDesc')}</p></div>
+                <div className="space-y-1"><Label htmlFor="quant-sel-method">{t('quantization.method')}</Label><Select id="quant-sel-method" value={selectMethod} onChange={(e) => setSelectMethod(e.target.value as never)} disabled={pending} className="font-mono text-xs focus-visible:ring-[#6366F1]"><option value="bitsandbytes_4bit">{t('quantization.bitsandbytes')}</option><option value="fp8">{t('quantization.fp8')}</option></Select>{opts.data && selectedRt ? <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{selectedRt.estimatedVramMb} MB{baseline !== null ? ` · −${Math.round(((baseline - selectedRt.estimatedVramMb) / baseline) * 100)}%` : ''}</span> : <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{t('quantization.noDerived')}</span>}</div>
+                {opts.data && !selectedRt && rtOptions.length === 0 && <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-2 font-mono text-xs text-[#A1A1AA]">{t('quantization.noOptionsDesc')}</div>}
+                {opts.data && !selectedRt && rtOptions.length > 0 && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/5 p-2 font-mono text-xs text-[#6366F1]">{t('quantization.noOptionForVersionRealtime', { method: selectMethod })}</div>}
+                <Button variant="outline" onClick={() => { setErr(null); void sel.mutateAsync().catch(() => {}) }} loading={sel.isPending} disabled={!versionId.trim() || pre.isPending} className="w-full rounded-full focus-visible:ring-[#6366F1]">{sel.isPending ? t('quantization.selectingButton', { time: elapsed }) : t('quantization.selectRealtime')}</Button>
               </div>
             </div>
           </BlueprintGridCell>
@@ -346,19 +347,19 @@ export function Quantization() {
               <BlueprintGridCell className="bg-[#111113] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">Result</h3>
-                    <p className="mt-1 text-xs leading-4 text-[#A1A1AA]">{derived ? 'Derived version created — lineage quantize' : 'Raw response · check error envelope'}</p>
+                    <h3 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('quantization.resultTitle')}</h3>
+                    <p className="mt-1 text-xs leading-4 text-[#A1A1AA]">{derived ? t('quantization.derivedCreated') : t('quantization.rawResponse')}</p>
                   </div>
-                  {derived && <Badge variant={stateBadge(String(derived.lifecycleState ?? 'available')) as never} className="font-mono text-xs tabular-nums">{String(derived.lifecycleState ?? 'available')}</Badge>}
+                  {derived && <Badge variant={stateBadge(String(derived.lifecycleState ?? 'available')) as never} className="font-mono text-xs tabular-nums">{t(`quantization.state.${derived.lifecycleState ?? 'available'}`, { defaultValue: String(derived.lifecycleState ?? 'available') })}</Badge>}
                 </div>
               </BlueprintGridCell>
               <BlueprintGridCell className="bg-[#111113] p-4 space-y-3">
                 {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs break-all text-[#ef4444]">{err}</div>}
                 {result != null && (
                   <>
-                    <JsonViewer data={result} title="Result" defaultCollapsed={false} variant={derived ? 'result' : 'reference'} />
-                    {derived && <div className="rounded-none border border-transparent bg-[#0a0a0a] p-3 space-y-2"><div className="font-mono text-xs text-[#FAFAFA]">derived version <span className="font-mono text-xs font-bold text-[#6366F1] break-all tabular-nums">{derived.id}</span></div><div className="font-mono text-xs break-all text-[#A1A1AA]">model {derived.modelId} · lineage {derived.lineageType} · parent {derived.parentVersionId ?? '—'} · {derived.lifecycleState} <Badge variant={stateBadge(String(derived.lifecycleState ?? '')) as never} className="ml-1 font-mono text-xs tabular-nums">{String(derived.lifecycleState ?? '')}</Badge></div><div className="flex flex-wrap gap-2 pt-1"><Link to={`/deployments/new?modelId=${derived.modelId}&versionId=${derived.id}`} className="inline-flex h-9 items-center justify-center rounded-full bg-[#FAFAFA] px-4 text-sm font-medium tabular-nums text-[#FAFAFA] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Deploy derived</Link><Link to={`/models/${derived.modelId}`} className="inline-flex h-9 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">View model</Link><button type="button" onClick={handleDismiss} className="inline-flex h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">Dismiss</button></div></div>}
-                    {derived == null && <div className="flex gap-2"><Button variant="outline" onClick={handleDismiss} className="rounded-full focus-visible:ring-[#6366F1]">Dismiss</Button></div>}
+                    <JsonViewer data={result} title={t('quantization.resultTitle')} defaultCollapsed={false} variant={derived ? 'result' : 'reference'} />
+                    {derived && <div className="rounded-none border border-transparent bg-[#0a0a0a] p-3 space-y-2"><div className="font-mono text-xs text-[#FAFAFA]">{t('quantization.derivedVersion', { defaultValue: 'derived version' })} <span className="font-mono text-xs font-bold text-[#6366F1] break-all tabular-nums">{derived.id}</span></div><div className="font-mono text-xs break-all text-[#A1A1AA]">{t('quantization.model', { defaultValue: 'model' })} {derived.modelId} · {t('quantization.lineage', { defaultValue: 'lineage' })} {derived.lineageType} · {t('quantization.parent', { defaultValue: 'parent' })} {derived.parentVersionId ?? '—'} · {t(`quantization.state.${derived.lifecycleState ?? ''}`, { defaultValue: String(derived.lifecycleState ?? '') })} <Badge variant={stateBadge(String(derived.lifecycleState ?? '')) as never} className="ml-1 font-mono text-xs tabular-nums">{t(`quantization.state.${derived.lifecycleState ?? ''}`, { defaultValue: String(derived.lifecycleState ?? '') })}</Badge></div><div className="flex flex-wrap gap-2 pt-1"><Link to={`/deployments/new?modelId=${derived.modelId}&versionId=${derived.id}`} className="inline-flex h-9 items-center justify-center rounded-full bg-[#FAFAFA] px-4 text-sm font-medium tabular-nums text-[#FAFAFA] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('quantization.deployDerived')}</Link><Link to={`/models/${derived.modelId}`} className="inline-flex h-9 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-4 text-sm font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('quantization.viewModel')}</Link><button type="button" onClick={handleDismiss} className="inline-flex h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('quantization.dismiss')}</button></div></div>}
+                    {derived == null && <div className="flex gap-2"><Button variant="outline" onClick={handleDismiss} className="rounded-full focus-visible:ring-[#6366F1]">{t('common.dismiss')}</Button></div>}
                   </>
                 )}
               </BlueprintGridCell>
@@ -369,10 +370,10 @@ export function Quantization() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Bake quantized weights?"
-        description={`Create derived version from ${versionId || '—'} with ${preMethod} ${bits}b. This bakes weights — billable storage (parentVersionId=${versionId || '—'}). The derived version will have lineageType: quantize and can be deployed. This cannot be undone — the derived artifact persists.`}
-        confirmText={pre.isPending ? `Baking… ${elapsed}s` : 'Bake quantized weights'}
-        cancelText="Cancel"
+        title={t('quantization.bakeTitle')}
+        description={t('quantization.confirm.description', { versionId: versionId || '—', method: preMethod, bits })}
+        confirmText={pre.isPending ? t('quantization.bakingButton', { time: elapsed }) : t('quantization.confirm.confirmText')}
+        cancelText={t('quantization.confirm.cancelText')}
         variant="destructive"
         loading={pre.isPending}
         onConfirm={() => { setErr(null); void pre.mutateAsync().catch(() => {}) }}

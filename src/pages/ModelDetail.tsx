@@ -14,11 +14,16 @@ import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/b
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { JsonViewer } from '@/components/JsonViewer'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/toast'
-import { formatDate, formatDateTime } from '@/lib/unwrap'
+import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
+import { useLocale } from '@/stores/locale'
+import type { TFunction } from 'i18next'
 import type { Model, ModelVersion, DetectionResult } from '@/types/api'
 
 export function ModelDetail() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
@@ -109,10 +114,10 @@ export function ModelDetail() {
     setBusy(true)
     setErr(null)
     setMsg(null)
-    setProgress('1/4 computing sha256…')
+    setProgress(t('modelDetail.progress.step1'))
     try {
       const sha256 = await sha256Hex(file)
-      setProgress('2/4 init-upload → presigned URL')
+      setProgress(t('modelDetail.progress.step2'))
 
       const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
         method: 'POST',
@@ -120,22 +125,22 @@ export function ModelDetail() {
         body: JSON.stringify({ sha256, size: file.size, sizeBytes: file.size, orgId: activeOrgId }),
       })
       const uploadUrl = init.uploadUrl
-      if (!uploadUrl) throw new Error('init-upload missing uploadUrl')
-      setProgress('3/4 PUT uploadUrl → S3')
+      if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
+      setProgress(t('modelDetail.progress.step3'))
 
       const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
       if (!putRes.ok) {
-        const t = await putRes.text().catch(() => putRes.statusText)
-        throw new Error(`PUT failed ${putRes.status}: ${t}`)
+        const tt = await putRes.text().catch(() => putRes.statusText)
+        throw new Error(t('modelDetail.uploadFailed.putFailed', { status: putRes.status, message: tt }))
       }
-      setProgress('4/4 complete → register blob')
+      setProgress(t('modelDetail.progress.step4'))
 
       await apiFetch(`/artifacts/blobs/complete`, {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ sha256, orgId: activeOrgId }),
       })
-      setProgress('Creating version…')
+      setProgress(t('modelDetail.progress.creatingVersion'))
 
       const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
       const created = await apiFetch<ModelVersion>(`/models/${modelId}/versions`, {
@@ -143,18 +148,18 @@ export function ModelDetail() {
         orgId: activeOrgId,
         body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' }),
       })
-      if (!created?.id) throw new Error('create version: unexpected response')
+      if (!created?.id) throw new Error(t('modelDetail.uploadFailed.createFailed'))
       setCreatedVersionId(created.id)
-      setMsg('Version created — validating…')
-      setProgress('Validating → available (poll 2s)')
+      setMsg(t('modelDetail.progress.versionCreated'))
+      setProgress(t('modelDetail.progress.validatingPoll'))
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
-      toast({ variant: 'success', title: 'Version created', description: `Validating ${created.id.slice(0, 8)}…` })
+      toast({ variant: 'success', title: t('modelDetail.versionCreated.toastTitle'), description: t('modelDetail.versionCreated.toastDesc', { id: created.id.slice(0, 8) }) })
     } catch (e) {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Upload failed'
-      setErr(msg)
+      const m = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('modelDetail.uploadFailed.toastTitle')
+      setErr(m)
       setProgress(null)
-      toast({ variant: 'error', title: 'Upload failed', description: msg })
+      toast({ variant: 'error', title: t('modelDetail.uploadFailed.toastTitle'), description: m })
     } finally {
       setBusy(false)
     }
@@ -167,10 +172,10 @@ export function ModelDetail() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Select org — every request is scoped by ?orgId.</p>
+            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.noOrg.text')}</p>
             <div className="mt-3 flex justify-center">
               <AnnouncementPill variant="outline" onClick={() => window.location.assign('/models')}>
-                Go to models
+                {t('modelDetail.noOrg.goToModels')}
               </AnnouncementPill>
             </div>
           </BlueprintGridCell>
@@ -200,7 +205,7 @@ export function ModelDetail() {
   }
   if (modelQ.isError) {
     const e = modelQ.error
-    const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Load failed'
+    const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('common.error')
     return (
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
@@ -208,10 +213,10 @@ export function ModelDetail() {
             <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{text}</p>
             <div className="mt-3 flex justify-center gap-2">
               <AnnouncementPill variant="outline" onClick={() => modelQ.refetch()}>
-                Retry
+                {t('modelDetail.retry')}
               </AnnouncementPill>
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => modelQ.refetch()}>
-                Retry
+                {t('modelDetail.retry')}
               </Button>
             </div>
           </BlueprintGridCell>
@@ -225,12 +230,12 @@ export function ModelDetail() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
         <Link
           to={modelsHref}
           className="rounded-none px-1 py-0.5 hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
         >
-          模型<span aria-hidden="true"> · </span>Models
+          {t('modelDetail.modelsBreadcrumb')}
         </Link>
         <span aria-hidden="true" className="text-[#A1A1AA]">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
@@ -241,24 +246,24 @@ export function ModelDetail() {
         <span aria-hidden="true" className="text-[#A1A1AA]">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
         </span>
-        <span className="font-mono text-[#A1A1AA]">版本</span>
+        <span className="font-mono text-[#A1A1AA]">{t('modelDetail.version')}</span>
       </nav>
 
       <div className="flex flex-wrap items-center gap-3 min-w-0">
         <Link
           to={modelsHref}
-          aria-label="返回模型列表"
+          aria-label={t('modelDetail.backToModelsAria')}
           className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-medium text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] shrink-0"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-          返回模型
+          {t('modelDetail.backToModels')}
         </Link>
         <h1 className="min-w-0 flex-1 truncate break-words font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]" title={modelName}>
           {modelName}
         </h1>
         {model?.lifecycleState && (
           <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0 font-mono text-xs tabular-nums">
-            {model.lifecycleState}
+            {t(`quantization.state.${model.lifecycleState}`, { defaultValue: model.lifecycleState }) as string}
           </Badge>
         )}
       </div>
@@ -266,15 +271,15 @@ export function ModelDetail() {
       <BlueprintShell className="overflow-hidden">
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="bg-[#111113] p-0">
-            <TerminalCard title="Model" subtitle="Basic information — org-scoped ?orgId preserved" className="rounded-none border-0 shadow-none">
+            <TerminalCard title={t('modelDetail.overview.title')} subtitle={t('modelDetail.overview.subtitle')} className="rounded-none border-0 shadow-none">
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <span className="text-[#A1A1AA]">id</span>
+                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.id')}</span>
                     <CopyableId id={model?.id ?? modelId} len={8} monoClassName="tabular-nums" />
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <span className="text-[#A1A1AA]">defaultVersionId</span>
+                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.defaultVersionId')}</span>
                     {model?.defaultVersionId ? (
                       <CopyableId id={model.defaultVersionId} len={8} monoClassName="tabular-nums" />
                     ) : (
@@ -282,10 +287,10 @@ export function ModelDetail() {
                     )}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]" title={model?.createdAt ?? ''}>
-                    {formatDateTime(model?.createdAt) ?? '—'}
+                    {formatDateTimeLocale(model?.createdAt, locale)}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]" title={model?.updatedAt ?? ''}>
-                    <span className="text-[#A1A1AA]">updated</span> {formatDate(model?.updatedAt) ?? '—'}
+                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
                   </span>
                 </div>
                 {model?.description ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">{model.description}</p> : <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</p>}
@@ -295,15 +300,15 @@ export function ModelDetail() {
 
           <BlueprintGridCell className="bg-[#111113] p-0">
             <TerminalCard
-              title="Create Version"
-              subtitle="Presigned 3-step · sha256Hex → init-upload → PUT uploadUrl → complete"
+              title={t('modelDetail.createVersion.title')}
+              subtitle={t('modelDetail.createVersion.subtitle')}
               className="rounded-none border-0 shadow-none"
             >
               <div className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="weight-file" className="font-mono text-xs tabular-nums">
-                      Weight file
+                      {t('modelDetail.createVersion.weightLabel')}
                     </Label>
                     <Input
                       id="weight-file"
@@ -314,45 +319,45 @@ export function ModelDetail() {
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
                     <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">
-                      Hashed with WebCrypto <span aria-hidden="true">·</span> sha256Hex(file)
+                      {t('modelDetail.createVersion.weightHelp')}
                     </p>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="manifest-uri" className="font-mono text-xs tabular-nums">
-                      manifestUri
+                      {t('modelDetail.createVersion.manifestLabel')}
                     </Label>
                     <Input
                       id="manifest-uri"
                       value={manifestUri}
                       onChange={(e) => setManifestUri(e.target.value)}
-                      placeholder={`models/${activeOrgId}/${modelId}/v1/manifest.json`}
+                      placeholder={t('modelDetail.createVersion.manifestPlaceholder', { orgId: activeOrgId, modelId: modelId ?? '' })}
                       className="rounded-none font-mono text-xs tabular-nums"
                       aria-describedby="manifest-help"
                     />
                     <p id="manifest-help" className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">
-                      Optional · defaults to manifest.json
+                      {t('modelDetail.createVersion.manifestHelp')}
                     </p>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="tag-input" className="font-mono text-xs tabular-nums">
-                      Tag
+                      {t('modelDetail.createVersion.tagLabel')}
                     </Label>
                     <Input
                       id="tag-input"
                       value={tag}
                       onChange={(e) => setTag(e.target.value)}
-                      placeholder="v1.0"
+                      placeholder={t('modelDetail.createVersion.tagPlaceholder')}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">Optional</p>
+                    <p className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">{t('modelDetail.createVersion.tagHelp')}</p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-full">
-                    Upload &amp; Create
+                    {t('modelDetail.createVersion.upload')}
                   </Button>
-                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">sha256 → init-upload → PUT → complete</span>
+                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.createVersion.hint')}</span>
                 </div>
 
                 <div aria-live="polite" className="space-y-2">
@@ -372,14 +377,14 @@ export function ModelDetail() {
                     <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-[#22c55e]" aria-hidden="true" />
                     <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <Badge variant={stateBadge('validating') as never} className="font-mono text-xs tabular-nums">
-                      validating
+                      {t('modelDetail.validation.validating')}
                     </Badge>
                     <span aria-hidden="true">→</span>
                     <Badge variant="outline" className="font-mono text-xs tabular-nums">
-                      available
+                      {t('modelDetail.validation.available')}
                     </Badge>
                     <span>
-                      {validatingElapsed}s<span aria-hidden="true"> · </span>usually under 30s
+                      {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}<span aria-hidden="true"> · </span>{t('modelDetail.validation.usuallyUnder')}
                     </span>
                   </div>
                 )}
@@ -388,13 +393,13 @@ export function ModelDetail() {
                     <Badge variant={stateBadge(polledVersion.lifecycleState) as never} className="font-mono text-xs tabular-nums">
                       {polledVersion.lifecycleState}
                     </Badge>
-                    <span className="hidden sm:inline">validating → available detection</span>
+                    <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
                         to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
                         className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-[#111113] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                       >
-                        Deploy this version <span aria-hidden="true">→</span>
+                        {t('modelDetail.validation.deployThis')}
                       </Link>
                     ) : null}
                   </div>
@@ -402,7 +407,7 @@ export function ModelDetail() {
 
                 {!polledVersion && !createdVersionId && (
                   <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    No recent upload — select a file above to start presigned flow.
+                    {t('modelDetail.validation.noRecent')}
                   </div>
                 )}
               </div>
@@ -411,10 +416,10 @@ export function ModelDetail() {
 
           <BlueprintGridCell className="bg-[#111113] p-0">
             <TerminalCard
-              title="Versions"
-              subtitle="validating → available detection · 14 families · stateBadge in terminal cell"
+              title={t('modelDetail.versions.title')}
+              subtitle={t('modelDetail.versions.subtitle')}
               headerAction={
-                <span className="hidden font-mono text-xs tabular-nums text-[#A1A1AA] sm:inline">{versions.length} total</span>
+                <span className="hidden font-mono text-xs tabular-nums text-[#A1A1AA] sm:inline">{t('modelDetail.versions.total', { count: versions.length })}</span>
               }
               className="rounded-none border-0 shadow-none"
             >
@@ -422,18 +427,18 @@ export function ModelDetail() {
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 max-w-xs">
                     <Input
-                      placeholder="Filter by tag"
+                      placeholder={t('modelDetail.versions.filterPlaceholder')}
                       value={tagFilter}
                       onChange={(e) => setTagFilter(e.target.value)}
                       className="rounded-none pr-8 font-mono text-xs tabular-nums"
-                      aria-label="Filter by tag"
+                      aria-label={t('modelDetail.versions.filterPlaceholder')}
                     />
                     {tagFilter && (
                       <IconButton
                         type="button"
                         onClick={() => setTagFilter('')}
                         className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-[#A1A1AA] hover:bg-[#0a0a0a]"
-                        aria-label="Clear filter"
+                        aria-label={t('modelDetail.versions.filterClear')}
                         size="sm"
                         variant="ghost"
                       >
@@ -441,7 +446,7 @@ export function ModelDetail() {
                       </IconButton>
                     )}
                   </div>
-                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{filteredVersions.length} shown</span>
+                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
                 </div>
 
                 {versionsListQ.isLoading ? (
@@ -456,32 +461,32 @@ export function ModelDetail() {
                     <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
                       {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
                         (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
-                        'Failed to load versions'}
+                        t('common.error')}
                     </p>
                     <div className="mt-3 flex justify-center gap-2">
                       <AnnouncementPill variant="outline" onClick={() => versionsListQ.refetch()}>
-                        Retry
+                        {t('modelDetail.retry')}
                       </AnnouncementPill>
                       <Button variant="outline" size="sm" className="rounded-full" onClick={() => versionsListQ.refetch()}>
-                        Retry
+                        {t('modelDetail.retry')}
                       </Button>
                     </div>
                   </div>
                 ) : filteredVersions.length === 0 ? (
                   <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
                     <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-                      {versions.length === 0 ? 'No versions yet. Upload above to create one.' : 'No versions match filter.'}
+                      {versions.length === 0 ? t('modelDetail.versions.emptyNoVersions') : t('modelDetail.versions.emptyNoMatch')}
                     </p>
                     {versions.length === 0 ? (
                       <div className="mt-3 flex justify-center">
                         <AnnouncementPill variant="outline" onClick={() => document.getElementById('weight-file')?.focus()}>
-                          Upload first version
+                          {t('modelDetail.versions.uploadFirst')}
                         </AnnouncementPill>
                       </div>
                     ) : (
                       <div className="mt-3 flex justify-center">
                         <AnnouncementPill variant="outline" onClick={() => setTagFilter('')}>
-                          Clear filter
+                          {t('modelDetail.versions.filterClear')}
                         </AnnouncementPill>
                       </div>
                     )}
@@ -489,29 +494,29 @@ export function ModelDetail() {
                 ) : (
                   <div className="overflow-x-auto rounded-none border border-[#222225]">
                     <table className="min-w-[720px] w-full text-left">
-                      <caption className="sr-only">Model versions</caption>
+                      <caption className="sr-only">{t('modelDetail.versions.table.caption')}</caption>
                       <thead className="bg-[#111113] text-[#A1A1AA]">
                         <tr className="border-b border-[#222225]">
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            #
+                            {t('modelDetail.versions.table.number')}
                           </th>
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            Tag
+                            {t('modelDetail.versions.table.tag')}
                           </th>
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            State
+                            {t('modelDetail.versions.table.state')}
                           </th>
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            Detection
+                            {t('modelDetail.versions.table.detection')}
                           </th>
                           <th scope="col" className="hidden whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide lg:table-cell">
-                            Lineage
+                            {t('modelDetail.versions.table.lineage')}
                           </th>
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            Created
+                            {t('modelDetail.versions.table.created')}
                           </th>
                           <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
-                            Action
+                            {t('modelDetail.versions.table.action')}
                           </th>
                         </tr>
                       </thead>
@@ -525,15 +530,15 @@ export function ModelDetail() {
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">{v.tag ?? '—'}</td>
                             <td className="whitespace-nowrap px-3 py-2.5">
                               <Badge variant={stateBadge(v.lifecycleState) as never} className="font-mono text-xs tabular-nums">
-                                {v.lifecycleState}
+                                {t(`quantization.state.${v.lifecycleState}`, { defaultValue: v.lifecycleState }) as string}
                               </Badge>
                             </td>
                             <td className="px-3 py-2.5">
-                              <DetectionCell dr={v.detectionResult} />
+                              <DetectionCell dr={v.detectionResult} t={t} />
                             </td>
                             <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums lg:table-cell">{v.lineageType ?? '—'}</td>
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]" title={v.createdAt ?? ''}>
-                              {formatDate(v.createdAt) ?? '—'}
+                              {formatDateLocale(v.createdAt, locale)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
                               {v.lifecycleState === 'available' ? (
@@ -541,11 +546,11 @@ export function ModelDetail() {
                                   to={`/deployments?modelId=${modelId}&versionId=${v.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
                                   className="inline-flex min-h-8 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                                 >
-                                  Deploy
+                                  {t('modelDetail.versions.deploy')}
                                 </Link>
                               ) : v.lifecycleState === 'validating' ? (
                                 <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#FAFAFA]">
-                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22c55e] motion-reduce:animate-none" aria-hidden="true" /> Validating <span aria-hidden="true">·</span> {validatingElapsed}s
+                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22c55e] motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
                                 </span>
                               ) : (
                                 <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</span>
@@ -563,12 +568,12 @@ export function ModelDetail() {
         </BlueprintGrid>
       </BlueprintShell>
 
-      <JsonViewer data={modelQ.data} title="Raw payload" defaultCollapsed variant="reference" collapsedLabel="Diagnostics — full model JSON for debugging" />
+      <JsonViewer data={modelQ.data} title={t('common.rawJson')} defaultCollapsed variant="reference" collapsedLabel={t('common.rawJson')} />
     </div>
   )
 }
 
-function DetectionCell({ dr }: { dr: DetectionResult }) {
+function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
   if (!dr) return <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
@@ -585,7 +590,7 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
       {(dr.architecture || typeof dr.detectedVia === 'number') && (
         <div
           className="truncate font-mono text-xs tabular-nums text-[#A1A1AA]"
-          title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? `via ${dr.detectedVia}` : ''}`}
+          title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? t('modelDetail.detection.via', { via: dr.detectedVia }) : ''}`}
         >
           {dr.architecture && <span className="truncate">{dr.architecture}</span>}
           {dr.architecture && typeof dr.detectedVia === 'number' && (
@@ -594,18 +599,18 @@ function DetectionCell({ dr }: { dr: DetectionResult }) {
               ·{' '}
             </span>
           )}
-          {typeof dr.detectedVia === 'number' && <span className="text-[#A1A1AA]">via {dr.detectedVia}</span>}
+          {typeof dr.detectedVia === 'number' && <span className="text-[#A1A1AA]">{t('modelDetail.detection.via', { via: dr.detectedVia })}</span>}
         </div>
       )}
       {hasDetails && (
         <details className="group">
           <summary className="cursor-pointer list-none rounded-none font-mono text-xs tabular-nums text-[#A1A1AA] underline underline-offset-2 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
-            Details
+            {t('modelDetail.detection.details')}
           </summary>
           <div className="mt-1 space-y-1">
-            {dr.warnings && dr.warnings.length > 0 && <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">warnings: {dr.warnings.join(', ')}</div>}
+            {dr.warnings && dr.warnings.length > 0 && <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.detection.warnings', { warnings: dr.warnings.join(', ') })}</div>}
             {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-              <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">runtimes: {dr.compatibleRuntimes.map((r) => r.runtime).join(', ')}</div>
+              <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.detection.runtimes', { runtimes: dr.compatibleRuntimes.map((r) => r.runtime).join(', ') })}</div>
             )}
           </div>
         </details>

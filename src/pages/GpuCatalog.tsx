@@ -8,8 +8,12 @@ import { Label, Select } from '@/components/ui/input'
 import { JsonViewer } from '@/components/JsonViewer'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '@/stores/locale'
+import { formatPrice } from '@/lib/format'
 import { PageHeader } from '@/components/PageHeader'
 import type { GpuType } from '@/types/api'
+import type { Locale } from '@/i18n/config'
 
 function gpuId(g: unknown): string {
   const r = g as Record<string, unknown>
@@ -42,7 +46,7 @@ function gpuMemoryLabel(g: unknown): string {
   return '—'
 }
 
-function gpuPriceUnified(g: unknown): { text: string; perHour: number | null } {
+function gpuPriceUnified(g: unknown, locale: Locale = 'zh'): { text: string; perHour: number | null } {
   const r = g as Record<string, unknown>
   const perSec = r.pricePerSecondCny as unknown
   const perHour = (r.priceCnyPerHour ?? r.pricePerHour ?? r.priceHourly) as unknown
@@ -50,63 +54,64 @@ function gpuPriceUnified(g: unknown): { text: string; perHour: number | null } {
   if (perSec != null && perSec !== '') {
     const n = Number(perSec)
     if (!Number.isFinite(n)) return { text: `¥${String(perSec)}`, perHour: null }
-    return { text: `¥${(n * 3600).toFixed(2)}/h`, perHour: n * 3600 }
+    return { text: formatPrice(n * 3600, { per: 'h', locale }), perHour: n * 3600 }
   }
   if (perHour != null && perHour !== '') {
     const n = Number(perHour)
     if (!Number.isFinite(n)) return { text: `¥${String(perHour)}`, perHour: null }
-    return { text: `¥${n.toFixed(2)}/h`, perHour: n }
+    return { text: formatPrice(n, { per: 'h', locale }), perHour: n }
   }
   if (price != null && price !== '') {
     const n = Number(price)
     if (!Number.isFinite(n)) return { text: `¥${String(price)}`, perHour: null }
-    if (n < 0.1) return { text: `¥${(n * 3600).toFixed(2)}/h`, perHour: n * 3600 }
-    return { text: `¥${n.toFixed(2)}/h`, perHour: n }
+    if (n < 0.1) return { text: formatPrice(n * 3600, { per: 'h', locale }), perHour: n * 3600 }
+    return { text: formatPrice(n, { per: 'h', locale }), perHour: n }
   }
   return { text: '—', perHour: null }
 }
 
-function gpuAvailableLabel(g: unknown): string {
+function gpuAvailableLabel(g: unknown, t?: (k: string, o?: Record<string, unknown>) => string): string {
   const r = g as Record<string, unknown>
   const a = (r.available ?? r.availableCount ?? r.count ?? r.capacity ?? r.stock ?? r.availableGpus) as unknown
   if (a == null || a === '') return '—'
-  if (typeof a === 'boolean') return a ? 'Yes' : 'No'
+  if (typeof a === 'boolean') return a ? (t ? t('common.yes', { defaultValue: 'Yes' }) : 'Yes') : (t ? t('common.no', { defaultValue: 'No' }) : 'No')
   return String(a)
 }
 
-function formatAgo(ts: unknown): string | null {
+function formatAgo(ts: unknown, t: (k: string, o?: any) => string): string | null {
   if (ts == null || ts === '') return null
   let d: Date | null = null
   if (typeof ts === 'number') {
     if (ts < 1e12 && ts > 1e9) d = new Date(ts * 1000)
-    else if (ts < 1e10) return `${Math.round(ts)}s ago`
+    else if (ts < 1e10) return t('gpu.secondsAgo', { count: Math.round(ts) })
     else d = new Date(ts)
   } else if (typeof ts === 'string') {
     const n = Date.parse(ts)
     if (!Number.isNaN(n)) d = new Date(n)
     else {
       const num = Number(ts)
-      if (Number.isFinite(num)) return formatAgo(num)
+      if (Number.isFinite(num)) return formatAgo(num, t)
       return null
     }
   }
   if (!d) return null
   const diffMs = Date.now() - d.getTime()
-  if (diffMs < 0) return 'just now'
+  if (diffMs < 0) return t('gpu.justNow')
   const sec = Math.round(diffMs / 1000)
-  if (sec < 60) return `${sec}s ago`
+  if (sec < 60) return t('gpu.secondsAgo', { count: sec })
   const min = Math.round(sec / 60)
-  if (min < 60) return `${min}m ago`
-  return `${Math.round(min / 60)}h ago`
+  if (min < 60) return t('gpu.minutesAgo', { count: min })
+  return t('gpu.hoursAgo', { count: Math.round(min / 60) })
 }
 
-function errorMessage(err: unknown): string {
+function errorMessage(err: unknown, t?: (k: string, o?: any) => string): string {
   if (err instanceof ApiError) return `${err.code}: ${err.message}`
   if (err instanceof Error) return err.message
-  return 'Failed to load'
+  return t ? t('gpu.loadFailed') : 'Failed to load'
 }
 
 function PoolSummary({ data }: { data: unknown }) {
+  const { t } = useTranslation()
   const env = (data as Record<string, unknown> | null) ?? null
   let obj: Record<string, unknown> | null = env
   if (obj) {
@@ -117,13 +122,13 @@ function PoolSummary({ data }: { data: unknown }) {
     else if (state && typeof state === 'object' && !Array.isArray(state)) obj = state
     else if (warmPool && typeof warmPool === 'object' && !Array.isArray(warmPool)) obj = warmPool
   }
-  if (!obj || typeof obj !== 'object') return <div className="text-sm text-[#A1A1AA]">No pool data.</div>
+  if (!obj || typeof obj !== 'object') return <div className="text-sm text-[#A1A1AA]">{t('gpu.noPoolData')}</div>
 
   const warm = Number(obj.warm ?? obj.available ?? obj.poolSize ?? obj.warmCount ?? obj.active) || null
   const total = Number(obj.capacity ?? obj.total ?? obj.totalSize ?? obj.maxPoolSize ?? obj.size) || null
   const warmNum = warm != null && Number.isFinite(warm) ? warm : null
   const totalNum = total != null && Number.isFinite(total) ? total : null
-  const ago = formatAgo(obj.updatedAt ?? obj.timestamp ?? obj.updated ?? obj.lastUpdated)
+  const ago = formatAgo(obj.updatedAt ?? obj.timestamp ?? obj.updated ?? obj.lastUpdated, t)
   const byTypeRaw = (obj.byType ?? obj.counts ?? obj.items ?? obj.pools) as unknown
   let badges: Array<{ name: string; count: number }> = []
   if (Array.isArray(byTypeRaw)) {
@@ -153,8 +158,8 @@ function PoolSummary({ data }: { data: unknown }) {
   if (!hasWarm && badges.length === 0) {
     return (
       <div className="space-y-2">
-        <div className="text-sm font-medium text-[#FAFAFA]">Idle — No warm pools</div>
-        {ago ? <div className="text-xs text-[#A1A1AA]">Updated {ago}</div> : null}
+        <div className="text-sm font-medium text-[#FAFAFA]">{t('gpu.idleNoWarmPools')}</div>
+        {ago ? <div className="text-xs text-[#A1A1AA]">{t('gpu.updatedAgo', { ago })}</div> : null}
       </div>
     )
   }
@@ -162,9 +167,9 @@ function PoolSummary({ data }: { data: unknown }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-lg font-medium tracking-tight text-[#FAFAFA]">
-          Warm {warmFinal ?? '—'} / Total {totalFinal ?? '—'}
+          {t('gpu.warmTotal', { warm: warmFinal ?? '—', total: totalFinal ?? '—' })}
         </span>
-        {ago ? <span className="text-xs text-[#A1A1AA]">updated {ago}</span> : null}
+        {ago ? <span className="text-xs text-[#A1A1AA]">{t('gpu.updatedAgo', { ago })}</span> : null}
       </div>
       {badges.length ? (
         <div className="flex flex-wrap gap-1.5">
@@ -181,6 +186,7 @@ function PoolSummary({ data }: { data: unknown }) {
 }
 
 function QueueSummary({ data }: { data: unknown }) {
+  const { t } = useTranslation()
   const env = (data as Record<string, unknown> | null) ?? null
   let rec: Record<string, unknown> | null = env
   if (rec) {
@@ -189,7 +195,7 @@ function QueueSummary({ data }: { data: unknown }) {
     if (q && typeof q === 'object' && !Array.isArray(q)) rec = q
     else if (s && typeof s === 'object' && !Array.isArray(s)) rec = s
   }
-  if (!rec) return <div className="text-sm text-[#A1A1AA]">No queue data.</div>
+  if (!rec) return <div className="text-sm text-[#A1A1AA]">{t('gpu.noQueueData')}</div>
   const depthRaw = (rec.depth ?? rec.len ?? rec.queueDepth ?? rec.size ?? rec.length ?? rec.pending) as unknown
   let depth: number | null = null
   if (depthRaw != null && depthRaw !== '') depth = Number(depthRaw)
@@ -208,13 +214,13 @@ function QueueSummary({ data }: { data: unknown }) {
   const p95 = fmtSec(rec.p95 ?? rec.p95Ms ?? rec.latencyP95)
   const eta = fmtSec(rec.eta ?? rec.etaSeconds ?? rec.estimatedWait)
   if ((depth == null || depth === 0) && !p50 && !p95 && !eta) {
-    return <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div>
+    return <div className="text-sm text-[#A1A1AA]">{t('gpu.idleNoQueuedJobs')}</div>
   }
-  if (depth === 0) return <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div>
+  if (depth === 0) return <div className="text-sm text-[#A1A1AA]">{t('gpu.idleNoQueuedJobs')}</div>
   return (
     <div className="space-y-1.5">
       <div className="font-mono text-sm font-medium text-[#FAFAFA]">
-        Depth {depth ?? '—'}
+        {t('gpu.depth', { depth: depth ?? '—' })}
         {p50 ? <span className="font-normal text-[#FAFAFA]"> — p50 {p50}</span> : null}
         {p95 ? (
           <span className="font-normal text-[#A1A1AA]">
@@ -223,8 +229,8 @@ function QueueSummary({ data }: { data: unknown }) {
           </span>
         ) : null}
       </div>
-      {eta ? <div className="text-xs text-[#A1A1AA]">ETA {eta}</div> : null}
-      {depth == null && !p50 && !p95 ? <div className="text-sm text-[#A1A1AA]">Idle — no queued jobs</div> : null}
+      {eta ? <div className="text-xs text-[#A1A1AA]">{t('gpu.eta', { eta })}</div> : null}
+      {depth == null && !p50 && !p95 ? <div className="text-sm text-[#A1A1AA]">{t('gpu.idleNoQueuedJobs')}</div> : null}
     </div>
   )
 }
@@ -264,8 +270,9 @@ function parseRuntimes(data: unknown): string[] {
 }
 
 function RuntimePills({ data }: { data: unknown }) {
+  const { t } = useTranslation()
   const runtimes = parseRuntimes(data)
-  if (!runtimes.length) return <div className="text-sm text-[#A1A1AA]">No runtimes data.</div>
+  if (!runtimes.length) return <div className="text-sm text-[#A1A1AA]">{t('gpu.noRuntimes')}</div>
   return (
     <div className="flex flex-wrap gap-1.5">
       {runtimes.map((rt) => (
@@ -278,6 +285,7 @@ function RuntimePills({ data }: { data: unknown }) {
 }
 
 function ConfigSummary({ data }: { data: unknown }) {
+  const { t } = useTranslation()
   const env = (data as Record<string, unknown> | null) ?? null
   let obj: Record<string, unknown> | null = env
   if (obj) {
@@ -287,14 +295,14 @@ function ConfigSummary({ data }: { data: unknown }) {
     else if (dc && typeof dc === 'object') obj = dc
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    if (Array.isArray(data) && (data as unknown[]).length) return <div className="text-xs text-[#A1A1AA]">{(data as unknown[]).length} entries</div>
-    return <div className="text-sm text-[#A1A1AA]">No dispatch config.</div>
+    if (Array.isArray(data) && (data as unknown[]).length) return <div className="text-xs text-[#A1A1AA]">{t('gpu.entries', { count: (data as unknown[]).length })}</div>
+    return <div className="text-sm text-[#A1A1AA]">{t('gpu.noDispatchConfig')}</div>
   }
   const keys = Object.keys(obj)
-  if (!keys.length) return <div className="text-sm text-[#A1A1AA]">No dispatch config.</div>
+  if (!keys.length) return <div className="text-sm text-[#A1A1AA]">{t('gpu.noDispatchConfig')}</div>
   return (
     <div className="space-y-2">
-      <div className="text-xs text-[#A1A1AA]">{keys.length} keys</div>
+      <div className="text-xs text-[#A1A1AA]">{t('gpu.keys', { count: keys.length })}</div>
       <div className="flex flex-wrap gap-1.5">
         {keys.slice(0, 12).map((k) => {
           const v = obj[k]
@@ -314,12 +322,14 @@ function ConfigSummary({ data }: { data: unknown }) {
           )
         })}
       </div>
-      {keys.length > 12 ? <div className="text-xs text-[#A1A1AA]">+{keys.length - 12} more</div> : null}
+      {keys.length > 12 ? <div className="text-xs text-[#A1A1AA]">{t('gpu.more', { count: keys.length - 12 })}</div> : null}
     </div>
   )
 }
 
 function CapacitySummary({ data }: { data: unknown }) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const env = (data as Record<string, unknown> | null) ?? null
   let rec: Record<string, unknown> | null = env
   if (rec) {
@@ -328,29 +338,29 @@ function CapacitySummary({ data }: { data: unknown }) {
     if (cap && typeof cap === 'object' && !Array.isArray(cap)) rec = cap
     else if (st && typeof st === 'object' && !Array.isArray(st)) rec = st
   }
-  if (!rec) return <div className="text-sm text-[#A1A1AA]">No capacity data.</div>
+  if (!rec) return <div className="text-sm text-[#A1A1AA]">{t('gpu.noCapacity')}</div>
   const avail = Number(rec.available ?? rec.free ?? rec.availableCount ?? rec.stock ?? rec.count) ?? null
   const availNum = Number.isFinite(avail as number) ? (avail as number) : null
   const total = Number(rec.total ?? rec.capacity ?? rec.max ?? rec.size ?? rec.poolSize) ?? null
   const totalNum = Number.isFinite(total as number) ? (total as number) : null
-  const ago = formatAgo(rec.updatedAt ?? rec.timestamp)
+  const ago = formatAgo(rec.updatedAt ?? rec.timestamp, t)
   const priceRaw = (rec.pricePerSecondCny ?? rec.price ?? rec.priceCnyPerHour) as unknown
   let priceText: string | null = null
   if (priceRaw != null && priceRaw !== '') {
     const n = Number(priceRaw)
     if (Number.isFinite(n)) {
       const perHour = rec.pricePerSecondCny != null ? n * 3600 : n >= 0.1 && rec.pricePerSecondCny == null && n > 1 && rec.priceCnyPerHour == null ? n : n < 0.1 ? n * 3600 : n
-      priceText = `¥${perHour.toFixed(2)}/h`
+      priceText = formatPrice(perHour, { per: 'h', locale })
     }
   }
   const hasNumbers = (availNum != null && Number.isFinite(availNum)) || (totalNum != null && Number.isFinite(totalNum))
   if (!hasNumbers) {
     const keys = Object.keys(rec)
-    if (!keys.length) return <div className="text-sm text-[#A1A1AA]">No capacity data.</div>
+    if (!keys.length) return <div className="text-sm text-[#A1A1AA]">{t('gpu.noCapacity')}</div>
     return (
       <div className="space-y-2">
-        <div className="font-mono text-sm font-medium text-[#FAFAFA]">Capacity data</div>
-        <div className="text-xs text-[#A1A1AA]">{keys.length} fields</div>
+        <div className="font-mono text-sm font-medium text-[#FAFAFA]">{t('gpu.capacityData')}</div>
+        <div className="text-xs text-[#A1A1AA]">{t('gpu.fields', { count: keys.length })}</div>
       </div>
     )
   }
@@ -358,22 +368,24 @@ function CapacitySummary({ data }: { data: unknown }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-sm font-medium text-[#FAFAFA]">
-          Available {availNum ?? '—'} / Total {totalNum ?? '—'}
+          {t('gpu.availableTotal', { available: availNum ?? '—', total: totalNum ?? '—' })}
         </span>
         {availNum != null ? (
           <Badge variant="outline" className="gap-1.5 bg-[#111113] font-mono text-xs font-normal">
             <span aria-hidden className="h-2 w-2 rounded-full bg-[#6366F1]" />
-            {availNum} free
+            {t('gpu.free', { count: availNum })}
           </Badge>
         ) : null}
         {priceText ? <Badge variant="outline" className="bg-[#111113] font-mono text-xs font-normal">{priceText}</Badge> : null}
       </div>
-      {ago ? <div className="text-xs text-[#A1A1AA]">Updated {ago}</div> : null}
+      {ago ? <div className="text-xs text-[#A1A1AA]">{t('gpu.updatedAgo', { ago })}</div> : null}
     </div>
   )
 }
 
 export function GpuCatalog() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const [gpuType, setGpuType] = useState('')
   const [sortKey, setSortKey] = useState<'price' | 'memory' | 'type' | null>(null)
@@ -454,7 +466,7 @@ export function GpuCatalog() {
     return (
       <div className="space-y-6 pb-20">
         <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <div className="font-mono text-xs text-[#A1A1AA]">Select an organization to view GPU catalog.</div>
+          <div className="font-mono text-xs text-[#A1A1AA]">{t('gpu.selectOrg')}</div>
         </div>
       </div>
     )
@@ -479,8 +491,8 @@ export function GpuCatalog() {
       let av: number | string = ''
       let bv: number | string = ''
       if (sortKey === 'price') {
-        av = gpuPriceUnified(a).perHour ?? Number.POSITIVE_INFINITY
-        bv = gpuPriceUnified(b).perHour ?? Number.POSITIVE_INFINITY
+        av = gpuPriceUnified(a, locale).perHour ?? Number.POSITIVE_INFINITY
+        bv = gpuPriceUnified(b, locale).perHour ?? Number.POSITIVE_INFINITY
       } else if (sortKey === 'type') {
         av = gpuId(a)
         bv = gpuId(b)
@@ -502,7 +514,7 @@ export function GpuCatalog() {
       return 0
     })
     return copy
-  }, [gpus, sortKey, sortDir])
+  }, [gpus, sortKey, sortDir, locale])
 
   const handleSort = (key: string) => {
     const k = key as 'price' | 'memory' | 'type'
@@ -524,21 +536,21 @@ export function GpuCatalog() {
         POST /sizing/plan
       </span>
       <span aria-hidden="true">·</span>
-      <span>catalog → plan.gpuType / gpuCount / tp / pp</span>
+      <span>{t('gpu.sizingNote.catalog')}</span>
       <span aria-hidden="true">·</span>
-      <span className="text-[#FAFAFA]">size before spend</span>
+      <span className="text-[#FAFAFA]">{t('gpu.sizingNote.sizeBeforeSpend')}</span>
     </div>
   )
 
   return (
     <div className="space-y-6 pb-20">
       <PageHeader
-        title="算力市场"
-        enTitle="GPU Catalog"
-        description={`按小时计费 · ${count} types`}
+        titleKey="gpu.title"
+        descriptionKey="gpu.billingPerHour"
+        descriptionParams={{ count }}
         actions={
           <Badge variant="outline" className="shrink-0 border-[#222225] bg-[#111113] font-mono text-xs tabular-nums text-[#FAFAFA]">
-            {count} types
+            {t('gpu.typesCount', { count })}
           </Badge>
         }
       />
@@ -546,31 +558,29 @@ export function GpuCatalog() {
       {/* catalog + capacity inside light TerminalCard cell + BlueprintGrid */}
       <BlueprintGrid>
         <BlueprintGridCell className="p-0">
-          <TerminalCard title="Available GPUs · sizing plan + catalog" subtitle="Available types in org — hourly billing, capacity live below. Select a row to check capacity." padded={false}>
+          <TerminalCard title={t('gpu.availableGpusTitle')} subtitle={t('gpu.availableGpusSubtitle')} padded={false}>
             <div className="px-4 py-2.5 border-b border-[#222225] bg-[#111113]">{SizingNote}</div>
             {catalog.isLoading ? (
-              <div className="p-4 font-mono text-xs text-[#A1A1AA]">Loading…</div>
+              <div className="p-4 font-mono text-xs text-[#A1A1AA]">{t('gpu.loading')}</div>
             ) : catalog.isError ? (
               <div className="p-4">
-                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(catalog.error)}</div>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => void catalog.refetch()}>
-                  Retry
-                </Button>
+                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(catalog.error, t)}</div>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => void catalog.refetch()}>{t('common.retry')}</Button>
               </div>
             ) : gpus.length === 0 ? (
-              <div className="border border-dashed border-[#222225] bg-[#000] p-4 font-mono text-xs text-[#A1A1AA]">No GPUs available <span aria-hidden="true">·</span> 暂无算力</div>
+              <div className="border border-dashed border-[#222225] bg-[#000] p-4 font-mono text-xs text-[#A1A1AA]">{t('gpu.noGpusFull')}</div>
             ) : (
               <div>
                 <div className="overflow-x-auto">
-                  <table className="min-w-[720px] w-full text-left font-mono text-xs tabular-nums" aria-label="GPU catalog">
-                    <caption className="sr-only">GPU catalog — types, VRAM, price per hour, availability</caption>
+                  <table className="min-w-[720px] w-full text-left font-mono text-xs tabular-nums" aria-label={t('gpu.gpuCatalogAria')}>
+                    <caption className="sr-only">{t('gpu.table.caption')}</caption>
                     <thead className="bg-[#0a0a0a] text-[#FAFAFA] font-mono">
                       <tr className="border-b border-[#222225]">
                         {[
-                          { id: 'type', label: 'GPU Type' },
-                          { id: 'memory', label: 'VRAM' },
-                          { id: 'price', label: 'Price' },
-                          { id: 'available', label: 'Available' },
+                          { id: 'type', label: t('gpu.table.gpuType') },
+                          { id: 'memory', label: t('gpu.table.vram') },
+                          { id: 'price', label: t('gpu.table.price') },
+                          { id: 'available', label: t('gpu.table.available') },
                         ].map((col) => {
                           const active = sortKey === col.id
                           return (
@@ -611,16 +621,16 @@ export function GpuCatalog() {
                             <td className="px-3 py-2.5">
                               <span className="inline-flex flex-col">
                                 <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{gpuMemoryLabel(g)}</span>
-                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">显存</span>
+                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.vram')}</span>
                               </span>
                             </td>
                             <td className="px-3 py-2.5">
                               <span className="inline-flex flex-col">
-                                <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{gpuPriceUnified(g).text}</span>
-                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">CNY</span>
+                                <span className="font-mono text-sm font-semibold tabular-nums text-[#FAFAFA]">{gpuPriceUnified(g, locale).text}</span>
+                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.cny')}</span>
                               </span>
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">{gpuAvailableLabel(g)}</td>
+                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">{gpuAvailableLabel(g, t)}</td>
                           </tr>
                         )
                       })}
@@ -630,9 +640,9 @@ export function GpuCatalog() {
                 {/* raw payload preserves dark JsonViewer fallback via TerminalCardDark */}
                 <div className="border-t border-[#222225] p-3 bg-[#111113]">
                   <TerminalCardDark className="p-0 overflow-hidden">
-                    <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">Raw payload · dark fallback</div>
+                    <div className="border-b border-white/10 px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('gpu.rawPayloadDark')}</div>
                     <div className="p-3">
-                      <JsonViewer data={catalog.data} title="Raw response" defaultCollapsed collapsedLabel="debug" />
+                      <JsonViewer data={catalog.data} title={t('gpu.rawResponse')} defaultCollapsed collapsedLabel={t('gpu.debug')} />
                     </div>
                   </TerminalCardDark>
                 </div>
@@ -641,11 +651,11 @@ export function GpuCatalog() {
           </TerminalCard>
         </BlueprintGridCell>
         <BlueprintGridCell className="p-0">
-          <TerminalCard title="Live Capacity" subtitle="Free/total for selected type in this org — updated live." padded={true}>
+          <TerminalCard title={t('gpu.liveCapacityTitle')} subtitle={t('gpu.liveCapacitySubtitle')} padded={true}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
               <div className="min-w-0 flex-1">
                 <Label htmlFor="gpu-type-select" className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
-                  GPU Type
+                  {t('gpu.gpuTypeLabel')}
                 </Label>
                 <Select
                   id="gpu-type-select"
@@ -677,28 +687,26 @@ export function GpuCatalog() {
                 </Select>
               </div>
               <Button variant="default" size="sm" className="w-full lg:w-auto lg:shrink-0" onClick={() => void capacity.refetch()} disabled={!gpuType || gpuType === '—' || capacity.isFetching}>
-                {capacity.isFetching ? 'Checking…' : 'Check capacity'}
+                {capacity.isFetching ? t('gpu.checking') : t('gpu.checkCapacity')}
               </Button>
             </div>
 
             {capacity.isLoading || capacity.isFetching ? (
-              <div className="mt-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Loading capacity…</div>
+              <div className="mt-3 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loadingCapacity')}</div>
             ) : capacity.isError ? (
               <div className="mt-3">
-                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error)}</div>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>
-                  Retry
-                </Button>
+                <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error, t)}</div>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>{t('common.retry')}</Button>
               </div>
             ) : capacity.data ? (
               <div className="mt-3 space-y-3">
                 <CapacitySummary data={capacity.data} />
                 <TerminalCardDark className="p-3">
-                  <JsonViewer data={capacity.data} title="Raw capacity" defaultCollapsed />
+                  <JsonViewer data={capacity.data} title={t('gpu.rawCapacity')} defaultCollapsed />
                 </TerminalCardDark>
               </div>
             ) : (
-              <div className="mt-3 border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Select a GPU type and query capacity.</div>
+              <div className="mt-3 border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.selectGpuAndQuery')}</div>
             )}
           </TerminalCard>
         </BlueprintGridCell>
@@ -706,12 +714,12 @@ export function GpuCatalog() {
 
       {/* diagnostics as tabs — Pool/Queue/Config/Capacity */}
       <div className="border border-[#222225] bg-[#000]">
-        <div role="tablist" aria-label="GPU diagnostics" className="flex items-center gap-1 border-b border-[#222225] bg-[#111113] px-2 py-1">
+        <div role="tablist" aria-label={t('gpu.diagnosticsAria')} className="flex items-center gap-1 border-b border-[#222225] bg-[#111113] px-2 py-1">
           {([
-            { id: 'pool', label: 'Pool' },
-            { id: 'queue', label: 'Queue' },
-            { id: 'config', label: 'Config' },
-            { id: 'capacity', label: 'Capacity' },
+            { id: 'pool', label: t('gpu.tabs.pool') },
+            { id: 'queue', label: t('gpu.tabs.queue') },
+            { id: 'config', label: t('gpu.tabs.config') },
+            { id: 'capacity', label: t('gpu.tabs.capacity') },
           ] as const).map((t) => (
             <button
               key={t.id}
@@ -730,93 +738,85 @@ export function GpuCatalog() {
           {gpuTab === 'pool' ? (
             <div id="gpu-panel-pool" role="tabpanel" aria-labelledby="gpu-tab-pool" tabIndex={0}>
               {pool.isLoading ? (
-                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loading')}</div>
               ) : pool.isError ? (
                 <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  <div>{errorMessage(pool.error)}</div>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>
-                    Retry
-                  </Button>
+                  <div>{errorMessage(pool.error, t)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void pool.refetch()}>{t('common.retry')}</Button>
                 </div>
               ) : pool.data ? (
                 <div className="space-y-2">
                   <PoolSummary data={pool.data} />
                   <TerminalCardDark className="p-2">
-                    <JsonViewer data={pool.data} title="Raw pool" defaultCollapsed />
+                    <JsonViewer data={pool.data} title={t('gpu.rawPool')} defaultCollapsed />
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No pool state.</div>
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.noPoolState')}</div>
               )}
             </div>
           ) : null}
           {gpuTab === 'queue' ? (
             <div id="gpu-panel-queue" role="tabpanel" aria-labelledby="gpu-tab-queue" tabIndex={0}>
               {queue.isLoading ? (
-                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loading')}</div>
               ) : queue.isError ? (
                 <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  <div>{errorMessage(queue.error)}</div>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>
-                    Retry
-                  </Button>
+                  <div>{errorMessage(queue.error, t)}</div>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => void queue.refetch()}>{t('common.retry')}</Button>
                 </div>
               ) : queue.data ? (
                 <div className="space-y-2">
                   <QueueSummary data={queue.data} />
                   <TerminalCardDark className="p-2">
-                    <JsonViewer data={queue.data} title="Raw queue" defaultCollapsed />
+                    <JsonViewer data={queue.data} title={t('gpu.rawQueue')} defaultCollapsed />
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">No queue state.</div>
+                <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.noQueueState')}</div>
               )}
             </div>
           ) : null}
           {gpuTab === 'config' ? (
             <div id="gpu-panel-config" role="tabpanel" aria-labelledby="gpu-tab-config" tabIndex={0} className="space-y-4">
               <div>
-                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Runtimes</div>
+                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">{t('gpu.runtimes')}</div>
                 {dispatchRuntimes.isLoading ? (
-                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loading')}</div>
                 ) : dispatchRuntimes.isError ? (
                   <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <div>{errorMessage(dispatchRuntimes.error)}</div>
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>
-                      Retry
-                    </Button>
+                    <div>{errorMessage(dispatchRuntimes.error, t)}</div>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchRuntimes.refetch()}>{t('common.retry')}</Button>
                   </div>
                 ) : dispatchRuntimes.data ? (
                   <div className="space-y-2">
                     <RuntimePills data={dispatchRuntimes.data} />
                     <TerminalCardDark className="p-2">
-                      <JsonViewer data={dispatchRuntimes.data} title="Raw runtimes" defaultCollapsed />
+                      <JsonViewer data={dispatchRuntimes.data} title={t('gpu.rawRuntimes')} defaultCollapsed />
                     </TerminalCardDark>
                   </div>
                 ) : (
-                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No runtimes data.</div>
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.noRuntimes')}</div>
                 )}
               </div>
               <div className="border-t border-[#222225] pt-4">
-                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">Configuration</div>
+                <div className="mb-1.5 font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">{t('gpu.configuration')}</div>
                 {dispatchConfig.isLoading ? (
-                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading…</div>
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loading')}</div>
                 ) : dispatchConfig.isError ? (
                   <div className="border border-dashed border-[#222225] bg-[#0a0a0a] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <div>{errorMessage(dispatchConfig.error)}</div>
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>
-                      Retry
-                    </Button>
+                    <div>{errorMessage(dispatchConfig.error, t)}</div>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void dispatchConfig.refetch()}>{t('common.retry')}</Button>
                   </div>
                 ) : dispatchConfig.data ? (
                   <div className="space-y-2">
                     <ConfigSummary data={dispatchConfig.data} />
                     <TerminalCardDark className="p-2">
-                      <JsonViewer data={dispatchConfig.data} title="Raw config" defaultCollapsed />
+                      <JsonViewer data={dispatchConfig.data} title={t('gpu.rawConfig')} defaultCollapsed />
                     </TerminalCardDark>
                   </div>
                 ) : (
-                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">No dispatch config.</div>
+                  <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.noDispatchConfig')}</div>
                 )}
               </div>
             </div>
@@ -824,23 +824,21 @@ export function GpuCatalog() {
           {gpuTab === 'capacity' ? (
             <div id="gpu-panel-capacity" role="tabpanel" aria-labelledby="gpu-tab-capacity" tabIndex={0}>
               {capacity.isLoading || capacity.isFetching ? (
-                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">Loading capacity…</div>
+                <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.loadingCapacity')}</div>
               ) : capacity.isError ? (
                 <div>
-                  <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error)}</div>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>
-                    Retry
-                  </Button>
+                  <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-[#ef4444]">{errorMessage(capacity.error, t)}</div>
+                  <Button variant="outline" size="sm" className="mt-3" onClick={() => void capacity.refetch()}>{t('common.retry')}</Button>
                 </div>
               ) : capacity.data ? (
                 <div className="space-y-3">
                   <CapacitySummary data={capacity.data} />
                   <TerminalCardDark className="p-3">
-                    <JsonViewer data={capacity.data} title="Raw capacity" defaultCollapsed />
+                    <JsonViewer data={capacity.data} title={t('gpu.rawCapacity')} defaultCollapsed />
                   </TerminalCardDark>
                 </div>
               ) : (
-                <div className="border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">Select a GPU type and query capacity.</div>
+                <div className="border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('gpu.selectGpuAndQuery')}</div>
               )}
             </div>
           ) : null}

@@ -11,19 +11,26 @@ import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
-import { formatDate } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
+import { formatCount } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
+import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
+import i18n from '@/i18n'
+import type { TFunction } from 'i18next'
 import type { Model } from '@/types/api'
 
-function extractCreateError(error: unknown): string | null {
+function extractCreateError(error: unknown, t: TFunction): string | null {
   if (error instanceof ApiError) return `${error.code}: ${error.message}`
   if (error instanceof Error) return error.message
-  if (error) return 'Failed to create model'
+  if (error) return t('models.create.failed')
   return null
 }
 
 export function Models() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -54,16 +61,16 @@ export function Models() {
       setDesc('')
       setErr(null)
       void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
-      toast({ variant: 'success', title: 'Model created', description: createdName })
+      toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
     },
     onError: (e: unknown) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Failed to create model'
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('models.create.failed')
       setErr(msg)
-      toast({ variant: 'error', title: 'Create failed', description: msg })
+      toast({ variant: 'error', title: t('models.create.failedTitle'), description: msg })
     },
   })
 
-  const createErrorFromMutation = create.isError ? extractCreateError(create.error) : null
+  const createErrorFromMutation = create.isError ? extractCreateError(create.error, t) : null
   const errorMessage = err ?? createErrorFromMutation
 
   const models = list.data ?? []
@@ -73,22 +80,21 @@ export function Models() {
     return (
       <div className="space-y-4">
         <PageHeader
-          title="模型"
-          enTitle="Models"
+          titleKey="models.title"
           actions={
             <Badge variant="outline" className="font-mono text-xs tabular-nums">
-              0 models
+              {t('models.count', { count: formatCount(0, locale) })}
             </Badge>
           }
         />
         <BlueprintShell className="overflow-hidden">
           <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
             <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-              <p className="font-mono text-sm font-medium text-[#FAFAFA]">No organization selected</p>
-              <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">Select an organization to manage your models. Every request is scoped by ?orgId.</p>
+              <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('models.noOrg.title')}</p>
+              <p className="mt-1 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('models.noOrg.desc')}</p>
               <div className="mt-4 flex justify-center">
                 <AnnouncementPill variant="outline" onClick={() => window.location.reload()}>
-                  Refresh
+                  {t('common.refresh')}
                 </AnnouncementPill>
               </div>
             </BlueprintGridCell>
@@ -103,12 +109,11 @@ export function Models() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="模型"
-        enTitle="Models"
-        description={`Model registry · ?orgId=${activeOrgId ?? '—'}`}
+        titleKey="models.title"
+        description={t('models.registryDescription', { orgId: activeOrgId ?? '—' })}
         actions={
           <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-            {count} models
+            {t('models.count', { count: formatCount(count, locale) })}
           </Badge>
         }
       />
@@ -117,8 +122,8 @@ export function Models() {
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="bg-[#111113] p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">Create model</h2>
-              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Create a container for model versions. Supports training and optimization.</p>
+              <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{t('models.create.title')}</h2>
+              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('models.create.desc')}</p>
             </div>
             <form
               onSubmit={(e) => {
@@ -129,33 +134,33 @@ export function Models() {
               className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
             >
               <div className="space-y-1.5">
-                <Label htmlFor="model-name">Name</Label>
+                <Label htmlFor="model-name">{t('models.create.nameLabel')}</Label>
                 <Input
                   id="model-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="qwen-2.5-7b"
+                  placeholder={t('models.create.namePlaceholder')}
                   required
                   maxLength={200}
                   className="rounded-none"
                 />
                 <span className="block font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">
-                  Required <span aria-hidden="true">·</span> Maximum 200 characters
+                  {t('models.create.nameHint')}
                 </span>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="model-desc">Description</Label>
+                <Label htmlFor="model-desc">{t('models.create.descLabel')}</Label>
                 <Input
                   id="model-desc"
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
-                  placeholder="Optional description"
+                  placeholder={t('models.create.descPlaceholder')}
                   className="rounded-none"
                 />
-                <span className="block font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">Optional</span>
+                <span className="block font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">{t('models.create.optionalHint')}</span>
               </div>
               <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="h-9 self-end rounded-full">
-                Create
+                {t('models.create.submit')}
               </Button>
             </form>
             {errorMessage && (
@@ -166,20 +171,20 @@ export function Models() {
           <BlueprintGridCell className="bg-[#111113] p-0">
             <div className="flex items-center justify-between gap-2 border-b border-[#222225] bg-[#111113] px-4 py-3">
               <div>
-                <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">Your models</h2>
-                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">Manage versions and deployments for each model.</p>
+                <h2 className="font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{t('models.list.title')}</h2>
+                <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('models.list.desc')}</p>
               </div>
-              <span className="hidden font-mono text-xs tabular-nums text-[#A1A1AA] sm:inline">{count} total</span>
+              <span className="hidden font-mono text-xs tabular-nums text-[#A1A1AA] sm:inline">{t('models.list.total', { count: formatCount(count, locale) })}</span>
             </div>
 
             {list.isLoading ? (
               <div className="space-y-0 divide-y divide-[#222225]">
                 <div className="grid grid-cols-[1fr_1.2fr_0.8fr_1fr_auto] gap-px bg-[#222225]">
-                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">ID</div>
-                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">Name</div>
-                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">State</div>
-                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">Created</div>
-                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">Action</div>
+                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">{t('models.table.id')}</div>
+                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">{t('models.table.name')}</div>
+                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">{t('models.table.state')}</div>
+                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">{t('models.table.created')}</div>
+                  <div className="bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">{t('models.table.action')}</div>
                 </div>
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex gap-3 px-4 py-3">
@@ -192,22 +197,22 @@ export function Models() {
             ) : list.isError ? (
               <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
                 <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  {list.error instanceof Error ? list.error.message : 'Failed to load models'}
+                  {list.error instanceof Error ? list.error.message : t('models.loadFailed')}
                 </p>
                 <div className="mt-3 flex justify-center gap-2">
                   <AnnouncementPill variant="outline" onClick={() => list.refetch()}>
-                    Retry
+                    {t('common.retry')}
                   </AnnouncementPill>
                   <Button variant="outline" size="sm" className="rounded-full" onClick={() => list.refetch()}>
-                    Retry
+                    {t('common.retry')}
                   </Button>
                 </div>
               </div>
             ) : models.length === 0 ? (
               <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-                <p className="font-mono text-sm font-medium text-[#FAFAFA]">暂无模型 · No models yet</p>
+                <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('models.noModels')}</p>
                 <p className="mx-auto mt-1 max-w-[48ch] font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">
-                  创建首个模型容器，随后上传权重与版本。首个版本校验为 available 后即可部署与训练。
+                  {t('models.noModelsDesc')}
                 </p>
                 <div className="mt-4 flex justify-center">
                   <Button
@@ -220,30 +225,30 @@ export function Models() {
                       window.setTimeout(() => el?.focus(), 250)
                     }}
                   >
-                    创建首个模型 · Create first model
+                    {t('models.createFirst')}
                   </Button>
                 </div>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-[720px] w-full text-left">
-                  <caption className="sr-only">Models</caption>
+                  <caption className="sr-only">{t('models.table.caption')}</caption>
                   <thead className="bg-[#111113]">
                     <tr className="border-b border-[#222225]">
                       <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">
-                        ID
+                        {t('models.table.id')}
                       </th>
                       <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">
-                        Name
+                        {t('models.table.name')}
                       </th>
                       <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">
-                        State
+                        {t('models.table.state')}
                       </th>
                       <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">
-                        Created
+                        {t('models.table.created')}
                       </th>
                       <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-[#A1A1AA]">
-                        Action
+                        {t('models.table.action')}
                       </th>
                     </tr>
                   </thead>
@@ -261,18 +266,18 @@ export function Models() {
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
                           <Badge variant={stateBadge(m.lifecycleState) as never} className="font-mono text-xs tabular-nums">
-                            {m.lifecycleState || '—'}
+                            {m.lifecycleState ? (t(`quantization.state.${m.lifecycleState}`, { defaultValue: m.lifecycleState }) as string) : '—'}
                           </Badge>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]" title={m.createdAt ?? ''}>
-                          {formatDate(m.createdAt) ?? '—'}
+                          {formatDateLocale(m.createdAt, locale)}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
                           <Link
                             to={detailHref(m.id)}
                             className="inline-flex min-h-8 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
                           >
-                            Open <span aria-hidden="true" className="ml-1">→</span>
+                            {t('models.action.open')} <span aria-hidden="true" className="ml-1">→</span>
                           </Link>
                         </td>
                       </tr>
@@ -289,7 +294,8 @@ export function Models() {
 }
 
 // Presigned upload helper — openapi never edited in place, uses sha256Hex(File) WebCrypto
-export async function uploadBlobFlow(file: File, orgId: string): Promise<{ blobKey: string; sha256: string }> {
+export async function uploadBlobFlow(file: File, orgId: string, locale?: string): Promise<{ blobKey: string; sha256: string }> {
+  const effectiveLocale = locale ?? (i18n.language as string) ?? 'zh'
   const sha256 = await sha256Hex(file)
   const init = await apiFetch<{ uploadUrl: string; blobKey: string }>('/artifacts/blobs/init-upload', {
     method: 'POST',
@@ -301,7 +307,11 @@ export async function uploadBlobFlow(file: File, orgId: string): Promise<{ blobK
     body: file,
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
   })
-  if (!put.ok) throw new Error(`PUT failed ${put.status}: ${await put.text().catch(() => put.statusText)}`)
+  if (!put.ok) {
+    const message = await put.text().catch(() => put.statusText)
+    const tr = (i18n.getFixedT(effectiveLocale as string) as unknown as (k: string, o?: Record<string, unknown>) => string) || ((k:string)=>k)
+    throw new Error(tr('models.upload.putFailed', { status: put.status, message }))
+  }
   await apiFetch('/artifacts/blobs/complete', {
     method: 'POST',
     orgId,

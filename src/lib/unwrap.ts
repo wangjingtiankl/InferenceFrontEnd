@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/config'
+
 // Pure view helpers — date/id formatting and clipboard. No envelope peeling.
 // Transport adapter (src/lib/transport.ts + src/lib/api.ts) is the sole owner of envelope peeling.
 
@@ -87,3 +89,65 @@ export function formatRelativeTime(value: unknown): { label: string; title: stri
   if (diffSec < 30 * 86400) return { label: `${Math.floor(diffSec / 86400)}d ago`, title }
   return { label: title, title }
 }
+
+function parseDateValue(value: unknown): Date | null {
+  if (value == null || value === '') return null
+  const d = new Date(String(value))
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+function localeTag(locale: Locale): string {
+  return locale === 'zh' ? 'zh-CN' : 'en-US'
+}
+
+export function formatDateLocale(value: unknown, locale: Locale): string {
+  const d = parseDateValue(value)
+  if (d === null) return value == null || value === '' ? '—' : String(value)
+  try {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }).format(d)
+  } catch {
+    return d.toISOString().slice(0, 16).replace('T', ' ')
+  }
+}
+
+export function formatDateTimeLocale(value: unknown, locale: Locale): string {
+  const d = parseDateValue(value)
+  if (d === null) return value == null || value === '' ? '—' : String(value)
+  try {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }).format(d) + ' UTC'
+  } catch {
+    return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
+  }
+}
+
+export function formatRelativeTimeLocale(value: unknown, locale: Locale): { label: string; title: string } {
+  if (value == null || value === '') return { label: '—', title: '' }
+  const d = parseDateValue(value)
+  if (!d) return { label: String(value), title: String(value) }
+  const title = formatDateLocale(value, locale)
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000))
+  if (diffSec < 60) return { label: locale === 'zh' ? '刚刚' : 'just now', title }
+  if (diffSec < 3600) {
+    const m = Math.floor(diffSec / 60)
+    return { label: locale === 'zh' ? `${m}分钟前` : `${m}m ago`, title }
+  }
+  if (diffSec < 86400) {
+    const h = Math.floor(diffSec / 3600)
+    return { label: locale === 'zh' ? `${h}小时前` : `${h}h ago`, title }
+  }
+  if (diffSec < 30 * 86400) {
+    const days = Math.floor(diffSec / 86400)
+    return { label: locale === 'zh' ? `${days}天前` : `${days}d ago`, title }
+  }
+  return { label: title, title }
+}
+
+

@@ -2,40 +2,40 @@
 // Single source of truth for the 11 top-level routes; shell 06 owns the visual, palette 16 consumes the data.
 export type NavItem = {
   to: string
-  label: string
-  sub: string
+  labelKey: string
+  subKey: string
   keywords?: string
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: '总览', sub: 'Dashboard', keywords: 'zonglan dashboard zl 总览' },
-  { to: '/models', label: '模型', sub: 'Models', keywords: 'moxing models mx 模型' },
-  { to: '/deployments', label: '部署', sub: 'Deployments', keywords: 'bushu deployments bs 部署' },
-  { to: '/playground', label: '演练场', sub: 'Playground', keywords: 'yanlianchang playground ylc 演练场' },
-  { to: '/datasets', label: '数据集', sub: 'Datasets', keywords: 'shujuji datasets sjj 数据集' },
-  { to: '/training', label: '训练', sub: 'Training', keywords: 'xunlian training xl 训练' },
-  { to: '/quantization', label: '量化', sub: 'Quantization', keywords: 'lianghua quantization lh 量化' },
-  { to: '/gpu', label: '算力市场', sub: 'GPU Catalog', keywords: 'suanli gpu catalog slsc 算力市场' },
-  { to: '/keys', label: '密钥', sub: 'API Keys', keywords: 'miyue miyao keys apikeys my 密钥' },
-  { to: '/billing', label: '账单', sub: 'Billing', keywords: 'zhangdan billing zd 账单' },
-  { to: '/observability', label: '观测', sub: 'Observability', keywords: 'guanche guance observability gc 观测' },
+  { to: '/dashboard', labelKey: 'nav.dashboard', subKey: 'nav.dashboardSub', keywords: 'zonglan dashboard zl 总览' },
+  { to: '/models', labelKey: 'nav.models', subKey: 'nav.modelsSub', keywords: 'moxing models mx 模型' },
+  { to: '/deployments', labelKey: 'nav.deployments', subKey: 'nav.deploymentsSub', keywords: 'bushu deployments bs 部署' },
+  { to: '/playground', labelKey: 'nav.playground', subKey: 'nav.playgroundSub', keywords: 'yanlianchang playground ylc 演练场' },
+  { to: '/datasets', labelKey: 'nav.datasets', subKey: 'nav.datasetsSub', keywords: 'shujuji datasets sjj 数据集' },
+  { to: '/training', labelKey: 'nav.training', subKey: 'nav.trainingSub', keywords: 'xunlian training xl 训练' },
+  { to: '/quantization', labelKey: 'nav.quantization', subKey: 'nav.quantizationSub', keywords: 'lianghua quantization lh 量化' },
+  { to: '/gpu', labelKey: 'nav.gpu', subKey: 'nav.gpuSub', keywords: 'suanli gpu catalog slsc 算力市场' },
+  { to: '/keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥' },
+  { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单' },
+  { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测' },
 ]
 
-export const NAV_GROUPS: { heading: string; items: NavItem[] }[] = [
+export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = [
   {
-    heading: 'Build',
+    headingKey: 'nav.groups.build',
     items: (['/models', '/datasets', '/training', '/quantization'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],
   },
   {
-    heading: 'Run',
+    headingKey: 'nav.groups.run',
     items: (['/deployments', '/playground', '/gpu'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],
   },
   {
-    heading: 'Manage',
+    headingKey: 'nav.groups.manage',
     items: (['/keys', '/billing', '/observability'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],

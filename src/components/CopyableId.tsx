@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { copyText, shortId, shortIdMiddle, idDisplayProps } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
@@ -15,6 +16,7 @@ type CopyableIdProps = {
 } & ({ id: unknown } | { value: unknown })
 
 export function CopyableId({ id, value, label, len = 8, middle = false, className, monoClassName }: CopyableIdProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const raw = (value ?? id) as unknown
   const full = String(raw ?? '')
@@ -40,7 +42,7 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
         {short}
       </span>
       <IconButton
-        aria-label={copied ? 'Copied' : `Copy ${full}`}
+        aria-label={copied ? t('common.copied') : t('common.copyId', { id: full })}
         title={full}
         size="sm"
         variant="ghost"
