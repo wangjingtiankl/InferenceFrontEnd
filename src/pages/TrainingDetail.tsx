@@ -41,7 +41,7 @@ function CopyBtn({ value, label }: { value: string; label?: string }) {
     <button
       type="button"
       onClick={() => void navigator.clipboard.writeText(String(value))}
-      className="inline-flex h-6 shrink-0 items-center rounded-full border border-[#222225] bg-[#111113] px-1.5 text-[12px] font-medium leading-none text-[#A1A1AA] hover:bg-[#0a0a0a] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+      className="inline-flex h-6 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-1.5 text-[12px] font-medium leading-none text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
       title={label ? `${label}: ${value}` : value}
       aria-label={`${t('common.copy')} ${label ?? value}`}
     >
@@ -90,19 +90,19 @@ export function TrainingDetail() {
     return (
       <BlueprintShell>
         <div className="space-y-0">
-          <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-[#222225] bg-[#111113] px-4 py-3 text-xs text-[#A1A1AA]">
-            <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-[#0a0a0a] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">{t('trainingDetail.breadcrumbTraining')}</Link>
-            <span aria-hidden="true" className="text-[#A1A1AA]"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
-            <span aria-current="page" className="max-w-[28ch] truncate font-medium text-[#FAFAFA]" title={id}>{id ?? '—'}</span>
+          <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
+            <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
+            <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
+            <span aria-current="page" className="max-w-[28ch] truncate font-medium text-enterprise-text" title={id}>{id ?? '—'}</span>
           </nav>
-          <div className="flex flex-wrap items-center gap-3 border-b border-[#222225] bg-[#111113] px-4 py-4">
-            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-medium tabular-nums text-[#A1A1AA] hover:bg-[#0a0a0a] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
-            <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">{t('trainingDetail.trainingJob')}</h1>
+          <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+            <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
-          <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-            <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('trainingDetail.noOrgTitle')}</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('trainingDetail.noOrgDesc')}</p>
-            <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.selectOrg')}</a>
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+            <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.noOrgTitle')}</p>
+            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('trainingDetail.noOrgDesc')}</p>
+            <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.selectOrg')}</a>
           </div>
         </div>
       </BlueprintShell>
@@ -110,12 +110,12 @@ export function TrainingDetail() {
   if (q.isLoading)
     return (
       <BlueprintShell>
-        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <div className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA]"><span className="h-3 w-3 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />{t('trainingDetail.loadingJob')}</div>
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <div className="flex items-center gap-2 font-mono text-xs text-enterprise-muted"><span className="h-3 w-3 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />{t('trainingDetail.loadingJob')}</div>
         </div>
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           {[0, 1, 2].map((i) => (
-            <BlueprintGridCell key={i} className="bg-[#111113] p-4"><div className="h-6 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" /></BlueprintGridCell>
+            <BlueprintGridCell key={i} className="bg-enterprise-surface p-4"><div className="h-6 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" /></BlueprintGridCell>
           ))}
         </BlueprintGrid>
       </BlueprintShell>
@@ -124,12 +124,12 @@ export function TrainingDetail() {
     const msg = q.error instanceof Error ? q.error.message : t('common.failed')
     return (
       <BlueprintShell>
-        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('trainingDetail.failedTitle')}</p>
-          <p className="mt-1 font-mono text-xs break-all leading-5 text-[#A1A1AA]">{msg}</p>
+        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+          <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.failedTitle')}</p>
+          <p className="mt-1 font-mono text-xs break-all leading-5 text-enterprise-muted">{msg}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => q.refetch()} className="inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('common.retry')}</button>
-            <Link to="/training" className="inline-flex min-h-8 items-center rounded-full bg-[#FAFAFA] px-4 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+            <button type="button" onClick={() => q.refetch()} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
+            <Link to="/training" className="inline-flex min-h-8 items-center rounded-full bg-enterprise-inverse px-4 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
           </div>
         </div>
       </BlueprintShell>
@@ -150,10 +150,10 @@ export function TrainingDetail() {
   if (!job)
     return (
       <BlueprintShell>
-        <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-          <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('trainingDetail.notFoundTitle')}</p>
-          <p className="mt-1 font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.notFoundDesc')}</p>
-          <Link to="/training" className="mt-3 inline-flex min-h-8 items-center rounded-full bg-[#FAFAFA] px-4 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+          <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.notFoundTitle')}</p>
+          <p className="mt-1 font-mono text-xs text-enterprise-muted">{t('trainingDetail.notFoundDesc')}</p>
+          <Link to="/training" className="mt-3 inline-flex min-h-8 items-center rounded-full bg-enterprise-inverse px-4 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
         </div>
       </BlueprintShell>
     )
@@ -248,162 +248,162 @@ export function TrainingDetail() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-[#222225] bg-[#111113] px-4 py-3 text-xs text-[#A1A1AA]">
-          <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-[#0a0a0a] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">{t('trainingDetail.breadcrumbTraining')}</Link>
-          <span aria-hidden="true" className="text-[#A1A1AA]"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
-          <span aria-current="page" className="max-w-[28ch] truncate font-mono text-[#FAFAFA]" title={idStr}>{idStr.slice(0, 8)}…</span>
+        <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
+          <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
+          <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
+          <span aria-current="page" className="max-w-[28ch] truncate font-mono text-enterprise-text" title={idStr}>{idStr.slice(0, 8)}…</span>
         </nav>
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#222225] bg-[#111113] px-4 py-4">
-          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-medium tabular-nums text-[#A1A1AA] hover:bg-[#0a0a0a] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
-          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-[#FAFAFA] text-balance">{t('trainingDetail.trainingJob')}</h1>
+        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono text-xs tabular-nums text-[#A1A1AA] break-all" title={idStr}>{idStr}</span>
+            <span className="font-mono text-xs tabular-nums text-enterprise-muted break-all" title={idStr}>{idStr}</span>
             <CopyBtn value={idStr} label="job id" />
           </span>
-          {(() => { const h = humanStateLabel(job.state); return (
-            <span className="inline-flex flex-col items-start gap-0.5">
-              <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
+          {(() => {
+            const h = humanStateLabel(job.state, { t, domain: 'training' })
+            return (
               <Badge variant={stateBadge(job.state) as never} className="font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
-            </span>
-          )})()}
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
+            )
+          })()}
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
             <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
           </span>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
         </div>
 
         {/* meta — blueprint grid with PricingRow density */}
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] p-4">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('trainingDetail.metaTitle')}</h2>
-              <p className="text-xs leading-4 text-[#A1A1AA]">{t('trainingDetail.metaDesc', { ms: TRAINING_POLL_MS })}</p>
+              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.metaTitle')}</h2>
+              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.metaDesc', { ms: TRAINING_POLL_MS })}</p>
             </div>
           </BlueprintGridCell>
           <PricingRow title={t('trainingDetail.label.baseModelId')} description={baseModelIdStr} badge="ULID" />
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.baseModelId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-[#FAFAFA]"><span>{baseModelIdStr}</span><CopyBtn value={String(job.baseModelId ?? '')} label="baseModelId" /></span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.baseModelId')}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{baseModelIdStr}</span><CopyBtn value={String(job.baseModelId ?? '')} label="baseModelId" /></span>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.baseVersionId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-[#FAFAFA]"><span>{baseVersionIdStr}</span><CopyBtn value={String(job.baseVersionId ?? '')} label="baseVersionId" /></span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.baseVersionId')}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{baseVersionIdStr}</span><CopyBtn value={String(job.baseVersionId ?? '')} label="baseVersionId" /></span>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.datasetId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-[#FAFAFA]"><span>{datasetIdStr}</span><CopyBtn value={String(job.datasetId ?? '')} label="datasetId" /></span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.datasetId')}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{datasetIdStr}</span><CopyBtn value={String(job.datasetId ?? '')} label="datasetId" /></span>
             </div>
           </BlueprintGridCell>
           <PricingRow title={t('trainingDetail.label.method')} description={String(job.method)} badge={String(job.method)} />
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.gpuType_x_count')}</span>
-              <span className="font-mono text-xs tabular-nums text-[#FAFAFA]">{job.gpuType} × {job.gpuCount}</span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.gpuType_x_count')}</span>
+              <span className="font-mono text-xs tabular-nums text-enterprise-text">{job.gpuType} × {job.gpuCount}</span>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.sourceJobId')}</span>
-              {sourceJobId ? (<span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-[#FAFAFA]"><span>{sourceJobIdStr}</span><CopyBtn value={String(sourceJobId)} label="sourceJobId" /></span>) : (<span className="font-mono text-xs text-[#A1A1AA]">—</span>)}
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.sourceJobId')}</span>
+              {sourceJobId ? (<span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{sourceJobIdStr}</span><CopyBtn value={String(sourceJobId)} label="sourceJobId" /></span>) : (<span className="font-mono text-xs text-enterprise-muted">—</span>)}
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.outputVersionId')}</span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.outputVersionId')}</span>
               {job.outputVersionId ? (
-                <span className="inline-flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums break-all text-[#FAFAFA]">
+                <span className="inline-flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums break-all text-enterprise-text">
                   <span>{outputVersionIdStr}</span><CopyBtn value={outputVersionIdStr} label="outputVersionId" />
-                  {job.state === 'completed' && (<Link to={`/models/${job.baseModelId}`} className="rounded-full border border-[#222225] bg-[#111113] px-2 py-0.5 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.viewModelLineage')}</Link>)}
+                  {job.state === 'completed' && (<Link to={`/models/${job.baseModelId}`} className="rounded-full border border-enterprise-border bg-enterprise-surface px-2 py-0.5 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.viewModelLineage')}</Link>)}
                 </span>
-              ) : (<span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.nullUntilCompleted')}</span>)}
+              ) : (<span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.nullUntilCompleted')}</span>)}
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.resumeCount')}</span>
-              <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-[#FAFAFA]"><span>{resumeCount ?? '—'}{resumeCount != null ? `  ${resumeCountNum}/${maxResume}` : ''}</span><Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge></span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.resumeCount')}</span>
+              <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-text"><span>{resumeCount ?? '—'}{resumeCount != null ? `  ${resumeCountNum}/${maxResume}` : ''}</span><Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge></span>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.created___updated')}</span>
-              <span className="font-mono text-xs tabular-nums text-[#FAFAFA]"><span title={String(job.createdAt)}>{formatDateTimeLocale(job.createdAt, locale)}</span>{' / '}<span title={String(job.updatedAt)}>{formatDateTimeLocale(job.updatedAt, locale)}</span></span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.created___updated')}</span>
+              <span className="font-mono text-xs tabular-nums text-enterprise-text"><span title={String(job.createdAt)}>{formatDateTimeLocale(job.createdAt, locale)}</span>{' / '}<span title={String(job.updatedAt)}>{formatDateTimeLocale(job.updatedAt, locale)}</span></span>
             </div>
           </BlueprintGridCell>
           {job.error && (
-            <BlueprintGridCell className="bg-[#111113] px-4 py-3">
+            <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs text-[#A1A1AA]">{t('trainingDetail.label.error')}</span>
-                <span className="max-w-[60ch] break-all font-mono text-xs text-[#ef4444]">{job.error}</span>
+                <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.error')}</span>
+                <span className="max-w-[60ch] break-all font-mono text-xs text-enterprise-danger">{job.error}</span>
               </div>
             </BlueprintGridCell>
           )}
           {hyper && (
-            <BlueprintGridCell className="bg-[#111113] p-4">
-              <h3 className="mb-2 font-mono text-sm font-semibold text-[#FAFAFA]">{t('trainingDetail.hyperparameters')}</h3>
-              <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <h3 className="mb-2 font-mono text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
+              <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 {Object.entries(hyper).map(([k, v]) => (
                   <PricingRow key={k} title={k} description={String(v)} />
                 ))}
               </BlueprintGrid>
             </BlueprintGridCell>
           )}
-          <BlueprintGridCell className="bg-[#111113] p-4">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => void q.refetch()} className="inline-flex h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.refresh')}</button>
-              <button onClick={() => void navigator.clipboard.writeText(idStr)} className="inline-flex h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('trainingDetail.copyJobId')}</button>
+              <button onClick={() => void q.refetch()} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.refresh')}</button>
+              <button onClick={() => void navigator.clipboard.writeText(idStr)} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.copyJobId')}</button>
               {job.state === 'failed' && (
                 <span className="inline-flex items-center gap-2">
-                  <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-full focus-visible:ring-[#6366F1]">{t('trainingDetail.resume')}</Button>
+                  <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-full focus-visible:ring-enterprise-indigo">{t('trainingDetail.resume')}</Button>
                   <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
                 </span>
               )}
             </div>
-            {resumeMut.isError ? (<p className="mt-2 font-mono text-xs break-all text-[#ef4444]">{resumeMut.error instanceof Error ? resumeMut.error.message : t('training.toast.resumeFailed')}</p>) : null}
+            {resumeMut.isError ? (<p className="mt-2 font-mono text-xs break-all text-enterprise-danger">{resumeMut.error instanceof Error ? resumeMut.error.message : t('training.toast.resumeFailed')}</p>) : null}
           </BlueprintGridCell>
         </BlueprintGrid>
 
         {/* stage — blueprint grid */}
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] p-4">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('trainingDetail.stageTitle')}</h2>
-              <p className="text-xs leading-4 text-[#A1A1AA]">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: ACTIVE_STATES.join(' / ') })}</p>
+              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
+              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: ACTIVE_STATES.join(' / ') })}</p>
             </div>
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] p-4">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-3">
-              <div className="text-xs font-medium tracking-wide text-[#A1A1AA]">{t('trainingDetail.mainFlow')}</div>
+              <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('trainingDetail.mainFlow')}</div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {FLOW.map((s, idx) => {
                   const isCurrent = job.state === s
                   const isCompleted = s === 'completed'
                   return (
                     <span key={s} className="inline-flex items-center gap-1.5">
-                      <Badge variant={stateBadge(s) as never} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-[#6366F1] text-[#FAFAFA] border-transparent' : 'bg-[#6366F1] text-[#FAFAFA] border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
-                      {idx < FLOW.length - 1 && <span className="text-xs text-[#A1A1AA]" aria-hidden="true">→</span>}
+                      <Badge variant={stateBadge(s) as never} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : 'bg-enterprise-indigo text-enterprise-text border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
+                      {idx < FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
                     </span>
                   )
                 })}
-                <span className="mx-1 hidden h-px w-6 bg-[#222225] sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('failed') as never} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'bg-[#6366F1] text-[#FAFAFA] border-transparent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
-                <span className="text-xs text-[#A1A1AA]">{t('trainingDetail.terminal')}</span>
-                <span className="mx-1 hidden h-px w-6 bg-[#222225] sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('cancelling') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'bg-[#6366F1] text-[#FAFAFA] border-transparent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
-                <span className="text-xs text-[#A1A1AA]" aria-hidden="true">→</span>
-                <Badge variant={stateBadge('cancelled') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'bg-[#6366F1] text-[#FAFAFA] border-transparent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
-                <span className="text-xs text-[#A1A1AA]">{t('trainingDetail.terminal')}</span>
+                <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
+                <Badge variant={stateBadge('failed') as never} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
+                <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
+                <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
+                <Badge variant={stateBadge('cancelling') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
+                <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>
+                <Badge variant={stateBadge('cancelled') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
+                <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
               </div>
-              <p className="text-xs leading-5 text-[#A1A1AA]">{t('trainingDetail.trainingProgressQueued')}</p>
-              <p className="text-xs text-[#A1A1AA]">{t('trainingDetail.currentStatus')} <span className="font-semibold text-[#6366F1]">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
-              <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-3 text-xs leading-relaxed text-[#A1A1AA]">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : t('trainingDetail.inProgress')}</div>
+              <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.trainingProgressQueued')}</p>
+              <p className="text-xs text-enterprise-muted">{t('trainingDetail.currentStatus')} <span className="font-semibold text-enterprise-indigo">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
+              <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs leading-relaxed text-enterprise-muted">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : t('trainingDetail.inProgress')}</div>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>

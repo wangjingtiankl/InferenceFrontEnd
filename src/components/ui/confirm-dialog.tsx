@@ -109,17 +109,17 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
-        className="relative w-full max-w-md rounded-none border border-[#222225] bg-[#111113] p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
+        className="relative w-full max-w-md rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
       >
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444]">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="confirm-title" className="font-mono text-base font-semibold leading-5 tracking-tight text-[#FAFAFA]">
+            <h2 id="confirm-title" className="font-mono text-base font-semibold leading-5 tracking-tight text-enterprise-text">
               {title}
             </h2>
-            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-[#A1A1AA]">
+            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-enterprise-muted">
               {description}
             </p>
           </div>

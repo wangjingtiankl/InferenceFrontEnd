@@ -12,7 +12,7 @@ export type TerminalCardProps = React.HTMLAttributes<HTMLDivElement> & {
 }
 
 /**
- * TerminalCard — Enterprise Black: bg-[#111113] border-[#222225], header bg-[#0a0a0a], mono indigo accents.
+ * TerminalCard — Enterprise Black: bg-enterprise-surface border-enterprise-border, header bg-enterprise-raised, mono indigo accents.
  */
 export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
   (
@@ -35,10 +35,10 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
       <div
         ref={ref}
         className={cn(
-          'relative overflow-hidden border border-[#222225] bg-[#111113] shadow-none',
+          'relative overflow-hidden border border-enterprise-border bg-enterprise-surface shadow-none',
           'transition-colors duration-fast motion-reduce:transition-none',
-          'hover:border-[#2a2a2e]',
-          'focus-within:ring-2 focus-within:ring-[#6366F1] focus-within:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]',
+          'hover:border-enterprise-border-strong',
+          'focus-within:ring-2 focus-within:ring-enterprise-indigo focus-within:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
           isDisabled ? 'pointer-events-none opacity-50' : null,
           loading ? 'cursor-wait' : null,
           className,
@@ -50,24 +50,24 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
         {(title || subtitle || headerAction) && (
           <div
             className={cn(
-              'flex items-center justify-between gap-2 border-b border-[#222225] bg-[#0a0a0a] px-3 py-2',
+              'flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2',
               'transition-colors duration-fast motion-reduce:transition-none',
             )}
           >
             <div className="min-w-0 flex-1">
               {title ? (
-                <div className="truncate font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">
+                <div className="truncate font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">
                   {title}
                 </div>
               ) : null}
               {subtitle ? (
-                <div className="truncate font-mono text-xs tabular-nums text-[#A1A1AA]">{subtitle}</div>
+                <div className="truncate font-mono text-xs tabular-nums text-enterprise-muted">{subtitle}</div>
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {loading ? (
                 <Loader2
-                  className="h-3.5 w-3.5 text-[#A1A1AA] motion-safe:animate-spin motion-reduce:animate-none"
+                  className="h-3.5 w-3.5 text-enterprise-muted motion-safe:animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
               ) : null}
@@ -75,13 +75,13 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
             </div>
           </div>
         )}
-        <div className={cn(padded ? 'p-4' : 'p-0', 'bg-[#111113] text-sm text-[#FAFAFA]')}>
+        <div className={cn(padded ? 'p-4' : 'p-0', 'bg-enterprise-surface text-sm text-enterprise-text')}>
           {children}
         </div>
         {loading && !title ? (
           <span className="pointer-events-none absolute right-3 top-3">
             <Loader2
-              className="h-3.5 w-3.5 text-[#A1A1AA] motion-safe:animate-spin motion-reduce:animate-none"
+              className="h-3.5 w-3.5 text-enterprise-muted motion-safe:animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
           </span>
@@ -100,8 +100,8 @@ export function TerminalHeader({ className, mono = true, ...props }: TerminalHea
   return (
     <div
       className={cn(
-        'flex items-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-3 py-2',
-        mono ? 'font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]' : 'text-xs text-[#A1A1AA]',
+        'flex items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2',
+        mono ? 'font-mono text-xs tabular-nums tracking-wide text-enterprise-muted' : 'text-xs text-enterprise-muted',
         className,
       )}
       {...props}
@@ -110,12 +110,12 @@ export function TerminalHeader({ className, mono = true, ...props }: TerminalHea
 }
 
 export function TerminalBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('bg-[#111113] p-4 text-sm text-[#FAFAFA]', className)} {...props} />
+  return <div className={cn('bg-enterprise-surface p-4 text-sm text-enterprise-text', className)} {...props} />
 }
 
 /**
- * Terminal surface variant — dark terminal chrome (bg-[#11112b]) for code/stream blocks.
- * Uses bg-[#11112b] for header/body when a dark terminal is needed, preserving
+ * Terminal surface variant — dark terminal chrome (bg-enterprise-terminal) for code/stream blocks.
+ * Uses bg-enterprise-terminal for header/body when a dark terminal is needed, preserving
  * Enterprise Black TerminalCard default. Provide explicit choice for tickets needing dark fallback.
  */
 export function TerminalCardDark({
@@ -125,7 +125,7 @@ export function TerminalCardDark({
   return (
     <div
       className={cn(
-        'overflow-hidden border border-[#222225] bg-[#11112b] shadow-none',
+        'overflow-hidden border border-enterprise-border bg-enterprise-terminal shadow-none',
         'transition-colors duration-fast motion-reduce:transition-none',
         className,
       )}

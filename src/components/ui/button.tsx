@@ -10,15 +10,15 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
-    'bg-[#6366F1] text-white hover:bg-[#6366F1]/90 border border-transparent shadow-none disabled:bg-[#6366F1]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
+    'bg-enterprise-indigo text-white hover:bg-[#6366F1]/90 border border-transparent shadow-none disabled:bg-[#6366F1]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
   secondary:
-    'bg-[#111113] text-[#FAFAFA] border border-[#222225] hover:bg-[#0a0a0a] hover:border-[#2a2a2e] disabled:bg-[#111113]/60 disabled:text-[#A1A1AA] disabled:border-[#222225] motion-reduce:transition-none',
+    'bg-enterprise-surface text-enterprise-text border border-enterprise-border hover:bg-enterprise-raised hover:border-enterprise-border-strong disabled:bg-[#111113]/60 disabled:text-enterprise-muted disabled:border-enterprise-border motion-reduce:transition-none',
   outline:
-    'border border-[#222225] bg-[#000] hover:bg-[#111113] hover:border-[#3f3f46] text-[#FAFAFA] disabled:bg-[#000]/50 disabled:text-[#71717a] disabled:border-[#222225] motion-reduce:transition-none',
+    'border border-enterprise-border bg-enterprise-bg hover:bg-enterprise-surface hover:border-enterprise-dim text-enterprise-text disabled:bg-[#000]/50 disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
   ghost:
-    'border border-transparent hover:bg-[#111113] text-[#A1A1AA] hover:text-[#FAFAFA] disabled:text-[#71717a]/60 disabled:bg-transparent motion-reduce:transition-none',
+    'border border-transparent hover:bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text disabled:text-[#71717a]/60 disabled:bg-transparent motion-reduce:transition-none',
   destructive:
-    'bg-[#ef4444] text-white hover:bg-[#ef4444]/90 border border-transparent shadow-none disabled:bg-[#ef4444]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
+    'bg-enterprise-danger text-white hover:bg-[#ef4444]/90 border border-transparent shadow-none disabled:bg-[#ef4444]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
@@ -35,7 +35,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
+          'inline-flex items-center justify-center font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
           variants[variant],
           sizes[size],
           loading ? 'cursor-wait' : null,

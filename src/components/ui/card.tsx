@@ -5,9 +5,9 @@ type CardVariant = 'primary' | 'result' | 'reference'
 
 // Enterprise Black — Landing philosophy: sharp 0 radius, hairline #222225, no shadow
 const variantClasses: Record<CardVariant, string> = {
-  primary: 'bg-[#111113] border border-[#222225] shadow-none',
-  result: 'bg-[#111113] border border-[#222225] shadow-none',
-  reference: 'bg-[#000] border border-dashed border-[#2a2a2e] shadow-none',
+  primary: 'bg-enterprise-surface border border-enterprise-border shadow-none',
+  result: 'bg-enterprise-surface border border-enterprise-border shadow-none',
+  reference: 'bg-enterprise-bg border border-dashed border-enterprise-border-strong shadow-none',
 }
 
 export function Card({
@@ -23,11 +23,11 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('font-mono text-sm font-semibold leading-none tracking-tight text-[#FAFAFA]', className)} {...props} />
+  return <h3 className={cn('font-mono text-sm font-semibold leading-none tracking-tight text-enterprise-text', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('font-mono text-xs leading-5 text-[#A1A1AA]', className)} {...props} />
+  return <p className={cn('font-mono text-xs leading-5 text-enterprise-muted', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

@@ -201,6 +201,33 @@
     --enterprise-indigo: #6366F1;
     --enterprise-indigo-strong: #4338CA;
     --enterprise-success: #22c55e;
+    --enterprise-warning: #f59e0b;
+    --enterprise-danger: #ef4444;
+    --enterprise-inverse-bg: #FAFAFA;
+    --enterprise-inverse-text: #000000;
+    color-scheme: light;
+  }
+
+  /* 浅色主题重映射 — 控制台跟随 .light；Landing/登录/注册为固定黑（独立品牌面，不使用企业变量）。
+     终端面板 --enterprise-terminal 在浅色下保持深色（与 index.css「代码块暗色基底」先例一致）。 */
+  .light {
+    --enterprise-bg: #ffffff;
+    --enterprise-surface: #f4f4f5;
+    --enterprise-surface-raised: #ebebee;
+    --enterprise-border: #e2e2e6;
+    --enterprise-border-strong: #cfcfd6;
+    --enterprise-border-subtle: #ececef;
+    --enterprise-text: #17171b;
+    --enterprise-muted: #55555f;
+    --enterprise-subtle: #70707a;
+    --enterprise-dim: #c6c6cf;
+    --enterprise-indigo: #4f46e5;
+    --enterprise-indigo-strong: #4338ca;
+    --enterprise-success: #15803d;
+    --enterprise-warning: #b45309;
+    --enterprise-danger: #dc2626;
+    --enterprise-inverse-bg: #17171b;
+    --enterprise-inverse-text: #ffffff;
     color-scheme: light;
   }
 
@@ -258,6 +285,10 @@
     --enterprise-indigo: #6366F1;
     --enterprise-indigo-strong: #4338CA;
     --enterprise-success: #22c55e;
+    --enterprise-warning: #f59e0b;
+    --enterprise-danger: #ef4444;
+    --enterprise-inverse-bg: #FAFAFA;
+    --enterprise-inverse-text: #000000;
     color-scheme: dark;
   }
 
@@ -317,6 +348,10 @@
       --enterprise-indigo: #6366F1;
       --enterprise-indigo-strong: #4338CA;
       --enterprise-success: #22c55e;
+      --enterprise-warning: #f59e0b;
+      --enterprise-danger: #ef4444;
+      --enterprise-inverse-bg: #FAFAFA;
+      --enterprise-inverse-text: #000000;
       color-scheme: dark;
     }
   }

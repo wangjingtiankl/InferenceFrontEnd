@@ -54,7 +54,7 @@ export function JsonViewer({
     const q = query.trim()
     const escaped = escapeHtml(json)
     const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-    return escaped.replace(re, '<mark class="rounded-none bg-[#6366F1]/20 px-0.5 text-[#6366F1]">$1</mark>')
+    return escaped.replace(re, '<mark class="rounded-none bg-[#6366F1]/20 px-0.5 text-enterprise-indigo">$1</mark>')
   }, [json, query])
 
   const resolvedTitle = title ?? t('common.rawJson')
@@ -72,20 +72,20 @@ export function JsonViewer({
     return null
   }, [data, t])
 
-  const variantClasses = variant === 'reference' ? 'border-dashed border-[#2a2a2e] shadow-none' : 'border-[#222225] shadow-none'
+  const variantClasses = variant === 'reference' ? 'border-dashed border-enterprise-border-strong shadow-none' : 'border-enterprise-border shadow-none'
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-none border bg-[#111113]',
+        'overflow-hidden rounded-none border bg-enterprise-surface',
         variantClasses,
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#0a0a0a] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2">
         <button
           type="button"
           onClick={() => setCollapsed((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-xs font-medium text-[#FAFAFA] hover:bg-[#111113] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-mono text-xs font-medium text-enterprise-text hover:bg-enterprise-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           aria-expanded={!collapsed}
         >
           <span
@@ -96,13 +96,13 @@ export function JsonViewer({
           </span>
           {resolvedTitle}
           {countLabel ? (
-            <span className="font-mono text-[12px] text-[#A1A1AA]">
+            <span className="font-mono text-[12px] text-enterprise-muted">
               <span aria-hidden="true">· </span>
               {countLabel}
             </span>
           ) : null}
           {collapsedLabel && collapsed ? (
-            <span className="hidden text-[12px] text-[#A1A1AA] sm:inline">
+            <span className="hidden text-[12px] text-enterprise-muted sm:inline">
               <span aria-hidden="true">· </span>
               {collapsedLabel}
             </span>
@@ -117,13 +117,13 @@ export function JsonViewer({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('common.searchPlaceholder')}
                 aria-label={t('common.searchJsonAria')}
-                className="h-7 w-28 rounded-none border border-[#222225] bg-[#111113] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:w-32"
+                className="h-7 w-28 rounded-none border border-enterprise-border bg-enterprise-surface px-2 pr-6 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:w-32"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-enterprise-muted hover:text-enterprise-text"
                   aria-label={t('common.clearSearch')}
                   size="sm"
                 >
@@ -135,7 +135,7 @@ export function JsonViewer({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 font-mono text-xs font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+            className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 font-mono text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             {copied ? t('common.copied') : t('common.copy')}
           </button>
@@ -144,20 +144,20 @@ export function JsonViewer({
 
       {!collapsed && (
         <div className="relative">
-          <div className="border-b border-[#222225] px-3 py-2 sm:hidden">
+          <div className="border-b border-enterprise-border px-3 py-2 sm:hidden">
             <div className="relative">
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('common.searchJsonPlaceholder')}
                 aria-label={t('common.searchJsonAria')}
-                className="h-7 w-full rounded-none border border-[#222225] bg-[#0a0a0a] px-2 pr-6 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                className="h-7 w-full rounded-none border border-enterprise-border bg-enterprise-raised px-2 pr-6 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               />
               {query ? (
                 <IconButton
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-[#A1A1AA]"
+                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-enterprise-muted"
                   aria-label={t('common.clearSearch')}
                   size="sm"
                 >
@@ -168,7 +168,7 @@ export function JsonViewer({
           </div>
 
           <pre
-            className="overflow-auto bg-[#0a0a0a] p-3 pr-4 font-mono text-xs leading-5 text-[#FAFAFA]"
+            className="overflow-auto bg-enterprise-raised p-3 pr-4 font-mono text-xs leading-5 text-enterprise-text"
             style={{ maxHeight }}
           >
             {highlighted ? (

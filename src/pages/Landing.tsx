@@ -225,7 +225,23 @@ export function Landing() {
   const [activeProcess, setActiveProcess] = useState(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [paused, setPaused] = useState(false)
+  const [announcementClosed, setAnnouncementClosed] = useState(() => {
+    try {
+      return typeof window !== 'undefined' ? window.sessionStorage.getItem('landing_announcement_closed') === 'true' : false
+    } catch {
+      return false
+    }
+  })
   const processTabsRef = useRef<HTMLDivElement>(null)
+
+  const closeAnnouncement = () => {
+    setAnnouncementClosed(true)
+    try {
+      window.sessionStorage.setItem('landing_announcement_closed', 'true')
+    } catch {
+      // ignore
+    }
+  }
 
   const FEATURES: Feature[] = useMemo(
     () => [
@@ -364,32 +380,46 @@ export function Landing() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#000] text-[#FAFAFA] antialiased">
       <div className="mx-auto max-w-[1280px] border-x border-[#222225] bg-[#000]">
-        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-[#222225] bg-[#0a0a0a] px-4 py-2 text-center font-mono text-xs leading-5 text-[#A1A1AA]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6366F1] landing-status-pulse" aria-hidden="true" />
-            <span className="text-[#FAFAFA]">{t('landing.newUserGift')}</span>
-          </span>
-          <span className="text-[#3f3f46]">·</span>
-          <span>{t('landing.coldStart')}</span>
-          <span className="text-[#3f3f46]">·</span>
-          <span className="hidden sm:inline">{t('landing.supportedModels')}</span>
-          <span className="sm:hidden">{t('landing.supportedModels')}</span>
-        </div>
+        {/* 公告栏 — 移动端只保留一句并整体截断，关闭按钮按惯例置于右侧 */}
+        {!announcementClosed ? (
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-[#222225] bg-[#0a0a0a] px-4 py-2 font-mono text-xs leading-5 text-[#A1A1AA]">
+            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6366F1] landing-status-pulse" aria-hidden="true" />
+                <span className="text-[#FAFAFA]">{t('landing.newUserGift')}</span>
+              </span>
+              <span className="hidden text-[#3f3f46] sm:inline" aria-hidden="true">·</span>
+              <span className="hidden sm:inline">{t('landing.coldStart')}</span>
+              <span className="hidden text-[#3f3f46] md:inline" aria-hidden="true">·</span>
+              <span className="hidden truncate md:inline">{t('landing.supportedModels')}</span>
+            </div>
+            <button
+              type="button"
+              onClick={closeAnnouncement}
+              aria-label={t('landing.closeAnnouncement')}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[#71717a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
 
         <header className="flex h-[55px] min-w-0 items-center justify-between gap-4 border-b border-[#222225] bg-[#000] px-4 sm:px-6">
-          <Link to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#FAFAFA] font-mono text-xs font-bold leading-none text-[#000]">IA</span>
-            <span className="hidden min-w-0 truncate font-mono text-xs tracking-wide text-[#FAFAFA] sm:block">
-              InferenceAndTrain <span className="text-[#A1A1AA]">{t('landing.brand.enterprise')}</span>
-            </span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#FAFAFA] font-mono text-xs font-bold leading-none text-[#000]">IA</span>
+              <span className="hidden min-w-0 truncate font-mono text-xs tracking-wide text-[#FAFAFA] sm:block">
+                InferenceAndTrain <span className="text-[#A1A1AA]">{t('landing.brand.enterprise')}</span>
+              </span>
+            </Link>
+            <LanguageSwitch className="hidden sm:inline-flex sm:ml-2" />
+          </div>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             <a href="#features" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">{t('landing.nav.features')}</a>
             <a href="#pricing" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">{t('landing.nav.pricing')}</a>
             <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">{t('landing.nav.apiSpec')}</a>
             <Link to={user ? '/dashboard' : '/login'} className="hidden px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:inline-flex">{t('landing.nav.console')}</Link>
             <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-[#FAFAFA] px-5 font-mono text-xs font-medium tracking-wide text-[#000] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]">{t('landing.nav.register')}</Link>
-            <LanguageSwitch className="hidden sm:inline-flex" />
             <button
               type="button"
               aria-label={mobileNavOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
@@ -422,8 +452,8 @@ export function Landing() {
               <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" /> {t('landing.hero.topBadge')}
             </div>
             <h1
-              className="mt-6 font-semibold leading-[0.95] tracking-[-0.02em] text-[#FAFAFA] landing-grid-reveal"
-              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(36px, 5vw, 60px)' }}
+              className="mt-6 font-semibold leading-[1.02] tracking-[-0.02em] text-[#FAFAFA] landing-grid-reveal [overflow-wrap:anywhere]"
+              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(32px, 5vw, 60px)' }}
             >
               {t('landing.hero.title1')}
               <br />
@@ -689,6 +719,17 @@ export function Landing() {
               >
                 {t('landing.comparison.next')} <ChevronRight className="h-3.5 w-3.5" />
               </button>
+              {/* WCAG 2.2.2：自动轮播必须有显式暂停键；手动切换后进入暂停态 */}
+              <button
+                type="button"
+                onClick={() => setPaused((v) => !v)}
+                aria-pressed={paused}
+                aria-label={paused ? t('landing.comparison.play') : t('landing.comparison.pause')}
+                title={paused ? t('landing.comparison.play') : t('landing.comparison.pause')}
+                className="inline-flex h-7 w-7 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+              >
+                {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+              </button>
             </div>
           </div>
 
@@ -735,13 +776,15 @@ export function Landing() {
               ].map((tier) => (
                 <div key={tier.name} className={`flex min-w-0 items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 hover:bg-[#0a0a0a] ${tier.hl ? 'bg-[#111113]' : 'bg-[#000]'}`}>
                   <div className="min-w-0">
-                    <div className={`font-mono text-xs font-medium tracking-wide ${tier.hl ? 'text-[#FAFAFA]' : 'text-[#FAFAFA]'}`}>{tier.name} {tier.hl ? <span className="ml-1 border border-[#6366F1]/30 bg-[#6366F1]/15 px-1 py-0 text-xs text-[#6366F1]">{t('landing.pricing.recommended')}</span> : null}</div>
+                    <div className={`font-mono text-xs font-medium tracking-wide text-[#FAFAFA]`}>{tier.name} {tier.hl ? <span className="ml-1 border border-[#6366F1]/30 bg-[#6366F1]/15 px-1 py-0 text-xs text-[#6366F1]">{t('landing.pricing.recommended')}</span> : null}</div>
                     <div className="font-mono text-xs text-[#71717a]">{tier.desc}</div>
                   </div>
                   <span className="shrink-0 font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{tier.price}</span>
                 </div>
               ))}
             </div>
+            {/* 币种口径说明 — 营销展示美元、平台结算人民币，明示避免混用歧义 */}
+            <p className="font-mono text-xs leading-5 text-[#71717a]">{t('landing.pricing.currencyNote')}</p>
             <div className="flex flex-wrap gap-1.5">
               {['GLM-4', 'Qwen2.5', 'DeepSeek-V3', 'Llama3.1', 'Mistral', 'Yi'].map((m) => (
                 <span key={m} className="border border-[#222225] bg-[#111113] px-2 py-0.5 font-mono text-xs text-[#A1A1AA]">{m}</span>

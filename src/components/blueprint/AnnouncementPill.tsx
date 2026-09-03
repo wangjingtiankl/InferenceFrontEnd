@@ -6,15 +6,15 @@ export type AnnouncementPillVariant = 'default' | 'venom' | 'goat' | 'clay' | 'o
 export type AnnouncementPillSize = 'sm' | 'md'
 
 const variantClasses: Record<AnnouncementPillVariant, string> = {
-  default: 'border-[#222225] bg-[#111113] text-[#FAFAFA] hover:bg-[#0a0a0a]',
-  outline: 'border-[#222225] bg-transparent text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]',
-  venom: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/15',
-  success: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/15',
-  goat: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
-  info: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
-  clay: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
-  warning: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-[#6366F1] hover:bg-[#6366F1]/15',
-  danger: 'border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444] hover:bg-[#ef4444]/15',
+  default: 'border-enterprise-border bg-enterprise-surface text-enterprise-text hover:bg-enterprise-raised',
+  outline: 'border-enterprise-border bg-transparent text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text',
+  venom: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-enterprise-success hover:bg-[#22c55e]/15',
+  success: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-enterprise-success hover:bg-[#22c55e]/15',
+  goat: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
+  info: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
+  clay: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
+  warning: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
+  danger: 'border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger hover:bg-[#ef4444]/15',
 }
 
 const sizeClasses: Record<AnnouncementPillSize, string> = {
@@ -24,8 +24,8 @@ const sizeClasses: Record<AnnouncementPillSize, string> = {
 
 /**
  * AnnouncementPill — mono pill variants for cold_start, rate-limit, hero mono action.
- * Handles default / hover / focus-visible (ring-[#6366F1]) / disabled / loading / prefers-reduced-motion.
- * Enterprise Black: bg-[#111113] / border-[#222225] / indigo ring, mono.
+ * Handles default / hover / focus-visible (ring-enterprise-indigo) / disabled / loading / prefers-reduced-motion.
+ * Enterprise Black: bg-enterprise-surface / border-enterprise-border / indigo ring, mono.
  */
 export type AnnouncementPillProps = React.HTMLAttributes<HTMLSpanElement> & {
   variant?: AnnouncementPillVariant
@@ -53,7 +53,7 @@ export function AnnouncementPill({
   const base = cn(
     'inline-flex items-center gap-1.5 rounded-full border font-mono font-medium tabular-nums shadow-none',
     'transition-colors duration-fast motion-reduce:transition-none',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg',
     variantClasses[variant],
     sizeClasses[size],
     isDisabled ? 'pointer-events-none opacity-50 cursor-not-allowed' : null,

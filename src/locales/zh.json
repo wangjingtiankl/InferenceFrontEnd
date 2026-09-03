@@ -2,13 +2,13 @@
   "nav": {
     "dashboard": "总览",
     "dashboardSub": "Dashboard",
-    "dataPrep": "数据准备",
+    "dataPrep": "数据集",
     "dataPrepSub": "Data Prep",
-    "tuning": "模型调优",
+    "tuning": "训练",
     "tuningSub": "Tuning",
-    "deploy": "模型上线",
+    "deploy": "部署",
     "deploySub": "Deploy",
-    "integration": "应用集成",
+    "integration": "演练场",
     "integrationSub": "Integration",
     "models": "模型",
     "modelsSub": "Models",
@@ -24,9 +24,9 @@
     "quantizationSub": "Quantization",
     "gpu": "算力市场",
     "gpuSub": "GPU Catalog",
-    "keys": "密钥",
+    "keys": "API 密钥",
     "keysSub": "API Keys",
-    "billing": "账单",
+    "billing": "用量与账单",
     "billingSub": "Billing",
     "observability": "观测",
     "observabilitySub": "Observability",
@@ -34,7 +34,8 @@
       "build": "构建",
       "run": "运行",
       "manage": "管理",
-      "workflow": "工作流"
+      "workflow": "工作流",
+      "resources": "资源与运维"
     }
   },
   "layout": {
@@ -313,7 +314,10 @@
       "deployTitle": "模型上线",
       "deployDesc": "2分钟给你一个可调用的 API",
       "integrationTitle": "应用集成",
-      "integrationDesc": "在线试试效果，满意再拿 Key 去生产"
+      "integrationDesc": "在线试试效果，满意再拿 Key 去生产",
+      "datasetsSummary": "共 {{count}} 个数据集已就绪",
+      "jobsSummary": "共 {{count}} 个任务",
+      "deploymentsSummary": "共 {{count}} 个部署"
     },
     "empty": {
       "datasets": {
@@ -335,20 +339,32 @@
         "value": "在线试试效果，满意再拿 Key 去生产",
         "action": "去体验",
         "example": "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
-      }
+      },
+      "quantizeAction": "模型瘦身"
     },
     "increment": {
       "title": "调优效果增量",
       "before": "调优前",
       "after": "调优后",
-      "delta": "增量",
-      "lossFallback": "loss ↓ {{before}}→{{after}}"
+      "delta": "+{{n}}%",
+      "lossFallback": "loss ↓ {{before}}→{{after}}",
+      "completed": "已完成",
+      "basedOn": "基于最新已完成任务",
+      "noMetrics": "暂无评测数据 · 完成后将展示准确率提升"
     },
     "summary": {
       "viewDetail": "查看详情",
-      "monthUsage": "本月 {{count}}次 · {{cost}}"
+      "monthUsage": "本月 {{count}} 次调用 · {{cost}}（人民币计价）"
     },
-    "workflowHint": "可单独使用，串起来价值更大"
+    "workflowHint": "可单独使用，串起来价值更大",
+    "datasets": {
+      "ready": "已就绪"
+    },
+    "playground": {
+      "readyLabel": "可用 · 可调用",
+      "tryHint": "就绪可调用 · 去演练场体验",
+      "waitingHint": "等待部署就绪"
+    }
   },
   "empty": {
     "datasets": {
@@ -421,7 +437,8 @@
     "loadFailed": "加载模型失败",
     "action": {
       "open": "打开"
-    }
+    },
+    "description": "上传并管理你的模型与版本，训练与部署都会引用这里的资产。"
   },
   "modelDetail": {
     "title": "模型",
@@ -544,7 +561,8 @@
       "mainFlow": "主流程 — creating → provisioning → loading → ready",
       "idleBranch": "空闲分支",
       "autoscale": "自动扩缩容",
-      "aux": "辅助"
+      "aux": "辅助",
+      "detailsSummary": "部署状态说明（状态机 / 辅助状态 / 词汇表）"
     },
     "stateDescriptions": {
       "creating": "初始化部署记录",
@@ -562,7 +580,6 @@
       "hide": "隐藏词汇表",
       "show": "完整词汇表"
     },
-    "pollingHint": "处于 creating、provisioning、loading、cold_starting、scaling_down 时每 {{seconds}} 秒轮询 — 指示器预留布局避免跳动。",
     "sizing": {
       "title": "1 · 资源预估",
       "desc": "部署前预览资源需求与成本。",
@@ -652,15 +669,16 @@
       "validatedRequired": "需要已验证的 sizing — 在第 3 步完成资源预览。"
     },
     "list": {
-      "title": "部署",
-      "desc": "你的部署 — 状态自动更新。",
+      "title": "我的部署",
+      "desc": "状态自动更新，点击行进入详情。",
       "version": "版本",
       "idle": "空闲 {{seconds}}秒",
       "noEndpoint": "暂无 endpoint",
       "endpoint": "endpoint {{url}}",
       "viewBilling": "查看账单 →",
       "viewLogs": "查看日志 →",
-      "polling": "轮询"
+      "polling": "轮询",
+      "newDeploy": "新建部署"
     },
     "toast": {
       "sizingReadyTitle": "资源预估就绪",
@@ -912,8 +930,7 @@
     "filter": {
       "all": "全部",
       "active": "活动中",
-      "terminal": "已结束",
-      "clientAndServer": "客户端筛选 · 服务端筛选在高级中"
+      "terminal": "已结束"
     },
     "all": "全部",
     "active": "活动中",
@@ -932,7 +949,7 @@
     "selectAvailableVersion": "选择一个 available 版本 · 仅展示 available",
     "dataset": "数据集",
     "selectedDataset": "· 已选 {{id}}",
-    "datasetsCount": "{{count}} datasets",
+    "datasetsCount": "共 {{count}} 个数据集",
     "searchDataset": "搜索数据集 · 名称 / 格式 / ID",
     "clear": "清空",
     "loadFailed": "加载失败 ·",
@@ -1016,7 +1033,8 @@
       "dataset": "数据集",
       "output": "输出",
       "noMatchingDesc": "状态 “{{state}}” 下无任务 — 尝试其他筛选或清除以查看全部。",
-      "groupNoMatching": "分组 “{{group}}” 下无任务 — 尝试其他筛选或清除以查看全部。"
+      "groupNoMatching": "分组 “{{group}}” 下无任务 — 尝试其他筛选或清除以查看全部。",
+      "resumeTitle": "重新排队该任务（例如显存不足失败后）"
     },
     "confirm": {
       "cancelTitle": "取消训练任务？",
@@ -1029,8 +1047,8 @@
     "available": "available",
     "gpuCountRange": "Gpu Count Range",
     "customGpuType": "Custom Gpu Type",
-    "gpuTypeLabel": "gpuType",
-    "gpuCountLabel": "gpuCount",
+    "gpuTypeLabel": "GPU 类型",
+    "gpuCountLabel": "GPU 数量",
     "methodLabel": "方法",
     "form": {
       "baseModel": "基础模型",
@@ -1040,7 +1058,7 @@
       "datasetHint": "选择数据集，高级中可手动输入",
       "methodAndGpu": "方法与算力",
       "selectMethod": "选择微调方法",
-      "quickSubmit": "⌘+Enter 快速提交",
+      "quickSubmit": "在表单内按 Ctrl / ⌘ + Enter 快速提交",
       "manualFallback": "手动输入",
       "baseModelIdManual": "模型 ID（手动）",
       "pasteUlid": "粘贴 ID · 自动清空版本",
@@ -1069,7 +1087,7 @@
     },
     "selectedModel": "· 已选 {{id}}",
     "selectModelPlaceholder": "— 选择模型 —",
-    "modelsAndVersions": "{{count}} models · 选择后显示版本",
+    "modelsAndVersions": "共 {{count}} 个模型 · 选择后显示版本",
     "selectedVersion": "已选 {{id}}",
     "searchDatasetPlaceholder": "搜索数据集 · 名称 / 格式 / ID",
     "noDatasetCreate": "暂无数据集 · 请先在 Datasets 创建",
@@ -1117,7 +1135,12 @@
       "terminal": "终态 ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} 行"
+    "rows": "{{count}} 行",
+    "tabs": {
+      "jobs": "训练任务",
+      "quantize": "模型瘦身"
+    },
+    "tabsAria": "训练页签"
   },
   "trainingDetail": {
     "breadcrumb": "训练",
@@ -1153,7 +1176,7 @@
     "rawTitle": "原始数据",
     "rawCollapsedLabel": "完整任务载荷 — 来自 NodeAgent 的 progress/status JSON-lines（如有）",
     "trainingJob": "训练任务",
-    "viewModelLineage": "View Model Lineage",
+    "viewModelLineage": "查看模型来源",
     "label": {
       "datasetId": "Dataset Id",
       "outputVersionId": "Output Version Id",
@@ -1712,7 +1735,24 @@
       "timeToFirstByte": "首字节时间 {{ms}} 毫秒"
     },
     "modelField": "model:",
-    "deploymentNameHint": "← deployment.name"
+    "deploymentNameHint": "← deployment.name",
+    "tabs": {
+      "experience": "体验",
+      "keys": "密钥",
+      "cost": "调用与成本",
+      "observe": "观测"
+    },
+    "rawData": "原始数据",
+    "costDesc": "本月调用量与费用汇总（人民币计价）",
+    "openBilling": "查看完整账单",
+    "openObservability": "查看完整观测",
+    "costTotal": "本月费用",
+    "costTokens": "Tokens",
+    "costRecords": "调用次数",
+    "costDailyLabel": "每日费用",
+    "observeTokensLabel": "每日 Tokens",
+    "observeDesc": "部署与训练状态分布、用量时间序列",
+    "noUsageData": "暂无用量数据"
   },
   "landing": {
     "features": {
@@ -1794,7 +1834,7 @@
         "after": [
           "sizing/plan → L4 x1 $0.42/h",
           "BlobCache 1.1s 命中",
-          "闲时缩零 · $0"
+          "闲时自动缩容至零 · $0"
         ],
         "saving": "4m → 11s · 闲时 $0"
       },
@@ -1849,12 +1889,12 @@
     "hero": {
       "title1": "你的权重，",
       "title2": "一行 curl 即 API。",
-      "subtitle": "上传权重，自动检测模型家族、规划 L4 算力，一键得到 OpenAI 兼容的 SSE 接口。闲时缩零，不调用不计费。",
-      "topBadge": "org-scoped · 网关 SSE · 闲时缩零",
+      "subtitle": "上传权重，自动检测模型家族、规划 L4 算力，一键得到 OpenAI 兼容的 SSE 接口。闲时自动缩容至零，不调用不计费。",
+      "topBadge": "org-scoped · 网关 SSE · 闲时自动缩容至零",
       "workflowComment": "// 一次上传 · 识别家族 · 规划算力 · 部署 · 串流",
       "terminalHint": "// 终端 · SSE 串流 · org-scoped 网关",
       "badges": [
-        "闲时缩零 · $0 · 自动伸缩",
+        "闲时自动缩容至零 · $0 · 自动伸缩",
         "冷启动不计费 · 二次 1.1s"
       ],
       "copyCommand": "复制命令",
@@ -1870,7 +1910,7 @@
         "deploy10x": "11s 就绪",
         "deployDesc": "4m → 11s · 二次命中 BlobCache",
         "idleZero": "闲时 $0",
-        "idleDesc": "缩零 · 自动伸缩",
+        "idleDesc": "闲时自动缩容至零，不计费",
         "noFail": "422 带建议",
         "withHint": "零静默失败"
       },
@@ -1914,16 +1954,18 @@
       "without": "没有 InferenceAndTrain",
       "manual": "— 手动 · 不可复现",
       "prev": "上一项",
-      "next": "下一项"
+      "next": "下一项",
+      "pause": "暂停自动播放",
+      "play": "继续自动播放"
     },
     "pricing": {
-      "goat": "GOAT · 全网最超值套餐",
+      "goat": "限时特惠 · 立省 $10/月",
       "proLimited": "PRO · 限时特惠",
-      "originalPrice": "原价 $29 · GOAT 限时省 $10",
-      "proDesc": "含 $20 额度 · 闲时缩零 · org-scoped · 订阅即得",
+      "originalPrice": "原价 $29",
+      "proDesc": "含 $20 额度 · 闲时自动缩容至零 · org-scoped · 订阅即得",
       "subscribePro": "订阅 PRO",
       "includes20": "含 $20 额度",
-      "idleZero": "闲时缩零",
+      "idleZero": "闲时自动缩容至零",
       "perMonth": "/月",
       "pricingTitle": "价格 · 按量计费",
       "tiers": {
@@ -1939,7 +1981,8 @@
         "max20Desc": "20× 速率 · 企业"
       },
       "recommended": "推荐",
-      "orgScoped": "按组织隔离"
+      "orgScoped": "按组织隔离",
+      "currencyNote": "平台结算以人民币（¥）计价，套餐价格以美元展示"
     },
     "testimonials": {
       "title": "证言",
@@ -1985,7 +2028,7 @@
       "q5": "团队如何共享？",
       "a5": "HttpOnly 会话 + org 隔离 + Bearer sk-* 网关鉴权。同一 org 内 deployment.name 即 model，团队成员用同一 sk 前缀零改动切 SDK；用量按 org · by day 聚合。",
       "q6": "价格如何？",
-      "a6": "PRO $19/月含 $20 额度，闲时缩零；推理按 forward-pass per-token，加载/空闲不计。Go $1 / Provider $15 / Max 10× $100 / Max 20× $200 阶梯，sizing/plan 预览成本再下单。"
+      "a6": "PRO $19/月含 $20 额度，闲时自动缩容至零；推理按 forward-pass per-token，加载/空闲不计。Go $1 / Provider $15 / Max 10× $100 / Max 20× $200 阶梯，sizing/plan 预览成本再下单。"
     },
     "changelog": {
       "title": "// changelog · 已交付 320 版本",
@@ -2000,7 +2043,7 @@
     "cta": {
       "hosted": "+104k 模型版本已托管",
       "title": "准备好用你的权重上线了吗？加入 29K 开发者。",
-      "subtitle": "一条命令完成上传、检测、部署与流式推理。闲时缩零，冷启动 < 12s，二次复用 BlobCache。",
+      "subtitle": "一条命令完成上传、检测、部署与流式推理。闲时自动缩容至零，冷启动 < 12s，二次复用 BlobCache。",
       "startUsing": "开始使用",
       "viewSpec": "查看 API Spec",
       "giftNote": "新用户赠 $20 · 无需信用卡"
@@ -2008,6 +2051,46 @@
     "footer": {
       "copy": "© 2026 InferenceAndTrain · From weights to token stream · 权重即 API",
       "goDashboard": "前往控制台 / Dashboard →"
+    },
+    "closeAnnouncement": "关闭公告"
+  },
+  "state": {
+    "deployment": {
+      "creating": "正在创建…",
+      "provisioning": "正在准备算力…",
+      "loading": "正在加载模型…",
+      "ready": "已就绪 · 可调用",
+      "idle": "已就绪（空闲）",
+      "scaling_down": "正在释放资源…",
+      "scaled_to_zero": "已休眠 · 调用即唤醒",
+      "cold_starting": "按需唤醒中…",
+      "failed": "部署失败"
+    },
+    "training": {
+      "queued": "排队中…",
+      "initializing": "初始化中…",
+      "running": "训练中…",
+      "checkpointing": "保存进度中…",
+      "finalizing": "收尾中…",
+      "completed": "已完成",
+      "cancelling": "取消中…",
+      "cancelled": "已取消",
+      "failed": "训练失败"
+    },
+    "version": {
+      "available": "可用",
+      "validating": "校验中…",
+      "deleted": "已删除",
+      "deprecated": "已弃用"
+    },
+    "hint": {
+      "about10s": "约 10 秒",
+      "about1min": "约 1 分钟",
+      "about2min": "约 2 分钟",
+      "about30s": "约 30 秒",
+      "about40s": "约 40 秒",
+      "coldStartRetry": "5 秒后自动重试",
+      "viewReason": "查看原因"
     }
   }
 }

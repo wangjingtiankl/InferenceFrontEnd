@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { useOrg } from '@/stores/org'
+import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
@@ -24,14 +25,15 @@ const MOBILE_OVERFLOW_TOS = [] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
-  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
+  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
-  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]'
+  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
 export function Layout() {
   const { t } = useTranslation()
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const { user, logout } = useAuth()
+  const { locale } = useLocale()
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
   const [newOrg, setNewOrg] = useState('')
   const [creating, setCreating] = useState(false)
@@ -65,29 +67,29 @@ export function Layout() {
   const mobileOverflow = MOBILE_OVERFLOW_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
 
   return (
-    <div className="min-h-screen bg-[#000] text-[#FAFAFA]">
+    <div className="min-h-screen bg-enterprise-bg text-enterprise-text">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-none focus:bg-[#FAFAFA] focus:px-4 focus:py-2 focus:text-[#000] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-none focus:bg-enterprise-inverse focus:px-4 focus:py-2 focus:text-enterprise-on-inverse focus:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {t('layout.skipToContent')}
       </a>
 
       {/* header — enterprise 55px hairline #222225 like Landing */}
-      <header className="sticky top-0 z-40 flex min-h-[55px] items-center border-b border-[#222225] bg-[#000]">
+      <header className="sticky top-0 z-40 flex min-h-[55px] items-center border-b border-enterprise-border bg-enterprise-bg">
         <div className="mx-auto flex w-full max-w-[1280px] items-center gap-2 sm:gap-3 px-4 sm:px-6 lg:gap-4 min-w-0 2xl:max-w-[1650px]">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-3 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+            className="flex shrink-0 items-center gap-3 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
             aria-label={t('layout.backToHome')}
             title={t('layout.backToHomeTitle')}
           >
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#222225] bg-[#FAFAFA] font-mono text-xs font-bold tracking-widest text-[#000]">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold tracking-widest text-enterprise-on-inverse">
               IA
             </span>
             <span className="hidden min-w-0 leading-none lg:block">
-              <span className="block whitespace-nowrap font-mono text-xs font-bold tracking-tight text-[#FAFAFA]">InferenceAndTrain</span>
-              <span className="block whitespace-nowrap font-mono text-xs tracking-wide text-[#A1A1AA]">Enterprise LLM Platform</span>
+              <span className="block whitespace-nowrap font-mono text-xs font-bold tracking-tight text-enterprise-text">InferenceAndTrain</span>
+              <span className="block whitespace-nowrap font-mono text-xs tracking-wide text-enterprise-muted">Enterprise LLM Platform</span>
             </span>
           </Link>
           <span className="ml-2 hidden shrink-0 lg:inline-flex">
@@ -107,7 +109,7 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-10 min-w-[140px] w-auto shrink-0 truncate border border-[#222225] bg-[#111113] px-2 font-mono text-xs text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] sm:min-w-[150px] sm:px-2 xl:min-w-[160px] 2xl:min-w-[170px]"
+              className="h-10 min-w-[140px] w-auto shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-xs text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:min-w-[150px] sm:px-2 xl:min-w-[160px] 2xl:min-w-[170px]"
               aria-label={t('layout.selectOrg')}
             >
               <option value="" disabled>
@@ -128,7 +130,7 @@ export function Layout() {
                 aria-expanded={showCreate}
                 aria-label={t('layout.newOrg')}
                 title={t('layout.newOrg')}
-                className="h-10 w-10 shrink-0 border border-[#222225] bg-[#111113] p-0 font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                className="h-10 w-10 shrink-0 border border-enterprise-border bg-enterprise-surface p-0 font-mono text-xs text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
               >
                 ＋
               </Button>
@@ -146,13 +148,13 @@ export function Layout() {
                       setCreating(false)
                     }
                   }}
-                  className="absolute right-0 top-full z-50 mt-2 flex items-center gap-2 border border-[#222225] bg-[#000] p-2 shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-2 flex items-center gap-2 border border-enterprise-border bg-enterprise-bg p-2 shadow-lg"
                 >
                   <Input
                     placeholder={t('layout.newOrgPlaceholder')}
                     value={newOrg}
                     onChange={(e) => setNewOrg(e.target.value)}
-                    className="h-10 w-40 shrink-0 border-[#222225] bg-[#111113] font-mono text-xs placeholder:text-enterprise-subtle hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] focus-visible:border-[#6366F1]"
+                    className="h-10 w-40 shrink-0 border-enterprise-border bg-enterprise-surface font-mono text-xs placeholder:text-enterprise-subtle hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg focus-visible:border-enterprise-indigo"
                     aria-label={t('layout.newOrgNameAria')}
                     autoFocus
                   />
@@ -160,7 +162,7 @@ export function Layout() {
                     type="submit"
                     size="sm"
                     disabled={!newOrg.trim() || creating}
-                    className="h-10 shrink-0 whitespace-nowrap border border-[#FAFAFA] bg-[#FAFAFA] px-3 font-mono text-xs text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                    className="h-10 shrink-0 whitespace-nowrap border border-transparent bg-enterprise-inverse px-3 font-mono text-xs text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                   >
                     {t('layout.create')}
                   </Button>
@@ -177,7 +179,7 @@ export function Layout() {
                 </form>
               )}
             </div>
-            <div className="hidden max-w-[180px] shrink-0 truncate whitespace-nowrap font-mono text-xs text-[#A1A1AA] 2xl:block" title={user?.email}>
+            <div className="hidden max-w-[180px] shrink-0 truncate whitespace-nowrap font-mono text-xs text-enterprise-muted 2xl:block" title={user?.email}>
               {user?.email}
             </div>
             <Button
@@ -187,7 +189,7 @@ export function Layout() {
                 await logout()
                 navigate('/login')
               }}
-              className="h-10 shrink-0 whitespace-nowrap border border-transparent font-mono text-xs text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+              className="h-10 shrink-0 whitespace-nowrap border border-transparent font-mono text-xs text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
             >
               {t('layout.logout')}
             </Button>
@@ -195,36 +197,39 @@ export function Layout() {
         </div>
       </header>
 
-      {/* outer enterprise shell — border-[#222225] max-w-[1280px], gap-px bg-[#222225] */}
-      <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-[#222225] border-x border-b border-[#222225] max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">
+      {/* outer enterprise shell — border-enterprise-border max-w-[1280px], gap-px bg-enterprise-border */}
+      <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-enterprise-border border-x border-b border-enterprise-border max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">
         {/* rail — enterprise sharp */}
-        <aside className="hidden w-[220px] shrink-0 border-r border-[#222225] bg-[#000] lg:block" aria-label={t('layout.sidebar')}>
+        <aside className="hidden w-[220px] shrink-0 border-r border-enterprise-border bg-enterprise-bg lg:block" aria-label={t('layout.sidebar')}>
           <nav className="sticky top-[55px] max-h-[calc(100vh-55px)] overflow-y-auto p-3" aria-label={t('layout.desktopNav')}>
             <div className="space-y-4">
               {/* 总览 Dashboard solo with separation */}
-              <div className="space-y-1 border-b border-[#1a1a1e] pb-2 mb-2">
+              <div className="space-y-1 border-b border-enterprise-border-subtle pb-2 mb-2">
                 <NavLink
                   to={dashboardNav.to}
                   end
                   className={({ isActive }) =>
                     cn(
                       pillRailBase,
-                      isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA]',
+                      isActive ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <span className="font-medium tracking-tight">{tr(dashboardNav.labelKey)}</span>
-                      <span className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}>
-                        {tr(dashboardNav.subKey)}
-                      </span>
+                      {/* 英文模式下隐藏英文小注，避免 label/sub 自我重复 */}
+                      {locale === 'zh' ? (
+                        <span className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}>
+                          {tr(dashboardNav.subKey)}
+                        </span>
+                      ) : null}
                     </>
                   )}
                 </NavLink>
               </div>
 
-              <div className="h-px bg-[#222225]" aria-hidden="true" />
+              <div className="h-px bg-enterprise-border" aria-hidden="true" />
 
               {NAV_GROUPS.map((group) => (
                 <div key={group.headingKey} className="space-y-2">
@@ -238,18 +243,20 @@ export function Layout() {
                         className={({ isActive }) =>
                           cn(
                             pillRailBase,
-                            isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'text-[#A1A1AA] hover:border-[#222225] hover:text-[#FAFAFA]',
+                            isActive ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
                           )
                         }
                       >
                         {({ isActive }) => (
                           <>
                             <span className="font-medium tracking-tight">{tr(n.labelKey)}</span>
-                            <span
-                              className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}
-                            >
-                              {tr(n.subKey)}
-                            </span>
+                            {locale === 'zh' ? (
+                              <span
+                                className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}
+                              >
+                                {tr(n.subKey)}
+                              </span>
+                            ) : null}
                           </>
                         )}
                       </NavLink>
@@ -261,28 +268,37 @@ export function Layout() {
           </nav>
         </aside>
 
-        {/* main — enterprise bg-[#000] */}
+        {/* main — enterprise bg-enterprise-bg；flex-col + mt-auto footer 让短内容页也有页脚锚定，避免大片空黑 */}
         <main
           id="main"
           tabIndex={-1}
-          className="min-w-0 flex-1 bg-[#000] p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] sm:p-6 lg:pb-6"
+          className="flex min-w-0 flex-1 flex-col bg-enterprise-bg p-5 pb-16 outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:p-6 lg:pb-6"
           aria-label={t('layout.mainContent')}
         >
-          <Breadcrumb />
-          <div key={location.pathname} className="motion-route">
-            <Outlet />
+          <div className="flex-1">
+            <Breadcrumb />
+            <div key={location.pathname} className="motion-route">
+              <Outlet />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-enterprise-subtle">
+              <span className="border border-enterprise-border bg-enterprise-surface px-2.5 py-1">{t('layout.orgIsolated')}</span>
+              <span className="border border-enterprise-border bg-enterprise-surface px-2.5 py-1">{t('layout.modelsDeploymentsTraining')}</span>
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-enterprise-subtle">
-            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">{t('layout.orgIsolated')}</span>
-            <span className="border border-[#222225] bg-[#111113] px-2.5 py-1">{t('layout.modelsDeploymentsTraining')}</span>
-          </div>
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-subtle">
+            <span>InferenceAndTrain Console</span>
+            <div className="flex items-center gap-3">
+              <HealthProbe />
+              <span>© 2026 InferenceAndTrain</span>
+            </div>
+          </footer>
         </main>
       </div>
 
       {/* bottom bar — enterprise */}
       <nav
         aria-label={t('layout.mobileNav')}
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#222225] bg-[#000] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-enterprise-border bg-enterprise-bg lg:hidden"
       >
         <div className="relative flex min-h-10 items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="flex min-h-10 flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
@@ -295,8 +311,8 @@ export function Layout() {
                   cn(
                     pillLinkBase + ' whitespace-nowrap px-3 py-1.5',
                     isActive
-                      ? 'border-[#6366F1] bg-[#6366F1] text-white'
-                      : 'border-[#222225] bg-[#000] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]',
+                      ? 'border-enterprise-indigo bg-enterprise-indigo text-white'
+                      : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text',
                   )
                 }
               >
@@ -311,24 +327,24 @@ export function Layout() {
                 aria-label={t('layout.moreNav')}
                 aria-expanded={mobileMoreOpen}
                 onClick={() => setMobileMoreOpen((v) => !v)}
-                className="border border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]"
+                className="border border-enterprise-border bg-enterprise-bg text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
               >
                 <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
               </IconButton>
               {mobileMoreOpen && (
-                <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-[#222225] bg-[#000] p-1 shadow-none">
+                <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-enterprise-border bg-enterprise-bg p-1 shadow-none">
                   <div className="flex items-center justify-between px-2 py-1">
-                    <span className="font-mono text-xs tracking-wide text-[#A1A1AA]">{t('layout.more')}</span>
+                    <span className="font-mono text-xs tracking-wide text-enterprise-muted">{t('layout.more')}</span>
                     <IconButton
                       aria-label={t('layout.closeMoreNav')}
                       onClick={() => setMobileMoreOpen(false)}
                       size="sm"
-                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                      className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
                   </div>
-                  <div className="h-px bg-[#222225]" aria-hidden="true" />
+                  <div className="h-px bg-enterprise-border" aria-hidden="true" />
                   {NAV_GROUPS.map((group) => {
                     const items = group.items.filter((it) => mobileOverflow.some((m) => m.to === it.to))
                     if (!items.length) return null
@@ -342,8 +358,8 @@ export function Layout() {
                             onClick={() => setMobileMoreOpen(false)}
                             className={({ isActive }) =>
                               cn(
-                                'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
-                                isActive ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#000] text-[#FAFAFA] hover:border-[#3f3f46]',
+                                'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                                isActive ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-bg text-enterprise-text hover:border-enterprise-dim',
                               )
                             }
                           >

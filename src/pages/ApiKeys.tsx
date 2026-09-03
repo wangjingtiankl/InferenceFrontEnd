@@ -26,7 +26,11 @@ function errorMessage(error: unknown): string {
   return String(error)
 }
 
-export function ApiKeys() {
+/**
+ * 密钥管理（创建 / 列表 / 吊销）。`embedded` 时省略 PageHeader 并压缩纵向间距，
+ * 供演练场「密钥」页签内嵌复用 — 密钥管理只有这一份实现。
+ */
+export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
@@ -139,11 +143,11 @@ export function ApiKeys() {
 
   if (!activeOrgId) {
     return (
-      <div className="overflow-hidden border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-        <div role="alert" className="font-mono text-xs tabular-nums text-[#71717a]">
+      <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+        <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
           {t('keys.selectOrgToManage')}
         </div>
-        <p className="mt-2 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.chooseOrg')}</p>
+        <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.chooseOrg')}</p>
       </div>
     )
   }
@@ -194,25 +198,27 @@ export function ApiKeys() {
   const sortedCount = filtered.length
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        titleKey="keys.title"
-        descriptionKey="keys.description"
-      />
+    <div className={embedded ? 'space-y-4' : 'space-y-6'}>
+      {!embedded ? (
+        <PageHeader
+          titleKey="keys.title"
+          descriptionKey="keys.description"
+        />
+      ) : null}
       <div className="space-y-1">
         {storedKey ? (
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-[#A1A1AA]">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
-              {t('keys.storedForOrg')} <span className="font-medium tabular-nums text-[#FAFAFA]">{storedKey.slice(0, 12)}…</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
+              {t('keys.storedForOrg')} <span className="font-medium tabular-nums text-enterprise-text">{storedKey.slice(0, 12)}…</span>
             </span>
             <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 font-mono text-xs tabular-nums">
               {t('keys.copyStored')}
             </Button>
-            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-[#FAFAFA]">{t('keys.goToPlayground')}</Link>
+            <Link to="/playground" className="underline-offset-4 hover:underline hover:text-enterprise-text">{t('keys.goToPlayground')}</Link>
           </div>
         ) : (
-          <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.noStoredKey')}</p>
+          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.noStoredKey')}</p>
         )}
       </div>
 
@@ -232,11 +238,11 @@ export function ApiKeys() {
                 className="font-mono text-xs tabular-nums"
               />
               {isDuplicate && (
-                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-[#6366F1]">
+                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-enterprise-indigo">
                   {t('keys.nameDuplicate')}
                 </p>
               )}
-              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
+              <p className="font-mono text-xs tabular-nums text-enterprise-muted">
                 {t('keys.nameHint')}
               </p>
             </div>
@@ -249,33 +255,33 @@ export function ApiKeys() {
         </form>
 
         {lastKey && (
-          <div className="mt-4 overflow-hidden border border-[#222225] bg-[#111113]">
-            <div className="border-b border-[#222225] bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-[#6366F1]">{t('keys.copyNow')}</div>
+          <div className="mt-4 overflow-hidden border border-enterprise-border bg-enterprise-surface">
+            <div className="border-b border-enterprise-border bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-enterprise-indigo">{t('keys.copyNow')}</div>
             <div className="p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <code title={lastKey} className="flex-1 min-w-0 break-all border border-[#222225] bg-[#0a0a0a] px-2 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]">
+                <code title={lastKey} className="flex-1 min-w-0 break-all border border-enterprise-border bg-enterprise-raised px-2 py-2 font-mono text-xs tabular-nums text-enterprise-text">
                   {lastKey}
                 </code>
                 <Button size="default" variant="outline" onClick={handleCopy} className="font-mono text-xs tabular-nums">
                   {copied ? t('common.copied') : t('common.copy')}
                 </Button>
-                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-[#71717a]">
+                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-enterprise-subtle">
                   {t('keys.goToPlayground')}
                 </Link>
               </div>
               <span aria-live="polite" className="sr-only">
                 {copied ? t('keys.keyCopiedAria') : ''}
               </span>
-              <label className="mt-3 flex items-start gap-2 border border-[#222225] bg-[#111113] p-2.5">
+              <label className="mt-3 flex items-start gap-2 border border-enterprise-border bg-enterprise-surface p-2.5">
                 <input
                   type="checkbox"
                   checked={savedAck}
                   onChange={(e) => setSavedAck(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 border border-[#222225] text-[#6366F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                  className="mt-0.5 h-4 w-4 shrink-0 border border-enterprise-border text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 />
-                <span className="font-mono text-xs tabular-nums leading-4 text-[#FAFAFA]">
+                <span className="font-mono text-xs tabular-nums leading-4 text-enterprise-text">
                   {t('keys.haveSaved')}
-                  <span className="block font-mono text-xs tabular-nums font-normal text-[#A1A1AA]">{t('keys.willNotSeeAgain')}</span>
+                  <span className="block font-mono text-xs tabular-nums font-normal text-enterprise-muted">{t('keys.willNotSeeAgain')}</span>
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -291,27 +297,27 @@ export function ApiKeys() {
                 >
                   {t('keys.savedDismiss')}
                 </Button>
-                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.requiresCheckbox')}</span>
+                <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.requiresCheckbox')}</span>
               </div>
             </div>
           </div>
         )}
 
         {err && (
-          <div role="alert" className="mt-3 border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-[#ef4444]">
+          <div role="alert" className="mt-3 border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-enterprise-danger">
             {err}
           </div>
         )}
       </TerminalCard>
 
-      {/* List — NumberedRow/PricingRow grid inside BlueprintGrid gap-px bg-[#222225] */}
-      <BlueprintGrid className="gap-px bg-[#222225]">
+      {/* List — NumberedRow/PricingRow grid inside BlueprintGrid gap-px bg-enterprise-border */}
+      <BlueprintGrid className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222225] bg-[#111113] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">{t('keys.listTitle')}</h2>
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.maskedHint', { count: keys.length })}</span>
-              <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.routePath')}</span>
+              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('keys.listTitle')}</h2>
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.maskedHint', { count: keys.length })}</span>
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.routePath')}</span>
             </div>
             <div className="flex gap-2">
               <Input
@@ -333,17 +339,17 @@ export function ApiKeys() {
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('common.loading')}</div>
+            <div className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
           ) : list.isError ? (
             <div className="p-4">
-              <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-[#ef4444]">
+              <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-enterprise-danger">
                 {t('common.error')}: {errorMessage(list.error)}
               </div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>{t('common.retry')}</Button>
             </div>
           ) : keys.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-              <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
+            <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+              <p className="font-mono text-xs tabular-nums text-enterprise-muted">
                 {t('keys.noKeysYet')} <span className="font-mono tabular-nums">sk-…</span>
               </p>
               <Button
@@ -356,9 +362,9 @@ export function ApiKeys() {
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="p-4 font-mono text-xs tabular-nums text-[#A1A1AA]">{t('keys.noMatchesFor', { q })}</p>
+            <p className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.noMatchesFor', { q })}</p>
           ) : (
-            <div className="divide-y divide-[#222225]">
+            <div className="divide-y divide-enterprise-border">
               {filtered.map((k, idx) => {
                 const num = String(idx + 1).padStart(2, '0')
                 const prefix = k.prefix ?? 'sk-…'
@@ -374,11 +380,11 @@ export function ApiKeys() {
                     num={num}
                     title={k.name}
                     description={`${display} · ${created} · ${k.id.slice(0, 8)}`}
-                    className="bg-[#111113] hover:bg-[#0a0a0a]"
+                    className="bg-enterprise-surface hover:bg-enterprise-raised"
                   >
                     <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 border border-[#222225] bg-[#0a0a0a] px-2 py-1 font-mono text-xs tabular-nums text-[#FAFAFA]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5 border border-enterprise-border bg-enterprise-raised px-2 py-1 font-mono text-xs tabular-nums text-enterprise-text">
+                        <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
                         {display}
                       </span>
                       <Button
@@ -415,7 +421,7 @@ export function ApiKeys() {
                       </Button>
                     </div>
                     {revokeErr && revokeId === k.id ? (
-                      <p className="font-mono text-[12px] tabular-nums break-words text-[#ef4444]" role="alert">
+                      <p className="font-mono text-[12px] tabular-nums break-words text-enterprise-danger" role="alert">
                         {revokeErr}
                       </p>
                     ) : null}
@@ -426,14 +432,14 @@ export function ApiKeys() {
           )}
 
           {/* footer mono count */}
-          <div className="border-t border-[#222225] bg-[#111113] px-4 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
+          <div className="border-t border-enterprise-border bg-enterprise-surface px-4 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted">
             {t('keys.footer', { total: keys.length, visible: sortedCount })}
           </div>
 
           {keys.length > 0 && (
-            <div className="border-t border-[#222225] p-3 bg-[#111113]">
+            <div className="border-t border-enterprise-border p-3 bg-enterprise-surface">
               <TerminalCardDark className="p-0 overflow-hidden">
-                <div className="border-b border-[#222225] px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('keys.rawPayload')}</div>
+                <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.rawPayload')}</div>
                 <div className="p-3">
                   <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
                 </div>

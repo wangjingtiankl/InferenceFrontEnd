@@ -21,7 +21,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       role="group"
       aria-label={t('common.theme.label', { defaultValue: 'Theme' })}
       className={cn(
-        'inline-flex items-center rounded-full border border-[#222225] bg-[#111113] p-0.5 shadow-none',
+        'inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface p-0.5 shadow-none',
         className,
       )}
     >
@@ -37,10 +37,10 @@ export function ThemeToggle({ className }: { className?: string }) {
             title={o.label}
             onClick={() => setTheme(o.value)}
             className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
+              'inline-flex h-7 items-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
               active
-                ? `bg-[#FAFAFA] text-[#000] shadow-sm ${isAuto ? 'ring-1 ring-[#6366F1]' : ''}`
-                : 'text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA]',
+                ? `bg-enterprise-inverse text-enterprise-on-inverse shadow-sm ${isAuto ? 'ring-1 ring-enterprise-indigo' : ''}`
+                : 'text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text',
             )}
           >
             {o.value === 'light' ? (

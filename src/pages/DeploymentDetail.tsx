@@ -45,8 +45,8 @@ export function DeploymentDetail() {
     },
   })
 
-  if (!activeOrgId) return <div className="text-sm text-[#A1A1AA]">{t('deploymentDetail.selectOrg')}</div>
-  if (q.isLoading) return <div className="text-sm text-[#A1A1AA]">{t('deploymentDetail.loading')}</div>
+  if (!activeOrgId) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.selectOrg')}</div>
+  if (q.isLoading) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.loading')}</div>
   if (q.isError) {
     const err = q.error as unknown
     const isApi = err instanceof ApiError
@@ -62,20 +62,20 @@ export function DeploymentDetail() {
           role="alert"
           aria-live="assertive"
         >
-          <p className="font-mono text-xs font-semibold text-[#ef4444]">
+          <p className="font-mono text-xs font-semibold text-enterprise-danger">
             {status ? `${status} ` : ''}{displayCode}
           </p>
-          <p className="mt-1 text-xs leading-5 text-[#ef4444]">
+          <p className="mt-1 text-xs leading-5 text-enterprise-danger">
             {status === 404 ? t('deploymentDetail.notFoundHint') : t('deploymentDetail.loadFailed')}
           </p>
-          {status === 404 ? <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">{t('deploymentDetail.availableIds')}</p> : null}
+          {status === 404 ? <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.availableIds')}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span className="text-[#A1A1AA]">{t('deploymentDetail.requested')}</span>
+            <span className="text-enterprise-muted">{t('deploymentDetail.requested')}</span>
             <CopyableId id={id} len={12} />
-            <span className="text-[#A1A1AA]" title={nameProps.title}>{nameProps.short}</span>
+            <span className="text-enterprise-muted" title={nameProps.title}>{nameProps.short}</span>
           </div>
           <div className="mt-3">
-            <Link to="/deployments" className="inline-flex h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+            <Link to="/deployments" className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('deploymentDetail.backToDeploymentsBtn')}
             </Link>
           </div>
@@ -91,14 +91,14 @@ export function DeploymentDetail() {
     return (
       <div className="space-y-3">
         <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-4" role="alert">
-          <p className="font-mono text-xs font-semibold text-[#ef4444]">{t('deploymentDetail.notFound404')}</p>
-          <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">{t('deploymentDetail.availableIds')}</p>
+          <p className="font-mono text-xs font-semibold text-enterprise-danger">{t('deploymentDetail.notFound404')}</p>
+          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.availableIds')}</p>
           <div className="mt-2 flex items-center gap-2 font-mono text-xs">
             <CopyableId id={id} len={12} />
-            <span className="text-[#A1A1AA]" title={nameProps.title}>{nameProps.short}</span>
+            <span className="text-enterprise-muted" title={nameProps.title}>{nameProps.short}</span>
           </div>
           <div className="mt-3">
-            <Link to="/deployments" className="inline-flex h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+            <Link to="/deployments" className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('deploymentDetail.backToDeploymentsBtn')}
             </Link>
           </div>
@@ -112,14 +112,14 @@ export function DeploymentDetail() {
 
   return (
     <div className="space-y-6">
-      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs text-[#A1A1AA]">
-        <Link to="/deployments" className="rounded-none px-1 py-0.5 hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
+        <Link to="/deployments" className="rounded-none px-1 py-0.5 hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
           {t('deploymentDetail.breadcrumbDeployments')}
         </Link>
-        <span aria-hidden="true" className="text-[#A1A1AA]">
+        <span aria-hidden="true" className="text-enterprise-muted">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
         </span>
-        <span aria-current="page" className="max-w-[28ch] truncate font-medium text-[#FAFAFA]" title={d.name}>
+        <span aria-current="page" className="max-w-[28ch] truncate font-medium text-enterprise-text" title={d.name}>
           {d.name}
         </span>
       </nav>
@@ -128,32 +128,32 @@ export function DeploymentDetail() {
         <Link
           to="/deployments"
           aria-label={t('deploymentDetail.backAria')}
-          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-none border border-[#222225] bg-[#111113] px-3 text-sm font-medium text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] shrink-0"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo shrink-0"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('deploymentDetail.backToDeployments')}
         </Link>
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-[#FAFAFA] text-balance">{d.name}</h1>
-        <span key={d.state} className="inline-flex flex-col items-start gap-0.5">
-          {(() => { const h = humanStateLabel(d.state); return (
-            <>
-              <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
-              <Badge variant={stateBadge(d.state) as never} title={d.state} className="font-mono text-xs">{h.label}</Badge>
-            </>
-          )})()}
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-enterprise-text text-balance">{d.name}</h1>
+        <span key={d.state} className="inline-flex items-center">
+          {(() => {
+            const h = humanStateLabel(d.state, { t, domain: 'deployment' })
+            return (
+              <Badge variant={stateBadge(d.state) as never} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="font-mono text-xs">{h.label}</Badge>
+            )
+          })()}
         </span>
         <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
           <span
-            className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-[#6366F1]' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
+            className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
             role="status"
             aria-hidden={!((POLLING_STATES as readonly string[]).includes(d.state))}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
           </span>
           <span className="sr-only">{(POLLING_STATES as readonly string[]).includes(d.state) ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
         </div>
-        <span className="flex items-center gap-2 font-mono text-xs text-[#A1A1AA] break-all">
+        <span className="flex items-center gap-2 font-mono text-xs text-enterprise-muted break-all">
           <CopyableId id={d.id} len={8} />
           <span className="hidden sm:inline" title={idDisplayProps(d.name).title}>
             <CopyableId id={d.name} len={12} />
@@ -161,11 +161,11 @@ export function DeploymentDetail() {
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs">
-        <span className="text-[#A1A1AA]">{t('deploymentDetail.deploymentName')}</span>
-        <span className="font-medium text-[#FAFAFA] break-all" title={idDisplayProps(d.name).title}>{d.name}</span>
+      <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs">
+        <span className="text-enterprise-muted">{t('deploymentDetail.deploymentName')}</span>
+        <span className="font-medium text-enterprise-text break-all" title={idDisplayProps(d.name).title}>{d.name}</span>
         <CopyableId id={d.name} len={16} />
-        <span className="ml-auto text-[#A1A1AA] hidden sm:inline">{t('deploymentDetail.modelFieldHint')}</span>
+        <span className="ml-auto text-enterprise-muted hidden sm:inline">{t('deploymentDetail.modelFieldHint')}</span>
       </div>
 
       <Card variant="result">
@@ -174,54 +174,54 @@ export function DeploymentDetail() {
           <CardDescription>{t('deploymentDetail.details.desc')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-none border border-[#222225]">
+          <div className="overflow-x-auto rounded-none border border-enterprise-border">
             <table className="min-w-[720px] w-full text-left text-sm">
               <caption className="sr-only">{t('deploymentDetail.details.caption')}</caption>
-              <thead className="bg-[#0a0a0a] text-xs text-[#FAFAFA] font-mono">
+              <thead className="bg-enterprise-raised text-xs text-enterprise-text font-mono">
                 <tr>
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{t('deploymentDetail.details.field')}</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{t('deploymentDetail.details.value')}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.modelId')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.modelId')}</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">{d.modelId}</td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.versionId')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.versionId')}</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">{d.versionId}</td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.gpuTypeCount')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.gpuTypeCount')}</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     {d.gpuType} × {d.gpuCount}
                   </td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.tensorPipeline')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.tensorPipeline')}</th>
                   <td className="px-3 py-2 font-mono text-xs">
                     TP:{d.tensorParallelSize ?? '—'} PP:{d.pipelineParallelSize ?? '—'}
                   </td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.idleTimeout')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.idleTimeout')}</th>
                   <td className="px-3 py-2 font-mono text-xs">{d.idleTimeoutSeconds}s</td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.endpointUrl')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.endpointUrl')}</th>
                   <td className="px-3 py-2 font-mono text-xs break-all">
                     {d.endpointUrl ? (
-                      <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="underline decoration-[#222225] underline-offset-4 hover:text-[#FAFAFA]">
+                      <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="underline decoration-[#222225] underline-offset-4 hover:text-enterprise-text">
                         {d.endpointUrl}
                       </a>
                     ) : (
-                      <span className="text-[#A1A1AA]">{t('deploymentDetail.details.availableWhenReady')}</span>
+                      <span className="text-enterprise-muted">{t('deploymentDetail.details.availableWhenReady')}</span>
                     )}
                   </td>
                 </tr>
-                <tr className="border-b border-[#222225] last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-[#A1A1AA]">{t('deploymentDetail.details.createdAt')}</th>
+                <tr className="border-b border-enterprise-border last:border-0">
+                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.createdAt')}</th>
                   <td className="px-3 py-2 font-mono text-xs">{formatDateTimeLocale(d.createdAt, locale)}</td>
                 </tr>
               </tbody>
@@ -230,21 +230,21 @@ export function DeploymentDetail() {
           {d.state === 'failed' && (
             <div className="mt-3">
               <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-4" role="alert">
-                <p className="font-serif text-sm font-bold text-[#ef4444]">{t('deploymentDetail.failed.title')}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#ef4444]">
+                <p className="font-serif text-sm font-bold text-enterprise-danger">{t('deploymentDetail.failed.title')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-enterprise-danger">
                   {t('deploymentDetail.failed.desc')}{' '}
                   <span className="font-mono">failed</span>.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
-                    className="inline-flex h-8 items-center rounded-none bg-[#6366F1] px-3 text-xs font-medium text-white shadow-none hover:bg-[#6366F1]/90"
+                    className="inline-flex h-8 items-center rounded-none bg-enterprise-indigo px-3 text-xs font-medium text-white shadow-none hover:bg-[#6366F1]/90"
                   >
                     {t('deploymentDetail.failed.createReplacement')}
                   </Link>
                   <Link
                     to="/deployments"
-                    className="inline-flex h-8 items-center rounded-none border border-[#ef4444]/20 bg-[#111113] px-3 text-xs font-medium text-[#ef4444] hover:bg-[#ef4444]/10"
+                    className="inline-flex h-8 items-center rounded-none border border-[#ef4444]/20 bg-enterprise-surface px-3 text-xs font-medium text-enterprise-danger hover:bg-[#ef4444]/10"
                   >
                     {t('deploymentDetail.backToDeploymentsBtn')}
                   </Link>
@@ -255,11 +255,11 @@ export function DeploymentDetail() {
           {d.state === 'cold_starting' && (
             <div className="mt-3">
               <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3" role="status" aria-live="polite">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#6366F1]">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6366F1]" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-xs font-medium text-enterprise-indigo">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-indigo" aria-hidden="true" />
                   {t('deploymentDetail.coldStart.title')}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#6366F1]">
+                <p className="mt-1 text-xs leading-relaxed text-enterprise-indigo">
                   {t('deploymentDetail.coldStart.desc', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
                 </p>
               </div>
@@ -268,13 +268,13 @@ export function DeploymentDetail() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-              className={`inline-flex h-8 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-[#6366F1] text-white shadow-none hover:bg-[#6366F1]/90' : 'border border-[#222225] bg-[#111113] text-[#A1A1AA] cursor-not-allowed opacity-50'}`}
+              className={`inline-flex h-8 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-[#6366F1]/90' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
             >
               {t('deploymentDetail.playground')}
             </Link>
             <button
               onClick={() => void q.refetch()}
-              className="inline-flex h-8 items-center rounded-none border border-[#222225] bg-[#111113] px-3 text-xs font-medium hover:bg-[#0a0a0a]"
+              className="inline-flex h-8 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium hover:bg-enterprise-raised"
             >
               {t('deploymentDetail.refresh')}
             </button>
@@ -289,16 +289,16 @@ export function DeploymentDetail() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
-            <span className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-[#6366F1]' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1] motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+            <span className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
+              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
               {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
             </span>
-            <span className="font-mono text-xs text-[#A1A1AA]">{t('deploymentDetail.progress.stateVia', { state: d.state })}</span>
+            <span className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.progress.stateVia', { state: d.state })}</span>
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-medium tracking-wide text-[#A1A1AA]">{t('deploymentDetail.progress.mainFlow')}</div>
-            <BlueprintGrid className="gap-px bg-[#222225] rounded-none overflow-hidden" cols={2}>
+            <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('deploymentDetail.progress.mainFlow')}</div>
+            <BlueprintGrid className="gap-px bg-enterprise-border rounded-none overflow-hidden" cols={2}>
               {MAIN_FLOW.map((s, idx) => {
                 const n = String(idx + 1).padStart(2, '0')
                 const active = activeState === s
@@ -308,7 +308,7 @@ export function DeploymentDetail() {
                     num={n}
                     title={s}
                     description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
-                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-[#6366F1]' : 'focus-visible:ring-[#6366F1]'}
+                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
                       <Badge variant={stateBadge(s) as never} className={active ? 'ring-1 ring-[#6366F1]/20' : '' + ' font-mono text-xs'}>{s}</Badge>
@@ -320,8 +320,8 @@ export function DeploymentDetail() {
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-medium tracking-wide text-[#A1A1AA]">{t('deploymentDetail.progress.idleBranch')}</div>
-            <BlueprintGrid className="gap-px bg-[#222225] rounded-none overflow-hidden" cols={2}>
+            <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('deploymentDetail.progress.idleBranch')}</div>
+            <BlueprintGrid className="gap-px bg-enterprise-border rounded-none overflow-hidden" cols={2}>
               {IDLE_BRANCH.map((s, idx) => {
                 const n = String(MAIN_FLOW.length + idx + 1).padStart(2, '0')
                 const active = activeState === s
@@ -331,7 +331,7 @@ export function DeploymentDetail() {
                     num={n}
                     title={s}
                     description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
-                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-[#6366F1]' : 'focus-visible:ring-[#6366F1]'}
+                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
                       <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
@@ -348,7 +348,7 @@ export function DeploymentDetail() {
                     num={n}
                     title={s}
                     description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
-                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-[#6366F1]' : 'focus-visible:ring-[#6366F1]'}
+                    className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
                       <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
@@ -357,7 +357,7 @@ export function DeploymentDetail() {
                 )
               })}
             </BlueprintGrid>
-            <p className="font-mono text-xs text-[#A1A1AA]">{t('deploymentDetail.progress.autoScaleHint')}</p>
+            <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.progress.autoScaleHint')}</p>
           </div>
         </CardContent>
       </Card>

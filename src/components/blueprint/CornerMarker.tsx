@@ -9,7 +9,7 @@ export type CornerMarkerProps = React.HTMLAttributes<HTMLDivElement> & {
 /**
  * CornerMarker — aria-hidden corner brackets (enterprise registration marks).
  * Absolute inset-0 with four L-shaped borders. No interactive states; purely decorative.
- * Enterprise Black: border-[#222225] on dark bg.
+ * Enterprise Black: border-enterprise-border on dark bg.
  */
 export function CornerMarker({
   className,
@@ -24,7 +24,7 @@ export function CornerMarker({
   }
 
   // thickness via borderWidth; enterprise hairline #222225 on #000/#111113
-  const tClass = thickness === 1 ? 'border-[#222225]' : 'border-[#222225]'
+  const tClass = thickness === 1 ? 'border-enterprise-border' : 'border-enterprise-border'
 
   return (
     <div

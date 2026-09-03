@@ -43,10 +43,10 @@ export function StatusDistributionChart({
   if (total === 0 || data.length === 0) {
     return (
       <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} — no data`}>
-        <div className="flex min-h-[180px] flex-col items-center justify-center border border-dashed border-[#222225] bg-[#000] p-6 text-center shadow-none">
-          <PieChart className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-[#FAFAFA]">{emptyText}</p>
-          <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">{title ? `${title} will appear here once resources exist.` : 'Distribution appears once items exist.'}</p>
+        <div className="flex min-h-[180px] flex-col items-center justify-center border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center shadow-none">
+          <PieChart className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
+          <p className="mt-2 text-sm font-medium text-enterprise-text">{emptyText}</p>
+          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{title ? `${title} will appear here once resources exist.` : 'Distribution appears once items exist.'}</p>
         </div>
         <table className="sr-only">
           <caption>{title ?? 'Status distribution'} — no data</caption>
@@ -74,13 +74,13 @@ export function StatusDistributionChart({
     <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} with ${data.length} statuses`} className="space-y-3">
       {title ? (
         <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
-          <h4 className="font-mono text-xs font-medium tabular-nums tracking-wide text-[#FAFAFA]">{title}</h4>
-          <span className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">· {total} total</span>
+          <Activity className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
+          <h4 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{title}</h4>
+          <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">· {total} total</span>
         </div>
       ) : null}
 
-      <div className="space-y-2 border border-[#222225] bg-[#111113] p-4 shadow-none">
+      <div className="space-y-2 border border-enterprise-border bg-enterprise-surface p-4 shadow-none">
         {sorted.map((item) => {
           const pct = total > 0 ? (item.count / total) * 100 : 0
           const widthPct = max > 0 ? (item.count / max) * 100 : 0
@@ -89,12 +89,12 @@ export function StatusDistributionChart({
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium tabular-nums capitalize tracking-wide text-[#FAFAFA]">{item.label.replaceAll('_', ' ')}</span>
-                <span className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]">
+                <span className="font-mono text-xs font-medium tabular-nums capitalize tracking-wide text-enterprise-text">{item.label.replaceAll('_', ' ')}</span>
+                <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">
                   {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#222225]" aria-hidden="true">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-enterprise-border" aria-hidden="true">
                 <div
                   className="h-full rounded-full motion-transition"
                   style={{
@@ -110,7 +110,7 @@ export function StatusDistributionChart({
       </div>
 
       {/* visible summary mono axes */}
-      <p className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]" aria-hidden="true">
+      <p className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
         {sorted.length} status{sorted.length > 1 ? 'es' : ''} · leading {sorted[0]!.label.replaceAll('_', ' ')} ({sorted[0]!.count})
       </p>
 

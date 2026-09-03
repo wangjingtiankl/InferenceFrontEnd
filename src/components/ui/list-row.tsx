@@ -19,6 +19,7 @@ type ListRowProps = {
   id: string
   title: string
   badgeLabel?: string
+  stateDomain?: 'deployment' | 'training'
   badgeVariant?: React.ComponentProps<typeof Badge>['variant']
   primarySpec?: React.ReactNode
   createdAt?: unknown
@@ -37,6 +38,7 @@ export function ListRow({
   id,
   title,
   badgeLabel,
+  stateDomain,
   badgeVariant,
   primarySpec,
   createdAt,
@@ -82,27 +84,22 @@ export function ListRow({
 
   const badgeNode = badgeLabel ? (
     (() => {
-      const human = humanStateLabel(badgeLabel)
+      const human = humanStateLabel(badgeLabel, { t, domain: stateDomain })
+      // 单一本地化徽章 — 不再并排重复文字标签与 10px 微字 hint（排障入口在详情页/展开区）
       return (
-        <span key={badgeLabel} className="motion-status inline-flex flex-col items-start gap-0.5">
-          <span className="font-mono text-xs font-medium leading-none text-[#FAFAFA]">
-            {human.label}
-            {human.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{human.hint}</span> : null}
-          </span>
-          <Badge
-            variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}
-            title={human.label}
-            aria-hidden="true"
-            className="font-mono text-[10px] leading-none"
-          >
-            {human.label}
-          </Badge>
-        </span>
+        <Badge
+          key={badgeLabel}
+          variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}
+          title={human.hint ? `${human.label} · ${human.hint}` : human.label}
+          className="motion-status font-mono text-xs leading-none"
+        >
+          {human.label}
+        </Badge>
       )
     })()
   ) : null
 
-  const badgeA11yLabel = badgeLabel ? humanStateLabel(badgeLabel).label : ''
+  const badgeA11yLabel = badgeLabel ? humanStateLabel(badgeLabel, { t, domain: stateDomain }).label : ''
   const aria = ariaLabel ?? `${title}${badgeA11yLabel ? ` ${badgeA11yLabel}` : ''}${typeof primarySpec === 'string' ? ` ${primarySpec}` : ''}`
 
   const isClickable = Boolean(href || onSelect)
@@ -114,22 +111,22 @@ export function ListRow({
       onClick={isClickable ? handleSelect : undefined}
       onKeyDown={isClickable ? handleKeyDown : undefined}
       className={cn(
-        'group flex items-center gap-4 rounded-none border border-[#222225] bg-[#111113] p-4 text-left font-mono motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none',
+        'group flex items-center gap-4 rounded-none border border-enterprise-border bg-enterprise-surface p-4 text-left font-mono motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none',
         isClickable
-          ? 'cursor-pointer hover:bg-[#1A1A1E] hover:border-[#2a2a2e]'
+          ? 'cursor-pointer hover:bg-enterprise-raised hover:border-enterprise-border-strong'
           : 'cursor-default',
         className,
       )}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-mono text-sm font-semibold tracking-tight text-[#FAFAFA]">{title}</span>
+          <span className="truncate font-mono text-sm font-semibold tracking-tight text-enterprise-text">{title}</span>
           {badgeNode}
           {primarySpec != null && primarySpec !== '' ? (
-            <span className="font-mono text-xs text-[#A1A1AA]">{primarySpec}</span>
+            <span className="font-mono text-xs text-enterprise-muted">{primarySpec}</span>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-[#A1A1AA]">
+        <div className="flex flex-wrap items-center gap-1 font-mono text-xs text-enterprise-muted">
           <span className="truncate" title={fullId}>
             {short}
           </span>
@@ -140,18 +137,18 @@ export function ListRow({
             title={fullId}
             size="sm"
             variant="ghost"
-            className="h-6 w-6 shrink-0"
+            className="h-8 w-8 shrink-0"
             onClick={(e) => {
               e.stopPropagation()
               void handleCopy(e)
             }}
           >
-            {copied ? <Check className="h-3 w-3 text-[#22c55e]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+            {copied ? <Check className="h-3 w-3 text-enterprise-success" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           </IconButton>
         </div>
-        {description ? <p className="line-clamp-2 font-mono text-xs leading-5 text-[#A1A1AA]">{description}</p> : null}
+        {description ? <p className="line-clamp-2 font-mono text-xs leading-5 text-enterprise-muted">{description}</p> : null}
         {expandContent && expanded ? (
-          <div className="mt-2 border-t border-[#222225] pt-2 font-mono text-xs leading-5 text-[#A1A1AA]" onClick={(e) => e.stopPropagation()}>
+          <div className="mt-2 border-t border-enterprise-border pt-2 font-mono text-xs leading-5 text-enterprise-muted" onClick={(e) => e.stopPropagation()}>
             {expandContent}
           </div>
         ) : null}
@@ -163,7 +160,7 @@ export function ListRow({
             aria-expanded={expanded}
             size="sm"
             variant="ghost"
-            className="h-7 w-7 shrink-0"
+            className="h-8 w-8 shrink-0"
             onClick={(e) => {
               e.stopPropagation()
               setExpanded((v) => !v)
@@ -185,7 +182,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="h-[72px] motion-safe:animate-pulse motion-reduce:animate-none rounded-none border border-[#222225] bg-[#222225]"
+          className="h-[72px] motion-safe:animate-pulse motion-reduce:animate-none rounded-none border border-enterprise-border bg-enterprise-border"
         />
       ))}
     </div>
@@ -247,14 +244,14 @@ export function ListError({
         className,
       )}
     >
-      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-[#ef4444]">{message}</span>
+      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-enterprise-danger">{message}</span>
       {onRetry ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="min-h-9 shrink-0 rounded-full font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+          className="min-h-9 shrink-0 rounded-full font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
         >
           {t('common.retry')}
         </Button>

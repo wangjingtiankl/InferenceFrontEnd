@@ -1,35 +1,44 @@
 import { useTranslation } from 'react-i18next'
+import { useEffect } from 'react'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
+import type { Locale } from '@/i18n/config'
 
 export function LanguageSwitch({ className }: { className?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { locale, setLocale } = useLocale()
+
+  // 高亮以 i18n 当前语言为准（受控），store 仅作为切换入口 — 两者通过本 effect 双向同步，
+  // 彻底避免「内容已切语言但胶囊高亮不跟随」的失步。
+  const activeLocale: Locale = i18n.language === 'en' ? 'en' : 'zh'
+  useEffect(() => {
+    if (locale !== activeLocale) setLocale(activeLocale)
+  }, [activeLocale, locale, setLocale])
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
     // toggle between zh/en on arrow
-    setLocale(locale === 'zh' ? 'en' : 'zh')
+    setLocale(activeLocale === 'zh' ? 'en' : 'zh')
   }
 
   return (
     <div
       role="radiogroup"
       aria-label={t('common.language', { defaultValue: 'Language' })}
-      className={cn('inline-flex rounded-full border border-[#222225] bg-[#111113] p-0.5', className)}
+      className={cn('inline-flex rounded-full border border-enterprise-border bg-enterprise-surface p-0.5', className)}
       onKeyDown={onKeyDown}
     >
       <button
         type="button"
         role="radio"
         lang="zh"
-        aria-checked={locale === 'zh'}
-        tabIndex={locale === 'zh' ? 0 : -1}
+        aria-checked={activeLocale === 'zh'}
+        tabIndex={activeLocale === 'zh' ? 0 : -1}
         onClick={() => setLocale('zh')}
         className={cn(
-          'rounded-full px-3 py-1 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
-          locale === 'zh' ? 'bg-[#FAFAFA] text-[#000]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]',
+          'rounded-full px-3 py-1 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          activeLocale === 'zh' ? 'bg-enterprise-inverse text-enterprise-on-inverse' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >
         中文
@@ -38,12 +47,12 @@ export function LanguageSwitch({ className }: { className?: string }) {
         type="button"
         role="radio"
         lang="en"
-        aria-checked={locale === 'en'}
-        tabIndex={locale === 'en' ? 0 : -1}
+        aria-checked={activeLocale === 'en'}
+        tabIndex={activeLocale === 'en' ? 0 : -1}
         onClick={() => setLocale('en')}
         className={cn(
-          'rounded-full px-3 py-1 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000]',
-          locale === 'en' ? 'bg-[#FAFAFA] text-[#000]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]',
+          'rounded-full px-3 py-1 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          activeLocale === 'en' ? 'bg-enterprise-inverse text-enterprise-on-inverse' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >
         EN

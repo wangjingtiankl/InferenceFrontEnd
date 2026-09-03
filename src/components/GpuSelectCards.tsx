@@ -111,10 +111,10 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
 
   if (catalogQ.isLoading) {
     return (
-      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
+      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         {[0, 1, 2].map((i) => (
-          <BlueprintGridCell key={i} className="bg-[#111113] p-4 motion-safe:animate-pulse">
-            <div className="h-16 rounded-none bg-[#222225]" aria-hidden="true" />
+          <BlueprintGridCell key={i} className="bg-enterprise-surface p-4 motion-safe:animate-pulse">
+            <div className="h-16 rounded-none bg-enterprise-border" aria-hidden="true" />
           </BlueprintGridCell>
         ))}
       </BlueprintGrid>
@@ -125,14 +125,14 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     const msg = catalogQ.error instanceof Error ? catalogQ.error.message : String(catalogQ.error)
     const isCapacity = /NO_CAPACITY|503|PROVIDER_UNAVAILABLE/i.test(msg)
     return (
-      <div className="rounded-none border border-[#222225] bg-[#111113] p-4">
-        <p className="font-mono text-xs font-medium text-[#FAFAFA]">算力紧张，已为你保留推荐</p>
-        <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">
+      <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-4">
+        <p className="font-mono text-xs font-medium text-enterprise-text">算力紧张，已为你保留推荐</p>
+        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
           {isCapacity ? '已为你保留推荐 · 2分钟就绪 · 切换暂不可用' : '算力信息暂不可用'}
         </p>
         {selectedGpuType ? (
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#6366F1] bg-[#6366F1]/15 px-3 py-1 font-mono text-xs text-[#6366F1]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" aria-hidden="true" />
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-[#6366F1]/15 px-3 py-1 font-mono text-xs text-enterprise-indigo">
+            <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
             已推荐 · {selectedGpuType} · 2分钟就绪
           </div>
         ) : null}
@@ -142,8 +142,8 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
 
   if (!gpus.length) {
     return (
-      <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-4">
-        <p className="font-mono text-xs text-[#A1A1AA]">算力信息暂不可用</p>
+      <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
+        <p className="font-mono text-xs text-enterprise-muted">算力信息暂不可用</p>
       </div>
     )
   }
@@ -205,18 +205,18 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
 
   return (
     <div className="space-y-3">
-      <div className="rounded-none border border-[#6366F1] bg-[#6366F1]/10 p-3">
+      <div className="rounded-none border border-enterprise-indigo bg-[#6366F1]/10 p-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
           <Badge variant="success" className="font-mono text-xs">已推荐</Badge>
-          <span className="font-medium text-[#FAFAFA]">
+          <span className="font-medium text-enterprise-text">
             {recName}×1 · {recPriceText} · 2分钟就绪
           </span>
-          {recVram ? <span className="text-[#A1A1AA]">{recVram}MB</span> : null}
+          {recVram ? <span className="text-enterprise-muted">{recVram}MB</span> : null}
         </div>
-        <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">已为你保留 · 切换下方卡片可查看其它选项</p>
+        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">已为你保留 · 切换下方卡片可查看其它选项</p>
       </div>
 
-      <BlueprintGrid cols={3} className="gap-px bg-[#222225]">
+      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         {uniq.slice(0, 3).map((c) => {
           const g = c.gpu
           const name = nameOf(g)
@@ -229,19 +229,19 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
               key={c.key}
               type="button"
               onClick={() => handleSelect(name)}
-              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${isSelected ? 'bg-[#6366F1]/15 border border-[#6366F1] ring-1 ring-[#6366F1]/20' : 'bg-[#111113] border border-[#222225] hover:border-[#3f3f46] hover:bg-[#0a0a0a]'}`}
+              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-[#6366F1]/15 border border-enterprise-indigo ring-1 ring-[#6366F1]/20' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
             >
               <div className="flex items-center gap-2">
-                <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-[#6366F1]' : 'bg-[#71717a]'}`} aria-hidden="true" />
-                <span className="font-mono text-xs font-semibold text-[#FAFAFA]">{c.label}</span>
+                <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-[#71717a]'}`} aria-hidden="true" />
+                <span className="font-mono text-xs font-semibold text-enterprise-text">{c.label}</span>
                 {isSelected ? <Badge variant="default" className="ml-1 px-1.5 py-0 text-[10px]">已选</Badge> : null}
               </div>
-              <div className="mt-2 font-mono text-xs font-medium text-[#FAFAFA]">{name}</div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[#A1A1AA]">
+              <div className="mt-2 font-mono text-xs font-medium text-enterprise-text">{name}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
                 {vram ? <span>{vram}MB</span> : null}
                 <span>{priceHour}</span>
               </div>
-              <div className="mt-2 font-mono text-xs leading-4 text-[#71717a]">
+              <div className="mt-2 font-mono text-xs leading-4 text-enterprise-subtle">
                 {c.key === 'cheap' ? '更省钱 · 按需计费' : c.key === 'balanced' ? '均衡 · 性能与成本平衡' : c.key === 'fast' ? '更快 · 推理快 · 显存大' : '可选'}
               </div>
             </button>
@@ -249,7 +249,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
         })}
       </BlueprintGrid>
 
-      <p className="font-mono text-xs leading-4 text-[#71717a]">{t('deployments.gpuSelectHint', { defaultValue: '换算力将静默校验显存是否满足模型需求' })}</p>
+      <p className="font-mono text-xs leading-4 text-enterprise-subtle">{t('deployments.gpuSelectHint', { defaultValue: '换算力将静默校验显存是否满足模型需求' })}</p>
     </div>
   )
 }

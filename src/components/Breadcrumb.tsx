@@ -24,14 +24,10 @@ export function Breadcrumb() {
     [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => [n.to.slice(1), tr(n.labelKey)]),
   )
 
-  // Hidden top-level redirects: show friendly fallback label/target
+  // Hidden top-level redirects: show friendly fallback label/target（models/api-keys/billing/observability 已恢复为真实路由）
   const hiddenFallback: Record<string, { to: string; labelKey: string }> = {
     gpu: { to: '/deployments?selectGpu=1', labelKey: 'nav.deploy' },
     quantization: { to: '/training?tab=quantize', labelKey: 'nav.tuning' },
-    keys: { to: '/playground?tab=keys', labelKey: 'nav.integration' },
-    billing: { to: '/playground?tab=cost', labelKey: 'nav.integration' },
-    observability: { to: '/playground?tab=observe', labelKey: 'nav.integration' },
-    models: { to: '/datasets?selectModel=1', labelKey: 'nav.dataPrep' },
   }
 
   function humanizeSegment(seg: string): string {

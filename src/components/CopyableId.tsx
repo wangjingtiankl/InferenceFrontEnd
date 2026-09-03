@@ -20,7 +20,7 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
   const [copied, setCopied] = useState(false)
   const raw = (value ?? id) as unknown
   const full = String(raw ?? '')
-  if (!full) return <span className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}>—</span>
+  if (!full) return <span className={cn('font-mono text-xs text-enterprise-muted', monoClassName)}>—</span>
   const short = middle ? shortIdMiddle(full) : shortId(full, len)
   const { title } = idDisplayProps(full, { len, middle })
 
@@ -34,9 +34,9 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
 
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
-      {label ? <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{label}</span> : null}
+      {label ? <span className="font-mono text-xs tabular-nums text-enterprise-muted">{label}</span> : null}
       <span
-        className={cn('font-mono text-xs text-[#A1A1AA]', monoClassName)}
+        className={cn('font-mono text-xs text-enterprise-muted', monoClassName)}
         title={title}
       >
         {short}
@@ -52,7 +52,7 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
           void handleCopy()
         }}
       >
-        {copied ? <Check className="h-3 w-3 text-[#22c55e]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+        {copied ? <Check className="h-3 w-3 text-enterprise-success" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
       </IconButton>
     </span>
   )

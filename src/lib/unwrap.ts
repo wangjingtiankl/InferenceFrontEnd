@@ -104,10 +104,10 @@ export function formatDateLocale(value: unknown, locale: Locale): string {
   const d = parseDateValue(value)
   if (d === null) return value == null || value === '' ? '—' : String(value)
   try {
+    // 用户本地时区 — 不再把绝对时间强制转成 UTC 裸展示；绝对值仅保留在 title 里由调用方决定
     return new Intl.DateTimeFormat(localeTag(locale), {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: 'UTC',
     }).format(d)
   } catch {
     return d.toISOString().slice(0, 16).replace('T', ' ')
@@ -121,10 +121,9 @@ export function formatDateTimeLocale(value: unknown, locale: Locale): string {
     return new Intl.DateTimeFormat(localeTag(locale), {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: 'UTC',
-    }).format(d) + ' UTC'
+    }).format(d)
   } catch {
-    return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
+    return d.toISOString().slice(0, 19).replace('T', ' ')
   }
 }
 

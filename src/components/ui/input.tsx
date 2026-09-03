@@ -6,7 +6,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       type={type}
       className={cn(
-        'flex h-10 w-full rounded-control border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
+        'flex h-10 w-full rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:border-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -20,7 +20,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
   ({ className, ...props }, ref) => (
     <textarea
       className={cn(
-        'flex min-h-[80px] w-full rounded-control border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] placeholder:text-[#71717a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
+        'flex min-h-[80px] w-full rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:border-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -34,7 +34,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   ({ className, children, ...props }, ref) => (
     <select
       className={cn(
-        'flex h-10 w-full rounded-control border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:border-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] disabled:opacity-50 motion-reduce:transition-none',
+        'flex h-10 w-full rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:border-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 motion-reduce:transition-none',
         className,
       )}
       ref={ref}
@@ -47,5 +47,5 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 Select.displayName = 'Select'
 
 export const Label = ({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
-  <label className={cn('font-mono text-xs font-medium tracking-tight text-[#A1A1AA]', className)} {...props} />
+  <label className={cn('font-mono text-xs font-medium tracking-tight text-enterprise-muted', className)} {...props} />
 )

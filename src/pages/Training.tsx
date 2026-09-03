@@ -166,6 +166,12 @@ export function Training() {
     }
   }, [advancedOpen])
 
+  // 数据集行「用于训练」深链：/training?datasetId=… 预选数据集
+  useEffect(() => {
+    const ds = searchParams.get('datasetId')
+    if (ds) setDatasetId(ds)
+  }, [searchParams])
+
   const list = useQuery({
     queryKey: ['training-jobs', activeOrgId, filterState],
     queryFn: () =>
@@ -277,16 +283,16 @@ export function Training() {
   if (!activeOrgId) {
     return (
       <BlueprintShell>
-        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="training.title"
-            actions={<span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{t('training.jobsCount', { count: formatCount(0, locale) })}</span>}
+            actions={<span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(0, locale) })}</span>}
           />
         </div>
-        <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-          <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('training.noOrgTitle')}</p>
-          <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('training.noOrgDesc')}</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.selectOrg')}</a>
+        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+          <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.noOrgTitle')}</p>
+          <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('training.noOrgDesc')}</p>
+          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.selectOrg')}</a>
         </div>
       </BlueprintShell>
     )
@@ -374,14 +380,14 @@ export function Training() {
     <BlueprintShell>
       <div className="space-y-0">
         {/* header — title + live indicator */}
-        <div className="border-b border-[#222225] bg-[#111113] px-4 py-4">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="training.title"
             actions={
               <>
-                <span className="inline-flex items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 py-0.5 font-mono text-xs tabular-nums text-[#FAFAFA]">{t('training.jobsCount', { count: formatCount(count, locale) })}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-2.5 py-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                  <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-[#6366F1] motion-safe:animate-pulse' : 'bg-[#222225]'}`} />
+                <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(count, locale) })}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+                  <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('training.live') : t('training.idle')}</span>
                 </span>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
@@ -393,24 +399,24 @@ export function Training() {
         </div>
 
         {/* tabs: 训练任务 | 模型瘦身 */}
-        <div className="flex items-center gap-2 border-b border-[#222225] bg-[#000] px-4" role="tablist" aria-label="training tabs">
+        <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4" role="tablist" aria-label={t('training.tabsAria')}>
           <button
             type="button"
             role="tab"
             aria-selected={tab !== 'quantize'}
             onClick={() => setTab('jobs')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${tab !== 'quantize' ? 'border-[#6366F1] text-[#FAFAFA]' : 'border-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab !== 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
           >
-            训练任务
+            {t('training.tabs.jobs')}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'quantize'}
             onClick={() => setTab('quantize')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${tab === 'quantize' ? 'border-[#6366F1] text-[#FAFAFA]' : 'border-transparent text-[#A1A1AA] hover:text-[#FAFAFA]'}`}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab === 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
           >
-            模型瘦身 <span className="ml-1 rounded-full border border-[#222225] bg-[#111113] px-1.5 py-0 text-[10px] font-normal text-[#A1A1AA]">Quantization</span>
+            {t('training.tabs.quantize')}
           </button>
         </div>
 
@@ -421,14 +427,14 @@ export function Training() {
         ) : (
           <>
             {/* state filter — chip group (client-side) + count badges */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#222225] bg-[#000] px-4 py-3">
-          <span className="font-mono text-xs text-[#A1A1AA]">{t('common.filter')}</span>
+            <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+          <span className="font-mono text-xs text-enterprise-muted">{t('common.filter')}</span>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('training.filterGroupAria')}>
             <button
               type="button"
               onClick={() => setGroupFilter('all')}
               aria-pressed={groupFilter === 'all'}
-              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'all' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
             >
               {t('training.filter.all')} {count > 0 ? `(${formatCount(count, locale)})` : ''}
             </button>
@@ -436,7 +442,7 @@ export function Training() {
               type="button"
               onClick={() => setGroupFilter('active')}
               aria-pressed={groupFilter === 'active'}
-              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'active' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'active' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
             >
               {t('training.filter.active')}({formatCount(activeCount, locale)})
             </button>
@@ -444,31 +450,28 @@ export function Training() {
               type="button"
               onClick={() => setGroupFilter('terminal')}
               aria-pressed={groupFilter === 'terminal'}
-              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${groupFilter === 'terminal' ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'terminal' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
             >
               {t('training.filter.terminal')}({formatCount(terminalCount, locale)})
             </button>
           </div>
-          <span className="ml-auto hidden items-center gap-1.5 font-mono text-xs text-[#71717a] md:inline-flex" aria-hidden="true">
-            <span className="h-1 w-1 rounded-full bg-[#222225]" /> {t('training.filter.clientAndServer')}
-          </span>
         </div>
 
         {/* submit — progressive disclosure: ≤4 visible groups */}
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225] border-0">
-          <BlueprintGridCell className="bg-[#111113] p-4">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-4" onKeyDown={handleCardKeyDown}>
               <div>
-                <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-[#FAFAFA]">{t('training.submit.title')}</h2>
-                <p className="mt-1 text-xs leading-4 text-[#A1A1AA]">{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
+                <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('training.submit.title')}</h2>
+                <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
               </div>
 
               {/* Row 1: base model + version chips — model select first, then version chips appear only after model chosen */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">1</span>
-                  <Label className="text-[#FAFAFA]">{t('training.form.baseModel')}</Label>
-                  {baseModelId ? <span className="font-mono text-xs text-[#A1A1AA] hidden md:inline">{t('training.selectedWithVersions', { id: shortId(baseModelId), count: formatCount(versionOptions.length, locale) })}</span> : null}
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">1</span>
+                  <Label className="text-enterprise-text">{t('training.form.baseModel')}</Label>
+                  {baseModelId ? <span className="font-mono text-xs text-enterprise-muted hidden md:inline">{t('training.selectedWithVersions', { id: shortId(baseModelId), count: formatCount(versionOptions.length, locale) })}</span> : null}
                 </div>
                 <div className="grid gap-3 md:grid-cols-[280px_1fr]">
                   <div className="space-y-1.5">
@@ -481,7 +484,7 @@ export function Training() {
                         setBaseVersionId('')
                       }}
                       aria-label={t('training.aria.selectBaseModel')}
-                      className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                      className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
                     >
                       <option value="">{modelsQ.isLoading ? t('training.loading') : t('training.selectModelPlaceholder')}</option>
                       {modelOptions.map((m) => {
@@ -494,19 +497,19 @@ export function Training() {
                         )
                       })}
                     </Select>
-                    <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{modelsQ.isLoading ? t('training.loading') : t('training.modelsAndVersions', { count: modelOptions.length })}</span>
+                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{modelsQ.isLoading ? t('training.loading') : t('training.modelsAndVersions', { count: modelOptions.length })}</span>
                   </div>
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">{t('training.form.baseVersion')}</span>
+                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.baseVersion')}</span>
                     {!baseModelId ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#71717a]">{t('training.selectModelFirst')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-subtle">{t('training.selectModelFirst')}</div>
                     ) : versionsQ.isLoading ? (
-                      <div className="flex min-h-9 items-center gap-2 rounded-none border border-[#222225] bg-[#111113] px-3 py-2">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#A1A1AA] border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                        <span className="font-mono text-xs text-[#A1A1AA]">{t('training.loadingVersions')}</span>
+                      <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                        <span className="font-mono text-xs text-enterprise-muted">{t('training.loadingVersions')}</span>
                       </div>
                     ) : versionOptions.length === 0 ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#A1A1AA]">{t('training.form.noAvailableVersion')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('training.form.noAvailableVersion')}</div>
                     ) : (
                       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.selectBaseVersion')}>
                         {versionOptions.map((v) => {
@@ -518,31 +521,31 @@ export function Training() {
                               type="button"
                               onClick={() => setBaseVersionId(id)}
                               aria-pressed={isSelected}
-                              className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${isSelected ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+                              className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                               title={id}
                             >
-                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-[#6366F1]'}`} aria-hidden="true" />
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-enterprise-indigo'}`} aria-hidden="true" />
                               {shortId(id)}
-                              <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-[#0a0a0a] text-[#A1A1AA] border border-[#222225]'}`}>{t('training.available')}</span>
+                              <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-enterprise-raised text-enterprise-muted border border-enterprise-border'}`}>{t('training.available')}</span>
                             </button>
                           )
                         })}
                       </div>
                     )}
                     {baseModelId && versionOptions.length > 0 ? (
-                      <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{baseVersionId ? t('training.selectedVersion', { id: shortId(baseVersionId) }) : t('training.selectAvailableVersion')}</span>
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{baseVersionId ? t('training.selectedVersion', { id: shortId(baseVersionId) }) : t('training.selectAvailableVersion')}</span>
                     ) : null}
                   </div>
                 </div>
               </div>
 
               {/* Row 2: dataset picker — searchable combobox as cards/chips */}
-              <div className="space-y-2 border-t border-[#222225] pt-4">
+              <div className="space-y-2 border-t border-enterprise-border pt-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">2</span>
-                  <Label className="text-[#FAFAFA]">{t('training.form.dataset')}</Label>
-                  {datasetId ? <span className="font-mono text-xs text-[#A1A1AA] hidden md:inline">{t('training.selectedDataset', { id: shortId(datasetId) })}</span> : null}
-                  <span className="ml-auto font-mono text-xs text-[#71717a]">{datasets.isLoading ? t('training.loading') : t('training.datasetsCount', { count: formatCount(datasetOptions.length, locale) })}</span>
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">2</span>
+                  <Label className="text-enterprise-text">{t('training.form.dataset')}</Label>
+                  {datasetId ? <span className="font-mono text-xs text-enterprise-muted hidden md:inline">{t('training.selectedDataset', { id: shortId(datasetId) })}</span> : null}
+                  <span className="ml-auto font-mono text-xs text-enterprise-subtle">{datasets.isLoading ? t('training.loading') : t('training.datasetsCount', { count: formatCount(datasetOptions.length, locale) })}</span>
                 </div>
                 <div className="space-y-2">
                   <div className="flex gap-2">
@@ -552,15 +555,15 @@ export function Training() {
                         onChange={(e) => setDatasetSearch(e.target.value)}
                         placeholder={t('training.searchDatasetPlaceholder')}
                         aria-label={t('training.aria.searchDatasets')}
-                        className="h-8 rounded-none border-[#222225] bg-[#000] pl-8 font-mono text-xs focus-visible:ring-[#6366F1]"
+                        className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 font-mono text-xs focus-visible:ring-enterprise-indigo"
                       />
-                      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-[#71717a]">⌕</span>
+                      <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-enterprise-subtle">⌕</span>
                     </div>
                     {datasetSearch ? (
                       <button
                         type="button"
                         onClick={() => setDatasetSearch('')}
-                        className="inline-flex h-8 shrink-0 items-center rounded-full border border-[#222225] bg-[#111113] px-3 font-mono text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                        className="inline-flex h-8 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                       >
                         {t('training.clear')}
                       </button>
@@ -569,17 +572,17 @@ export function Training() {
                   {datasets.isLoading ? (
                     <div className="grid gap-2 md:grid-cols-2">
                       {[0, 1, 2, 3].map((i) => (
-                        <div key={i} className="h-[56px] animate-pulse rounded-none border border-[#222225] bg-[#111113] motion-reduce:animate-none" />
+                        <div key={i} className="h-[56px] animate-pulse rounded-none border border-enterprise-border bg-enterprise-surface motion-reduce:animate-none" />
                       ))}
                     </div>
                   ) : datasets.isError ? (
-                    <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs text-[#A1A1AA]">
+                    <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs text-enterprise-muted">
                       {t('training.loadFailed')} {datasets.error instanceof Error ? datasets.error.message : t('common.failed')}
-                      <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 text-xs font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">{t('training.retry')}</button>
+                      <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.retry')}</button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
-                    <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-4 text-center">
-                      <p className="font-mono text-xs text-[#A1A1AA]">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
+                    <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
+                      <p className="font-mono text-xs text-enterprise-muted">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
                     </div>
                   ) : (
                     <div className="grid max-h-[220px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('training.aria.selectDataset')}>
@@ -596,13 +599,13 @@ export function Training() {
                             type="button"
                             onClick={() => setDatasetId(id)}
                             aria-pressed={selected}
-                            className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${selected ? 'border-[#6366F1] bg-[#6366F1]/10' : 'border-[#222225] bg-[#000] hover:bg-[#0a0a0a] hover:border-[#2a2a2e]'}`}
+                            className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-[#6366F1]/10' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-[#FAFAFA]' : 'text-[#FAFAFA] group-hover:text-[#FAFAFA]'}`}>{name}</span>
-                              <span className="mt-0.5 block truncate font-mono text-xs text-[#A1A1AA]">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) } as never)}</span>
+                              <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
+                              <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) } as never)}</span>
                             </span>
-                            <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#71717a] group-hover:border-[#3f3f46]'}`} aria-hidden="true">
+                            <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle group-hover:border-enterprise-dim'}`} aria-hidden="true">
                               {selected ? '✓' : '·'}
                             </span>
                           </button>
@@ -611,27 +614,27 @@ export function Training() {
                     </div>
                   )}
                   {datasetId ? (
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-enterprise-muted">
                       <span>{t('training.selected')}</span>
                       <CopyableId id={datasetId} />
-                      <button type="button" onClick={() => setDatasetId('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-[#222225] bg-[#111113] px-2.5 text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">{t('training.clearSelection')}</button>
+                      <button type="button" onClick={() => setDatasetId('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.clearSelection')}</button>
                     </div>
                   ) : (
-                    <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.form.datasetHint')}</span>
+                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.datasetHint')}</span>
                   )}
                 </div>
               </div>
 
               {/* Row 3: method chips + gpuType + gpuCount — always visible */}
-              <div className="space-y-3 border-t border-[#222225] pt-4">
+              <div className="space-y-3 border-t border-enterprise-border pt-4">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#222225] bg-[#0a0a0a] font-mono text-xs font-semibold text-[#A1A1AA]">3</span>
-                  <Label className="text-[#FAFAFA]">{t('training.form.methodAndGpu')}</Label>
-                  <span className="ml-auto hidden font-mono text-xs text-[#71717a] md:inline">{t('training.recommendBadge')}</span>
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">3</span>
+                  <Label className="text-enterprise-text">{t('training.form.methodAndGpu')}</Label>
+                  <span className="ml-auto hidden font-mono text-xs text-enterprise-subtle md:inline">{t('training.recommendBadge')}</span>
                 </div>
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">{t('training.methodLabel')}</span>
+                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
                       {METHOD_ORDER.map((m) => {
                         const isSelected = method === m
@@ -641,19 +644,19 @@ export function Training() {
                             type="button"
                             onClick={() => setMethod(m)}
                             aria-pressed={isSelected}
-                            className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${isSelected ? 'border-[#6366F1] bg-[#6366F1] text-white hover:bg-[#6366F1]/90' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] hover:border-[#3f3f46]'}`}
+                            className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                             title={t(`training.methods.${m}`, { defaultValue: m })}
                           >
                             {m}
-                            <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-[#71717a]'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
+                            <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
                           </button>
                         )
                       })}
                     </div>
-                    <span className="block font-mono text-xs leading-none text-[#71717a]">{t('training.form.selectMethod')}</span>
+                    <span className="block font-mono text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
                   </div>
 
-                  <div className="grid gap-3 md:grid-cols-[1fr_140px_1fr]">
+                  <div className="grid gap-3 md:grid-cols-[1fr_140px]">
                     <div className="space-y-1.5">
                       <Label htmlFor="gpuType">{t('training.gpuTypeLabel')}</Label>
                       <Select
@@ -661,7 +664,7 @@ export function Training() {
                         value={gpuType}
                         onChange={(e) => setGpuType(e.target.value)}
                         aria-label={t('training.aria.gpuType')}
-                        className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                        className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
                       >
                         {catalogTypes.map((g) => {
                           const isRec = recommendedForMethod.includes(g.name)
@@ -673,10 +676,10 @@ export function Training() {
                           )
                         })}
                       </Select>
-                      <span className="flex items-center gap-1.5 font-mono text-xs leading-4 text-[#A1A1AA]" aria-live="polite">
-                        <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-[#6366F1]' : 'bg-[#A1A1AA]'}`} />
+                      <span className="flex items-center gap-1.5 font-mono text-xs leading-4 text-enterprise-muted" aria-live="polite">
+                        <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} />
                         {gpuHint}
-                        {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-[#6366F1]/20 bg-[#6366F1]/10 px-1.5 py-0 font-mono text-xs leading-none text-[#6366F1]">{t('training.recommendTag')}</span> : null}
+                        {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-[#6366F1]/20 bg-[#6366F1]/10 px-1.5 py-0 font-mono text-xs leading-none text-enterprise-indigo">{t('training.recommendTag')}</span> : null}
                       </span>
                     </div>
 
@@ -687,7 +690,7 @@ export function Training() {
                         value={String(gpuCount === '' ? 1 : gpuCount)}
                         onChange={(e) => setGpuCount(Number(e.target.value) as never)}
                         aria-label={t('training.aria.gpuCount')}
-                        className="h-9 rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                        className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
                       >
                         {[1, 2, 4, 8].map((n) => (
                           <option key={n} value={String(n)}>
@@ -695,38 +698,33 @@ export function Training() {
                           </option>
                         ))}
                       </Select>
-                      <span className="block font-mono text-xs leading-none text-[#A1A1AA]">1 · 2 · 4 · 8</span>
-                    </div>
-
-                    <div className="flex items-end">
-                      <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!canSubmit} className="w-full rounded-full focus-visible:ring-[#6366F1] focus-visible:ring-offset-[#000]">{t('training.submit.button')}</Button>
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">1 · 2 · 4 · 8</span>
                     </div>
                   </div>
-                  <p className="font-mono text-xs leading-4 text-[#71717a]">{t('training.form.quickSubmit')}</p>
                 </div>
               </div>
 
               {/* Advanced disclosure — hides custom gpuType free-text, FALLBACK details, manual ULID inputs, state filter fallback */}
-              <div className="border-t border-[#222225] pt-3">
+              <div className="border-t border-enterprise-border pt-3">
                 <button
                   type="button"
                   onClick={() => setAdvancedOpen((v) => !v)}
                   aria-expanded={advancedOpen}
                   aria-controls="training-advanced"
-                  className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                  className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${advancedOpen ? 'bg-[#6366F1] border-[#6366F1]' : 'bg-transparent border-[#A1A1AA]'}`} />
+                    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${advancedOpen ? 'bg-enterprise-indigo border-enterprise-indigo' : 'bg-transparent border-enterprise-muted'}`} />
                     {t('training.advanced')} {advancedOpen ? t('training.advancedCollapse') : t('training.advancedExpand')}
                   </span>
-                  <span aria-hidden="true" className="ml-2 text-[#71717a]">{advancedOpen ? '−' : '+'}</span>
+                  <span aria-hidden="true" className="ml-2 text-enterprise-subtle">{advancedOpen ? '−' : '+'}</span>
                 </button>
 
                 {advancedOpen ? (
-                  <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-[#222225] bg-[#000] p-3">
+                  <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
                     {/* manual ULID inputs fallback */}
                     <div className="space-y-2">
-                      <p className="font-mono text-xs font-medium text-[#FAFAFA]">{t('training.form.manualFallback')}</p>
+                      <p className="font-mono text-xs font-medium text-enterprise-text">{t('training.form.manualFallback')}</p>
                       <div className="grid gap-3 md:grid-cols-3">
                         <div className="space-y-1.5">
                           <Label htmlFor="baseModelId-manual">{t('training.form.baseModelIdManual')}</Label>
@@ -738,9 +736,9 @@ export function Training() {
                               setBaseVersionId('')
                             }}
                             placeholder={t('training.placeholders.modelUlid')}
-                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                            className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                           />
-                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.form.pasteUlid')}</span>
+                          <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.pasteUlid')}</span>
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="baseVersionId-manual">{t('training.form.baseVersionIdManual')}</Label>
@@ -749,10 +747,10 @@ export function Training() {
                             value={baseVersionId}
                             onChange={(e) => setBaseVersionId(e.target.value)}
                             placeholder={t('training.placeholders.versionUlid')}
-                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                            className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                             disabled={!baseModelId}
                           />
-                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.availableVersionPaste')}</span>
+                          <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.availableVersionPaste')}</span>
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="datasetId-manual">{t('training.form.datasetIdManual')}</Label>
@@ -761,15 +759,15 @@ export function Training() {
                             value={datasetId}
                             onChange={(e) => setDatasetId(e.target.value)}
                             placeholder={t('training.placeholders.datasetUlid')}
-                            className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                            className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                           />
-                          <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.pasteOrSelect')}</span>
+                          <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.pasteOrSelect')}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* custom gpuType free-text + FALLBACK details + gpuCount full range */}
-                    <div className="grid gap-3 border-t border-[#222225] pt-3 md:grid-cols-3">
+                    <div className="grid gap-3 border-t border-enterprise-border pt-3 md:grid-cols-3">
                       <div className="space-y-1.5">
                         <Label htmlFor="gpuType-custom">{t('training.customGpuType')}</Label>
                         <Input
@@ -777,9 +775,9 @@ export function Training() {
                           value={gpuType}
                           onChange={(e) => setGpuType(e.target.value)}
                           placeholder={t('training.placeholders.gpuExample')}
-                          className="font-mono text-xs focus-visible:ring-[#6366F1]"
+                          className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                         />
-                        <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.freeTextOverride')}</span>
+                        <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.freeTextOverride')}</span>
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="gpuCount-custom">{t('training.gpuCountRange')}</Label>
@@ -798,34 +796,34 @@ export function Training() {
                             if (gpuCount === '') setGpuCount(1)
                             else setGpuCount(clampGpuCount(gpuCount))
                           }}
-                          className="focus-visible:ring-[#6366F1]"
+                          className="focus-visible:ring-enterprise-indigo"
                         />
-                        <span className="block font-mono text-xs leading-none text-[#A1A1AA]">{t('training.fullRange')}</span>
+                        <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.fullRange')}</span>
                       </div>
                       <div className="space-y-1.5">
-                        <span className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">{t('training.form.availableGpuFallback')}</span>
-                        <details className="group rounded-none border border-[#222225] bg-[#111113] px-3 py-2">
-                          <summary className="cursor-pointer list-none font-mono text-xs text-[#A1A1AA] underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">{t('training.form.expandFallback')}</summary>
+                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.availableGpuFallback')}</span>
+                        <details className="group rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
+                          <summary className="cursor-pointer list-none font-mono text-xs text-enterprise-muted underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.form.expandFallback')}</summary>
                           <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('training.aria.fallbackGpuTypes')}>
                             {FALLBACK_GPU_TYPES.map((n) => (
-                              <span key={n} className="inline-flex items-center rounded-full border border-[#222225] bg-[#000] px-2 py-0.5 font-mono text-xs text-[#A1A1AA]">
+                              <span key={n} className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-mono text-xs text-enterprise-muted">
                                 {n}
                               </span>
                             ))}
                           </div>
-                          <p className="mt-2 font-mono text-xs leading-4 text-[#71717a]">{t('training.form.catalogFallbackHint')}</p>
+                          <p className="mt-2 font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.catalogFallbackHint')}</p>
                         </details>
                       </div>
                     </div>
 
                     {/* state filter fallback — original Select */}
-                    <div className="space-y-1.5 border-t border-[#222225] pt-3">
+                    <div className="space-y-1.5 border-t border-enterprise-border pt-3">
                       <Label htmlFor="training-state-select-advanced">{t('training.form.serverStateFilter')}</Label>
                       <Select
                         id="training-state-select-advanced"
                         value={filterState}
                         onChange={(e) => setFilterState(e.target.value)}
-                        className="h-9 w-full max-w-[320px] rounded-none border-[#222225] bg-[#111113] font-mono text-xs text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA] focus-visible:ring-[#6366F1]"
+                        className="h-9 w-full max-w-[320px] rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
                         aria-label={t('training.aria.filterByState')}
                       >
                         <option value="">{t('training.form.allStatesServer')}</option>
@@ -852,24 +850,37 @@ export function Training() {
                           })}
                         </optgroup>
                       </Select>
-                      <span className="block font-mono text-xs leading-4 text-[#A1A1AA]">{t('training.form.serverStateHint')}</span>
+                      <span className="block font-mono text-xs leading-4 text-enterprise-muted">{t('training.form.serverStateHint')}</span>
                     </div>
                   </div>
                 ) : null}
               </div>
 
+              {/* 提交 — 表单末尾通栏，算力行保持纯选择 */}
+              <div className="space-y-1.5 border-t border-enterprise-border pt-4">
+                <Button
+                  onClick={() => submit.mutate()}
+                  loading={submit.isPending}
+                  disabled={!canSubmit}
+                  className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
+                >
+                  {t('training.submit.button')} <span aria-hidden="true" className="ml-1">→</span>
+                </Button>
+                <p className="text-center font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
+              </div>
+
               {err && (
-                <div className={`rounded-none p-3 text-sm ${isQuotaError ? 'border border-dashed border-[#222225] bg-[#000] text-[#FAFAFA]' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-[#ef4444]'}`}>
+                <div className={`rounded-none p-3 text-sm ${isQuotaError ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger'}`}>
                   <span className="font-mono text-xs break-all">{err}</span>
                   {isQuotaError && (
-                    <div className="mt-1.5 rounded-none border border-dashed border-[#222225] bg-[#000] px-2.5 py-2 font-mono text-xs leading-5 text-[#A1A1AA]">
+                    <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 font-mono text-xs leading-5 text-enterprise-muted">
                       {t('training.quotaHint')}
                     </div>
                   )}
                 </div>
               )}
               {!err && (
-                <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 text-xs leading-relaxed text-[#A1A1AA]">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
+                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
               )}
             </div>
           </BlueprintGridCell>
@@ -877,51 +888,51 @@ export function Training() {
 
         {/* list states */}
         {list.isLoading ? (
-          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
             {[0, 1, 2].map((i) => (
-              <BlueprintGridCell key={i} className="bg-[#111113] p-4">
+              <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
                 <div className="flex items-center gap-4">
-                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
+                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-40 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
-                    <div className="h-3 w-56 animate-pulse rounded-full bg-[#222225] motion-reduce:animate-none" />
+                    <div className="h-3 w-40 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
+                    <div className="h-3 w-56 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
                   </div>
                 </div>
               </BlueprintGridCell>
             ))}
           </BlueprintGrid>
         ) : list.isError ? (
-          <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-            <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('training.list.failedTitle')}</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('training.list.failedDesc')}</p>
-            <p className="mt-1 font-mono text-xs break-all text-[#A1A1AA]">{list.error instanceof Error ? list.error.message : t('common.failed')}</p>
-            <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.retry')}</button>
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+            <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.list.failedTitle')}</p>
+            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('training.list.failedDesc')}</p>
+            <p className="mt-1 font-mono text-xs break-all text-enterprise-muted">{list.error instanceof Error ? list.error.message : t('common.failed')}</p>
+            <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.retry')}</button>
           </div>
         ) : jobs.length === 0 ? (
           filterState || groupFilter !== 'all' ? (
-            <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-              <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('training.empty.noMatchingJobs')}</p>
-              <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">{filterState ? t('training.list.noMatchingDesc', { state: filterState }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: groupFilter }) : t('training.noMatchingJobs')}</p>
+            <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+              <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.empty.noMatchingJobs')}</p>
+              <p className="mt-1 text-xs leading-5 text-enterprise-muted">{filterState ? t('training.list.noMatchingDesc', { state: filterState }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: groupFilter }) : t('training.noMatchingJobs')}</p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => setFilterState('')} className="inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.clearServerFilter')}</button>
-                <button type="button" onClick={() => setGroupFilter('all')} className="inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.clearClientFilter')}</button>
+                <button type="button" onClick={() => setFilterState('')} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.clearServerFilter')}</button>
+                <button type="button" onClick={() => setGroupFilter('all')} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.clearClientFilter')}</button>
               </div>
             </div>
           ) : (
-            <div className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-              <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('training.empty.noJobsYet')}</p>
-              <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-[#A1A1AA]">{t('training.list.noJobsDesc')}</p>
-              <button type="button" onClick={() => document.getElementById('training-model-select')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-[#FAFAFA] px-5 text-xs font-medium tabular-nums text-[#000] hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.empty.submitFirst')}</button>
+            <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+              <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.empty.noJobsYet')}</p>
+              <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-enterprise-muted">{t('training.list.noJobsDesc')}</p>
+              <button type="button" onClick={() => document.getElementById('training-model-select')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.submitFirst')}</button>
             </div>
           )
         ) : filteredJobs.length === 0 ? (
-          <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-            <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('training.empty.noMatchingJobs')}</p>
-            <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">{t('training.clientFilterNoResult', { filter: groupFilter, count: formatCount(count, locale) })}</p>
-            <button type="button" onClick={() => setGroupFilter('all')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-[#222225] bg-[#111113] px-4 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.empty.clearFilter')}</button>
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+            <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.empty.noMatchingJobs')}</p>
+            <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('training.clientFilterNoResult', { filter: groupFilter, count: formatCount(count, locale) })}</p>
+            <button type="button" onClick={() => setGroupFilter('all')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.clearFilter')}</button>
           </div>
         ) : (
-          <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
+          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
             {filteredJobs.map((j, idx) => {
               const jr = j as unknown as Record<string, unknown>
               const jId = String(jr.id ?? `job-${idx}`)
@@ -934,17 +945,18 @@ export function Training() {
               return (
                 <NumberedRow key={jId} num={num} title={title} description={`${jMethod} · ${String(jr.gpuType ?? '—')}×${String(jr.gpuCount ?? '—')}`} href={`/training/${jId}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    {(() => { const h = humanStateLabel(jState); return (
-                      <span className="inline-flex flex-col items-start gap-0.5">
-                        <span className="font-mono text-xs font-medium text-[#FAFAFA]">{h.label}{h.hint ? <span className="ml-1 text-[10px] font-normal text-[#A1A1AA]">{h.hint}</span> : null}</span>
+                    {(() => {
+                      // 训练域状态词（failed → 训练失败，与部署域「未就绪」区分）；错误原因已在行尾展示
+                      const h = humanStateLabel(jState, { t, domain: 'training' })
+                      return (
                         <Badge variant={stateBadge(jState) as never} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
-                      </span>
-                    )})()}
-                    <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
-                    <span aria-hidden="true" className="text-[#A1A1AA]">·</span>
-                    <span className="font-mono text-xs text-[#A1A1AA]">{jMethod}</span>
+                      )
+                    })()}
+                    <span className="font-mono text-xs tabular-nums text-enterprise-muted">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
+                    <span aria-hidden="true" className="text-enterprise-muted">·</span>
+                    <span className="font-mono text-xs text-enterprise-muted">{jMethod}</span>
                     <span className="ml-1 inline-flex items-center gap-1">
-                      <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none">{t('training.list.detail')}</Link>
+                      <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.list.detail')}</Link>
                       {canCancel && (
                         <button
                           type="button"
@@ -953,7 +965,7 @@ export function Training() {
                             e.stopPropagation()
                             setConfirmCancelId(jId)
                           }}
-                          className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                          className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                         >{t('training.list.cancel')}</button>
                       )}
                       {canResume && (
@@ -964,7 +976,8 @@ export function Training() {
                             e.stopPropagation()
                             resume.mutate(jId)
                           }}
-                          className="inline-flex h-7 items-center rounded-full border border-[#222225] bg-[#111113] px-3 text-xs font-medium tabular-nums text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                          title={t('training.list.resumeTitle')}
+                          className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                         >{t('training.list.resume')}</button>
                       )}
                     </span>
@@ -976,7 +989,7 @@ export function Training() {
                         <span aria-hidden="true">→</span> <span>{t('training.list.output')}</span> <CopyableId id={jr.outputVersionId} />
                       </>
                     ) : null}
-                    {jr.error ? <span className="break-all text-[#ef4444]">{String(jr.error)}</span> : null}
+                    {jr.error ? <span className="break-all text-enterprise-danger">{String(jr.error)}</span> : null}
                   </span>
                 </NumberedRow>
               )

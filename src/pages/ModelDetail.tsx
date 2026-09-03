@@ -170,9 +170,9 @@ export function ModelDetail() {
   if (!activeOrgId)
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.noOrg.text')}</p>
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.noOrg.text')}</p>
             <div className="mt-3 flex justify-center">
               <AnnouncementPill variant="outline" onClick={() => window.location.assign('/models')}>
                 {t('modelDetail.noOrg.goToModels')}
@@ -185,18 +185,18 @@ export function ModelDetail() {
   if (modelQ.isLoading) {
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] p-4">
-            <div className="h-5 w-32 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-            <div className="mt-3 h-4 w-full animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-            <div className="mt-2 h-3 w-2/3 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="h-5 w-32 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+            <div className="mt-3 h-4 w-full animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+            <div className="mt-2 h-3 w-2/3 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
           </BlueprintGridCell>
-          <BlueprintGridCell className="bg-[#111113] p-4">
-            <div className="h-4 w-28 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="h-4 w-28 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
             <div className="mt-3 grid gap-4 md:grid-cols-3">
-              <div className="h-9 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-              <div className="h-9 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-              <div className="h-9 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
+              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
@@ -208,9 +208,9 @@ export function ModelDetail() {
     const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('common.error')
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-            <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">{text}</p>
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{text}</p>
             <div className="mt-3 flex justify-center gap-2">
               <AnnouncementPill variant="outline" onClick={() => modelQ.refetch()}>
                 {t('modelDetail.retry')}
@@ -230,35 +230,35 @@ export function ModelDetail() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]">
+      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted">
         <Link
           to={modelsHref}
-          className="rounded-none px-1 py-0.5 hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+          className="rounded-none px-1 py-0.5 hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
         >
           {t('modelDetail.modelsBreadcrumb')}
         </Link>
-        <span aria-hidden="true" className="text-[#A1A1AA]">
+        <span aria-hidden="true" className="text-enterprise-muted">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
         </span>
-        <span aria-current="page" className="max-w-[32ch] truncate font-medium text-[#FAFAFA]" title={modelName}>
+        <span aria-current="page" className="max-w-[32ch] truncate font-medium text-enterprise-text" title={modelName}>
           {modelName}
         </span>
-        <span aria-hidden="true" className="text-[#A1A1AA]">
+        <span aria-hidden="true" className="text-enterprise-muted">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
         </span>
-        <span className="font-mono text-[#A1A1AA]">{t('modelDetail.version')}</span>
+        <span className="font-mono text-enterprise-muted">{t('modelDetail.version')}</span>
       </nav>
 
       <div className="flex flex-wrap items-center gap-3 min-w-0">
         <Link
           to={modelsHref}
           aria-label={t('modelDetail.backToModelsAria')}
-          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-[#222225] bg-[#111113] px-3 text-sm font-medium text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] shrink-0"
+          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo shrink-0"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('modelDetail.backToModels')}
         </Link>
-        <h1 className="min-w-0 flex-1 truncate break-words font-mono text-2xl font-bold tracking-tight text-[#FAFAFA]" title={modelName}>
+        <h1 className="min-w-0 flex-1 truncate break-words font-mono text-2xl font-bold tracking-tight text-enterprise-text" title={modelName}>
           {modelName}
         </h1>
         {model?.lifecycleState && (
@@ -269,36 +269,36 @@ export function ModelDetail() {
       </div>
 
       <BlueprintShell className="overflow-hidden">
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] p-0">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard title={t('modelDetail.overview.title')} subtitle={t('modelDetail.overview.subtitle')} className="rounded-none border-0 shadow-none">
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.id')}</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+                    <span className="text-enterprise-muted">{t('modelDetail.fields.id')}</span>
                     <CopyableId id={model?.id ?? modelId} len={8} monoClassName="tabular-nums" />
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
-                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.defaultVersionId')}</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+                    <span className="text-enterprise-muted">{t('modelDetail.fields.defaultVersionId')}</span>
                     {model?.defaultVersionId ? (
                       <CopyableId id={model.defaultVersionId} len={8} monoClassName="tabular-nums" />
                     ) : (
-                      <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</span>
+                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
                     )}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]" title={model?.createdAt ?? ''}>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.createdAt ?? ''}>
                     {formatDateTimeLocale(model?.createdAt, locale)}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#A1A1AA]" title={model?.updatedAt ?? ''}>
-                    <span className="text-[#A1A1AA]">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
+                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.updatedAt ?? ''}>
+                    <span className="text-enterprise-muted">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
                   </span>
                 </div>
-                {model?.description ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-[#A1A1AA]">{model.description}</p> : <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</p>}
+                {model?.description ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-enterprise-muted">{model.description}</p> : <p className="font-mono text-xs tabular-nums text-enterprise-muted">—</p>}
               </div>
             </TerminalCard>
           </BlueprintGridCell>
 
-          <BlueprintGridCell className="bg-[#111113] p-0">
+          <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard
               title={t('modelDetail.createVersion.title')}
               subtitle={t('modelDetail.createVersion.subtitle')}
@@ -318,7 +318,7 @@ export function ModelDetail() {
                       onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">
+                    <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
                       {t('modelDetail.createVersion.weightHelp')}
                     </p>
                   </div>
@@ -334,7 +334,7 @@ export function ModelDetail() {
                       className="rounded-none font-mono text-xs tabular-nums"
                       aria-describedby="manifest-help"
                     />
-                    <p id="manifest-help" className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">
+                    <p id="manifest-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
                       {t('modelDetail.createVersion.manifestHelp')}
                     </p>
                   </div>
@@ -349,7 +349,7 @@ export function ModelDetail() {
                       placeholder={t('modelDetail.createVersion.tagPlaceholder')}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p className="font-mono text-xs tabular-nums leading-none text-[#A1A1AA]">{t('modelDetail.createVersion.tagHelp')}</p>
+                    <p className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('modelDetail.createVersion.tagHelp')}</p>
                   </div>
                 </div>
 
@@ -357,24 +357,24 @@ export function ModelDetail() {
                   <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-full">
                     {t('modelDetail.createVersion.upload')}
                   </Button>
-                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.createVersion.hint')}</span>
+                  <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
                 </div>
 
                 <div aria-live="polite" className="space-y-2">
                   {progress && (
-                    <div className="rounded-none border border-[#222225] bg-[#111113] p-2 font-mono text-xs tabular-nums text-[#FAFAFA]">{progress}</div>
+                    <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 font-mono text-xs tabular-nums text-enterprise-text">{progress}</div>
                   )}
-                  {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 font-mono text-xs tabular-nums text-[#FAFAFA]">{msg}</div>}
-                  {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-[#FAFAFA]">{err}</div>}
+                  {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{msg}</div>}
+                  {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{err}</div>}
                 </div>
 
                 {polledVersion && polledVersion.lifecycleState === 'validating' && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex items-center gap-2 rounded-none border border-[#222225] bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium text-[#FAFAFA]"
+                    className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium text-enterprise-text"
                   >
-                    <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-[#22c55e]" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-enterprise-success" aria-hidden="true" />
                     <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <Badge variant={stateBadge('validating') as never} className="font-mono text-xs tabular-nums">
                       {t('modelDetail.validation.validating')}
@@ -389,7 +389,7 @@ export function ModelDetail() {
                   </div>
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 font-mono text-xs tabular-nums font-medium text-[#FAFAFA]">
+                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 font-mono text-xs tabular-nums font-medium text-enterprise-text">
                     <Badge variant={stateBadge(polledVersion.lifecycleState) as never} className="font-mono text-xs tabular-nums">
                       {polledVersion.lifecycleState}
                     </Badge>
@@ -397,7 +397,7 @@ export function ModelDetail() {
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
                         to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
-                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-[#111113] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
                         {t('modelDetail.validation.deployThis')}
                       </Link>
@@ -406,7 +406,7 @@ export function ModelDetail() {
                 )}
 
                 {!polledVersion && !createdVersionId && (
-                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-3 font-mono text-xs tabular-nums text-[#A1A1AA]">
+                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs tabular-nums text-enterprise-muted">
                     {t('modelDetail.validation.noRecent')}
                   </div>
                 )}
@@ -414,12 +414,12 @@ export function ModelDetail() {
             </TerminalCard>
           </BlueprintGridCell>
 
-          <BlueprintGridCell className="bg-[#111113] p-0">
+          <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard
               title={t('modelDetail.versions.title')}
               subtitle={t('modelDetail.versions.subtitle')}
               headerAction={
-                <span className="hidden font-mono text-xs tabular-nums text-[#A1A1AA] sm:inline">{t('modelDetail.versions.total', { count: versions.length })}</span>
+                <span className="hidden font-mono text-xs tabular-nums text-enterprise-muted sm:inline">{t('modelDetail.versions.total', { count: versions.length })}</span>
               }
               className="rounded-none border-0 shadow-none"
             >
@@ -437,7 +437,7 @@ export function ModelDetail() {
                       <IconButton
                         type="button"
                         onClick={() => setTagFilter('')}
-                        className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-[#A1A1AA] hover:bg-[#0a0a0a]"
+                        className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-enterprise-muted hover:bg-enterprise-raised"
                         aria-label={t('modelDetail.versions.filterClear')}
                         size="sm"
                         variant="ghost"
@@ -446,19 +446,19 @@ export function ModelDetail() {
                       </IconButton>
                     )}
                   </div>
-                  <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
+                  <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
                 </div>
 
                 {versionsListQ.isLoading ? (
                   <div className="space-y-2">
-                    <div className="h-8 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-[#111113] motion-reduce:animate-none" />
+                    <div className="h-8 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
                   </div>
                 ) : versionsListQ.isError ? (
-                  <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-                    <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
+                  <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+                    <p className="font-mono text-xs tabular-nums text-enterprise-muted">
                       {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
                         (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
                         t('common.error')}
@@ -473,8 +473,8 @@ export function ModelDetail() {
                     </div>
                   </div>
                 ) : filteredVersions.length === 0 ? (
-                  <div className="border border-dashed border-[#222225] bg-[#000] p-6 text-center">
-                    <p className="font-mono text-xs tabular-nums text-[#A1A1AA]">
+                  <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+                    <p className="font-mono text-xs tabular-nums text-enterprise-muted">
                       {versions.length === 0 ? t('modelDetail.versions.emptyNoVersions') : t('modelDetail.versions.emptyNoMatch')}
                     </p>
                     {versions.length === 0 ? (
@@ -492,39 +492,39 @@ export function ModelDetail() {
                     )}
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-none border border-[#222225]">
+                  <div className="overflow-x-auto rounded-none border border-enterprise-border">
                     <table className="min-w-[720px] w-full text-left">
                       <caption className="sr-only">{t('modelDetail.versions.table.caption')}</caption>
-                      <thead className="bg-[#111113] text-[#A1A1AA]">
-                        <tr className="border-b border-[#222225]">
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                      <thead className="bg-enterprise-surface text-enterprise-muted">
+                        <tr className="border-b border-enterprise-border">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.number')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.tag')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.state')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.detection')}
                           </th>
-                          <th scope="col" className="hidden whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide lg:table-cell">
+                          <th scope="col" className="hidden whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide lg:table-cell">
                             {t('modelDetail.versions.table.lineage')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.created')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-[#111113] px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.action')}
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#222225] bg-[#111113]">
+                      <tbody className="divide-y divide-enterprise-border bg-enterprise-surface">
                         {filteredVersions.map((v) => (
                           <tr
                             key={v.id}
-                            className="bg-[#111113] transition-colors hover:bg-[#0a0a0a] motion-reduce:transition-none"
+                            className="bg-enterprise-surface transition-colors hover:bg-enterprise-raised motion-reduce:transition-none"
                           >
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</td>
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">{v.tag ?? '—'}</td>
@@ -537,23 +537,23 @@ export function ModelDetail() {
                               <DetectionCell dr={v.detectionResult} t={t} />
                             </td>
                             <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums lg:table-cell">{v.lineageType ?? '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-[#A1A1AA]" title={v.createdAt ?? ''}>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted" title={v.createdAt ?? ''}>
                               {formatDateLocale(v.createdAt, locale)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
                               {v.lifecycleState === 'available' ? (
                                 <Link
                                   to={`/deployments?modelId=${modelId}&versionId=${v.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
-                                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-[#222225] bg-[#111113] px-3 py-1 font-mono text-xs tabular-nums font-medium text-[#FAFAFA] hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
+                                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                                 >
                                   {t('modelDetail.versions.deploy')}
                                 </Link>
                               ) : v.lifecycleState === 'validating' ? (
-                                <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[#FAFAFA]">
-                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22c55e] motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
+                                <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-text">
+                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-success motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
                                 </span>
                               ) : (
-                                <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</span>
+                                <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
                               )}
                             </td>
                           </tr>
@@ -574,7 +574,7 @@ export function ModelDetail() {
 }
 
 function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
-  if (!dr) return <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">—</span>
+  if (!dr) return <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
   const hasDetails = (dr.warnings && dr.warnings.length > 0) || (dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0)
   return (
     <div className="max-w-[280px] space-y-1">
@@ -585,32 +585,32 @@ function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
         <Badge variant={confidenceBadge(dr.confidence) as never} className="font-mono text-xs tabular-nums">
           {dr.confidence ?? '—'}
         </Badge>
-        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs tabular-nums text-[#A1A1AA]">{dr.minVramMb} MB</span>}
+        {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs tabular-nums text-enterprise-muted">{dr.minVramMb} MB</span>}
       </div>
       {(dr.architecture || typeof dr.detectedVia === 'number') && (
         <div
-          className="truncate font-mono text-xs tabular-nums text-[#A1A1AA]"
+          className="truncate font-mono text-xs tabular-nums text-enterprise-muted"
           title={`${dr.architecture ?? ''} ${typeof dr.detectedVia === 'number' ? t('modelDetail.detection.via', { via: dr.detectedVia }) : ''}`}
         >
           {dr.architecture && <span className="truncate">{dr.architecture}</span>}
           {dr.architecture && typeof dr.detectedVia === 'number' && (
-            <span className="text-[#A1A1AA]" aria-hidden="true">
+            <span className="text-enterprise-muted" aria-hidden="true">
               {' '}
               ·{' '}
             </span>
           )}
-          {typeof dr.detectedVia === 'number' && <span className="text-[#A1A1AA]">{t('modelDetail.detection.via', { via: dr.detectedVia })}</span>}
+          {typeof dr.detectedVia === 'number' && <span className="text-enterprise-muted">{t('modelDetail.detection.via', { via: dr.detectedVia })}</span>}
         </div>
       )}
       {hasDetails && (
         <details className="group">
-          <summary className="cursor-pointer list-none rounded-none font-mono text-xs tabular-nums text-[#A1A1AA] underline underline-offset-2 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+          <summary className="cursor-pointer list-none rounded-none font-mono text-xs tabular-nums text-enterprise-muted underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             {t('modelDetail.detection.details')}
           </summary>
           <div className="mt-1 space-y-1">
-            {dr.warnings && dr.warnings.length > 0 && <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.detection.warnings', { warnings: dr.warnings.join(', ') })}</div>}
+            {dr.warnings && dr.warnings.length > 0 && <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.detection.warnings', { warnings: dr.warnings.join(', ') })}</div>}
             {dr.compatibleRuntimes && dr.compatibleRuntimes.length > 0 && (
-              <div className="font-mono text-xs tabular-nums text-[#A1A1AA]">{t('modelDetail.detection.runtimes', { runtimes: dr.compatibleRuntimes.map((r) => r.runtime).join(', ') })}</div>
+              <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.detection.runtimes', { runtimes: dr.compatibleRuntimes.map((r) => r.runtime).join(', ') })}</div>
             )}
           </div>
         </details>

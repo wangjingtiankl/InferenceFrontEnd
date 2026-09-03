@@ -36,10 +36,10 @@ export function TimeSeriesChart({
   if (data.length === 0) {
     return (
       <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series, no data`}>
-        <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-[#222225] bg-[#000] p-6 text-center shadow-none">
-          <TrendingUp className="h-6 w-6 text-[#A1A1AA]" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-[#FAFAFA]">{emptyText}</p>
-          <p className="mt-1 max-w-[32ch] text-xs leading-5 text-[#A1A1AA]">
+        <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center shadow-none">
+          <TrendingUp className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
+          <p className="mt-2 text-sm font-medium text-enterprise-text">{emptyText}</p>
+          <p className="mt-1 max-w-[32ch] text-xs leading-5 text-enterprise-muted">
             Try a wider date range. Daily aggregates appear here once usage is recorded.
           </p>
         </div>
@@ -119,7 +119,7 @@ export function TimeSeriesChart({
 
   return (
     <div role="img" aria-label={ariaLabel ?? `${metricLabel} time series with ${data.length} points`} className="space-y-2">
-      <div className="overflow-x-auto border border-[#222225] bg-[#111113] shadow-none">
+      <div className="overflow-x-auto border border-enterprise-border bg-enterprise-surface shadow-none">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="h-[220px] w-full min-w-[420px]"
@@ -204,7 +204,7 @@ export function TimeSeriesChart({
       </div>
 
       {/* visible summary mono axes */}
-      <p className="font-mono text-xs tabular-nums tracking-wide text-[#A1A1AA]" aria-hidden="true">
+      <p className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
         {metricLabel}: {data.length} day{data.length > 1 ? 's' : ''} · {fmt(values[0]!)} → {fmt(values[values.length - 1]!)}
         {values.length > 1 && values[0] !== values[values.length - 1] ? (
           <span> ({values[values.length - 1]! > values[0]! ? '↑' : '↓'} {fmt(Math.abs(values[values.length - 1]! - values[0]!))})</span>

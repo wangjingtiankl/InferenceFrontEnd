@@ -174,9 +174,9 @@ export function QuantizePanel() {
 
   if (!activeOrgId) {
     return (
-      <div className="rounded-none border border-dashed border-[#222225] bg-[#000] p-8 text-center">
-        <p className="font-mono text-sm font-medium text-[#FAFAFA]">{t('quantization.noOrgTitle', { defaultValue: '未选择组织' })}</p>
-        <p className="mt-1 font-mono text-xs text-[#A1A1AA]">{t('quantization.noOrgDesc', { defaultValue: '请选择组织以查看量化选项' })}</p>
+      <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+        <p className="font-mono text-sm font-medium text-enterprise-text">{t('quantization.noOrgTitle', { defaultValue: '未选择组织' })}</p>
+        <p className="mt-1 font-mono text-xs text-enterprise-muted">{t('quantization.noOrgDesc', { defaultValue: '请选择组织以查看量化选项' })}</p>
       </div>
     )
   }
@@ -223,9 +223,9 @@ export function QuantizePanel() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-none border border-[#222225] bg-[#111113] p-4">
-        <h3 className="font-mono text-sm font-semibold text-[#FAFAFA]">{t('quantization.pickVersion', { defaultValue: '选择版本' })}</h3>
-        <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">{t('quantization.pickVersionDesc', { defaultValue: '选择一个 available 版本以查看量化选项' })}</p>
+      <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-4">
+        <h3 className="font-mono text-sm font-semibold text-enterprise-text">{t('quantization.pickVersion', { defaultValue: '选择版本' })}</h3>
+        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('quantization.pickVersionDesc', { defaultValue: '选择一个 available 版本以查看量化选项' })}</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>{t('quantization.model', { defaultValue: '模型' })}</Label>
@@ -254,33 +254,33 @@ export function QuantizePanel() {
           <Button size="sm" variant="outline" onClick={() => void opts.refetch()} disabled={!versionId} loading={opts.isFetching as never}>
             {opts.isFetching ? t('quantization.status.fetching') : t('quantization.fetchOptions', { defaultValue: '拉取选项' })}
           </Button>
-          {statusText ? <span className="inline-flex items-center font-mono text-xs text-[#A1A1AA]">{statusText}</span> : null}
+          {statusText ? <span className="inline-flex items-center font-mono text-xs text-enterprise-muted">{statusText}</span> : null}
         </div>
-        {opts.isError ? <p className="mt-2 font-mono text-xs text-[#ef4444]">{errorText(opts.error)}</p> : null}
-        {err ? <p className="mt-2 font-mono text-xs text-[#ef4444]">{err}</p> : null}
+        {opts.isError ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{errorText(opts.error)}</p> : null}
+        {err ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{err}</p> : null}
       </div>
 
       {options.length > 0 ? (
         <>
-          <div className="rounded-none border border-[#222225] bg-[#000] p-4">
-            <h4 className="font-mono text-xs font-semibold tracking-wide text-[#FAFAFA]">模型瘦身 · 人话卡</h4>
-            <p className="mt-1 font-mono text-xs leading-5 text-[#A1A1AA]">基于 estimatedVramMb 与 baseline 对比计算 · 显存 · 速度 · 精度</p>
-            <BlueprintGrid cols={3} className="mt-3 gap-px bg-[#222225]">
+          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+            <h4 className="font-mono text-xs font-semibold tracking-wide text-enterprise-text">模型瘦身 · 人话卡</h4>
+            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">基于 estimatedVramMb 与 baseline 对比计算 · 显存 · 速度 · 精度</p>
+            <BlueprintGrid cols={3} className="mt-3 gap-px bg-enterprise-border">
               {preOptions.slice(0, 3).map((o) => {
                 const h = humanFor(o)
                 const isSelected = o.method === preMethod && o.bits === bits
                 return (
-                  <BlueprintGridCell key={`${o.method}-${o.bits}`} className={`p-4 ${isSelected ? 'bg-[#6366F1]/10 border border-[#6366F1]' : 'bg-[#111113]'}`}>
+                  <BlueprintGridCell key={`${o.method}-${o.bits}`} className={`p-4 ${isSelected ? 'bg-[#6366F1]/10 border border-enterprise-indigo' : 'bg-enterprise-surface'}`}>
                     <div className="flex items-center gap-2">
                       <Badge variant={isSelected ? 'default' : 'secondary'} className="font-mono text-xs">
                         {o.method.toUpperCase()} · {o.bits}bit
                       </Badge>
-                      {isSelected ? <span className="h-2 w-2 rounded-full bg-[#6366F1]" aria-hidden="true" /> : null}
+                      {isSelected ? <span className="h-2 w-2 rounded-full bg-enterprise-indigo" aria-hidden="true" /> : null}
                     </div>
-                    <div className="mt-2 font-mono text-xs font-medium text-[#FAFAFA]">
+                    <div className="mt-2 font-mono text-xs font-medium text-enterprise-text">
                       {h.vram} · {h.speed} · {h.acc}
                     </div>
-                    <div className="mt-1 font-mono text-xs text-[#A1A1AA]">{o.estimatedVramMb}MB · baseline {baseline}MB</div>
+                    <div className="mt-1 font-mono text-xs text-enterprise-muted">{o.estimatedVramMb}MB · baseline {baseline}MB</div>
                     <Button
                       size="sm"
                       variant={isSelected ? 'default' : 'outline'}
@@ -298,7 +298,7 @@ export function QuantizePanel() {
             </BlueprintGrid>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-[#A1A1AA]">已选 {preMethod.toUpperCase()} · {bits}bit</span>
+              <span className="font-mono text-xs text-enterprise-muted">已选 {preMethod.toUpperCase()} · {bits}bit</span>
               <Button size="sm" onClick={handlePreClick} loading={pre.isPending as never} disabled={!versionId || pre.isPending}>
                 {t('quantization.preQuantize', { defaultValue: '预量化' })}
               </Button>
@@ -319,23 +319,23 @@ export function QuantizePanel() {
             />
           </div>
 
-          <div className="rounded-none border border-[#222225] bg-[#000] p-4">
-            <h4 className="font-mono text-xs font-semibold tracking-wide text-[#FAFAFA]">运行时量化 · 轻量</h4>
-            <BlueprintGrid cols={2} className="mt-3 gap-px bg-[#222225]">
+          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+            <h4 className="font-mono text-xs font-semibold tracking-wide text-enterprise-text">运行时量化 · 轻量</h4>
+            <BlueprintGrid cols={2} className="mt-3 gap-px bg-enterprise-border">
               {rtOptions.map((o) => {
                 const h = humanFor(o)
                 const isSel = o.method === selectMethod
                 return (
-                  <BlueprintGridCell key={o.method} className={`p-4 ${isSel ? 'bg-[#6366F1]/10 border border-[#6366F1]' : 'bg-[#111113]'}`}>
+                  <BlueprintGridCell key={o.method} className={`p-4 ${isSel ? 'bg-[#6366F1]/10 border border-enterprise-indigo' : 'bg-enterprise-surface'}`}>
                     <div className="flex items-center gap-2">
                       <Badge variant={isSel ? 'default' : 'secondary'} className="font-mono text-xs">
                         {o.method} · {o.bits}bit
                       </Badge>
                     </div>
-                    <div className="mt-2 font-mono text-xs text-[#FAFAFA]">
+                    <div className="mt-2 font-mono text-xs text-enterprise-text">
                       {h.vram} · {h.speed} · {h.acc}
                     </div>
-                    <div className="mt-1 font-mono text-xs text-[#A1A1AA]">{o.estimatedVramMb}MB</div>
+                    <div className="mt-1 font-mono text-xs text-enterprise-muted">{o.estimatedVramMb}MB</div>
                     <Button size="sm" variant={isSel ? 'default' : 'outline'} className="mt-3 w-full font-mono text-xs" onClick={() => setSelectMethod(o.method as never)}>
                       {isSel ? '已选' : '选择'}
                     </Button>
@@ -353,11 +353,11 @@ export function QuantizePanel() {
       ) : null}
 
       {(result || derived) && (
-        <div ref={resultRef} tabIndex={-1} className="rounded-none border border-[#222225] bg-[#111113] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">
+        <div ref={resultRef} tabIndex={-1} className="rounded-none border border-enterprise-border bg-enterprise-surface p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
           {derived && <Badge variant={stateBadge(String(derived.lifecycleState ?? 'available')) as never} className="font-mono text-xs">{String(derived.lifecycleState ?? 'available')}</Badge>}
           <JsonViewer data={result} title={t('quantization.resultTitle', { defaultValue: '结果' })} defaultCollapsed={false} variant={derived ? 'result' : 'reference'} />
           {derived && (
-            <div className="mt-2 font-mono text-xs text-[#A1A1AA]">
+            <div className="mt-2 font-mono text-xs text-enterprise-muted">
               derived {derived.id} · {derived.modelId}
             </div>
           )}

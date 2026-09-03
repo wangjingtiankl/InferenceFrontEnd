@@ -2,13 +2,13 @@
   "nav": {
     "dashboard": "Dashboard",
     "dashboardSub": "Overview",
-    "dataPrep": "Data Prep",
+    "dataPrep": "Datasets",
     "dataPrepSub": "Data Prep",
-    "tuning": "Tuning",
+    "tuning": "Training",
     "tuningSub": "Tuning",
-    "deploy": "Deploy",
+    "deploy": "Deployments",
     "deploySub": "Deploy",
-    "integration": "Integration",
+    "integration": "Playground",
     "integrationSub": "Integration",
     "models": "Models",
     "modelsSub": "Models",
@@ -26,7 +26,7 @@
     "gpuSub": "GPU Catalog",
     "keys": "API Keys",
     "keysSub": "API Keys",
-    "billing": "Billing",
+    "billing": "Usage & Billing",
     "billingSub": "Billing",
     "observability": "Observability",
     "observabilitySub": "Observability",
@@ -34,7 +34,8 @@
       "build": "Build",
       "run": "Run",
       "manage": "Manage",
-      "workflow": "Workflow"
+      "workflow": "Workflow",
+      "resources": "Resources & Ops"
     }
   },
   "layout": {
@@ -92,7 +93,7 @@
     "comingSoon": "Coming soon",
     "select": "Select",
     "required": "Required",
-    "optional": "Optional",
+    "optional": "optional",
     "close": "Close",
     "language": "Language",
     "theme": {
@@ -313,7 +314,10 @@
       "deployTitle": "Deploy",
       "deployDesc": "2-min API endpoint",
       "integrationTitle": "Integration",
-      "integrationDesc": "Try online, then ship"
+      "integrationDesc": "Try online, then ship",
+      "datasetsSummary": "{{count}} datasets ready",
+      "jobsSummary": "{{count}} jobs total",
+      "deploymentsSummary": "{{count}} deployments total"
     },
     "empty": {
       "datasets": {
@@ -335,20 +339,32 @@
         "value": "Try it live — take the key to prod when satisfied",
         "action": "Try",
         "example": "e.g. curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
-      }
+      },
+      "quantizeAction": "Quantize"
     },
     "increment": {
       "title": "Tuning lift",
       "before": "Before",
       "after": "After",
-      "delta": "Delta",
-      "lossFallback": "loss ↓ {{before}}→{{after}}"
+      "delta": "+{{n}}%",
+      "lossFallback": "loss ↓ {{before}}→{{after}}",
+      "completed": "Completed",
+      "basedOn": "Based on latest completed job",
+      "noMetrics": "No eval metrics yet · accuracy lift appears after completion"
     },
     "summary": {
       "viewDetail": "View details",
-      "monthUsage": "{{count}} requests · {{cost}} this month"
+      "monthUsage": "{{count}} calls this month · {{cost}} (billed in CNY)"
     },
-    "workflowHint": "Use alone or chain for more value"
+    "workflowHint": "Use alone or chain for more value",
+    "datasets": {
+      "ready": "ready"
+    },
+    "playground": {
+      "readyLabel": "Ready · callable",
+      "tryHint": "Ready to call — try it in the Playground",
+      "waitingHint": "Waiting for deployment to be ready"
+    }
   },
   "empty": {
     "datasets": {
@@ -421,7 +437,8 @@
     "loadFailed": "Failed to load models",
     "action": {
       "open": "Open"
-    }
+    },
+    "description": "Upload and manage your models and versions — training and deployments reference these assets."
   },
   "modelDetail": {
     "title": "Models",
@@ -544,7 +561,8 @@
       "mainFlow": "Main flow — creating → provisioning → loading → ready",
       "idleBranch": "idle branch",
       "autoscale": "autoscale",
-      "aux": "aux"
+      "aux": "aux",
+      "detailsSummary": "Deployment state reference (state machine / aux states / glossary)"
     },
     "stateDescriptions": {
       "creating": "initializing deployment record",
@@ -562,7 +580,6 @@
       "hide": "Hide glossary",
       "show": "Full glossary"
     },
-    "pollingHint": "Polling every {{seconds}}s while in creating, provisioning, loading, cold_starting, scaling_down — indicator reserves layout to avoid shift.",
     "sizing": {
       "title": "1 · Sizing Plan",
       "desc": "Preview resource requirements and cost before deploying.",
@@ -652,15 +669,16 @@
       "validatedRequired": "Validated sizing required — complete Preview resources in step 3."
     },
     "list": {
-      "title": "Deployments",
-      "desc": "Your deployments — status updates automatically.",
+      "title": "My deployments",
+      "desc": "Status updates automatically — open a row for details.",
       "version": "version",
       "idle": "idle {{seconds}}s",
       "noEndpoint": "no endpoint yet",
       "endpoint": "endpoint {{url}}",
       "viewBilling": "View billing →",
       "viewLogs": "View logs →",
-      "polling": "polling"
+      "polling": "polling",
+      "newDeploy": "New deployment"
     },
     "toast": {
       "sizingReadyTitle": "Sizing plan ready",
@@ -912,8 +930,7 @@
     "filter": {
       "all": "All",
       "active": "Active",
-      "terminal": "Terminal",
-      "clientAndServer": "Client filter · server filter in advanced"
+      "terminal": "Terminal"
     },
     "all": "All",
     "active": "Active",
@@ -1016,7 +1033,8 @@
       "dataset": "dataset",
       "output": "output",
       "noMatchingDesc": "No jobs in state “{{state}}” — try another filter or clear to see all.",
-      "groupNoMatching": "No jobs in group “{{group}}” — try another filter or clear to see all."
+      "groupNoMatching": "No jobs in group “{{group}}” — try another filter or clear to see all.",
+      "resumeTitle": "Re-queue this job (e.g. after an out-of-memory failure)"
     },
     "confirm": {
       "cancelTitle": "Cancel training job?",
@@ -1029,8 +1047,8 @@
     "available": "available",
     "gpuCountRange": "Gpu Count Range",
     "customGpuType": "Custom Gpu Type",
-    "gpuTypeLabel": "gpuType",
-    "gpuCountLabel": "gpuCount",
+    "gpuTypeLabel": "GPU type",
+    "gpuCountLabel": "GPU count",
     "methodLabel": "method",
     "form": {
       "baseModel": "Base model",
@@ -1040,7 +1058,7 @@
       "datasetHint": "Pick a dataset — manual input in advanced",
       "methodAndGpu": "Method + GPU",
       "selectMethod": "Select fine-tuning method",
-      "quickSubmit": "⌘+Enter quick submit",
+      "quickSubmit": "Press Ctrl / ⌘ + Enter inside the form to submit",
       "manualFallback": "Manual input",
       "baseModelIdManual": "Model ID (manual)",
       "pasteUlid": "Paste ID — auto clears version",
@@ -1117,7 +1135,12 @@
       "terminal": "Terminal ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} rows"
+    "rows": "{{count}} rows",
+    "tabs": {
+      "jobs": "Training jobs",
+      "quantize": "Quantization"
+    },
+    "tabsAria": "Training tabs"
   },
   "trainingDetail": {
     "breadcrumb": "Training",
@@ -1712,7 +1735,24 @@
       "timeToFirstByte": "Time to first byte {{ms}} milliseconds"
     },
     "modelField": "model:",
-    "deploymentNameHint": "← deployment.name"
+    "deploymentNameHint": "← deployment.name",
+    "tabs": {
+      "experience": "Experience",
+      "keys": "API Keys",
+      "cost": "Usage & Cost",
+      "observe": "Observability"
+    },
+    "rawData": "Raw data",
+    "costDesc": "Monthly usage and cost summary (billed in CNY)",
+    "openBilling": "Open full billing",
+    "openObservability": "Open full observability",
+    "costTotal": "Cost this month",
+    "costTokens": "Tokens",
+    "costRecords": "Calls",
+    "costDailyLabel": "Daily cost",
+    "observeTokensLabel": "Daily tokens",
+    "observeDesc": "Deployment & training state distribution, usage time series",
+    "noUsageData": "No usage data yet"
   },
   "landing": {
     "features": {
@@ -1849,7 +1889,7 @@
     "hero": {
       "title1": "Your weights,",
       "title2": "one curl to API.",
-      "subtitle": "Upload once. Auto-detect architecture, plan L4, get an OpenAI-compatible SSE endpoint. Scale to zero when idle.",
+      "subtitle": "Upload once. Auto-detect architecture, plan L4, get an OpenAI-compatible SSE endpoint. Scales to zero when idle — you only pay for calls.",
       "topBadge": "org-scoped · gateway SSE · scale-to-zero",
       "workflowComment": "// upload once · detect family · plan sizing · deploy · stream",
       "terminalHint": "// terminal · SSE streaming · org-scoped gateway",
@@ -1914,16 +1954,18 @@
       "without": "Without InferenceAndTrain",
       "manual": "— Manual · not reproducible",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "pause": "Pause auto-play",
+      "play": "Resume auto-play"
     },
     "pricing": {
-      "goat": "GOAT · Best value on the market",
+      "goat": "Limited offer · save $10/mo",
       "proLimited": "PRO · Limited offer",
-      "originalPrice": "Was $29 · GOAT saves $10",
+      "originalPrice": "Was $29",
       "proDesc": "$20 credit included · scales to zero · org-scoped · subscribe to get",
       "subscribePro": "Subscribe PRO",
       "includes20": "$20 credit included",
-      "idleZero": "Scales to zero",
+      "idleZero": "Scales to zero when idle",
       "perMonth": "/mo",
       "pricingTitle": "Pricing · Pay as you go",
       "tiers": {
@@ -1939,7 +1981,8 @@
         "max20Desc": "20× throughput · enterprise"
       },
       "recommended": "Recommended",
-      "orgScoped": "org-scoped"
+      "orgScoped": "org-scoped",
+      "currencyNote": "Usage is billed in CNY (¥); plan prices are shown in USD"
     },
     "testimonials": {
       "title": "Testimonials",
@@ -2008,6 +2051,46 @@
     "footer": {
       "copy": "© 2026 InferenceAndTrain · From weights to token stream",
       "goDashboard": "Go to console / Dashboard →"
+    },
+    "closeAnnouncement": "Dismiss announcement"
+  },
+  "state": {
+    "deployment": {
+      "creating": "Creating…",
+      "provisioning": "Provisioning compute…",
+      "loading": "Loading model…",
+      "ready": "Ready · callable",
+      "idle": "Ready (idle)",
+      "scaling_down": "Releasing resources…",
+      "scaled_to_zero": "Dormant · first call wakes it",
+      "cold_starting": "Waking on demand…",
+      "failed": "Deploy failed"
+    },
+    "training": {
+      "queued": "Queued…",
+      "initializing": "Initializing…",
+      "running": "Training…",
+      "checkpointing": "Saving progress…",
+      "finalizing": "Finalizing…",
+      "completed": "Completed",
+      "cancelling": "Cancelling…",
+      "cancelled": "Cancelled",
+      "failed": "Training failed"
+    },
+    "version": {
+      "available": "Available",
+      "validating": "Validating…",
+      "deleted": "Deleted",
+      "deprecated": "Deprecated"
+    },
+    "hint": {
+      "about10s": "about 10s",
+      "about1min": "about 1 min",
+      "about2min": "about 2 min",
+      "about30s": "about 30s",
+      "about40s": "about 40s",
+      "coldStartRetry": "auto-retry in 5s",
+      "viewReason": "View reason"
     }
   }
 }

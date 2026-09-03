@@ -16,6 +16,11 @@ import { PageHeader } from '@/components/PageHeader'
 import { CopyableId } from '@/components/CopyableId'
 import { JsonViewer } from '@/components/JsonViewer'
 import { shortId } from '@/lib/unwrap'
+import { getBillingRollup, buildDailySeries, fmtCny } from '@/lib/billing'
+import { formatCount } from '@/lib/format'
+import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
+import { useLocale } from '@/stores/locale'
+import { ApiKeys } from '@/pages/ApiKeys'
 import type { Deployment, GatewayError } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
@@ -40,6 +45,7 @@ function clamp(n: number, min: number, max: number): number {
 
 export function Playground() {
   const { t } = useTranslation()
+  const { locale } = useLocale()
   const { activeOrgId, orgs } = useOrg()
   const active = orgs.find((o) => o.id === activeOrgId) ?? null
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
@@ -178,6 +184,10 @@ export function Playground() {
   const allDeployments = (deps.data ?? []) as Deployment[]
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
+  // cost/observe 页签的汇总卡与折线图数据（原始 JSON 收进「原始数据」折叠项）
+  const costRollup = getBillingRollup(billingQ.data)
+  const costDaily = buildDailySeries(billingQ.data, null, null)
+  const obsDaily = buildDailySeries(obsQ.data, null, null)
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const isValidSk = /^sk-[A-Za-z0-9_-]{16,}$/.test(apiKey.trim())
   const storedKey = activeOrgId ? getStoredApiKey(activeOrgId) : null
@@ -626,13 +636,13 @@ export function Playground() {
         }
       />
 
-      <div className="flex items-center gap-2 border-b border-[#222225] bg-[#000] px-1" role="tablist" aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}>
+      <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-1" role="tablist" aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}>
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'experience'}
           onClick={() => setActiveTab('experience')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.experience', { defaultValue: '体验' })}
         </button>
@@ -641,7 +651,7 @@ export function Playground() {
           role="tab"
           aria-selected={activeTab === 'keys'}
           onClick={() => setActiveTab('keys')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.keys', { defaultValue: '密钥' })}
         </button>
@@ -650,7 +660,7 @@ export function Playground() {
           role="tab"
           aria-selected={activeTab === 'cost'}
           onClick={() => setActiveTab('cost')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'cost' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'cost' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.cost', { defaultValue: '调用与成本' })}
         </button>
@@ -659,59 +669,145 @@ export function Playground() {
           role="tab"
           aria-selected={activeTab === 'observe'}
           onClick={() => setActiveTab('observe')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'observe' ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#FAFAFA]'}`}
+          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'observe' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.observe', { defaultValue: '观测' })}
         </button>
       </div>
 
       {activeTab === 'keys' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('playground.tabs.keys', { defaultValue: '密钥' })}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {keysQ.isLoading ? (
-              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.keys', { defaultValue: '加载密钥...' })}</div>
-            ) : keysQ.isError ? (
-              <div className="font-mono text-xs text-[#ef4444]">{keysQ.error instanceof Error ? keysQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
-            ) : (
-              <JsonViewer data={keysQ.data} title={t('playground.tabs.keys', { defaultValue: '密钥' })} defaultCollapsed={false} />
-            )}
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          {/* 密钥管理 = /api-keys 同一份组件（创建/列表/吊销），不再是原始 JSON dump */}
+          <ApiKeys embedded />
+          {keysQ.data != null ? (
+            <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
+              <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                {t('playground.rawData', { defaultValue: '原始数据' })}
+              </summary>
+              <div className="border-t border-enterprise-border p-3">
+                <JsonViewer data={keysQ.data} title={t('playground.tabs.keys', { defaultValue: '密钥' })} defaultCollapsed variant="reference" />
+              </div>
+            </details>
+          ) : null}
+        </div>
       )}
       {activeTab === 'cost' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('playground.tabs.cost', { defaultValue: '调用与成本' })}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {billingQ.isLoading ? (
-              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.billing', { defaultValue: '加载调用与成本...' })}</div>
-            ) : billingQ.isError ? (
-              <div className="font-mono text-xs text-[#ef4444]">{billingQ.error instanceof Error ? billingQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
-            ) : (
-              <JsonViewer data={billingQ.data} title={t('playground.tabs.cost', { defaultValue: '调用与成本' })} defaultCollapsed={false} />
-            )}
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>{t('playground.tabs.cost', { defaultValue: '调用与成本' })}</CardTitle>
+                  <CardDescription>{t('playground.costDesc', { defaultValue: '本月调用量与费用汇总（人民币计价）' })}</CardDescription>
+                </div>
+                <Link
+                  to="/billing"
+                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('playground.openBilling', { defaultValue: '查看完整账单' })} <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {billingQ.isLoading ? (
+                <div className="grid gap-px bg-enterprise-border sm:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-20 bg-enterprise-surface motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                  ))}
+                </div>
+              ) : billingQ.isError ? (
+                <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
+                  {billingQ.error instanceof Error ? billingQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}
+                </div>
+              ) : (
+                <div className="grid gap-px bg-enterprise-border sm:grid-cols-3">
+                  <div className="bg-enterprise-surface p-4">
+                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costTotal', { defaultValue: '本月费用' })}</div>
+                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.cost != null ? fmtCny(costRollup.cost, locale) : '—'}</div>
+                  </div>
+                  <div className="bg-enterprise-surface p-4">
+                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costTokens', { defaultValue: 'Tokens' })}</div>
+                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.tokens != null ? formatCount(costRollup.tokens, locale) : '—'}</div>
+                  </div>
+                  <div className="bg-enterprise-surface p-4">
+                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costRecords', { defaultValue: '调用次数' })}</div>
+                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.records != null ? formatCount(costRollup.records, locale) : '—'}</div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          {costDaily.length > 0 ? (
+            <Card>
+              <CardContent className="pt-4">
+                <TimeSeriesChart
+                  data={costDaily.map((d) => ({ date: d.date, value: d.cost }))}
+                  metricLabel={t('playground.costDailyLabel', { defaultValue: '每日费用' })}
+                  valueFormatter={(v) => fmtCny(v, locale)}
+                  emptyText={t('playground.noUsageData', { defaultValue: '暂无用量数据' })}
+                  ariaLabel={t('playground.costDailyLabel', { defaultValue: '每日费用' })}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+          {billingQ.data != null ? (
+            <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
+              <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                {t('playground.rawData', { defaultValue: '原始数据' })}
+              </summary>
+              <div className="border-t border-enterprise-border p-3">
+                <JsonViewer data={billingQ.data} title={t('playground.tabs.cost', { defaultValue: '调用与成本' })} defaultCollapsed variant="reference" />
+              </div>
+            </details>
+          ) : null}
+        </div>
       )}
       {activeTab === 'observe' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('playground.tabs.observe', { defaultValue: '观测' })}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {obsQ.isLoading ? (
-              <div className="font-mono text-xs text-[#A1A1AA]">{t('playground.loading.observe', { defaultValue: '加载观测...' })}</div>
-            ) : obsQ.isError ? (
-              <div className="font-mono text-xs text-[#ef4444]">{obsQ.error instanceof Error ? obsQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}</div>
-            ) : (
-              <JsonViewer data={obsQ.data} title={t('playground.tabs.observe', { defaultValue: '观测' })} defaultCollapsed={false} />
-            )}
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>{t('playground.tabs.observe', { defaultValue: '观测' })}</CardTitle>
+                  <CardDescription>{t('playground.observeDesc', { defaultValue: '部署与训练状态分布、用量时间序列' })}</CardDescription>
+                </div>
+                <Link
+                  to="/observability"
+                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('playground.openObservability', { defaultValue: '查看完整观测' })} <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {obsQ.isLoading ? (
+                <div className="h-[220px] border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              ) : obsQ.isError ? (
+                <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
+                  {obsQ.error instanceof Error ? obsQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}
+                </div>
+              ) : (
+                <TimeSeriesChart
+                  data={obsDaily.map((d) => ({ date: d.date, value: d.tokens }))}
+                  metricLabel={t('playground.observeTokensLabel', { defaultValue: '每日 Tokens' })}
+                  valueFormatter={(v) => formatCount(Math.round(v), locale)}
+                  emptyText={t('playground.noUsageData', { defaultValue: '暂无用量数据' })}
+                  ariaLabel={t('playground.observeTokensLabel', { defaultValue: '每日 Tokens' })}
+                />
+              )}
+            </CardContent>
+          </Card>
+          {obsQ.data != null ? (
+            <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
+              <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                {t('playground.rawData', { defaultValue: '原始数据' })}
+              </summary>
+              <div className="border-t border-enterprise-border p-3">
+                <JsonViewer data={obsQ.data} title={t('playground.tabs.observe', { defaultValue: '观测' })} defaultCollapsed variant="reference" />
+              </div>
+            </details>
+          ) : null}
+        </div>
       )}
       {activeTab === 'experience' && (
         <>
@@ -722,9 +818,9 @@ export function Playground() {
         </CardHeader>
         <CardContent className="space-y-4">
           {!apiKey.trim() && (
-            <div className="border border-[#2a2a2e] bg-[#0a0a0a] rounded-control p-3 font-mono text-xs">
+            <div className="border border-enterprise-border-strong bg-enterprise-raised rounded-control p-3 font-mono text-xs">
               {t('playground.noApiKey')}{' '}
-              <Link to="/keys?return=/playground" className="underline decoration-[#6366F1] underline-offset-4">
+              <Link to="/api-keys?return=/playground" className="underline decoration-[#6366F1] underline-offset-4">
                 {t('playground.goCreate')} <ArrowRight className="h-3 w-3 inline" aria-hidden="true" />
               </Link>
               {t('playground.afterCreateAuto')}
@@ -740,7 +836,7 @@ export function Playground() {
                       key={d.id}
                       type="button"
                       onClick={() => setDeployment(d.name)}
-                      className="inline-flex items-center gap-1.5 rounded-none border border-[#222225] bg-[#111113] px-2 py-1 font-mono text-xs text-[#A1A1AA] hover:border-[#2a2a2e] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0 motion-transition-fast"
+                      className="inline-flex items-center gap-1.5 rounded-none border border-enterprise-border bg-enterprise-surface px-2 py-1 font-mono text-xs text-enterprise-muted hover:border-enterprise-border-strong hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-0 motion-transition-fast"
                       aria-label={t('playground.useDeployment', { name: d.name })}
                       title={`${d.name} · ${d.state}`}
                     >
@@ -753,7 +849,7 @@ export function Playground() {
                     </button>
                   ))}
                   {allDeployments.length - streamableDeployments.length > 0 && (
-                    <span className="font-mono text-xs text-[#71717a]">
+                    <span className="font-mono text-xs text-enterprise-subtle">
                       {t('playground.nonStreamable', { count: allDeployments.length - streamableDeployments.length })}
                     </span>
                   )}
@@ -783,36 +879,36 @@ export function Playground() {
                       </option>
                     ))}
                   </datalist>
-                  <p className="font-mono text-xs leading-4 text-[#71717a]">
+                  <p className="font-mono text-xs leading-4 text-enterprise-subtle">
                     {t('playground.modelInGateway')}{' '}
-                    <a href="/deployments" className="underline hover:text-[#FAFAFA]">
+                    <a href="/deployments" className="underline hover:text-enterprise-text">
                       /deployments
                     </a>
                   </p>
                   {deployment.trim() && (
-                    <div className="rounded-none border border-transparent bg-[#0a0a0a] px-3 py-2 font-mono text-xs">
-                      <span className="text-[#71717a]">{t('playground.modelField', { defaultValue: 'model:' })}</span> &quot;{deployment.trim()}&quot; <span className="text-[#71717a]">{t('playground.deploymentNameHint', { defaultValue: '← deployment.name' })}</span>
+                    <div className="rounded-none border border-transparent bg-enterprise-raised px-3 py-2 font-mono text-xs">
+                      <span className="text-enterprise-subtle">{t('playground.modelField', { defaultValue: 'model:' })}</span> &quot;{deployment.trim()}&quot; <span className="text-enterprise-subtle">{t('playground.deploymentNameHint', { defaultValue: '← deployment.name' })}</span>
                     </div>
                   )}
                   {deploymentInvalidForA11y ? (
-                    <p className="font-mono text-xs leading-4 text-[#ef4444]" role="alert">
+                    <p className="font-mono text-xs leading-4 text-enterprise-danger" role="alert">
                       {t('playground.notStreamable')}
                       <span className="mx-1" aria-hidden="true">
                         ·
                       </span>
-                      <a href="/deployments" className="underline hover:text-[#ef4444]">{t('playground.viewDeployments')}</a>
+                      <a href="/deployments" className="underline hover:text-enterprise-danger">{t('playground.viewDeployments')}</a>
                     </p>
                   ) : deploymentMissing ? (
-                    <p id="deployment-help" className="text-xs leading-4 text-[#ef4444]">
+                    <p id="deployment-help" className="text-xs leading-4 text-enterprise-danger">
                       {t('playground.deploymentNameRequired')}
                     </p>
                   ) : (
-                    <p id="deployment-help" className="text-xs leading-4 text-[#A1A1AA]">
+                    <p id="deployment-help" className="text-xs leading-4 text-enterprise-muted">
                       {t('playground.deploymentHelp')}
                       <span className="mx-1" aria-hidden="true">
                         ·
                       </span>
-                      <a href="/deployments" className="underline hover:text-[#FAFAFA]">{t('playground.viewDeployments')}</a>
+                      <a href="/deployments" className="underline hover:text-enterprise-text">{t('playground.viewDeployments')}</a>
                       {streamableDeployments.length > 0 && (
                         <span className="ml-1 font-mono">
                           <span aria-hidden="true">· </span>
@@ -822,7 +918,7 @@ export function Playground() {
                     </p>
                   )}
                   {isOrgMissing && (
-                    <p className="text-xs leading-4 text-[#ef4444]" role="alert">{t('playground.noOrg')}</p>
+                    <p className="text-xs leading-4 text-enterprise-danger" role="alert">{t('playground.noOrg')}</p>
                   )}
                 </div>
                 <Badge
@@ -837,7 +933,7 @@ export function Playground() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 font-mono text-xs text-[#71717a]" aria-label={t('playground.aria.activeOrgContext')}>
+              <div className="flex items-center gap-2 font-mono text-xs text-enterprise-subtle" aria-label={t('playground.aria.activeOrgContext')}>
                 <span>{t('playground.org')} {activeOrgId ? shortId(activeOrgId) : '—'} ✓</span>
                 {activeOrgId && <CopyableId id={activeOrgId} len={8} />}
               </div>
@@ -854,7 +950,7 @@ export function Playground() {
                     type={showKey ? 'text' : 'password'}
                     aria-describedby="apikey-hint"
                     aria-invalid={!isValidSk && apiKey.length > 0 ? true : apiKeyMissing ? true : undefined}
-                    className={`font-mono text-sm pr-10 transition-colors ${!isValidSk && apiKey.length > 0 ? 'border-[#ef4444] ring-1 ring-[#ef4444]/20' : apiKeyMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : ''}`}
+                    className={`font-mono text-sm pr-10 transition-colors ${!isValidSk && apiKey.length > 0 ? 'border-enterprise-danger ring-1 ring-[#ef4444]/20' : apiKeyMissing ? 'border-[#ef4444]/20 ring-2 ring-[#ef4444]/20' : ''}`}
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -864,7 +960,7 @@ export function Playground() {
                     size="icon"
                     onClick={() => setShowKey((v) => !v)}
                     aria-label={showKey ? t('playground.hideApiKey') : t('playground.showApiKey')}
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-enterprise-muted hover:text-enterprise-text"
                     title={showKey ? t('playground.hideApiKey') : t('playground.showApiKey')}
                   >
                     {showKey ? (
@@ -889,13 +985,13 @@ export function Playground() {
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {saved ? t('playground.savedForOrg') : ''}
               </div>
-              <p id="apikey-hint" className="text-xs leading-4 text-[#A1A1AA]">
-                <a href="/keys" className="underline hover:text-[#FAFAFA]">{t('playground.createApiKeyHint')}</a>{' '}
+              <p id="apikey-hint" className="text-xs leading-4 text-enterprise-muted">
+                <a href="/api-keys" className="underline hover:text-enterprise-text">{t('playground.createApiKeyHint')}</a>{' '}
                 {t('playground.secureHint')}
                 {storedKey && activeOrgId && (
-                  <span className="ml-2 font-mono text-xs text-[#6366F1]">{t('playground.savedFor', { id: activeOrgId.slice(0, 8) })}</span>
+                  <span className="ml-2 font-mono text-xs text-enterprise-indigo">{t('playground.savedFor', { id: activeOrgId.slice(0, 8) })}</span>
                 )}
-                {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-[#ef4444]">{t('playground.apiKeyNeedPrefix')}</span> : null}
+                {!isValidSk && apiKey.length > 0 ? <span className="ml-2 text-enterprise-danger">{t('playground.apiKeyNeedPrefix')}</span> : null}
               </p>
             </div>
           </div>
@@ -903,16 +999,16 @@ export function Playground() {
           <details
             open={advancedOpen}
             onToggle={(e) => setAdvancedOpen((e.currentTarget as HTMLDetailsElement).open)}
-            className="rounded-none border border-transparent bg-[#0a0a0a] p-3 transition-colors"
+            className="rounded-none border border-transparent bg-enterprise-raised p-3 transition-colors"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-[#FAFAFA]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-enterprise-text">
               <span>{t('playground.advancedTitle')}</span>
               {!advancedOpen && (
-                <span className="ml-auto truncate font-mono text-xs font-normal text-[#A1A1AA]" title={advancedSummary}>
+                <span className="ml-auto truncate font-mono text-xs font-normal text-enterprise-muted" title={advancedSummary}>
                   {advancedSummary}
                 </span>
               )}
-              <span className="text-[#A1A1AA] ml-1 shrink-0" aria-hidden="true">
+              <span className="text-enterprise-muted ml-1 shrink-0" aria-hidden="true">
                 {advancedOpen ? (
                   <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
@@ -922,7 +1018,7 @@ export function Playground() {
             </summary>
             <div className="mt-4 grid gap-4 md:grid-cols-4">
               <div className="space-y-1.5">
-                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-[#A1A1AA]">{t('playground.routeLabel')}</span>
+                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('playground.routeLabel')}</span>
                 <div role="radiogroup" aria-labelledby="pg-route-label" aria-describedby="pg-route-help" className="flex flex-wrap gap-1.5">
                   {(['chat', 'completions', 'embeddings', 'messages'] as const).map((r) => (
                     <button
@@ -931,14 +1027,14 @@ export function Playground() {
                       role="radio"
                       aria-checked={modelRoute === r}
                       onClick={() => setModelRoute(r)}
-                      className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] ${modelRoute === r ? 'border-[#6366F1] bg-[#6366F1] text-white' : 'border-[#222225] bg-[#111113] text-[#A1A1AA] hover:border-[#3f3f46] hover:text-[#FAFAFA]'}`}
+                      className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${modelRoute === r ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text'}`}
                       title={ROUTE_PATH[r]}
                     >
                       {ROUTE_PATH[r]}
                     </button>
                   ))}
                 </div>
-                <p id="pg-route-help" className="text-xs leading-4 text-[#A1A1AA]">
+                <p id="pg-route-help" className="text-xs leading-4 text-enterprise-muted">
                   {t('playground.routeHelp')}
                 </p>
               </div>
@@ -958,7 +1054,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[#A1A1AA]">{t('playground.temperatureHelp')}</p>
+                <p className="text-xs leading-4 text-enterprise-muted">{t('playground.temperatureHelp')}</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pg-maxtokens">{t('playground.maxTokensLabel')}</Label>
@@ -975,7 +1071,7 @@ export function Playground() {
                   }}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs leading-4 text-[#A1A1AA]">{t('playground.maxTokensHelp')}</p>
+                <p className="text-xs leading-4 text-enterprise-muted">{t('playground.maxTokensHelp')}</p>
               </div>
               <div className="space-y-1.5 flex flex-col justify-end pb-1">
                 <Label htmlFor="pg-stream" className="sr-only">{t('playground.streamToggleAria')}</Label>
@@ -985,16 +1081,16 @@ export function Playground() {
                     type="checkbox"
                     checked={stream}
                     onChange={(e) => setStream(e.target.checked)}
-                    className="h-4 w-4 rounded-none border-[#222225] text-[#6366F1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-0"
+                    className="h-4 w-4 rounded-none border-enterprise-border text-enterprise-indigo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-0"
                   />
                   {t('playground.streamResponse')}
                 </label>
-                <p className="text-xs leading-4 text-[#A1A1AA]">{stream ? t('playground.sseStreaming') : t('playground.singleJson')}</p>
+                <p className="text-xs leading-4 text-enterprise-muted">{stream ? t('playground.sseStreaming') : t('playground.singleJson')}</p>
               </div>
             </div>
           </details>
 
-          <div className="space-y-1.5 rounded-none border border-transparent bg-[#0a0a0a] p-3">
+          <div className="space-y-1.5 rounded-none border border-transparent bg-enterprise-raised p-3">
             <Label htmlFor="pg-prompt">{t('playground.promptLabel')}</Label>
             <Textarea
               id="pg-prompt"
@@ -1002,7 +1098,7 @@ export function Playground() {
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
               placeholder={t('playground.promptPlaceholder')}
-              className="border-transparent bg-[#0a0a0a] focus-visible:border-[#6366F1]"
+              className="border-transparent bg-enterprise-raised focus-visible:border-enterprise-indigo"
             />
           </div>
 
@@ -1036,7 +1132,7 @@ export function Playground() {
             >{t('playground.stop')}</Button>
             <Button variant="ghost" onClick={handleClear} type="button" className="transition-colors">{t('playground.clear')}</Button>
             {showUndo && (
-              <span className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
+              <span className="inline-flex items-center gap-2 text-xs text-enterprise-muted">
                 {t('playground.cleared')}
                 <Button size="sm" variant="outline" onClick={handleUndo} type="button" className="h-7 text-xs">{t('playground.undo')}</Button>
               </span>
@@ -1059,21 +1155,21 @@ export function Playground() {
                     ? t('playground.retryNow')
                     : t('playground.errors.coldStart')}
               </AnnouncementPill>
-              <span className="text-xs leading-4 text-[#6366F1]">{t('playground.scalingFromZero')}</span>
-              <span className="font-mono text-xs text-[#A1A1AA]">{t('playground.modelIsDeployment')}</span>
+              <span className="text-xs leading-4 text-enterprise-indigo">{t('playground.scalingFromZero')}</span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('playground.modelIsDeployment')}</span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => abortRef.current?.abort()}
                 type="button"
-                className="ml-auto h-7 text-xs focus-visible:ring-[#6366F1]"
+                className="ml-auto h-7 text-xs focus-visible:ring-enterprise-indigo"
               >{t('playground.abort')}</Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => void run()}
                 type="button"
-                className="h-7 text-xs focus-visible:ring-[#6366F1]"
+                className="h-7 text-xs focus-visible:ring-enterprise-indigo"
               >
                 {coldStartRemaining !== null && coldStartRemaining > 0 ? t('playground.retryAfter', { sec: coldStartRemaining }) : t('playground.retryNow')}
               </Button>
@@ -1084,7 +1180,7 @@ export function Playground() {
             <div
               role="alert"
               aria-live="assertive"
-              className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-sm leading-5 text-[#ef4444] whitespace-pre-wrap break-all"
+              className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
             >
               {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
               {err}
@@ -1097,16 +1193,16 @@ export function Playground() {
                   <AnnouncementPill variant="danger" size="sm" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
                     429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED
                   </AnnouncementPill>
-                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
                     {retryCountdown !== null && retryCountdown > 0
                       ? t('playground.retryAfter', { sec: retryCountdown })
                       : retryAfter !== null
                         ? t('playground.retryAfter', { sec: retryAfter })
                         : t('playground.retry')}
                   </Button>
-                  <a href="/billing" className="text-xs underline hover:text-[#ef4444]">{t('playground.viewUsageBilling')}</a>
+                  <a href="/billing" className="text-xs underline hover:text-enterprise-danger">{t('playground.viewUsageBilling')}</a>
                   {retryCountdown !== null && retryCountdown > 0 && (
-                    <span className="text-xs text-[#ef4444]">{t('playground.retryingIn', { sec: retryCountdown })}</span>
+                    <span className="text-xs text-enterprise-danger">{t('playground.retryingIn', { sec: retryCountdown })}</span>
                   )}
                 </div>
               )}
@@ -1119,12 +1215,12 @@ export function Playground() {
                     {t('playground.coldStartRetry', { sec: retryAfter !== null ? retryAfter : 5 })}
                   </AnnouncementPill>
                   <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
-                    <Button size="sm" variant="outline" type="button" className="bg-[#111113] focus-visible:ring-[#6366F1]">
+                    <Button size="sm" variant="outline" type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
                       {t('playground.viewDeployment', { name: deployment.trim() || '…' })}
                     </Button>
                   </a>
-                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="focus-visible:ring-[#6366F1]">{t('playground.retry')}</Button>
-                  <span className="text-xs text-[#ef4444]">{t('playground.scalingFromZero')}</span>
+                  <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="focus-visible:ring-enterprise-indigo">{t('playground.retry')}</Button>
+                  <span className="text-xs text-enterprise-danger">{t('playground.scalingFromZero')}</span>
                 </div>
               )}
               {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
@@ -1146,7 +1242,7 @@ export function Playground() {
           headerAction={
             <div className="flex items-center gap-2">
               {isStreaming ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6366F1]" aria-live="polite" aria-atomic="true">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-enterprise-indigo" aria-live="polite" aria-atomic="true">
                   <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />{t('playground.streaming')}</span>
               ) : null}
               {ttfbMs !== null && totalMs !== null ? (
@@ -1168,14 +1264,14 @@ export function Playground() {
             {coldStart && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
                 <AnnouncementPill variant="warning" size="sm">{t('playground.coldStartWarming')} {t('playground.retryAfter', { sec: coldStartRemaining ?? 5 })}</AnnouncementPill>
-                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">{t('playground.retry')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">{t('playground.abort')}</Button>
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.retry')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => abortRef.current?.abort()} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.abort')}</Button>
               </div>
             )}
             {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
               <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
                 <AnnouncementPill variant="danger" size="sm">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
-                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-[#6366F1]">
+                <Button size="sm" variant="outline" onClick={() => void run()} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">
                   {retryCountdown !== null && retryCountdown > 0 ? t('playground.retryAfter', { sec: retryCountdown }) : t('playground.retry')}
                 </Button>
               </div>
@@ -1187,7 +1283,7 @@ export function Playground() {
                 tabIndex={0}
                 aria-label={t('playground.aria.modelOutput')}
                 aria-live="polite"
-                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-sm leading-6 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-sm leading-6 text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && <span className="animate-pulse motion-reduce:animate-none" aria-hidden="true">▌</span>}
@@ -1205,14 +1301,14 @@ export function Playground() {
                       if (el) el.scrollTop = el.scrollHeight
                     }}
                     type="button"
-                    className="shadow-none motion-reduce:transition-none focus-visible:ring-[#6366F1]"
+                    className="shadow-none motion-reduce:transition-none focus-visible:ring-enterprise-indigo"
                     aria-label={t('playground.aria.jumpToBottom')}
                   >
                     <ArrowDown className="h-3 w-3 mr-1" aria-hidden="true" />{t('playground.jumpToBottom')}</Button>
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-[#A1A1AA]" aria-live="polite" aria-atomic="true">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-enterprise-muted" aria-live="polite" aria-atomic="true">
               {ttfbMs !== null && (
                 <span className="inline-flex items-center gap-1" aria-label={t('playground.aria.timeToFirstByte', { ms: ttfbMs })}>
                   <Timer className="h-3 w-3" aria-hidden="true" />
@@ -1221,8 +1317,8 @@ export function Playground() {
               )}
               {totalMs !== null && <span>{t('playground.totalMs', { ms: totalMs })}</span>}
               {output && <span>{t('playground.chars', { count: output.length })}</span>}
-              {!autoFollow && output.length > 300 && <span className="text-[#A1A1AA]">{t('playground.paused')}</span>}
-              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-[#6366F1]">{t('playground.waitingForFirstByte')}</span>}
+              {!autoFollow && output.length > 300 && <span className="text-enterprise-muted">{t('playground.paused')}</span>}
+              {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-enterprise-indigo">{t('playground.waitingForFirstByte')}</span>}
             </div>
             <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
               {isStreaming ? t('playground.streamingChars', { count: output.length, ttfb: ttfbMs ?? 'pending' }) : output ? t('playground.outputChars', { count: output.length, total: totalMs ?? '?' }) : ''}
@@ -1237,20 +1333,20 @@ export function Playground() {
           </CardHeader>
           <CardContent>
             <details open={rawEvents.length > 0} className="group">
-              <summary className="cursor-pointer list-none text-xs font-medium text-[#A1A1AA] group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] rounded-none">
+              <summary className="cursor-pointer list-none text-xs font-medium text-enterprise-muted group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo rounded-none">
                 <span className="inline-flex items-center gap-1">{t('playground.showEvents')}</span>
                 <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
               </summary>
               <pre
                 ref={eventsRef}
-                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-[#222225] bg-[#11112b] p-4 font-mono text-xs leading-5 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] motion-reduce:transition-none"
+                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-xs leading-5 text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 tabIndex={0}
                 aria-label={t('playground.rawSseAria')}
               >
                 {rawEvents.length ? rawEvents.join('\n') : t('playground.noEvents')}
               </pre>
             </details>
-            {!rawEvents.length && <p className="mt-2 text-xs text-[#A1A1AA]">{t('playground.streamingAppear')}</p>}
+            {!rawEvents.length && <p className="mt-2 text-xs text-enterprise-muted">{t('playground.streamingAppear')}</p>}
           </CardContent>
         </Card>
       </div>

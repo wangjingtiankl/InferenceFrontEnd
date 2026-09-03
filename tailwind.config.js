@@ -39,6 +39,7 @@ export default {
         'enterprise-terminal': 'var(--enterprise-terminal)',
         'enterprise-border': 'var(--enterprise-border)',
         'enterprise-border-strong': 'var(--enterprise-border-strong)',
+        'enterprise-border-subtle': 'var(--enterprise-border-subtle)',
         'enterprise-text': 'var(--enterprise-text)',
         'enterprise-muted': 'var(--enterprise-muted)',
         'enterprise-subtle': 'var(--enterprise-subtle)',
@@ -46,6 +47,11 @@ export default {
         'enterprise-indigo': 'var(--enterprise-indigo)',
         'enterprise-strong': 'var(--enterprise-indigo-strong)',
         'enterprise-success': 'var(--enterprise-success)',
+        'enterprise-warning': 'var(--enterprise-warning)',
+        'enterprise-danger': 'var(--enterprise-danger)',
+        // 反色元素（主按钮/徽标）：深色主题白底黑字，浅色主题黑底白字
+        'enterprise-inverse': 'var(--enterprise-inverse-bg)',
+        'enterprise-on-inverse': 'var(--enterprise-inverse-text)',
       },
       borderColor: {
         blueprint: 'var(--border-blueprint)',

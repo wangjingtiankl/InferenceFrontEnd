@@ -14,7 +14,7 @@ export function Login() {
   const { t } = useTranslation()
   const { login } = useAuth()
   const nav = useNavigate()
-  const location = useLocation() as { state?: { email?: string } }
+  const location = useLocation() as { state?: { email?: string; from?: string }; search: string }
   const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === 'true' || import.meta.env.DEV
   const [email, setEmail] = useState((location.state?.email as string) || (isDemo ? 'test@example.com' : ''))
   const [password, setPassword] = useState(isDemo ? 'Test1234!' : '')
@@ -44,7 +44,12 @@ export function Login() {
     setLoading(true)
     try {
       await login(email, password)
-      nav('/dashboard', { replace: true })
+      // 未认证被 Protected 送来时带 state.from；?return= 兼容旧深链 — 登录后跳回原上下文
+      const from = (location.state as { from?: string } | null)?.from
+      const returnParam = new URLSearchParams(location.search).get('return')
+      const candidate = from || returnParam || ''
+      const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
+      nav(target, { replace: true })
     } catch (ex) {
       const { message, debugCode } = humanizeAuthError(ex, t('auth.errors.loginFailed'), t)
       setErr({ message, debug: debugCode })
@@ -203,14 +208,14 @@ export function Login() {
 
               <Button
                 type="submit"
-                className="w-full rounded-full bg-[#FAFAFA] hover:bg-white disabled:bg-[#FAFAFA] !text-[#000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                className="w-full rounded-full motion-reduce:transition-none"
                 disabled={loading}
                 aria-busy={loading}
               >
                 {loading ? (
                   <>
                     <span
-                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-[#000]/30 border-t-[#000]"
+                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
                       aria-hidden
                     />
                     {t('auth.loggingIn')}

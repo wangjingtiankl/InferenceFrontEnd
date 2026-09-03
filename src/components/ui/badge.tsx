@@ -2,13 +2,13 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const colors = {
-  default: 'bg-[#6366F1] text-white border-transparent',
-  secondary: 'bg-[#111113] text-[#A1A1AA] border-[#222225]',
-  success: 'bg-[#22c55e]/15 text-[#22c55e] border-[#22c55e]/20',
-  warning: 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/20',
-  danger: 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/20',
-  info: 'bg-[#6366F1]/15 text-[#6366F1] border-[#6366F1]/20',
-  outline: 'border border-[#222225] text-[#A1A1AA] bg-[#000]',
+  default: 'bg-enterprise-indigo text-white border-transparent',
+  secondary: 'bg-enterprise-surface text-enterprise-muted border-enterprise-border',
+  success: 'bg-[#22c55e]/15 text-enterprise-success border-[#22c55e]/20',
+  warning: 'bg-[#f59e0b]/15 text-enterprise-warning border-[#f59e0b]/20',
+  danger: 'bg-[#ef4444]/15 text-enterprise-danger border-[#ef4444]/20',
+  info: 'bg-[#6366F1]/15 text-enterprise-indigo border-[#6366F1]/20',
+  outline: 'border border-enterprise-border text-enterprise-muted bg-enterprise-bg',
 } as const
 
 type BadgeVariant = keyof typeof colors
@@ -44,48 +44,72 @@ export const STATE_HEX: Record<BadgeVariant, string> = {
   outline: '#A1A1AA',
 }
 
-// canonical single source — variant + human label + hint. Add new lifecycle states here once.
-const STATE_CONFIG: Record<string, { variant: BadgeVariant; label: string; hint: string }> = {
+export type StateDomain = 'deployment' | 'training'
+
+type Translator = (key: string, opts?: Record<string, unknown>) => string
+
+// canonical single source — variant + i18n labelKey (+ optional hintKey), tagged with domain.
+// 同名状态跨域分词：deployment.failed =「部署失败」，training.failed =「训练失败」（失败≠未就绪）。
+const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hintKey?: string }> = {
   // deployment 9
-  creating: { variant: 'info', label: '正在创建…', hint: '约10秒' },
-  provisioning: { variant: 'info', label: '正在准备算力…', hint: '约2分钟' },
-  loading: { variant: 'info', label: '正在加载模型…', hint: '约40秒' },
-  ready: { variant: 'success', label: '已就绪 · 可调用', hint: '' },
-  idle: { variant: 'success', label: '已就绪（空闲）', hint: '' },
-  scaling_down: { variant: 'warning', label: '正在释放资源…', hint: '约30秒' },
-  scaled_to_zero: { variant: 'warning', label: '已休眠 · 调用即唤醒', hint: '' },
-  cold_starting: { variant: 'info', label: '按需唤醒中…', hint: '5秒后自动重试' },
-  failed: { variant: 'danger', label: '未就绪', hint: '查看原因' },
-  // training 10
-  queued: { variant: 'info', label: '排队中…', hint: '' },
-  initializing: { variant: 'info', label: '初始化中…', hint: '约1分钟' },
-  running: { variant: 'info', label: '训练中…', hint: '' },
-  checkpointing: { variant: 'info', label: '保存进度中…', hint: '' },
-  finalizing: { variant: 'info', label: '收尾中…', hint: '' },
-  completed: { variant: 'success', label: '已完成', hint: '' },
-  cancelling: { variant: 'warning', label: '取消中…', hint: '' },
-  cancelled: { variant: 'danger', label: '已取消', hint: '' },
+  creating: { variant: 'info', labelKey: 'state.deployment.creating', hintKey: 'state.hint.about10s' },
+  provisioning: { variant: 'info', labelKey: 'state.deployment.provisioning', hintKey: 'state.hint.about2min' },
+  loading: { variant: 'info', labelKey: 'state.deployment.loading', hintKey: 'state.hint.about40s' },
+  ready: { variant: 'success', labelKey: 'state.deployment.ready' },
+  idle: { variant: 'success', labelKey: 'state.deployment.idle' },
+  scaling_down: { variant: 'warning', labelKey: 'state.deployment.scaling_down', hintKey: 'state.hint.about30s' },
+  scaled_to_zero: { variant: 'warning', labelKey: 'state.deployment.scaled_to_zero' },
+  cold_starting: { variant: 'info', labelKey: 'state.deployment.cold_starting', hintKey: 'state.hint.coldStartRetry' },
+  failed: { variant: 'danger', labelKey: 'state.deployment.failed', hintKey: 'state.hint.viewReason' },
+  // training 10 — failed 走 failed_training；已取消为中性次级（用户主动行为，非故障）
+  queued: { variant: 'info', labelKey: 'state.training.queued' },
+  initializing: { variant: 'info', labelKey: 'state.training.initializing', hintKey: 'state.hint.about1min' },
+  running: { variant: 'info', labelKey: 'state.training.running' },
+  checkpointing: { variant: 'info', labelKey: 'state.training.checkpointing' },
+  finalizing: { variant: 'info', labelKey: 'state.training.finalizing' },
+  completed: { variant: 'success', labelKey: 'state.training.completed' },
+  cancelling: { variant: 'warning', labelKey: 'state.training.cancelling' },
+  cancelled: { variant: 'secondary', labelKey: 'state.training.cancelled' },
+  failed_training: { variant: 'danger', labelKey: 'state.training.failed', hintKey: 'state.hint.viewReason' },
   // model version extras — share palette, not new colors
-  available: { variant: 'success', label: '可用', hint: '' },
-  validating: { variant: 'info', label: '校验中…', hint: '' },
-  deleted: { variant: 'danger', label: '已删除', hint: '' },
-  deprecated: { variant: 'warning', label: '已弃用', hint: '' },
+  available: { variant: 'success', labelKey: 'state.version.available' },
+  validating: { variant: 'info', labelKey: 'state.version.validating' },
+  deleted: { variant: 'danger', labelKey: 'state.version.deleted' },
+  deprecated: { variant: 'warning', labelKey: 'state.version.deprecated' },
+}
+
+function resolveConfig(normalized: string, domain?: StateDomain) {
+  if (normalized === 'failed') {
+    // failed 本身无域倾向：显式传 domain 时按域取词，未传时按部署域（唯一同名冲突状态）
+    return STATE_CONFIG[domain === 'training' ? 'failed_training' : 'failed']
+  }
+  return STATE_CONFIG[normalized]
 }
 
 export function stateBadge(state: string): BadgeVariant {
-  const normalized = normalizeState(state)
-  return STATE_CONFIG[normalized]?.variant ?? 'secondary'
+  return resolveConfig(normalizeState(state))?.variant ?? 'secondary'
 }
 
 export function stateColorHex(state: string): string {
-  const normalized = normalizeState(state)
-  const v = stateBadge(normalized)
+  const v = stateBadge(state)
   return STATE_HEX[v] ?? STATE_HEX.secondary
 }
 
-export function humanStateLabel(state: string): { label: string; hint: string } {
+/**
+ * 人话状态标签（域感知 + i18n）。
+ * - `t` 未传时回退为原始状态串（仅兜底场景）。
+ * - `domain` 决定跨域状态（failed）用哪套词：训练任务传 'training' → 「训练失败」。
+ * - hint 为补充说明（如「查看原因」），调用方应渲染成正常尺寸的可点链接，不再用 10px 微字。
+ */
+export function humanStateLabel(
+  state: string,
+  opts?: { t?: Translator; domain?: StateDomain },
+): { label: string; hint: string } {
   const n = normalizeState(state)
-  const cfg = STATE_CONFIG[n]
-  if (cfg) return { label: cfg.label, hint: cfg.hint }
-  return { label: state, hint: '' }
+  const cfg = resolveConfig(n, opts?.domain)
+  if (!opts?.t || !cfg) return { label: state, hint: '' }
+  return {
+    label: opts.t(cfg.labelKey, { defaultValue: state }),
+    hint: cfg.hintKey ? String(opts.t(cfg.hintKey, { defaultValue: '' })) : '',
+  }
 }

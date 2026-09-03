@@ -8,9 +8,9 @@ export type BlueprintGridProps = React.HTMLAttributes<HTMLDivElement> & {
 }
 
 /**
- * BlueprintGrid — gap-px bg-[#222225] grid wrapper.
- * Hairline 1px lines via gap-px + bg-[#222225]; children cells must set bg-[#111113].
- * No shadow; focus-visible ring-[#6366F1] when tabbable.
+ * BlueprintGrid — gap-px bg-enterprise-border grid wrapper.
+ * Hairline 1px lines via gap-px + bg-enterprise-border; children cells must set bg-enterprise-surface.
+ * No shadow; focus-visible ring-enterprise-indigo when tabbable.
  */
 export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps>(
   ({ className, children, cols = 1, loading = false, disabled = false, ...props }, ref) => {
@@ -27,10 +27,10 @@ export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps
       <div
         ref={ref}
         className={cn(
-          'grid gap-px bg-[#222225] border border-[#222225] shadow-none overflow-hidden rounded-none',
+          'grid gap-px bg-enterprise-border border border-enterprise-border shadow-none overflow-hidden rounded-none',
           colsClass,
           'transition-colors duration-fast motion-reduce:transition-none',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset',
           disabled ? 'pointer-events-none opacity-50' : null,
           loading ? 'cursor-wait opacity-80' : null,
           className,
@@ -53,7 +53,7 @@ export type BlueprintGridCellProps = React.HTMLAttributes<HTMLDivElement> & {
 }
 
 /**
- * BlueprintGridCell — default cell for BlueprintGrid. Use bg-[#111113] to reveal hairline.
+ * BlueprintGridCell — default cell for BlueprintGrid. Use bg-enterprise-surface to reveal hairline.
  */
 export const BlueprintGridCell = React.forwardRef<HTMLDivElement, BlueprintGridCellProps>(
   ({ className, children, loading = false, disabled = false, interactive = false, ...props }, ref) => {
@@ -61,10 +61,10 @@ export const BlueprintGridCell = React.forwardRef<HTMLDivElement, BlueprintGridC
       <div
         ref={ref}
         className={cn(
-          'min-w-0 bg-[#111113] p-4 shadow-none rounded-none border-0',
+          'min-w-0 bg-enterprise-surface p-4 shadow-none rounded-none border-0',
           'transition-colors duration-fast motion-reduce:transition-none',
           interactive
-            ? 'hover:bg-[#0a0a0a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-inset motion-safe:hover:bg-[#0a0a0a]'
+            ? 'hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset motion-safe:hover:bg-enterprise-raised'
             : null,
           disabled ? 'pointer-events-none opacity-50' : null,
           loading ? 'cursor-wait' : null,
