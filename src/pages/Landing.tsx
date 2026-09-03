@@ -216,6 +216,52 @@ function RhythmBand({ children }: { children?: React.ReactNode }) {
   )
 }
 
+// 二层章节头统一式：eyebrow(mono 小灰) + 大标题(Geist) + subtitle(mono)
+// CTA 用 align="center" + tone="accent" 居中变体，其余左对齐 muted。
+function SectionHeader({
+  eyebrow,
+  title,
+  subtitle,
+  align = 'left',
+  tone = 'muted',
+  titleId,
+  titleClassName,
+}: {
+  eyebrow: string
+  title: string
+  subtitle?: string
+  align?: 'left' | 'center'
+  tone?: 'muted' | 'accent'
+  titleId?: string
+  titleClassName?: string
+}) {
+  const centered = align === 'center'
+  return (
+    <div className={centered ? 'mx-auto max-w-[56ch] text-center' : 'max-w-[80ch]'}>
+      <div
+        className={`font-mono text-xs tracking-wide ${tone === 'accent' ? 'text-[#6366F1]' : 'text-[#71717a]'}`}
+        aria-hidden="true"
+      >
+        {eyebrow}
+      </div>
+      <h2
+        id={titleId}
+        className={`mt-2 font-medium leading-tight tracking-tight text-[#FAFAFA] ${titleClassName ?? (centered ? 'text-balance text-3xl sm:text-4xl' : 'text-2xl')}`}
+        style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif' }}
+      >
+        {title}
+      </h2>
+      {subtitle ? (
+        <p
+          className={`mt-2 font-mono text-xs leading-6 ${centered ? 'mx-auto max-w-[56ch] text-[#A1A1AA]' : 'text-[#71717a]'}`}
+        >
+          {subtitle}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 export function Landing() {
   const { t } = useTranslation()
   const { user } = useAuth()
@@ -737,7 +783,14 @@ export function Landing() {
 
         <RhythmBand>{t('landing.rhythm.03')}</RhythmBand>
 
-        <section id="pricing" className="grid gap-6 border-b border-[#222225] bg-[#000] p-4 sm:p-6 lg:grid-cols-[360px_1fr]">
+        <section id="pricing" aria-labelledby="pricing-title" className="border-b border-[#222225] bg-[#000] p-4 sm:p-6">
+          <SectionHeader
+            eyebrow={`// ${t('landing.pricing.pricingTitle')}`}
+            title={String(t('landing.pricing.title'))}
+            subtitle={String(t('landing.pricing.subtitle'))}
+            titleId="pricing-title"
+          />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
           <div className="min-w-0 overflow-hidden border border-[#4338CA] bg-[#4338CA] p-6 text-white">
             <div className="inline-flex items-center gap-2 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs tracking-wide text-white/90">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] landing-status-pulse" aria-hidden="true" /> {t('landing.pricing.goat')}
@@ -765,7 +818,6 @@ export function Landing() {
             </div>
           </div>
           <div className="min-w-0 space-y-3">
-            <div className="font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">{t('landing.pricing.pricingTitle')}</div>
             <div className="grid gap-px border border-[#222225] bg-[#222225]">
               {[
                 { name: t('landing.pricing.tiers.go'), price: '$1', desc: t('landing.pricing.tiers.goDesc'), hl: false },
@@ -791,12 +843,18 @@ export function Landing() {
               ))}
             </div>
           </div>
+          </div>
         </section>
 
-        <section className="border-b border-[#222225] bg-[#000] p-4 sm:p-6">
-          <div className="flex items-center justify-between gap-2">
-            <div className="font-mono text-xs tracking-wide text-[#71717a]" aria-hidden="true">// {t('landing.testimonials.title')}</div>
-            <div className="flex items-center gap-1">
+        <section aria-labelledby="testimonials-title" className="border-b border-[#222225] bg-[#000] p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <SectionHeader
+              eyebrow={`// ${t('landing.testimonials.title')}`}
+              title={String(t('landing.testimonials.heading'))}
+              subtitle={String(t('landing.testimonials.subtitle'))}
+              titleId="testimonials-title"
+            />
+            <div className="flex shrink-0 items-center gap-1 pt-1">
               <button type="button" aria-label={t('landing.testimonials.prev')} onClick={() => setTestimonialIdx((v) => (v - 1 + TESTIMONIALS.length) % TESTIMONIALS.length)} className="inline-flex h-7 w-7 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"><ChevronLeft className="h-3.5 w-3.5" /></button>
               <button type="button" aria-label={t('landing.testimonials.next')} onClick={() => setTestimonialIdx((v) => (v + 1) % TESTIMONIALS.length)} className="inline-flex h-7 w-7 items-center justify-center border border-[#222225] bg-[#000] text-[#A1A1AA] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"><ChevronRight className="h-3.5 w-3.5" /></button>
             </div>
@@ -830,8 +888,12 @@ export function Landing() {
         </section>
 
         <section className="border-b border-[#222225] bg-[#000] px-4 py-8 sm:px-6 sm:py-10" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="text-2xl font-medium leading-tight tracking-tight text-[#FAFAFA]" style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif' }}>{t('landing.faq.title')}</h2>
-          <p className="mt-2 font-mono text-xs leading-5 text-[#71717a]">{t('landing.faq.subtitle')}</p>
+          <SectionHeader
+            eyebrow={String(t('landing.faq.eyebrow'))}
+            title={String(t('landing.faq.title'))}
+            subtitle={String(t('landing.faq.subtitle'))}
+            titleId="faq-title"
+          />
           <div className="mt-6 divide-y divide-[#222225] border-y border-[#222225]">
             {FAQS.map((f, i) => {
               const open = openFaq === i
@@ -857,9 +919,14 @@ export function Landing() {
         </section>
 
         <section className="border-b border-[#222225] bg-[#0a0a0a] px-4 py-8 sm:px-6" aria-labelledby="changelog-title">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="changelog-title" className="font-mono text-xs tracking-wide text-[#71717a]">{t('landing.changelog.title')}</h2>
-            <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="font-mono text-xs text-[#A1A1AA] underline decoration-[#3f3f46] underline-offset-2 hover:text-[#FAFAFA] hover:decoration-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">openapi.yaml →</a>
+          <div className="flex items-start justify-between gap-4">
+            <SectionHeader
+              eyebrow={String(t('landing.changelog.title'))}
+              title={String(t('landing.changelog.heading'))}
+              subtitle={String(t('landing.changelog.subtitle'))}
+              titleId="changelog-title"
+            />
+            <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="shrink-0 pt-1 font-mono text-xs text-[#A1A1AA] underline decoration-[#3f3f46] underline-offset-2 hover:text-[#FAFAFA] hover:decoration-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]">openapi.yaml →</a>
           </div>
           <div className="mt-4 grid gap-px border border-[#222225] bg-[#222225]">
             {CHANGELOG.map((c) => (
@@ -879,13 +946,17 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="border-b border-[#222225] bg-[#000] px-4 py-10 sm:px-6 sm:py-14">
+        <section aria-labelledby="cta-title" className="border-b border-[#222225] bg-[#000] px-4 py-10 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-[760px] text-center">
-            <div className="font-mono text-xs tracking-wide text-[#6366F1]">{t('landing.cta.hosted')}</div>
-            <h2 className="mx-auto mt-2 max-w-[22ch] text-balance text-3xl font-semibold leading-none tracking-tight text-[#FAFAFA] sm:text-4xl" style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif' }}>
-              {t('landing.cta.title')}
-            </h2>
-            <p className="mx-auto mt-3 max-w-[56ch] font-mono text-xs leading-6 text-[#A1A1AA]">{t('landing.cta.subtitle')}</p>
+            <SectionHeader
+              eyebrow={String(t('landing.cta.hosted'))}
+              title={String(t('landing.cta.title'))}
+              subtitle={String(t('landing.cta.subtitle'))}
+              align="center"
+              tone="accent"
+              titleId="cta-title"
+              titleClassName="mx-auto mt-2 max-w-[22ch] text-balance text-3xl font-semibold leading-none tracking-tight text-[#FAFAFA] sm:text-4xl"
+            />
             <div className="mx-auto mt-6 flex max-w-[560px] items-center gap-2 border border-[#222225] bg-[#111113] p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-[#71717a] sm:inline"> $ </span>
               <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-[#FAFAFA]">npx infertrain deploy ./my-model --gpu auto</code>
