@@ -155,7 +155,7 @@ export function TimeSeriesChart({
               x={PAD_L - 8}
               y={yScale(t) + 4}
               textAnchor="end"
-              fontSize={10}
+              fontSize={12}
               fill="#A1A1AA"
               fontFamily="JetBrains Mono, monospace"
             >
@@ -175,7 +175,7 @@ export function TimeSeriesChart({
               <circle cx={p.x} cy={p.y} r={data.length === 1 ? 6 : 3.5} fill={color} stroke="#111113" strokeWidth={2} />
               {/* value label for single point */}
               {data.length === 1 ? (
-                <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize={11} fill="#FAFAFA" fontFamily="JetBrains Mono, monospace" fontWeight={600}>
+                <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize={12} fill="#FAFAFA" fontFamily="JetBrains Mono, monospace" fontWeight={600}>
                   {fmt(p.d.value)}
                 </text>
               ) : null}
@@ -192,7 +192,7 @@ export function TimeSeriesChart({
                 x={xAt(i)}
                 y={H - 10}
                 textAnchor="middle"
-                fontSize={10}
+                fontSize={12}
                 fill="#A1A1AA"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -204,7 +204,7 @@ export function TimeSeriesChart({
       </div>
 
       {/* visible summary mono axes */}
-      <p className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
+      <p className="font-mono text-sm tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
         {metricLabel}: {data.length} day{data.length > 1 ? 's' : ''} · {fmt(values[0]!)} → {fmt(values[values.length - 1]!)}
         {values.length > 1 && values[0] !== values[values.length - 1] ? (
           <span> ({values[values.length - 1]! > values[0]! ? '↑' : '↓'} {fmt(Math.abs(values[values.length - 1]! - values[0]!))})</span>

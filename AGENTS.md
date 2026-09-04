@@ -8,7 +8,7 @@ agent-audience: context
 
 ## Project Overview
 
-Vite 6 + React 19 SPA console for **InferenceAndTrain** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/quantization. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
+Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/quantization. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
 
 ## Development Commands
 

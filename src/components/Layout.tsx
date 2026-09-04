@@ -24,9 +24,9 @@ const MOBILE_OVERFLOW_TOS = [] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
-  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
-  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
 export function Layout() {
   const { t } = useTranslation()
@@ -83,10 +83,10 @@ export function Layout() {
             title={t('layout.backToHomeTitle')}
           >
             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold tracking-widest text-enterprise-on-inverse">
-              IA
+              TG
             </span>
             <span className="hidden min-w-0 leading-none lg:block">
-              <span className="block whitespace-nowrap font-mono text-xs font-bold tracking-tight text-enterprise-text">InferenceAndTrain</span>
+              <span className="block whitespace-nowrap font-mono text-xs font-bold tracking-tight text-enterprise-text">Togence</span>
               <span className="block whitespace-nowrap font-mono text-xs tracking-wide text-enterprise-muted">Enterprise LLM Platform</span>
             </span>
           </Link>
@@ -107,7 +107,7 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-10 min-w-[140px] w-auto shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-xs text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:min-w-[150px] sm:px-2 xl:min-w-[160px] 2xl:min-w-[170px]"
+              className="h-10 min-w-[140px] w-auto shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:min-w-[150px] sm:px-2 xl:min-w-[160px] 2xl:min-w-[170px]"
               aria-label={t('layout.selectOrg')}
             >
               <option value="" disabled>
@@ -223,7 +223,7 @@ export function Layout() {
 
               {NAV_GROUPS.map((group) => (
                 <div key={group.headingKey} className="space-y-2">
-                  <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
+                  <p className="px-3 py-1.5 font-mono text-xs tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
                   <div className="space-y-1">
                     {group.items.map((n) => (
                       <NavLink
@@ -267,10 +267,10 @@ export function Layout() {
             </div>
           </div>
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-subtle">
-            <span>InferenceAndTrain Console</span>
+            <span>Togence Console</span>
             <div className="flex items-center gap-3">
               <HealthProbe />
-              <span>© 2026 InferenceAndTrain</span>
+              <span>© 2026 Togence</span>
             </div>
           </footer>
         </main>
@@ -331,7 +331,7 @@ export function Layout() {
                     if (!items.length) return null
                     return (
                       <div key={group.headingKey} className="space-y-1">
-                        <p className="px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
+                        <p className="px-3 py-1.5 font-mono text-xs tracking-[0.12em] text-enterprise-subtle uppercase">{tr(group.headingKey)}</p>
                         {items.map((n) => (
                           <NavLink
                             key={n.to}

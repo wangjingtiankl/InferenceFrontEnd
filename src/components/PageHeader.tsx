@@ -55,7 +55,7 @@ export function PageHeader({
           ) : null}
         </div>
         {resolvedDescription ? (
-          <div className="max-w-[65ch] font-mono text-xs leading-5 text-enterprise-muted">
+          <div className="max-w-[65ch] font-mono text-sm leading-6 text-enterprise-muted">
             {renderDescription(resolvedDescription as React.ReactNode)}
           </div>
         ) : null}

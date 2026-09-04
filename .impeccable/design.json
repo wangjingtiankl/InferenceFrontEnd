@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-08-30T11:20:00.000Z",
-  "title": "Design System: InferenceAndTrain Console",
+  "title": "Design System: Togence Console",
   "extensions": {
     "colorMeta": {
       "background": { "role": "neutral", "displayName": "Paper White", "canonical": "oklch(1 0 0)", "tonalRamp": ["oklch(1 0 0)", "oklch(0.97 0.003 250)", "oklch(0.86 0.005 250)"] },
@@ -97,7 +97,7 @@
       "kind": "custom",
       "refersTo": "card",
       "description": "Dark terminal code block — #111113 / #11112b, scan-dot ambient.",
-      "html": "<div class=\"ds-terminal\"><div class=\"ds-terminal-head\">› infertrain push ./my-qwen-7b</div><pre>hashing · sha256 4.2 GB\nPOST /artifacts/blobs/init-upload → 201</pre></div>",
+      "html": "<div class=\"ds-terminal\"><div class=\"ds-terminal-head\">› togence push ./my-qwen-7b</div><pre>hashing · sha256 4.2 GB\nPOST /artifacts/blobs/init-upload → 201</pre></div>",
       "css": ".ds-terminal{background:#111113;border:1px solid #222225;border-radius:16px;padding:16px;color:#FAFAFA;position:relative;overflow:hidden}.ds-terminal-head{font-family:\"JetBrains Mono\",monospace;font-size:12px;color:#A1A1AA;margin-bottom:12px}.ds-terminal pre{font-family:\"JetBrains Mono\",monospace;font-size:12px;line-height:1.5;color:#FAFAFA;margin:0;overflow-x:auto}"
     },
     {

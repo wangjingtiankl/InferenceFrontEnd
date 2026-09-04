@@ -5,7 +5,7 @@ agent-audience: constraint
 ---
 
 ---
-name: "InferenceAndTrain Console"
+name: "Togence Console"
 description: "LLM lifecycle console — upload · detect · size · deploy · infer · train — paper-blueprint + enterprise terminal"
 colors:
   # Light paper (canonical OKLCH; enterprise hex kept verbatim)
@@ -129,7 +129,7 @@ components:
     height: "28px"
 ---
 
-# Design System: InferenceAndTrain Console
+# Design System: Togence Console
 
 ## 1. Overview
 

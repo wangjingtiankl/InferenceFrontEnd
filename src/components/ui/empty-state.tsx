@@ -145,24 +145,24 @@ export function EmptyState({
       <div className="space-y-1.5">
         {hasTriple ? (
           <>
-            <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-enterprise-text text-balance" style={{ fontSize: '16px' }}>
+            <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-enterprise-text text-balance" style={{ fontSize: '17px' }}>
               {valueLine}
             </h3>
-            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
+            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
             {description ? (
-              <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-enterprise-muted text-balance">{description}</p>
+              <p className="mx-auto max-w-[60ch] font-mono text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
             ) : null}
           </>
         ) : (
           <>
             {title ? <h3 className="font-mono text-sm font-semibold leading-none tracking-tight text-enterprise-text text-balance">{title}</h3> : null}
-            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
+            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
             {description ? (
-              <p className="mx-auto max-w-[60ch] font-mono text-xs leading-relaxed text-enterprise-muted text-balance">{description}</p>
+              <p className="mx-auto max-w-[60ch] font-mono text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
             ) : null}
           </>
         )}
-        {example ? <p className="mx-auto max-w-[60ch] font-mono text-xs leading-4 text-enterprise-subtle text-balance">{example}</p> : null}
+        {example ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-4 text-enterprise-subtle text-balance">{example}</p> : null}
       </div>
 
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
@@ -183,7 +183,7 @@ export function EmptyState({
       </div>
 
       {isFiltered && !onClearFilters && !secondaryAction && !action ? (
-        <p className="font-mono text-xs text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
+        <p className="font-mono text-sm text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
       ) : null}
     </div>
   )

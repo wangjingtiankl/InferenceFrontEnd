@@ -76,9 +76,9 @@ export default {
         h1: ['clamp(1.875rem, 4vw, 2.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
         h2: ['1.625rem', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],
         h3: ['1.25rem', { lineHeight: '1', letterSpacing: '-0.01em', fontWeight: '700' }],
-        body: ['0.9375rem', { lineHeight: '1.6', fontWeight: '400' }],
-        aux: ['0.8125rem', { lineHeight: '1.4', letterSpacing: '0.02em', fontWeight: '500' }],
-        mono: ['0.8125rem', { lineHeight: '1.5', fontWeight: '400' }],
+        body: ['1rem', { lineHeight: '1.6', fontWeight: '400' }],
+        aux: ['0.875rem', { lineHeight: '1.5', letterSpacing: '0.02em', fontWeight: '500' }],
+        mono: ['0.875rem', { lineHeight: '1.5', fontWeight: '400' }],
       },
       fontFamily: {
         serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','serif'],

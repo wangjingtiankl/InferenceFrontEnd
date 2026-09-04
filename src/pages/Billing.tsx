@@ -128,39 +128,39 @@ function UsageBlock({
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-px bg-enterprise-border border border-enterprise-border">
             <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-[11px] tabular-nums tracking-wide text-enterprise-subtle">{t('billing.cost')}</div>
+              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.cost')}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">{costMain}</div>
-              <div className="mt-1 font-mono text-[11px] tabular-nums text-enterprise-subtle">{costPair}</div>
+              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{costPair}</div>
             </div>
             <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-[11px] tabular-nums tracking-wide text-enterprise-subtle">{t('billing.tokensLabel')}</div>
+              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.tokensLabel')}</div>
               <div
                 className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text"
                 title={rollup.tokens != null ? String(rollup.tokens) : undefined}
               >
                 {tokensMain}
               </div>
-              <div className="mt-1 font-mono text-[11px] tabular-nums text-enterprise-subtle">{t('billing.tokensWithCount', { count: tokensFull })}</div>
+              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{t('billing.tokensWithCount', { count: tokensFull })}</div>
             </div>
             <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-[11px] tabular-nums tracking-wide text-enterprise-subtle">{t('billing.records')}</div>
+              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.records')}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">{recordsMain}</div>
-              <div className="mt-1 font-mono text-[11px] tabular-nums text-enterprise-subtle">{t('billing.recordsSuffix')}</div>
+              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{t('billing.recordsSuffix')}</div>
             </div>
           </div>
-          <p className="font-mono text-xs tabular-nums text-enterprise-subtle">
+          <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
             {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
           </p>
           {hasDeploymentCost ? (
             <Link
               to="/observability"
-              className="inline-flex font-mono text-xs tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.viewByDeployment')}
             </Link>
           ) : null}
           <TerminalCardDark className="p-0 overflow-hidden">
-            <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+            <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
             <div className="p-2">
               <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
             </div>
@@ -221,7 +221,7 @@ function UsageBlock({
                 const isLongPath = rawStr.length > 28 && (rawStr.includes('s3://') || rawStr.includes('/') || rawStr.includes('manifest'))
                 return (
                   <div key={k} className="bg-enterprise-surface p-3">
-                    <div className="font-mono text-[11px] tabular-nums tracking-wide text-enterprise-subtle" title={k}>
+                    <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle" title={k}>
                       {label}
                     </div>
                     {isLongPath ? (
@@ -233,24 +233,24 @@ function UsageBlock({
                         {formatVal(k, v)}
                       </div>
                     )}
-                    <div className="mt-1 font-mono text-[11px] tabular-nums text-enterprise-subtle">{k}</div>
+                    <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{k}</div>
                   </div>
                 )
               })}
             </div>
-            <p className="font-mono text-xs tabular-nums text-enterprise-subtle">
+            <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
               {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
             </p>
             {hasDeploymentCost ? (
               <Link
                 to="/observability"
-                className="inline-flex font-mono text-xs tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('billing.viewByDeployment')}
               </Link>
             ) : null}
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
               <div className="p-2">
                 <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
               </div>
@@ -263,23 +263,23 @@ function UsageBlock({
     return (
       <div className="space-y-2">
         {summary ? (
-          <div className="border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
             {summary} <span aria-hidden="true">·</span> {t('billing.inRangeSuffix')}
           </div>
         ) : null}
-        <p className="font-mono text-xs tabular-nums text-enterprise-subtle">
+        <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
           {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
         </p>
         {hasDeploymentCost ? (
           <Link
             to="/observability"
-            className="inline-flex font-mono text-xs tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
           >
             {t('billing.viewByDeployment')}
           </Link>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -290,8 +290,8 @@ function UsageBlock({
   return (
     <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
       <BarChart3 className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
-      <p className="font-mono text-xs tabular-nums text-enterprise-muted">{emptyLabel}</p>
-      <p className="font-mono text-xs text-enterprise-subtle">{t('billing.tryWiderDateRange')}</p>
+      <p className="font-mono text-sm tabular-nums text-enterprise-muted">{emptyLabel}</p>
+      <p className="font-mono text-sm text-enterprise-subtle">{t('billing.tryWiderDateRange')}</p>
     </div>
   )
 }
@@ -447,11 +447,11 @@ export function Billing() {
       <div className="space-y-6">
         <PageHeader titleKey="billing.title" descriptionKey="billing.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.noOrgDescription')}</p>
+          <p className="font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noOrgDescription')}</p>
           <div className="mt-4 flex justify-center">
             <Link
               to="/dashboard"
-              className="inline-flex h-8 items-center justify-center border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-8 items-center justify-center border border-enterprise-border bg-enterprise-surface px-3 font-mono text-sm tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.goToDashboard')}
             </Link>
@@ -482,7 +482,7 @@ export function Billing() {
           <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">{t('billing.dateRangeLegend')}</legend>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-from" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.fromDate')}</Label>
+              <Label htmlFor="billing-from" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.fromDate')}</Label>
               <div className="relative">
                 <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-enterprise-muted" aria-hidden="true" />
                 <Input
@@ -490,13 +490,13 @@ export function Billing() {
                   type="date"
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
-                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-xs tabular-nums"
+                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-sm tabular-nums"
                   aria-invalid={isRangeInvalid || !!dateError}
                 />
               </div>
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-to" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.toDate')}</Label>
+              <Label htmlFor="billing-to" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.toDate')}</Label>
               <div className="relative">
                 <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-enterprise-muted" aria-hidden="true" />
                 <Input
@@ -504,7 +504,7 @@ export function Billing() {
                   type="date"
                   value={to}
                   onChange={(e) => setTo(e.target.value)}
-                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-xs tabular-nums"
+                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-sm tabular-nums"
                   aria-invalid={isRangeInvalid || !!dateError}
                 />
               </div>
@@ -514,7 +514,7 @@ export function Billing() {
                 type="button"
                 aria-pressed={isSevenActive}
                 onClick={() => handlePreset(7)}
-                className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors ${isSevenActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums transition-colors ${isSevenActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last7Days')}
               </button>
@@ -522,12 +522,12 @@ export function Billing() {
                 type="button"
                 aria-pressed={isThirtyActive}
                 onClick={() => handlePreset(30)}
-                className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors ${isThirtyActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums transition-colors ${isThirtyActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last30Days')}
               </button>
             </div>
-            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="font-mono text-xs tabular-nums">
+            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="font-mono text-sm tabular-nums">
               {isFetching ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -547,7 +547,7 @@ export function Billing() {
         }
       />
       {dateError ? (
-        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -564,12 +564,12 @@ export function Billing() {
           <div className="flex flex-wrap items-baseline gap-4">
             <div className="flex flex-col gap-1">
               <span className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">{rollupReady && hasAnyData ? cnyFmt.format(totalCost) : cnyFmt.format(0)}</span>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+              <span className="font-mono text-sm tabular-nums text-enterprise-muted">
                 {t('billing.currencyCny')} <span aria-hidden="true">·</span> {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
-                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
+                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
               </span>
             </div>
-            <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
+            <div className="flex flex-wrap items-baseline gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
               <span>{t('billing.inferenceLabel')} {cnyFmt.format(inferenceRollup?.cost ?? 0)}</span>
               <span aria-hidden="true">·</span>
               <span>{t('billing.trainingLabel')} {cnyFmt.format(trainingRollup?.cost ?? 0)}</span>
@@ -584,22 +584,22 @@ export function Billing() {
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {lastFetchedAt ? (
-                <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+                <span className="font-mono text-sm tabular-nums text-enterprise-muted">
                   {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
                 </span>
               ) : null}
-              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="font-mono text-xs tabular-nums">
+              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="font-mono text-sm tabular-nums">
                 {t('billing.copyTotal')}
               </Button>
             </div>
           </div>
-          <p className="mt-3 font-mono text-xs tabular-nums text-enterprise-subtle">
+          <p className="mt-3 font-mono text-sm tabular-nums text-enterprise-subtle">
             {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
           </p>
           {hasAnyData && (inferenceRollup?.cost != null || trainingRollup?.cost != null) ? (
             <Link
               to="/observability"
-              className="mt-2 inline-flex font-mono text-xs tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="mt-2 inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.viewByDeployment')}
             </Link>
@@ -624,8 +624,8 @@ export function Billing() {
                   onClick={() => setMetric(m)}
                   className={
                     metric === m
-                      ? 'bg-enterprise-indigo px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text'
-                      : 'px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text'
+                      ? 'bg-enterprise-indigo px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-text'
+                      : 'px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text'
                   }
                 >
                   {m === 'cost' ? t('billing.costLabel') : m === 'tokens' ? t('billing.tokensLabel') : t('billing.requestsLabel')}
@@ -633,7 +633,7 @@ export function Billing() {
               ))}
             </div>
           </div>
-          <div className="px-2 py-2 flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="px-2 py-2 flex items-center gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
             <TrendingUp className="h-3.5 w-3.5 text-enterprise-muted" aria-hidden="true" />
             <span>
               {t('billing.dailyRange', { metric: t(metric === 'cost' ? 'billing.costLabel' : metric === 'tokens' ? 'billing.tokensLabel' : 'billing.requestsLabel'), count: dailySeries.length, plural: locale === 'en' && dailySeries.length !== 1 ? 's' : '' })}{' '}
@@ -675,11 +675,11 @@ export function Billing() {
       {/* Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-enterprise-border */}
       <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
             {t('billing.dailyRollupsTitle', { count: dailySeries.length })}
           </div>
           {dailySeries.length === 0 ? (
-            <div className="p-6 text-center font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.noDailyRollups')}</div>
+            <div className="p-6 text-center font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noDailyRollups')}</div>
           ) : (
             <div>
               {dailySeries.map((d, idx) => (
@@ -695,12 +695,12 @@ export function Billing() {
               ))}
             </div>
           )}
-          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.rollupsVia', { count: dailySeries.length })}
           </div>
         </BlueprintGridCell>
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
             {t('billing.pricingTiersTitle')}
           </div>
           <div>
@@ -716,7 +716,7 @@ export function Billing() {
               />
             ))}
           </div>
-          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.tiersNote')}
           </div>
         </BlueprintGridCell>
@@ -725,8 +725,8 @@ export function Billing() {
       {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
+          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
+          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
           <UsageBlock
             query={{
               data: inference.data,
@@ -741,8 +741,8 @@ export function Billing() {
         </BlueprintGridCell>
 
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
+          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
+          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
           <UsageBlock
             query={{
               data: training.data,
@@ -757,8 +757,8 @@ export function Billing() {
         </BlueprintGridCell>
 
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.storageUsageTitle')}</div>
-          <p className="mb-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
+          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.storageUsageTitle')}</div>
+          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
           <UsageBlock
             query={{
               data: storage.data,
@@ -776,7 +776,7 @@ export function Billing() {
       {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
       <BlueprintGrid className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
             {t('billing.quickRefsTitle')}
           </div>
           {[
@@ -865,9 +865,9 @@ function EstimateBox() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.modelLegend')}</legend>
+        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.modelLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-modelSizeB" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.modelSizeLabel')}</Label>
+          <Label htmlFor="est-modelSizeB" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.modelSizeLabel')}</Label>
           <Input
             id="est-modelSizeB"
             type="number"
@@ -876,7 +876,7 @@ function EstimateBox() {
             inputMode="numeric"
             value={modelSizeB}
             onChange={handleNumber(setModelSizeB)}
-            className="font-mono text-xs tabular-nums"
+            className="font-mono text-sm tabular-nums"
             aria-describedby="model-help"
             autoComplete="off"
           />
@@ -902,9 +902,9 @@ function EstimateBox() {
       </fieldset>
 
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.dataLegend')}</legend>
+        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.dataLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-datasetRows" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.datasetRowsLabel')}</Label>
+          <Label htmlFor="est-datasetRows" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.datasetRowsLabel')}</Label>
           <Input
             id="est-datasetRows"
             type="number"
@@ -913,7 +913,7 @@ function EstimateBox() {
             inputMode="numeric"
             value={datasetRows}
             onChange={handleNumber(setDatasetRows)}
-            className="font-mono text-xs tabular-nums"
+            className="font-mono text-sm tabular-nums"
             aria-describedby="dataset-help"
           />
           <div className="flex gap-1.5">
@@ -937,12 +937,12 @@ function EstimateBox() {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="est-method" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.methodLabel')}</Label>
+            <Label htmlFor="est-method" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.methodLabel')}</Label>
             <Select
               id="est-method"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="font-mono text-xs tabular-nums"
+              className="font-mono text-sm tabular-nums"
               aria-describedby="method-help"
             >
               <option value="lora">{t('billing.estimate.lora')}</option>
@@ -953,7 +953,7 @@ function EstimateBox() {
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="est-epochs" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.epochsLabel')}</Label>
+            <Label htmlFor="est-epochs" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.epochsLabel')}</Label>
             <Input
               id="est-epochs"
               type="number"
@@ -962,7 +962,7 @@ function EstimateBox() {
               inputMode="numeric"
               value={epochs}
               onChange={handleNumber(setEpochs)}
-              className="font-mono text-xs tabular-nums"
+              className="font-mono text-sm tabular-nums"
             />
             <div className="flex gap-1.5">
               {[1, 3, 5].map((v) => (
@@ -984,15 +984,15 @@ function EstimateBox() {
       </fieldset>
 
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-xs tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.computeLegend')}</legend>
+        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.computeLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuType" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuTypeLabel')}</Label>
+          <Label htmlFor="est-gpuType" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuTypeLabel')}</Label>
           {gpuOptions.length > 0 ? (
             <Select
               id="est-gpuType"
               value={gpuType}
               onChange={(e) => setGpuType(e.target.value)}
-              className="font-mono text-xs tabular-nums"
+              className="font-mono text-sm tabular-nums"
               autoComplete="off"
               aria-describedby="gpu-help"
             >
@@ -1009,12 +1009,12 @@ function EstimateBox() {
               value={gpuType}
               onChange={(e) => setGpuType(e.target.value)}
               placeholder="A100-80GB"
-              className="font-mono text-xs tabular-nums"
+              className="font-mono text-sm tabular-nums"
               autoComplete="off"
               aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="font-mono text-xs tabular-nums text-enterprise-muted">
+          <p id="gpu-help" className="font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.estimate.notSure')}{' '}
             <Link to="/gpu" className="underline underline-offset-2 hover:text-enterprise-text">
               {t('billing.estimate.viewCatalog')}
@@ -1022,7 +1022,7 @@ function EstimateBox() {
           </p>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuCount" className="font-mono text-xs tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
+          <Label htmlFor="est-gpuCount" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
           <Input
             id="est-gpuCount"
             type="number"
@@ -1031,7 +1031,7 @@ function EstimateBox() {
             inputMode="numeric"
             value={gpuCount}
             onChange={handleNumber(setGpuCount)}
-            className="font-mono text-xs tabular-nums"
+            className="font-mono text-sm tabular-nums"
           />
           <div className="flex gap-1.5">
             {[1, 2, 4].map((v) => (
@@ -1052,14 +1052,14 @@ function EstimateBox() {
       </fieldset>
 
       <div className="space-y-2">
-        <p className="text-center font-mono text-xs tabular-nums text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
+        <p className="text-center font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
         <Button type="submit" variant="outline" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? t('billing.estimate.estimating') : t('billing.estimate.estimate')}
         </Button>
       </div>
 
       {dateError ? (
-        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -1067,7 +1067,7 @@ function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-danger" role="alert">
+            <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>{t('common.retry')}</Button>
@@ -1076,7 +1076,7 @@ function EstimateBox() {
 
         {result ? (
           <div className="space-y-2">
-            <div className="border border-enterprise-border bg-enterprise-surface p-3 font-mono text-xs tabular-nums" role="status">
+            <div className="border border-enterprise-border bg-enterprise-surface p-3 font-mono text-sm tabular-nums" role="status">
               {costText ? (
                 <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), epochs, plural: locale === 'en' && epochs > 1 ? 's' : '', gpuCount: formatCount(gpuCount, locale), gpuType })}</>
               ) : (
@@ -1084,14 +1084,14 @@ function EstimateBox() {
               )}
             </div>
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('billing.estimate.rawEstimateTitle')}</div>
+              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">
                 <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
               </div>
             </TerminalCardDark>
           </div>
         ) : !err ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.estimate.pickHint')}
           </div>
         ) : null}

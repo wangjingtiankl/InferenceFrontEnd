@@ -22,8 +22,8 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-8 px-4 text-xs rounded-full',
-  default: 'h-10 px-5 py-2 text-xs rounded-full',
+  sm: 'h-8 px-4 text-sm rounded-full',
+  default: 'h-10 px-5 py-2 text-sm rounded-full',
   lg: 'h-11 px-6 text-sm rounded-full',
   icon: 'h-10 w-10 rounded-full',
 }
@@ -35,7 +35,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center font-mono text-xs font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
+          'inline-flex items-center justify-center font-mono text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none',
           variants[variant],
           sizes[size],
           loading ? 'cursor-wait' : null,

@@ -83,7 +83,7 @@ export function Breadcrumb() {
   }
 
   return (
-    <nav aria-label={t('common.breadcrumb')} className="mb-4 flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+    <nav aria-label={t('common.breadcrumb')} className="mb-4 flex items-center gap-1.5 font-mono text-sm tabular-nums text-enterprise-muted">
       <ol className="flex items-center gap-1.5">
         {crumbs.map((c, idx) => {
           const isCurrent = idx === crumbs.length - 1

@@ -153,7 +153,7 @@ function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[
         <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
         <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 flex-1 truncate text-white/50" title="api.infertrain.ai/v1/chat/completions">{SSE_LINES[0]}</span>
+          <span className="min-w-0 flex-1 truncate text-white/50" title="api.togence.ai/v1/chat/completions">{SSE_LINES[0]}</span>
           {onCopyEndpoint ? (
             <button
               type="button"
@@ -306,11 +306,11 @@ export function Landing() {
 
   const heroTerminalLines = useMemo(
     () => [
-      '› infertrain deploy ./my-qwen-7b',
+      '› togence deploy ./my-qwen-7b',
       t('landing.hero.terminal.detect'),
       '  → vLLM + L4 x1 $0.42/h',
       t('landing.hero.terminal.hit'),
-      '  → Ready https://my-qwen-7b.infertrain.ai',
+      '  → Ready https://my-qwen-7b.togence.ai',
       t('landing.hero.terminal.ready'),
     ],
     [t],
@@ -319,7 +319,7 @@ export function Landing() {
 
   const handleTerminalCopy = async () => {
     try {
-      await navigator.clipboard.writeText('https://my-qwen-7b.infertrain.ai')
+      await navigator.clipboard.writeText('https://my-qwen-7b.togence.ai')
       setTerminalCopied(true)
       window.setTimeout(() => setTerminalCopied(false), 2000)
     } catch {
@@ -358,9 +358,9 @@ export function Landing() {
         <header className="flex h-[55px] min-w-0 items-center justify-between gap-4 border-b border-enterprise-border bg-enterprise-bg px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold leading-none text-enterprise-on-inverse">IA</span>
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold leading-none text-enterprise-on-inverse">TG</span>
               <span className="hidden min-w-0 truncate font-mono text-xs tracking-wide text-enterprise-text sm:block">
-                InferenceAndTrain <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
+                Togence <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
               </span>
             </Link>
             <LanguageSwitch className="hidden sm:inline-flex sm:ml-2" />
@@ -624,7 +624,7 @@ export function Landing() {
             />
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> $ </span>
-              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx infertrain deploy ./my-model --gpu auto</code>
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx togence deploy ./my-model --gpu auto</code>
               <Link to="/register" className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-strong px-5 py-1.5 font-mono text-xs font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">

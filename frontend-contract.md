@@ -4,7 +4,7 @@ verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
 agent-audience: contract
 ---
 
-# Frontend Contract — InferenceAndTrain
+# Frontend Contract — Togence
 
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `docs/openapi.yaml` is the machine-readable source; this doc is the semantics the YAML can't capture.
 > **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; staging `https://api.staging.example.com` (replace).
