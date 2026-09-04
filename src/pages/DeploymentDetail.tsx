@@ -134,7 +134,7 @@ export function DeploymentDetail() {
           {t('deploymentDetail.backToDeployments')}
         </Link>
         <h1 className="font-serif text-2xl font-bold tracking-tight text-enterprise-text text-balance">{d.name}</h1>
-        <span key={d.state} className="inline-flex items-center">
+        <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' ? 'landing-stamp' : ''}`}>
           {(() => {
             const h = humanStateLabel(d.state, { t, domain: 'deployment' })
             return (
@@ -148,7 +148,7 @@ export function DeploymentDetail() {
             role="status"
             aria-hidden={!((POLLING_STATES as readonly string[]).includes(d.state))}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
             {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
           </span>
           <span className="sr-only">{(POLLING_STATES as readonly string[]).includes(d.state) ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
@@ -256,7 +256,7 @@ export function DeploymentDetail() {
             <div className="mt-3">
               <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3" role="status" aria-live="polite">
                 <div className="flex items-center gap-2 text-xs font-medium text-enterprise-indigo">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-indigo" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                   {t('deploymentDetail.coldStart.title')}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-enterprise-indigo">
@@ -290,7 +290,7 @@ export function DeploymentDetail() {
         <CardContent className="space-y-4">
           <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
             <span className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
-              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
               {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
             </span>
             <span className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.progress.stateVia', { state: d.state })}</span>

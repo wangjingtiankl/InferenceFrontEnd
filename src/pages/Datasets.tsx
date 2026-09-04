@@ -148,7 +148,7 @@ export function Datasets() {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
                   <span
                     aria-hidden="true"
-                    className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`}
+                    className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`}
                   />
                   <span className="min-w-[3ch] text-center">{isFetching ? t('datasets.live') : t('datasets.idle')}</span>
                 </span>
@@ -361,7 +361,7 @@ export function Datasets() {
             </button>
           </div>
         ) : (
-          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
             {filteredDatasets.map((d, idx) => {
               const idStr = String(d.id ?? '—')
               const manifestStr = String(d.manifestUri ?? '—')

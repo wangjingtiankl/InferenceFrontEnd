@@ -387,7 +387,7 @@ export function Training() {
               <>
                 <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(count, locale) })}</span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
-                  <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
+                  <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('training.live') : t('training.idle')}</span>
                 </span>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
@@ -932,7 +932,7 @@ export function Training() {
             <button type="button" onClick={() => setGroupFilter('all')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.clearFilter')}</button>
           </div>
         ) : (
-          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
             {filteredJobs.map((j, idx) => {
               const jr = j as unknown as Record<string, unknown>
               const jId = String(jr.id ?? `job-${idx}`)

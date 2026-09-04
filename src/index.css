@@ -573,6 +573,7 @@
 .landing-stagger > *:nth-child(6) { animation-delay: 300ms; }
 .landing-stagger > *:nth-child(7) { animation-delay: 360ms; }
 .landing-chev { animation: chevron-slide 1.5s ease-in-out infinite; display: inline-block; }
+.landing-cursor { animation: cursor-blink 1.06s step-end infinite; display: inline-block; }
 .landing-ping-once { animation: ping-once 320ms cubic-bezier(0.22,1,0.36,1); }
 .landing-status-pulse { animation: status-pulse 2s ease-in-out infinite; }
 .landing-stamp { animation: stamp 0.4s cubic-bezier(0.22,1,0.36,1) both; }
@@ -606,7 +607,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
-  .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev { animation: none !important; }
+  .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev, .landing-cursor { animation: none !important; }
 }
 
 /* 全局 focus-visible 2px solid var(--ring) */

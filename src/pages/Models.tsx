@@ -277,7 +277,7 @@ export function Models() {
                             to={detailHref(m.id)}
                             className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                           >
-                            {t('models.action.open')} <span aria-hidden="true" className="ml-1">→</span>
+                            {t('models.action.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                           </Link>
                         </td>
                       </tr>

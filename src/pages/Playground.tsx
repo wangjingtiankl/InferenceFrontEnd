@@ -686,7 +686,7 @@ export function Playground() {
                       title={`${d.name} · ${d.state}`}
                     >
                       <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${d.state === 'ready' || d.state === 'idle' ? '' : 'landing-status-pulse'}`}
                         style={{ backgroundColor: d.state === 'ready' || d.state === 'idle' ? '#22c55e' : '#6366F1' }}
                         aria-hidden="true"
                       />
@@ -1124,7 +1124,7 @@ export function Playground() {
                 className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-sm leading-6 text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
               >
                 {output}
-                {isStreaming && <span className="animate-pulse motion-reduce:animate-none" aria-hidden="true">▌</span>}
+                {isStreaming && <span className="landing-cursor" aria-hidden="true">▌</span>}
                 {!output && !isStreaming ? t('playground.noOutput') : null}
               </pre>
               {!autoFollow && output.length > 300 && (
