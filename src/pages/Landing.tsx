@@ -438,7 +438,7 @@ export function Landing() {
           </div>
 
           <div className="min-w-0 lg:block">
-            <div className="landing-keep-dark relative overflow-hidden rounded-card border border-enterprise-border bg-enterprise-raised shadow-[0_0_90px_-24px_rgba(99,102,241,0.45)] landing-grid-reveal">
+            <div className="landing-keep-dark relative overflow-hidden border border-enterprise-border bg-enterprise-raised shadow-[0_0_90px_-24px_rgba(99,102,241,0.45)] landing-grid-reveal">
               <div className="relative flex h-8 items-center gap-1.5 border-b border-enterprise-border px-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
@@ -457,16 +457,16 @@ export function Landing() {
             ) : (
               <p className="mt-2 font-mono text-xs tracking-wide text-enterprise-muted" aria-hidden="true">{t('landing.hero.terminalHint')}</p>
             )}
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              <div className="rounded-card border border-enterprise-border bg-enterprise-surface px-2 py-2.5 text-center">
+            <div className="mt-3 grid grid-cols-3 gap-px border border-enterprise-border bg-enterprise-border">
+              <div className="bg-enterprise-bg px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.deploy10x')}</div>
                 <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.deployDesc')}</div>
               </div>
-              <div className="rounded-card border border-enterprise-border bg-enterprise-surface px-2 py-2.5 text-center">
+              <div className="bg-enterprise-bg px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.idleZero')}</div>
                 <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.idleDesc')}</div>
               </div>
-              <div className="rounded-card border border-enterprise-border bg-enterprise-surface px-2 py-2.5 text-center">
+              <div className="bg-enterprise-bg px-2 py-2 text-center">
                 <div className="font-mono text-xs font-medium tracking-wide text-enterprise-success">{t('landing.hero.metrics.noFail')}</div>
                 <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.withHint')}</div>
               </div>
@@ -476,21 +476,23 @@ export function Landing() {
 
 
 
-        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
-          <SectionHeader
-            eyebrow={String(t('landing.features.eyebrow'))}
-            title={String(t('landing.features.title'))}
-            subtitle={String(t('landing.features.subtitle'))}
-            align="center"
-            titleId="features-title"
-          />
-          <div className="mx-auto mt-10 grid max-w-[1080px] gap-4 sm:gap-6 md:grid-cols-2 landing-stagger">
+        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <div className="px-4 sm:px-6">
+            <SectionHeader
+              eyebrow={String(t('landing.features.eyebrow'))}
+              title={String(t('landing.features.title'))}
+              subtitle={String(t('landing.features.subtitle'))}
+              align="center"
+              titleId="features-title"
+            />
+          </div>
+          <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border md:grid-cols-2 landing-stagger">
             {FEATURES.map((f, idx) => {
               const isLastOdd = FEATURES.length % 2 === 1 && idx === FEATURES.length - 1
               return (
                 <div
                   key={f.n}
-                  className={`group min-w-0 rounded-card border border-enterprise-border bg-enterprise-surface p-6 transition-colors duration-150 hover:border-enterprise-border-strong focus-within:border-enterprise-border-strong ${isLastOdd ? 'md:col-span-2' : ''}`}
+                  className={`group min-w-0 bg-enterprise-bg p-6 transition-colors duration-150 hover:bg-enterprise-raised focus-within:bg-enterprise-raised sm:p-8 ${isLastOdd ? 'md:col-span-2' : ''}`}
                 >
                 <div className="font-mono text-xs tracking-wide text-enterprise-indigo">{f.n}</div>
                 <h3
@@ -509,16 +511,18 @@ export function Landing() {
 
 
 
-        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
-          <SectionHeader
-            eyebrow={String(t('landing.pricing.pricingTitle'))}
-            title={String(t('landing.pricing.title'))}
-            subtitle={String(t('landing.pricing.subtitle'))}
-            align="center"
-            titleId="pricing-title"
-          />
-          <div className="mx-auto mt-10 grid max-w-[1080px] gap-4 sm:gap-6 lg:grid-cols-[360px_1fr]">
-          <div className="landing-keep-dark min-w-0 overflow-hidden rounded-card border border-enterprise-strong bg-enterprise-strong p-6 text-white">
+        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <div className="px-4 sm:px-6">
+            <SectionHeader
+              eyebrow={String(t('landing.pricing.pricingTitle'))}
+              title={String(t('landing.pricing.title'))}
+              subtitle={String(t('landing.pricing.subtitle'))}
+              align="center"
+              titleId="pricing-title"
+            />
+          </div>
+          <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border lg:grid-cols-[400px_1fr]">
+          <div className="landing-keep-dark min-w-0 bg-enterprise-strong p-6 text-white sm:p-8">
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>$19</span>
               <span className="font-mono text-xs text-white/70">{t('landing.pricing.perMonth')}</span>
@@ -539,30 +543,32 @@ export function Landing() {
               <span className="inline-flex items-center gap-1 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs text-white/90">{t('landing.pricing.orgScoped', { defaultValue: 'org-scoped' })}</span>
             </div>
           </div>
-          <div className="min-w-0 space-y-3 rounded-card border border-enterprise-border bg-enterprise-surface p-6">
+          <div className="flex min-w-0 flex-col justify-center space-y-3 bg-enterprise-bg p-6 sm:p-8">
             {/* 币种口径说明 — 营销展示美元、平台结算人民币，明示避免混用歧义 */}
             <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
           </div>
           </div>
         </section>
 
-        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
-          <SectionHeader
-            eyebrow={String(t('landing.compare.eyebrow'))}
-            title={String(t('landing.compare.title'))}
-            subtitle={String(t('landing.compare.subtitle'))}
-            align="center"
-            titleId="compare-title"
-          />
-          <div className="mx-auto mt-10 max-w-[1080px] space-y-4 sm:space-y-6">
+        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <div className="px-4 sm:px-6">
+            <SectionHeader
+              eyebrow={String(t('landing.compare.eyebrow'))}
+              title={String(t('landing.compare.title'))}
+              subtitle={String(t('landing.compare.subtitle'))}
+              align="center"
+              titleId="compare-title"
+            />
+          </div>
+          <div className="mt-10 divide-y divide-enterprise-border border-y border-enterprise-border bg-enterprise-bg">
             {(['1', '2', '3'] as const).map((n) => (
-              <div key={n} className="grid gap-4 rounded-card border border-enterprise-border bg-enterprise-surface p-5 sm:p-6 md:grid-cols-2 md:gap-6">
-                <div>
-                  <div className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.compare.beforeLabel')}</div>
+              <div key={n} className="grid gap-4 p-6 sm:p-8 md:grid-cols-2 md:gap-0 md:p-0">
+                <div className="md:p-8">
+                  <div className="font-mono text-xs tracking-wide text-enterprise-subtle"><span className="mr-1.5 inline-block h-1.5 w-1.5 bg-enterprise-danger" aria-hidden="true" />{t('landing.compare.beforeLabel')}</div>
                   <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t(`landing.compare.r${n}b`)}</p>
                 </div>
-                <div className="border-t border-enterprise-border pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-                  <div className="font-mono text-xs tracking-wide text-enterprise-indigo">{t('landing.compare.nowLabel')}</div>
+                <div className="border-t border-enterprise-border pt-4 md:border-l-2 md:border-t-0 md:border-enterprise-indigo md:p-8 md:pt-8">
+                  <div className="flex items-center gap-1.5 font-mono text-xs tracking-wide text-enterprise-text"><span className="h-1.5 w-1.5 bg-enterprise-indigo" aria-hidden="true" />{t('landing.compare.nowLabel')}</div>
                   <p className="mt-1 font-mono text-xs leading-5 text-enterprise-text">{t(`landing.compare.r${n}a`)}</p>
                 </div>
               </div>
@@ -570,15 +576,17 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="faq" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24" aria-labelledby="faq-title">
-          <SectionHeader
-            eyebrow={String(t('landing.faq.eyebrow'))}
-            title={String(t('landing.faq.title'))}
-            subtitle={String(t('landing.faq.subtitle'))}
-            align="center"
-            titleId="faq-title"
-          />
-          <div className="mx-auto mt-10 max-w-[800px] divide-y divide-enterprise-border overflow-hidden rounded-card border border-enterprise-border bg-enterprise-surface px-5 sm:px-6">
+        <section id="faq" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24" aria-labelledby="faq-title">
+          <div className="px-4 sm:px-6">
+            <SectionHeader
+              eyebrow={String(t('landing.faq.eyebrow'))}
+              title={String(t('landing.faq.title'))}
+              subtitle={String(t('landing.faq.subtitle'))}
+              align="center"
+              titleId="faq-title"
+            />
+          </div>
+          <div className="mt-10 divide-y divide-enterprise-border border-y border-enterprise-border bg-enterprise-bg">
             {FAQS.map((f, i) => {
               const open = openFaq === i
               return (
@@ -588,12 +596,12 @@ export function Landing() {
                     aria-expanded={open}
                     aria-controls={`faq-${i}`}
                     onClick={() => setOpenFaq(open ? null : i)}
-                    className="flex w-full items-center justify-between gap-4 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset"
+                    className="mx-auto flex w-full max-w-[800px] items-center justify-between gap-4 px-4 py-4 text-left sm:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset"
                   >
                     <span className="font-mono text-sm font-medium leading-6 text-enterprise-text">{f.q}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-enterprise-subtle transition-transform duration-150 ${open ? 'rotate-180 text-enterprise-text' : ''}`} />
                   </button>
-                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in pb-4 font-mono text-xs leading-6 text-enterprise-muted' : 'hidden'}>
+                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in mx-auto max-w-[800px] px-4 pb-4 font-mono text-xs leading-6 text-enterprise-muted sm:px-6' : 'hidden'}>
                     {f.a}
                   </div>
                 </div>
@@ -614,7 +622,7 @@ export function Landing() {
               titleId="cta-title"
               titleClassName="mx-auto mt-2 max-w-[22ch] text-balance text-3xl font-semibold leading-none tracking-tight text-enterprise-text sm:text-4xl"
             />
-            <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 rounded-card border border-enterprise-border bg-enterprise-surface p-2 text-left">
+            <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> $ </span>
               <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx infertrain deploy ./my-model --gpu auto</code>
               <Link to="/register" className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-strong px-5 py-1.5 font-mono text-xs font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
