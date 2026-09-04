@@ -52,18 +52,18 @@ type Translator = (key: string, opts?: Record<string, unknown>) => string
 // 同名状态跨域分词：deployment.failed =「部署失败」，training.failed =「训练失败」（失败≠未就绪）。
 const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hintKey?: string }> = {
   // deployment 9
-  creating: { variant: 'info', labelKey: 'state.deployment.creating', hintKey: 'state.hint.about10s' },
-  provisioning: { variant: 'info', labelKey: 'state.deployment.provisioning', hintKey: 'state.hint.about2min' },
-  loading: { variant: 'info', labelKey: 'state.deployment.loading', hintKey: 'state.hint.about40s' },
+  creating: { variant: 'info', labelKey: 'state.deployment.creating' },
+  provisioning: { variant: 'info', labelKey: 'state.deployment.provisioning' },
+  loading: { variant: 'info', labelKey: 'state.deployment.loading' },
   ready: { variant: 'success', labelKey: 'state.deployment.ready' },
   idle: { variant: 'success', labelKey: 'state.deployment.idle' },
-  scaling_down: { variant: 'warning', labelKey: 'state.deployment.scaling_down', hintKey: 'state.hint.about30s' },
+  scaling_down: { variant: 'warning', labelKey: 'state.deployment.scaling_down' },
   scaled_to_zero: { variant: 'warning', labelKey: 'state.deployment.scaled_to_zero' },
   cold_starting: { variant: 'info', labelKey: 'state.deployment.cold_starting', hintKey: 'state.hint.coldStartRetry' },
   failed: { variant: 'danger', labelKey: 'state.deployment.failed', hintKey: 'state.hint.viewReason' },
   // training 10 — failed 走 failed_training；已取消为中性次级（用户主动行为，非故障）
   queued: { variant: 'info', labelKey: 'state.training.queued' },
-  initializing: { variant: 'info', labelKey: 'state.training.initializing', hintKey: 'state.hint.about1min' },
+  initializing: { variant: 'info', labelKey: 'state.training.initializing' },
   running: { variant: 'info', labelKey: 'state.training.running' },
   checkpointing: { variant: 'info', labelKey: 'state.training.checkpointing' },
   finalizing: { variant: 'info', labelKey: 'state.training.finalizing' },

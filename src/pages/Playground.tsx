@@ -16,10 +16,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { CopyableId } from '@/components/CopyableId'
 import { JsonViewer } from '@/components/JsonViewer'
 import { shortId } from '@/lib/unwrap'
-import { getBillingRollup, buildDailySeries, fmtCny } from '@/lib/billing'
-import { formatCount } from '@/lib/format'
-import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
-import { useLocale } from '@/stores/locale'
 import { ApiKeys } from '@/pages/ApiKeys'
 import type { Deployment, GatewayError } from '@/types/api'
 import { useTranslation } from 'react-i18next'
@@ -45,7 +41,6 @@ function clamp(n: number, min: number, max: number): number {
 
 export function Playground() {
   const { t } = useTranslation()
-  const { locale } = useLocale()
   const { activeOrgId, orgs } = useOrg()
   const active = orgs.find((o) => o.id === activeOrgId) ?? null
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
@@ -77,7 +72,7 @@ export function Playground() {
   })
   const [showUndo, setShowUndo] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
-  const VALID_TABS = ['experience', 'keys', 'cost', 'observe'] as const
+  const VALID_TABS = ['experience', 'keys'] as const
   const rawTab = searchParams.get('tab')
   const activeTab = (VALID_TABS as readonly string[]).includes(rawTab ?? '') ? (rawTab as typeof VALID_TABS[number]) : 'experience'
   const setActiveTab = (tab: string) => {
@@ -170,24 +165,10 @@ export function Playground() {
     queryFn: () => apiFetch('/api-keys', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId && activeTab === 'keys',
   })
-  const billingQ = useQuery({
-    queryKey: ['billing-inference-usage', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/billing/inference/usage', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && (activeTab === 'cost' || activeTab === 'observe'),
-  })
-  const obsQ = useQuery({
-    queryKey: ['observability-usage', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/observability/usage', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && activeTab === 'observe',
-  })
 
   const allDeployments = (deps.data ?? []) as Deployment[]
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
-  // cost/observe 页签的汇总卡与折线图数据（原始 JSON 收进「原始数据」折叠项）
-  const costRollup = getBillingRollup(billingQ.data)
-  const costDaily = buildDailySeries(billingQ.data, null, null)
-  const obsDaily = buildDailySeries(obsQ.data, null, null)
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const isValidSk = /^sk-[A-Za-z0-9_-]{16,}$/.test(apiKey.trim())
   const storedKey = activeOrgId ? getStoredApiKey(activeOrgId) : null
@@ -655,24 +636,6 @@ export function Playground() {
         >
           {t('playground.tabs.keys', { defaultValue: '密钥' })}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'cost'}
-          onClick={() => setActiveTab('cost')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'cost' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
-        >
-          {t('playground.tabs.cost', { defaultValue: '调用与成本' })}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'observe'}
-          onClick={() => setActiveTab('observe')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'observe' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
-        >
-          {t('playground.tabs.observe', { defaultValue: '观测' })}
-        </button>
       </div>
 
       {activeTab === 'keys' && (
@@ -686,124 +649,6 @@ export function Playground() {
               </summary>
               <div className="border-t border-enterprise-border p-3">
                 <JsonViewer data={keysQ.data} title={t('playground.tabs.keys', { defaultValue: '密钥' })} defaultCollapsed variant="reference" />
-              </div>
-            </details>
-          ) : null}
-        </div>
-      )}
-      {activeTab === 'cost' && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <CardTitle>{t('playground.tabs.cost', { defaultValue: '调用与成本' })}</CardTitle>
-                  <CardDescription>{t('playground.costDesc', { defaultValue: '本月调用量与费用汇总（人民币计价）' })}</CardDescription>
-                </div>
-                <Link
-                  to="/billing"
-                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                >
-                  {t('playground.openBilling', { defaultValue: '查看完整账单' })} <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {billingQ.isLoading ? (
-                <div className="grid gap-px bg-enterprise-border sm:grid-cols-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-20 bg-enterprise-surface motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-                  ))}
-                </div>
-              ) : billingQ.isError ? (
-                <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
-                  {billingQ.error instanceof Error ? billingQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}
-                </div>
-              ) : (
-                <div className="grid gap-px bg-enterprise-border sm:grid-cols-3">
-                  <div className="bg-enterprise-surface p-4">
-                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costTotal', { defaultValue: '本月费用' })}</div>
-                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.cost != null ? fmtCny(costRollup.cost, locale) : '—'}</div>
-                  </div>
-                  <div className="bg-enterprise-surface p-4">
-                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costTokens', { defaultValue: 'Tokens' })}</div>
-                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.tokens != null ? formatCount(costRollup.tokens, locale) : '—'}</div>
-                  </div>
-                  <div className="bg-enterprise-surface p-4">
-                    <div className="font-mono text-xs text-enterprise-subtle">{t('playground.costRecords', { defaultValue: '调用次数' })}</div>
-                    <div className="mt-1 font-mono text-lg font-semibold tabular-nums text-enterprise-text">{costRollup?.records != null ? formatCount(costRollup.records, locale) : '—'}</div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-          {costDaily.length > 0 ? (
-            <Card>
-              <CardContent className="pt-4">
-                <TimeSeriesChart
-                  data={costDaily.map((d) => ({ date: d.date, value: d.cost }))}
-                  metricLabel={t('playground.costDailyLabel', { defaultValue: '每日费用' })}
-                  valueFormatter={(v) => fmtCny(v, locale)}
-                  emptyText={t('playground.noUsageData', { defaultValue: '暂无用量数据' })}
-                  ariaLabel={t('playground.costDailyLabel', { defaultValue: '每日费用' })}
-                />
-              </CardContent>
-            </Card>
-          ) : null}
-          {billingQ.data != null ? (
-            <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
-              <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                {t('playground.rawData', { defaultValue: '原始数据' })}
-              </summary>
-              <div className="border-t border-enterprise-border p-3">
-                <JsonViewer data={billingQ.data} title={t('playground.tabs.cost', { defaultValue: '调用与成本' })} defaultCollapsed variant="reference" />
-              </div>
-            </details>
-          ) : null}
-        </div>
-      )}
-      {activeTab === 'observe' && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <CardTitle>{t('playground.tabs.observe', { defaultValue: '观测' })}</CardTitle>
-                  <CardDescription>{t('playground.observeDesc', { defaultValue: '部署与训练状态分布、用量时间序列' })}</CardDescription>
-                </div>
-                <Link
-                  to="/observability"
-                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                >
-                  {t('playground.openObservability', { defaultValue: '查看完整观测' })} <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {obsQ.isLoading ? (
-                <div className="h-[220px] border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-              ) : obsQ.isError ? (
-                <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
-                  {obsQ.error instanceof Error ? obsQ.error.message : t('playground.loadFailed', { defaultValue: '加载失败' })}
-                </div>
-              ) : (
-                <TimeSeriesChart
-                  data={obsDaily.map((d) => ({ date: d.date, value: d.tokens }))}
-                  metricLabel={t('playground.observeTokensLabel', { defaultValue: '每日 Tokens' })}
-                  valueFormatter={(v) => formatCount(Math.round(v), locale)}
-                  emptyText={t('playground.noUsageData', { defaultValue: '暂无用量数据' })}
-                  ariaLabel={t('playground.observeTokensLabel', { defaultValue: '每日 Tokens' })}
-                />
-              )}
-            </CardContent>
-          </Card>
-          {obsQ.data != null ? (
-            <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
-              <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                {t('playground.rawData', { defaultValue: '原始数据' })}
-              </summary>
-              <div className="border-t border-enterprise-border p-3">
-                <JsonViewer data={obsQ.data} title={t('playground.tabs.observe', { defaultValue: '观测' })} defaultCollapsed variant="reference" />
               </div>
             </details>
           ) : null}
@@ -879,12 +724,6 @@ export function Playground() {
                       </option>
                     ))}
                   </datalist>
-                  <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-                    {t('playground.modelInGateway')}{' '}
-                    <a href="/deployments" className="underline hover:text-enterprise-text">
-                      /deployments
-                    </a>
-                  </p>
                   {deployment.trim() && (
                     <div className="rounded-none border border-transparent bg-enterprise-raised px-3 py-2 font-mono text-xs">
                       <span className="text-enterprise-subtle">{t('playground.modelField', { defaultValue: 'model:' })}</span> &quot;{deployment.trim()}&quot; <span className="text-enterprise-subtle">{t('playground.deploymentNameHint', { defaultValue: '← deployment.name' })}</span>
@@ -1156,7 +995,6 @@ export function Playground() {
                     : t('playground.errors.coldStart')}
               </AnnouncementPill>
               <span className="text-xs leading-4 text-enterprise-indigo">{t('playground.scalingFromZero')}</span>
-              <span className="font-mono text-xs text-enterprise-muted">{t('playground.modelIsDeployment')}</span>
               <Button
                 size="sm"
                 variant="outline"

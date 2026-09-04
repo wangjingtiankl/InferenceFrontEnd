@@ -362,7 +362,7 @@ export function DeploymentDetail() {
         </CardContent>
       </Card>
 
-      <JsonViewer data={d} title={t('deploymentDetail.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} />
+      <JsonViewer data={d} title={t('common.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} />
     </div>
   )
 }

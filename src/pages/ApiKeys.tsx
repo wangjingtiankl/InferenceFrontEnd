@@ -439,7 +439,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           {keys.length > 0 && (
             <div className="border-t border-enterprise-border p-3 bg-enterprise-surface">
               <TerminalCardDark className="p-0 overflow-hidden">
-                <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.rawPayload')}</div>
+                <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.rawPayload')}</div>
                 <div className="p-3">
                   <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
                 </div>

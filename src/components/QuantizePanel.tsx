@@ -35,8 +35,6 @@ export function QuantizePanel() {
   const [derived, setDerived] = useState<ModelVersion | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [elapsed, setElapsed] = useState(0)
   const resultRef = useRef<HTMLDivElement>(null)
 
   const modelsQ = useQuery({
@@ -108,8 +106,6 @@ export function QuantizePanel() {
     },
   })
 
-  const pending = pre.isPending || sel.isPending
-
   useEffect(() => {
     const next = new URLSearchParams(searchParams)
     if (modelId) next.set('modelId', modelId)
@@ -152,20 +148,6 @@ export function QuantizePanel() {
   }, [versionId])
 
   useEffect(() => {
-    if (pending && startedAt == null) setStartedAt(Date.now())
-    if (!pending) {
-      setStartedAt(null)
-      setElapsed(0)
-    }
-  }, [pending, startedAt])
-
-  useEffect(() => {
-    if (!pending || startedAt == null) return
-    const id = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 500)
-    return () => window.clearInterval(id)
-  }, [pending, startedAt])
-
-  useEffect(() => {
     if (derived || result) {
       resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       resultRef.current?.focus()
@@ -185,16 +167,6 @@ export function QuantizePanel() {
   const preOptions = options.filter((o) => ['awq', 'gptq', 'gguf'].includes(o.method))
   const rtOptions = options.filter((o) => ['bitsandbytes_4bit', 'fp8'].includes(o.method))
   const baseline = options.length ? Math.max(...options.map((o) => o.estimatedVramMb)) : null
-  const statusText = [
-    opts.isFetching ? t('quantization.status.fetching') : opts.isSuccess ? t('quantization.status.loaded', { count: options.length }) : '',
-    opts.isError ? t('quantization.status.failedFetch') : '',
-    pre.isPending ? t('quantization.status.baking', { time: elapsed }) : '',
-    sel.isPending ? t('quantization.status.selecting', { time: elapsed }) : '',
-    err ? t('quantization.status.error', { msg: err }) : '',
-    derived ? t('quantization.status.derived', { id: derived.id, state: derived.lifecycleState ? t(`quantization.state.${derived.lifecycleState}`, { defaultValue: derived.lifecycleState }) : '' }) : result ? t('quantization.status.resultReady') : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
 
   const handlePreClick = () => {
     if (!versionId.trim()) return
@@ -210,14 +182,14 @@ export function QuantizePanel() {
 
   // human display helpers
   const humanFor = (opt: QuantizationOption) => {
-    if (baseline == null || baseline === 0) return { vram: `—`, speed: '—', acc: '—' }
+    if (baseline == null || baseline === 0) return { vram: t('quantization.humanDash'), speed: t('quantization.humanDash'), acc: t('quantization.humanDash') }
     const red = Math.round(((baseline - opt.estimatedVramMb) / baseline) * 100)
     const speedMap: Record<string, string> = { awq: '1.8x', gptq: '1.5x', gguf: '1.3x', bitsandbytes_4bit: '1.2x', fp8: '1.4x' }
     const accMap: Record<string, string> = { awq: '-1.2%', gptq: '-0.8%', gguf: '-1.5%', bitsandbytes_4bit: '-0.5%', fp8: '-0.9%' }
     return {
-      vram: `显存 -${red}%`,
-      speed: `推理快 ${speedMap[opt.method] ?? '—'}`,
-      acc: `精度 ${accMap[opt.method] ?? '—'}`,
+      vram: t('quantization.humanVram', { n: red }),
+      speed: t('quantization.humanSpeed', { s: speedMap[opt.method] ?? '—' }),
+      acc: t('quantization.humanAcc', { a: accMap[opt.method] ?? '—' }),
     }
   }
 
@@ -252,9 +224,8 @@ export function QuantizePanel() {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => void opts.refetch()} disabled={!versionId} loading={opts.isFetching as never}>
-            {opts.isFetching ? t('quantization.status.fetching') : t('quantization.fetchOptions', { defaultValue: '拉取选项' })}
+            {opts.isFetching ? t('quantization.fetching') : t('quantization.fetchOptions', { defaultValue: '拉取选项' })}
           </Button>
-          {statusText ? <span className="inline-flex items-center font-mono text-xs text-enterprise-muted">{statusText}</span> : null}
         </div>
         {opts.isError ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{errorText(opts.error)}</p> : null}
         {err ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{err}</p> : null}
@@ -263,8 +234,8 @@ export function QuantizePanel() {
       {options.length > 0 ? (
         <>
           <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-            <h4 className="font-mono text-xs font-semibold tracking-wide text-enterprise-text">模型瘦身 · 人话卡</h4>
-            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">基于 estimatedVramMb 与 baseline 对比计算 · 显存 · 速度 · 精度</p>
+            <h4 className="font-mono text-xs font-semibold tracking-wide text-enterprise-text">{t('quantization.cardTitle')}</h4>
+            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('quantization.cardDesc')}</p>
             <BlueprintGrid cols={3} className="mt-3 gap-px bg-enterprise-border">
               {preOptions.slice(0, 3).map((o) => {
                 const h = humanFor(o)
@@ -290,7 +261,7 @@ export function QuantizePanel() {
                         setBits(o.bits as never)
                       }}
                     >
-                      {isSelected ? '已选' : '选择'}
+                      {isSelected ? t('quantization.picked') : t('quantization.pick')}
                     </Button>
                   </BlueprintGridCell>
                 )
@@ -298,7 +269,7 @@ export function QuantizePanel() {
             </BlueprintGrid>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">已选 {preMethod.toUpperCase()} · {bits}bit</span>
+              <span className="font-mono text-xs text-enterprise-muted">{t('quantization.selectedIs', { method: preMethod.toUpperCase(), bits })}</span>
               <Button size="sm" onClick={handlePreClick} loading={pre.isPending as never} disabled={!versionId || pre.isPending}>
                 {t('quantization.preQuantize', { defaultValue: '预量化' })}
               </Button>
@@ -337,7 +308,7 @@ export function QuantizePanel() {
                     </div>
                     <div className="mt-1 font-mono text-xs text-enterprise-muted">{o.estimatedVramMb}MB</div>
                     <Button size="sm" variant={isSel ? 'default' : 'outline'} className="mt-3 w-full font-mono text-xs" onClick={() => setSelectMethod(o.method as never)}>
-                      {isSel ? '已选' : '选择'}
+                      {isSel ? t('quantization.picked') : t('quantization.pick')}
                     </Button>
                   </BlueprintGridCell>
                 )

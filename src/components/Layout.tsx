@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { useOrg } from '@/stores/org'
-import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
@@ -33,7 +32,6 @@ export function Layout() {
   const { t } = useTranslation()
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const { user, logout } = useAuth()
-  const { locale } = useLocale()
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
   const [newOrg, setNewOrg] = useState('')
   const [creating, setCreating] = useState(false)
@@ -215,16 +213,8 @@ export function Layout() {
                     )
                   }
                 >
-                  {({ isActive }) => (
-                    <>
-                      <span className="font-medium tracking-tight">{tr(dashboardNav.labelKey)}</span>
-                      {/* 英文模式下隐藏英文小注，避免 label/sub 自我重复 */}
-                      {locale === 'zh' ? (
-                        <span className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}>
-                          {tr(dashboardNav.subKey)}
-                        </span>
-                      ) : null}
-                    </>
+                  {() => (
+                    <span className="font-medium tracking-tight">{tr(dashboardNav.labelKey)}</span>
                   )}
                 </NavLink>
               </div>
@@ -247,17 +237,8 @@ export function Layout() {
                           )
                         }
                       >
-                        {({ isActive }) => (
-                          <>
-                            <span className="font-medium tracking-tight">{tr(n.labelKey)}</span>
-                            {locale === 'zh' ? (
-                              <span
-                                className={cn('font-mono text-[10px] tracking-wide', isActive ? 'text-white/80' : 'text-enterprise-subtle')}
-                              >
-                                {tr(n.subKey)}
-                              </span>
-                            ) : null}
-                          </>
+                        {() => (
+                          <span className="font-medium tracking-tight">{tr(n.labelKey)}</span>
                         )}
                       </NavLink>
                     ))}

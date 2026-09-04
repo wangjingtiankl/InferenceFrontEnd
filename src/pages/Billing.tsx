@@ -160,7 +160,7 @@ function UsageBlock({
             </Link>
           ) : null}
           <TerminalCardDark className="p-0 overflow-hidden">
-            <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('billing.rawPayload')}</div>
+            <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
             <div className="p-2">
               <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
             </div>
@@ -175,20 +175,20 @@ function UsageBlock({
       if (entries.length > 0) {
         // display-layer field label map — Chinese labels with original key kept as muted title
         const labelMap: Record<string, string> = {
-          periodStart: t('billing.labels.periodStart'),
-          periodEnd: t('billing.labels.periodEnd'),
-          qty: t('billing.labels.qty'),
-          costCny: t('billing.labels.costCny'),
-          deploymentId: t('billing.labels.deploymentId'),
-          cost: t('billing.labels.cost'),
-          totalCost: t('billing.labels.totalCost'),
-          totalCostCny: t('billing.labels.totalCostCny'),
-          tokens: t('billing.tokensLabel'),
-          totalTokens: t('billing.tokensLabel'),
-          records: t('billing.labels.records'),
-          count: t('billing.labels.count'),
-          gpuSeconds: t('billing.labels.gpuSeconds'),
-          gpu: t('billing.labels.gpu'),
+          periodStart: t('common.labels.periodStart'),
+          periodEnd: t('common.labels.periodEnd'),
+          qty: t('common.labels.qty'),
+          costCny: t('common.labels.costCny'),
+          deploymentId: t('common.labels.deploymentId'),
+          cost: t('common.labels.cost'),
+          totalCost: t('common.labels.totalCost'),
+          totalCostCny: t('common.labels.totalCostCny'),
+          tokens: t('common.labels.tokens'),
+          totalTokens: t('common.labels.totalTokens'),
+          records: t('common.labels.records'),
+          count: t('common.labels.count'),
+          gpuSeconds: t('common.labels.gpuSeconds'),
+          gpu: t('common.labels.gpu'),
         }
         const formatVal = (k: string, v: unknown): string => {
           if (v == null) return '—'
@@ -250,7 +250,7 @@ function UsageBlock({
               </Link>
             ) : null}
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('billing.rawPayload')}</div>
+              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
               <div className="p-2">
                 <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
               </div>
@@ -279,7 +279,7 @@ function UsageBlock({
           </Link>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('billing.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>

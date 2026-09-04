@@ -208,7 +208,7 @@
     color-scheme: light;
   }
 
-  /* 浅色主题重映射 — 控制台跟随 .light；Landing/登录/注册为固定黑（独立品牌面，不使用企业变量）。
+  /* 浅色主题重映射 — 控制台与 Landing 跟随 .light；登录/注册为固定黑（独立品牌面，不使用企业变量）。
      终端面板 --enterprise-terminal 在浅色下保持深色（与 index.css「代码块暗色基底」先例一致）。 */
   .light {
     --enterprise-bg: #ffffff;
@@ -229,6 +229,30 @@
     --enterprise-inverse-bg: #17171b;
     --enterprise-inverse-text: #ffffff;
     color-scheme: light;
+  }
+
+  /* Landing keep-dark 岛 — hero 终端与 pro 价格卡在浅色下保持深色品牌面（代码块暗色基底先例）。
+     作用域覆盖后代全部 enterprise token，:root 深色值原样钉住。 */
+  .light .landing-keep-dark {
+    --enterprise-bg: #000000;
+    --enterprise-surface: #111113;
+    --enterprise-surface-raised: #0a0a0a;
+    --enterprise-terminal: #11112b;
+    --enterprise-border: #222225;
+    --enterprise-border-strong: #2a2a2e;
+    --enterprise-border-subtle: #1a1a1e;
+    --enterprise-text: #fafafa;
+    --enterprise-muted: #a1a1aa;
+    --enterprise-subtle: #76767e;
+    --enterprise-dim: #3f3f46;
+    --enterprise-indigo: #6366f1;
+    --enterprise-indigo-strong: #4338ca;
+    --enterprise-success: #22c55e;
+    --enterprise-warning: #f59e0b;
+    --enterprise-danger: #ef4444;
+    --enterprise-inverse-bg: #fafafa;
+    --enterprise-inverse-text: #000000;
+    color-scheme: dark;
   }
 
   /* 20 暗色 — 全部语义 token 有暗色对应，阴影改为边框/亮度层级，无裸色 */

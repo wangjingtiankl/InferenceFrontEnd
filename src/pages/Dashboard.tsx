@@ -199,7 +199,7 @@ export function Dashboard() {
       to="/datasets"
       className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
     >
-      {t('dashboard.empty.datasets.action', { defaultValue: t('empty.datasets.action', { defaultValue: '去上传' }) })}
+      {t('empty.datasets.action', { defaultValue: '去上传' })}
     </Link>
   )
 
@@ -238,13 +238,13 @@ export function Dashboard() {
         to="/training"
         className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-surface border border-enterprise-border px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
-        {t('dashboard.empty.training.action', { defaultValue: t('empty.training.action', { defaultValue: '去调优' }) })}
+        {t('empty.training.action', { defaultValue: '去调优' })}
       </Link>
       <Link
         to="/training?tab=quantize"
         className="inline-flex min-h-9 items-center justify-center rounded-full border border-dashed border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text"
       >
-        {t('dashboard.empty.quantizeAction', { defaultValue: '模型瘦身' })}
+        {t('training.tabs.quantize', { defaultValue: '模型瘦身' })}
       </Link>
     </div>
   )
@@ -283,7 +283,7 @@ export function Dashboard() {
       to="/deployments"
       className="inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
     >
-      {t('dashboard.empty.deployments.action', { defaultValue: t('empty.deployments.action', { defaultValue: '去上线' }) })}
+      {t('empty.deployments.action', { defaultValue: '去上线' })}
     </Link>
   )
 
@@ -318,7 +318,7 @@ export function Dashboard() {
       to="/playground"
       className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
     >
-      {t('dashboard.empty.playground.action', { defaultValue: t('empty.playground.action', { defaultValue: '去体验' }) })}
+      {t('empty.playground.action', { defaultValue: '去体验' })}
     </Link>
   )
 
@@ -366,10 +366,10 @@ export function Dashboard() {
           {!datasetsQ.isLoading && !datasetsQ.isError && !hasDatasets ? (
             <div className="space-y-2">
               <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
-                {t('dashboard.empty.datasets.value', { defaultValue: t('empty.datasets.value', { defaultValue: '上传你的客服对话，模型才会懂你的业务' }) })}
+                {t('empty.datasets.value', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
               </p>
               <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-                {t('dashboard.empty.datasets.example', { defaultValue: t('empty.datasets.example', { defaultValue: '示例：customer-1k.jsonl · 1,000 条对话' }) })}
+                {t('empty.datasets.example', { defaultValue: '示例：customer-1k.jsonl · 1,000 条对话' })}
               </p>
             </div>
           ) : hasDatasets ? (
@@ -389,10 +389,10 @@ export function Dashboard() {
           {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
             <div className="space-y-2">
               <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
-                {t('dashboard.empty.training.value', { defaultValue: t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' }) })}
+                {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
               </p>
               <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-                {t('dashboard.empty.training.example', { defaultValue: t('empty.training.example', { defaultValue: '示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31' }) })}
+                {t('empty.training.example', { defaultValue: '示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31' })}
               </p>
             </div>
           ) : hasJobs ? (
@@ -411,10 +411,10 @@ export function Dashboard() {
           {!deployments.isLoading && !deployments.isError && !hasDeps ? (
             <div className="space-y-2">
               <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
-                {t('dashboard.empty.deployments.value', { defaultValue: t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' }) })}
+                {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
               </p>
               <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-                {t('dashboard.empty.deployments.example', { defaultValue: t('empty.deployments.example', { defaultValue: '示例：qwen-7b · A100×1 · 2分钟就绪' }) })}
+                {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · A100×1 · 2分钟就绪' })}
               </p>
             </div>
           ) : hasDeps ? (
@@ -432,10 +432,10 @@ export function Dashboard() {
           {!deployments.isLoading && !hasDeps ? (
             <div className="space-y-2">
               <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
-                {t('dashboard.empty.playground.value', { defaultValue: t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' }) })}
+                {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
               </p>
               <p className="font-mono text-xs leading-4 text-enterprise-subtle">
-                {t('dashboard.empty.playground.example', { defaultValue: t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions" }) })}
+                {t('empty.playground.example', { defaultValue: "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions" })}
               </p>
             </div>
           ) : hasReady ? (

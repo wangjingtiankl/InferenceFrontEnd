@@ -126,14 +126,14 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     const isCapacity = /NO_CAPACITY|503|PROVIDER_UNAVAILABLE/i.test(msg)
     return (
       <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-4">
-        <p className="font-mono text-xs font-medium text-enterprise-text">算力紧张，已为你保留推荐</p>
+        <p className="font-mono text-xs font-medium text-enterprise-text">{t('deployments.gpuSelect.tight')}</p>
         <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
-          {isCapacity ? '已为你保留推荐 · 2分钟就绪 · 切换暂不可用' : '算力信息暂不可用'}
+          {isCapacity ? t('deployments.gpuSelect.tightCapacity') : t('deployments.gpuSelect.unavailable')}
         </p>
         {selectedGpuType ? (
           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-[#6366F1]/15 px-3 py-1 font-mono text-xs text-enterprise-indigo">
             <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
-            已推荐 · {selectedGpuType} · 2分钟就绪
+            {t('deployments.gpuSelect.recommendedIn', { name: selectedGpuType })}
           </div>
         ) : null}
       </div>
@@ -143,7 +143,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   if (!gpus.length) {
     return (
       <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
-        <p className="font-mono text-xs text-enterprise-muted">算力信息暂不可用</p>
+        <p className="font-mono text-xs text-enterprise-muted">{t('deployments.gpuSelect.unavailable')}</p>
       </div>
     )
   }
@@ -153,9 +153,9 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   const recName = nameOf(recommended)
   const recVram = vramOf(recommended)
   const recPrice = priceOf(recommended)
-  const recPriceText = recPrice != null ? formatPrice(recPrice * 3600, { locale }) + '/时' : '—'
+  const recPriceText = recPrice != null ? formatPrice(recPrice * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
 
-  // human cards: 更省钱 (cheapest), 均衡 (middle), 更快 (highest vram)
+  // human cards: cheap (cheapest), balanced (middle), fast (highest vram)
   const sortedByPrice = [...gpus].sort((a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity))
   const sortedByVram = [...gpus].sort((a, b) => vramOf(b) - vramOf(a))
   const cheap = sortedByPrice[0]
@@ -164,9 +164,9 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   const balanced = sortedByPrice[Math.floor(sortedByPrice.length / 2)] ?? sortedByPrice[0]
 
   const cards: Array<{ key: string; label: string; gpu: GpuLike }> = []
-  if (cheap) cards.push({ key: 'cheap', label: '更省钱', gpu: cheap })
-  if (balanced && cheap && fast && nameOf(balanced) !== nameOf(cheap) && nameOf(balanced) !== nameOf(fast)) cards.push({ key: 'balanced', label: '均衡', gpu: balanced })
-  if (fast && cheap && balanced && nameOf(fast) !== nameOf(cheap) && nameOf(fast) !== nameOf(balanced)) cards.push({ key: 'fast', label: '更快', gpu: fast })
+  if (cheap) cards.push({ key: 'cheap', label: t('deployments.gpuSelect.cardCheap'), gpu: cheap })
+  if (balanced && cheap && fast && nameOf(balanced) !== nameOf(cheap) && nameOf(balanced) !== nameOf(fast)) cards.push({ key: 'balanced', label: t('deployments.gpuSelect.cardBalanced'), gpu: balanced })
+  if (fast && cheap && balanced && nameOf(fast) !== nameOf(cheap) && nameOf(fast) !== nameOf(balanced)) cards.push({ key: 'fast', label: t('deployments.gpuSelect.cardFast'), gpu: fast })
   // dedup to 3
   const uniq: typeof cards = []
   const seen = new Set<string>()
@@ -184,7 +184,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
       if (uniq.length >= 3) break
       if (!seen.has(n)) {
         seen.add(n)
-        uniq.push({ key: `extra-${n}`, label: '可选', gpu: g })
+        uniq.push({ key: `extra-${n}`, label: t('deployments.gpuSelect.cardExtra'), gpu: g })
       }
     }
   }
@@ -207,13 +207,13 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     <div className="space-y-3">
       <div className="rounded-none border border-enterprise-indigo bg-[#6366F1]/10 p-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <Badge variant="success" className="font-mono text-xs">已推荐</Badge>
+          <Badge variant="success" className="font-mono text-xs">{t('deployments.gpuSelect.recommended')}</Badge>
           <span className="font-medium text-enterprise-text">
-            {recName}×1 · {recPriceText} · 2分钟就绪
+            {t('deployments.gpuSelect.recommendedDetail', { name: recName, price: recPriceText })}
           </span>
           {recVram ? <span className="text-enterprise-muted">{recVram}MB</span> : null}
         </div>
-        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">已为你保留 · 切换下方卡片可查看其它选项</p>
+        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('deployments.gpuSelect.kept')}</p>
       </div>
 
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
@@ -222,7 +222,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
           const name = nameOf(g)
           const vram = vramOf(g)
           const price = priceOf(g)
-          const priceHour = price != null ? formatPrice(price * 3600, { locale }) + '/时' : '—'
+          const priceHour = price != null ? formatPrice(price * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
           const isSelected = name === selectedGpuType
           return (
             <button
@@ -234,7 +234,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
               <div className="flex items-center gap-2">
                 <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-[#71717a]'}`} aria-hidden="true" />
                 <span className="font-mono text-xs font-semibold text-enterprise-text">{c.label}</span>
-                {isSelected ? <Badge variant="default" className="ml-1 px-1.5 py-0 text-[10px]">已选</Badge> : null}
+                {isSelected ? <Badge variant="default" className="ml-1 px-1.5 py-0 text-[10px]">{t('deployments.gpuSelect.selected')}</Badge> : null}
               </div>
               <div className="mt-2 font-mono text-xs font-medium text-enterprise-text">{name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
@@ -242,14 +242,14 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
                 <span>{priceHour}</span>
               </div>
               <div className="mt-2 font-mono text-xs leading-4 text-enterprise-subtle">
-                {c.key === 'cheap' ? '更省钱 · 按需计费' : c.key === 'balanced' ? '均衡 · 性能与成本平衡' : c.key === 'fast' ? '更快 · 推理快 · 显存大' : '可选'}
+                {c.key === 'cheap' ? t('deployments.gpuSelect.cardCheapDesc') : c.key === 'balanced' ? t('deployments.gpuSelect.cardBalancedDesc') : c.key === 'fast' ? t('deployments.gpuSelect.cardFastDesc') : t('deployments.gpuSelect.cardExtra')}
               </div>
             </button>
           )
         })}
       </BlueprintGrid>
 
-      <p className="font-mono text-xs leading-4 text-enterprise-subtle">{t('deployments.gpuSelectHint', { defaultValue: '换算力将静默校验显存是否满足模型需求' })}</p>
+      <p className="font-mono text-xs leading-4 text-enterprise-subtle">{t('deployments.gpuSelect.hint')}</p>
     </div>
   )
 }

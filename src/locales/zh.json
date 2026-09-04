@@ -129,7 +129,24 @@
     "no": "否",
     "demo": "DEMO",
     "itemCount": "{{count}} 项",
-    "keyCount": "{{count}} 键"
+    "keyCount": "{{count}} 键",
+    "labels": {
+      "periodStart": "开始时间",
+      "periodEnd": "结束时间",
+      "qty": "数量",
+      "costCny": "费用 (¥)",
+      "deploymentId": "部署 ID",
+      "cost": "费用",
+      "totalCost": "费用",
+      "totalCostCny": "费用",
+      "records": "条目",
+      "count": "条目",
+      "gpuSeconds": "GPU·秒",
+      "gpu": "GPU·秒",
+      "tokens": "Tokens",
+      "totalTokens": "Tokens"
+    },
+    "rawPayload": "原始负载"
   },
   "commandPalette": {
     "open": "打开命令面板",
@@ -319,29 +336,6 @@
       "jobsSummary": "共 {{count}} 个任务",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
-    "empty": {
-      "datasets": {
-        "value": "上传你的客服对话，模型才会懂你的业务",
-        "action": "去上传",
-        "example": "示例：customer-1k.jsonl · 1,000 条对话"
-      },
-      "training": {
-        "value": "用你的数据让模型变聪明，平均准确率 +9%",
-        "action": "去调优",
-        "example": "示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31"
-      },
-      "deployments": {
-        "value": "选个模型，2分钟给你一个可调用的 API",
-        "action": "去上线",
-        "example": "示例：qwen-7b · A100×1 · 2分钟就绪"
-      },
-      "playground": {
-        "value": "在线试试效果，满意再拿 Key 去生产",
-        "action": "去体验",
-        "example": "示例：curl -H 'Authorization: Bearer sk-xxx' /v1/chat/completions"
-      },
-      "quantizeAction": "模型瘦身"
-    },
     "increment": {
       "title": "调优效果增量",
       "before": "调优前",
@@ -474,13 +468,8 @@
       "hint": "上传后自动注册"
     },
     "progress": {
-      "step1": "1/4 正在校验…",
-      "step2": "2/4 正在准备上传…",
-      "step3": "3/4 正在上传…",
-      "step4": "4/4 正在注册…",
-      "creatingVersion": "正在创建版本…",
-      "validatingPoll": "校验中…",
-      "versionCreated": "版本已创建 — 校验中…"
+      "versionCreated": "版本已创建 — 校验中…",
+      "uploading": "上传中…"
     },
     "validation": {
       "validatingToAvailable": "自动检测中",
@@ -721,7 +710,28 @@
       "expertVersionId": "专家模式 versionId",
       "filterVersions": "筛选版本"
     },
-    "otherStates": "其他状态"
+    "otherStates": "其他状态",
+    "gpuSelect": {
+      "title": "算力选择",
+      "subtitle": "已推荐 · 2分钟就绪 · 可切换查看",
+      "tight": "算力紧张，已为你保留推荐",
+      "tightCapacity": "已为你保留推荐 · 2分钟就绪 · 切换暂不可用",
+      "unavailable": "算力信息暂不可用",
+      "recommendedIn": "已推荐 · {name} · 2分钟就绪",
+      "recommended": "已推荐",
+      "recommendedDetail": "{name}×1 · {price} · 2分钟就绪",
+      "kept": "已为你保留 · 切换下方卡片可查看其它选项",
+      "cardCheap": "更省钱",
+      "cardBalanced": "均衡",
+      "cardFast": "更快",
+      "cardExtra": "可选",
+      "cardCheapDesc": "更省钱 · 按需计费",
+      "cardBalancedDesc": "均衡 · 性能与成本平衡",
+      "cardFastDesc": "更快 · 推理快 · 显存大",
+      "selected": "已选",
+      "perHour": "/时",
+      "hint": "换算力将静默校验显存是否满足模型需求"
+    }
   },
   "deploymentDetail": {
     "title": "部署",
@@ -775,86 +785,7 @@
       "idleBranch": "自动扩缩容",
       "autoScaleHint": "闲时休眠，下次调用唤醒"
     },
-    "rawPayload": "原始负载",
     "rawPayloadCollapsed": "诊断 — 完整部署 JSON 以调试"
-  },
-  "gpu": {
-    "title": "算力市场",
-    "enTitle": "GPU Catalog",
-    "billingPerHour": "按小时计费 · 共 {{count}} 种",
-    "noGpus": "暂无算力",
-    "noGpusFull": "暂无可用算力",
-    "vram": "显存",
-    "noPoolData": "无池数据。",
-    "idleNoWarmPools": "空闲 — 无热池",
-    "updatedAgo": "更新于 {{ago}}",
-    "warmTotal": "热 {{warm}} / 总 {{total}}",
-    "noQueueData": "无队列数据。",
-    "idleNoQueuedJobs": "空闲 — 无排队任务",
-    "depth": "深度 {{depth}}",
-    "eta": "预计 {{eta}}",
-    "noRuntimes": "无运行时数据。",
-    "noDispatchConfig": "无调度配置。",
-    "keys": "{{count}} 个键",
-    "more": "+{{count}} 更多",
-    "noCapacity": "无容量数据。",
-    "capacityData": "容量数据",
-    "fields": "{{count}} 个字段",
-    "availableTotal": "可用 {{available}} / 总 {{total}}",
-    "free": "{{count}} 空闲",
-    "selectOrg": "选择一个组织以查看 GPU 目录。",
-    "sizingNote": {
-      "catalog": "先选择算力类型与数量",
-      "sizeBeforeSpend": "先评估再消费"
-    },
-    "availableGpusTitle": "可用显卡",
-    "availableGpusSubtitle": "你组织里的类型 — 按小时计费，下方是实时容量。",
-    "loading": "加载中…",
-    "gpuCatalogAria": "GPU 目录",
-    "table": {
-      "caption": "GPU 目录 — 类型、显存、每小时价格、可用性",
-      "gpuType": "GPU 类型",
-      "vram": "显存",
-      "price": "价格",
-      "available": "可用"
-    },
-    "rawPayloadDark": "原始负载",
-    "rawResponse": "原始响应",
-    "debug": "调试",
-    "liveCapacityTitle": "实时容量",
-    "liveCapacitySubtitle": "所选类型在该组织中的空闲/总量 — 实时更新。",
-    "gpuTypeLabel": "GPU 类型",
-    "checkCapacity": "查询容量",
-    "checking": "查询中…",
-    "loadingCapacity": "加载容量中…",
-    "selectGpuAndQuery": "选个类型，查看实时容量。",
-    "diagnosticsAria": "GPU 诊断",
-    "tabs": {
-      "pool": "池",
-      "queue": "队列",
-      "config": "配置",
-      "capacity": "容量"
-    },
-    "noPoolState": "无池状态。",
-    "noQueueState": "无队列状态。",
-    "runtimes": "运行时",
-    "configuration": "配置",
-    "rawPool": "原始池",
-    "rawQueue": "原始队列",
-    "rawRuntimes": "原始运行时",
-    "rawConfig": "原始配置",
-    "rawCapacity": "原始容量",
-    "justNow": "刚刚",
-    "secondsAgo": "{{count}}秒前",
-    "minutesAgo": "{{count}}分钟前",
-    "hoursAgo": "{{count}}小时前",
-    "loadFailed": "加载失败",
-    "suffixAgo": "前",
-    "cny": "CNY",
-    "entries": "{{count}} 条目",
-    "typesCount": "{{count}} 种类型",
-    "availableYes": "可用：是",
-    "availableNo": "可用：否"
   },
   "datasets": {
     "title": "数据集",
@@ -921,12 +852,6 @@
   "training": {
     "title": "训练",
     "enTitle": "Training",
-    "recommendedForQlora": "QLoRA · 省显存",
-    "recommendedForQloraT4": "T4 · 玩 QLoRA 好",
-    "recommendedForSft": "SFT · 全量调，要大显存",
-    "recommendedForLora": "LoRA · 轻量",
-    "recommendedCombo": "搭配不错",
-    "notRecommended": "这块卡不太合适",
     "filter": {
       "all": "全部",
       "active": "活动中",
@@ -966,8 +891,6 @@
     "recommendedBadge": "建议",
     "quickSubmitHint": "⌘+Enter 直接提交 · 建议不拦，服务端会再查配额",
     "advanced": "高级",
-    "advancedCollapsed": "— 手动输入、自定义显卡、更多筛选",
-    "advancedExpanded": "— 收起",
     "manual": "手动输入",
     "baseModelIdManual": "baseModelId (手动)",
     "pasteUlid": "粘贴 ID — 会清空版本",
@@ -1225,9 +1148,7 @@
     "live": "实时",
     "idle": "空闲",
     "baking": "烘焙中",
-    "bakingWithTime": "烘焙中 {{time}}s",
     "fetchingOptions": "正在获取选项",
-    "fetchingOptionsWithTime": "正在获取选项",
     "optionsTitle": "选项",
     "optionsDesc": "压缩所选版本的方法，附带显存预估。",
     "modelIdLabel": "模型",
@@ -1261,16 +1182,12 @@
     "awqGptqHelp": "awq/gptq 适用于 A100，gguf 适用于 CPU/边缘",
     "noOptionForVersion": "此版本无 {{method}} {{bits}}b 选项 — 请选择其他组合或版本。",
     "preQuantizeButton": "Pre-quantize → 派生版本",
-    "bakingButton": "烘焙中… {{time}}s",
-    "selectingButton": "选择中… {{time}}s",
-    "selectingGeneric": "选择中… {{time}}s",
     "bitsandbytes": "bitsandbytes_4bit — 运行时 4bit",
     "fp8": "fp8 — 运行时 8bit",
     "noDerived": "无派生版本 — 加载时量化",
     "selectRealtime": "选择实时量化",
     "resultTitle": "结果",
     "derivedCreated": "派生版本已创建 — 血缘量化",
-    "rawResponse": "原始响应 · 请检查错误包",
     "deployDerived": "部署派生",
     "viewModel": "查看模型",
     "dismiss": "关闭",
@@ -1284,16 +1201,6 @@
       "realtimeApplied": "实时量化已应用",
       "selectFailed": "选择失败",
       "noOptionsForVersion": "此版本无选项 — 换个就绪版本试试。"
-    },
-    "status": {
-      "fetching": "正在获取选项",
-      "loaded": "已加载 {{count}} 个选项",
-      "failedFetch": "获取选项失败",
-      "baking": "烘焙 pre-quantize {{time}}s",
-      "selecting": "应用实时量化 {{time}}s",
-      "error": "错误 {{msg}}",
-      "derived": "派生 {{id}} {{state}}",
-      "resultReady": "结果就绪"
     },
     "loadingVersions": "加载版本中…",
     "loadingModels": "加载模型中…",
@@ -1325,7 +1232,16 @@
       "deprecated": "已弃用",
       "deleted": "已删除",
       "pending": "等待中"
-    }
+    },
+    "humanVram": "显存 -{n}%",
+    "humanSpeed": "推理快 {s}",
+    "humanAcc": "精度 {a}",
+    "humanDash": "—",
+    "cardTitle": "模型瘦身 · 人话卡",
+    "cardDesc": "基于 estimatedVramMb 与 baseline 对比计算 · 显存 · 速度 · 精度",
+    "picked": "已选",
+    "pick": "选择",
+    "selectedIs": "已选 {method} · {bits}bit"
   },
   "keys": {
     "title": "密钥",
@@ -1364,7 +1280,6 @@
     "noMatchesFor": "无匹配 “{{q}}”",
     "noStoredKey": "此组织还没有存下的密钥 — 在下方创建一个。",
     "prefixCopiedTitle": "前缀已复制",
-    "rawPayload": "原始负载",
     "rawResponse": "原始响应",
     "requiresCheckbox": "打个勾，免得弄丢。",
     "revoke": "撤销",
@@ -1393,20 +1308,6 @@
     "records": "条目",
     "billingCurrency": "以 CNY（¥）计 · 小时价 = 每秒价 ×3600 · {{footnote}}",
     "viewByDeployment": "按部署查看 → Observability",
-    "labels": {
-      "periodStart": "开始时间",
-      "periodEnd": "结束时间",
-      "qty": "数量",
-      "costCny": "费用 (¥)",
-      "deploymentId": "部署 ID",
-      "cost": "费用",
-      "totalCost": "费用",
-      "totalCostCny": "费用",
-      "records": "条目",
-      "count": "条目",
-      "gpuSeconds": "GPU·秒",
-      "gpu": "GPU·秒"
-    },
     "priceFootnote": "1 CNY ≈ $0.14 · 报价为估算",
     "pricing": {
       "inference": "回答",
@@ -1497,7 +1398,6 @@
       "costTitle": "¥ 费用"
     },
     "quickRefsTitle": "关键数字",
-    "rawPayload": "原始负载",
     "recordsSuffix": "条目",
     "rollupsVia": "共 {{count}} 天",
     "selectBothDates": "请选择起止日期",
@@ -1531,21 +1431,6 @@
     "description": "查看部署、训练与用量概览",
     "headerDescription": "集中查看部署、训练与用量的运行状态",
     "labels": {
-      "periodStart": "开始时间",
-      "periodEnd": "结束时间",
-      "qty": "数量",
-      "costCny": "费用 (¥)",
-      "cost": "费用",
-      "deploymentId": "部署 ID",
-      "tokens": "Tokens",
-      "records": "条目",
-      "gpuSeconds": "GPU·秒",
-      "gpu": "GPU·秒",
-      "totalCost": "费用",
-      "totalCostCny": "费用",
-      "totalTokens": "Tokens",
-      "count": "条目",
-      "value": "费用",
       "aggregation": "聚合"
     },
     "apiDetails": "接口详情",
@@ -1596,7 +1481,6 @@
     "pickRecent": "选择最近…",
     "queryDeploymentById": "查一个部署的状态",
     "queryTrainingByJob": "查一个训练任务的进度",
-    "rawPayload": "原始负载",
     "recentDeployments": "最近部署",
     "recentJobs": "最近任务",
     "sevenDays": "7天",
@@ -1630,7 +1514,6 @@
     "usedAsModel": "选择就绪的部署",
     "notStreamable": "这个还没就绪 — 换个就绪的部署",
     "org": "组织 ·",
-    "invalidSk": "sk- 开头，至少 16 个字符",
     "secureInference": "安全推理",
     "controlsTitle": "控制",
     "controlsDesc": "选个部署，粘贴密钥，直接开聊。",
@@ -1674,7 +1557,6 @@
     "coldStartWarming": "正在唤醒",
     "coldStartWarmingWithRetry": "正在唤醒 — {{sec}} 秒后重试",
     "scalingFromZero": "从休眠唤醒约需 30 秒",
-    "modelIsDeployment": "部署名称就是模型名称",
     "abort": "中止",
     "retry": "重试",
     "retryNow": "立即重试",
@@ -1717,7 +1599,6 @@
     "emptyResponse": "(空回复)",
     "streamResponse": "流式作答",
     "afterCreateAuto": "，创建后自动填充",
-    "modelInGateway": "会作为模型名称发出去",
     "apiKeyNeedPrefix": "sk- 开头，至少 16 个字符",
     "advancedSummary": "{{path}} · 创意度 {{temp}} · {{tokens}} tokens · {{mode}}",
     "totalMs": "· 总计 {{ms}}ms",
@@ -1738,136 +1619,43 @@
     "deploymentNameHint": "← 你的部署名称",
     "tabs": {
       "experience": "体验",
-      "keys": "密钥",
-      "cost": "调用与成本",
-      "observe": "观测"
+      "keys": "密钥"
     },
-    "rawData": "原始数据",
-    "costDesc": "本月用量与花费（¥）",
-    "openBilling": "查看完整账单",
-    "openObservability": "查看完整观测",
-    "costTotal": "本月费用",
-    "costTokens": "Tokens",
-    "costRecords": "调用次数",
-    "costDailyLabel": "每日费用",
-    "observeTokensLabel": "每日 Tokens",
-    "observeDesc": "哪些在跑，用量怎么走",
-    "noUsageData": "暂无用量"
+    "rawData": "原始数据"
   },
   "landing": {
     "features": {
       "01": {
         "title": "模型丢进来就能认",
-        "desc": "丢进权重就能跑，不用写配置。",
-        "mono": "// detect · 14 families"
+        "desc": "丢进权重就能跑，不用写配置。"
       },
       "02": {
         "title": "永远选对配置",
-        "desc": "用哪张卡、花多少钱，下单前先看到。",
-        "mono": "// sizing/plan · auto"
+        "desc": "用哪张卡、花多少钱，下单前先看到。"
       },
       "03": {
         "title": "训练完就是新版本",
-        "desc": "微调完自动得到 v2，一键重新上线。",
-        "mono": "// training · 10 states"
+        "desc": "微调完自动得到 v2，一键重新上线。"
       },
       "04": {
         "title": "现有代码直接用",
-        "desc": "跟常用工具一样的接口，换个地址就能用。",
-        "mono": "// openai / anthropic"
+        "desc": "跟常用工具一样的接口，换个地址就能用。"
       },
       "05": {
         "title": "第二次秒开",
-        "desc": "再次部署复用缓存，几秒搞定，花费极低。",
-        "mono": "// ModelVersion · cache"
+        "desc": "再次部署复用缓存，几秒搞定，花费极低。"
       },
       "06": {
         "title": "自动，也可手动",
-        "desc": "默认即用，高手可指定显卡与精度。",
-        "mono": "// override · 422 hints"
+        "desc": "默认即用，高手可指定显卡与精度。"
       },
       "07": {
         "title": "只为回答付费",
-        "desc": "按调用计费，加载和闲置免费。",
-        "mono": "// billing · per-token"
-      }
-    },
-    "process": {
-      "01": {
-        "label": "01 上传",
-        "title": "一条命令上传",
-        "before": [
-          "手动打包文件",
-          "手动传存储",
-          "用表格记版本"
-        ],
-        "after": [
-          "一条命令上传",
-          "自动校验并存为 v1",
-          "每个版本可回溯"
-        ],
-        "saving": "每次省 15 分钟"
+        "desc": "按调用计费，加载和闲置免费。"
       },
-      "02": {
-        "label": "02 检测选卡",
-        "title": "不用猜配置",
-        "before": [
-          "人肉读配置文件",
-          "配错就爆显存、重来",
-          "换卡重写配置"
-        ],
-        "after": [
-          "上传即自动识别",
-          "错配提前说清楚",
-          "一套配置多卡通用"
-        ],
-        "saving": "少失败一次，省约 $38"
-      },
-      "03": {
-        "label": "03 部署伸缩",
-        "title": "4 分钟 → 约 11 秒",
-        "before": [
-          "手动选卡",
-          "冷启动也在烧钱",
-          "不敢关，只能常驻"
-        ],
-        "after": [
-          "自动选对显卡",
-          "缓存命中约 1 秒",
-          "闲时休眠 · $0"
-        ],
-        "saving": "只为服务中付费"
-      },
-      "04": {
-        "label": "04 推理",
-        "title": "代码不用改",
-        "before": [
-          "自建网关",
-          "每个 SDK 改一遍",
-          "500 报错看不懂"
-        ],
-        "after": [
-          "熟悉的接口形状",
-          "逐字流式返回",
-          "失败给清楚的重试提示"
-        ],
-        "saving": "几分钟切过来"
-      },
-      "05": {
-        "label": "05 训练迭代",
-        "title": "每次训练都有去处",
-        "before": [
-          "手写数据集脚本",
-          "手动拷权重",
-          "版本对不上"
-        ],
-        "after": [
-          "数据集一处就绪",
-          "每次运行都可追踪",
-          "最优结果成 v2，一键上线"
-        ],
-        "saving": "每轮迭代省半天"
-      }
+      "eyebrow": "功能 · 全流程",
+      "title": "上传即接口，不止是部署。",
+      "subtitle": "识别、选卡、版本、计费，一条链走完，每步都在控制台可见。"
     },
     "newUserGift": "新用户送 $20 免费额度",
     "coldStart": "约 11 秒就绪",
@@ -1875,6 +1663,8 @@
     "nav": {
       "features": "功能",
       "pricing": "价格",
+      "compare": "对比",
+      "faq": "问答",
       "console": "控制台",
       "register": "注册",
       "apiSpec": "API 规范",
@@ -1891,12 +1681,7 @@
       "title2": "一行 curl 即 API。",
       "subtitle": "上传模型，得到接口。选卡、扩缩容都自动完成，有调用才计费。",
       "topBadge": "免配显卡 · 闲时不花钱 · 不用改代码",
-      "workflowComment": "// 上传 → 几分钟变接口",
-      "terminalHint": "// 真机演示 · 终端",
-      "badges": [
-        "闲时 $0",
-        "首次部署约 11 秒"
-      ],
+      "terminalHint": "真机演示 · 终端",
       "copyCommand": "复制命令",
       "copied": "✓ 已复制",
       "startUsing": "开始使用",
@@ -1927,41 +1712,7 @@
         }
       }
     },
-    "ecosystem": "生态",
-    "gpuNote": "运行时与显卡可插拔",
-    "band": {
-      "terminal": "终端",
-      "datasets": "数据集",
-      "models": "模型",
-      "deploy": "部署",
-      "training": "训练",
-      "billing": "账单",
-      "observability": "观测"
-    },
-    "rhythm": {
-      "01": "01 — 上传一次，随处调用",
-      "02": "02 — 一条龙，从头到尾",
-      "03": "03 — 花费先看得见"
-    },
-    "comparison": {
-      "title": "原来 vs 现在，一步步看",
-      "subtitle": "五步，每一步都能在控制台验证。",
-      "mobileSubtitle": "流程对比",
-      "ariaLabel": "全流程对比",
-      "clickToSwitch": "点击切换 → 手动浏览",
-      "now": "现在",
-      "before": "原来",
-      "without": "没有 InferenceAndTrain",
-      "manual": "— 手动 · 不可复现",
-      "prev": "上一项",
-      "next": "下一项",
-      "pause": "暂停自动播放",
-      "play": "继续自动播放"
-    },
     "pricing": {
-      "goat": "限时特惠 · 立省 $10/月",
-      "proLimited": "PRO · 限时特惠",
-      "originalPrice": "原价 $29",
       "proDesc": "含 $20 额度 · 闲时 $0 · 团队即用",
       "subscribePro": "订阅 PRO",
       "includes20": "含 $20 额度",
@@ -1970,56 +1721,11 @@
       "pricingTitle": "价格 · 按量计费",
       "title": "花之前，先看到价格。",
       "subtitle": "一份订阅 + 按量付费，所有花费下单前可见。",
-      "tiers": {
-        "go": "Go",
-        "provider": "Provider",
-        "pro": "Pro",
-        "max10": "Max 10×",
-        "max20": "Max 20×",
-        "goDesc": "100k tokens · 个人",
-        "providerDesc": "2M tokens · 团队",
-        "proDesc": "含 $20 额度 · 最多人选",
-        "max10Desc": "10× 速率 · 生产",
-        "max20Desc": "20× 速率 · 企业"
-      },
-      "recommended": "推荐",
       "orgScoped": "按团队隔离",
       "currencyNote": "平台结算以人民币（¥）计价，套餐价格以美元展示"
     },
-    "testimonials": {
-      "title": "证言",
-      "heading": "团队在用，口碑可验。",
-      "subtitle": "不说形容词，只说数字。",
-      "prev": "上一条",
-      "next": "下一条",
-      "speed10x": "按秒算，不按分钟",
-      "speedDesc": "首次部署 4 分钟 → 11 秒",
-      "speedNote": "中位数 · 7B 模型 · 热缓存",
-      "defectLess": "少走弯路",
-      "defectDesc": "报错说清楚，从不静默失败",
-      "defectNote": "计费前先校验",
-      "startUsing": "开始使用",
-      "giftNote": "用 $20 免费额度起步 · 无需信用卡",
-      "items": [
-        {
-          "name": "张工程师 · infra",
-          "text": "不用再手选显卡，部署从 4 分钟变成 11 秒。",
-          "metric": "— 某 AIGC 团队"
-        },
-        {
-          "name": "Li · LLM ops",
-          "text": "把现有代码指向新地址，流式输出直接能用。",
-          "metric": "— 海外 SaaS"
-        },
-        {
-          "name": "王同学 · research",
-          "text": "重训后自动得到新版本，用缓存重新上线。",
-          "metric": "— 高校实验室"
-        }
-      ]
-    },
     "faq": {
-      "eyebrow": "// faq · 安装前必读",
+      "eyebrow": "faq · 安装前必读",
       "title": "疑问，都有答案。",
       "subtitle": "团队在安装前通常会问到的所有问题。",
       "q1": "和自己搭服务有什么不同？",
@@ -2035,18 +1741,6 @@
       "q6": "价格如何？",
       "a6": "PRO $19/月，含 $20 额度；之后按量付费，闲时免费。所有花费确认前都可预览。"
     },
-    "changelog": {
-      "title": "// changelog · 已交付 320 版本",
-      "heading": "持续交付，可查可验。",
-      "subtitle": "网关、定价、训练态都写进版本记录。",
-      "v138": "sizing/plan 支持 DeepSeek-V3 · TP 8 预览",
-      "v138b": "Anthropic /v1/messages SSE 补齐 429 retryAfter",
-      "v138c": "ModelVersion 缓存命中可视化（BlobCache 1.1s）",
-      "v137a": "修复 H100 误判为 L4 价格档",
-      "v137b": "量化 awq 4bit 在 4090 上 valid 校验",
-      "v136a": "训练 10 态输出阶段可观测（checkpointing → finalizing）",
-      "v136b": "计费按日汇总 /billing/inference/usage"
-    },
     "cta": {
       "hosted": "+104k 版本已托管",
       "title": "准备好让你的模型上线了吗？加入 29K 开发者。",
@@ -2059,7 +1753,20 @@
       "copy": "© 2026 InferenceAndTrain · 权重即接口",
       "goDashboard": "前往控制台 / Dashboard →"
     },
-    "closeAnnouncement": "关闭公告"
+    "closeAnnouncement": "关闭公告",
+    "compare": {
+      "eyebrow": "原来 vs 现在",
+      "title": "三处最痛的变化",
+      "subtitle": "每一行都能在控制台里验证。",
+      "beforeLabel": "原来",
+      "nowLabel": "现在",
+      "r1b": "手动打包、手动传存储，用表格记版本",
+      "r1a": "一条命令上传，自动校验并存为版本",
+      "r2b": "人肉读配置，配错爆显存只能重来",
+      "r2a": "上传即自动识别，错配提前说清楚",
+      "r3b": "冷启动也在烧钱，不敢关，只能常驻",
+      "r3a": "闲时休眠 $0，只为服务中付费"
+    }
   },
   "state": {
     "deployment": {
@@ -2091,11 +1798,6 @@
       "deprecated": "已弃用"
     },
     "hint": {
-      "about10s": "约 10 秒",
-      "about1min": "约 1 分钟",
-      "about2min": "约 2 分钟",
-      "about30s": "约 30 秒",
-      "about40s": "约 40 秒",
       "coldStartRetry": "5 秒后自动重试",
       "viewReason": "查看原因"
     }

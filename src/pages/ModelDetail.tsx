@@ -114,10 +114,9 @@ export function ModelDetail() {
     setBusy(true)
     setErr(null)
     setMsg(null)
-    setProgress(t('modelDetail.progress.step1'))
+    setProgress(t('modelDetail.progress.uploading'))
     try {
       const sha256 = await sha256Hex(file)
-      setProgress(t('modelDetail.progress.step2'))
 
       const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
         method: 'POST',
@@ -126,21 +125,18 @@ export function ModelDetail() {
       })
       const uploadUrl = init.uploadUrl
       if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
-      setProgress(t('modelDetail.progress.step3'))
 
       const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
       if (!putRes.ok) {
         const tt = await putRes.text().catch(() => putRes.statusText)
         throw new Error(t('modelDetail.uploadFailed.putFailed', { status: putRes.status, message: tt }))
       }
-      setProgress(t('modelDetail.progress.step4'))
 
       await apiFetch(`/artifacts/blobs/complete`, {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({ sha256, orgId: activeOrgId }),
       })
-      setProgress(t('modelDetail.progress.creatingVersion'))
 
       const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
       const created = await apiFetch<ModelVersion>(`/models/${modelId}/versions`, {
@@ -151,7 +147,7 @@ export function ModelDetail() {
       if (!created?.id) throw new Error(t('modelDetail.uploadFailed.createFailed'))
       setCreatedVersionId(created.id)
       setMsg(t('modelDetail.progress.versionCreated'))
-      setProgress(t('modelDetail.progress.validatingPoll'))
+      setProgress(null)
       void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
       toast({ variant: 'success', title: t('modelDetail.versionCreated.toastTitle'), description: t('modelDetail.versionCreated.toastDesc', { id: created.id.slice(0, 8) }) })

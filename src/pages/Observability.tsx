@@ -66,26 +66,26 @@ function isEmptyData(data: unknown): boolean {
   return false
 }
 
-// display-layer field label map — translated via t('observability.labels.*'), original key kept as title
+// display-layer field label map — translated via t('common.labels.*'), original key kept as title
 function getObservabilityFieldLabelMap(t: (k: string, o?: unknown) => string): Record<string, string> {
   return {
-    periodStart: t('observability.labels.periodStart'),
-    periodEnd: t('observability.labels.periodEnd'),
-    qty: t('observability.labels.qty'),
-    costCny: t('observability.labels.costCny'),
-    cost: t('observability.labels.cost'),
-    deploymentId: t('observability.labels.deploymentId'),
-    tokens: t('observability.labels.tokens'),
-    records: t('observability.labels.records'),
-    gpuSeconds: t('observability.labels.gpuSeconds'),
-    gpu_seconds: t('observability.labels.gpuSeconds'),
-    gpu: t('observability.labels.gpu'),
-    totalCost: t('observability.labels.totalCost'),
-    totalCostCny: t('observability.labels.totalCostCny'),
-    totalCostCNY: t('observability.labels.totalCostCny'),
-    totalTokens: t('observability.labels.totalTokens'),
-    count: t('observability.labels.count'),
-    value: t('observability.labels.value'),
+    periodStart: t('common.labels.periodStart'),
+    periodEnd: t('common.labels.periodEnd'),
+    qty: t('common.labels.qty'),
+    costCny: t('common.labels.costCny'),
+    cost: t('common.labels.cost'),
+    deploymentId: t('common.labels.deploymentId'),
+    tokens: t('common.labels.tokens'),
+    records: t('common.labels.records'),
+    gpuSeconds: t('common.labels.gpuSeconds'),
+    gpu_seconds: t('common.labels.gpuSeconds'),
+    gpu: t('common.labels.gpu'),
+    totalCost: t('common.labels.totalCost'),
+    totalCostCny: t('common.labels.totalCostCny'),
+    totalCostCNY: t('common.labels.totalCostCny'),
+    totalTokens: t('common.labels.totalTokens'),
+    count: t('common.labels.count'),
+    value: t('common.labels.cost'),
     aggregation: t('observability.labels.aggregation'),
   }
 }
@@ -535,7 +535,7 @@ export function Observability() {
           </div>
         ) : null}
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -578,7 +578,7 @@ export function Observability() {
         <DeploymentMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -621,7 +621,7 @@ export function Observability() {
         <TrainingMeta data={displayData} />
         <KeyValueGrid data={displayData} />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('observability.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
           </div>

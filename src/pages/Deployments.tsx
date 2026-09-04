@@ -451,8 +451,8 @@ export function Deployments() {
       {searchParams.get('selectGpu') === '1' && activeOrgId ? (
         <Card className="border-[#6366F1]/30" id="gpu-select">
           <CardHeader>
-            <CardTitle>算力选择</CardTitle>
-            <CardDescription>已推荐 · 2分钟就绪 · 可切换查看</CardDescription>
+            <CardTitle>{t('deployments.gpuSelect.title')}</CardTitle>
+            <CardDescription>{t('deployments.gpuSelect.subtitle')}</CardDescription>
           </CardHeader>
           <CardContent>
             <GpuSelectCards activeOrgId={activeOrgId} selectedGpuType={effectiveGpuType} onSelect={setGpuType} />
