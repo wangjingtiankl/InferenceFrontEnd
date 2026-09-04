@@ -3,5 +3,6 @@ dist
 .env
 .env.local
 *.log
+.tmp/
 .DS_Store
 .impeccable/critique/screens/
