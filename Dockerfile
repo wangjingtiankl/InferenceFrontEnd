@@ -1,7 +1,9 @@
 # Multi-stage: build then nginx
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml must be present at install time: its allowBuilds
+# approves esbuild's build script, and pnpm ≥11 hard-errors on ignored builds
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile || pnpm install
 COPY . .
 ARG VITE_API_BASE=""

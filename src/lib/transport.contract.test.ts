@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch } from '@/lib/api'
-import { peelEnvelope, peelArray, peelArrayMany, peelOne, peelPaginated } from '@/lib/transport'
+import { peelEnvelope, peelArray, peelArrayMany, peelOne, peelPaginated, peelGpuCatalog } from '@/lib/transport'
 
 // Helper to mock global fetch returning JSON
 function mockFetchJson(json: unknown, contentType = 'application/json') {
@@ -231,5 +231,40 @@ describe('transport contract — observability/gpu/billing style envelopes', () 
     const v = { id: 'q1' }
     expect(peelOne({ version: v }, 'version')).toEqual(v)
     expect(peelOne({ data: { version: v } }, 'version')).toEqual(v)
+  })
+})
+
+describe('transport contract — GET /gpu/catalog canonicalization (peelGpuCatalog)', () => {
+  const wire = {
+    success: true,
+    data: {
+      catalog: {
+        specs: [
+          { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramGb: 80 },
+          { id: 'A10G', name: 'NVIDIA A10G', vramGb: 24 },
+        ],
+        offerings: {
+          'A100-80GB': [{ spec: { id: 'A100-80GB' }, pricePerGpuHour: 17.28, preemptible: false, providerId: 'mock' }],
+          'A10G': [{ spec: { id: 'A10G' }, pricePerGpuHour: 5.76, preemptible: false, providerId: 'mock' }],
+        },
+        lastRefreshedAt: '2026-09-05T00:00:00.000Z',
+      },
+      pricing: { 'A100-80GB': { pricePerGpuSecond: 0.0048 } },
+    },
+  }
+  it('peels { catalog: { specs, offerings }, pricing } to a flat spec list with per-second price', () => {
+    expect(peelGpuCatalog(wire)).toEqual([
+      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920, pricePerSecondCny: 17.28 / 3600 },
+      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576, pricePerSecondCny: 5.76 / 3600 },
+    ])
+  })
+  it('accepts a bare { specs, offerings } object and legacy arrays', () => {
+    const bare = { specs: [{ id: 'L40S', vramGb: 48 }], offerings: {} }
+    expect(peelGpuCatalog(bare)).toEqual([{ id: 'L40S', name: 'L40S', vramMb: 49152, pricePerSecondCny: 0 }])
+    expect(peelGpuCatalog([{ id: 'x' }])).toEqual([])
+  })
+  it('returns [] for unrelated shapes', () => {
+    expect(peelGpuCatalog({ gpus: [] })).toEqual([])
+    expect(peelGpuCatalog(null)).toEqual([])
   })
 })

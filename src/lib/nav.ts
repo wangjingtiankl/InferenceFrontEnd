@@ -12,6 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', labelKey: 'nav.dashboard', subKey: 'nav.dashboardSub', keywords: 'zonglan dashboard zl 总览' },
   { to: '/datasets', labelKey: 'nav.dataPrep', subKey: 'nav.dataPrepSub', keywords: 'shujuzhunbei datasets sjzb 数据准备 数据集' },
   { to: '/training', labelKey: 'nav.tuning', subKey: 'nav.tuningSub', keywords: 'moxing tiaoyou training tiaoyou lora 微调 训练' },
+  { to: '/eval', labelKey: 'nav.eval', subKey: 'nav.evalSub', keywords: 'pinggu eval evaluation benchmark dabi 评测 基准 对比' },
   { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署' },
   { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场' },
   { to: '/models', labelKey: 'nav.models', subKey: 'nav.modelsSub', keywords: 'moxing models mx 模型' },
@@ -29,7 +30,7 @@ export const HIDDEN_NAV_ITEMS: NavItem[] = [
 export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = [
   {
     headingKey: 'nav.groups.workflow',
-    items: (['/datasets', '/training', '/deployments', '/playground'] as const)
+    items: (['/datasets', '/training', '/eval', '/deployments', '/playground'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],
   },

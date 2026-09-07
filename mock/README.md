@@ -29,6 +29,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Deployment `failed-demo` | `failed` terminal state |
 | Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2) |
 | Training jobs | one `running` (completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
+| Eval runs | one `completed` (fine-tune vs base, full comparison report), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
 
 State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the dev server also re-seeds.
 
@@ -66,12 +67,12 @@ mock/
 ├── server.ts           middleware: prefix gating, SPA passthrough, sessions, blob sink, 404s
 ├── router.ts           method+pattern router, ok()/fail() envelopes, SSE writer, cookies
 ├── db.ts               entity types, GPU catalog, TIMINGS, in-memory Db
-├── machines.ts         deployment/training/version tick functions (pure, testable)
+├── machines.ts         deployment/training/eval/version tick functions (pure, testable)
 ├── seed.ts             deterministic demo data (DEMO constants)
 └── handlers/
     ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications /audit /webhooks
     ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch
-    ├── mlops.ts        /datasets /training /billing /observability
+    ├── mlops.ts        /datasets /training /eval /billing /observability
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 

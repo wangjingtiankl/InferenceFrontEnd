@@ -1,5 +1,6 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
 
@@ -21,21 +22,25 @@ const Training = lazy(() => import('@/pages/Training').then((m) => ({ default: m
 const TrainingDetail = lazy(
   () => import('@/pages/TrainingDetail').then((m) => ({ default: m.TrainingDetail })),
 )
+const Eval = lazy(() => import('@/pages/Eval').then((m) => ({ default: m.Eval })))
+const EvalDetail = lazy(() => import('@/pages/EvalDetail').then((m) => ({ default: m.EvalDetail })))
 const ApiKeys = lazy(() => import('@/pages/ApiKeys').then((m) => ({ default: m.ApiKeys })))
 const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.Billing })))
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
+const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
 /**
  * 未认证访问统一回 /login 并携带原路径（state.from + ?return= 双通道），
  * 登录成功后由 Login 读取并跳回，避免会话失效把用户丢回营销首页丢失上下文。
  */
 function Protected({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading)
     return (
       <div className="flex min-h-screen items-center justify-center font-mono text-sm text-enterprise-muted">
-        Loading session…
+        {t('common.loading')}
       </div>
     )
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
@@ -61,6 +66,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
  * Tailwind arbitrary: keep max(40vh,200px) without space (space requires max(40vh,_200px) or purge drops it).
  */
 function RouteFallback() {
+  const { t } = useTranslation()
   return (
     <div
       role="status"
@@ -73,7 +79,7 @@ function RouteFallback() {
           className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-enterprise-border border-t-enterprise-indigo"
           aria-hidden="true"
         />
-        <span>Loading…</span>
+        <span>{t('common.loading')}</span>
       </div>
     </div>
   )
@@ -108,6 +114,8 @@ export function App() {
             <Route path="datasets" element={withSuspense(<Datasets />)} />
             <Route path="training" element={withSuspense(<Training />)} />
             <Route path="training/:id" element={withSuspense(<TrainingDetail />)} />
+            <Route path="eval" element={withSuspense(<Eval />)} />
+            <Route path="eval/:runId" element={withSuspense(<EvalDetail />)} />
             <Route path="deployments" element={withSuspense(<Deployments />)} />
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
             <Route path="playground" element={withSuspense(<Playground />)} />
@@ -121,8 +129,10 @@ export function App() {
             <Route path="keys" element={<PreserveRedirect to="/api-keys" />} />
             <Route path="quantization" element={<PreserveRedirect to="/training?tab=quantize" />} />
             <Route path="gpu" element={<PreserveRedirect to="/deployments?selectGpu=1" />} />
+            {/* 404 留在控制台里（带侧栏/面包屑上下文），未认证则由 Protected 引去 /login。
+                不再全局踢回 `/` — 那会把已登录用户丢到营销首页丢光上下文。 */}
+            <Route path="*" element={withSuspense(<NotFound />)} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthGate>
     </BrowserRouter>

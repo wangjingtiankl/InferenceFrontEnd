@@ -1,12 +1,12 @@
 ---
-last-verified: 2026-08-30
-verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+last-verified: 2026-09-06
+verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
 agent-audience: context
 ---
 
 # Frontend Quickstart — Zero Repo Access
 
-> Goal: frontend team ships without reading `src/`. Only `docs/openapi.yaml` + `docs/frontend-contract.md` + this file.
+> Goal: frontend team ships without reading `src/`. Only `openapi.yaml` + `frontend-contract.md` (both at the frontend repo root; the backend repo keeps them under `docs/`) + this file. §1B/§1C and §5 run in the **backend** repo (`InferenceAndTrain`); §1D runs in the frontend repo.
 
 ## 1. Four ways to run
 
@@ -77,7 +77,7 @@ Never log `config` (secrets unredacted). Never pass `?orgId=` as `:id` — `reso
 
 ## 4. What to build first (order prevents block)
 
-1. Auth + org switcher (`web/App.tsx` — 50 LOC, copy it) → verify `GET /models?orgId=` works.
+1. Auth + org switcher (mirror the ~50-LOC AuthGate pattern from the backend repo's web/App.tsx) → verify `GET /models?orgId=` works.
 2. Upload → model → version (3-step presigned, see contract §7.1) → poll `available`.
 3. Sizing → deployment → poll `ready` (state machine §6.1) → inference `POST /v1/chat/completions {model: deploymentName}` non-stream.
 4. Add SSE `stream:true` + rate-limit/cold-start retry.

@@ -12,8 +12,8 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local dev (pnpm dev)
-  - url: https://api.staging.example.com
-    description: Staging (replace with real)
+  - url: https://staging.togence.com
+    description: Staging (single host; API under proxy paths, console at /)
 security:
   - cookieAuth: []
 tags:
@@ -176,6 +176,26 @@ components:
         vramBreakdown: { type: object }
         runtimeConfig: { type: object }
         costPreview: { type: object, properties: { pricePerHourCny: { type: number }, pricePerSecondCny: { type: number } } }
+
+    SloInput:
+      type: object
+      description: SLO inputs for serverless estimates. Absence means current behavior.
+      properties:
+        targetTps: { type: number, exclusiveMinimum: 0 }
+        ttftSensitive: { type: boolean, default: false }
+        concurrency: { type: integer, minimum: 1, default: 1 }
+        budgetCnyPerMTokens: { type: number, minimum: 0 }
+
+    ServerlessEstimate:
+      type: object
+      required: [estimatedTps, ttftTier, tokenPriceCnyPerMTokens, status, warnings]
+      description: The only four user-facing fields plus warnings — machine errors never cross the wire (see gpu-sizing mapServerlessError).
+      properties:
+        estimatedTps: { type: integer, exclusiveMinimum: 0 }
+        ttftTier: { type: string, enum: [standard, low-latency] }
+        tokenPriceCnyPerMTokens: { type: number, minimum: 0 }
+        status: { type: string, enum: [ready, queuing, needs_attention, undeployable] }
+        warnings: { type: array, items: { type: string } }
 
     GpuType:
       type: object
@@ -413,6 +433,16 @@ paths:
       tags: [Sizing]
       summary: Validate manual gpuType/gpuCount override
       responses: { "200": { description: ok or error } }
+  /sizing/serverless-estimate:
+    post:
+      tags: [Sizing]
+      summary: Free serverless estimate from catalog cache (no live refresh; never 4xx for domain errors — mapped into estimate.status)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [detection], properties: { detection: { $ref: "#/components/schemas/DetectionResult" }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      responses:
+        "200":
+          description: Serverless estimate (status ready|queuing|needs_attention|undeployable)
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, estimate: { $ref: "#/components/schemas/ServerlessEstimate" } } } } }
 
   # ── GPU ──
   /gpu/catalog:
@@ -459,6 +489,16 @@ paths:
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /deployments/serverless:
+    post:
+      tags: [Deployments]
+      summary: Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      responses:
+        "200":
+          description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
+          content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
 
   /deployments/{deploymentId}:
     get:

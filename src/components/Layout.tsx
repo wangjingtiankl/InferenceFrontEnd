@@ -20,7 +20,8 @@ const nav = NAV_ITEMS
 const dashboardNav = nav[0]!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
 const MOBILE_PRIMARY_TOS = ['/dashboard', '/datasets', '/training', '/deployments', '/playground'] as const
-const MOBILE_OVERFLOW_TOS = [] as const
+// 底部栏放不下的入口收进“更多” — 留空会让 Models/Keys/Billing/Observability 在手机上无导航可达。
+const MOBILE_OVERFLOW_TOS = ['/models', '/api-keys', '/billing', '/observability', '/eval'] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
@@ -43,6 +44,13 @@ export function Layout() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+
+  // 路由级标签页标题 — 多部署/多训练并行时浏览器历史才可辨。
+  useEffect(() => {
+    const seg = '/' + (location.pathname.split('/')[1] ?? '')
+    const item = byTo[seg]
+    document.title = item ? `${t(item.labelKey)} · Togence Console` : 'Togence Console'
+  }, [location.pathname, t])
 
   useEffect(() => {
     if (!showCreate) return
@@ -98,7 +106,7 @@ export function Layout() {
             <span className="flex shrink-0 items-center">
               <LanguageSwitch />
             </span>
-            <span className="hidden shrink-0 lg:block">
+            <span className="hidden shrink-0 sm:block">
               <ThemeToggle />
             </span>
             <span className="shrink-0">
@@ -350,6 +358,12 @@ export function Layout() {
                       </div>
                     )
                   })}
+                  {/* 主题切换在手机上进“更多”菜单 — 头部放不下，但不能整个移动端都切不了主题。 */}
+                  <div className="h-px bg-enterprise-border" aria-hidden="true" />
+                  <div className="flex items-center justify-between px-2 py-1.5">
+                    <span className="font-mono text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
+                    <ThemeToggle />
+                  </div>
                 </div>
               )}
             </div>
@@ -358,7 +372,7 @@ export function Layout() {
           {mobileOverflow.length > 0 && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-12 top-0 h-full w-8 bg-gradient-to-l from-[#000] to-transparent"
+              className="pointer-events-none absolute right-12 top-0 h-full w-8 bg-gradient-to-l from-enterprise-bg to-transparent"
             />
           )}
         </div>

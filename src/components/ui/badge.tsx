@@ -44,7 +44,7 @@ export const STATE_HEX: Record<BadgeVariant, string> = {
   outline: '#A1A1AA',
 }
 
-export type StateDomain = 'deployment' | 'training'
+export type StateDomain = 'deployment' | 'training' | 'eval'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -76,9 +76,23 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   validating: { variant: 'info', labelKey: 'state.version.validating' },
   deleted: { variant: 'danger', labelKey: 'state.version.deleted' },
   deprecated: { variant: 'warning', labelKey: 'state.version.deprecated' },
+  // serverless estimate statuses (gpu-sizing serverlessStatusSchema)
+  queuing: { variant: 'info', labelKey: 'state.serverless.queuing' },
+  needs_attention: { variant: 'warning', labelKey: 'state.serverless.needs_attention' },
+  undeployable: { variant: 'danger', labelKey: 'state.serverless.undeployable' },
+  // eval run 4-state (§6.3) — 同名状态跨域分词：eval 域走 eval_* 前缀（见 resolveConfig）
+  eval_queued: { variant: 'info', labelKey: 'state.eval.queued' },
+  eval_running: { variant: 'info', labelKey: 'state.eval.running' },
+  eval_completed: { variant: 'success', labelKey: 'state.eval.completed' },
+  eval_failed: { variant: 'danger', labelKey: 'state.eval.failed', hintKey: 'state.hint.viewReason' },
 }
 
 function resolveConfig(normalized: string, domain?: StateDomain) {
+  // eval 域全量走 eval_* 前缀（run 状态与训练/部署同名但语义不同：evaluating… vs 训练中…）
+  if (domain === 'eval') {
+    const evalCfg = STATE_CONFIG[`eval_${normalized}`]
+    if (evalCfg) return evalCfg
+  }
   if (normalized === 'failed') {
     // failed 本身无域倾向：显式传 domain 时按域取词，未传时按部署域（唯一同名冲突状态）
     return STATE_CONFIG[domain === 'training' ? 'failed_training' : 'failed']

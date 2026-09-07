@@ -81,9 +81,11 @@ export default {
         mono: ['0.875rem', { lineHeight: '1.5', fontWeight: '400' }],
       },
       fontFamily: {
-        serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','serif'],
+        // CJK 回退到 sans（雅黑/苹方）而不是 generic serif — 326 字衬线子集不覆盖控制台标题，
+        // 落到 SimSun 会得到点阵感宋体标题；拉丁字符仍走 Source Serif 4 衬线。
+        serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','"Microsoft YaHei"','"PingFang SC"','"Noto Sans SC"','sans-serif'],
         sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','"Noto Sans SC"', 'system-ui','sans-serif'],
-        mono: ['"JetBrains Mono"','SF Mono','monospace'],
+        mono: ['"JetBrains Mono"','SF Mono','"Microsoft YaHei"','monospace'],
       },
       // 17 motion tiers — reusable duration/easing, no ad-hoc numbers
       transitionDuration: {

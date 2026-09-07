@@ -1,3 +1,9 @@
+---
+doc-type: decision-record
+status: frozen — one-off memo response; living decisions consolidated in business-model.md v1.1
+last-reviewed: 2026-09-06
+---
+
 # 投资备忘录回应 — v1.0→v1.1 补丁决策
 
 > **针对**: `Investment Memo v1.0` 双面评审（🦈VC Watch List + 🛠️导师 All-in 需改版）  

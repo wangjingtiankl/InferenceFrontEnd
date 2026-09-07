@@ -1,3 +1,9 @@
+---
+doc-type: decision-record
+status: decided — implementation pending (落地后回填本文件状态)
+last-reviewed: 2026-09-06
+---
+
 # Togence 商业模式文档
 
 > **版本**: v1.1 — 2026-09-01 投资备忘录补丁（项目近完工，作废 48h MVP，落地活命改动）  

@@ -390,9 +390,9 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
-  /* 衬线仅用于标题与强调，保持纸张的“档案”感 */
-  h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC",serif; letter-spacing: -0.02em; }
-  code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono",monospace; }
+  /* 衬线仅用于标题与强调，保持纸张的“档案”感；CJK 缺字时回退 sans，避免 Windows 落到宋体 */
+  h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; letter-spacing: -0.02em; }
+  code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono","Microsoft YaHei",monospace; }
 
   /* 20 暗色全局适配 — 滚动条、选中、代码块与图表在暗色下可读 */
   .dark {

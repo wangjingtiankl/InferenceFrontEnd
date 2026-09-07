@@ -1,0 +1,275 @@
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useOrg } from '@/stores/org'
+import { useLocale } from '@/stores/locale'
+import { apiFetch, ApiError } from '@/lib/api'
+import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatCount, formatPrice } from '@/lib/format'
+import { EVAL_POLL_MS } from '@/lib/constants'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { CopyableId } from '@/components/CopyableId'
+import { useToast } from '@/components/ui/toast'
+import { PageHeader } from '@/components/PageHeader'
+import { Table, type Column } from '@/components/ui/table'
+import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
+import type { EvalExampleScore, EvalReport, EvalRun } from '@/types/api'
+
+type RunResponse = { run: EvalRun; report: EvalReport | null }
+
+type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
+
+const TERMINAL_EVAL_STATES: Record<string, true> = { completed: true, failed: true }
+
+function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Badge variant={score.score === 1 ? 'success' : 'danger'} className="px-1.5 py-0" title={score.detail}>
+        {score.score === 1 ? '✓ 1' : '✗ 0'}
+      </Badge>
+      <span className="max-w-[220px] truncate text-enterprise-muted" title={score.actual}>
+        {score.actual || t('eval.report.emptyActual')}
+      </span>
+    </span>
+  )
+}
+
+export function EvalDetail() {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const { activeOrgId } = useOrg()
+  const { runId } = useParams<{ runId: string }>()
+  const qc = useQueryClient()
+  const { toast } = useToast()
+  const navigate = useNavigate()
+
+  const runQ = useQuery({
+    queryKey: ['eval-run', runId, activeOrgId],
+    queryFn: () => apiFetch<RunResponse>(`/eval/runs/${runId}`, { orgId: activeOrgId ?? undefined }),
+    enabled: !!activeOrgId && !!runId,
+    refetchInterval: (q) => {
+      const state = (q.state.data as unknown as RunResponse | undefined)?.run.state
+      return state && !TERMINAL_EVAL_STATES[state] ? EVAL_POLL_MS : false
+    },
+  })
+
+  const rerun = useMutation({
+    mutationFn: (run: EvalRun) =>
+      apiFetch<EvalRun>('/eval/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          orgId: activeOrgId,
+          candidateVersionId: run.candidateVersionId,
+          baseVersionId: run.baseVersionId,
+          datasetId: run.datasetId,
+          scorer: run.scorer,
+        }),
+      }),
+    onSuccess: (run) => {
+      void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
+      toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
+      navigate(`/eval/${run.id}`)
+    },
+    onError: (e) => {
+      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Re-run failed'
+      toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: msg })
+    },
+  })
+
+  if (!runId || !activeOrgId) {
+    return (
+      <BlueprintShell>
+        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
+          <p className="font-mono text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
+          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.selectOrg')}</a>
+        </div>
+      </BlueprintShell>
+    )
+  }
+
+  const run = runQ.data?.run
+  const report = runQ.data?.report ?? null
+  const isTerminal = run ? !!TERMINAL_EVAL_STATES[run.state] : false
+
+  const columns: Array<Column<ExampleRow>> = [
+    { id: 'index', header: '#', cell: (row) => <span className="tabular-nums text-enterprise-muted">{row.index}</span> },
+    { id: 'input', header: t('eval.report.input'), cell: (row) => <span className="block max-w-[260px] truncate" title={row.input}>{row.input}</span> },
+    { id: 'expected', header: t('eval.report.expected'), cell: (row) => <span className="block max-w-[160px] truncate text-enterprise-muted" title={row.expected}>{row.expected}</span> },
+    { id: 'candidate', header: t('eval.report.candidateActual'), cell: (row) => scoreCell(row.candidate, t) },
+    { id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) },
+  ]
+
+  const exampleRows: ExampleRow[] = report
+    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base.examples[i] }))
+    : []
+
+  return (
+    <BlueprintShell>
+      <div className="space-y-0">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader
+            titleKey="eval.detail.title"
+            actions={
+              run ? (
+                <>
+                  <Badge variant={stateBadge(run.state) as never} className="font-mono text-xs tabular-nums" title={run.state}>
+                    {humanStateLabel(run.state, { t, domain: 'eval' }).label}
+                  </Badge>
+                  <CopyableId id={run.id} />
+                  {run.state === 'failed' ? (
+                    <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
+                      {t('eval.detail.rerun')}
+                    </Button>
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
+        </div>
+
+        {runQ.isLoading ? (
+          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+            {[0, 1].map((i) => (
+              <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
+                <div className="h-3 w-56 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
+              </BlueprintGridCell>
+            ))}
+          </BlueprintGrid>
+        ) : runQ.isError ? (
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+            <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.detail.failedTitle')}</p>
+            <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">
+              {runQ.error instanceof ApiError ? `${runQ.error.code}: ${runQ.error.message}` : runQ.error instanceof Error ? runQ.error.message : t('common.failed')}
+            </p>
+            <button type="button" onClick={() => runQ.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
+          </div>
+        ) : run ? (
+          <>
+            {/* meta strip */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-bg px-4 py-3 font-mono text-xs text-enterprise-muted">
+              <span>{t('eval.list.candidate')}</span> <CopyableId id={run.candidateVersionId} />
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.list.base')}</span> <CopyableId id={run.baseVersionId} />
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.list.dataset')}</span> <CopyableId id={run.datasetId} />
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.scorerTypeLabel')}: {run.scorer.type}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.submit.caseSensitive')}: {run.scorer.caseSensitive ? t('common.yes') : t('common.no')}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.submit.trimWhitespace')}: {run.scorer.trimWhitespace ? t('common.yes') : t('common.no')}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })}</span>
+              <span aria-hidden="true">·</span>
+              <span>{run.gpuType}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatDateTimeLocale(run.createdAt, locale)}</span>
+            </div>
+
+            {/* non-terminal: evaluating placeholders (§6.3) */}
+            {run.state === 'queued' || run.state === 'running' ? (
+              <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+                <BlueprintGridCell className="bg-enterprise-surface p-6">
+                  <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite" aria-busy="true">
+                    <div className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-enterprise-border border-t-enterprise-indigo" aria-hidden="true" />
+                    <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
+                    <p className="max-w-[60ch] font-mono text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
+                    <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
+                      {(['candidate', 'base'] as const).map((leg) => (
+                        <div key={leg} className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
+                          <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
+                          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-subtle">—</p>
+                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.avgScorePlaceholder')}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </BlueprintGridCell>
+              </BlueprintGrid>
+            ) : null}
+
+            {/* failed: error + re-run CTA (§6.3) */}
+            {run.state === 'failed' ? (
+              <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+                <BlueprintGridCell className="bg-enterprise-surface p-6">
+                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
+                    <p className="font-mono text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
+                    <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-danger">{run.error ?? t('common.failed')}</p>
+                    <p className="mt-2 font-mono text-xs leading-4 text-enterprise-muted">{t('eval.detail.failedDesc')}</p>
+                  </div>
+                  <div className="mt-4 flex gap-2">
+                    <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
+                      {t('eval.detail.rerun')} <span aria-hidden="true" className="ml-1">→</span>
+                    </Button>
+                    <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                      {t('eval.detail.backToList')}
+                    </Link>
+                  </div>
+                </BlueprintGridCell>
+              </BlueprintGrid>
+            ) : null}
+
+            {/* completed: comparison summary + per-example table */}
+            {run.state === 'completed' && report ? (
+              <>
+                <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+                  <BlueprintGridCell className="bg-enterprise-surface p-4">
+                    <div className="space-y-3">
+                      <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('eval.report.comparisonTitle')}</h2>
+                      <div className="grid gap-3 md:grid-cols-3">
+                        {(['candidate', 'base'] as const).map((leg) => {
+                          const summary = report[leg].summary
+                          return (
+                            <div key={leg} className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+                              <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
+                              <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{summary.avgScore.toFixed(2)}</p>
+                              <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
+                              <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
+                                <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
+                                <span className="block">{t('eval.report.gpuSeconds')}: {formatCount(summary.gpuSeconds, locale)} · {summary.gpuType}</span>
+                                <span className="block">{t('common.labels.costCny')}: {formatPrice(summary.costCny, { locale })}</span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                        <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+                          <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
+                          <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
+                            {report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)}
+                          </p>
+                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.winnerLabel')}: <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">{t(`eval.report.winner.${report.comparison.winner}`)}</Badge></p>
+                          <p className="mt-2 font-mono text-xs leading-4 text-enterprise-muted">{t('eval.report.deltaDesc')}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </BlueprintGridCell>
+                </BlueprintGrid>
+
+                <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+                  <BlueprintGridCell className="bg-enterprise-surface p-4">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('eval.report.examplesTitle')}</h2>
+                        <span className="font-mono text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span>
+                      </div>
+                      <Table<ExampleRow>
+                        caption={t('eval.report.examplesTitle')}
+                        ariaLabel={t('eval.report.examplesTitle')}
+                        columns={columns}
+                        data={exampleRows}
+                        density="compact"
+                        getRowId={(row) => String(row.index)}
+                        emptyText={t('common.noData')}
+                      />
+                    </div>
+                  </BlueprintGridCell>
+                </BlueprintGrid>
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </BlueprintShell>
+  )
+}

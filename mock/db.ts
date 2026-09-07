@@ -153,6 +153,68 @@ export type TrainingJobRow = {
   updatedAt: string
 }
 
+// Eval run (§6.3 4-state) — mirrors src/modules/eval/service.ts wire shapes.
+export type EvalRunState = 'queued' | 'running' | 'completed' | 'failed'
+
+export type EvalScorerRow = {
+  type: 'exact_match' | 'contains'
+  caseSensitive: boolean
+  trimWhitespace: boolean
+}
+
+export type EvalLegSummaryRow = {
+  leg: 'candidate' | 'base'
+  versionId: string
+  gpuType: string
+  gpuSeconds: number
+  gpuCount: number
+  costCny: number
+  avgScore: number
+  passRate: number
+  passedCount: number
+  totalCount: number
+}
+
+export type EvalExampleScoreRow = {
+  index: number
+  input: string
+  expected: string
+  actual: string
+  score: 0 | 1
+  detail: string
+}
+
+export type EvalReportRow = {
+  runId: string
+  datasetId: string
+  scorer: EvalScorerRow
+  gpuType: string
+  candidate: { versionId: string; summary: EvalLegSummaryRow; examples: EvalExampleScoreRow[] }
+  base: { versionId: string; summary: EvalLegSummaryRow; examples: EvalExampleScoreRow[] }
+  comparison: { candidateAvgScore: number; baseAvgScore: number; delta: number; winner: 'candidate' | 'base' | 'tie' }
+}
+
+export type EvalRunRow = {
+  id: string
+  orgId: string
+  candidateVersionId: string
+  baseVersionId: string
+  datasetId: string
+  state: EvalRunState
+  scorer: EvalScorerRow
+  gpuType: string
+  examplesCount: number
+  candidateSummary: EvalLegSummaryRow | null
+  baseSummary: EvalLegSummaryRow | null
+  reportUri: string | null
+  /** Mock stores the report inline (real backend: object storage behind reportUri). */
+  report: EvalReportRow | null
+  error: string | null
+  stateChangedAt: number
+  createdAt: string
+  updatedAt: string
+}
+
 export type BlobRow = { sha256: string; orgId: string; sizeBytes: number; refcount: number; createdAt: string }
 
 export type UsageRecordRow = {
@@ -174,6 +236,7 @@ export type Db = {
   deployments: DeploymentRow[]
   datasets: DatasetRow[]
   jobs: TrainingJobRow[]
+  evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
   usage: UsageRecordRow[]
   notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
@@ -202,6 +265,7 @@ export const TIMINGS = {
   idleAfterMs: 600_000, // ready → idle after 10min (prod: idleTimeoutSeconds) — long enough for a demo session
   training: { queued: 3000, provisioning: 3000, initializing: 3000, finalizing: 3000, checkpointing: 2500, cancelling: 3000 },
   trainingRunMs: 45_000, // running progress 0 → 100
+  eval: { queued: 2000, running: 9000 }, // §6.3: queued → running → completed; ~11s so a 3s poll sees all states
 } as const
 
 export const PROGRESS_TOTAL = 500
@@ -232,6 +296,7 @@ export function createDb(now: () => number = Date.now): Db {
     deployments: [],
     datasets: [],
     jobs: [],
+    evalRuns: [],
     blobs: new Map(),
     usage: [],
     notifications: [],

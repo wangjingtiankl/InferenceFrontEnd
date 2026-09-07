@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "prebuild": "node scripts/check-tokens.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "sync:openapi": "node scripts/sync-openapi.mjs",

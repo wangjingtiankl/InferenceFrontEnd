@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-08-30
-verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+last-verified: 2026-09-06
+verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
 agent-audience: context
 ---
 
@@ -58,7 +58,7 @@ Extracted from guards and bans already enforced in repo:
 - **2023-era eyebrow scaffolding** — `tiny uppercase tracked kicker above every section` (`01 · About / 02 · Process`) and numbered section markers as reflex. Used only where order carries information (Landing process steps are a real 5-step sequence: `01 上传 → 05 训练迭代`); otherwise absent.
 - **Glassmorphism, side-stripe accents, gradient text** — декоративный `border-left >1px`, `background-clip:text` with gradient, blur/glass cards. Replaced by full borders, background tints, leading numbers/icons, or nothing.
 - **Bare `rounded` (4px) and hard-coded `oklch(`** — design debt gates: `bareRounded` / `oklch` guards, prebuild fails if debt increases.
-- **Speculative chrome** — no speculative features, no flexibility not requested, no error handling for impossible scenarios (per `CLAUDE.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
+- **Speculative chrome** — no speculative features, no flexibility not requested, no error handling for impossible scenarios (per `AGENTS.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
 
 ## Design Principles
 

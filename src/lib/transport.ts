@@ -164,3 +164,54 @@ export function peelPaginated<T>(raw: unknown, key: string): { items: T[]; total
   }
   return { items, total }
 }
+
+// GPU catalog canonical: GET /gpu/catalog returns { catalog: { specs, offerings }, pricing }
+// (spec list + per-type offering lists). Canonical entry merges the spec with the
+// first (canonical) offering's per-GPU-hour price expressed per second.
+export type GpuCatalogEntry = {
+  id: string
+  name: string
+  vramMb: number
+  pricePerSecondCny: number
+}
+
+export function peelGpuCatalog(raw: unknown): GpuCatalogEntry[] {
+  // candidate positions for the {specs, offerings} object: raw itself, or raw.catalog
+  const candidates: unknown[] = [raw]
+  if (isRecord(raw)) {
+    candidates.push((raw as Record<string, unknown>).catalog)
+    const d = (raw as Record<string, unknown>).data
+    if (isRecord(d)) {
+      candidates.push(d)
+      candidates.push((d as Record<string, unknown>).catalog)
+    }
+  }
+  for (const cand of candidates) {
+    if (!isRecord(cand)) continue
+    const specs = (cand as Record<string, unknown>).specs
+    if (!Array.isArray(specs)) continue
+    const offerings = isRecord((cand as Record<string, unknown>).offerings)
+      ? ((cand as Record<string, unknown>).offerings as Record<string, unknown>)
+      : {}
+    const out: GpuCatalogEntry[] = []
+    for (const s of specs) {
+      if (!isRecord(s)) continue
+      const id = String((s as Record<string, unknown>).id ?? '')
+      if (!id) continue
+      const vramGb = (s as Record<string, unknown>).vramGb
+      const vramMb = typeof vramGb === 'number' ? Math.round(vramGb * 1024) : 0
+      // offerings[gpuType] = GpuOffering[] — first entry is the canonical price
+      const offers = offerings[id]
+      let pricePerSecondCny = 0
+      if (Array.isArray(offers) && isRecord(offers[0])) {
+        const perHour = (offers[0] as Record<string, unknown>).pricePerGpuHour
+        if (typeof perHour === 'number' && Number.isFinite(perHour)) {
+          pricePerSecondCny = perHour / 3600
+        }
+      }
+      out.push({ id, name: String((s as Record<string, unknown>).name ?? id), vramMb, pricePerSecondCny })
+    }
+    if (out.length > 0) return out
+  }
+  return []
+}

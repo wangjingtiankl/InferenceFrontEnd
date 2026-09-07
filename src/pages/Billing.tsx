@@ -822,7 +822,17 @@ function EstimateBox() {
   const gpuOptions: string[] = useMemo(() => {
     const d = catalogQuery.data
     if (!d) return []
-    const arr: unknown[] = Array.isArray(d) ? d : []
+    // Real backend shape: { catalog: { specs, offerings }, pricing } — or a
+    // bare array in older envelopes. gpuLabel reads id/name off entries.
+    const r = (d && typeof d === 'object' && !Array.isArray(d) ? d : {}) as Record<string, unknown>
+    const catalog = (r.catalog && typeof r.catalog === 'object' ? r.catalog : {}) as Record<string, unknown>
+    const arr: unknown[] = Array.isArray(d)
+      ? (d as unknown[])
+      : Array.isArray(catalog.specs)
+        ? (catalog.specs as unknown[])
+        : Array.isArray(r.specs)
+          ? (r.specs as unknown[])
+          : []
     return arr.map((g) => gpuLabel(g)).filter((s) => s && s !== '—')
   }, [catalogQuery.data])
 

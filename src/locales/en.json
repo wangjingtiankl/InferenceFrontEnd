@@ -6,6 +6,8 @@
     "dataPrepSub": "Data Prep",
     "tuning": "Training",
     "tuningSub": "Tuning",
+    "eval": "Eval",
+    "evalSub": "Evaluation",
     "deploy": "Deployments",
     "deploySub": "Deploy",
     "integration": "Playground",
@@ -60,6 +62,12 @@
     "mainContent": "Main content",
     "orgIsolated": "Isolated · Secure",
     "modelsDeploymentsTraining": "Models · Deployments · Training"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "desc": "This path doesn't exist in the console — the URL may be mistyped, or the resource was removed.",
+    "back": "Go back",
+    "home": "Dashboard"
   },
   "common": {
     "breadcrumb": "Breadcrumb",
@@ -469,7 +477,9 @@
     },
     "progress": {
       "versionCreated": "Version created — validating…",
-      "uploading": "Uploading…"
+      "uploading": "Uploading…",
+      "cancel": "Cancel upload",
+      "uploadCancelled": "Upload cancelled."
     },
     "validation": {
       "validatingToAvailable": "Auto-detecting",
@@ -686,7 +696,10 @@
       "loadVersionsFailed": "Failed to load versions",
       "loadDeployments": "Failed to load deployments",
       "loadGpuCatalog": "Failed to load GPU list",
-      "gpuCatalogFailed": "GPU list failed — retry"
+      "gpuCatalogFailed": "GPU list failed — retry",
+      "noDetection": "This version has no detection result yet (not available)",
+      "noCatalog": "GPU catalog is empty, cannot size",
+      "needPlan": "Run the sizing plan first"
     },
     "fields": {
       "gpuType": "GPU type",
@@ -1128,6 +1141,107 @@
       "cancelling": "cancelling"
     }
   },
+  "eval": {
+    "title": "Eval",
+    "runsCount": "{{count}} runs",
+    "polling": "Auto-refresh ({{ms}}ms)",
+    "pollingPaused": "No runs in progress",
+    "selectedVersion": "Selected {{id}}",
+    "loadingVersions": "Loading versions…",
+    "datasetsCount": "{{count}} datasets",
+    "searchDatasetPlaceholder": "Search datasets",
+    "loadFailed": "Failed to load datasets",
+    "noJsonlDataset": "No jsonl datasets yet — create one on the Datasets page first",
+    "noMatchSearch": "No dataset matches \"{{q}}\"",
+    "rows": "{{count}} rows",
+    "examplesCount": "{{count}} examples",
+    "scorerTypeLabel": "Scorer",
+    "scorers": {
+      "exact_match": "Exact match",
+      "contains": "Contains"
+    },
+    "submit": {
+      "title": "Start an evaluation",
+      "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{ms}}ms until done.",
+      "candidate": "Candidate (new version)",
+      "candidateVersion": "Candidate version · available only",
+      "base": "Base (reference)",
+      "baseVersion": "Base version · available only",
+      "selectModel": "— Pick a model —",
+      "selectModelFirst": "Pick a model first, then a version",
+      "noAvailableVersion": "No available version",
+      "sameVersionHint": "Candidate and base cannot be the same version",
+      "mustDifferHint": "The two versions must differ — otherwise the comparison is meaningless",
+      "dataset": "Dataset · jsonl only",
+      "datasetHint": "Both legs run the same examples (up to {{max}}) so summary scores are directly comparable",
+      "scorer": "Scorer configuration",
+      "caseSensitive": "Case sensitive",
+      "trimWhitespace": "Trim whitespace",
+      "limit": "Example cap",
+      "limitHint": "1–{{max}}, empty = cap",
+      "submitButton": "Start evaluation",
+      "quickSubmit": "⌘/Ctrl + Enter to submit"
+    },
+    "list": {
+      "runTitle": "{{candidate}} vs {{base}}",
+      "avgScores": "avg {{candidate}} vs {{base}}",
+      "candidate": "Candidate",
+      "base": "Base",
+      "dataset": "Dataset",
+      "detail": "Detail",
+      "failedTitle": "Failed to load eval runs",
+      "emptyTitle": "No evaluations yet",
+      "emptyDesc": "Start one: pick candidate and base versions plus a dataset — a per-example and summary comparison report awaits."
+    },
+    "detail": {
+      "title": "Eval detail",
+      "rerun": "Re-run",
+      "failedTitle": "Evaluation failed",
+      "failedDesc": "This run is terminal — completed legs keep their GPU billing; a re-run creates a new run.",
+      "backToList": "Back to eval runs",
+      "evaluatingTitle": "Evaluating…",
+      "evaluatingDesc": "Both legs (candidate/base) batch-infer and score on GPU — auto-refresh every {{ms}}ms; the report appears when done."
+    },
+    "report": {
+      "comparisonTitle": "Summary comparison",
+      "candidateLeg": "Candidate",
+      "baseLeg": "Base",
+      "avgScore": "Avg score",
+      "avgScorePlaceholder": "evaluating…",
+      "passRate": "Pass rate",
+      "gpuSeconds": "GPU·s",
+      "deltaLabel": "Improvement (Δ)",
+      "winnerLabel": "Winner",
+      "deltaDesc": "Δ = candidate avg − base avg; positive means the candidate improved.",
+      "examplesTitle": "Per-example comparison",
+      "examplesHint": "Rows with the same # are the same example",
+      "input": "Input",
+      "expected": "Expected",
+      "candidateActual": "Candidate actual",
+      "baseActual": "Base actual",
+      "emptyActual": "(empty output)",
+      "winner": {
+        "candidate": "Candidate",
+        "base": "Base",
+        "tie": "Tie"
+      }
+    },
+    "toast": {
+      "submittedTitle": "Evaluation started",
+      "submittedDesc": "{{examples}} examples × 2 legs — polling; the report renders on completion",
+      "submitFailed": "Start failed",
+      "rerunFailed": "Re-run failed"
+    },
+    "aria": {
+      "selectCandidateModel": "Select candidate model",
+      "selectCandidateVersion": "Select candidate version",
+      "selectBaseModel": "Select base model",
+      "selectBaseVersion": "Select base version",
+      "selectDataset": "Select eval dataset",
+      "searchDatasets": "Search datasets",
+      "scorerType": "Select scorer type"
+    }
+  },
   "quantization": {
     "title": "Quantization",
     "enTitle": "Quantization",
@@ -1231,7 +1345,8 @@
       "failed": "Failed",
       "deprecated": "Deprecated",
       "deleted": "Deleted",
-      "pending": "Pending"
+      "pending": "Pending",
+      "active": "Active"
     },
     "humanVram": "-{n}% VRAM",
     "humanSpeed": "{s} faster",
@@ -1573,7 +1688,8 @@
       "apiKeyRequired": "Please create an API key first",
       "coldStart": "Waking up — retrying by itself",
       "aborted": "Stopped — request was cancelled.",
-      "rateLimited": "Rate limited — retry after {{sec}}s"
+      "rateLimited": "Rate limited — retry after {{sec}}s",
+      "demoKeyRestored": "Demo key restored (previous key was stale) — you can retry now."
     },
     "terminalTitle": "Reply — {{model}}",
     "terminalSubtitle": "{{path}}",
@@ -1718,6 +1834,15 @@
       "includes20": "$20 credit included",
       "idleZero": "Idle $0",
       "perMonth": "/mo",
+      "inference": "Inference",
+      "training": "Training",
+      "storage": "Storage",
+      "inferencePrice": "¥0.02",
+      "trainingPrice": "¥12.00",
+      "storagePrice": "¥0.15",
+      "inferencePeriod": "/1K tokens",
+      "trainingPeriod": "/GPU·hr",
+      "storagePeriod": "/GB·mo",
       "pricingTitle": "Pricing · Pay as you go",
       "title": "Know the cost before you pay.",
       "subtitle": "One subscription, pay-as-you-go after that. Preview every cost first.",
@@ -1800,6 +1925,45 @@
     "hint": {
       "coldStartRetry": "auto-retry in 5s",
       "viewReason": "View reason"
+    },
+    "serverless": {
+      "queuing": "Queuing",
+      "needs_attention": "Needs attention",
+      "undeployable": "Undeployable"
+    },
+    "eval": {
+      "queued": "Queued…",
+      "running": "Evaluating…",
+      "completed": "Completed",
+      "failed": "Eval failed"
+    }
+  },
+  "serverless": {
+    "title": "Serverless estimate & deploy",
+    "subtitle": "Ops-free token-priced deployment: estimate first, then one-click deploy",
+    "versionLabel": "Version",
+    "versionPlaceholder": "Pick an available version",
+    "sloLabel": "SLO",
+    "sloTtft": "Low-latency (ttft-sensitive)",
+    "estimate": "Refresh estimate",
+    "deploy": "Deploy serverless",
+    "fields": {
+      "tps": "Est. TPS",
+      "tier": "TTFT tier",
+      "price": "Token price",
+      "status": "Status"
+    },
+    "endpointReady": "Endpoint ready",
+    "openDetail": "Open deployment",
+    "toast": {
+      "deployedTitle": "Serverless deploy submitted",
+      "deployedDesc": "Deployment {{id}} is starting"
+    },
+    "error": {
+      "noDetection": "Version has no detection result",
+      "noVersion": "Pick a version first",
+      "estimateFailed": "Estimate failed",
+      "deployFailed": "Deploy failed"
     }
   }
 }

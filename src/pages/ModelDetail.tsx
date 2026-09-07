@@ -14,6 +14,7 @@ import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/b
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { JsonViewer } from '@/components/JsonViewer'
+import { ServerlessEstimatePanel } from '@/components/ServerlessEstimatePanel'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/toast'
 import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
@@ -29,7 +30,7 @@ export function ModelDetail() {
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [manifestUri, setManifestUri] = useState('')
   const [tag, setTag] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,8 @@ export function ModelDetail() {
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [tagFilter, setTagFilter] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
+  const [uploadPct, setUploadPct] = useState<number | null>(null)
+  const uploadXhrRef = useRef<XMLHttpRequest | null>(null)
 
   const modelQ = useQuery({
     queryKey: ['model', modelId, activeOrgId],
@@ -109,40 +112,75 @@ export function ModelDetail() {
     )
   }
 
+  /** XHR PUT — fetch 拿不到上传进度；GB 级权重文件必须可见百分比且可取消。 */
+  function putWithProgress(url: string, file: File, onProgress: (pct: number) => void): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      uploadXhrRef.current = xhr
+      xhr.open('PUT', url)
+      xhr.send(file)
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100))
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve()
+        } else {
+          const text = (xhr.responseText || xhr.statusText).slice(0, 300)
+          reject(new Error(t('modelDetail.uploadFailed.putFailed', { status: xhr.status, message: text })))
+        }
+      }
+      xhr.onerror = () => reject(new Error(t('modelDetail.uploadFailed.putFailed', { status: 0, message: 'network error' })))
+      xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'))
+    })
+  }
+
   async function handleUploadAndCreate() {
-    if (!file || !modelId || !activeOrgId) return
+    if (!files.length || !modelId || !activeOrgId) return
     setBusy(true)
     setErr(null)
     setMsg(null)
     setProgress(t('modelDetail.progress.uploading'))
     try {
-      const sha256 = await sha256Hex(file)
+      const blobs: Array<{ sha256: string; size: number; originalPath: string }> = []
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i]!
+        const sha256 = await sha256Hex(f)
 
-      const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
-        method: 'POST',
-        orgId: activeOrgId,
-        body: JSON.stringify({ sha256, size: file.size, sizeBytes: file.size, orgId: activeOrgId }),
-      })
-      const uploadUrl = init.uploadUrl
-      if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
+        // Real wire contract: init-upload takes the content-addressed {blobKey};
+        // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
+        const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
+          method: 'POST',
+          orgId: activeOrgId,
+          body: JSON.stringify({ blobKey: sha256 }),
+        })
+        const uploadUrl = init.uploadUrl
+        if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
 
-      const putRes = await fetch(uploadUrl, { method: 'PUT', body: file })
-      if (!putRes.ok) {
-        const tt = await putRes.text().catch(() => putRes.statusText)
-        throw new Error(t('modelDetail.uploadFailed.putFailed', { status: putRes.status, message: tt }))
+        setUploadPct(0)
+        await putWithProgress(uploadUrl, f, (pct) => setUploadPct(Math.round(((i + pct / 100) / files.length) * 100)))
+
+        await apiFetch(`/artifacts/blobs/complete`, {
+          method: 'POST',
+          orgId: activeOrgId,
+          body: JSON.stringify({ sha256, size: f.size, originalPath: f.name }),
+        })
+        blobs.push({ sha256, size: f.size, originalPath: f.name })
       }
+      setUploadPct(null)
 
-      await apiFetch(`/artifacts/blobs/complete`, {
-        method: 'POST',
-        orgId: activeOrgId,
-        body: JSON.stringify({ sha256, orgId: activeOrgId }),
-      })
-
-      const uri = manifestUri.trim() || `models/${activeOrgId}/${modelId}/${Date.now()}/manifest.json`
+      // Real backend assembles the manifest server-side from the uploaded blob
+      // list — clients cannot mint a manifestUri before the version id exists.
+      // An explicit manifestUri is only for pre-staged manifests.
+      const explicitUri = manifestUri.trim()
       const created = await apiFetch<ModelVersion>(`/models/${modelId}/versions`, {
         method: 'POST',
         orgId: activeOrgId,
-        body: JSON.stringify({ orgId: activeOrgId, manifestUri: uri, tag: tag || undefined, lineageType: 'upload' }),
+        body: JSON.stringify(
+          explicitUri
+            ? { manifestUri: explicitUri, tag: tag || undefined, lineageType: 'upload' }
+            : { blobs, tag: tag || undefined, lineageType: 'upload' },
+        ),
       })
       if (!created?.id) throw new Error(t('modelDetail.uploadFailed.createFailed'))
       setCreatedVersionId(created.id)
@@ -152,12 +190,20 @@ export function ModelDetail() {
       void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
       toast({ variant: 'success', title: t('modelDetail.versionCreated.toastTitle'), description: t('modelDetail.versionCreated.toastDesc', { id: created.id.slice(0, 8) }) })
     } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        setMsg(t('modelDetail.progress.uploadCancelled'))
+        setProgress(null)
+        setUploadPct(null)
+        return
+      }
       const m = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('modelDetail.uploadFailed.toastTitle')
       setErr(m)
       setProgress(null)
+      setUploadPct(null)
       toast({ variant: 'error', title: t('modelDetail.uploadFailed.toastTitle'), description: m })
     } finally {
       setBusy(false)
+      uploadXhrRef.current = null
     }
   }
 
@@ -208,9 +254,6 @@ export function ModelDetail() {
           <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
             <p className="font-mono text-xs tabular-nums text-enterprise-muted">{text}</p>
             <div className="mt-3 flex justify-center gap-2">
-              <AnnouncementPill variant="outline" onClick={() => modelQ.refetch()}>
-                {t('modelDetail.retry')}
-              </AnnouncementPill>
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => modelQ.refetch()}>
                 {t('modelDetail.retry')}
               </Button>
@@ -309,9 +352,10 @@ export function ModelDetail() {
                     <Input
                       id="weight-file"
                       type="file"
-                      accept=".bin,.safetensors,.json,.pt"
+                      accept=".bin,.safetensors,.json,.pt,.gguf"
+                      multiple
                       aria-describedby="weight-help"
-                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
                     <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
@@ -350,7 +394,7 @@ export function ModelDetail() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button onClick={handleUploadAndCreate} loading={busy} disabled={!file} className="rounded-full">
+                  <Button onClick={handleUploadAndCreate} loading={busy} disabled={!files.length} className="rounded-full">
                     {t('modelDetail.createVersion.upload')}
                   </Button>
                   <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
@@ -359,6 +403,30 @@ export function ModelDetail() {
                 <div aria-live="polite" className="space-y-2">
                   {progress && (
                     <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 font-mono text-xs tabular-nums text-enterprise-text">{progress}</div>
+                  )}
+                  {uploadPct !== null && (
+                    <div className="flex items-center gap-3 rounded-none border border-enterprise-border bg-enterprise-surface p-2">
+                      <div
+                        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-enterprise-border-subtle"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={uploadPct}
+                        aria-label={t('modelDetail.progress.uploading')}
+                      >
+                        <div className="h-full bg-enterprise-indigo motion-transition-fast" style={{ width: `${uploadPct}%` }} />
+                      </div>
+                      <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-enterprise-text">{uploadPct}%</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 shrink-0 rounded-full px-3 font-mono text-xs"
+                        onClick={() => uploadXhrRef.current?.abort()}
+                      >
+                        {t('modelDetail.progress.cancel')}
+                      </Button>
+                    </div>
                   )}
                   {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{msg}</div>}
                   {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{err}</div>}
@@ -460,9 +528,6 @@ export function ModelDetail() {
                         t('common.error')}
                     </p>
                     <div className="mt-3 flex justify-center gap-2">
-                      <AnnouncementPill variant="outline" onClick={() => versionsListQ.refetch()}>
-                        {t('modelDetail.retry')}
-                      </AnnouncementPill>
                       <Button variant="outline" size="sm" className="rounded-full" onClick={() => versionsListQ.refetch()}>
                         {t('modelDetail.retry')}
                       </Button>
@@ -560,6 +625,10 @@ export function ModelDetail() {
                 )}
               </div>
             </TerminalCard>
+          </BlueprintGridCell>
+
+          <BlueprintGridCell className="bg-enterprise-surface p-0">
+            <ServerlessEstimatePanel orgId={activeOrgId} modelId={modelId ?? ''} versions={versions} />
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>

@@ -32,7 +32,14 @@ function toGpuList(raw: unknown): GpuLike[] {
   if (Array.isArray(raw)) return raw as GpuLike[]
   if (typeof raw === 'object' && raw !== null) {
     const o = raw as Record<string, unknown>
+    // Real backend GET /gpu/catalog → { catalog: { specs, offerings }, pricing }
+    const catalog = o.catalog
+    if (catalog && typeof catalog === 'object' && !Array.isArray(catalog)) {
+      const specs = (catalog as Record<string, unknown>).specs
+      if (Array.isArray(specs)) return specs as GpuLike[]
+    }
     if (Array.isArray(o.gpus)) return o.gpus as GpuLike[]
+    if (Array.isArray(o.specs)) return o.specs as GpuLike[]
     if (Array.isArray(o.items)) return o.items as GpuLike[]
     if (Array.isArray(o.data)) return o.data as GpuLike[]
     // peel fallback: single array property

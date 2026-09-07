@@ -64,8 +64,8 @@ export function Login() {
         <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
           <BlueprintGridCell className="bg-[#111113] border border-[#222225] rounded-none p-8 motion-reduce:transition-none">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-[#6366F1] font-mono text-xs font-bold tracking-widest text-[#FAFAFA]">
-                IA
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
+                TG
               </div>
               <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-[#FAFAFA] text-balance">
                 {t('auth.loginTitle')}

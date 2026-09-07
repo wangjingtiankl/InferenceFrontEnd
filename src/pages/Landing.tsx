@@ -537,15 +537,34 @@ export function Landing() {
               <span className="border border-white/20 bg-white/10 px-2 py-0.5">Qwen2.5</span>
               <span className="border border-white/20 bg-white/10 px-2 py-0.5">DeepSeek-V3</span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs text-white/90">{t('landing.pricing.includes20')}</span>
-              <span className="inline-flex items-center gap-1 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs text-white/90">{t('landing.pricing.idleZero')}</span>
-              <span className="inline-flex items-center gap-1 border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs text-white/90">{t('landing.pricing.orgScoped', { defaultValue: 'org-scoped' })}</span>
-            </div>
           </div>
-          <div className="flex min-w-0 flex-col justify-center space-y-3 bg-enterprise-bg p-6 sm:p-8">
+          <div className="flex min-w-0 flex-col justify-center gap-6 bg-enterprise-bg p-6 sm:p-8 lg:p-10">
+            {/* 按量单价表 — 右列原来只有一行币种注释，1440px 下是一整片空黑；把 locale 里已有但未渲染的单价数字落上来 */}
+            <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
+              {([
+                ['inference', 'inferencePrice', 'inferencePeriod'],
+                ['training', 'trainingPrice', 'trainingPeriod'],
+                ['storage', 'storagePrice', 'storagePeriod'],
+              ] as const).map(([label, price, period]) => (
+                <div key={label} className="bg-enterprise-bg p-4">
+                  <p className="font-mono text-xs text-enterprise-subtle">{t(`landing.pricing.${label}`)}</p>
+                  <p className="mt-1 font-serif text-lg font-semibold tracking-tight text-enterprise-text">
+                    {t(`landing.pricing.${price}`)}
+                    <span className="ml-1 font-mono text-xs font-normal text-enterprise-muted">{t(`landing.pricing.${period}`)}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-2">
+              {(['includes20', 'idleZero', 'orgScoped'] as const).map((k) => (
+                <li key={k} className="flex items-center gap-2 font-mono text-xs leading-5 text-enterprise-text">
+                  <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
+                  {t(`landing.pricing.${k}`)}
+                </li>
+              ))}
+            </ul>
             {/* 币种口径说明 — 营销展示美元、平台结算人民币，明示避免混用歧义 */}
-            <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
+            <p className="border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
           </div>
           </div>
         </section>
@@ -636,9 +655,16 @@ export function Landing() {
         </section>
 
 
-        <footer className="flex min-w-0 flex-wrap items-center justify-between gap-2 bg-enterprise-raised px-4 py-3 font-mono text-xs leading-5 text-enterprise-subtle sm:px-6">
+        <footer className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-enterprise-raised px-4 py-3 font-mono text-xs leading-5 text-enterprise-subtle sm:px-6">
           <span>{t('landing.footer.copy')}</span>
-          <Link to="/dashboard" className="shrink-0 text-enterprise-muted underline decoration-enterprise-dim underline-offset-2 hover:text-enterprise-text hover:decoration-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.goDashboard')}</Link>
+          <nav aria-label={t('landing.nav.mainNav')} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            <a href="#features" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.features')}</a>
+            <a href="#pricing" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.pricing')}</a>
+            <a href="#compare" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.compare')}</a>
+            <a href="#faq" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.faq')}</a>
+            <a href="/openapi.yaml" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.apiSpec')}</a>
+            <Link to="/dashboard" className="shrink-0 text-enterprise-muted underline decoration-enterprise-dim underline-offset-2 hover:text-enterprise-text hover:decoration-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.goDashboard')}</Link>
+          </nav>
         </footer>
       </div>
     </div>

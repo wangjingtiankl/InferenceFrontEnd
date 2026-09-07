@@ -1,9 +1,9 @@
-// Deployment (§6.1) and training (§6.2) state machines as pure tick functions.
-// tick(db, now) advances every entity whose dwell time elapsed; called on a 1s
-// interval by the middleware and directly by tests with a synthetic clock.
+// Deployment (§6.1), training (§6.2) and eval (§6.3) state machines as pure tick
+// functions. tick(db, now) advances every entity whose dwell time elapsed; called
+// on a 1s interval by the middleware and directly by tests with a synthetic clock.
 
-import { TIMINGS, PROGRESS_TOTAL, type Db, type DeploymentRow, type TrainingJobRow } from './db'
-import { detectFromName } from './handlers/util'
+import { TIMINGS, PROGRESS_TOTAL, GPU_CATALOG, type Db, type DeploymentRow, type TrainingJobRow, type EvalRunRow, type EvalExampleScoreRow, type EvalLegSummaryRow, type EvalReportRow } from './db'
+import { detectFromName, hashInt } from './handlers/util'
 
 function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
   const held = now - d.stateChangedAt
@@ -124,9 +124,144 @@ export function setJobState(db: Db, j: TrainingJobRow, state: TrainingJobRow['st
   void db
 }
 
+// ── Eval run (§6.3) ──
+// Both legs run over the SAME capped example set so the summaries are directly
+// comparable (mirror of src/modules/eval/service.ts semantics, deterministic).
+
+const EVAL_QA_POOL: Array<{ input: string; expected: string }> = [
+  { input: 'What is the capital of France?', expected: 'Paris' },
+  { input: 'Name the largest planet in the solar system.', expected: 'Jupiter' },
+  { input: 'Who wrote the novel "Pride and Prejudice"?', expected: 'Jane Austen' },
+  { input: 'What is 17 multiplied by 24?', expected: '408' },
+  { input: 'Which element has the chemical symbol Fe?', expected: 'Iron' },
+  { input: 'What language is primarily spoken in Brazil?', expected: 'Portuguese' },
+  { input: 'How many continents are there on Earth?', expected: 'Seven' },
+  { input: 'What year did the Apollo 11 mission land on the Moon?', expected: '1969' },
+]
+
+const EVAL_DISTRACTOR: Record<string, string> = {
+  Paris: 'Lyon',
+  Jupiter: 'Saturn',
+  'Jane Austen': 'Charlotte Brontë',
+  '408': '416',
+  Iron: 'Copper',
+  Portuguese: 'Spanish',
+  Seven: 'Five',
+  '1969': '1972',
+}
+
+// Same normalization/score rule as the backend scorer so the report's
+// actual/expected/score triple stays self-consistent (contract §7.6).
+function normalizeScorerText(text: string, scorer: EvalRunRow['scorer']): string {
+  let out = text
+  if (scorer.trimWhitespace) out = out.trim()
+  if (!scorer.caseSensitive) out = out.toLowerCase()
+  return out
+}
+
+function scoreEvalExample(expected: string, actual: string, scorer: EvalRunRow['scorer']): { score: 0 | 1; detail: string } {
+  const exp = normalizeScorerText(expected, scorer)
+  const act = normalizeScorerText(actual, scorer)
+  if (scorer.type === 'exact_match') {
+    return act === exp
+      ? { score: 1, detail: 'exact match' }
+      : { score: 0, detail: 'output does not equal the expected answer' }
+  }
+  return exp.length > 0 && act.includes(exp)
+    ? { score: 1, detail: 'expected answer found in output' }
+    : { score: 0, detail: 'expected answer not found in output' }
+}
+
+function legActual(expected: string, pass: boolean, scorer: EvalRunRow['scorer']): string {
+  if (!pass) return EVAL_DISTRACTOR[expected] ?? 'I do not know.'
+  if (scorer.type === 'exact_match') return expected
+  return `The answer is ${expected}, based on the passage.`
+}
+
+function buildLegSummary(leg: 'candidate' | 'base', run: EvalRunRow, examples: EvalExampleScoreRow[], gpuPricePerSecondCny: number): EvalLegSummaryRow {
+  const passedCount = examples.reduce((s, e) => s + e.score, 0)
+  const totalCount = examples.length
+  const avgScore = totalCount > 0 ? Number((passedCount / totalCount).toFixed(4)) : 0
+  const gpuSeconds = Math.max(1, Math.round(TIMINGS.eval.running / 2 / 1000))
+  return {
+    leg,
+    versionId: leg === 'candidate' ? run.candidateVersionId : run.baseVersionId,
+    gpuType: run.gpuType,
+    gpuSeconds,
+    gpuCount: 1,
+    costCny: Number((gpuSeconds * gpuPricePerSecondCny).toFixed(4)),
+    avgScore,
+    passRate: avgScore,
+    passedCount,
+    totalCount,
+  }
+}
+
+/** Deterministic comparison report for a completed run — candidate edges out base. */
+export function buildEvalReport(db: Db, run: EvalRunRow, now: number): EvalReportRow {
+  const gpu = GPU_CATALOG.find((g) => g.id === run.gpuType) ?? GPU_CATALOG[0]!
+  const count = Math.max(1, run.examplesCount)
+  const candidateExamples: EvalExampleScoreRow[] = []
+  const baseExamples: EvalExampleScoreRow[] = []
+  for (let i = 0; i < count; i++) {
+    const qa = EVAL_QA_POOL[i % EVAL_QA_POOL.length]!
+    const h = hashInt(`${run.id}:${i}`)
+    const candidatePass = h % 100 < 85 // ~0.85 pass rate
+    const basePass = h % 100 < 65 // ~0.65 — candidate improves over base
+    const scorer = run.scorer
+    const cActual = legActual(qa.expected, candidatePass, scorer)
+    const bActual = legActual(qa.expected, basePass, scorer)
+    const cScore = scoreEvalExample(qa.expected, cActual, scorer)
+    const bScore = scoreEvalExample(qa.expected, bActual, scorer)
+    candidateExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: cActual, score: cScore.score, detail: cScore.detail })
+    baseExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: bActual, score: bScore.score, detail: bScore.detail })
+  }
+  const candidateSummary = buildLegSummary('candidate', run, candidateExamples, gpu.pricePerSecondCny)
+  const baseSummary = buildLegSummary('base', run, baseExamples, gpu.pricePerSecondCny)
+  const delta = Number((candidateSummary.avgScore - baseSummary.avgScore).toFixed(4))
+  return {
+    runId: run.id,
+    datasetId: run.datasetId,
+    scorer: run.scorer,
+    gpuType: run.gpuType,
+    candidate: { versionId: run.candidateVersionId, summary: candidateSummary, examples: candidateExamples },
+    base: { versionId: run.baseVersionId, summary: baseSummary, examples: baseExamples },
+    comparison: {
+      candidateAvgScore: candidateSummary.avgScore,
+      baseAvgScore: baseSummary.avgScore,
+      delta,
+      winner: delta > 0 ? 'candidate' : delta < 0 ? 'base' : 'tie',
+    },
+  }
+}
+
+export function setEvalRunState(db: Db, r: EvalRunRow, state: EvalRunRow['state'], now: number): void {
+  r.state = state
+  r.stateChangedAt = now
+  r.updatedAt = new Date(now).toISOString()
+  void db
+}
+
+function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
+  const held = now - r.stateChangedAt
+  if (r.state === 'queued') {
+    if (held >= TIMINGS.eval.queued) setEvalRunState(db, r, 'running', now)
+    return
+  }
+  if (r.state === 'running' && held >= TIMINGS.eval.running) {
+    r.report = buildEvalReport(db, r, now)
+    r.candidateSummary = r.report.candidate.summary
+    r.baseSummary = r.report.base.summary
+    r.examplesCount = r.report.candidate.summary.totalCount
+    r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
+    setEvalRunState(db, r, 'completed', now)
+  }
+}
+
 export function tick(db: Db, now: number): void {
   for (const d of db.deployments) advanceDeployment(db, d, now)
   for (const j of db.jobs) advanceJob(db, j, now)
+  for (const r of db.evalRuns) advanceEvalRun(db, r, now)
   // model-detection completes during validation: fill detectionResult if the
   // version reaches `available` without one (model-detection 5-level fallback).
   for (const v of db.versions) {

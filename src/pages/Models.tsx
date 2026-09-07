@@ -200,9 +200,6 @@ export function Models() {
                   {list.error instanceof Error ? list.error.message : t('models.loadFailed')}
                 </p>
                 <div className="mt-3 flex justify-center gap-2">
-                  <AnnouncementPill variant="outline" onClick={() => list.refetch()}>
-                    {t('common.retry')}
-                  </AnnouncementPill>
                   <Button variant="outline" size="sm" className="rounded-full" onClick={() => list.refetch()}>
                     {t('common.retry')}
                   </Button>
@@ -297,10 +294,12 @@ export function Models() {
 export async function uploadBlobFlow(file: File, orgId: string, locale?: string): Promise<{ blobKey: string; sha256: string }> {
   const effectiveLocale = locale ?? (i18n.language as string) ?? 'zh'
   const sha256 = await sha256Hex(file)
+  // Real wire contract: init-upload takes the content-addressed {blobKey};
+  // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
   const init = await apiFetch<{ uploadUrl: string; blobKey: string }>('/artifacts/blobs/init-upload', {
     method: 'POST',
     orgId,
-    body: JSON.stringify({ sha256, sizeBytes: file.size, contentType: file.type || 'application/octet-stream' }),
+    body: JSON.stringify({ blobKey: sha256 }),
   })
   const put = await fetch(init.uploadUrl, {
     method: 'PUT',
@@ -315,7 +314,7 @@ export async function uploadBlobFlow(file: File, orgId: string, locale?: string)
   await apiFetch('/artifacts/blobs/complete', {
     method: 'POST',
     orgId,
-    body: JSON.stringify({ sha256, originalPath: file.name }),
+    body: JSON.stringify({ sha256, size: file.size, originalPath: file.name }),
   })
   return { blobKey: init.blobKey, sha256 }
 }

@@ -76,9 +76,16 @@ function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; p
   if (Array.isArray(raw) && raw.length && typeof raw[0] === 'object') candidates.push(...raw)
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const r = raw as Record<string, unknown>
-    for (const k of ['gpuTypes', 'types', 'gpus', 'catalog']) {
+    for (const k of ['gpuTypes', 'types', 'gpus']) {
       if (Array.isArray(r[k])) candidates.push(...(r[k] as unknown[]))
     }
+    // Real backend GET /gpu/catalog → { catalog: { specs, offerings }, pricing }
+    const catalog = r.catalog
+    if (catalog && typeof catalog === 'object' && !Array.isArray(catalog)) {
+      const specs = (catalog as Record<string, unknown>).specs
+      if (Array.isArray(specs)) candidates.push(...(specs as unknown[]))
+    }
+    if (Array.isArray(r.specs)) candidates.push(...(r.specs as unknown[]))
     if (Array.isArray(r.data)) {
       const arr = r.data as unknown[]
       if (arr.length && typeof arr[0] === 'string') candidates.push(...arr)

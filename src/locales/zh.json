@@ -6,6 +6,8 @@
     "dataPrepSub": "Data Prep",
     "tuning": "训练",
     "tuningSub": "Tuning",
+    "eval": "评测",
+    "evalSub": "Eval",
     "deploy": "部署",
     "deploySub": "Deploy",
     "integration": "演练场",
@@ -60,6 +62,12 @@
     "mainContent": "主内容",
     "orgIsolated": "组织隔离 · 安全",
     "modelsDeploymentsTraining": "模型 · 部署 · 训练"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "desc": "这个地址在控制台里不存在 — 地址可能输错了，或资源已被删除。",
+    "back": "返回上一页",
+    "home": "回总览"
   },
   "common": {
     "breadcrumb": "面包屑",
@@ -469,7 +477,9 @@
     },
     "progress": {
       "versionCreated": "版本已创建 — 校验中…",
-      "uploading": "上传中…"
+      "uploading": "上传中…",
+      "cancel": "取消上传",
+      "uploadCancelled": "已取消上传。"
     },
     "validation": {
       "validatingToAvailable": "自动检测中",
@@ -686,7 +696,10 @@
       "loadVersionsFailed": "加载版本失败",
       "loadDeployments": "加载部署失败",
       "loadGpuCatalog": "加载显卡列表失败",
-      "gpuCatalogFailed": "显卡列表加载失败 — 重试"
+      "gpuCatalogFailed": "显卡列表加载失败 — 重试",
+      "noDetection": "该版本还没有检测结果（未 available）",
+      "noCatalog": "GPU 目录为空，无法预估",
+      "needPlan": "请先完成资源预估"
     },
     "fields": {
       "gpuType": "GPU 类型",
@@ -1128,6 +1141,107 @@
       "cancelling": "取消中"
     }
   },
+  "eval": {
+    "title": "评测",
+    "runsCount": "{{count}} 次评测",
+    "polling": "自动刷新（{{ms}}ms）",
+    "pollingPaused": "暂无进行中的评测",
+    "selectedVersion": "已选 {{id}}",
+    "loadingVersions": "版本加载中…",
+    "datasetsCount": "{{count}} 个数据集",
+    "searchDatasetPlaceholder": "搜索数据集",
+    "loadFailed": "数据集加载失败",
+    "noJsonlDataset": "暂无 jsonl 数据集 — 先去数据集页创建一个",
+    "noMatchSearch": "没有匹配 \"{{q}}\" 的数据集",
+    "rows": "{{count}} 条",
+    "examplesCount": "{{count}} 条样本",
+    "scorerTypeLabel": "打分器",
+    "scorers": {
+      "exact_match": "精确匹配",
+      "contains": "包含匹配"
+    },
+    "submit": {
+      "title": "发起评测",
+      "desc": "候选与基座两个版本跑同一份 jsonl 数据集，逐例打分后对比 — 完成前每 {{ms}}ms 自动刷新。",
+      "candidate": "候选版本（新版本）",
+      "candidateVersion": "候选版本 · 只要就绪的",
+      "base": "基座版本（对照组）",
+      "baseVersion": "基座版本 · 只要就绪的",
+      "selectModel": "— 选择模型 —",
+      "selectModelFirst": "先选模型，再选版本",
+      "noAvailableVersion": "暂无就绪版本",
+      "sameVersionHint": "候选与基座不能是同一个版本",
+      "mustDifferHint": "两个版本必须不同 — 对照才有意义",
+      "dataset": "数据集 · 仅 jsonl",
+      "datasetHint": "两腿跑同一份样本（最多 {{max}} 条），汇总分数才可直接对比",
+      "scorer": "打分器配置",
+      "caseSensitive": "区分大小写",
+      "trimWhitespace": "忽略首尾空白",
+      "limit": "样本上限",
+      "limitHint": "1–{{max}} 条，留空取上限",
+      "submitButton": "发起评测",
+      "quickSubmit": "⌘/Ctrl + Enter 快速提交"
+    },
+    "list": {
+      "runTitle": "{{candidate}} vs {{base}}",
+      "avgScores": "均分 {{candidate}} vs {{base}}",
+      "candidate": "候选",
+      "base": "基座",
+      "dataset": "数据集",
+      "detail": "详情",
+      "failedTitle": "评测列表加载失败",
+      "emptyTitle": "还没有评测",
+      "emptyDesc": "发起一次评测：选候选与基座版本和数据集，跑完会得到逐例与汇总对比报告。"
+    },
+    "detail": {
+      "title": "评测详情",
+      "rerun": "重新评测",
+      "failedTitle": "评测失败",
+      "failedDesc": "该次评测已终止 — 已完成的腿按 GPU 用量计费；重新评测会生成新的 run。",
+      "backToList": "返回评测列表",
+      "evaluatingTitle": "评测进行中…",
+      "evaluatingDesc": "两条腿（候选/基座）在 GPU 上批量推理并打分 — 每 {{ms}}ms 自动刷新，完成后生成报告。"
+    },
+    "report": {
+      "comparisonTitle": "汇总对比",
+      "candidateLeg": "候选",
+      "baseLeg": "基座",
+      "avgScore": "平均分",
+      "avgScorePlaceholder": "评测中…",
+      "passRate": "通过率",
+      "gpuSeconds": "GPU·秒",
+      "deltaLabel": "提升幅度 (Δ)",
+      "winnerLabel": "胜者",
+      "deltaDesc": "Δ = 候选均分 − 基座均分，正值说明候选更优。",
+      "examplesTitle": "逐例对比",
+      "examplesHint": "同一 # 行对应同一条样本",
+      "input": "输入",
+      "expected": "期望输出",
+      "candidateActual": "候选实际输出",
+      "baseActual": "基座实际输出",
+      "emptyActual": "（空输出）",
+      "winner": {
+        "candidate": "候选",
+        "base": "基座",
+        "tie": "平局"
+      }
+    },
+    "toast": {
+      "submittedTitle": "评测已发起",
+      "submittedDesc": "样本 {{examples}} 条 × 2 条腿 — 轮询中，完成后展示报告",
+      "submitFailed": "发起失败",
+      "rerunFailed": "重新评测失败"
+    },
+    "aria": {
+      "selectCandidateModel": "选择候选模型",
+      "selectCandidateVersion": "选择候选版本",
+      "selectBaseModel": "选择基座模型",
+      "selectBaseVersion": "选择基座版本",
+      "selectDataset": "选择评测数据集",
+      "searchDatasets": "搜索数据集",
+      "scorerType": "选择打分器类型"
+    }
+  },
   "quantization": {
     "title": "量化",
     "enTitle": "Quantization",
@@ -1231,7 +1345,8 @@
       "failed": "失败",
       "deprecated": "已弃用",
       "deleted": "已删除",
-      "pending": "等待中"
+      "pending": "等待中",
+      "active": "已激活"
     },
     "humanVram": "显存 -{n}%",
     "humanSpeed": "推理快 {s}",
@@ -1573,7 +1688,8 @@
       "apiKeyRequired": "请先创建 API 密钥",
       "coldStart": "正在唤醒 — 会自己重试",
       "aborted": "已停止 — 请求已取消。",
-      "rateLimited": "太频繁了 — {{sec}} 秒后重试"
+      "rateLimited": "太频繁了 — {{sec}} 秒后重试",
+      "demoKeyRestored": "已换上演示密钥（原密钥已失效），可直接重试。"
     },
     "terminalTitle": "回答 — {{model}}",
     "terminalSubtitle": "{{path}}",
@@ -1718,6 +1834,15 @@
       "includes20": "含 $20 额度",
       "idleZero": "闲时 $0",
       "perMonth": "/月",
+      "inference": "回答",
+      "training": "训练",
+      "storage": "存储",
+      "inferencePrice": "¥0.02",
+      "trainingPrice": "¥12.00",
+      "storagePrice": "¥0.15",
+      "inferencePeriod": "/千 Tokens",
+      "trainingPeriod": "/GPU·小时",
+      "storagePeriod": "/GB·月",
       "pricingTitle": "价格 · 按量计费",
       "title": "花之前，先看到价格。",
       "subtitle": "一份订阅 + 按量付费，所有花费下单前可见。",
@@ -1800,6 +1925,45 @@
     "hint": {
       "coldStartRetry": "5 秒后自动重试",
       "viewReason": "查看原因"
+    },
+    "serverless": {
+      "queuing": "排队中",
+      "needs_attention": "需要处理",
+      "undeployable": "无法部署"
+    },
+    "eval": {
+      "queued": "排队中…",
+      "running": "评测中…",
+      "completed": "已完成",
+      "failed": "评测失败"
+    }
+  },
+  "serverless": {
+    "title": "Serverless 估价与部署",
+    "subtitle": "按 token 计价的免运维部署：先估价，再一键部署",
+    "versionLabel": "版本",
+    "versionPlaceholder": "选择 available 版本",
+    "sloLabel": "SLO",
+    "sloTtft": "低延迟优先（ttft-sensitive）",
+    "estimate": "刷新估价",
+    "deploy": "一键 Serverless 部署",
+    "fields": {
+      "tps": "预估 TPS",
+      "tier": "TTFT 档位",
+      "price": "Token 单价",
+      "status": "状态"
+    },
+    "endpointReady": "端点已就绪",
+    "openDetail": "查看部署",
+    "toast": {
+      "deployedTitle": "Serverless 部署已提交",
+      "deployedDesc": "部署 {{id}} 已开始拉起"
+    },
+    "error": {
+      "noDetection": "该版本没有检测结果",
+      "noVersion": "请选择版本",
+      "estimateFailed": "估价失败",
+      "deployFailed": "部署失败"
     }
   }
 }

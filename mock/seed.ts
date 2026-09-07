@@ -9,7 +9,9 @@ import {
   type Db,
   type DeploymentRow,
   type TrainingJobRow,
+  type EvalRunRow,
 } from './db'
+import { buildEvalReport } from './machines'
 
 export const DEMO = {
   email: 'test@example.com',
@@ -309,6 +311,52 @@ export function seedDb(now: () => number = Date.now): Db {
     sourceJobId: 'job_completed000000000000',
     createdAt: iso(t - 3 * 864e5),
     updatedAt: iso(t - 3 * 864e5),
+  })
+
+  // ── Eval runs (§6.3): one completed (fine-tune vs base, full report), one failed ──
+  const evalCompleted: EvalRunRow = {
+    id: 'evr_passdemo00000000000',
+    orgId: 'org_acme000000000000000000',
+    candidateVersionId: 'ver_llamav2ft0000000000000',
+    baseVersionId: 'ver_llamav100000000000000',
+    datasetId: 'ds_sftdemo000000000000000',
+    state: 'completed',
+    scorer: { type: 'contains', caseSensitive: false, trimWhitespace: true },
+    gpuType: 'A100-80G',
+    examplesCount: 200, // min(1200 rows, eval.maxExamples=200)
+    candidateSummary: null,
+    baseSummary: null,
+    reportUri: null,
+    report: null,
+    error: null,
+    stateChangedAt: t - 2 * 864e5,
+    createdAt: iso(t - 2 * 864e5 - 60_000),
+    updatedAt: iso(t - 2 * 864e5),
+  }
+  evalCompleted.report = buildEvalReport(db, evalCompleted, t - 2 * 864e5)
+  evalCompleted.candidateSummary = evalCompleted.report.candidate.summary
+  evalCompleted.baseSummary = evalCompleted.report.base.summary
+  evalCompleted.reportUri = `models/${evalCompleted.orgId}/eval-runs/${evalCompleted.id}/report.json`
+  db.evalRuns.push(evalCompleted)
+
+  db.evalRuns.push({
+    id: 'evr_faileddemo00000000000',
+    orgId: 'org_acme000000000000000000',
+    candidateVersionId: 'ver_qwenv10000000000000000',
+    baseVersionId: 'ver_llamav100000000000000',
+    datasetId: 'ds_dpopairs00000000000000',
+    state: 'failed',
+    scorer: { type: 'exact_match', caseSensitive: false, trimWhitespace: true },
+    gpuType: 'A100-80G',
+    examplesCount: 120,
+    candidateSummary: null,
+    baseSummary: null,
+    reportUri: null,
+    report: null,
+    error: 'candidate leg failed at the runtime layer: provisioning timeout — no GPU capacity (mock seed)',
+    stateChangedAt: t - 864e5,
+    createdAt: iso(t - 864e5 - 60_000),
+    updatedAt: iso(t - 864e5),
   })
 
   // ── Billing usage: 7 days of hourly inference rollups (deterministic) ──

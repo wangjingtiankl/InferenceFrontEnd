@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
+import { peelGpuCatalog, type GpuCatalogEntry } from '@/lib/transport'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -30,6 +31,24 @@ function shortId(value: unknown, len = 8): string {
   if (value == null) return '—'
   const s = String(value)
   return s.length <= len ? s : s.slice(0, len)
+}
+
+type GpuCatalogWire = { specs: Array<Record<string, unknown>>; offerings: Record<string, unknown> }
+
+/** GET /gpu/catalog peels to { catalog: { specs, offerings, … }, pricing } — the
+ *  sizing/override endpoints need the INNER catalog object verbatim (specs +
+ *  offerings + lastRefreshedAt, which gpuTypeCatalogSchema requires). */
+function gpuCatalogObjectOf(raw: unknown): GpuCatalogWire | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  const candidate = 'catalog' in r && r.catalog && typeof r.catalog === 'object' ? r.catalog : r
+  const c = candidate as Record<string, unknown>
+  if (Array.isArray(c.specs) && c.specs.length > 0 && typeof c.offerings === 'object' && c.offerings !== null) {
+    // pass the whole inner object through — extra keys (lastRefreshedAt) are
+    // part of the wire schema and stripping them 400s the sizing call.
+    return candidate as GpuCatalogWire
+  }
+  return null
 }
 
 export function Deployments() {
@@ -98,7 +117,7 @@ export function Deployments() {
 
   const catalogQ = useQuery({
     queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: (): Promise<GpuType[]> => apiFetch<GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
+    queryFn: (): Promise<unknown> => apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
     enabled: !!activeOrgId,
   })
 
@@ -114,7 +133,9 @@ export function Deployments() {
     enabled: !!activeOrgId && !!modelId,
   })
 
-  const gpus: GpuType[] = catalogQ.data ?? []
+  // Real backend returns { catalog: { specs, offerings }, pricing } — canonicalize
+  // to a flat spec list (id/vramMb/pricePerSecondCny) via the transport peeler.
+  const gpus: GpuType[] | GpuCatalogEntry[] = useMemo(() => peelGpuCatalog(catalogQ.data), [catalogQ.data])
   const effectiveGpuType = gpuType || gpus[0]?.id || ''
   const deployments: Deployment[] = list.data ?? []
   const count = deployments.length
@@ -165,11 +186,27 @@ export function Deployments() {
     setPlanErr(null)
     setPlanLoading(true)
     try {
-      const planObj = await apiFetch<DeploymentPlan>('/sizing/plan', {
+      // Real sizing contract (frontend-contract.md §7.2): POST /sizing/plan takes
+      // { detection, gpuCatalog } — resolve the version's cached DetectionResult
+      // and the org's GPU catalog first (mock used to accept bare ids).
+      const [version, catalogRaw] = await Promise.all([
+        apiFetch<ModelVersion>(`/models/${modelId}/versions/${versionId}`, { orgId: activeOrgId }),
+        apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId }),
+      ])
+      const detection = version?.detectionResult ?? null
+      if (!detection) throw new Error(t('deployments.error.noDetection'))
+      const gpuCatalog = gpuCatalogObjectOf(catalogRaw)
+      if (!gpuCatalog) throw new Error(t('deployments.error.noCatalog'))
+      const planPayload = await apiFetch<{ plan?: DeploymentPlan } | DeploymentPlan>('/sizing/plan', {
         method: 'POST',
         orgId: activeOrgId,
-        body: JSON.stringify({ modelId: modelId.trim(), versionId: versionId.trim(), orgId: activeOrgId }),
+        body: JSON.stringify({ detection, gpuCatalog }),
       })
+      // /sizing/plan answers {success,data:{plan:{…}}} — the generic peeler
+      // can't unwrap `plan` (no id/name key), so unwrap explicitly here.
+      const planObj = planPayload && typeof planPayload === 'object' && 'plan' in planPayload && planPayload.plan
+        ? planPayload.plan
+        : (planPayload as DeploymentPlan)
       setPlan(planObj)
       if (planObj?.gpuType) setGpuType(planObj.gpuType)
       if (planObj?.gpuCount) setGpuCount(planObj.gpuCount)
@@ -189,25 +226,55 @@ export function Deployments() {
   }
 
   const create = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!activeOrgId) throw new Error(t('deployments.error.selectOrg'))
       if (!modelId.trim() || !versionId.trim()) throw new Error(t('deployments.error.needIds'))
-      const resolvedGpuType = plan?.gpuType || effectiveGpuType
-      const resolvedGpuCount = plan?.gpuCount || gpuCount
-      if (!resolvedGpuType) throw new Error(t('deployments.error.needGpuType'))
-      return apiFetch<Deployment>('/deployments', {
+      if (!plan) throw new Error(t('deployments.error.needPlan'))
+      // Real backend requires the full plan (vramBreakdown + runtimeConfig);
+      // a bare {gpuType, gpuCount} body is a 400. Manual GPU overrides must go
+      // through /sizing/validate-override first — do that here when they diverge.
+      let effectivePlan = plan
+      if (gpuType && gpuType !== plan.gpuType) {
+        const [version, catalogRaw] = await Promise.all([
+          apiFetch<ModelVersion>(`/models/${modelId}/versions/${versionId}`, { orgId: activeOrgId }),
+          apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId }),
+        ])
+        const detection = version?.detectionResult ?? null
+        if (!detection) throw new Error(t('deployments.error.noDetection'))
+        const gpuCatalog = gpuCatalogObjectOf(catalogRaw)
+        if (!gpuCatalog) throw new Error(t('deployments.error.noCatalog'))
+        const override = await apiFetch<{ result?: { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] } } | { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] }>('/sizing/validate-override', {
+          method: 'POST',
+          orgId: activeOrgId,
+          body: JSON.stringify({ detection, gpuCatalog, overrides: { gpuType, gpuCount } }),
+        })
+        const result = ('result' in override && override.result ? override.result : override) as { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] }
+        if (!result.valid || !result.plan) {
+          throw new Error(`${result.code ?? 'gpu-sizing.INSUFFICIENT_VRAM'}${Array.isArray(result.suggestions) && result.suggestions.length ? ` — ${result.suggestions.join('; ')}` : ''}`)
+        }
+        effectivePlan = result.plan
+      }
+      const deployment = await apiFetch<Deployment>('/deployments', {
         method: 'POST',
         orgId: activeOrgId,
         body: JSON.stringify({
           modelId: modelId.trim(),
           versionId: versionId.trim(),
-          gpuType: resolvedGpuType,
-          gpuCount: resolvedGpuCount,
           name: name.trim() || `dep-${Date.now()}`,
+          plan: effectivePlan,
           idleTimeoutSeconds: idleTimeout,
-          orgId: activeOrgId,
         }),
       })
+      // Bring-up is explicit on the real backend: POST only creates the row in
+      // `creating`; PATCH {action:'start'} drives provisioning→loading→ready.
+      if (deployment?.id) {
+        await apiFetch<Deployment>(`/deployments/${deployment.id}`, {
+          method: 'PATCH',
+          orgId: activeOrgId,
+          body: JSON.stringify({ action: 'start' }),
+        })
+      }
+      return deployment
     },
     onSuccess: () => {
       setDeployErr(null)

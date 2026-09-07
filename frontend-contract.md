@@ -1,12 +1,14 @@
 ---
-last-verified: 2026-08-30
-verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+last-verified: 2026-09-06
+verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
 agent-audience: contract
+paths-scope: backend
 ---
 
 # Frontend Contract — Togence
 
-> **Audience:** separate frontend team, black-box. Works without cloning the repo — `docs/openapi.yaml` is the machine-readable source; this doc is the semantics the YAML can't capture.
+> **Audience:** separate frontend team, black-box. Works without cloning the repo — `openapi.yaml` is the machine-readable source (the backend repo keeps it under `docs/`; the frontend repo has a synced copy at its root); this doc is the semantics the YAML can't capture.
+> **Repo paths:** `docs/…`, `web/`, `src/index.ts`, `src/composition.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
 > **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; staging `https://api.staging.example.com` (replace).
 
 ## 1. How to consume
@@ -313,7 +315,7 @@ curl http://localhost:3000/ready # {"status":"ok"}
 * [ ] Billing: `GET /billing/*/usage` tables (CNY via ADR-0019), `POST /billing/training/estimate` preview
 * [ ] Errors: per-code toasts, `INVALID_STATE_TRANSITION` disables CTAs, `404` as "not found in org"
 
-Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edits Zod/migrations. See `docs/architecture.md` + `docs/PRD.md` for product intent, `src/index.ts`/`src/composition.ts` for provider seams.
+Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edits Zod/migrations. See `docs/architecture.md` + `docs/PRD.md` for product intent, `src/index.ts`/`src/composition.ts` for provider seams (all four live in the backend repo).
 
 ## 12. Glossary
 

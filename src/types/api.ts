@@ -124,6 +124,74 @@ export type TrainingJob = {
   updatedAt: string
 }
 
+// Eval run (frontend-contract.md §6.3/§7.6 — src/modules/eval/service.ts is the Zod source)
+export type EvalScorerConfig = {
+  type: 'exact_match' | 'contains'
+  caseSensitive?: boolean
+  trimWhitespace?: boolean
+}
+
+export type EvalLegSummary = {
+  leg: 'candidate' | 'base'
+  versionId: string
+  gpuType: string
+  gpuSeconds: number
+  gpuCount: number
+  costCny: number
+  avgScore: number
+  passRate: number
+  passedCount: number
+  totalCount: number
+}
+
+export type EvalExampleScore = {
+  index: number
+  input: string
+  expected: string
+  actual: string
+  score: 0 | 1
+  detail: string
+}
+
+export type EvalLegReport = {
+  versionId: string
+  summary: EvalLegSummary
+  examples: EvalExampleScore[]
+}
+
+export type EvalReport = {
+  runId: string
+  datasetId: string
+  scorer: EvalScorerConfig
+  gpuType: string
+  candidate: EvalLegReport
+  base: EvalLegReport
+  comparison: {
+    candidateAvgScore: number
+    baseAvgScore: number
+    delta: number
+    winner: 'candidate' | 'base' | 'tie'
+  }
+}
+
+export type EvalRun = {
+  id: string
+  orgId: string
+  candidateVersionId: string
+  baseVersionId: string
+  datasetId: string
+  state: 'queued' | 'running' | 'completed' | 'failed'
+  scorer: EvalScorerConfig
+  gpuType: string
+  examplesCount: number
+  candidateSummary: EvalLegSummary | null
+  baseSummary: EvalLegSummary | null
+  reportUri: string | null
+  error: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export type QuantizationOption = {
   method: 'awq' | 'gptq' | 'gguf' | 'bitsandbytes_4bit' | 'fp8'
   bits: number

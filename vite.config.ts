@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { mockApiPlugin } from './mock/index'
+import { DEMO } from './mock/seed'
 
 // Mirrors F:\InferenceAndTrain/web/vite.config.ts proxy table
 // so HttpOnly `session` cookie flows same-origin via `credentials:"include"`.
@@ -29,6 +30,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), mockApiPlugin({ enabled: mockEnabled })],
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+    // Mock 模式下把种子演示密钥注入 Playground（'' = 真后端时不注入），
+    // 免得 dogfood 首跑拿着一个 mock 重启后必然失效的密钥撞 AUTH_MISSING。
+    define: { __MOCK_DEMO_KEY__: JSON.stringify(mockEnabled ? DEMO.apiKey : '') },
     server: {
       port: 5173,
       proxy: {
@@ -44,6 +48,7 @@ export default defineConfig(({ mode }) => {
         '/models': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/deployments': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/training': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/eval': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/datasets': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/gpu': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/sizing': { target: 'http://localhost:3000', bypass: bypassHtml },

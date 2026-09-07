@@ -20,6 +20,16 @@ import { ApiKeys } from '@/pages/ApiKeys'
 import type { Deployment, GatewayError } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
+// Injected by vite.config.ts define — seeded demo gateway key when VITE_MOCK is on ('' otherwise).
+declare const __MOCK_DEMO_KEY__: string | undefined
+
+const MOCK_DEMO_KEY = typeof __MOCK_DEMO_KEY__ === 'string' ? __MOCK_DEMO_KEY__ : ''
+
+/** Backend messages may already embed the code prefix — never show "X: X: …". */
+function errText(code: string, message: string): string {
+  return message.startsWith(`${code}: `) ? message : `${code}: ${message}`
+}
+
 const STREAMABLE_STATES: Record<string, true> = {
   ready: true,
   idle: true,
@@ -45,7 +55,9 @@ export function Playground() {
   const active = orgs.find((o) => o.id === activeOrgId) ?? null
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
-  const [apiKey, setApiKey] = useState(() => (activeOrgId ? (getStoredApiKey(activeOrgId) ?? '') : ''))
+  const [apiKey, setApiKey] = useState(() =>
+    activeOrgId ? (getStoredApiKey(activeOrgId) ?? MOCK_DEMO_KEY) : '',
+  )
   const [modelRoute, setModelRoute] = useState<'chat' | 'completions' | 'embeddings' | 'messages'>('chat')
   const [prompt, setPrompt] = useState('Hello, who are you?')
   const [stream, setStream] = useState(true)
@@ -498,7 +510,7 @@ export function Playground() {
             setRetryAfter(ra)
             setRetryCountdown(ra)
           }
-          setErr(`${e.code}: ${e.message}`)
+          setErr(errText(e.code, e.message))
           setErrCode(e.code)
           setErrStatus(e.status)
           clearColdCountdown()
@@ -507,20 +519,27 @@ export function Playground() {
           // if retry already attempted and still 503, surface without second retry
           clearColdCountdown()
           setColdStart(null)
-          setErr(`${e.code}: ${e.message} ${t('playground.retryAfter', { sec: e.retryAfter ?? 5 })}`)
+          setErr(`${errText(e.code, e.message)} ${t('playground.retryAfter', { sec: e.retryAfter ?? 5 })}`)
           setErrCode(e.code)
           setErrStatus(e.status)
         } else {
-          setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
+          setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
           setErrCode(e.code)
           setErrStatus(e.status)
           clearColdCountdown()
           setColdStart(null)
+          // Mock 模式下 401 基本是 localStorage 里的历史密钥已随 mock 重启失效 —
+          // 直接换上演示密钥，避免 dogfood 首跑卡死在 AUTH_MISSING。
+          if (e.status === 401 && MOCK_DEMO_KEY && apiKey.trim() !== MOCK_DEMO_KEY) {
+            setApiKey(MOCK_DEMO_KEY)
+            if (activeOrgId) setStoredApiKey(activeOrgId, MOCK_DEMO_KEY)
+            setErr(t('playground.errors.demoKeyRestored'))
+          }
         }
         return
       }
       if (e instanceof ApiError) {
-        setErr(`${e.code}: ${e.message}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
+        setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
         setErrCode(e.code)
         setErrStatus(e.status)
         if (e.status === 429 && e.retryAfter) startRetryCountdown(e.retryAfter)
@@ -583,14 +602,9 @@ export function Playground() {
         } else if (data.includes('"error"')) {
           acc += `\n[error] ${data}`
           setOutput(acc)
-        } else if (!delta && data) {
-          // fallback: if chunk is not OpenAI-shaped, still surface text
-          // keep acc empty → first chunk sets output even without delta
-          if (!acc) {
-            acc = data
-            setOutput(acc)
-          }
         }
+        // 合法 JSON 但无 delta 的帧（role 预告 / finish_reason / usage）直接跳过，
+        // 不能把原始帧倒进回答面板 —— 那是每个流式回答开头都会显示的一坨 JSON。
       } catch {
         acc += data
         setOutput(acc)
