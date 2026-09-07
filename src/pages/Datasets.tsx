@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/datasets'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -33,20 +34,16 @@ export function Datasets() {
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
 
-  const list = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
+  const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
   const create = useOrgMutation(
     (orgId) =>
-      apiFetch<Dataset>('/datasets', {
-        method: 'POST',
-        body: JSON.stringify({
-          orgId,
-          name,
-          format,
-          schema: { fields: { input: 'text', output: 'text' } },
-          rowCount: 100,
-          manifestUri: source || `s3://manual/${name || 'dataset'}/manifest.json`,
-        }),
+      createDataset(orgId, {
+        name,
+        format,
+        schema: { fields: { input: 'text', output: 'text' } },
+        rowCount: 100,
+        manifestUri: source || `s3://manual/${name || 'dataset'}/manifest.json`,
       }),
     {
       onSuccess: () => {

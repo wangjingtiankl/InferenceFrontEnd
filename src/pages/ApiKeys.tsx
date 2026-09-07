@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { apiKeysKeys, fetchApiKeys, createApiKey, revokeApiKey } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -19,7 +20,7 @@ import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
 import { useTranslation } from 'react-i18next'
-import type { ApiKey, CreatedApiKey } from '@/types/api'
+import type { ApiKey } from '@/types/api'
 
 /**
  * 密钥管理（创建 / 列表 / 吊销）。`embedded` 时省略 PageHeader 并压缩纵向间距，
@@ -53,7 +54,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     setStoredKey(v)
   }, [activeOrgId])
 
-  const list = useOrgQuery(['api-keys'], (orgId) => apiFetch<ApiKey[]>('/api-keys', { orgId }))
+  const list = useOrgQuery(apiKeysKeys.list, (orgId) => fetchApiKeys(orgId))
 
   const trimmed = name.trim()
   const keys = (list.data ?? []) as ApiKey[]
@@ -61,15 +62,11 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const isNameEmpty = !trimmed
 
   const create = useOrgMutation(
-    (orgId) =>
-      apiFetch<CreatedApiKey>('/api-keys', {
-        method: 'POST',
-        orgId,
-        body: JSON.stringify({ name: trimmed }),
-      }),
+    (orgId) => createApiKey(orgId, trimmed),
     {
       onSuccess: (data) => {
-        const rawKey = (data as unknown as Record<string, unknown>)?.key as string | undefined
+        // Create response is flat {key, keyId, keyPrefix, …} — plaintext shown once.
+        const rawKey = data?.key as string | undefined
         const key = typeof rawKey === 'string' && rawKey.startsWith('sk-') ? rawKey : null
         if (key) {
           setLastKey(key)
@@ -118,7 +115,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   )
 
   const revoke = useOrgMutation(
-    (orgId, id: string) => apiFetch<unknown>('/api-keys/' + id, { method: 'DELETE', orgId }),
+    (orgId, id: string) => revokeApiKey(orgId, id),
     {
       onSuccess: (_data, id) => {
         setRevokeId(null)

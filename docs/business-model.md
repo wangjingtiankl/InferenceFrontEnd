@@ -129,7 +129,7 @@ A 免费池（余量竞价） --10h体验闭环--> B 399/90 订阅 --长出私�
 - **账单**: `运行 38.2h / 包内 40h / 闲置 288h 未计费` + `Spot 2.3万/月` 指标
 - **状态机**: 9 Badge 旁优先级角标（Free 黄点 Spot）
 - **Mock**: `GPU_CATALOG` 加 `equivFactor4090`，`mlops.ts` 返回新结构，`seed.ts` 预置 40/90/200h 订阅
-- **其他**: `frontend-contract.md` §8 重写为 399/90 体系，`billing.ts` `getBillingRollup` 支持 `equiv`
+- **其他**: `frontend-contract.md` §8 重写为 399/90 体系，`src/lib/resources/billing.ts` `getBillingRollup` 支持 `equiv`
 
 ---
 

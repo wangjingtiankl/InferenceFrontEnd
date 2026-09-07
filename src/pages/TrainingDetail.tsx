@@ -1,8 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { trainingKeys, fetchTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -40,9 +41,13 @@ export function TrainingDetail() {
   const qc = useQueryClient()
   const { toast } = useToast()
 
+  // GET /training/jobs/:id → { job, progress, status } — the peeler's 'job'
+  // singleton returns the job row (progress/status siblings are dropped, same as
+  // the pre-C3 peeled behavior). The isJobWrapper view fallback below stays as a
+  // defensive no-op for any shape the peeler might pass through.
   const q = useOrgQuery(
-    ['training-job', id],
-    (orgId) => apiFetch<TrainingJob>(`/training/jobs/${id}`, { orgId }),
+    trainingKeys.job(id ?? ''),
+    (orgId) => fetchTrainingJob(orgId, id ?? ''),
     {
       pollWhile: (data) => {
         const s = data?.state
@@ -53,11 +58,7 @@ export function TrainingDetail() {
   )
 
   const resumeMut = useOrgMutation(
-    (orgId) =>
-      apiFetch(`/training/jobs/${id}/resume`, {
-        method: 'POST',
-        body: JSON.stringify({ orgId }),
-      }),
+    (orgId) => resumeTrainingJob(orgId, id ?? ''),
     {
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: ['training-job', id, activeOrgId] })

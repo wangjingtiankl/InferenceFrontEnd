@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, createModelVersion } from '@/lib/resources/models'
+import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -45,22 +47,22 @@ export function ModelDetail() {
   const uploadXhrRef = useRef<XMLHttpRequest | null>(null)
 
   const modelQ = useOrgQuery(
-    ['model', modelId],
-    (orgId) => apiFetch<Model>(`/models/${modelId}`, { orgId }),
+    modelsKeys.detail(modelId ?? ''),
+    (orgId) => fetchModel(orgId, modelId ?? ''),
     { enabled: !!modelId },
   )
 
   const versionsListQ = useOrgQuery(
-    ['model-versions-list', modelId],
-    (orgId) => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId }),
+    modelsKeys.versionsList(modelId ?? ''),
+    (orgId) => fetchModelVersions(orgId, modelId ?? ''),
     { enabled: !!modelId },
   )
 
   // Polls every 2s while the fetched version is still missing/validating — note
   // this keeps polling when data is undefined (unlike the other pollWhile sites).
   const polledVersionQ = useOrgQuery(
-    ['model-version', modelId, createdVersionId],
-    (orgId) => apiFetch<ModelVersion>(`/models/${modelId}/versions/${createdVersionId}`, { orgId }),
+    modelsKeys.version(modelId ?? '', createdVersionId ?? ''),
+    (orgId) => fetchModelVersion(orgId, modelId ?? '', createdVersionId ?? ''),
     {
       enabled: !!modelId && !!createdVersionId,
       pollWhile: (data) => !data || data.lifecycleState === 'validating',
@@ -150,22 +152,14 @@ export function ModelDetail() {
 
         // Real wire contract: init-upload takes the content-addressed {blobKey};
         // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
-        const init = await apiFetch<{ uploadUrl: string; blobKey: string }>(`/artifacts/blobs/init-upload`, {
-          method: 'POST',
-          orgId: activeOrgId,
-          body: JSON.stringify({ blobKey: sha256 }),
-        })
+        const init = await initBlobUpload(activeOrgId, sha256)
         const uploadUrl = init.uploadUrl
         if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
 
         setUploadPct(0)
-        await putWithProgress(uploadUrl, f, (pct) => setUploadPct(Math.round(((i + pct / 100) / files.length) * 100)))
+        await putWithProgress(uploadUrl, f, (pct) => setUploadPct(Math.round(((i + pct / files.length) / files.length) * 100)))
 
-        await apiFetch(`/artifacts/blobs/complete`, {
-          method: 'POST',
-          orgId: activeOrgId,
-          body: JSON.stringify({ sha256, size: f.size, originalPath: f.name }),
-        })
+        await completeBlobUpload(activeOrgId, { sha256, size: f.size, originalPath: f.name })
         blobs.push({ sha256, size: f.size, originalPath: f.name })
       }
       setUploadPct(null)
@@ -174,15 +168,9 @@ export function ModelDetail() {
       // list — clients cannot mint a manifestUri before the version id exists.
       // An explicit manifestUri is only for pre-staged manifests.
       const explicitUri = manifestUri.trim()
-      const created = await apiFetch<ModelVersion>(`/models/${modelId}/versions`, {
-        method: 'POST',
-        orgId: activeOrgId,
-        body: JSON.stringify(
-          explicitUri
-            ? { manifestUri: explicitUri, tag: tag || undefined, lineageType: 'upload' }
-            : { blobs, tag: tag || undefined, lineageType: 'upload' },
-        ),
-      })
+      const created = await createModelVersion(activeOrgId, modelId, explicitUri
+        ? { manifestUri: explicitUri, tag: tag || undefined, lineageType: 'upload' }
+        : { blobs, tag: tag || undefined, lineageType: 'upload' })
       if (!created?.id) throw new Error(t('modelDetail.uploadFailed.createFailed'))
       setCreatedVersionId(created.id)
       setMsg(t('modelDetail.progress.versionCreated'))

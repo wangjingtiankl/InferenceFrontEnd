@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { apiFetch } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
+import { validateOverride } from '@/lib/resources/sizing'
 import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { Badge } from '@/components/ui/badge'
@@ -12,108 +13,20 @@ type Props = {
   onSelect: (gpuType: string) => void
 }
 
-type GpuLike = {
-  id?: string
-  name?: string
-  vramMb?: number
-  vramGb?: number
-  memoryGB?: number
-  memory?: number
-  vram?: number
-  pricePerSecondCny?: number
-  priceCnyPerHour?: number
-  pricePerHour?: number
-  priceHourly?: number
-  price?: number
-}
-
-function toGpuList(raw: unknown): GpuLike[] {
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw as GpuLike[]
-  if (typeof raw === 'object' && raw !== null) {
-    const o = raw as Record<string, unknown>
-    // Real backend GET /gpu/catalog → { catalog: { specs, offerings }, pricing }
-    const catalog = o.catalog
-    if (catalog && typeof catalog === 'object' && !Array.isArray(catalog)) {
-      const specs = (catalog as Record<string, unknown>).specs
-      if (Array.isArray(specs)) return specs as GpuLike[]
-    }
-    if (Array.isArray(o.gpus)) return o.gpus as GpuLike[]
-    if (Array.isArray(o.specs)) return o.specs as GpuLike[]
-    if (Array.isArray(o.items)) return o.items as GpuLike[]
-    if (Array.isArray(o.data)) return o.data as GpuLike[]
-    // peel fallback: single array property
-    const arrKey = Object.keys(o).find((k) => Array.isArray(o[k]))
-    if (arrKey) return o[arrKey] as GpuLike[]
-  }
-  return []
-}
-
-function vramOf(g: GpuLike): number {
-  if (typeof g.vramMb === 'number') return g.vramMb
-  if (typeof g.vramGb === 'number') return g.vramGb * 1024
-  const memGB = (g as Record<string, unknown>).memoryGB
-  if (typeof memGB === 'number') return memGB * 1024
-  if (typeof memGB === 'string' && memGB !== '') {
-    const n = Number(memGB)
-    if (Number.isFinite(n)) return n * 1024
-  }
-  const fallback = (g as Record<string, unknown>).memory ?? (g as Record<string, unknown>).vram
-  if (fallback != null && (fallback as unknown) !== '') {
-    const n = Number(fallback as number | string)
-    if (Number.isFinite(n)) return n < 256 ? n * 1024 : n
-  }
-  return 0
-}
-function priceOf(g: GpuLike): number | null {
-  if (typeof g.pricePerSecondCny === 'number') return g.pricePerSecondCny
-  if (typeof g.priceCnyPerHour === 'number') return g.priceCnyPerHour / 3600
-  if (typeof g.pricePerHour === 'number') return g.pricePerHour / 3600
-  if (typeof g.priceHourly === 'number') return g.priceHourly / 3600
-  if (typeof g.price === 'number') {
-    // heuristic: price < 0.1 is per-second, else per-hour (matches original gpuPriceUnified)
-    if (g.price < 0.1) return g.price
-    return g.price / 3600
-  }
-  // string fallbacks
-  const r = g as Record<string, unknown>
-  const perSecStr = r.pricePerSecondCny
-  if (typeof perSecStr === 'string' && perSecStr !== '') {
-    const n = Number(perSecStr)
-    if (Number.isFinite(n)) return n
-  }
-  const perHourKeys: Array<keyof GpuLike> = ['priceCnyPerHour', 'pricePerHour', 'priceHourly']
-  for (const k of perHourKeys) {
-    const v = r[k as string]
-    if (typeof v === 'string' && v !== '') {
-      const n = Number(v)
-      if (Number.isFinite(n)) return n / 3600
-    }
-    if (typeof v === 'number') return v / 3600
-  }
-  const priceStr = r.price
-  if (typeof priceStr === 'string' && priceStr !== '') {
-    const n = Number(priceStr)
-    if (Number.isFinite(n)) return n < 0.1 ? n : n / 3600
-  }
-  return null
-}
-function nameOf(g: GpuLike): string {
-  return String(g.id ?? g.name ?? '—')
-}
-
 export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props) {
   const { t } = useTranslation()
   const { locale } = useLocale()
 
   const catalogQ = useOrgQuery(
-    ['gpu-catalog'],
-    (orgId) => apiFetch<unknown>('/gpu/catalog', { orgId }),
+    gpuKeys.catalog,
+    (orgId) => fetchGpuCatalogEntries(orgId),
     { retry: 1 },
   )
 
-  const raw = catalogQ.data
-  const gpus = toGpuList(raw)
+  // Canonical catalog entries (id/vramMb/pricePerSecondCny) — shape knowledge
+  // lives in @/lib/resources/gpu; the peeler's price comes from the offering's
+  // per-GPU-hour ÷ 3600 (0 when the type has no offering → rendered as '—').
+  const gpus: GpuCatalogEntry[] = catalogQ.data ?? []
 
   if (catalogQ.isLoading) {
     return (
@@ -155,42 +68,40 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   }
 
   // pick recommended: selected or first
-  const recommended = gpus.find((g) => nameOf(g) === selectedGpuType) ?? gpus[0]!
-  const recName = nameOf(recommended)
-  const recVram = vramOf(recommended)
-  const recPrice = priceOf(recommended)
+  const recommended = gpus.find((g) => g.id === selectedGpuType) ?? gpus[0]!
+  const recName = recommended.id
+  const recVram = recommended.vramMb
+  const recPrice = recommended.pricePerSecondCny > 0 ? recommended.pricePerSecondCny : null
   const recPriceText = recPrice != null ? formatPrice(recPrice * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
 
   // human cards: cheap (cheapest), balanced (middle), fast (highest vram)
-  const sortedByPrice = [...gpus].sort((a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity))
-  const sortedByVram = [...gpus].sort((a, b) => vramOf(b) - vramOf(a))
+  const sortedByPrice = [...gpus].sort((a, b) => a.pricePerSecondCny - b.pricePerSecondCny)
+  const sortedByVram = [...gpus].sort((a, b) => b.vramMb - a.vramMb)
   const cheap = sortedByPrice[0]
   const fast = sortedByVram[0]
   // balanced: median price
   const balanced = sortedByPrice[Math.floor(sortedByPrice.length / 2)] ?? sortedByPrice[0]
 
-  const cards: Array<{ key: string; label: string; gpu: GpuLike }> = []
+  const cards: Array<{ key: string; label: string; gpu: GpuCatalogEntry }> = []
   if (cheap) cards.push({ key: 'cheap', label: t('deployments.gpuSelect.cardCheap'), gpu: cheap })
-  if (balanced && cheap && fast && nameOf(balanced) !== nameOf(cheap) && nameOf(balanced) !== nameOf(fast)) cards.push({ key: 'balanced', label: t('deployments.gpuSelect.cardBalanced'), gpu: balanced })
-  if (fast && cheap && balanced && nameOf(fast) !== nameOf(cheap) && nameOf(fast) !== nameOf(balanced)) cards.push({ key: 'fast', label: t('deployments.gpuSelect.cardFast'), gpu: fast })
+  if (balanced && cheap && fast && balanced.id !== cheap.id && balanced.id !== fast.id) cards.push({ key: 'balanced', label: t('deployments.gpuSelect.cardBalanced'), gpu: balanced })
+  if (fast && cheap && balanced && fast.id !== cheap.id && fast.id !== balanced.id) cards.push({ key: 'fast', label: t('deployments.gpuSelect.cardFast'), gpu: fast })
   // dedup to 3
   const uniq: typeof cards = []
   const seen = new Set<string>()
   for (const c of cards) {
-    const n = nameOf(c.gpu)
-    if (!seen.has(n)) {
-      seen.add(n)
+    if (!seen.has(c.gpu.id)) {
+      seen.add(c.gpu.id)
       uniq.push(c)
     }
   }
   // ensure at most 3, if less than 3 fill with remaining gpus
   if (uniq.length < 3) {
     for (const g of gpus) {
-      const n = nameOf(g)
       if (uniq.length >= 3) break
-      if (!seen.has(n)) {
-        seen.add(n)
-        uniq.push({ key: `extra-${n}`, label: t('deployments.gpuSelect.cardExtra'), gpu: g })
+      if (!seen.has(g.id)) {
+        seen.add(g.id)
+        uniq.push({ key: `extra-${g.id}`, label: t('deployments.gpuSelect.cardExtra'), gpu: g })
       }
     }
   }
@@ -199,11 +110,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     onSelect(gpuType)
     // silent validate-override per plan
     try {
-      await apiFetch('/sizing/validate-override', {
-        orgId: activeOrgId,
-        method: 'POST',
-        body: JSON.stringify({ gpuType }),
-      } as unknown as RequestInit & { orgId?: string })
+      await validateOverride(activeOrgId, { gpuType })
     } catch {
       // silent
     }
@@ -225,9 +132,9 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         {uniq.slice(0, 3).map((c) => {
           const g = c.gpu
-          const name = nameOf(g)
-          const vram = vramOf(g)
-          const price = priceOf(g)
+          const name = g.id
+          const vram = g.vramMb
+          const price = g.pricePerSecondCny > 0 ? g.pricePerSecondCny : null
           const priceHour = price != null ? formatPrice(price * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
           const isSelected = name === selectedGpuType
           return (

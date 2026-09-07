@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOrg } from '@/stores/org'
-import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
+import { gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
+import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -161,10 +163,10 @@ export function Playground() {
     el.scrollTop = el.scrollHeight
   }, [output, isStreaming])
 
-  const deps = useOrgQuery(['deployments'], (orgId) => apiFetch<Deployment[]>('/deployments', { orgId }))
+  const deps = useOrgQuery(deploymentsKeys.list, (orgId) => fetchDeployments(orgId))
   const keysQ = useOrgQuery(
-    ['api-keys'],
-    (orgId) => apiFetch('/api-keys', { orgId }),
+    apiKeysKeys.list,
+    (orgId) => fetchApiKeys(orgId),
     { enabled: activeTab === 'keys' },
   )
 

@@ -2,9 +2,13 @@ import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { shortId } from '@/lib/unwrap'
+import { trainingKeys, fetchTrainingJobs, fetchTrainingJob, createTrainingJob, cancelTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
+import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { useLocale } from '@/stores/locale'
 import { formatPrice, formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
@@ -16,7 +20,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import { QuantizePanel } from '@/components/QuantizePanel'
-import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
+import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
@@ -46,62 +50,6 @@ const METHOD_ORDER: Array<TrainingJob['method']> = ['sft', 'dpo', 'lora', 'qlora
 function clampGpuCount(v: unknown): number {
   const n = Math.floor(Number(v) || 1)
   return Math.max(1, Math.min(32, n))
-}
-
-function extractGpuTypes(raw: unknown): Array<{ name: string; vramGb?: number; price?: number }> {
-  if (raw == null) return []
-  if (Array.isArray(raw) && raw.every((x) => typeof x === 'string')) {
-    return (raw as string[]).map((s) => ({ name: s }))
-  }
-  const candidates: unknown[] = []
-  if (Array.isArray(raw) && raw.length && typeof raw[0] === 'object') candidates.push(...raw)
-  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    const r = raw as Record<string, unknown>
-    for (const k of ['gpuTypes', 'types', 'gpus']) {
-      if (Array.isArray(r[k])) candidates.push(...(r[k] as unknown[]))
-    }
-    // Real backend GET /gpu/catalog → { catalog: { specs, offerings }, pricing }
-    const catalog = r.catalog
-    if (catalog && typeof catalog === 'object' && !Array.isArray(catalog)) {
-      const specs = (catalog as Record<string, unknown>).specs
-      if (Array.isArray(specs)) candidates.push(...(specs as unknown[]))
-    }
-    if (Array.isArray(r.specs)) candidates.push(...(r.specs as unknown[]))
-    if (Array.isArray(r.data)) {
-      const arr = r.data as unknown[]
-      if (arr.length && typeof arr[0] === 'string') candidates.push(...arr)
-      else if (arr.length && typeof arr[0] === 'object') candidates.push(...arr)
-    }
-  }
-  const out: Array<{ name: string; vramGb?: number; price?: number }> = []
-  for (const c of candidates) {
-    if (typeof c === 'string') {
-      out.push({ name: c })
-      continue
-    }
-    if (c && typeof c === 'object') {
-      const o = c as Record<string, unknown>
-      const name = String(o.name ?? o.id ?? o.gpuType ?? o.type ?? '')
-      if (!name) continue
-      let vramGb: number | undefined
-      if (typeof o.vramGb === 'number') vramGb = o.vramGb
-      else if (typeof o.vramMb === 'number') vramGb = Math.round((o.vramMb as number) / 1024)
-      else if (typeof o.vram_gb === 'number') vramGb = o.vram_gb as number
-      let price: number | undefined
-      if (typeof o.pricePerSecondCny === 'number') price = o.pricePerSecondCny as number
-      else if (typeof o.price === 'number') price = o.price as number
-      else if (typeof o.price_per_second === 'number') price = o.price_per_second as number
-      out.push({ name, vramGb, price })
-    }
-  }
-  const seen = new Set<string>()
-  const deduped: typeof out = []
-  for (const g of out) {
-    if (seen.has(g.name)) continue
-    seen.add(g.name)
-    deduped.push(g)
-  }
-  return deduped
 }
 
 export function Training() {
@@ -163,12 +111,8 @@ export function Training() {
   // Builder key form: the filter element comes after the org slot in this
   // legacy key, so the org id must not be re-appended at the end.
   const list = useOrgQuery(
-    (orgId) => ['training-jobs', orgId, filterState],
-    (orgId) =>
-      apiFetch<TrainingJob[]>('/training/jobs', {
-        orgId,
-        params: filterState ? { state: filterState } : undefined,
-      } as never),
+    trainingKeys.jobsFiltered(filterState),
+    (orgId) => fetchTrainingJobs(orgId, filterState ? { state: filterState } : undefined),
     {
       pollWhile: (data) =>
         (data ?? []).some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState)),
@@ -176,31 +120,22 @@ export function Training() {
     },
   )
 
-  const datasets = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
+  const datasets = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
-  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
+  const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
   const versionsQ = useOrgQuery(
-    ['model-versions', baseModelId],
-    (orgId) =>
-      apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, {
-        orgId,
-      }),
+    modelsKeys.versions(baseModelId),
+    (orgId) => fetchModelVersions(orgId, baseModelId),
     { enabled: !!baseModelId },
   )
 
-  const gpuCatalog = useOrgQuery(
-    ['gpu-catalog'],
-    (orgId) => apiFetch<GpuType[]>('/gpu/catalog', { orgId } as never),
-  )
+  const gpuCatalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
 
   const submit = useOrgMutation(
     (orgId) => {
       const coercedGpuCount = gpuCount === '' ? 1 : clampGpuCount(gpuCount)
-      return apiFetch<TrainingJob>('/training/jobs', {
-        method: 'POST',
-        body: JSON.stringify({ orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount: coercedGpuCount }),
-      })
+      return createTrainingJob(orgId, { baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount: coercedGpuCount })
     },
     {
       onSuccess: () => {
@@ -224,11 +159,7 @@ export function Training() {
   )
 
   const cancel = useOrgMutation(
-    (orgId, id: string) =>
-      apiFetch(`/training/jobs/${id}/cancel`, {
-        method: 'POST',
-        body: JSON.stringify({ orgId }),
-      }),
+    (orgId, id: string) => cancelTrainingJob(orgId, id),
     {
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: ['training-jobs'] })
@@ -243,11 +174,7 @@ export function Training() {
   )
 
   const resume = useOrgMutation(
-    (orgId, id: string) =>
-      apiFetch(`/training/jobs/${id}/resume`, {
-        method: 'POST',
-        body: JSON.stringify({ orgId }),
-      }),
+    (orgId, id: string) => resumeTrainingJob(orgId, id),
     {
       onSuccess: () => {
         void qc.invalidateQueries({ queryKey: ['training-jobs'] })
@@ -329,7 +256,13 @@ export function Training() {
   }, [jobs, groupFilter])
 
   const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number; price?: number }> => {
-    const parsed = extractGpuTypes(gpuCatalog.data as unknown)
+    // Canonical catalog entries from @/lib/resources/gpu — price omitted when the
+    // type has no offering (renders name-only, as before).
+    const parsed = (gpuCatalog.data ?? []).map((e: GpuCatalogEntry) => ({
+      name: e.name || e.id,
+      vramGb: Math.round(e.vramMb / 1024),
+      price: e.pricePerSecondCny > 0 ? e.pricePerSecondCny : undefined,
+    }))
     if (parsed.length) return parsed
     return FALLBACK_GPU_TYPES.map((n) => ({ name: n }))
   }, [gpuCatalog.data])
@@ -684,7 +617,7 @@ export function Training() {
                       <Select
                         id="gpuCount"
                         value={String(gpuCount === '' ? 1 : gpuCount)}
-                        onChange={(e) => setGpuCount(Number(e.target.value) as never)}
+                        onChange={(e) => setGpuCount(Number(e.target.value))}
                         aria-label={t('training.aria.gpuCount')}
                         className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
                       >

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { apiFetch } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { modelsKeys, fetchModels } from '@/lib/resources/models'
+import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
+import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
 import { shortId } from '@/lib/unwrap'
 import { useTranslation } from 'react-i18next'
 import { HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
@@ -53,20 +56,20 @@ export function CommandPalette() {
   const enabled = open && !!activeOrgId
 
   const modelsQ = useOrgQuery(
-    ['palette-models'],
-    (orgId) => apiFetch<Model[]>('/models', { orgId, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    modelsKeys.palette,
+    (orgId) => fetchModels(orgId, { limit: String(ENTITY_LIMIT * 2) }),
     { enabled: open, staleTime: 15_000 },
   )
 
   const deploymentsQ = useOrgQuery(
-    ['palette-deployments'],
-    (orgId) => apiFetch<Deployment[]>('/deployments', { orgId, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    deploymentsKeys.palette,
+    (orgId) => fetchDeployments(orgId, { limit: String(ENTITY_LIMIT * 2) }),
     { enabled: open, staleTime: 15_000 },
   )
 
   const trainingQ = useOrgQuery(
-    ['palette-training'],
-    (orgId) => apiFetch<TrainingJob[]>('/training/jobs', { orgId, params: { limit: String(ENTITY_LIMIT * 2) } }),
+    trainingKeys.palette,
+    (orgId) => fetchTrainingJobs(orgId, { limit: String(ENTITY_LIMIT * 2) }),
     { enabled: open, staleTime: 15_000 },
   )
 

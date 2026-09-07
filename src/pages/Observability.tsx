@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { observabilityKeys, fetchObservabilityUsage, fetchObservabilityDeployment, fetchObservabilityTraining } from '@/lib/resources/observability'
+import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
+import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge, stateColorHex } from '@/components/ui/badge'
@@ -308,47 +311,30 @@ export function Observability() {
   // Builder key forms: the committed range/id params come after the org slot
   // in these legacy keys, so the org id must not be re-appended at the end.
   const usage = useOrgQuery(
-    (orgId) => ['observability-usage', orgId, committedFrom, committedTo],
-    (orgId) =>
-      apiFetch<unknown>('/observability/usage', {
-        orgId,
-        params: {
-          startDate: committedFrom ? new Date(committedFrom + 'T00:00:00Z').toISOString() : undefined,
-          endDate: committedTo ? new Date(committedTo + 'T23:59:59.999Z').toISOString() : undefined,
-        },
-      }),
+    observabilityKeys.usage(committedFrom, committedTo),
+    (orgId) => fetchObservabilityUsage(orgId, committedFrom || undefined, committedTo || undefined),
   )
 
   const deployment = useOrgQuery(
-    (orgId) => ['observability-deployment', orgId, committedDeploymentId],
-    (orgId) =>
-      apiFetch<unknown>(`/observability/deployments/${committedDeploymentId}`, {
-        orgId,
-      }),
+    observabilityKeys.deployment(committedDeploymentId),
+    (orgId) => fetchObservabilityDeployment(orgId, committedDeploymentId),
     { enabled: committedDeploymentId !== '' },
   )
 
   const training = useOrgQuery(
-    (orgId) => ['observability-training', orgId, committedJobId],
-    (orgId) =>
-      apiFetch<unknown>(`/observability/training/${committedJobId}`, {
-        orgId,
-      }),
+    observabilityKeys.training(committedJobId),
+    (orgId) => fetchObservabilityTraining(orgId, committedJobId),
     { enabled: committedJobId !== '' },
   )
 
   const recentDeployments = useOrgQuery(
-    ['deployments-recent'],
-    (orgId) =>
-      apiFetch<Deployment[]>('/deployments', {
-        orgId,
-        params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
-      }),
+    deploymentsKeys.recent,
+    (orgId) => fetchDeployments(orgId, { limit: 10 }),
   )
 
   const recentJobs = useOrgQuery(
-    ['training-recent'],
-    (orgId) => apiFetch<TrainingJob[]>('/training/jobs', { orgId, params: { limit: 10 } as unknown as Record<string, string | number | undefined> }),
+    trainingKeys.recent,
+    (orgId) => fetchTrainingJobs(orgId, { limit: 10 }),
   )
 
   const deploymentOptions = (recentDeployments.data as unknown as Deployment[] | undefined) ?? []

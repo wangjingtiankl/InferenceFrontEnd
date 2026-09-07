@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-06
-verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
+last-verified: 2026-09-07
+verified-against: 8e850728f2304a6629b48ed1e12820da0ab55afe
 agent-audience: contract
 paths-scope: backend
 ---
@@ -319,4 +319,4 @@ Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edit
 
 ## 12. Glossary
 
-**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` + private peel in `src/lib/api.ts`) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `src/lib/transport.ts` — `.scratch/` scratchpad is not committed).
+**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` — exported `peelToCanonical`, the function `apiFetch` runs) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper; endpoint-specific shapes live in `src/lib/resources/*`. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `src/lib/transport.ts` — `.scratch/` scratchpad is not committed).

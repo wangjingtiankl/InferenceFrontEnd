@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiFetch } from '@/lib/api'
+import { fetchReady, systemKeys } from '@/lib/resources/system'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 
 export function HealthProbe() {
   const { t } = useTranslation()
   const q = useQuery({
-    queryKey: ['health-probe'],
-    queryFn: () => apiFetch<{ status: string }>('/ready'),
+    queryKey: systemKeys.health,
+    queryFn: () => fetchReady(),
     refetchInterval: 30000,
     retry: 1,
   })

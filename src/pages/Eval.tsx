@@ -4,8 +4,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { evalsKeys, fetchEvalRuns, createEvalRun } from '@/lib/resources/evals'
+import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { shortId, formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -82,43 +85,39 @@ export function Eval() {
   }, [searchParams])
 
   const runsQ = useOrgQuery(
-    ['eval-runs'],
-    (orgId) => apiFetch<EvalRun[]>('/eval/runs', { orgId }),
+    evalsKeys.runs,
+    (orgId) => fetchEvalRuns(orgId),
     {
       pollWhile: (data) => (data ?? []).some((r) => isEvalActive(r.state)),
       pollMs: EVAL_POLL_MS,
     },
   )
 
-  const datasetsQ = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
+  const datasetsQ = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
-  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
+  const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
   const candidateVersionsQ = useOrgQuery(
-    ['model-versions', candidateModelId],
-    (orgId) => apiFetch<ModelVersion[]>(`/models/${candidateModelId}/versions`, { orgId }),
+    modelsKeys.versions(candidateModelId),
+    (orgId) => fetchModelVersions(orgId, candidateModelId),
     { enabled: !!candidateModelId },
   )
 
   const baseVersionsQ = useOrgQuery(
-    ['model-versions', baseModelId],
-    (orgId) => apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, { orgId }),
+    modelsKeys.versions(baseModelId),
+    (orgId) => fetchModelVersions(orgId, baseModelId),
     { enabled: !!baseModelId },
   )
 
   const submit = useOrgMutation(
     (orgId) => {
       const parsedLimit = Number(limit)
-      return apiFetch<EvalRun>('/eval/runs', {
-        method: 'POST',
-        body: JSON.stringify({
-          orgId,
-          candidateVersionId,
-          baseVersionId,
-          datasetId,
-          scorer: { type: scorerType, caseSensitive, trimWhitespace },
-          ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
-        }),
+      return createEvalRun(orgId, {
+        candidateVersionId,
+        baseVersionId,
+        datasetId,
+        scorer: { type: scorerType, caseSensitive, trimWhitespace },
+        ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
       })
     },
     {

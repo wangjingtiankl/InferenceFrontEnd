@@ -280,9 +280,9 @@ export const registryRoutes: Route[] = [
         return
       }
       const { plan } = planFromDetection(det as never)
-      // Backend wraps {plan}; the console wizard reads planObj.gpuType directly off
-      // the peeled result, so the plan is returned flat (wrapper would defeat it).
-      ok(ctx, 200, plan)
+      // Backend wraps {plan} and the console's canonical peeler (transport
+      // peelToCanonical 'plan' exception) unwraps it — wire shape matches.
+      ok(ctx, 200, { plan })
     },
   },
   {
@@ -323,16 +323,14 @@ export const registryRoutes: Route[] = [
     pattern: '/gpu/catalog',
     handler: (ctx) => {
       if (!resolveOrg(ctx).ok) return
-      // Flat {specs, offerings, lastRefreshedAt} — the backend nests under
-      // `catalog`, which the console's peeler returns unpeeled and breaks both
-      // GPU pages. Entries carry vramGb (backend) + vramMb/pricePerSecondCny
-      // (frontend GpuType).
+      // Backend shape: { catalog: { specs, offerings, lastRefreshedAt }, pricing }.
+      // The console's canonical peeler (transport peelToCanonical 'catalog' exception)
+      // returns the inner catalog object, and resources/gpu.ts canonicalizes entries
+      // (vramMb from vramGb, pricePerSecondCny from the offering's per-GPU-hour).
       const specs = ctx.db.gpuTypes.map((g) => ({
         id: g.id,
         name: g.id,
         vramGb: Math.round(g.vramMb / 1024),
-        vramMb: g.vramMb,
-        pricePerSecondCny: g.pricePerSecondCny,
       }))
       const offerings: Record<string, unknown> = {}
       for (const g of ctx.db.gpuTypes) {
@@ -345,7 +343,7 @@ export const registryRoutes: Route[] = [
           },
         ]
       }
-      ok(ctx, 200, { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) })
+      ok(ctx, 200, { catalog: { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) }, pricing: {} })
     },
   },
   {
@@ -547,9 +545,8 @@ export const registryRoutes: Route[] = [
           { method: 'bitsandbytes_4bit', bits: 4, estimatedVramMb: Math.round(weights * 0.35 + overhead) },
           { method: 'fp8', bits: 8, estimatedVramMb: Math.round(weights * 0.55 + overhead) },
         ],
-        // Extra key keeps peelToCanonical from stripping {options} to a bare array —
-        // Quantization.tsx reads opts.data?.options.
-        versionId: version.id,
+        // Bare backend shape — the peeler's lone-array rule strips {options} to the
+        // QuantizationOption[] the console panel consumes.
       })
     },
   },

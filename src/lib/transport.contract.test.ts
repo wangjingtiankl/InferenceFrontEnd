@@ -1,10 +1,12 @@
 // Contract tests — transport adapter peels every envelope variant to canonical shape.
-// Mocks fetch for apiFetch generic peeling and asserts direct peel helpers for keyed/paginated shapes.
+// Mocks fetch for apiFetch generic peeling (the exact path production takes) and asserts
+// peelToCanonical / peelEnvelope / resource-module GPU canonicalization directly.
 // No page mounting — pure transport function tests.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch } from '@/lib/api'
-import { peelEnvelope, peelArray, peelArrayMany, peelOne, peelPaginated, peelGpuCatalog } from '@/lib/transport'
+import { peelEnvelope, peelToCanonical } from '@/lib/transport'
+import { peelGpuCatalog } from '@/lib/resources/gpu'
 
 // Helper to mock global fetch returning JSON
 function mockFetchJson(json: unknown, contentType = 'application/json') {
@@ -20,7 +22,7 @@ function mockFetchJson(json: unknown, contentType = 'application/json') {
   } as unknown as Response)
 }
 
-describe('transport contract — apiFetch peels generic envelope via private adapter', () => {
+describe('transport contract — apiFetch peels generic envelope via peelToCanonical', () => {
   const origFetch = globalThis.fetch
 
   afterEach(() => {
@@ -120,121 +122,106 @@ describe('transport contract — peelEnvelope direct', () => {
   })
 })
 
-describe('transport contract — peelArray peels 6+ keyed variants to same canonical T[]', () => {
+describe('transport contract — peelToCanonical peels keyed collection variants to the same T[]', () => {
   const key = 'models'
   const canonical = [{ id: 'a' }, { id: 'b' }]
 
   it('bare array', () => {
-    expect(peelArray(canonical, key)).toEqual(canonical)
+    expect(peelToCanonical(canonical)).toEqual(canonical)
   })
   it('{ models: T[] } keyed', () => {
-    expect(peelArray({ models: canonical }, key)).toEqual(canonical)
+    expect(peelToCanonical({ models: canonical })).toEqual(canonical)
   })
   it('{ data: T[] } generic array', () => {
-    expect(peelArray({ data: canonical }, key)).toEqual(canonical)
+    expect(peelToCanonical({ data: canonical })).toEqual(canonical)
   })
   it('{ data: { models: T[] } }', () => {
-    expect(peelArray({ data: { models: canonical } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ data: { models: canonical } })).toEqual(canonical)
   })
   it('{ success, data: T[] }', () => {
-    expect(peelArray({ success: true, data: canonical }, key)).toEqual(canonical)
+    expect(peelToCanonical({ success: true, data: canonical })).toEqual(canonical)
   })
   it('{ success, data: { models: T[] } }', () => {
-    expect(peelArray({ success: true, data: { models: canonical } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ success: true, data: { models: canonical } })).toEqual(canonical)
   })
   it('{ data: { data: T[] } } double nested array', () => {
-    expect(peelArray({ data: { data: canonical } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ data: { data: canonical } })).toEqual(canonical)
   })
   it('{ data: { data: { models: T[] } } } 4-level', () => {
-    expect(peelArray({ data: { data: { models: canonical } } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ data: { data: { models: canonical } } })).toEqual(canonical)
   })
   it('pagination wrapper { models: T[], total }', () => {
-    expect(peelArray({ models: canonical, total: 2 }, key)).toEqual(canonical)
+    expect(peelToCanonical({ models: canonical, total: 2 })).toEqual(canonical)
   })
   it('pagination wrapper { models: T[], pagination: { total } }', () => {
-    expect(peelArray({ models: canonical, pagination: { total: 2 } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ models: canonical, pagination: { total: 2 } })).toEqual(canonical)
   })
   it('{ data: { models: T[] }, total } nested pagination', () => {
-    expect(peelArray({ data: { models: canonical, total: 2 } }, key)).toEqual(canonical)
+    expect(peelToCanonical({ data: { models: canonical, total: 2 } })).toEqual(canonical)
   })
-  it('bare array via peelArrayMany with multiple keys', () => {
-    expect(peelArrayMany({ data: { keys: canonical } }, ['models', 'keys'])).toEqual(canonical)
+  it('lone array property without a known key strips to the array (quantization options)', () => {
+    const options = [{ method: 'awq', bits: 4 }]
+    expect(peelToCanonical({ data: { options } })).toEqual(options)
+    expect(peelToCanonical({ options })).toEqual(options)
   })
-  it('peelPaginated extracts items and total', () => {
-    const r1 = peelPaginated({ models: canonical, total: 10 }, key)
-    expect(r1).toEqual({ items: canonical, total: 10 })
-    const r2 = peelPaginated({ data: canonical, total: 5 }, 'data')
-    expect(r2).toEqual({ items: canonical, total: 5 })
-    const r3 = peelPaginated({ data: { models: canonical }, pagination: { total: 7 } }, key)
-    // total at top not in data, but data has no total, so check pagination fallback
-    // Our implementation checks top pagination, not nested, so total undefined is okay; just items asserts
-    expect(r3.items).toEqual(canonical)
+  it('unknown lone array + non-meta sibling stays wrapped', () => {
+    const arr = [{ id: 'a' }]
+    expect(peelToCanonical({ widgets: arr, other: true })).toEqual({ widgets: arr, other: true })
+  })
+  it(`handles ${key}/jobs/keys/records/usage collection keys`, () => {
+    const arr = [{ id: 'k1' }]
+    expect(peelToCanonical({ jobs: arr })).toEqual(arr)
+    expect(peelToCanonical({ keys: arr })).toEqual(arr)
+    expect(peelToCanonical({ data: { records: arr } })).toEqual(arr)
+    expect(peelToCanonical({ data: { usage: arr } })).toEqual(arr)
   })
 })
 
-describe('transport contract — peelOne peels singleton variants to same canonical T', () => {
-  it('bare object with id', () => {
+describe('transport contract — peelToCanonical singleton keys', () => {
+  it('bare object with id passes through', () => {
     const obj = { id: 'v1', lineageType: 'upload' }
-    expect(peelOne(obj, 'version')).toEqual(obj)
+    expect(peelToCanonical(obj)).toEqual(obj)
   })
   it('{ version: T } keyed', () => {
     const v = { id: 'v1', lineageType: 'upload' }
-    expect(peelOne({ version: v }, 'version')).toEqual(v)
+    expect(peelToCanonical({ version: v })).toEqual(v)
+    expect(peelToCanonical({ data: { version: v } })).toEqual(v)
   })
-  it('{ data: T } generic', () => {
-    const v = { id: 'v2' }
-    expect(peelOne({ data: v })).toEqual(v)
+  it('{ deployment: T } keyed (detail pages)', () => {
+    const d = { id: 'dep1', name: 'n', state: 'ready' }
+    expect(peelToCanonical({ deployment: d })).toEqual(d)
+    expect(peelToCanonical({ success: true, data: { deployment: d } })).toEqual(d)
   })
-  it('{ data: { version: T } }', () => {
-    const v = { id: 'v3' }
-    expect(peelOne({ data: { version: v } }, 'version')).toEqual(v)
+  it('{ job: T, progress, status } → job (progress/status siblings dropped)', () => {
+    const job = { id: 'job1', state: 'running' }
+    expect(peelToCanonical({ job, progress: { percent: 5 }, status: { state: 'running' } })).toEqual(job)
   })
-  it('{ success, data: T }', () => {
-    const v = { id: 'v4' }
-    expect(peelOne({ success: true, data: v })).toEqual(v)
+  it("{ key: 'sk-…' } string value is NOT peeled (created api-key flat shape survives)", () => {
+    const flat = { key: 'sk-abc', keyId: 'id1', keyPrefix: 'sk-abc', id: 'id1', name: 'k', prefix: 'sk-abc', scopes: [], createdAt: 't' }
+    expect(peelToCanonical(flat)).toEqual(flat)
   })
-  it('{ data: { data: T } } double nested bare', () => {
-    const v = { id: 'v5' }
-    expect(peelOne({ data: { data: v } })).toEqual(v)
+  it('id-less singleton guard exceptions: plan / result / estimate / catalog', () => {
+    const plan = { gpuType: 'A100-80G', gpuCount: 1, vramBreakdown: { totalRequiredMb: 20000 } }
+    expect(peelToCanonical({ plan })).toEqual(plan)
+    expect(peelToCanonical({ success: true, data: { plan } })).toEqual(plan)
+    const result = { valid: true, plan: { gpuType: 'L20-48G' } }
+    expect(peelToCanonical({ result })).toEqual(result)
+    const estimate = { estimatedTps: 3000, ttftTier: 'standard' }
+    expect(peelToCanonical({ estimate })).toEqual(estimate)
+    const catalog = { specs: [{ id: 'A100-80G' }], offerings: {}, lastRefreshedAt: '2026-09-07T00:00:00Z' }
+    expect(peelToCanonical({ catalog, pricing: {} })).toEqual(catalog)
   })
-  it('{ data: { version: T }, success } variant', () => {
-    const v = { id: 'v6' }
-    expect(peelOne({ success: true, data: { version: v } }, 'version')).toEqual(v)
+  it('multi-key payloads without a matching singleton stay intact (eval {run, report})', () => {
+    const payload = { run: { id: 'r1', state: 'completed' }, report: { candidate: { examples: [] } } }
+    expect(peelToCanonical(payload)).toEqual(payload)
   })
-  it('{ data: { data: { version: T } } } deep', () => {
-    const v = { id: 'v7' }
-    expect(peelOne({ data: { data: { version: v } } }, 'version')).toEqual(v)
-  })
-  it('returns null for array input', () => {
-    expect(peelOne([{ id: 'a' }])).toBeNull()
-  })
-})
-
-describe('transport contract — observability/gpu/billing style envelopes', () => {
-  it('handles catalog-like { gpus: T[] } via peelArray', () => {
-    const gpus = [{ gpuType: 'A100' }]
-    expect(peelArray({ gpus }, 'gpus')).toEqual(gpus)
-    expect(peelArray({ data: { gpus } }, 'gpus')).toEqual(gpus)
-    expect(peelArray({ data: { data: { gpus } } }, 'gpus')).toEqual(gpus)
-  })
-  it('handles training { jobs: T[] }', () => {
-    const jobs = [{ id: 'j1' }]
-    expect(peelArray({ jobs }, 'jobs')).toEqual(jobs)
-    expect(peelArray({ data: { jobs } }, 'jobs')).toEqual(jobs)
-  })
-  it('handles apikeys { keys: T[] }', () => {
-    const keys = [{ id: 'k1' }]
-    expect(peelArray({ keys }, 'keys')).toEqual(keys)
-    expect(peelArray({ data: { keys } }, 'keys')).toEqual(keys)
-  })
-  it('handles quantization { version: T } via peelOne', () => {
-    const v = { id: 'q1' }
-    expect(peelOne({ version: v }, 'version')).toEqual(v)
-    expect(peelOne({ data: { version: v } }, 'version')).toEqual(v)
+  it('lone keyed object without id and without exception stays wrapped', () => {
+    const capacity = { gpuType: 'A100-80G', availableCount: 3 }
+    expect(peelToCanonical({ capacity })).toEqual({ capacity })
   })
 })
 
-describe('transport contract — GET /gpu/catalog canonicalization (peelGpuCatalog)', () => {
+describe('transport contract — GET /gpu/catalog canonicalization (resources/gpu)', () => {
   const wire = {
     success: true,
     data: {
@@ -254,6 +241,16 @@ describe('transport contract — GET /gpu/catalog canonicalization (peelGpuCatal
   }
   it('peels { catalog: { specs, offerings }, pricing } to a flat spec list with per-second price', () => {
     expect(peelGpuCatalog(wire)).toEqual([
+      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920, pricePerSecondCny: 17.28 / 3600 },
+      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576, pricePerSecondCny: 5.76 / 3600 },
+    ])
+  })
+  it('peels through the canonical peeler first (catalog singleton exception)', () => {
+    // {success,data:{catalog,…}} → the inner catalog object (pricing sibling dropped —
+    // nothing consumes it; sizing bodies need specs+offerings+lastRefreshedAt).
+    const inner = peelToCanonical<Record<string, unknown>>(wire)
+    expect(inner).toEqual(wire.data.catalog)
+    expect(peelGpuCatalog(inner)).toEqual([
       { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920, pricePerSecondCny: 17.28 / 3600 },
       { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576, pricePerSecondCny: 5.76 / 3600 },
     ])

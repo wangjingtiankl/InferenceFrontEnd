@@ -1,9 +1,11 @@
-// Contract tests: every mock response must peel, via the frontend's own transport
-// helpers, to the canonical shape the console pages consume.
+// Contract tests: every mock response must peel, via the frontend's own canonical
+// peeler (the exact function apiFetch runs), to the shape the console pages consume.
 
 import { describe, expect, it } from 'vitest'
-import { peelEnvelope, peelArray, peelOne } from '../src/lib/transport'
-import { getBillingRollup, buildDailySeries } from '../src/lib/billing'
+import { peelEnvelope, peelToCanonical } from '../src/lib/transport'
+import { peelGpuCatalog } from '../src/lib/resources/gpu'
+import { getBillingRollup } from '../src/lib/resources/billing'
+import { buildDailySeries } from '../src/lib/billing'
 import { callAsync, makeDb, demoCookie, DEMO, ORG } from './testkit'
 
 describe('system & auth', () => {
@@ -41,7 +43,7 @@ describe('system & auth', () => {
     expect(res.header('set-cookie')).toContain('session=')
     const cookie = { session: /session=([^;]+)/.exec(res.header('set-cookie') ?? '')?.[1] ?? '' }
     const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie })
-    const orgs = peelArray<{ name: string }>(orgsRes.json(), 'orgs')
+    const orgs = peelToCanonical<{ name: string }[]>(orgsRes.json())
     expect(orgs.length).toBeGreaterThan(0)
   })
 
@@ -56,7 +58,7 @@ describe('orgs & api keys', () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', '/orgs', { cookie })
-    const orgs = peelArray<{ id: string; name: string; role?: string }>(res.json(), 'orgs')
+    const orgs = peelToCanonical<{ id: string; name: string; role?: string }[]>(res.json())
     expect(orgs.map((o) => o.name)).toContain('acme')
   })
 
@@ -64,7 +66,7 @@ describe('orgs & api keys', () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/api-keys?orgId=${ORG}`, { cookie })
-    const keys = peelArray<{ prefix?: string; keyPrefix?: string; name: string }>(res.json(), 'keys')
+    const keys = peelToCanonical<{ prefix?: string; keyPrefix?: string; name: string }[]>(res.json())
     expect(keys.length).toBeGreaterThan(0)
     expect(keys[0]!.keyPrefix).toBeTruthy()
     expect(keys[0]!.prefix).toBeTruthy()
@@ -75,7 +77,9 @@ describe('orgs & api keys', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
     expect(res.statusCode).toBe(201)
-    const data = peelEnvelope<{ key: string; id: string; name: string }>(res.json())
+    // apiFetch peels {success,data:{…flat…}} → the flat object ('key' is a string,
+    // so the guarded 'key' singleton skips it).
+    const data = peelToCanonical<{ key: string; id: string; name: string }>(res.json())
     expect(data.key.startsWith('sk-')).toBe(true)
     expect(data.name).toBe('ci-key')
   })
@@ -94,23 +98,29 @@ describe('model registry & gpu', () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })
-    const models = peelArray<{ id: string; orgId: string; name: string; lifecycleState: string }>(res.json(), 'models')
+    const models = peelToCanonical<{ id: string; orgId: string; name: string; lifecycleState: string }[]>(res.json())
     expect(models.length).toBeGreaterThan(0)
     expect(models[0]!.orgId).toBe(ORG)
     expect(['active', 'deprecated', 'deleted']).toContain(models[0]!.lifecycleState)
   })
 
-  it('GET /gpu/catalog peels `specs` with vramMb + pricePerSecondCny (page requirements)', async () => {
+  it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb + per-second price', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/gpu/catalog?orgId=${ORG}`, { cookie })
-    const specs = peelArray<{ id: string; vramMb: number; pricePerSecondCny: number; vramGb: number }>(res.json(), 'specs')
-    expect(specs.length).toBeGreaterThanOrEqual(4)
-    expect(specs[0]!.vramMb).toBeGreaterThan(0)
-    expect(specs[0]!.pricePerSecondCny).toBeGreaterThan(0)
+    expect(res.statusCode).toBe(200)
+    // peelToCanonical's 'catalog' exception returns the inner catalog object…
+    const inner = peelToCanonical<{ specs: unknown[]; offerings: Record<string, unknown>; lastRefreshedAt: string }>(res.json())
+    expect(Array.isArray(inner.specs)).toBe(true)
+    expect(inner.lastRefreshedAt).toBeTruthy()
+    // …and resources/gpu canonicalizes specs+offerings to the page-facing entries.
+    const entries = peelGpuCatalog(inner)
+    expect(entries.length).toBeGreaterThanOrEqual(4)
+    expect(entries[0]!.vramMb).toBeGreaterThan(0)
+    expect(entries[0]!.pricePerSecondCny).toBeGreaterThan(0)
   })
 
-  it('sizing plan returns the plan FLAT (Deployments wizard reads planObj.gpuType)', async () => {
+  it('POST /sizing/plan answers {plan} and peels to the plan object (wizard reads planObj.gpuType)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/sizing/plan?orgId=${ORG}`, {
@@ -118,21 +128,36 @@ describe('model registry & gpu', () => {
       body: { versionId: 'ver_qwenv10000000000000000', orgId: ORG },
     })
     expect(res.statusCode).toBe(200)
-    const plan = peelEnvelope<{ gpuType: string; gpuCount: number; vramBreakdown: Record<string, number> }>(res.json())
+    // Backend wraps {plan}; the peeler's 'plan' exception returns the plan object.
+    expect((res.json() as { success: boolean; data: { plan: unknown } }).data.plan).toBeTruthy()
+    const plan = peelToCanonical<{ gpuType: string; gpuCount: number; vramBreakdown: Record<string, number> }>(res.json())
     expect(plan.gpuType).toBeTruthy()
     expect(plan.gpuCount).toBeGreaterThanOrEqual(1)
     expect(plan.vramBreakdown.totalRequiredMb).toBeGreaterThan(0)
   })
 
-  it('quantization options keep the {options} wrapper (page reads opts.data?.options)', async () => {
+  it('POST /sizing/validate-override peels {result} to the result object', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/sizing/validate-override?orgId=${ORG}`, {
+      cookie,
+      body: { gpuType: 'A100-80G', gpuCount: 8, detection: { minVramMb: 16384 } },
+    })
+    expect(res.statusCode).toBe(200)
+    const result = peelToCanonical<{ valid: boolean; plan?: { gpuType: string; gpuCount: number } }>(res.json())
+    expect(result.valid).toBe(true)
+    expect(result.plan?.gpuType).toBe('A100-80G')
+  })
+
+  it('GET /quantization/options/:v peels {options} to the bare QuantizationOption[] the panel consumes', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/quantization/options/ver_qwenv10000000000000000?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    const data = peelEnvelope<{ options: { method: string; bits: number; estimatedVramMb: number }[]; versionId: string }>(res.json())
-    expect(Array.isArray(data.options)).toBe(true)
-    expect(data.options.length).toBe(5)
-    expect(data.options.every((o) => o.estimatedVramMb > 0)).toBe(true)
+    const options = peelToCanonical<{ method: string; bits: number; estimatedVramMb: number }[]>(res.json())
+    expect(Array.isArray(options)).toBe(true)
+    expect(options.length).toBe(5)
+    expect(options.every((o) => o.estimatedVramMb > 0)).toBe(true)
   })
 })
 
@@ -146,7 +171,7 @@ describe('upload flow', () => {
       body: { sha256: sha, sizeBytes: 1234, contentType: 'application/octet-stream' },
     })
     expect(init.res.statusCode).toBe(200)
-    const initBody = peelEnvelope<{ uploadUrl: string; blobKey: string }>(init.res.json())
+    const initBody = peelToCanonical<{ uploadUrl: string; blobKey: string }>(init.res.json())
     expect(initBody.uploadUrl).toBe(`/__mock/blob/${sha}`)
     expect(initBody.blobKey).toBe(`blobs/${sha}`)
 
@@ -158,7 +183,8 @@ describe('upload flow', () => {
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 1234, refcount: 1, createdAt: new Date().toISOString() })
     const done = await callAsync(db, 'POST', `/artifacts/blobs/complete?orgId=${ORG}`, { cookie, body: { sha256: sha, size: 1234, originalPath: 'model.safetensors' } })
     expect(done.res.statusCode).toBe(200)
-    const blob = peelEnvelope<{ blob: { sha256: string; size: number } }>(done.res.json())
+    // {blob: {sha256,…}} passes through unpeeled ('blob' value has no id).
+    const blob = peelToCanonical<{ blob: { sha256: string; size: number } }>(done.res.json())
     expect(blob.blob.sha256).toBe(sha)
   })
 
@@ -170,8 +196,8 @@ describe('upload flow', () => {
       body: { orgId: ORG, manifestUri: 'models/x/9/manifest.json', tag: 'v9' },
     })
     expect(created.res.statusCode).toBe(200)
-    // apiFetch peels {success,data:{version}} → the version object (peelOne emulates it)
-    const version = peelOne<{ id: string; lifecycleState: string; detectionResult: { family: string } | null }>(created.res.json(), 'version')
+    // apiFetch peels {success,data:{version}} → the version object (peelToCanonical)
+    const version = peelToCanonical<{ id: string; lifecycleState: string; detectionResult: { family: string } | null }>(created.res.json())
     expect(version?.lifecycleState).toBe('available')
     expect(version?.detectionResult?.family).toBe('qwen')
   })
@@ -183,7 +209,7 @@ describe('billing & observability', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
-    const data = peelEnvelope<Record<string, unknown>>(res.json())
+    const data = peelToCanonical<Record<string, unknown>>(res.json())
     const rollup = getBillingRollup(data)
     expect(rollup).not.toBeNull()
     expect((rollup?.cost ?? 0)).toBeGreaterThan(0)
@@ -194,7 +220,7 @@ describe('billing & observability', () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/usage?orgId=${ORG}`, { cookie })
-    const records = peelArray<{ periodStart: string; costCny: number; qty: number }>(res.json(), 'records')
+    const records = peelToCanonical<{ periodStart: string; costCny: number; qty: number }[]>(res.json())
     expect(records.length).toBeGreaterThan(10)
     const days = buildDailySeries(records, null, null)
     expect(days.length).toBeGreaterThan(0)
@@ -206,7 +232,7 @@ describe('billing & observability', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/deployments/dep_qwentest0000000000000?orgId=${ORG}`, { cookie })
     // apiFetch peels {success,data:{deployment}} → the deployment object
-    const dep = peelOne<{ deploymentId: string; state: string; health: string; metrics: { requests: number } }>(res.json(), 'deployment')
+    const dep = peelToCanonical<{ deploymentId: string; state: string; health: string; metrics: { requests: number } }>(res.json())
     expect(dep?.deploymentId).toBe('dep_qwentest0000000000000')
     expect(dep?.health).toBe('healthy')
     expect(dep?.metrics.requests).toBeGreaterThan(0)
@@ -221,7 +247,7 @@ describe('org isolation', () => {
     const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
     const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
     const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
-    const otherOrg = peelArray<{ id: string }>(orgsRes.json(), 'orgs')[0]!.id
+    const otherOrg = peelToCanonical<{ id: string }[]>(orgsRes.json())[0]!.id
 
     const { res } = await callAsync(db, 'GET', `/models/mdl_qwentest000000000000000?orgId=${otherOrg}`, { cookie })
     expect(res.statusCode).toBe(404)

@@ -3,8 +3,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { evalsKeys, fetchEvalRun, createEvalRun, type RunResponse } from '@/lib/resources/evals'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -17,8 +18,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { EvalExampleScore, EvalReport, EvalRun } from '@/types/api'
-
-type RunResponse = { run: EvalRun; report: EvalReport | null }
 
 type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
 
@@ -45,8 +44,8 @@ export function EvalDetail() {
   const navigate = useNavigate()
 
   const runQ = useOrgQuery(
-    ['eval-run', runId],
-    (orgId) => apiFetch<RunResponse>(`/eval/runs/${runId}`, { orgId }),
+    evalsKeys.run(runId ?? ''),
+    (orgId) => fetchEvalRun(orgId, runId ?? ''),
     {
       enabled: !!runId,
       pollWhile: (data) => {
@@ -59,15 +58,11 @@ export function EvalDetail() {
 
   const rerun = useOrgMutation(
     (orgId, run: EvalRun) =>
-      apiFetch<EvalRun>('/eval/runs', {
-        method: 'POST',
-        body: JSON.stringify({
-          orgId,
-          candidateVersionId: run.candidateVersionId,
-          baseVersionId: run.baseVersionId,
-          datasetId: run.datasetId,
-          scorer: run.scorer,
-        }),
+      createEvalRun(orgId, {
+        candidateVersionId: run.candidateVersionId,
+        baseVersionId: run.baseVersionId,
+        datasetId: run.datasetId,
+        scorer: run.scorer,
       }),
     {
       onSuccess: (run) => {

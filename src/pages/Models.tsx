@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { modelsKeys, fetchModels, createModel } from '@/lib/resources/models'
+import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -19,7 +21,6 @@ import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
 import i18n from '@/i18n'
-import type { Model } from '@/types/api'
 
 export function Models() {
   const { t } = useTranslation()
@@ -31,18 +32,14 @@ export function Models() {
   const [desc, setDesc] = useState('')
   const [err, setErr] = useState<string | null>(null)
 
-  const list = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
+  const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
   const create = useOrgMutation(
     (orgId) => {
       const payload: { name: string; description?: string } = { name: name.trim() }
       const trimmedDesc = desc.trim()
       if (trimmedDesc) payload.description = trimmedDesc
-      return apiFetch<Model>('/models', {
-        method: 'POST',
-        orgId,
-        body: JSON.stringify(payload),
-      })
+      return createModel(orgId, payload)
     },
     {
       onSuccess: () => {
@@ -287,11 +284,7 @@ export async function uploadBlobFlow(file: File, orgId: string, locale?: string)
   const sha256 = await sha256Hex(file)
   // Real wire contract: init-upload takes the content-addressed {blobKey};
   // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
-  const init = await apiFetch<{ uploadUrl: string; blobKey: string }>('/artifacts/blobs/init-upload', {
-    method: 'POST',
-    orgId,
-    body: JSON.stringify({ blobKey: sha256 }),
-  })
+  const init = await initBlobUpload(orgId, sha256)
   const put = await fetch(init.uploadUrl, {
     method: 'PUT',
     body: file,
@@ -302,10 +295,6 @@ export async function uploadBlobFlow(file: File, orgId: string, locale?: string)
     const tr = (i18n.getFixedT(effectiveLocale as string) as unknown as (k: string, o?: Record<string, unknown>) => string) || ((k:string)=>k)
     throw new Error(tr('models.upload.putFailed', { status: put.status, message }))
   }
-  await apiFetch('/artifacts/blobs/complete', {
-    method: 'POST',
-    orgId,
-    body: JSON.stringify({ sha256, size: file.size, originalPath: file.name }),
-  })
+  await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
   return { blobKey: init.blobKey, sha256 }
 }

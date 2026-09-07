@@ -4,13 +4,19 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
+import { fetchReady, systemKeys } from '@/lib/resources/system'
+import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
+import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
+import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
+import { fetchInferenceUsage, billingKeys } from '@/lib/resources/billing'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import { fmtCny, getBillingRollup } from '@/lib/billing'
+import { fmtCny } from '@/lib/billing'
+import { getBillingRollup } from '@/lib/resources/billing'
 import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
@@ -84,40 +90,36 @@ export function Dashboard() {
   // Non-org health probe — fixed 30s cadence regardless of org, stays on raw
   // useQuery (useOrgQuery would org-gate it and change the shared cache key).
   const ready = useQuery({
-    queryKey: ['health-probe'],
-    queryFn: () => apiFetch<{ status: string }>('/ready'),
+    queryKey: systemKeys.health,
+    queryFn: () => fetchReady(),
     refetchInterval: 30000,
     retry: 1,
     refetchOnWindowFocus: false,
   })
 
   const deployments = useOrgQuery(
-    ['deployments'],
-    (orgId) => apiFetch<Deployment[]>('/deployments', { orgId }),
+    deploymentsKeys.list,
+    (orgId) => fetchDeployments(orgId),
     { retry: 1, refetchOnWindowFocus: false },
   )
 
   const datasetsQ = useOrgQuery(
-    ['datasets'],
-    (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }),
+    datasetsKeys.list,
+    (orgId) => fetchDatasets(orgId),
     { retry: 1, refetchOnWindowFocus: false },
   )
 
   const jobsQ = useOrgQuery(
-    ['training-jobs'],
-    (orgId) => apiFetch<TrainingJob[]>('/training/jobs', { orgId, params: { limit: '20' } as unknown as Record<string, string> }),
+    trainingKeys.jobs,
+    (orgId) => fetchTrainingJobs(orgId, { limit: '20' }),
     { retry: 1, refetchOnWindowFocus: false },
   )
 
   const month = useMemo(() => monthRangeIso(new Date()), [])
   // Builder key form: this legacy key has the discriminator before the org slot.
   const billing = useOrgQuery(
-    (orgId) => ['billing-inference', 'dashboard-month', orgId, month.label],
-    (orgId) =>
-      apiFetch<unknown>('/billing/inference/usage', {
-        orgId,
-        params: { startDate: month.start, endDate: month.end },
-      }),
+    billingKeys.inferenceMonth(month.label),
+    (orgId) => fetchInferenceUsage(orgId, month.start, month.end),
     { retry: 1, refetchOnWindowFocus: false },
   )
 

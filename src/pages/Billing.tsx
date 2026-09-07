@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { apiFetch } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
-import { getBillingRollup, buildDailySeries, fmtCny, formatCurrencyPair } from '@/lib/billing'
+import { buildDailySeries, fmtCny, formatCurrencyPair } from '@/lib/billing'
+import { getBillingRollup, usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, billingKeys } from '@/lib/resources/billing'
+import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
 import { BarChart3, TrendingUp, Loader2 } from '@/components/ui/icon'
@@ -42,12 +43,6 @@ function formatSummary(data: unknown, locale: Locale, t: (k: string, o?: unknown
   const keys = Object.keys(obj)
   if (keys.length === 0) return t('billing.emptyObject')
   return keys.slice(0, 4).join(', ')
-}
-
-function gpuLabel(g: unknown): string {
-  const r = g as Record<string, unknown>
-  const v = (r.id ?? r.type ?? r.gpuType ?? r.name) as unknown
-  return v != null ? String(v) : ''
 }
 
 function UsageBlock({
@@ -336,43 +331,31 @@ export function Billing() {
   // Builder key forms: the date-range params come after the org slot in these
   // legacy keys, so the org id must not be re-appended at the end.
   const inference = useOrgQuery(
-    (orgId) => ['billing-inference', orgId, range.from, range.to],
+    billingKeys.inference(range.from, range.to),
     (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
-      const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
-      const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
-      return apiFetch<unknown>('/billing/inference/usage', {
-        orgId,
-        params: { startDate, endDate },
-      })
+      const { startDate, endDate } = usageWindow(range.from, range.to)
+      return fetchInferenceUsage(orgId, startDate, endDate)
     },
     { enabled: !!range.from && !!range.to },
   )
 
   const training = useOrgQuery(
-    (orgId) => ['billing-training', orgId, range.from, range.to],
+    billingKeys.training(range.from, range.to),
     (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
-      const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
-      const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
-      return apiFetch<unknown>('/billing/training/usage', {
-        orgId,
-        params: { startDate, endDate },
-      })
+      const { startDate, endDate } = usageWindow(range.from, range.to)
+      return fetchTrainingUsage(orgId, startDate, endDate)
     },
     { enabled: !!range.from && !!range.to },
   )
 
   const storage = useOrgQuery(
-    (orgId) => ['billing-storage', orgId, range.from, range.to],
+    billingKeys.storage(range.from, range.to),
     (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
-      const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
-      const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
-      return apiFetch<unknown>('/billing/storage/usage', {
-        orgId,
-        params: { startDate, endDate },
-      })
+      const { startDate, endDate } = usageWindow(range.from, range.to)
+      return fetchStorageUsage(orgId, startDate, endDate)
     },
     { enabled: !!range.from && !!range.to },
   )
@@ -815,26 +798,11 @@ function EstimateBox() {
   const [err, setErr] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
 
-  const catalogQuery = useOrgQuery(
-    ['gpu-catalog'],
-    (orgId) => apiFetch<unknown[]>('/gpu/catalog', { orgId } as never),
-  )
+  const catalogQuery = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
 
+  // Canonical entries from @/lib/resources/gpu — the option value is the GPU type id.
   const gpuOptions: string[] = useMemo(() => {
-    const d = catalogQuery.data
-    if (!d) return []
-    // Real backend shape: { catalog: { specs, offerings }, pricing } — or a
-    // bare array in older envelopes. gpuLabel reads id/name off entries.
-    const r = (d && typeof d === 'object' && !Array.isArray(d) ? d : {}) as Record<string, unknown>
-    const catalog = (r.catalog && typeof r.catalog === 'object' ? r.catalog : {}) as Record<string, unknown>
-    const arr: unknown[] = Array.isArray(d)
-      ? (d as unknown[])
-      : Array.isArray(catalog.specs)
-        ? (catalog.specs as unknown[])
-        : Array.isArray(r.specs)
-          ? (r.specs as unknown[])
-          : []
-    return arr.map((g) => gpuLabel(g)).filter((s) => s && s !== '—')
+    return (catalogQuery.data ?? []).map((g) => g.id).filter((s) => s && s !== '—')
   }, [catalogQuery.data])
 
   const handleEstimate = async () => {
@@ -843,11 +811,7 @@ function EstimateBox() {
     setDateError(null)
     setLoading(true)
     try {
-      const r = await apiFetch<unknown>('/billing/training/estimate', {
-        method: 'POST',
-        orgId: activeOrgId ?? undefined,
-        body: JSON.stringify({ modelSizeB, datasetRows, method, epochs, gpuType, gpuCount }),
-      })
+      const r = await fetchTrainingEstimate(activeOrgId, { modelSizeB, datasetRows, method, epochs, gpuType, gpuCount })
       setResult(r)
     } catch (e) {
       setErr(e instanceof Error ? e.message : t('common.failed'))

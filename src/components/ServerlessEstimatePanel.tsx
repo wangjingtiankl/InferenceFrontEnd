@@ -2,14 +2,16 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { fetchServerlessEstimate, createServerlessDeployment, type ServerlessEstimate } from '@/lib/resources/sizing'
+import { fetchDeployment, startDeployment, deploymentsKeys } from '@/lib/resources/deployments'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
-import type { Deployment, ModelVersion } from '@/types/api'
+import type { ModelVersion } from '@/types/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
@@ -18,16 +20,8 @@ import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
  * POST /deployments/serverless → PATCH {action:'start'} → poll), wired to the
  * real backend's four-field user view (no gpuType crosses the wire —
  * deployment-lifecycle module.ts, frontend-contract §7.2).
+ * Wire types live in @/lib/resources/sizing.
  */
-export type ServerlessEstimate = {
-  estimatedTps: number
-  ttftTier: 'standard' | 'low-latency'
-  tokenPriceCnyPerMTokens: number
-  status: 'ready' | 'queuing' | 'needs_attention' | 'undeployable'
-  warnings: string[]
-}
-
-type ServerlessDeployResponse = ServerlessEstimate & { deploymentId: string }
 
 export function ServerlessEstimatePanel({
   orgId,
@@ -59,15 +53,11 @@ export function ServerlessEstimatePanel({
   const estimateM = useOrgMutation(
     async (orgId) => {
       if (!selected?.detectionResult) throw new Error(t('serverless.error.noDetection'))
-      const r = await apiFetch<{ estimate: ServerlessEstimate }>('/sizing/serverless-estimate', {
-        method: 'POST',
-        orgId,
-        body: JSON.stringify({
-          detection: selected.detectionResult,
-          slo: { ttftSensitive, concurrency: 1 },
-        }),
+      // {estimate: {...}} → peeler's 'estimate' exception returns the estimate object.
+      return fetchServerlessEstimate(orgId, {
+        detection: selected.detectionResult,
+        slo: { ttftSensitive, concurrency: 1 },
       })
-      return r.estimate
     },
     {
       onSuccess: (est) => {
@@ -81,14 +71,10 @@ export function ServerlessEstimatePanel({
   const deployM = useOrgMutation(
     async (orgId) => {
       if (!selected) throw new Error(t('serverless.error.noVersion'))
-      const r = await apiFetch<ServerlessDeployResponse>('/deployments/serverless', {
-        method: 'POST',
-        orgId,
-        body: JSON.stringify({
-          modelId,
-          versionId: selected.id,
-          slo: { ttftSensitive, concurrency: 1 },
-        }),
+      const r = await createServerlessDeployment(orgId, {
+        modelId,
+        versionId: selected.id,
+        slo: { ttftSensitive, concurrency: 1 },
       })
       setEstimate({
         estimatedTps: r.estimatedTps,
@@ -100,11 +86,7 @@ export function ServerlessEstimatePanel({
       // deploymentId 'pending' = no row was created (sold out / undeployable).
       if (r.deploymentId && r.deploymentId !== 'pending') {
         // Bring-up is explicit on the control plane: PATCH {action:'start'}.
-        await apiFetch(`/deployments/${r.deploymentId}`, {
-          method: 'PATCH',
-          orgId,
-          body: JSON.stringify({ action: 'start' }),
-        })
+        await startDeployment(orgId, r.deploymentId)
         return r.deploymentId
       }
       return null
@@ -125,8 +107,8 @@ export function ServerlessEstimatePanel({
   // Poll the deployment created by the panel until it settles (ready/idle/…).
   // Builder key form: the deployment id comes after the org slot in this key.
   const deployedQ = useOrgQuery(
-    (orgId) => ['serverless-deployment', orgId, deploymentId],
-    (orgId) => apiFetch<Deployment>(`/deployments/${deploymentId}`, { orgId }),
+    deploymentsKeys.serverlessPanel(deploymentId),
+    (orgId) => fetchDeployment(orgId, deploymentId ?? ''),
     {
       enabled: !!deploymentId,
       pollWhile: (data) => {

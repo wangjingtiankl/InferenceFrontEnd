@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-07
-verified-against: 84dd5002edff3a3bf1ca79db7e5c796c026afeda
+verified-against: 8e850728f2304a6629b48ed1e12820da0ab55afe
 agent-audience: context
 ---
 
@@ -60,7 +60,7 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
 
-**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts:peelEnvelope/peelArray/peelPaginated/peelOne` canonicalize 6+ variants — add new collection/singleton keys there, not per-callsite. `src/lib/api.ts:peelToCanonical` is private (called inside `apiFetch`), not for direct import.
+**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts` is the sole owner: `peelToCanonical` (exported, called inside `apiFetch`) canonicalizes all variants — generic collection/singleton keys live there (id-less domain objects `plan`/`result`/`estimate`/`catalog` are key-specific guard exceptions). Endpoint-specific shapes/URLs live in `src/lib/resources/*` (one documented unwrap per endpoint, only where the generic peeler cannot express it).
 
 **Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
@@ -73,7 +73,8 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 | `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 18 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
-| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope`/`peelArray`/`peelPaginated` (extend keys here) |
+| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` + canonical `peelToCanonical` (exported; extend generic collection/singleton key lists here only) |
+| `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
@@ -101,7 +102,7 @@ Proxy 22 prefixes (authoritative list: `vite.config.ts` proxy block): `/auth`, `
 **Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
 ```ts
-const model = await apiFetch<Model>(`/models/${id}`, { orgId: activeOrgId })
+const model = await fetchModel(activeOrgId, modelId)   // from @/lib/resources/models
 const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployment.name, stream: true })
 for await (const chunk of readSSE(res)) { /* delta */ }
 ```
@@ -114,7 +115,7 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 - Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
-- Never duplicate envelope unwrapping — extend `src/lib/transport.ts` (`peelEnvelope/peelArray/peelPaginated/peelOne`; `peelToCanonical` is private inside `apiFetch`).
+- Never duplicate envelope unwrapping — two tiers: generic collection/singleton keys in `src/lib/transport.ts` (`peelToCanonical`, the function `apiFetch` runs); endpoint-specific shapes/URLs in `src/lib/resources/*`. Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 

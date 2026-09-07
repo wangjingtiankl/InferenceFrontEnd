@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { apiFetch, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { quantizationKeys, fetchQuantizationOptions, preQuantize, selectQuantization } from '@/lib/resources/quantization'
 import { Button } from '@/components/ui/button'
 import { Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
@@ -12,8 +14,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
 import { useTranslation } from 'react-i18next'
-
-type OptionsResponse = { options: QuantizationOption[] }
 
 export function QuantizePanel() {
   const { t } = useTranslation()
@@ -31,24 +31,22 @@ export function QuantizePanel() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
 
-  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
+  const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
   const versionsQ = useOrgQuery(
-    ['model-versions', modelId],
-    (orgId) => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId }),
+    modelsKeys.versions(modelId),
+    (orgId) => fetchModelVersions(orgId, modelId),
     { enabled: !!modelId },
   )
+  // {options: [...]} → the peeler's lone-array rule strips the wrapper to the bare
+  // QuantizationOption[] (the mock's peeler-era extra `versionId` key was removed).
   const opts = useOrgQuery(
-    ['quant-options', versionId],
-    (orgId) => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId }),
+    quantizationKeys.options(versionId),
+    (orgId) => fetchQuantizationOptions(orgId, versionId),
     { enabled: !!versionId },
   )
 
   const pre = useOrgMutation(
-    (orgId) =>
-      apiFetch<unknown>('/quantization/pre-quantize', {
-        method: 'POST',
-        body: JSON.stringify({ orgId, versionId, method: preMethod, bits }),
-      }),
+    (orgId) => preQuantize(orgId, { versionId, method: preMethod, bits }),
     {
       onSuccess: (data) => {
         const peeled = data as Record<string, unknown>
@@ -75,11 +73,7 @@ export function QuantizePanel() {
   )
 
   const sel = useOrgMutation(
-    (orgId) =>
-      apiFetch<unknown>('/quantization/select', {
-        method: 'POST',
-        body: JSON.stringify({ orgId, versionId, method: selectMethod }),
-      }),
+    (orgId) => selectQuantization(orgId, { versionId, method: selectMethod }),
     {
       onSuccess: (data) => {
         setErr(null)
@@ -157,7 +151,7 @@ export function QuantizePanel() {
     )
   }
 
-  const options = opts.data?.options ?? []
+  const options = opts.data ?? []
   const preOptions = options.filter((o) => ['awq', 'gptq', 'gguf'].includes(o.method))
   const rtOptions = options.filter((o) => ['bitsandbytes_4bit', 'fp8'].includes(o.method))
   const baseline = options.length ? Math.max(...options.map((o) => o.estimatedVramMb)) : null
