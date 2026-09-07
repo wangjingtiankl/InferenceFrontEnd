@@ -8,6 +8,7 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { shortId, formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
+import { isEvalActive } from '@/lib/states'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -16,8 +17,6 @@ import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import type { EvalRun, Dataset, Model, ModelVersion } from '@/types/api'
-
-const ACTIVE_EVAL_STATES: Record<string, true> = { queued: true, running: true }
 
 const SCORER_TYPES: Array<EvalRun['scorer']['type']> = ['exact_match', 'contains']
 // Backend eval.maxExamples default (frontend-contract.md §7.6)
@@ -87,7 +86,7 @@ export function Eval() {
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const runs = (q.state.data as unknown as EvalRun[] | undefined) ?? []
-      const hasActive = runs.some((r) => !!ACTIVE_EVAL_STATES[r.state])
+      const hasActive = runs.some((r) => isEvalActive(r.state))
       return hasActive ? EVAL_POLL_MS : false
     },
   })
@@ -186,7 +185,7 @@ export function Eval() {
   const limitInvalid = limit !== '' && (!Number.isFinite(parsedLimit) || parsedLimit <= 0 || parsedLimit > EVAL_MAX_EXAMPLES)
   const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !submit.isPending
 
-  const hasActive = runs.some((r) => !!ACTIVE_EVAL_STATES[r.state])
+  const hasActive = runs.some((r) => isEvalActive(r.state))
   const isPolling = hasActive && !runsQ.isError
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {

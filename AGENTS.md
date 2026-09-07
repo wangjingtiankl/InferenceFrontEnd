@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-06
-verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
+last-verified: 2026-09-07
+verified-against: 8285465b0647b701fb694497e31071f9c6a92c34
 agent-audience: context
 ---
 
@@ -64,6 +64,8 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
+**State machines:** lifecycle enums, pollable/active/terminal sets and UI flow order live in `src/lib/states.ts` (pure leaf, no runtime imports) — pages, `src/types/api.ts` and `mock/db.ts` (type-only import) consume them; never re-declare a state set locally.
+
 ## Key Files & Directories
 
 | Path | Purpose |
@@ -72,10 +74,11 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 18 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope`/`peelArray`/`peelPaginated` (extend keys here) |
+| `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS` (values live here — single source; consumed via TanStack Query `refetchInterval`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |
-| `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) |
+| `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) — state unions imported/re-exported from `src/lib/states.ts` |
 | `src/pages/` | 19 pages: `Landing`, `Login`, `Register`, `Dashboard`, `Models`, `ModelDetail`, `Datasets`, `Training`, `TrainingDetail`, `Eval`, `EvalDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `ApiKeys`, `Billing`, `Observability`, `NotFound`; `Quantization.tsx` is unrouted (route `/quantization` redirects to `/training?tab=quantize`; UI lives in `src/components/QuantizePanel.tsx`) |
 | `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher), `HealthProbe.tsx` (`GET /ready` 30s), `GpuSelectCards` (deploy GPU picker), `ServerlessEstimatePanel`, `QuantizePanel`, `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives |
 | `src/i18n/` + `src/locales/{en,zh}.json` | react-i18next zh/en — user-facing copy via `t()` and `labelKey`/`subKey` in `src/lib/nav.ts`; no hardcoded copy in pages |
@@ -111,6 +114,7 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`.
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
 - Never duplicate envelope unwrapping — extend `src/lib/transport.ts` (`peelEnvelope/peelArray/peelPaginated/peelOne`; `peelToCanonical` is private inside `apiFetch`).
+- Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 
 ## Git Workflow & Boundaries

@@ -18,6 +18,7 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { shortId } from '@/lib/unwrap'
 import { ApiKeys } from '@/pages/ApiKeys'
 import type { Deployment, GatewayError } from '@/types/api'
+import { STREAMABLE_STATES } from '@/lib/states'
 import { useTranslation } from 'react-i18next'
 
 // Injected by vite.config.ts define — seeded demo gateway key when VITE_MOCK is on ('' otherwise).
@@ -28,13 +29,6 @@ const MOCK_DEMO_KEY = typeof __MOCK_DEMO_KEY__ === 'string' ? __MOCK_DEMO_KEY__ 
 /** Backend messages may already embed the code prefix — never show "X: X: …". */
 function errText(code: string, message: string): string {
   return message.startsWith(`${code}: `) ? message : `${code}: ${message}`
-}
-
-const STREAMABLE_STATES: Record<string, true> = {
-  ready: true,
-  idle: true,
-  available: true,
-  cold_starting: true,
 }
 
 const ROUTE_PATH: Record<string, string> = {
@@ -179,7 +173,7 @@ export function Playground() {
   })
 
   const allDeployments = (deps.data ?? []) as Deployment[]
-  const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES[d.state])
+  const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const isValidSk = /^sk-[A-Za-z0-9_-]{16,}$/.test(apiKey.trim())

@@ -11,28 +11,9 @@ import { useLocale } from '@/stores/locale'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, PricingRow } from '@/components/blueprint'
 import type { TrainingJob } from '@/types/api'
+import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-
-const ACTIVE_STATES = [
-  'queued',
-  'provisioning',
-  'initializing',
-  'running',
-  'checkpointing',
-  'finalizing',
-  'cancelling',
-] as const
-
-const FLOW = [
-  'queued',
-  'provisioning',
-  'initializing',
-  'running',
-  'checkpointing',
-  'finalizing',
-  'completed',
-] as const
 
 function CopyBtn({ value, label }: { value: string; label?: string }) {
   const { t } = useTranslation()
@@ -65,7 +46,7 @@ export function TrainingDetail() {
     refetchInterval: (qq) => {
       const data = qq.state.data as TrainingJob | undefined
       const s = data?.state
-      return s && (ACTIVE_STATES as readonly string[]).includes(s) ? TRAINING_POLL_MS : false
+      return s && isTrainingActive(s) ? TRAINING_POLL_MS : false
     },
   })
 
@@ -243,7 +224,7 @@ export function TrainingDetail() {
   const datasetIdStr = String(job.datasetId ?? '—')
   const sourceJobIdStr = sourceJobId ? String(sourceJobId) : '—'
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
-  const isPolling = (ACTIVE_STATES as readonly string[]).includes(job.state)
+  const isPolling = isTrainingActive(job.state)
 
   return (
     <BlueprintShell>
@@ -375,20 +356,20 @@ export function TrainingDetail() {
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
-              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: ACTIVE_STATES.join(' / ') })}</p>
+              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: TRAINING_ACTIVE_STATES.join(' / ') })}</p>
             </div>
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-3">
               <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('trainingDetail.mainFlow')}</div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {FLOW.map((s, idx) => {
+                {TRAINING_STEPPER_FLOW.map((s, idx) => {
                   const isCurrent = job.state === s
                   const isCompleted = s === 'completed'
                   return (
                     <span key={s} className="inline-flex items-center gap-1.5">
                       <Badge variant={stateBadge(s) as never} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : 'bg-enterprise-indigo text-enterprise-text border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
-                      {idx < FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
+                      {idx < TRAINING_STEPPER_FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
                     </span>
                   )
                 })}

@@ -1,0 +1,150 @@
+// Resource state machines — the single source of truth for lifecycle knowledge
+// of Deployment / TrainingJob / ModelVersion / Model / EvalRun: wire state
+// unions, pollable/active/terminal role sets, and UI flow order. Pages,
+// src/types/api.ts and mock/db.ts all import from here — never re-declare a
+// state list locally (pages used to carry verbatim duplicates of these sets).
+//
+// Pure leaf module: type-only imports only, no runtime dependencies, no
+// DOM/env access. Safe for mock production files to `import type` from (the
+// vite.config esbuild bundle erases type imports, so mock keeps zero runtime
+// coupling to src/).
+
+import type { components } from '../types/openapi'
+
+// ---------------------------------------------------------------------------
+// Wire state enums
+// ---------------------------------------------------------------------------
+
+/** Deployment 9-state — openapi.yaml components.schemas.Deployment.state. */
+export type DeploymentState = NonNullable<components['schemas']['Deployment']['state']>
+
+/** TrainingJob 10-state — openapi.yaml components.schemas.TrainingJob.state. */
+export type TrainingState = NonNullable<components['schemas']['TrainingJob']['state']>
+
+/** Model lifecycle — openapi.yaml components.schemas.Model.lifecycleState. */
+export type ModelState = NonNullable<components['schemas']['Model']['lifecycleState']>
+
+/** ModelVersion lifecycle — openapi.yaml components.schemas.ModelVersion.lifecycleState. */
+export type ModelVersionState = NonNullable<components['schemas']['ModelVersion']['lifecycleState']>
+
+/**
+ * EvalRun 4-state (frontend-contract.md §6.3). No openapi.yaml schema exists
+ * for eval runs yet (backend source is Zod in src/modules/eval/service.ts) —
+ * hand-declared here to mirror it; update both together.
+ */
+export type EvalRunState = 'queued' | 'running' | 'completed' | 'failed'
+
+// ---------------------------------------------------------------------------
+// Deployment roles (§6.1)
+// ---------------------------------------------------------------------------
+
+/** Bring-up main flow: creating → provisioning → loading → ready. */
+export const DEPLOYMENT_MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const satisfies readonly DeploymentState[]
+
+/** Idle autoscale branch: ready → idle → scaling_down → scaled_to_zero. */
+export const DEPLOYMENT_IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const satisfies readonly DeploymentState[]
+
+/** Auxiliary states outside the two flows (cold-start retry + failure). */
+export const DEPLOYMENT_AUX_STATES = ['cold_starting', 'failed'] as const satisfies readonly DeploymentState[]
+
+/** States that keep the client polling at DEPLOYMENT_POLL_MS. */
+export const DEPLOYMENT_POLLABLE_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'creating',
+  'provisioning',
+  'loading',
+  'cold_starting',
+  'scaling_down',
+])
+
+/** States where polling stops — the exact complement of DEPLOYMENT_POLLABLE_STATES. */
+export const DEPLOYMENT_TERMINAL_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
+  'ready',
+  'idle',
+  'scaled_to_zero',
+  'failed',
+])
+
+export function isDeploymentPollable(state: DeploymentState): boolean {
+  return DEPLOYMENT_POLLABLE_STATES.has(state)
+}
+
+export function isDeploymentTerminal(state: DeploymentState): boolean {
+  return DEPLOYMENT_TERMINAL_STATES.has(state)
+}
+
+// ---------------------------------------------------------------------------
+// Training roles (§6.2)
+// ---------------------------------------------------------------------------
+
+/** States that keep the client polling at TRAINING_POLL_MS. */
+export const TRAINING_ACTIVE_STATES = [
+  'queued',
+  'provisioning',
+  'initializing',
+  'running',
+  'checkpointing',
+  'finalizing',
+  'cancelling',
+] as const satisfies readonly TrainingState[]
+
+/** Terminal states — polling stops (completed | failed | cancelled). */
+export const TRAINING_TERMINAL_STATES = ['completed', 'failed', 'cancelled'] as const satisfies readonly TrainingState[]
+
+/**
+ * UI stepper order on the job detail page. NOT the mock's internal advance
+ * flow: mock/machines.ts advances a shorter 4-state prefix
+ * (queued→provisioning→initializing→running) before checkpointing/finalizing —
+ * the two sequences describe different things and are deliberately not unified.
+ */
+export const TRAINING_STEPPER_FLOW = [
+  'queued',
+  'provisioning',
+  'initializing',
+  'running',
+  'checkpointing',
+  'finalizing',
+  'completed',
+] as const satisfies readonly TrainingState[]
+
+const TRAINING_ACTIVE: ReadonlySet<TrainingState> = new Set<TrainingState>(TRAINING_ACTIVE_STATES)
+
+const TRAINING_TERMINAL: ReadonlySet<TrainingState> = new Set<TrainingState>(TRAINING_TERMINAL_STATES)
+
+export function isTrainingActive(state: TrainingState): boolean {
+  return TRAINING_ACTIVE.has(state)
+}
+
+export function isTrainingTerminal(state: TrainingState): boolean {
+  return TRAINING_TERMINAL.has(state)
+}
+
+// ---------------------------------------------------------------------------
+// Eval run roles (§6.3)
+// ---------------------------------------------------------------------------
+
+/** States that keep the client polling at EVAL_POLL_MS (queued | running). */
+export const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['queued', 'running'])
+
+/** Terminal states — polling stops (completed | failed). Exact complement of
+ *  EVAL_ACTIVE_STATES over the 4-state union, so `isEvalActive(s)` ≡
+ *  `!isEvalTerminal(s)` for every wire state. */
+export const EVAL_TERMINAL_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['completed', 'failed'])
+
+export function isEvalActive(state: EvalRunState): boolean {
+  return EVAL_ACTIVE_STATES.has(state)
+}
+
+export function isEvalTerminal(state: EvalRunState): boolean {
+  return EVAL_TERMINAL_STATES.has(state)
+}
+
+// ---------------------------------------------------------------------------
+// Playground streaming gate
+// ---------------------------------------------------------------------------
+
+/**
+ * Deployment states from which /v1/* inference may stream. Historical
+ * page-local set copied verbatim — note `available` is a *version* lifecycle
+ * value that was always part of this gate, not a deployment state.
+ */
+export const STREAMABLE_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'available', 'cold_starting'])

@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from '@/lib/api'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
+import { isEvalActive, isEvalTerminal } from '@/lib/states'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyableId } from '@/components/CopyableId'
@@ -19,8 +20,6 @@ import type { EvalExampleScore, EvalReport, EvalRun } from '@/types/api'
 type RunResponse = { run: EvalRun; report: EvalReport | null }
 
 type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
-
-const TERMINAL_EVAL_STATES: Record<string, true> = { completed: true, failed: true }
 
 function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
   return (
@@ -50,7 +49,7 @@ export function EvalDetail() {
     enabled: !!activeOrgId && !!runId,
     refetchInterval: (q) => {
       const state = (q.state.data as unknown as RunResponse | undefined)?.run.state
-      return state && !TERMINAL_EVAL_STATES[state] ? EVAL_POLL_MS : false
+      return state && isEvalActive(state) ? EVAL_POLL_MS : false
     },
   })
 
@@ -90,7 +89,7 @@ export function EvalDetail() {
 
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
-  const isTerminal = run ? !!TERMINAL_EVAL_STATES[run.state] : false
+  const isTerminal = run ? isEvalTerminal(run.state) : false
 
   const columns: Array<Column<ExampleRow>> = [
     { id: 'index', header: '#', cell: (row) => <span className="tabular-nums text-enterprise-muted">{row.index}</span> },

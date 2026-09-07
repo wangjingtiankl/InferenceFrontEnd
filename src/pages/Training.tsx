@@ -16,29 +16,9 @@ import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import { QuantizePanel } from '@/components/QuantizePanel'
 import type { TrainingJob, Dataset, Model, ModelVersion, GpuType } from '@/types/api'
+import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-
-const ACTIVE_TRAINING_STATES: Record<string, true> = {
-  queued: true,
-  provisioning: true,
-  initializing: true,
-  running: true,
-  checkpointing: true,
-  finalizing: true,
-  cancelling: true,
-}
-
-const ACTIVE_STATES: TrainingJob['state'][] = [
-  'queued',
-  'provisioning',
-  'initializing',
-  'running',
-  'checkpointing',
-  'finalizing',
-  'cancelling',
-]
-const TERMINAL_STATES: TrainingJob['state'][] = ['completed', 'failed', 'cancelled']
 
 const METHOD_TITLES: Record<string, string> = {
   sft: 'Supervised fine-tune',
@@ -189,7 +169,7 @@ export function Training() {
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const jobs = (q.state.data as unknown as TrainingJob[] | undefined) ?? []
-      const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[String((j as unknown as Record<string, unknown>).state ?? '')])
+      const hasActive = jobs.some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState))
       return hasActive ? TRAINING_POLL_MS : false
     },
   })
@@ -324,18 +304,18 @@ export function Training() {
 
   const activeCount = useMemo(() => {
     let n = 0
-    for (const s of ACTIVE_STATES) n += stateCounts.get(s) ?? 0
+    for (const s of TRAINING_ACTIVE_STATES) n += stateCounts.get(s) ?? 0
     return n
   }, [stateCounts])
   const terminalCount = useMemo(() => {
     let n = 0
-    for (const s of TERMINAL_STATES) n += stateCounts.get(s) ?? 0
+    for (const s of TRAINING_TERMINAL_STATES) n += stateCounts.get(s) ?? 0
     return n
   }, [stateCounts])
 
   const filteredJobs = useMemo(() => {
-    if (groupFilter === 'active') return jobs.filter((j) => ACTIVE_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
-    if (groupFilter === 'terminal') return jobs.filter((j) => TERMINAL_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
+    if (groupFilter === 'active') return jobs.filter((j) => TRAINING_ACTIVE_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
+    if (groupFilter === 'terminal') return jobs.filter((j) => TRAINING_TERMINAL_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
     return jobs
   }, [jobs, groupFilter])
 
@@ -380,7 +360,7 @@ export function Training() {
     }
   }
 
-  const hasActive = jobs.some((j) => !!ACTIVE_TRAINING_STATES[String((j as unknown as Record<string, unknown>).state ?? '')])
+  const hasActive = jobs.some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState))
   const isPolling = hasActive && !list.isError
 
   return (
@@ -834,8 +814,8 @@ export function Training() {
                         aria-label={t('training.aria.filterByState')}
                       >
                         <option value="">{t('training.form.allStatesServer')}</option>
-                        <optgroup label={t('training.optgroup.active', { count: formatCount(ACTIVE_STATES.length, locale) })}>
-                          {ACTIVE_STATES.map((s) => {
+                        <optgroup label={t('training.optgroup.active', { count: formatCount(TRAINING_ACTIVE_STATES.length, locale) })}>
+                          {TRAINING_ACTIVE_STATES.map((s) => {
                             const c = stateCounts.get(s) ?? 0
                             const stateLabel = t(`training.states.${s}`, { defaultValue: s })
                             return (
@@ -845,8 +825,8 @@ export function Training() {
                             )
                           })}
                         </optgroup>
-                        <optgroup label={t('training.optgroup.terminal', { count: formatCount(TERMINAL_STATES.length, locale) })}>
-                          {TERMINAL_STATES.map((s) => {
+                        <optgroup label={t('training.optgroup.terminal', { count: formatCount(TRAINING_TERMINAL_STATES.length, locale) })}>
+                          {TRAINING_TERMINAL_STATES.map((s) => {
                             const c = stateCounts.get(s) ?? 0
                             const stateLabel = t(`training.states.${s}`, { defaultValue: s })
                             return (

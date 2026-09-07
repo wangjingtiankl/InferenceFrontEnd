@@ -17,15 +17,11 @@ import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { GpuSelectCards } from '@/components/GpuSelectCards'
 import type { Deployment, DeploymentPlan, GpuType, Model, ModelVersion } from '@/types/api'
+import { DEPLOYMENT_AUX_STATES, DEPLOYMENT_IDLE_BRANCH, DEPLOYMENT_MAIN_FLOW, isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
-
-const POLLING_STATES: Record<string, true> = { creating: true, provisioning: true, loading: true, cold_starting: true, scaling_down: true }
-const MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const
-const IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const
-const AUX_STATES = ['cold_starting', 'failed'] as const
 
 function shortId(value: unknown, len = 8): string {
   if (value == null) return '—'
@@ -110,7 +106,7 @@ export function Deployments() {
     enabled: !!activeOrgId,
     refetchInterval: (q) => {
       const deps = (q.state.data ?? []) as Deployment[]
-      const polling = deps.some((d) => POLLING_STATES[d.state])
+      const polling = deps.some((d) => isDeploymentPollable(d.state))
       return polling ? DEPLOYMENT_POLL_MS : false
     },
   })
@@ -142,7 +138,7 @@ export function Deployments() {
   const models: Model[] = modelsQ.data ?? []
   const versions: ModelVersion[] = versionsQ.data ?? []
   const availableVersions = versions.filter((v) => v.lifecycleState === 'available' || !v.lifecycleState)
-  const isPolling = deployments.some((d) => POLLING_STATES[d.state])
+  const isPolling = deployments.some((d) => isDeploymentPollable(d.state))
 
   const selectedModel = useMemo(() => {
     if (!modelId) return null
@@ -403,7 +399,7 @@ export function Deployments() {
               {deployments.map((d) => {
                 const dr = d as unknown as Record<string, unknown>
                 const dState = String(dr.state ?? 'unknown')
-                const polling = !!POLLING_STATES[dState]
+                const polling = isDeploymentPollable(d.state)
                 const nameStr = String(dr.name ?? String(dr.id ?? '—'))
                 const idStr = String(dr.id ?? '')
                 return (
@@ -1081,7 +1077,7 @@ export function Deployments() {
 
           {/* Main flow row: 4 cells in single row, highlighted when count>0 */}
           <div className="grid grid-cols-4 gap-px bg-enterprise-border border border-enterprise-border rounded-none overflow-hidden">
-            {MAIN_FLOW.map((s) => {
+            {DEPLOYMENT_MAIN_FLOW.map((s) => {
               const cnt = stateCounts[s] ?? 0
               const present = cnt > 0
               const h = humanStateLabel(s, { t, domain: 'deployment' })
@@ -1113,7 +1109,7 @@ export function Deployments() {
               <span className="text-enterprise-muted">{t('deployments.stateMachine.autoscale')}</span>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-px bg-enterprise-border border border-enterprise-border rounded-none overflow-hidden">
-              {IDLE_BRANCH.map((s) => {
+              {DEPLOYMENT_IDLE_BRANCH.map((s) => {
                 const cnt = stateCounts[s] ?? 0
                 const present = cnt > 0
                 const h = humanStateLabel(s, { t, domain: 'deployment' })
@@ -1136,7 +1132,7 @@ export function Deployments() {
           {/* AUX states: pills + glossary */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-enterprise-subtle">{t('deployments.stateMachine.aux')}</span>
-            {AUX_STATES.map((s) => {
+            {DEPLOYMENT_AUX_STATES.map((s) => {
               const cnt = stateCounts[s] ?? 0
               const present = cnt > 0
               const h = humanStateLabel(s, { t, domain: 'deployment' })
@@ -1163,7 +1159,7 @@ export function Deployments() {
             <div id="deploy-glossary" className="space-y-2 border border-enterprise-border bg-enterprise-surface p-3">
               <p className="font-mono text-xs font-medium text-enterprise-text">{t('deployments.glossary.title')}</p>
               <BlueprintGrid className="gap-px bg-enterprise-border rounded-none overflow-hidden" cols={2}>
-                {([...MAIN_FLOW, ...IDLE_BRANCH, ...AUX_STATES] as const).map((s, idx) => {
+                {([...DEPLOYMENT_MAIN_FLOW, ...DEPLOYMENT_IDLE_BRANCH, ...DEPLOYMENT_AUX_STATES] as const).map((s, idx) => {
                   const n = String(idx + 1).padStart(2, '0')
                   return (
                     <NumberedRow

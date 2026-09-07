@@ -1,5 +1,12 @@
 // Wire types derived from openapi.yaml components.schemas
 // Keep in sync with F:/InferenceAndTrain/docs/openapi.yaml — regeneration source is Zod in service.ts.
+// Lifecycle state unions live in @/lib/states.ts (single source for pages + mock).
+
+// Relative (not '@') so mock/eval.test.ts → this file also resolves under
+// tsconfig.node.json, which has no paths mapping.
+import type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState } from '../lib/states'
+
+export type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState }
 
 export type ErrorEnvelope = {
   code: string // domain.CODE e.g. core.INVALID_ARGUMENT, model-registry.MODEL_NOT_FOUND
@@ -24,7 +31,7 @@ export type Model = {
   name: string
   description?: string | null
   defaultVersionId: string | null
-  lifecycleState: 'active' | 'deprecated' | 'deleted'
+  lifecycleState: ModelState
   createdAt: string
   updatedAt: string
 }
@@ -47,7 +54,7 @@ export type ModelVersion = {
   modelId: string
   versionNumber: number
   tag?: string | null
-  lifecycleState: 'validating' | 'available' | 'failed' | 'deprecated' | 'deleted'
+  lifecycleState: ModelVersionState
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResult
@@ -65,7 +72,7 @@ export type Deployment = {
   modelId: string
   versionId: string
   name: string
-  state: 'creating' | 'provisioning' | 'loading' | 'ready' | 'idle' | 'scaling_down' | 'scaled_to_zero' | 'cold_starting' | 'failed'
+  state: DeploymentState
   gpuType: string
   gpuCount: number
   tensorParallelSize?: number
@@ -116,7 +123,7 @@ export type TrainingJob = {
   hyperparameters?: Record<string, unknown>
   gpuType: string
   gpuCount: number
-  state: 'queued' | 'provisioning' | 'initializing' | 'running' | 'checkpointing' | 'finalizing' | 'completed' | 'failed' | 'cancelling' | 'cancelled'
+  state: TrainingState
   spec?: Record<string, unknown>
   outputVersionId: string | null
   error?: string | null
@@ -180,7 +187,7 @@ export type EvalRun = {
   candidateVersionId: string
   baseVersionId: string
   datasetId: string
-  state: 'queued' | 'running' | 'completed' | 'failed'
+  state: EvalRunState
   scorer: EvalScorerConfig
   gpuType: string
   examplesCount: number

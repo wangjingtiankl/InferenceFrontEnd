@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import type { Deployment, ModelVersion } from '@/types/api'
+import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 
 /**
@@ -26,14 +27,6 @@ export type ServerlessEstimate = {
 }
 
 type ServerlessDeployResponse = ServerlessEstimate & { deploymentId: string }
-
-const SERVERLESS_POLLING_STATES: Record<string, true> = {
-  creating: true,
-  provisioning: true,
-  loading: true,
-  cold_starting: true,
-  scaling_down: true,
-}
 
 export function ServerlessEstimatePanel({
   orgId,
@@ -132,7 +125,7 @@ export function ServerlessEstimatePanel({
     enabled: !!deploymentId,
     refetchInterval: (q) => {
       const s = q.state.data?.state
-      return s && SERVERLESS_POLLING_STATES[s] ? DEPLOYMENT_POLL_MS : false
+      return s && isDeploymentPollable(s) ? DEPLOYMENT_POLL_MS : false
     },
   })
 

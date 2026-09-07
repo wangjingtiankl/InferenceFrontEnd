@@ -13,12 +13,8 @@ import { idDisplayProps, formatDateTimeLocale } from '@/lib/unwrap'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import type { Deployment } from '@/types/api'
+import { DEPLOYMENT_AUX_STATES, DEPLOYMENT_IDLE_BRANCH, DEPLOYMENT_MAIN_FLOW, isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
-
-const POLLING_STATES = ['creating', 'provisioning', 'loading', 'cold_starting', 'scaling_down'] as const
-const MAIN_FLOW = ['creating', 'provisioning', 'loading', 'ready'] as const
-const IDLE_BRANCH = ['idle', 'scaling_down', 'scaled_to_zero'] as const
-const AUX_STATES = ['cold_starting', 'failed'] as const
 
 export function DeploymentDetail() {
   const { id } = useParams<{ id: string }>()
@@ -41,7 +37,7 @@ export function DeploymentDetail() {
     refetchInterval: (qq) => {
       const dep = qq.state.data as Deployment | undefined
       const s = dep?.state
-      return s && (POLLING_STATES as readonly string[]).includes(s) ? DEPLOYMENT_POLL_MS : false
+      return s && isDeploymentPollable(s) ? DEPLOYMENT_POLL_MS : false
     },
   })
 
@@ -107,7 +103,7 @@ export function DeploymentDetail() {
     )
   }
 
-  const isPolling = (POLLING_STATES as readonly string[]).includes(d.state)
+  const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
 
   return (
@@ -144,14 +140,14 @@ export function DeploymentDetail() {
         </span>
         <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
           <span
-            className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
+            className={`inline-flex items-center gap-1.5 ${isDeploymentPollable(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
             role="status"
-            aria-hidden={!((POLLING_STATES as readonly string[]).includes(d.state))}
+            aria-hidden={!(isDeploymentPollable(d.state))}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
             {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
           </span>
-          <span className="sr-only">{(POLLING_STATES as readonly string[]).includes(d.state) ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
+          <span className="sr-only">{isDeploymentPollable(d.state) ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
         </div>
         <span className="flex items-center gap-2 font-mono text-xs text-enterprise-muted break-all">
           <CopyableId id={d.id} len={8} />
@@ -289,7 +285,7 @@ export function DeploymentDetail() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
-            <span className={`inline-flex items-center gap-1.5 ${(POLLING_STATES as readonly string[]).includes(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
+            <span className={`inline-flex items-center gap-1.5 ${isDeploymentPollable(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
               {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
             </span>
@@ -299,7 +295,7 @@ export function DeploymentDetail() {
           <div className="space-y-2">
             <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('deploymentDetail.progress.mainFlow')}</div>
             <BlueprintGrid className="gap-px bg-enterprise-border rounded-none overflow-hidden" cols={2}>
-              {MAIN_FLOW.map((s, idx) => {
+              {DEPLOYMENT_MAIN_FLOW.map((s, idx) => {
                 const n = String(idx + 1).padStart(2, '0')
                 const active = activeState === s
                 return (
@@ -322,8 +318,8 @@ export function DeploymentDetail() {
           <div className="space-y-2">
             <div className="text-xs font-medium tracking-wide text-enterprise-muted">{t('deploymentDetail.progress.idleBranch')}</div>
             <BlueprintGrid className="gap-px bg-enterprise-border rounded-none overflow-hidden" cols={2}>
-              {IDLE_BRANCH.map((s, idx) => {
-                const n = String(MAIN_FLOW.length + idx + 1).padStart(2, '0')
+              {DEPLOYMENT_IDLE_BRANCH.map((s, idx) => {
+                const n = String(DEPLOYMENT_MAIN_FLOW.length + idx + 1).padStart(2, '0')
                 const active = activeState === s
                 return (
                   <NumberedRow
@@ -339,8 +335,8 @@ export function DeploymentDetail() {
                   </NumberedRow>
                 )
               })}
-              {AUX_STATES.map((s, idx) => {
-                const n = String(MAIN_FLOW.length + IDLE_BRANCH.length + idx + 1).padStart(2, '0')
+              {DEPLOYMENT_AUX_STATES.map((s, idx) => {
+                const n = String(DEPLOYMENT_MAIN_FLOW.length + DEPLOYMENT_IDLE_BRANCH.length + idx + 1).padStart(2, '0')
                 const active = activeState === s
                 return (
                   <NumberedRow

@@ -2,29 +2,10 @@
 // Entities mirror src/types/api.ts (which mirrors openapi.yaml). All state lives in
 // process memory: `pnpm dev` restarts reset to seed(). Timers drive the deployment
 // (§6.1) and training (§6.2) state machines via tick() on a 1s interval.
+// State unions come from src/lib/states.ts — `import type` only, erased at
+// transpile, so the mock keeps zero runtime imports from src/.
 
-export type DeploymentState =
-  | 'creating'
-  | 'provisioning'
-  | 'loading'
-  | 'ready'
-  | 'idle'
-  | 'scaling_down'
-  | 'scaled_to_zero'
-  | 'cold_starting'
-  | 'failed'
-
-export type TrainingState =
-  | 'queued'
-  | 'provisioning'
-  | 'initializing'
-  | 'running'
-  | 'checkpointing'
-  | 'finalizing'
-  | 'completed'
-  | 'failed'
-  | 'cancelling'
-  | 'cancelled'
+import type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState } from '../src/lib/states'
 
 export type UserRow = {
   id: string
@@ -74,7 +55,7 @@ export type ModelRow = {
   name: string
   description?: string | null
   defaultVersionId: string | null
-  lifecycleState: 'active' | 'deprecated' | 'deleted'
+  lifecycleState: ModelState
   createdAt: string
   updatedAt: string
 }
@@ -85,7 +66,7 @@ export type ModelVersionRow = {
   modelId: string
   versionNumber: number
   tag?: string | null
-  lifecycleState: 'validating' | 'available' | 'failed' | 'deprecated' | 'deleted'
+  lifecycleState: ModelVersionState
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResultRow | null
@@ -154,7 +135,6 @@ export type TrainingJobRow = {
 }
 
 // Eval run (§6.3 4-state) — mirrors src/modules/eval/service.ts wire shapes.
-export type EvalRunState = 'queued' | 'running' | 'completed' | 'failed'
 
 export type EvalScorerRow = {
   type: 'exact_match' | 'contains'
