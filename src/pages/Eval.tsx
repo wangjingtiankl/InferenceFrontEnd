@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { shortId, formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -80,48 +81,38 @@ export function Eval() {
     if (ds) setDatasetId(ds)
   }, [searchParams])
 
-  const runsQ = useQuery({
-    queryKey: ['eval-runs', activeOrgId],
-    queryFn: () => apiFetch<EvalRun[]>('/eval/runs', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-    refetchInterval: (q) => {
-      const runs = (q.state.data as unknown as EvalRun[] | undefined) ?? []
-      const hasActive = runs.some((r) => isEvalActive(r.state))
-      return hasActive ? EVAL_POLL_MS : false
+  const runsQ = useOrgQuery(
+    ['eval-runs'],
+    (orgId) => apiFetch<EvalRun[]>('/eval/runs', { orgId }),
+    {
+      pollWhile: (data) => (data ?? []).some((r) => isEvalActive(r.state)),
+      pollMs: EVAL_POLL_MS,
     },
-  })
+  )
 
-  const datasetsQ = useQuery({
-    queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const datasetsQ = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
 
-  const modelsQ = useQuery({
-    queryKey: ['models', activeOrgId],
-    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
 
-  const candidateVersionsQ = useQuery({
-    queryKey: ['model-versions', candidateModelId, activeOrgId],
-    queryFn: () => apiFetch<ModelVersion[]>(`/models/${candidateModelId}/versions`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && !!candidateModelId,
-  })
+  const candidateVersionsQ = useOrgQuery(
+    ['model-versions', candidateModelId],
+    (orgId) => apiFetch<ModelVersion[]>(`/models/${candidateModelId}/versions`, { orgId }),
+    { enabled: !!candidateModelId },
+  )
 
-  const baseVersionsQ = useQuery({
-    queryKey: ['model-versions', baseModelId, activeOrgId],
-    queryFn: () => apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && !!baseModelId,
-  })
+  const baseVersionsQ = useOrgQuery(
+    ['model-versions', baseModelId],
+    (orgId) => apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, { orgId }),
+    { enabled: !!baseModelId },
+  )
 
-  const submit = useMutation({
-    mutationFn: () => {
+  const submit = useOrgMutation(
+    (orgId) => {
       const parsedLimit = Number(limit)
       return apiFetch<EvalRun>('/eval/runs', {
         method: 'POST',
         body: JSON.stringify({
-          orgId: activeOrgId,
+          orgId,
           candidateVersionId,
           baseVersionId,
           datasetId,
@@ -130,18 +121,20 @@ export function Eval() {
         }),
       })
     },
-    onSuccess: (run) => {
-      setErr(null)
-      void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
-      toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
-      navigate(`/eval/${run.id}`)
+    {
+      onSuccess: (run) => {
+        setErr(null)
+        void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
+        toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
+        navigate(`/eval/${run.id}`)
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, 'Submit failed')
+        setErr(msg)
+        toast({ variant: 'error', title: t('eval.toast.submitFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Submit failed'
-      setErr(msg)
-      toast({ variant: 'error', title: t('eval.toast.submitFailed'), description: msg })
-    },
-  })
+  )
 
   if (!activeOrgId) {
     return (

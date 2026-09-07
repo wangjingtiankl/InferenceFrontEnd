@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -32,18 +33,14 @@ export function Datasets() {
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
 
-  const list = useQuery({
-    queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const list = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
 
-  const create = useMutation({
-    mutationFn: () =>
+  const create = useOrgMutation(
+    (orgId) =>
       apiFetch<Dataset>('/datasets', {
         method: 'POST',
         body: JSON.stringify({
-          orgId: activeOrgId,
+          orgId,
           name,
           format,
           schema: { fields: { input: 'text', output: 'text' } },
@@ -51,24 +48,26 @@ export function Datasets() {
           manifestUri: source || `s3://manual/${name || 'dataset'}/manifest.json`,
         }),
       }),
-    onSuccess: () => {
-      const createdName = name.trim()
-      setErr(null)
-      setOk(t('datasets.form.createSuccess'))
-      setName('')
-      setSource('')
-      setNameErr(null)
-      setSourceErr(null)
-      void qc.invalidateQueries({ queryKey: ['datasets', activeOrgId] })
-      toast({ variant: 'success', title: t('datasets.form.createSuccess'), description: createdName })
+    {
+      onSuccess: () => {
+        const createdName = name.trim()
+        setErr(null)
+        setOk(t('datasets.form.createSuccess'))
+        setName('')
+        setSource('')
+        setNameErr(null)
+        setSourceErr(null)
+        void qc.invalidateQueries({ queryKey: ['datasets', activeOrgId] })
+        toast({ variant: 'success', title: t('datasets.form.createSuccess'), description: createdName })
+      },
+      onError: (e) => {
+        setOk(null)
+        const msg = formatApiError(e, t('datasets.form.createFailedDesc'))
+        setErr(msg)
+        toast({ variant: 'error', title: t('datasets.form.createFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      setOk(null)
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('datasets.form.createFailedDesc')
-      setErr(msg)
-      toast({ variant: 'error', title: t('datasets.form.createFailed'), description: msg })
-    },
-  })
+  )
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -319,7 +318,7 @@ export function Datasets() {
               {t('datasets.loadFailed.desc')}
             </p>
             <p className="mt-1 font-mono text-xs break-all text-enterprise-muted">
-              {list.error instanceof ApiError ? `${list.error.code}: ${list.error.message}` : list.error instanceof Error ? list.error.message : t('datasets.loadFailed.title')}
+              {formatApiError(list.error, t('datasets.loadFailed.title'))}
             </p>
             <button
               type="button"

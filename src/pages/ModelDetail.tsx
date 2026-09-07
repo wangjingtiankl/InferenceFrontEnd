@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -43,29 +44,29 @@ export function ModelDetail() {
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const uploadXhrRef = useRef<XMLHttpRequest | null>(null)
 
-  const modelQ = useQuery({
-    queryKey: ['model', modelId, activeOrgId],
-    queryFn: (): Promise<Model> => apiFetch<Model>(`/models/${modelId}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!modelId && !!activeOrgId,
-  })
+  const modelQ = useOrgQuery(
+    ['model', modelId],
+    (orgId) => apiFetch<Model>(`/models/${modelId}`, { orgId }),
+    { enabled: !!modelId },
+  )
 
-  const versionsListQ = useQuery({
-    queryKey: ['model-versions-list', modelId, activeOrgId],
-    queryFn: (): Promise<ModelVersion[]> => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!modelId && !!activeOrgId,
-  })
+  const versionsListQ = useOrgQuery(
+    ['model-versions-list', modelId],
+    (orgId) => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId }),
+    { enabled: !!modelId },
+  )
 
-  const polledVersionQ = useQuery({
-    queryKey: ['model-version', modelId, createdVersionId, activeOrgId],
-    queryFn: (): Promise<ModelVersion> => apiFetch<ModelVersion>(`/models/${modelId}/versions/${createdVersionId}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!modelId && !!createdVersionId && !!activeOrgId,
-    refetchInterval: (q) => {
-      const v = q.state.data as ModelVersion | undefined
-      if (!v) return 2000
-      if (v.lifecycleState === 'validating') return 2000
-      return false
+  // Polls every 2s while the fetched version is still missing/validating — note
+  // this keeps polling when data is undefined (unlike the other pollWhile sites).
+  const polledVersionQ = useOrgQuery(
+    ['model-version', modelId, createdVersionId],
+    (orgId) => apiFetch<ModelVersion>(`/models/${modelId}/versions/${createdVersionId}`, { orgId }),
+    {
+      enabled: !!modelId && !!createdVersionId,
+      pollWhile: (data) => !data || data.lifecycleState === 'validating',
+      pollMs: 2000,
     },
-  })
+  )
 
   const polledVersion = polledVersionQ.data
   const [validatingElapsed, setValidatingElapsed] = useState(0)
@@ -196,7 +197,7 @@ export function ModelDetail() {
         setUploadPct(null)
         return
       }
-      const m = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('modelDetail.uploadFailed.toastTitle')
+      const m = formatApiError(e, t('modelDetail.uploadFailed.toastTitle'))
       setErr(m)
       setProgress(null)
       setUploadPct(null)
@@ -247,7 +248,7 @@ export function ModelDetail() {
   }
   if (modelQ.isError) {
     const e = modelQ.error
-    const text = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('common.error')
+    const text = formatApiError(e, t('common.error'))
     return (
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
@@ -523,9 +524,7 @@ export function ModelDetail() {
                 ) : versionsListQ.isError ? (
                   <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
                     <p className="font-mono text-xs tabular-nums text-enterprise-muted">
-                      {(versionsListQ.error instanceof ApiError && `${(versionsListQ.error as ApiError).code}: ${(versionsListQ.error as ApiError).message}`) ||
-                        (versionsListQ.error instanceof Error && versionsListQ.error.message) ||
-                        t('common.error')}
+                      {formatApiError(versionsListQ.error, t('common.error'))}
                     </p>
                     <div className="mt-3 flex justify-center gap-2">
                       <Button variant="outline" size="sm" className="rounded-full" onClick={() => versionsListQ.refetch()}>

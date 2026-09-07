@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-07
-verified-against: 8285465b0647b701fb694497e31071f9c6a92c34
+verified-against: 84dd5002edff3a3bf1ca79db7e5c796c026afeda
 agent-audience: context
 ---
 
@@ -72,10 +72,11 @@ Browser :5173 --(Vite proxy 22 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 |------|---------|
 | `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 18 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
-| `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
+| `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope`/`peelArray`/`peelPaginated` (extend keys here) |
+| `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
-| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS` (values live here — single source; consumed via TanStack Query `refetchInterval`) |
+| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |
 | `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) — state unions imported/re-exported from `src/lib/states.ts` |
@@ -97,7 +98,7 @@ Proxy 22 prefixes (authoritative list: `vite.config.ts` proxy block): `/auth`, `
 
 **Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav from `src/lib/nav.ts:NAV_ITEMS`.
 
-**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export). `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
+**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
 ```ts
 const model = await apiFetch<Model>(`/models/${id}`, { orgId: activeOrgId })
@@ -105,13 +106,13 @@ const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployme
 for await (const chunk of readSSE(res)) { /* delta */ }
 ```
 
-**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via TanStack Query `refetchInterval` until terminal state, not fixed count.
+**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
 **Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→in-console `NotFound` (keeps shell context; legacy aliases `keys`/`quantization`/`gpu` redirect to semantic equivalents via `PreserveRedirect`). Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
 **Boundaries (verifiable):**
 - Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
-- Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`.
+- Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
 - Never duplicate envelope unwrapping — extend `src/lib/transport.ts` (`peelEnvelope/peelArray/peelPaginated/peelOne`; `peelToCanonical` is private inside `apiFetch`).
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
@@ -135,4 +136,4 @@ npx vitest run src/lib/transport.contract.test.ts
 pnpm typecheck && npx vitest run            # type + tests
 ```
 
-Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback, TanStack `refetchInterval` polling, `sha256Hex` upload.
+Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback, `sha256Hex` upload.

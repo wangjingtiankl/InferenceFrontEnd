@@ -1,7 +1,8 @@
 import { useParams, Link } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -39,33 +40,36 @@ export function TrainingDetail() {
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  const q = useQuery({
-    queryKey: ['training-job', id, activeOrgId],
-    queryFn: () => apiFetch<TrainingJob>(`/training/jobs/${id}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-    refetchInterval: (qq) => {
-      const data = qq.state.data as TrainingJob | undefined
-      const s = data?.state
-      return s && isTrainingActive(s) ? TRAINING_POLL_MS : false
+  const q = useOrgQuery(
+    ['training-job', id],
+    (orgId) => apiFetch<TrainingJob>(`/training/jobs/${id}`, { orgId }),
+    {
+      pollWhile: (data) => {
+        const s = data?.state
+        return s ? isTrainingActive(s) : false
+      },
+      pollMs: TRAINING_POLL_MS,
     },
-  })
+  )
 
-  const resumeMut = useMutation({
-    mutationFn: () =>
+  const resumeMut = useOrgMutation(
+    (orgId) =>
       apiFetch(`/training/jobs/${id}/resume`, {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId }),
+        body: JSON.stringify({ orgId }),
       }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['training-job', id, activeOrgId] })
-      void qc.invalidateQueries({ queryKey: ['training-jobs'] })
-      toast({ variant: 'success', title: t('training.toast.resumedTitle') })
+    {
+      onSuccess: () => {
+        void qc.invalidateQueries({ queryKey: ['training-job', id, activeOrgId] })
+        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        toast({ variant: 'success', title: t('training.toast.resumedTitle') })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('training.toast.resumeFailed'))
+        toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('training.toast.resumeFailed')
-      toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
-    },
-  })
+  )
 
   if (!activeOrgId)
     return (

@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -15,12 +16,6 @@ import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
-  if (error instanceof Error) return error.message
-  return String(error)
-}
 
 function monthRangeIso(now: Date): { start: string; end: string; label: string } {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)).toISOString()
@@ -86,6 +81,8 @@ export function Dashboard() {
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
 
+  // Non-org health probe — fixed 30s cadence regardless of org, stays on raw
+  // useQuery (useOrgQuery would org-gate it and change the shared cache key).
   const ready = useQuery({
     queryKey: ['health-probe'],
     queryFn: () => apiFetch<{ status: string }>('/ready'),
@@ -94,42 +91,35 @@ export function Dashboard() {
     refetchOnWindowFocus: false,
   })
 
-  const deployments = useQuery({
-    queryKey: ['deployments', activeOrgId],
-    queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
+  const deployments = useOrgQuery(
+    ['deployments'],
+    (orgId) => apiFetch<Deployment[]>('/deployments', { orgId }),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
 
-  const datasetsQ = useQuery({
-    queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
+  const datasetsQ = useOrgQuery(
+    ['datasets'],
+    (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
 
-  const jobsQ = useQuery({
-    queryKey: ['training-jobs', activeOrgId],
-    queryFn: () => apiFetch<TrainingJob[]>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: '20' } as unknown as Record<string, string> }),
-    enabled: !!activeOrgId,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
+  const jobsQ = useOrgQuery(
+    ['training-jobs'],
+    (orgId) => apiFetch<TrainingJob[]>('/training/jobs', { orgId, params: { limit: '20' } as unknown as Record<string, string> }),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
 
   const month = useMemo(() => monthRangeIso(new Date()), [])
-  const billing = useQuery({
-    queryKey: ['billing-inference', 'dashboard-month', activeOrgId, month.label],
-    queryFn: () =>
+  // Builder key form: this legacy key has the discriminator before the org slot.
+  const billing = useOrgQuery(
+    (orgId) => ['billing-inference', 'dashboard-month', orgId, month.label],
+    (orgId) =>
       apiFetch<unknown>('/billing/inference/usage', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: { startDate: month.start, endDate: month.end },
       }),
-    enabled: !!activeOrgId,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
+    { retry: 1, refetchOnWindowFocus: false },
+  )
 
   if (!activeOrgId) {
     return (
@@ -169,7 +159,7 @@ export function Dashboard() {
     )
   } else if (ready.isError) {
     healthBadge = (
-      <Badge variant="danger" title={errorMessage(ready.error)}>
+      <Badge variant="danger" title={formatApiError(ready.error, String(ready.error))}>
         {t('dashboard.apiUnavailable')}
       </Badge>
     )
@@ -184,7 +174,7 @@ export function Dashboard() {
   const datasetsStatus = datasetsQ.isLoading ? (
     <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">loading</Badge>
   ) : datasetsQ.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{errorMessage(datasetsQ.error)}</span>
+    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(datasetsQ.error, String(datasetsQ.error))}</span>
   ) : hasDatasets ? (
     <>
       <Badge variant="success" className="font-mono text-xs">
@@ -210,7 +200,7 @@ export function Dashboard() {
   const tuningStatus = jobsQ.isLoading ? (
     <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
   ) : jobsQ.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{errorMessage(jobsQ.error)}</span>
+    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(jobsQ.error, String(jobsQ.error))}</span>
   ) : hasJobs && latestJobState ? (
     (() => {
       const h = humanStateLabel(latestJobState, { t, domain: 'training' })
@@ -256,7 +246,7 @@ export function Dashboard() {
   const deployStatus = deployments.isLoading ? (
     <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
   ) : deployments.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{errorMessage(deployments.error)}</span>
+    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(deployments.error, String(deployments.error))}</span>
   ) : hasDeps && latestDepState ? (
     (() => {
       const h = humanStateLabel(latestDepState, { t, domain: 'deployment' })
@@ -295,7 +285,7 @@ export function Dashboard() {
   const playgroundStatus = deployments.isLoading ? (
     <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
   ) : deployments.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{errorMessage(deployments.error)}</span>
+    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(deployments.error, String(deployments.error))}</span>
   ) : hasReady ? (
     <>
       <span className="h-2 w-2 rounded-full bg-enterprise-success motion-safe:animate-pulse" aria-hidden="true" />
@@ -504,7 +494,7 @@ export function Dashboard() {
             {billing.isLoading ? (
               <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
             ) : billing.isError ? (
-              <span className="text-enterprise-danger">{errorMessage(billing.error)}</span>
+              <span className="text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</span>
             ) : monthlyCost == null && monthlyTokens == null && monthlyRecords == null ? (
               <span className="text-enterprise-muted">{t('dashboard.billing.empty')}</span>
             ) : (

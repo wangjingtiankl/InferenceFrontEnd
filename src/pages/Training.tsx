@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, ApiError, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { formatPrice, formatCount } from '@/lib/format'
@@ -159,106 +160,114 @@ export function Training() {
     if (ds) setDatasetId(ds)
   }, [searchParams])
 
-  const list = useQuery({
-    queryKey: ['training-jobs', activeOrgId, filterState],
-    queryFn: () =>
+  // Builder key form: the filter element comes after the org slot in this
+  // legacy key, so the org id must not be re-appended at the end.
+  const list = useOrgQuery(
+    (orgId) => ['training-jobs', orgId, filterState],
+    (orgId) =>
       apiFetch<TrainingJob[]>('/training/jobs', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: filterState ? { state: filterState } : undefined,
       } as never),
-    enabled: !!activeOrgId,
-    refetchInterval: (q) => {
-      const jobs = (q.state.data as unknown as TrainingJob[] | undefined) ?? []
-      const hasActive = jobs.some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState))
-      return hasActive ? TRAINING_POLL_MS : false
+    {
+      pollWhile: (data) =>
+        (data ?? []).some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState)),
+      pollMs: TRAINING_POLL_MS,
     },
-  })
+  )
 
-  const datasets = useQuery({
-    queryKey: ['datasets', activeOrgId],
-    queryFn: () => apiFetch<Dataset[]>('/datasets', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const datasets = useOrgQuery(['datasets'], (orgId) => apiFetch<Dataset[]>('/datasets', { orgId }))
 
-  const modelsQ = useQuery({
-    queryKey: ['models', activeOrgId],
-    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
 
-  const versionsQ = useQuery({
-    queryKey: ['model-versions', baseModelId, activeOrgId],
-    queryFn: () =>
+  const versionsQ = useOrgQuery(
+    ['model-versions', baseModelId],
+    (orgId) =>
       apiFetch<ModelVersion[]>(`/models/${baseModelId}/versions`, {
-        orgId: activeOrgId ?? undefined,
+        orgId,
       }),
-    enabled: !!activeOrgId && !!baseModelId,
-  })
+    { enabled: !!baseModelId },
+  )
 
-  const gpuCatalog = useQuery({
-    queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: () => apiFetch<GpuType[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined } as never),
-    enabled: !!activeOrgId,
-  })
+  const gpuCatalog = useOrgQuery(
+    ['gpu-catalog'],
+    (orgId) => apiFetch<GpuType[]>('/gpu/catalog', { orgId } as never),
+  )
 
-  const submit = useMutation({
-    mutationFn: () => {
+  const submit = useOrgMutation(
+    (orgId) => {
       const coercedGpuCount = gpuCount === '' ? 1 : clampGpuCount(gpuCount)
       return apiFetch<TrainingJob>('/training/jobs', {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount: coercedGpuCount }),
+        body: JSON.stringify({ orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount: coercedGpuCount }),
       })
     },
-    onSuccess: () => {
-      setErr(null)
-      setErrCode(null)
-      void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
-      toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method, gpuType, gpuCount: gpuCount === '' ? 1 : gpuCount }) })
+    {
+      onSuccess: () => {
+        setErr(null)
+        setErrCode(null)
+        // Root prefix: also hits the filtered-list entries (['training-jobs',
+        // filterState, org]) and Dashboard's org copy, matching the old
+        // ['training-jobs', activeOrgId] prefix scope.
+        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method, gpuType, gpuCount: gpuCount === '' ? 1 : gpuCount }) })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, 'Submit failed')
+        let code: string | null = null
+        if (e instanceof ApiError) code = e.code
+        setErr(msg)
+        setErrCode(code)
+        toast({ variant: 'error', title: t('training.toast.submitFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Submit failed'
-      const code = e instanceof ApiError ? e.code : null
-      setErr(msg)
-      setErrCode(code)
-      toast({ variant: 'error', title: t('training.toast.submitFailed'), description: msg })
-    },
-  })
+  )
 
-  const cancel = useMutation({
-    mutationFn: (id: string) =>
+  const cancel = useOrgMutation(
+    (orgId, id: string) =>
       apiFetch(`/training/jobs/${id}/cancel`, {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId }),
+        body: JSON.stringify({ orgId }),
       }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
-      toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
+    {
+      onSuccess: () => {
+        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, 'Cancel failed')
+        setErr(msg)
+        toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Cancel failed'
-      setErr(msg)
-      toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
-    },
-  })
+  )
 
-  const resume = useMutation({
-    mutationFn: (id: string) =>
+  const resume = useOrgMutation(
+    (orgId, id: string) =>
       apiFetch(`/training/jobs/${id}/resume`, {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId }),
+        body: JSON.stringify({ orgId }),
       }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['training-jobs', activeOrgId] })
-      toast({ variant: 'success', title: t('training.toast.resumedTitle') })
+    {
+      onSuccess: () => {
+        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        toast({ variant: 'success', title: t('training.toast.resumedTitle') })
+      },
+      onError: (e) => {
+        // ApiError messages get the OOM hint appended — formatApiError keeps the
+        // base shape, the suffix stays local to this site.
+        const isApi = e instanceof ApiError
+        const msg = isApi
+          ? `${formatApiError(e)} — ${t('training.toast.oomDesc')}`
+          : formatApiError(e, t('training.toast.resumeFailed'))
+        let code: string | null = null
+        if (isApi) code = e.code
+        setErr(msg)
+        setErrCode(code)
+        toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message} — ${t('training.toast.oomDesc')}` : e instanceof Error ? e.message : t('training.toast.resumeFailed')
-      const code = e instanceof ApiError ? e.code : null
-      setErr(msg)
-      setErrCode(code)
-      toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
-    },
-  })
+  )
 
   const isQuotaError = useMemo(() => {
     if (errCode && (errCode === 'QUOTA_EXCEEDED' || errCode === 'NO_CAPACITY' || errCode.includes('QUOTA') || errCode.includes('NO_CAPACITY')))

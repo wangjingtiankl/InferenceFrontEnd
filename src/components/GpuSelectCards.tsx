@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { Badge } from '@/components/ui/badge'
@@ -106,12 +106,11 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   const { t } = useTranslation()
   const { locale } = useLocale()
 
-  const catalogQ = useQuery({
-    queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: () => apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId }),
-    enabled: !!activeOrgId,
-    retry: 1,
-  })
+  const catalogQ = useOrgQuery(
+    ['gpu-catalog'],
+    (orgId) => apiFetch<unknown>('/gpu/catalog', { orgId }),
+    { retry: 1 },
+  )
 
   const raw = catalogQ.data
   const gpus = toGpuList(raw)

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
@@ -55,8 +56,8 @@ export function ServerlessEstimatePanel({
 
   const selected = available.find((v) => v.id === versionId) ?? null
 
-  const estimateM = useMutation({
-    mutationFn: async (): Promise<ServerlessEstimate> => {
+  const estimateM = useOrgMutation(
+    async (orgId) => {
       if (!selected?.detectionResult) throw new Error(t('serverless.error.noDetection'))
       const r = await apiFetch<{ estimate: ServerlessEstimate }>('/sizing/serverless-estimate', {
         method: 'POST',
@@ -68,15 +69,17 @@ export function ServerlessEstimatePanel({
       })
       return r.estimate
     },
-    onSuccess: (est) => {
-      setEstimate(est)
-      setActionErr(null)
+    {
+      onSuccess: (est) => {
+        setEstimate(est)
+        setActionErr(null)
+      },
+      onError: (e) => setActionErr(formatApiError(e, t('serverless.error.estimateFailed'))),
     },
-    onError: (e) => setActionErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('serverless.error.estimateFailed')),
-  })
+  )
 
-  const deployM = useMutation({
-    mutationFn: async (): Promise<string | null> => {
+  const deployM = useOrgMutation(
+    async (orgId) => {
       if (!selected) throw new Error(t('serverless.error.noVersion'))
       const r = await apiFetch<ServerlessDeployResponse>('/deployments/serverless', {
         method: 'POST',
@@ -106,28 +109,33 @@ export function ServerlessEstimatePanel({
       }
       return null
     },
-    onSuccess: (id) => {
-      setActionErr(null)
-      if (id) {
-        setDeploymentId(id)
-        void qc.invalidateQueries({ queryKey: ['deployments', orgId] })
-        toast({ variant: 'success', title: t('serverless.toast.deployedTitle'), description: t('serverless.toast.deployedDesc', { id: id.slice(0, 8) }) })
-      }
+    {
+      onSuccess: (id) => {
+        setActionErr(null)
+        if (id) {
+          setDeploymentId(id)
+          void qc.invalidateQueries({ queryKey: ['deployments', orgId] })
+          toast({ variant: 'success', title: t('serverless.toast.deployedTitle'), description: t('serverless.toast.deployedDesc', { id: id.slice(0, 8) }) })
+        }
+      },
+      onError: (e) => setActionErr(formatApiError(e, t('serverless.error.deployFailed'))),
     },
-    onError: (e) => setActionErr(e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('serverless.error.deployFailed')),
-  })
+  )
 
   // Poll the deployment created by the panel until it settles (ready/idle/…).
-  const deployedQ = useQuery({
-    queryKey: ['serverless-deployment', orgId, deploymentId],
-    queryFn: (): Promise<Deployment> =>
-      apiFetch<Deployment>(`/deployments/${deploymentId}`, { orgId }),
-    enabled: !!deploymentId,
-    refetchInterval: (q) => {
-      const s = q.state.data?.state
-      return s && isDeploymentPollable(s) ? DEPLOYMENT_POLL_MS : false
+  // Builder key form: the deployment id comes after the org slot in this key.
+  const deployedQ = useOrgQuery(
+    (orgId) => ['serverless-deployment', orgId, deploymentId],
+    (orgId) => apiFetch<Deployment>(`/deployments/${deploymentId}`, { orgId }),
+    {
+      enabled: !!deploymentId,
+      pollWhile: (data) => {
+        const s = data?.state
+        return s ? isDeploymentPollable(s) : false
+      },
+      pollMs: DEPLOYMENT_POLL_MS,
     },
-  })
+  )
 
   const busy = estimateM.isPending || deployM.isPending
   const working = busy

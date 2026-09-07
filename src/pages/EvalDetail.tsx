@@ -1,9 +1,10 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -43,38 +44,43 @@ export function EvalDetail() {
   const { toast } = useToast()
   const navigate = useNavigate()
 
-  const runQ = useQuery({
-    queryKey: ['eval-run', runId, activeOrgId],
-    queryFn: () => apiFetch<RunResponse>(`/eval/runs/${runId}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && !!runId,
-    refetchInterval: (q) => {
-      const state = (q.state.data as unknown as RunResponse | undefined)?.run.state
-      return state && isEvalActive(state) ? EVAL_POLL_MS : false
+  const runQ = useOrgQuery(
+    ['eval-run', runId],
+    (orgId) => apiFetch<RunResponse>(`/eval/runs/${runId}`, { orgId }),
+    {
+      enabled: !!runId,
+      pollWhile: (data) => {
+        const s = data?.run.state
+        return s ? isEvalActive(s) : false
+      },
+      pollMs: EVAL_POLL_MS,
     },
-  })
+  )
 
-  const rerun = useMutation({
-    mutationFn: (run: EvalRun) =>
+  const rerun = useOrgMutation(
+    (orgId, run: EvalRun) =>
       apiFetch<EvalRun>('/eval/runs', {
         method: 'POST',
         body: JSON.stringify({
-          orgId: activeOrgId,
+          orgId,
           candidateVersionId: run.candidateVersionId,
           baseVersionId: run.baseVersionId,
           datasetId: run.datasetId,
           scorer: run.scorer,
         }),
       }),
-    onSuccess: (run) => {
-      void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
-      toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
-      navigate(`/eval/${run.id}`)
+    {
+      onSuccess: (run) => {
+        void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
+        toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
+        navigate(`/eval/${run.id}`)
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, 'Re-run failed')
+        toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : 'Re-run failed'
-      toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: msg })
-    },
-  })
+  )
 
   if (!runId || !activeOrgId) {
     return (
@@ -139,7 +145,7 @@ export function EvalDetail() {
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
             <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.detail.failedTitle')}</p>
             <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">
-              {runQ.error instanceof ApiError ? `${runQ.error.code}: ${runQ.error.message}` : runQ.error instanceof Error ? runQ.error.message : t('common.failed')}
+              {formatApiError(runQ.error, t('common.failed'))}
             </p>
             <button type="button" onClick={() => runQ.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
           </div>

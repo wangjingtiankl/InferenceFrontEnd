@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { ApiError, apiFetch } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge, stateColorHex } from '@/components/ui/badge'
@@ -30,12 +30,6 @@ function obsFormatTokensCompact(n: number, locale: Locale): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
   return formatCount(n, locale)
-}
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return `${error.code ?? `http.${error.status}`}: ${error.message}`
-  if (error instanceof Error) return error.message
-  return String(error)
 }
 
 function getAdvancedGranted(raw: unknown): boolean | undefined {
@@ -311,52 +305,51 @@ export function Observability() {
     updateParams({ jobId: trimmed || null })
   }
 
-  const usage = useQuery({
-    queryKey: ['observability-usage', activeOrgId, committedFrom, committedTo],
-    queryFn: () =>
+  // Builder key forms: the committed range/id params come after the org slot
+  // in these legacy keys, so the org id must not be re-appended at the end.
+  const usage = useOrgQuery(
+    (orgId) => ['observability-usage', orgId, committedFrom, committedTo],
+    (orgId) =>
       apiFetch<unknown>('/observability/usage', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: {
           startDate: committedFrom ? new Date(committedFrom + 'T00:00:00Z').toISOString() : undefined,
           endDate: committedTo ? new Date(committedTo + 'T23:59:59.999Z').toISOString() : undefined,
         },
       }),
-    enabled: !!activeOrgId,
-  })
+  )
 
-  const deployment = useQuery({
-    queryKey: ['observability-deployment', activeOrgId, committedDeploymentId],
-    queryFn: () =>
+  const deployment = useOrgQuery(
+    (orgId) => ['observability-deployment', orgId, committedDeploymentId],
+    (orgId) =>
       apiFetch<unknown>(`/observability/deployments/${committedDeploymentId}`, {
-        orgId: activeOrgId ?? undefined,
+        orgId,
       }),
-    enabled: !!activeOrgId && committedDeploymentId !== '',
-  })
+    { enabled: committedDeploymentId !== '' },
+  )
 
-  const training = useQuery({
-    queryKey: ['observability-training', activeOrgId, committedJobId],
-    queryFn: () =>
+  const training = useOrgQuery(
+    (orgId) => ['observability-training', orgId, committedJobId],
+    (orgId) =>
       apiFetch<unknown>(`/observability/training/${committedJobId}`, {
-        orgId: activeOrgId ?? undefined,
+        orgId,
       }),
-    enabled: !!activeOrgId && committedJobId !== '',
-  })
+    { enabled: committedJobId !== '' },
+  )
 
-  const recentDeployments = useQuery({
-    queryKey: ['deployments-recent', activeOrgId],
-    queryFn: () =>
+  const recentDeployments = useOrgQuery(
+    ['deployments-recent'],
+    (orgId) =>
       apiFetch<Deployment[]>('/deployments', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: { limit: 10 } as unknown as Record<string, string | number | undefined>,
       }),
-    enabled: !!activeOrgId,
-  })
+  )
 
-  const recentJobs = useQuery({
-    queryKey: ['training-recent', activeOrgId],
-    queryFn: () => apiFetch<TrainingJob[]>('/training/jobs', { orgId: activeOrgId ?? undefined, params: { limit: 10 } as unknown as Record<string, string | number | undefined> }),
-    enabled: !!activeOrgId,
-  })
+  const recentJobs = useOrgQuery(
+    ['training-recent'],
+    (orgId) => apiFetch<TrainingJob[]>('/training/jobs', { orgId, params: { limit: 10 } as unknown as Record<string, string | number | undefined> }),
+  )
 
   const deploymentOptions = (recentDeployments.data as unknown as Deployment[] | undefined) ?? []
   const jobOptions = (recentJobs.data as unknown as TrainingJob[] | undefined) ?? []
@@ -441,7 +434,7 @@ export function Observability() {
 
   const renderUsageBody = () => {
     if (usage.isLoading) return <ListSkeleton count={3} />
-    if (usage.isError) return <ListError message={errorMessage(usage.error)} onRetry={() => void usage.refetch()} />
+    if (usage.isError) return <ListError message={formatApiError(usage.error, String(usage.error))} onRetry={() => void usage.refetch()} />
     if (isEmptyData(usage.data))
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
@@ -559,7 +552,7 @@ export function Observability() {
       )
     }
     if (deployment.isLoading) return <ListSkeleton count={3} />
-    if (deployment.isError) return <ListError message={errorMessage(deployment.error)} onRetry={() => void deployment.refetch()} />
+    if (deployment.isError) return <ListError message={formatApiError(deployment.error, String(deployment.error))} onRetry={() => void deployment.refetch()} />
     if (isEmptyData(deployment.data))
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
@@ -602,7 +595,7 @@ export function Observability() {
       )
     }
     if (training.isLoading) return <ListSkeleton count={3} />
-    if (training.isError) return <ListError message={errorMessage(training.error)} onRetry={() => void training.refetch()} />
+    if (training.isError) return <ListError message={formatApiError(training.error, String(training.error))} onRetry={() => void training.refetch()} />
     if (isEmptyData(training.data))
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">

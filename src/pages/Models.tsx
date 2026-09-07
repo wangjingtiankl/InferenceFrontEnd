@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -18,15 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
 import i18n from '@/i18n'
-import type { TFunction } from 'i18next'
 import type { Model } from '@/types/api'
-
-function extractCreateError(error: unknown, t: TFunction): string | null {
-  if (error instanceof ApiError) return `${error.code}: ${error.message}`
-  if (error instanceof Error) return error.message
-  if (error) return t('models.create.failed')
-  return null
-}
 
 export function Models() {
   const { t } = useTranslation()
@@ -38,39 +31,37 @@ export function Models() {
   const [desc, setDesc] = useState('')
   const [err, setErr] = useState<string | null>(null)
 
-  const list = useQuery({
-    queryKey: ['models', activeOrgId],
-    queryFn: (): Promise<Model[]> => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const list = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
 
-  const create = useMutation({
-    mutationFn: async () => {
+  const create = useOrgMutation(
+    (orgId) => {
       const payload: { name: string; description?: string } = { name: name.trim() }
       const trimmedDesc = desc.trim()
       if (trimmedDesc) payload.description = trimmedDesc
       return apiFetch<Model>('/models', {
         method: 'POST',
-        orgId: activeOrgId ?? undefined,
+        orgId,
         body: JSON.stringify(payload),
       })
     },
-    onSuccess: () => {
-      const createdName = name.trim()
-      setName('')
-      setDesc('')
-      setErr(null)
-      void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
-      toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
+    {
+      onSuccess: () => {
+        const createdName = name.trim()
+        setName('')
+        setDesc('')
+        setErr(null)
+        void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
+        toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
+      },
+      onError: (e: unknown) => {
+        const msg = formatApiError(e, t('models.create.failed'))
+        setErr(msg)
+        toast({ variant: 'error', title: t('models.create.failedTitle'), description: msg })
+      },
     },
-    onError: (e: unknown) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('models.create.failed')
-      setErr(msg)
-      toast({ variant: 'error', title: t('models.create.failedTitle'), description: msg })
-    },
-  })
+  )
 
-  const createErrorFromMutation = create.isError ? extractCreateError(create.error, t) : null
+  const createErrorFromMutation = create.isError ? formatApiError(create.error, t('models.create.failed')) : null
   const errorMessage = err ?? createErrorFromMutation
 
   const models = list.data ?? []

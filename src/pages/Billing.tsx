@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
@@ -333,47 +333,49 @@ export function Billing() {
     return from === expectedFrom
   })()
 
-  const inference = useQuery({
-    queryKey: ['billing-inference', activeOrgId, range.from, range.to],
-    queryFn: () => {
+  // Builder key forms: the date-range params come after the org slot in these
+  // legacy keys, so the org id must not be re-appended at the end.
+  const inference = useOrgQuery(
+    (orgId) => ['billing-inference', orgId, range.from, range.to],
+    (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/inference/usage', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId && !!range.from && !!range.to,
-  })
+    { enabled: !!range.from && !!range.to },
+  )
 
-  const training = useQuery({
-    queryKey: ['billing-training', activeOrgId, range.from, range.to],
-    queryFn: () => {
+  const training = useOrgQuery(
+    (orgId) => ['billing-training', orgId, range.from, range.to],
+    (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/training/usage', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId && !!range.from && !!range.to,
-  })
+    { enabled: !!range.from && !!range.to },
+  )
 
-  const storage = useQuery({
-    queryKey: ['billing-storage', activeOrgId, range.from, range.to],
-    queryFn: () => {
+  const storage = useOrgQuery(
+    (orgId) => ['billing-storage', orgId, range.from, range.to],
+    (orgId) => {
       if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
       const startDate = new Date(range.from + 'T00:00:00Z').toISOString()
       const endDate = new Date(range.to + 'T23:59:59.999Z').toISOString()
       return apiFetch<unknown>('/billing/storage/usage', {
-        orgId: activeOrgId ?? undefined,
+        orgId,
         params: { startDate, endDate },
       })
     },
-    enabled: !!activeOrgId && !!range.from && !!range.to,
-  })
+    { enabled: !!range.from && !!range.to },
+  )
 
   const isFetching = !!inference.isFetching || !!training.isFetching || !!storage.isFetching
 
@@ -813,11 +815,10 @@ function EstimateBox() {
   const [err, setErr] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
 
-  const catalogQuery = useQuery({
-    queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: () => apiFetch<unknown[]>('/gpu/catalog', { orgId: activeOrgId ?? undefined } as never),
-    enabled: !!activeOrgId,
-  })
+  const catalogQuery = useOrgQuery(
+    ['gpu-catalog'],
+    (orgId) => apiFetch<unknown[]>('/gpu/catalog', { orgId } as never),
+  )
 
   const gpuOptions: string[] = useMemo(() => {
     const d = catalogQuery.data

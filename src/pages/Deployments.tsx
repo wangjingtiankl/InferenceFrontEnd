@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { peelGpuCatalog, type GpuCatalogEntry } from '@/lib/transport'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -100,34 +101,24 @@ export function Deployments() {
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
-  const list = useQuery({
-    queryKey: ['deployments', activeOrgId],
-    queryFn: (): Promise<Deployment[]> => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-    refetchInterval: (q) => {
-      const deps = (q.state.data ?? []) as Deployment[]
-      const polling = deps.some((d) => isDeploymentPollable(d.state))
-      return polling ? DEPLOYMENT_POLL_MS : false
+  const list = useOrgQuery(
+    ['deployments'],
+    (orgId) => apiFetch<Deployment[]>('/deployments', { orgId }),
+    {
+      pollWhile: (data) => (data ?? []).some((d) => isDeploymentPollable(d.state)),
+      pollMs: DEPLOYMENT_POLL_MS,
     },
-  })
+  )
 
-  const catalogQ = useQuery({
-    queryKey: ['gpu-catalog', activeOrgId],
-    queryFn: (): Promise<unknown> => apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const catalogQ = useOrgQuery(['gpu-catalog'], (orgId) => apiFetch<unknown>('/gpu/catalog', { orgId }))
 
-  const modelsQ = useQuery({
-    queryKey: ['models', activeOrgId],
-    queryFn: (): Promise<Model[]> => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
 
-  const versionsQ = useQuery({
-    queryKey: ['model-versions', modelId, activeOrgId],
-    queryFn: (): Promise<ModelVersion[]> => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && !!modelId,
-  })
+  const versionsQ = useOrgQuery(
+    ['model-versions', modelId],
+    (orgId) => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId }),
+    { enabled: !!modelId },
+  )
 
   // Real backend returns { catalog: { specs, offerings }, pricing } — canonicalize
   // to a flat spec list (id/vramMb/pricePerSecondCny) via the transport peeler.
@@ -213,7 +204,7 @@ export function Deployments() {
         document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
       }, 80)
     } catch (e) {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('deployments.error.planFailed')
+      const msg = formatApiError(e, t('deployments.error.planFailed'))
       setPlanErr(msg)
       toast({ variant: 'error', title: t('deployments.toast.sizingFailedTitle'), description: msg })
     } finally {
@@ -221,9 +212,8 @@ export function Deployments() {
     }
   }
 
-  const create = useMutation({
-    mutationFn: async () => {
-      if (!activeOrgId) throw new Error(t('deployments.error.selectOrg'))
+  const create = useOrgMutation(
+    async (orgId) => {
       if (!modelId.trim() || !versionId.trim()) throw new Error(t('deployments.error.needIds'))
       if (!plan) throw new Error(t('deployments.error.needPlan'))
       // Real backend requires the full plan (vramBreakdown + runtimeConfig);
@@ -232,8 +222,8 @@ export function Deployments() {
       let effectivePlan = plan
       if (gpuType && gpuType !== plan.gpuType) {
         const [version, catalogRaw] = await Promise.all([
-          apiFetch<ModelVersion>(`/models/${modelId}/versions/${versionId}`, { orgId: activeOrgId }),
-          apiFetch<unknown>('/gpu/catalog', { orgId: activeOrgId }),
+          apiFetch<ModelVersion>(`/models/${modelId}/versions/${versionId}`, { orgId }),
+          apiFetch<unknown>('/gpu/catalog', { orgId }),
         ])
         const detection = version?.detectionResult ?? null
         if (!detection) throw new Error(t('deployments.error.noDetection'))
@@ -241,7 +231,7 @@ export function Deployments() {
         if (!gpuCatalog) throw new Error(t('deployments.error.noCatalog'))
         const override = await apiFetch<{ result?: { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] } } | { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] }>('/sizing/validate-override', {
           method: 'POST',
-          orgId: activeOrgId,
+          orgId,
           body: JSON.stringify({ detection, gpuCatalog, overrides: { gpuType, gpuCount } }),
         })
         const result = ('result' in override && override.result ? override.result : override) as { valid?: boolean; plan?: DeploymentPlan; code?: string; suggestions?: string[] }
@@ -252,7 +242,7 @@ export function Deployments() {
       }
       const deployment = await apiFetch<Deployment>('/deployments', {
         method: 'POST',
-        orgId: activeOrgId,
+        orgId,
         body: JSON.stringify({
           modelId: modelId.trim(),
           versionId: versionId.trim(),
@@ -266,23 +256,25 @@ export function Deployments() {
       if (deployment?.id) {
         await apiFetch<Deployment>(`/deployments/${deployment.id}`, {
           method: 'PATCH',
-          orgId: activeOrgId,
+          orgId,
           body: JSON.stringify({ action: 'start' }),
         })
       }
       return deployment
     },
-    onSuccess: () => {
-      setDeployErr(null)
-      void qc.invalidateQueries({ queryKey: ['deployments', activeOrgId] })
-      toast({ variant: 'success', title: t('deployments.toast.deployCreatedTitle'), description: t('deployments.toast.deployCreatedDesc') })
+    {
+      onSuccess: () => {
+        setDeployErr(null)
+        void qc.invalidateQueries({ queryKey: ['deployments', activeOrgId] })
+        toast({ variant: 'success', title: t('deployments.toast.deployCreatedTitle'), description: t('deployments.toast.deployCreatedDesc') })
+      },
+      onError: (e: unknown) => {
+        const msg = formatApiError(e, t('deployments.error.deployFailed'))
+        setDeployErr(msg)
+        toast({ variant: 'error', title: t('deployments.toast.deployFailedTitle'), description: msg })
+      },
     },
-    onError: (e: unknown) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('deployments.error.deployFailed')
-      setDeployErr(msg)
-      toast({ variant: 'error', title: t('deployments.toast.deployFailedTitle'), description: msg })
-    },
-  })
+  )
 
   function handleModelSelect(id: string) {
     setModelId(id)

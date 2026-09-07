@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -19,12 +20,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
 import { useTranslation } from 'react-i18next'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return `${error.code}: ${error.message}`
-  if (error instanceof Error) return error.message
-  return String(error)
-}
 
 /**
  * 密钥管理（创建 / 列表 / 吊销）。`embedded` 时省略 PageHeader 并压缩纵向间距，
@@ -58,88 +53,88 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     setStoredKey(v)
   }, [activeOrgId])
 
-  const list = useQuery({
-    queryKey: ['api-keys', activeOrgId],
-    queryFn: () => apiFetch<ApiKey[]>('/api-keys', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
+  const list = useOrgQuery(['api-keys'], (orgId) => apiFetch<ApiKey[]>('/api-keys', { orgId }))
 
   const trimmed = name.trim()
   const keys = (list.data ?? []) as ApiKey[]
   const isDuplicate = trimmed.length > 0 && keys.some((k) => k.name === trimmed)
   const isNameEmpty = !trimmed
 
-  const create = useMutation({
-    mutationFn: () =>
+  const create = useOrgMutation(
+    (orgId) =>
       apiFetch<CreatedApiKey>('/api-keys', {
         method: 'POST',
-        orgId: activeOrgId ?? undefined,
+        orgId,
         body: JSON.stringify({ name: trimmed }),
       }),
-    onSuccess: (data) => {
-      const rawKey = (data as unknown as Record<string, unknown>)?.key as string | undefined
-      const key = typeof rawKey === 'string' && rawKey.startsWith('sk-') ? rawKey : null
-      if (key) {
-        setLastKey(key)
-        setSavedAck(false)
-        setCopied(false)
-        if (activeOrgId) {
-          setStoredApiKey(activeOrgId, key)
-          setStoredKey(key)
-        }
-        toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle'), description: t('keys.apiKeyCreatedDesc') })
-      } else {
-        toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle') })
-      }
-      setErr(null)
-      void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
-      const ret = searchParams.get('return')
-      if (ret) {
-        let safe = false
-        let decodedTarget: string | null = null
-        try {
-          const decoded = decodeURIComponent(ret)
-          const isInternalPath =
-            decoded.startsWith('/') &&
-            !decoded.startsWith('//') &&
-            !decoded.includes('\\') &&
-            !decoded.includes('\0')
-          if (isInternalPath) {
-            // Validate via URL parsing against dummy origin to reject protocol/host tricks; allow : for query values like ?filter=state:running
-            const url = new URL(decoded, 'http://dummy.local')
-            safe = url.host === 'dummy.local' && url.pathname.startsWith('/')
-            if (safe) decodedTarget = decoded
+    {
+      onSuccess: (data) => {
+        const rawKey = (data as unknown as Record<string, unknown>)?.key as string | undefined
+        const key = typeof rawKey === 'string' && rawKey.startsWith('sk-') ? rawKey : null
+        if (key) {
+          setLastKey(key)
+          setSavedAck(false)
+          setCopied(false)
+          if (activeOrgId) {
+            setStoredApiKey(activeOrgId, key)
+            setStoredKey(key)
           }
-        } catch {
-          safe = false
-          decodedTarget = null
+          toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle'), description: t('keys.apiKeyCreatedDesc') })
+        } else {
+          toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle') })
         }
-        if (safe && decodedTarget) navigate(decodedTarget, { replace: true })
-      }
+        setErr(null)
+        void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+        const ret = searchParams.get('return')
+        if (ret) {
+          let safe = false
+          let decodedTarget: string | null = null
+          try {
+            const decoded = decodeURIComponent(ret)
+            const isInternalPath =
+              decoded.startsWith('/') &&
+              !decoded.startsWith('//') &&
+              !decoded.includes('\\') &&
+              !decoded.includes('\0')
+            if (isInternalPath) {
+              // Validate via URL parsing against dummy origin to reject protocol/host tricks; allow : for query values like ?filter=state:running
+              const url = new URL(decoded, 'http://dummy.local')
+              safe = url.host === 'dummy.local' && url.pathname.startsWith('/')
+              if (safe) decodedTarget = decoded
+            }
+          } catch {
+            safe = false
+            decodedTarget = null
+          }
+          if (safe && decodedTarget) navigate(decodedTarget, { replace: true })
+        }
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('keys.failedToCreate'))
+        setErr(msg)
+        toast({ variant: 'error', title: t('keys.failedToCreate'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('keys.failedToCreate')
-      setErr(msg)
-      toast({ variant: 'error', title: t('keys.failedToCreate'), description: msg })
-    },
-  })
+  )
 
-  const revoke = useMutation({
-    mutationFn: (id: string) => apiFetch<unknown>('/api-keys/' + id, { method: 'DELETE', orgId: activeOrgId ?? undefined }),
-    onSuccess: (_data, id) => {
-      setRevokeId(null)
-      setRevokeErr(null)
-      setConfirmRevoke(null)
-      void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
-      const revokedName = keys.find((k) => k.id === id)?.name ?? id.slice(0, 8)
-      toast({ variant: 'success', title: t('keys.keyRevokedTitle'), description: t('keys.keyRevokedDesc', { name: revokedName }) })
+  const revoke = useOrgMutation(
+    (orgId, id: string) => apiFetch<unknown>('/api-keys/' + id, { method: 'DELETE', orgId }),
+    {
+      onSuccess: (_data, id) => {
+        setRevokeId(null)
+        setRevokeErr(null)
+        setConfirmRevoke(null)
+        void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+        const revokedName = keys.find((k) => k.id === id)?.name ?? id.slice(0, 8)
+        toast({ variant: 'success', title: t('keys.keyRevokedTitle'), description: t('keys.keyRevokedDesc', { name: revokedName }) })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('keys.failedToRevoke'))
+        setRevokeErr(msg)
+        toast({ variant: 'error', title: t('keys.revokeFailedTitle'), description: msg })
+      },
     },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : t('keys.failedToRevoke')
-      setRevokeErr(msg)
-      toast({ variant: 'error', title: t('keys.revokeFailedTitle'), description: msg })
-    },
-  })
+  )
 
   if (!activeOrgId) {
     return (
@@ -343,7 +338,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           ) : list.isError ? (
             <div className="p-4">
               <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-enterprise-danger">
-                {t('common.error')}: {errorMessage(list.error)}
+                {t('common.error')}: {formatApiError(list.error, String(list.error))}
               </div>
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>{t('common.retry')}</Button>
             </div>

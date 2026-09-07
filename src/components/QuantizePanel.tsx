@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { Button } from '@/components/ui/button'
 import { Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
@@ -14,12 +14,6 @@ import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
 type OptionsResponse = { options: QuantizationOption[] }
-
-function errorText(e: unknown): string {
-  if (e instanceof ApiError) return `${e.code}: ${e.message}`
-  if (e instanceof Error) return e.message
-  return String(e)
-}
 
 export function QuantizePanel() {
   const { t } = useTranslation()
@@ -37,74 +31,74 @@ export function QuantizePanel() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
 
-  const modelsQ = useQuery({
-    queryKey: ['models', activeOrgId],
-    queryFn: () => apiFetch<Model[]>('/models', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
-  const versionsQ = useQuery({
-    queryKey: ['model-versions', modelId, activeOrgId],
-    queryFn: () => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && !!modelId,
-  })
-  const opts = useQuery({
-    queryKey: ['quant-options', versionId, activeOrgId],
-    queryFn: () => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId: activeOrgId ?? undefined }),
-    enabled: !!versionId && !!activeOrgId,
-  })
+  const modelsQ = useOrgQuery(['models'], (orgId) => apiFetch<Model[]>('/models', { orgId }))
+  const versionsQ = useOrgQuery(
+    ['model-versions', modelId],
+    (orgId) => apiFetch<ModelVersion[]>(`/models/${modelId}/versions`, { orgId }),
+    { enabled: !!modelId },
+  )
+  const opts = useOrgQuery(
+    ['quant-options', versionId],
+    (orgId) => apiFetch<OptionsResponse>(`/quantization/options/${versionId}`, { orgId }),
+    { enabled: !!versionId },
+  )
 
-  const pre = useMutation({
-    mutationFn: () =>
+  const pre = useOrgMutation(
+    (orgId) =>
       apiFetch<unknown>('/quantization/pre-quantize', {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId, versionId, method: preMethod, bits }),
+        body: JSON.stringify({ orgId, versionId, method: preMethod, bits }),
       }),
-    onSuccess: (data) => {
-      const peeled = data as Record<string, unknown>
-      const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
-      const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
-      setErr(null)
-      setResult(data)
-      setDerived(derivedVal)
-      setConfirmOpen(false)
-      toast({
-        variant: 'success',
-        title: t('quantization.toast.preQuantizeStarted'),
-        description: derivedVal?.id ? t('quantization.toast.derivedBaking', { id: derivedVal.id.slice(0, 8) }) : t('quantization.toast.preQuantizeDesc', { method: preMethod, bits }),
-      })
+    {
+      onSuccess: (data) => {
+        const peeled = data as Record<string, unknown>
+        const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
+        const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
+        setErr(null)
+        setResult(data)
+        setDerived(derivedVal)
+        setConfirmOpen(false)
+        toast({
+          variant: 'success',
+          title: t('quantization.toast.preQuantizeStarted'),
+          description: derivedVal?.id ? t('quantization.toast.derivedBaking', { id: derivedVal.id.slice(0, 8) }) : t('quantization.toast.preQuantizeDesc', { method: preMethod, bits }),
+        })
+      },
+      onError: (e: unknown) => {
+        const msg = formatApiError(e, String(e))
+        setResult(null)
+        setDerived(null)
+        setErr(msg)
+        toast({ variant: 'error', title: t('quantization.toast.preQuantizeFailed', { defaultValue: '预量化失败' }), description: msg })
+      },
     },
-    onError: (e: unknown) => {
-      const msg = errorText(e)
-      setResult(null)
-      setDerived(null)
-      setErr(msg)
-      toast({ variant: 'error', title: t('quantization.toast.preQuantizeFailed', { defaultValue: '预量化失败' }), description: msg })
-    },
-  })
+  )
 
-  const sel = useMutation({
-    mutationFn: () =>
+  const sel = useOrgMutation(
+    (orgId) =>
       apiFetch<unknown>('/quantization/select', {
         method: 'POST',
-        body: JSON.stringify({ orgId: activeOrgId, versionId, method: selectMethod }),
+        body: JSON.stringify({ orgId, versionId, method: selectMethod }),
       }),
-    onSuccess: (data) => {
-      setErr(null)
-      setResult(data)
-      const peeled = data as Record<string, unknown>
-      const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
-      const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
-      if (derivedVal) setDerived(derivedVal)
-      toast({ variant: 'success', title: t('quantization.toast.selected'), description: String(selectMethod) })
+    {
+      onSuccess: (data) => {
+        setErr(null)
+        setResult(data)
+        const peeled = data as Record<string, unknown>
+        const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
+        const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
+        if (derivedVal) setDerived(derivedVal)
+        toast({ variant: 'success', title: t('quantization.toast.selected'), description: String(selectMethod) })
+      },
+      onError: (e: unknown) => {
+        const msg = formatApiError(e, String(e))
+        setResult(null)
+        setDerived(null)
+        setErr(msg)
+        toast({ variant: 'error', title: t('quantization.toast.selectFailed', { defaultValue: '选择失败' }), description: msg })
+      },
     },
-    onError: (e: unknown) => {
-      const msg = errorText(e)
-      setResult(null)
-      setDerived(null)
-      setErr(msg)
-      toast({ variant: 'error', title: t('quantization.toast.selectFailed', { defaultValue: '选择失败' }), description: msg })
-    },
-  })
+  )
 
   useEffect(() => {
     const next = new URLSearchParams(searchParams)
@@ -227,7 +221,7 @@ export function QuantizePanel() {
             {opts.isFetching ? t('quantization.fetching') : t('quantization.fetchOptions', { defaultValue: '拉取选项' })}
           </Button>
         </div>
-        {opts.isError ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{errorText(opts.error)}</p> : null}
+        {opts.isError ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{formatApiError(opts.error, String(opts.error))}</p> : null}
         {err ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{err}</p> : null}
       </div>
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -161,16 +161,12 @@ export function Playground() {
     el.scrollTop = el.scrollHeight
   }, [output, isStreaming])
 
-  const deps = useQuery({
-    queryKey: ['deployments', activeOrgId],
-    queryFn: () => apiFetch<Deployment[]>('/deployments', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId,
-  })
-  const keysQ = useQuery({
-    queryKey: ['api-keys', activeOrgId],
-    queryFn: () => apiFetch('/api-keys', { orgId: activeOrgId ?? undefined }),
-    enabled: !!activeOrgId && activeTab === 'keys',
-  })
+  const deps = useOrgQuery(['deployments'], (orgId) => apiFetch<Deployment[]>('/deployments', { orgId }))
+  const keysQ = useOrgQuery(
+    ['api-keys'],
+    (orgId) => apiFetch('/api-keys', { orgId }),
+    { enabled: activeTab === 'keys' },
+  )
 
   const allDeployments = (deps.data ?? []) as Deployment[]
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))

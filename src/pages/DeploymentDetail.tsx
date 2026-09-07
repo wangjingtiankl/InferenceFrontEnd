@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { apiFetch, ApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -22,10 +22,10 @@ export function DeploymentDetail() {
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
 
-  const q = useQuery({
-    queryKey: ['deployment', id, activeOrgId],
-    queryFn: async (): Promise<Deployment> => {
-      const r = await apiFetch<{ deployment: Deployment } | Deployment>(`/deployments/${id}`, { orgId: activeOrgId ?? undefined })
+  const q = useOrgQuery(
+    ['deployment', id],
+    async (orgId) => {
+      const r = await apiFetch<{ deployment: Deployment } | Deployment>(`/deployments/${id}`, { orgId })
       if (r && typeof r === 'object' && 'deployment' in r) {
         const rec = r as Record<string, unknown>
         const dep = rec.deployment
@@ -33,13 +33,15 @@ export function DeploymentDetail() {
       }
       return r as Deployment
     },
-    enabled: !!id && !!activeOrgId,
-    refetchInterval: (qq) => {
-      const dep = qq.state.data as Deployment | undefined
-      const s = dep?.state
-      return s && isDeploymentPollable(s) ? DEPLOYMENT_POLL_MS : false
+    {
+      enabled: !!id,
+      pollWhile: (data) => {
+        const s = data?.state
+        return s ? isDeploymentPollable(s) : false
+      },
+      pollMs: DEPLOYMENT_POLL_MS,
     },
-  })
+  )
 
   if (!activeOrgId) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.selectOrg')}</div>
   if (q.isLoading) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.loading')}</div>
