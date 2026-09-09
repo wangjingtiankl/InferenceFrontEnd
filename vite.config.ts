@@ -59,6 +59,7 @@ export default defineConfig(({ mode }) => {
         '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/hub-import': { target: 'http://localhost:3000', bypass: bypassHtml },
       },
     },
     build: {

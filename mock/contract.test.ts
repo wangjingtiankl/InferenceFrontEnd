@@ -254,3 +254,94 @@ describe('org isolation', () => {
     expect((res.json() as { error: { code: string } }).error.code).toBe('model-registry.MODEL_NOT_FOUND')
   })
 })
+
+describe('hub import (ADR-0026)', () => {
+  it('POST /hub-import/models creates model+version(source=hub, stagedAt=null); envelope-peel keeps the multi-part payload', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
+      cookie,
+      body: { source: 'https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct' },
+    })
+    expect(res.statusCode).toBe(200)
+    // {success,data:{model, version, hubRef, stagedFiles, …}} — envelope peel only;
+    // the singleton peeler would collapse this to just the model (that is exactly
+    // why resources/hubImport opts out via apiFetch peel:false).
+    const data = peelEnvelope<{
+      model: { id: string; name: string }
+      version: { id: string; source?: string; hubRef?: string; stagedAt?: string | null }
+      hubRef: string
+      stagedFiles: number
+      hubFiles: number
+      durationMs: number
+    }>(res.json())
+    expect(data.model.name).toBe('Qwen2.5-0.5B-Instruct')
+    expect(data.version.source).toBe('hub')
+    expect(data.version.stagedAt).toBeNull()
+    expect(data.version.hubRef).toContain('@')
+    expect(data.hubRef).toContain('@')
+    expect(data.stagedFiles).toBeGreaterThan(0)
+    expect(data.hubFiles).toBeGreaterThan(0)
+    expect(data.durationMs).toBeGreaterThanOrEqual(0)
+    expect(peelToCanonical<{ id: string }>(res.json()).id).toBe(data.model.id)
+  }, 10_000)
+
+  it('repoId-only source is accepted (name override wins); a non-repo source is 400 HUB_INVALID_SOURCE', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const okImport = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
+      cookie,
+      body: { source: 'Qwen/Qwen2.5-0.5B-Instruct', name: 'hub-q' },
+    })
+    expect(okImport.res.statusCode).toBe(200)
+    const data = peelEnvelope<{ model: { name: string }; version: { hubRef?: string } }>(okImport.res.json())
+    expect(data.model.name).toBe('hub-q')
+    expect(data.version.hubRef).toBe('Qwen/Qwen2.5-0.5B-Instruct@master')
+
+    const bad = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, { cookie, body: { source: 'not-a-repo' } })
+    expect(bad.res.statusCode).toBe(400)
+    expect((bad.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_INVALID_SOURCE')
+  }, 10_000)
+
+  it('pin: unpinned hub version gains stagedAt; re-pin is alreadyPinned; upload version is 409 HUB_PIN_NOT_APPLICABLE', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const first = await callAsync(db, 'POST', `/hub-import/versions/ver_hubv2unpinned000000/pin?orgId=${ORG}`, { cookie })
+    expect(first.res.statusCode).toBe(200)
+    const pinData = peelEnvelope<{ alreadyPinned: boolean; newlyStaged: { files: number; bytes: number }; version: { stagedAt?: string | null } }>(first.res.json())
+    expect(pinData.alreadyPinned).toBe(false)
+    expect(pinData.newlyStaged.files).toBeGreaterThan(0)
+    expect(pinData.newlyStaged.bytes).toBeGreaterThan(0)
+    expect(pinData.version.stagedAt).toBeTruthy()
+
+    const again = await callAsync(db, 'POST', `/hub-import/versions/ver_hubv2unpinned000000/pin?orgId=${ORG}`, { cookie })
+    expect(again.res.statusCode).toBe(200)
+    const againData = peelEnvelope<{ alreadyPinned: boolean; newlyStaged: { files: number } }>(again.res.json())
+    expect(againData.alreadyPinned).toBe(true)
+    expect(againData.newlyStaged.files).toBe(0)
+
+    const na = await callAsync(db, 'POST', `/hub-import/versions/ver_qwenv10000000000000000/pin?orgId=${ORG}`, { cookie })
+    expect(na.res.statusCode).toBe(409)
+    expect((na.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_PIN_NOT_APPLICABLE')
+  })
+
+  it('unstaged hub versions 409 on pre-quantize and training submit until pinned (pin-first hint codes)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const q = await callAsync(db, 'POST', `/quantization/pre-quantize?orgId=${ORG}`, {
+      cookie,
+      body: { versionId: 'ver_hubv2unpinned000000', method: 'awq', bits: 4 },
+    })
+    expect(q.res.statusCode).toBe(409)
+    expect((q.res.json() as { error: { code: string } }).error.code).toBe('quantization.VERSION_NOT_STAGED')
+
+    const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
+      cookie,
+      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'sft', gpuType: 'A100-80G', gpuCount: 1 },
+    })
+    expect(t.res.statusCode).toBe(409)
+    expect((t.res.json() as { error: { code: string } }).error.code).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
+  })
+})

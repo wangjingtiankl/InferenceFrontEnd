@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { quantizationKeys, fetchQuantizationOptions, preQuantize, selectQuantization } from '@/lib/resources/quantization'
@@ -28,6 +28,7 @@ export function QuantizePanel() {
   const [result, setResult] = useState<unknown>(null)
   const [derived, setDerived] = useState<ModelVersion | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [notStaged, setNotStaged] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
 
@@ -53,6 +54,7 @@ export function QuantizePanel() {
         const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
         const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
         setErr(null)
+        setNotStaged(false)
         setResult(data)
         setDerived(derivedVal)
         setConfirmOpen(false)
@@ -63,11 +65,15 @@ export function QuantizePanel() {
         })
       },
       onError: (e: unknown) => {
+        // Hub-sourced weights may still live on ModelScope — swap the generic
+        // error for the pin-first hint (the code catalog's documented 409 path).
+        const notStagedHit = e instanceof ApiError && e.code === 'quantization.VERSION_NOT_STAGED'
         const msg = formatApiError(e, String(e))
         setResult(null)
         setDerived(null)
-        setErr(msg)
-        toast({ variant: 'error', title: t('quantization.toast.preQuantizeFailed', { defaultValue: '预量化失败' }), description: msg })
+        setErr(notStagedHit ? null : msg)
+        setNotStaged(notStagedHit)
+        toast({ variant: 'error', title: t('quantization.toast.preQuantizeFailed', { defaultValue: '预量化失败' }), description: notStagedHit ? t('quantization.toast.versionNotStaged') : msg })
       },
     },
   )
@@ -77,6 +83,7 @@ export function QuantizePanel() {
     {
       onSuccess: (data) => {
         setErr(null)
+        setNotStaged(false)
         setResult(data)
         const peeled = data as Record<string, unknown>
         const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
@@ -85,11 +92,13 @@ export function QuantizePanel() {
         toast({ variant: 'success', title: t('quantization.toast.selected'), description: String(selectMethod) })
       },
       onError: (e: unknown) => {
+        const notStagedHit = e instanceof ApiError && e.code === 'quantization.VERSION_NOT_STAGED'
         const msg = formatApiError(e, String(e))
         setResult(null)
         setDerived(null)
-        setErr(msg)
-        toast({ variant: 'error', title: t('quantization.toast.selectFailed', { defaultValue: '选择失败' }), description: msg })
+        setErr(notStagedHit ? null : msg)
+        setNotStaged(notStagedHit)
+        toast({ variant: 'error', title: t('quantization.toast.selectFailed', { defaultValue: '选择失败' }), description: notStagedHit ? t('quantization.toast.versionNotStaged') : msg })
       },
     },
   )
@@ -120,6 +129,7 @@ export function QuantizePanel() {
       setDerived(null)
       setResult(null)
       setErr(null)
+      setNotStaged(false)
       setConfirmOpen(false)
     }
   }, [modelId, versionId, versions])
@@ -131,6 +141,7 @@ export function QuantizePanel() {
       setDerived(null)
       setResult(null)
       setErr(null)
+      setNotStaged(false)
       setConfirmOpen(false)
     }
   }, [versionId])
@@ -165,6 +176,7 @@ export function QuantizePanel() {
     setResult(null)
     setDerived(null)
     setErr(null)
+    setNotStaged(false)
     setConfirmOpen(false)
   }
 
@@ -216,7 +228,19 @@ export function QuantizePanel() {
           </Button>
         </div>
         {opts.isError ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{formatApiError(opts.error, String(opts.error))}</p> : null}
-        {err ? <p className="mt-2 font-mono text-xs text-enterprise-danger">{err}</p> : null}
+        {notStaged ? (
+          <div className="mt-2 space-y-1 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-2 font-mono text-xs leading-5 text-enterprise-text">
+            <p>{t('quantization.toast.versionNotStaged')}</p>
+            <Link
+              to={modelId ? `/models/${modelId}${activeOrgId ? `?orgId=${activeOrgId}` : ''}` : '/models'}
+              className="inline-flex items-center gap-1 font-medium text-enterprise-indigo underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('quantization.toast.goPin')} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        ) : err ? (
+          <p className="mt-2 font-mono text-xs text-enterprise-danger">{err}</p>
+        ) : null}
       </div>
 
       {options.length > 0 ? (

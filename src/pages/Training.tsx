@@ -203,6 +203,14 @@ export function Training() {
     return false
   }, [err, errCode])
 
+  // Hub-sourced base versions must be pinned to storage before training — the
+  // backend's documented 409 swaps the generic error for the pin-first hint.
+  const isBaseNotStaged = useMemo(() => {
+    if (errCode === 'training-lifecycle.BASE_VERSION_NOT_STAGED') return true
+    if (err && err.includes('BASE_VERSION_NOT_STAGED')) return true
+    return false
+  }, [err, errCode])
+
   if (!activeOrgId) {
     return (
       <BlueprintShell>
@@ -799,8 +807,20 @@ export function Training() {
               </div>
 
               {err && (
-                <div className={`rounded-none p-3 text-sm ${isQuotaError ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger'}`}>
-                  <span className="font-mono text-xs break-all">{err}</span>
+                <div className={`rounded-none p-3 text-sm ${isQuotaError || isBaseNotStaged ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger'}`}>
+                  {isBaseNotStaged ? (
+                    <>
+                      <span className="block font-mono text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
+                      <Link
+                        to={baseModelId ? `/models/${baseModelId}${activeOrgId ? `?orgId=${activeOrgId}` : ''}` : '/models'}
+                        className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 font-mono text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      >
+                        {t('training.toast.goPin')} <span aria-hidden="true">→</span>
+                      </Link>
+                    </>
+                  ) : (
+                    <span className="font-mono text-xs break-all">{err}</span>
+                  )}
                   {isQuotaError && (
                     <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 font-mono text-xs leading-5 text-enterprise-muted">
                       {t('training.quotaHint')}

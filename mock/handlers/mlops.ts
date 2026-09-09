@@ -150,6 +150,10 @@ export const mlopsRoutes: Route[] = [
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      if (version.source === 'hub' && !version.stagedAt) {
+        fail(ctx, 409, 'training-lifecycle.BASE_VERSION_NOT_STAGED', 'Base version weights are still on the hub — pin to storage first (POST /hub-import/versions/:versionId/pin)')
+        return
+      }
       const now = isoNow(ctx.db.now)
       const job: TrainingJobRow = {
         id: newId('job'),

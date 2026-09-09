@@ -3,9 +3,10 @@ import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
-import { useOrgQuery } from '@/lib/queries'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, createModelVersion } from '@/lib/resources/models'
 import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
+import { pinVersion } from '@/lib/resources/hubImport'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
@@ -73,6 +74,28 @@ export function ModelDetail() {
   const polledVersion = polledVersionQ.data
   const [validatingElapsed, setValidatingElapsed] = useState(0)
   const validatingStartRef = useRef<number | null>(null)
+
+  // Pin-to-storage: synchronous server-side staging of a hub version's weight bytes
+  // — minutes for large weights, so the button swaps to progress copy while pending.
+  const pin = useOrgMutation(
+    (orgId, versionId: string) => pinVersion(orgId, versionId),
+    {
+      onSuccess: (data, versionId) => {
+        void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
+        void qc.invalidateQueries({ queryKey: ['model-version', modelId, versionId, activeOrgId] })
+        void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
+        toast({
+          variant: 'success',
+          title: data.alreadyPinned ? t('modelDetail.versions.hub.pinned') : t('modelDetail.versions.hub.pinSuccessTitle'),
+          description: t('modelDetail.versions.hub.pinSuccessDesc', { files: data.newlyStaged.files, bytes: data.newlyStaged.bytes }),
+        })
+      },
+      onError: (e: unknown) => {
+        const m = formatApiError(e, t('modelDetail.versions.hub.pinFailed'))
+        toast({ variant: 'error', title: t('modelDetail.versions.hub.pinFailed'), description: m })
+      },
+    },
+  )
 
   useEffect(() => {
     const isValidating = polledVersion?.lifecycleState === 'validating' && !!createdVersionId
@@ -575,7 +598,22 @@ export function ModelDetail() {
                             className="bg-enterprise-surface transition-colors hover:bg-enterprise-raised motion-reduce:transition-none"
                           >
                             <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">{v.tag ?? '—'}</td>
+                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums">
+                              <div>{v.tag ?? '—'}</div>
+                              {v.source === 'hub' && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  <Badge variant="info" className="font-mono text-xs tabular-nums">
+                                    {t('modelDetail.versions.hub.badge')}
+                                  </Badge>
+                                  {v.hubRef ? <CopyableId value={v.hubRef} len={16} /> : null}
+                                  {v.stagedAt ? (
+                                    <Badge variant="success" className="font-mono text-xs tabular-nums">
+                                      {t('modelDetail.versions.hub.pinned')}
+                                    </Badge>
+                                  ) : null}
+                                </div>
+                              )}
+                            </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
                               <Badge variant={stateBadge(v.lifecycleState) as never} className="font-mono text-xs tabular-nums">
                                 {t(`quantization.state.${v.lifecycleState}`, { defaultValue: v.lifecycleState }) as string}
@@ -589,7 +627,20 @@ export function ModelDetail() {
                               {formatDateLocale(v.createdAt, locale)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
-                              {v.lifecycleState === 'available' ? (
+                              {v.source === 'hub' && !v.stagedAt ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  loading={pin.isPending && pin.variables === v.id}
+                                  disabled={pin.isPending && pin.variables === v.id}
+                                  className="h-8 rounded-full px-3 font-mono text-xs tabular-nums"
+                                  onClick={() => pin.mutate(v.id)}
+                                >
+                                  {pin.isPending && pin.variables === v.id
+                                    ? t('modelDetail.versions.hub.pinPending')
+                                    : t('modelDetail.versions.hub.pin')}
+                                </Button>
+                              ) : v.lifecycleState === 'available' ? (
                                 <Link
                                   to={`/deployments?modelId=${modelId}&versionId=${v.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
                                   className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"

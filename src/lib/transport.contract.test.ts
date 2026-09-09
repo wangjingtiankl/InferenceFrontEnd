@@ -100,6 +100,13 @@ describe('transport contract — apiFetch peels generic envelope via peelToCanon
     const res = await apiFetch<typeof arr>('/test')
     expect(res).toEqual(arr)
   })
+
+  it('peel:false returns the raw JSON envelope (resource-owned multi-part shapes, e.g. hub-import)', async () => {
+    const payload = { success: true, data: { model: { id: 'm1' }, version: { id: 'v1' } } }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetch<typeof payload>('/test', { peel: false })
+    expect(res).toEqual(payload)
+  })
 })
 
 describe('transport contract — peelEnvelope direct', () => {
@@ -214,6 +221,10 @@ describe('transport contract — peelToCanonical singleton keys', () => {
   it('multi-key payloads without a matching singleton stay intact (eval {run, report})', () => {
     const payload = { run: { id: 'r1', state: 'completed' }, report: { candidate: { examples: [] } } }
     expect(peelToCanonical(payload)).toEqual(payload)
+  })
+  it('multi-part {model, version, …} collapses to the model singleton — hub-import resources opt out via apiFetch peel:false', () => {
+    const payload = { model: { id: 'm1' }, version: { id: 'v1' }, hubRef: 'ns/name@main' }
+    expect(peelToCanonical(payload)).toEqual({ id: 'm1' })
   })
   it('lone keyed object without id and without exception stays wrapped', () => {
     const capacity = { gpuType: 'A100-80G', availableCount: 3 }

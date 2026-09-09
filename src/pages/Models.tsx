@@ -6,6 +6,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels, createModel } from '@/lib/resources/models'
 import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
+import { importFromHub } from '@/lib/resources/hubImport'
 import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -21,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
 import i18n from '@/i18n'
+import type { HubImportResult } from '@/types/api'
 
 export function Models() {
   const { t } = useTranslation()
@@ -31,6 +33,10 @@ export function Models() {
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [err, setErr] = useState<string | null>(null)
+  const [hubSource, setHubSource] = useState('')
+  const [hubName, setHubName] = useState('')
+  const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
+  const [hubErr, setHubErr] = useState<string | null>(null)
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
@@ -60,6 +66,30 @@ export function Models() {
 
   const createErrorFromMutation = create.isError ? formatApiError(create.error, t('models.create.failed')) : null
   const errorMessage = err ?? createErrorFromMutation
+
+  const hubImport = useOrgMutation(
+    (orgId) => {
+      const payload: { source: string; name?: string } = { source: hubSource.trim() }
+      const trimmedName = hubName.trim()
+      if (trimmedName) payload.name = trimmedName
+      return importFromHub(orgId, payload)
+    },
+    {
+      onSuccess: (data) => {
+        setHubResult(data)
+        setHubSource('')
+        setHubName('')
+        setHubErr(null)
+        void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
+        toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
+      },
+      onError: (e: unknown) => {
+        const msg = formatApiError(e, t('models.hubImport.failed'))
+        setHubErr(msg)
+        toast({ variant: 'error', title: t('models.hubImport.failedTitle'), description: msg })
+      },
+    },
+  )
 
   const models = list.data ?? []
   const count = models.length
@@ -153,6 +183,68 @@ export function Models() {
             </form>
             {errorMessage && (
               <div className="mt-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{errorMessage}</div>
+            )}
+          </BlueprintGridCell>
+
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('models.hubImport.title')}</h2>
+              <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!hubSource.trim()) return
+                hubImport.mutate()
+              }}
+              className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="hub-source">{t('models.hubImport.sourceLabel')}</Label>
+                <Input
+                  id="hub-source"
+                  value={hubSource}
+                  onChange={(e) => setHubSource(e.target.value)}
+                  placeholder={t('models.hubImport.sourcePlaceholder')}
+                  required
+                  className="rounded-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="hub-name">{t('models.hubImport.nameLabel')}</Label>
+                <Input
+                  id="hub-name"
+                  value={hubName}
+                  onChange={(e) => setHubName(e.target.value)}
+                  placeholder={t('models.hubImport.namePlaceholder')}
+                  className="rounded-none"
+                />
+                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
+              </div>
+              <Button type="submit" loading={hubImport.isPending} disabled={!hubSource.trim()} className="h-9 self-end rounded-full">
+                {t('models.hubImport.submit')}
+              </Button>
+            </form>
+            {hubResult && (
+              <div className="mt-3 space-y-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs tabular-nums text-enterprise-text">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{hubResult.model.name || '—'}</span>
+                  {hubResult.hubRef ? <CopyableId value={hubResult.hubRef} len={16} monoClassName="tabular-nums" /> : null}
+                </div>
+                <div className="text-enterprise-muted">
+                  {t('models.hubImport.summaryStaged', { staged: formatCount(hubResult.stagedFiles, locale), hub: formatCount(hubResult.hubFiles, locale) })}
+                </div>
+                <div className="text-enterprise-muted">{t('models.hubImport.weightsHint')}</div>
+                <Link
+                  to={detailHref(hubResult.model.id)}
+                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                >
+                  {t('models.hubImport.openModel')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </Link>
+              </div>
+            )}
+            {hubErr && (
+              <p className="mt-3 font-mono text-xs text-enterprise-danger">{hubErr}</p>
             )}
           </BlueprintGridCell>
 

@@ -14,7 +14,7 @@ export const API_PREFIXES = [
   '/auth', '/orgs', '/billing', '/audit', '/notifications', '/api-keys', '/webhooks',
   '/health', '/ready', '/models', '/deployments', '/training', '/eval', '/datasets', '/gpu',
   '/sizing', '/dispatch', '/pool', '/queue', '/quantization', '/v1', '/observability',
-  '/artifacts',
+  '/artifacts', '/hub-import',
 ] as const
 
 const BLOB_PREFIX = '/__mock/blob/'

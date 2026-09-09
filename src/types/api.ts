@@ -62,6 +62,12 @@ export type ModelVersion = {
   parentModelId?: string | null
   parentVersionId?: string | null
   sourceJobId?: string | null
+  /** Provenance (ADR-0026): 'hub' = imported from a model hub; defaults to 'upload'. */
+  source?: 'upload' | 'hub'
+  /** Hub identity for source='hub': `{repoId}@{revision}`; null/absent otherwise. */
+  hubRef?: string | null
+  /** Non-null = weight bytes fully staged in object storage ("pinned"); hub-sourced weights stay on the hub until then. */
+  stagedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -203,6 +209,28 @@ export type QuantizationOption = {
   method: 'awq' | 'gptq' | 'gguf' | 'bitsandbytes_4bit' | 'fp8'
   bits: number
   estimatedVramMb: number
+}
+
+// Hub import (ADR-0026) — POST /hub-import/models + POST /hub-import/versions/:versionId/pin.
+// Multi-part payloads the generic peeler would collapse to their lone 'model'/'version'
+// singleton — see src/lib/resources/hubImport.ts for the documented resource-owned peel.
+export type HubImportResult = {
+  model: Model
+  version: ModelVersion
+  detection: DetectionResult
+  hubRef: string
+  stagedFiles: number
+  hubFiles: number
+  stagedBytes: number
+  hubBytes: number
+  durationMs: number
+}
+
+export type HubPinResult = {
+  alreadyPinned: boolean
+  newlyStaged: { files: number; bytes: number }
+  version: ModelVersion
+  durationMs: number
 }
 
 export type Org = { id: string; name: string; slug: string; role?: string }

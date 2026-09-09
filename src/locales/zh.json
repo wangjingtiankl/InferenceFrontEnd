@@ -416,6 +416,21 @@
       "initMissing": "上传没能开始，请重试",
       "createFailed": "版本没能创建，请重试"
     },
+    "hubImport": {
+      "title": "从 ModelScope 导入",
+      "desc": "粘贴 ModelScope 链接或仓库 id — 元数据入库并自动识别；权重保留在 hub，Pin 后才进入存储。",
+      "sourceLabel": "ModelScope 链接或仓库 id",
+      "sourcePlaceholder": "https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct",
+      "nameLabel": "模型名称",
+      "namePlaceholder": "默认使用 hub 仓库名",
+      "submit": "导入",
+      "successTitle": "模型已导入",
+      "summaryStaged": "已入库 {{staged}} 个文件 · {{hub}} 个文件仍在 hub",
+      "weightsHint": "权重仍在 ModelScope — 请打开模型详情，训练/量化前先 Pin 到存储。",
+      "openModel": "打开模型",
+      "failed": "导入失败",
+      "failedTitle": "导入失败"
+    },
     "createModel": "创建模型",
     "count": "{{count}} 个模型",
     "noOrg": {
@@ -510,7 +525,16 @@
         "caption": "模型版本"
       },
       "deploy": "部署",
-      "validatingWithSeconds": "检查中 · {{seconds}}秒"
+      "validatingWithSeconds": "检查中 · {{seconds}}秒",
+      "hub": {
+        "badge": "Hub",
+        "pinned": "已 Pin 至存储",
+        "pin": "Pin 到存储",
+        "pinPending": "正在 Pin — 大文件可能需要几分钟",
+        "pinSuccessTitle": "已 Pin 至存储",
+        "pinSuccessDesc": "新入库 {{files}} 个文件 · {{bytes}} 字节",
+        "pinFailed": "Pin 失败"
+      }
     },
     "detection": {
       "details": "详情",
@@ -948,7 +972,9 @@
       "cancelFailed": "取消失败",
       "resumedTitle": "任务已恢复",
       "resumeFailed": "恢复失败",
-      "oomDesc": "显存爆了不能恢复 — 开个新任务吧"
+      "oomDesc": "显存爆了不能恢复 — 开个新任务吧",
+      "baseNotStaged": "基础版本权重仍在 ModelScope — 请先 Pin 到存储，再提交训练。",
+      "goPin": "打开模型去 Pin"
     },
     "methods": {
       "sft": "有监督微调",
@@ -1314,7 +1340,9 @@
       "preQuantizeFailed": "Pre-quantize 失败",
       "realtimeApplied": "实时量化已应用",
       "selectFailed": "选择失败",
-      "noOptionsForVersion": "此版本无选项 — 换个就绪版本试试。"
+      "noOptionsForVersion": "此版本无选项 — 换个就绪版本试试。",
+      "versionNotStaged": "该版本的权重仍在 ModelScope — 请打开模型页，先 Pin 到存储。",
+      "goPin": "打开模型去 Pin"
     },
     "loadingVersions": "加载版本中…",
     "loadingModels": "加载模型中…",

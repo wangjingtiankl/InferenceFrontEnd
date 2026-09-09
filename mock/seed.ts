@@ -140,6 +140,68 @@ export function seedDb(now: () => number = Date.now): Db {
     updatedAt: iso(t0 + 3 * 864e5),
   })
 
+  // Hub-sourced model (ADR-0026) — one version already pinned to storage, one still
+  // hub-referenced, so both ModelDetail hub states (badge/pin CTA vs pinned) render.
+  db.models.push({
+    id: 'mdl_hubqwen00000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'qwen2.5-hub',
+    description: 'Qwen/Qwen2.5-0.5B-Instruct imported from ModelScope (seeded)',
+    defaultVersionId: 'ver_hubv1pinned00000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 4 * 864e5),
+    updatedAt: iso(t0 + 4 * 864e5),
+  })
+  db.versions.push(
+    {
+      id: 'ver_hubv1pinned00000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionNumber: 1,
+      tag: 'instruct',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/1/manifest.json',
+      detectionResult: {
+        family: 'qwen',
+        architecture: 'Qwen2ForCausalLM',
+        parameterCount: 0.5,
+        quantizationState: { kind: 'none', method: null, bits: null },
+        confidence: 'high',
+        warnings: [],
+        compatibleRuntimes: [
+          { runtime: 'vllm', priority: 1 },
+          { runtime: 'sglang', priority: 2 },
+        ],
+        minVramMb: 2048,
+        detectedVia: 2,
+      },
+      lineageType: 'upload',
+      source: 'hub',
+      hubRef: 'Qwen/Qwen2.5-0.5B-Instruct@master',
+      stagedAt: iso(t0 + 4 * 864e5 + 3600_000),
+      createdAt: iso(t0 + 4 * 864e5),
+      updatedAt: iso(t0 + 4 * 864e5 + 3600_000),
+    },
+    {
+      id: 'ver_hubv2unpinned000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionNumber: 2,
+      tag: 'instruct-bf16',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/2/manifest.json',
+      detectionResult: null,
+      lineageType: 'upload',
+      source: 'hub',
+      hubRef: 'Qwen/Qwen2.5-0.5B-Instruct@master',
+      stagedAt: null,
+      createdAt: iso(t - 120_000),
+      updatedAt: iso(t - 120_000),
+    },
+  )
+
   // ── Deployments ──
   const deployments: DeploymentRow[] = [
     {

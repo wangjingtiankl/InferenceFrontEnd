@@ -89,9 +89,13 @@ async function parseError(res: Response): Promise<never> {
  * Control-plane fetch — HttpOnly cookie auth.
  * Always `credentials:"include"`, same-origin via Vite proxy.
  * Every org-scoped call must pass `orgId` via query (resolveOrg steals :id).
+ * `peel: false` opts out of the generic peeler for resource-owned multi-part
+ * payloads the singleton peeler would collapse (e.g. hub-import
+ * {model, version, …} → model) — callers compose transport's `peelEnvelope`
+ * themselves; the default stays `peelToCanonical`.
  */
-export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string }): Promise<T> {
-  const { params, orgId, ...rest } = init ?? {}
+export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string; peel?: boolean }): Promise<T> {
+  const { params, orgId, peel, ...rest } = init ?? {}
   const mergedParams: Record<string, string | number | undefined> = { ...params }
   if (orgId) mergedParams.orgId = orgId
   const url = buildUrl(path, Object.keys(mergedParams).length ? mergedParams : undefined)
@@ -107,7 +111,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
   const ct2 = res.headers.get('content-type') ?? ''
   if (ct2.includes('application/json')) {
     const json = (await res.json()) as unknown
-    return peelToCanonical<T>(json)
+    return peel === false ? (json as T) : peelToCanonical<T>(json)
   }
   return (await res.text()) as unknown as T
 }

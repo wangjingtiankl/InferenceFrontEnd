@@ -74,6 +74,12 @@ export type ModelVersionRow = {
   parentModelId?: string | null
   parentVersionId?: string | null
   sourceJobId?: string | null
+  /** Provenance (ADR-0026): 'hub' = imported from a model hub; default 'upload'. */
+  source?: 'upload' | 'hub'
+  /** Hub identity for source='hub': `{repoId}@{revision}`. */
+  hubRef?: string | null
+  /** Non-null = weight bytes fully staged in object storage ("pinned"). */
+  stagedAt?: string | null
   createdAt: string
   updatedAt: string
 }

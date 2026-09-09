@@ -416,6 +416,21 @@
       "initMissing": "Couldn't start the upload — please retry",
       "createFailed": "Couldn't create the version — please retry"
     },
+    "hubImport": {
+      "title": "Import from ModelScope",
+      "desc": "Paste a ModelScope URL or repo id — metadata is staged and detected; weights stay on the hub until pinned.",
+      "sourceLabel": "ModelScope URL or repo id",
+      "sourcePlaceholder": "https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct",
+      "nameLabel": "Model name",
+      "namePlaceholder": "Defaults to the hub repo name",
+      "submit": "Import",
+      "successTitle": "Model imported",
+      "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
+      "weightsHint": "Weights stay on ModelScope — open the model and pin to storage before training or quantizing.",
+      "openModel": "Open model",
+      "failed": "Import failed",
+      "failedTitle": "Import failed"
+    },
     "createModel": "Create model",
     "count": "{{count}} models",
     "noOrg": {
@@ -510,7 +525,16 @@
         "caption": "Model versions"
       },
       "deploy": "Deploy",
-      "validatingWithSeconds": "Checking · {{seconds}}s"
+      "validatingWithSeconds": "Checking · {{seconds}}s",
+      "hub": {
+        "badge": "Hub",
+        "pinned": "Pinned to storage",
+        "pin": "Pin to storage",
+        "pinPending": "Pinning — large weights can take a few minutes",
+        "pinSuccessTitle": "Pinned to storage",
+        "pinSuccessDesc": "{{files}} files · {{bytes}} bytes newly staged",
+        "pinFailed": "Pin failed"
+      }
     },
     "detection": {
       "details": "Details",
@@ -948,7 +972,9 @@
       "cancelFailed": "Couldn't cancel",
       "resumedTitle": "Job resumed",
       "resumeFailed": "Couldn't resume",
-      "oomDesc": "Out of memory can't resume — start a new job"
+      "oomDesc": "Out of memory can't resume — start a new job",
+      "baseNotStaged": "Base version weights are still on ModelScope — pin to storage before submitting.",
+      "goPin": "Open model to pin"
     },
     "methods": {
       "sft": "Supervised fine-tune",
@@ -1314,7 +1340,9 @@
       "preQuantizeFailed": "Pre-quantize failed",
       "realtimeApplied": "Realtime quant applied",
       "selectFailed": "Select failed",
-      "noOptionsForVersion": "No options for this version — try another available version."
+      "noOptionsForVersion": "No options for this version — try another available version.",
+      "versionNotStaged": "This version's weights are still on ModelScope — open the model page and pin to storage first.",
+      "goPin": "Open model to pin"
     },
     "loadingVersions": "Loading Versions",
     "loadingModels": "Loading Models",
