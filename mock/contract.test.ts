@@ -216,6 +216,52 @@ describe('billing & observability', () => {
     expect((rollup?.records ?? 0)).toBeGreaterThan(0)
   })
 
+  it('GET /billing/subscription keeps the {subscription:null} shape detectable after peeling (demo seed has no subscription)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/subscription?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // peelToCanonical's lone-key+id rule unwraps {subscription:{id,…}} but leaves
+    // {subscription:null} intact — resources/billing fetchSubscription normalizes both.
+    const peeled = peelToCanonical<Record<string, unknown>>(res.json())
+    expect('subscription' in peeled).toBe(true)
+    expect(peeled.subscription).toBeNull()
+  })
+
+  it('POST /billing/checkout answers 201 and peels to the flat {sessionId,url,customerId} session', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
+      cookie,
+      body: {
+        priceId: 'price_pro_monthly',
+        provider: 'alipay',
+        successUrl: 'http://localhost:5173/billing?checkout=success',
+        cancelUrl: 'http://localhost:5173/billing?checkout=cancel',
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    const raw = res.json() as { success: boolean; data: { sessionId: string; url: string; customerId: string } }
+    expect(raw.success).toBe(true)
+    // Relative url loops the demo flow back in-page (?checkout=success).
+    expect(raw.data.url).toBe('/billing?checkout=success')
+    const session = peelToCanonical<{ sessionId: string; url: string; customerId: string }>(res.json())
+    expect(session.sessionId).toBe('mock_cs_1')
+    expect(session.customerId).toBe('mock_cus_1')
+  })
+
+  it('POST /billing/cancel peels to {canceled:true}; a missing subscriptionId is 400', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie, body: { subscriptionId: 'sub_mock_1' } })
+    expect(res.statusCode).toBe(200)
+    expect(peelToCanonical<{ canceled: boolean }>(res.json()).canceled).toBe(true)
+
+    const missing = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie, body: {} })
+    expect(missing.res.statusCode).toBe(400)
+    expect((missing.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
+  })
+
   it('observability usage returns hourly records the console can chart', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)

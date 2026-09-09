@@ -1,12 +1,14 @@
-import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useMemo, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { useOrgQuery } from '@/lib/queries'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { formatApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
 import { buildDailySeries, fmtCny, formatCurrencyPair } from '@/lib/billing'
-import { getBillingRollup, usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, billingKeys } from '@/lib/resources/billing'
+import { getBillingRollup, usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, ALIPAY_PROVIDER, PRO_MONTHLY_PRICE_ID, billingKeys } from '@/lib/resources/billing'
 import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
@@ -24,6 +26,9 @@ import { CopyableId } from '@/components/CopyableId'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
+import { useToast } from '@/components/ui/toast'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Badge, stateBadge } from '@/components/ui/badge'
 import type { Locale } from '@/i18n/config'
 
 function formatSummary(data: unknown, locale: Locale, t: (k: string, o?: unknown) => string): string | null {
@@ -707,6 +712,9 @@ export function Billing() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
+      {/* Subscription — Alipay checkout (Pro 月付); return flow handled in-section */}
+      <SubscriptionCard />
+
       {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
@@ -1072,5 +1080,194 @@ function EstimateBox() {
         ) : null}
       </div>
     </form>
+  )
+}
+
+const SUBSCRIPTION_POLL_MS = 5000
+const SUBSCRIPTION_POLL_WINDOW_MS = 5 * 60_000
+
+/**
+ * 订阅（支付宝收银台）— 单一 paid plan（Pro 月付）。无生效订阅 → 升级行 +
+ * 发起 checkout（成功后 assign 到收银台 url）；已生效 → 状态/周期 + 取消（ConfirmDialog）。
+ * `?checkout=success` 回跳：轮询订阅（5s，上限 5 分钟）直到 active；`?checkout=cancel`：
+ * info toast。支付宝会在回跳 url 上附加自己的参数 — 只判 `checkout=` 是否存在，不做精确匹配。
+ */
+function SubscriptionCard() {
+  const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
+  const { locale } = useLocale()
+  const { activeOrgId } = useOrg()
+  const qc = useQueryClient()
+  const { toast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const checkoutFlow = searchParams.get('checkout')
+  const [pollDeadline, setPollDeadline] = useState<number | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+
+  const subscription = useOrgQuery(billingKeys.subscription, (orgId) => fetchSubscription(orgId), {
+    pollMs: SUBSCRIPTION_POLL_MS,
+    // Bounded polling: only while the success flow is armed and not yet active.
+    pollWhile: (data) =>
+      pollDeadline != null && Date.now() < pollDeadline && !(data != null && data.status === 'active'),
+  })
+
+  const sub = subscription.data ?? null
+  const subActive = sub != null && sub.status === 'active'
+
+  // Arm the ~5-minute poll window when the success flow is present in the URL.
+  useEffect(() => {
+    if (checkoutFlow === 'success') setPollDeadline((prev) => prev ?? Date.now() + SUBSCRIPTION_POLL_WINDOW_MS)
+    else setPollDeadline(null)
+  }, [checkoutFlow])
+
+  useEffect(() => {
+    if (checkoutFlow === 'cancel') {
+      toast({ variant: 'info', title: t('billing.subscription.checkoutCanceled') })
+      setSearchParams({}, { replace: true })
+    }
+  }, [checkoutFlow, toast, setSearchParams, t])
+
+  useEffect(() => {
+    if (checkoutFlow === 'success' && subActive) {
+      toast({ variant: 'success', title: t('billing.subscription.checkoutSuccess') })
+      setPollDeadline(null)
+      setSearchParams({}, { replace: true })
+    }
+  }, [checkoutFlow, subActive, toast, setSearchParams, t])
+
+  const checkout = useOrgMutation(
+    (orgId) =>
+      createCheckoutSession(orgId, {
+        priceId: PRO_MONTHLY_PRICE_ID,
+        provider: ALIPAY_PROVIDER,
+        successUrl: `${window.location.origin}/billing?checkout=success`,
+        cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
+      }),
+    {
+      onSuccess: (session) => {
+        toast({ variant: 'success', title: t('billing.subscription.redirecting') })
+        window.location.assign(session.url)
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('billing.subscription.checkoutFailed'))
+        toast({ variant: 'error', title: t('billing.subscription.checkoutFailed'), description: msg })
+      },
+    },
+  )
+
+  const cancel = useOrgMutation(
+    (orgId, subscriptionId: string) => cancelSubscription(orgId, subscriptionId),
+    {
+      onSuccess: () => {
+        setConfirmCancel(false)
+        toast({ variant: 'success', title: t('billing.subscription.cancelSuccess') })
+        if (activeOrgId) void qc.invalidateQueries({ queryKey: billingKeys.subscription(activeOrgId) })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('billing.subscription.cancelFailed'))
+        toast({ variant: 'error', title: t('billing.subscription.cancelFailed'), description: msg })
+      },
+    },
+  )
+
+  if (!activeOrgId) return null
+
+  const pollExpired = pollDeadline != null && Date.now() >= pollDeadline && !subActive
+  const periodUntil = sub?.currentPeriodEnd ? formatDateLocale(sub.currentPeriodEnd, locale) : '—'
+
+  return (
+    <BlueprintGrid>
+      <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
+          {t('billing.subscription.title')}
+        </div>
+        {checkoutFlow === 'success' && !subActive ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-sm tabular-nums text-enterprise-muted"
+          >
+            <span>{t('billing.subscription.checkoutPending')}</span>
+            {pollExpired ? (
+              <>
+                <Button variant="outline" size="sm" onClick={() => void subscription.refetch()}>
+                  {t('billing.subscription.refresh')}
+                </Button>
+                <span>{t('billing.subscription.pendingHint')}</span>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {subscription.isLoading ? (
+          <div className="p-4">
+            <ListSkeleton count={1} />
+          </div>
+        ) : subscription.isError ? (
+          <div className="p-4">
+            <ListError
+              message={formatApiError(subscription.error, t('billing.failedToLoad'))}
+              onRetry={subscription.refetch}
+            />
+          </div>
+        ) : subActive && sub ? (
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <Badge variant={sub.status === 'active' ? 'success' : stateBadge(sub.status)}>
+              {t('billing.subscription.statusActive')}
+            </Badge>
+            <span className="font-mono text-sm tabular-nums font-medium text-enterprise-text">
+              {t('billing.subscription.planLabel')}
+            </span>
+            <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+              {t('billing.subscription.providerAlipay')}
+            </span>
+            <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+              {t('billing.subscription.periodUntil', { date: periodUntil })}
+            </span>
+            <div className="ml-auto">
+              <Button variant="outline" size="sm" onClick={() => setConfirmCancel(true)}>
+                {t('billing.subscription.cancelSubscription')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="px-4 pt-3 font-mono text-sm tabular-nums text-enterprise-muted">
+              {t('billing.subscription.noSubscription')}
+            </p>
+            <PricingRow
+              title={t('billing.subscription.planLabel')}
+              price={t('billing.subscription.price')}
+              badge="PRO"
+              className="bg-enterprise-surface hover:bg-enterprise-raised"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-raised px-3 py-2">
+              <span className="font-mono text-sm tabular-nums text-enterprise-subtle">
+                {t('billing.subscription.cashierNote')}
+              </span>
+              <Button
+                size="sm"
+                loading={checkout.isPending}
+                disabled={checkout.isPending}
+                aria-busy={checkout.isPending || undefined}
+                onClick={() => checkout.mutate()}
+              >
+                {t('billing.subscription.cta')}
+              </Button>
+            </div>
+          </div>
+        )}
+        <ConfirmDialog
+          open={confirmCancel}
+          onOpenChange={setConfirmCancel}
+          title={t('billing.subscription.cancelConfirmTitle')}
+          description={t('billing.subscription.cancelConfirmBody')}
+          confirmText={t('billing.subscription.cancelSubscription')}
+          cancelText={t('common.cancel')}
+          variant="destructive"
+          loading={cancel.isPending}
+          onConfirm={() => {
+            if (sub) cancel.mutate(sub.id)
+          }}
+        />
+      </BlueprintGridCell>
+    </BlueprintGrid>
   )
 }

@@ -410,6 +410,41 @@ export const mlopsRoutes: Route[] = [
     },
   },
 
+  // ── Billing subscription (Alipay checkout) ──
+  // Demo seed has NO subscription: GET always answers { subscription: null } so the
+  // console exercises the upgrade path. checkout loops back in-page via a relative url.
+  {
+    method: 'GET',
+    pattern: '/billing/subscription',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      ok(ctx, 200, { subscription: null })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/billing/checkout',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['priceId', 'provider', 'successUrl', 'cancelUrl'])) return
+      ok(ctx, 201, { sessionId: 'mock_cs_1', url: '/billing?checkout=success', customerId: 'mock_cus_1' })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/billing/cancel',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['subscriptionId'])) return
+      ok(ctx, 200, { canceled: true })
+    },
+  },
+
   // ── Observability ──
   {
     // Hourly records array — the console peels `records` and charts it via

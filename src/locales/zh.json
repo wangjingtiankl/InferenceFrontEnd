@@ -1566,7 +1566,30 @@
     "requestsCount": "{{count}} 请求",
     "dailyCount": "按日 {{count}} 天",
     "estimateResult": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{epochs}} 轮{{plural}}于 {{gpuCount}}×{{gpuType}} — 未计费",
-    "chartAria": "账单每日 {{metricLabel}} 从 {{from}} 到 {{to}}"
+    "chartAria": "账单每日 {{metricLabel}} 从 {{from}} 到 {{to}}",
+    "subscription": {
+      "title": "订阅",
+      "planLabel": "Pro 月付",
+      "price": "¥99/月",
+      "cta": "订阅 PRO",
+      "statusActive": "已生效",
+      "providerAlipay": "支付宝",
+      "periodUntil": "当前周期至 {{date}}",
+      "noSubscription": "尚未订阅",
+      "cashierNote": "实付金额以支付宝收银台为准",
+      "checkoutPending": "支付确认中，通常 1 分钟内生效",
+      "checkoutSuccess": "订阅已生效",
+      "checkoutCanceled": "已取消支付",
+      "checkoutFailed": "发起支付失败",
+      "redirecting": "正在跳转支付宝收银台…",
+      "cancelSubscription": "取消订阅",
+      "cancelConfirmTitle": "取消订阅？",
+      "cancelConfirmBody": "取消后订阅将在当前计费周期结束时失效。确定要取消订阅 PRO 吗？",
+      "cancelSuccess": "订阅已取消",
+      "cancelFailed": "取消失败",
+      "refresh": "刷新",
+      "pendingHint": "支付到账有延迟，可稍后手动刷新"
+    }
   },
   "observability": {
     "title": "观测",

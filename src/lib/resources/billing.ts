@@ -86,6 +86,8 @@ export const billingKeys = {
   storage: (from: string, to: string) => (orgId: string | null) => ['billing-storage', orgId, from, to] as unknown[],
   /** Dashboard month rollup: discriminator sits before the org slot. */
   inferenceMonth: (label: string) => (orgId: string | null) => ['billing-inference', 'dashboard-month', orgId, label] as unknown[],
+  /** Subscription singleton (GET /billing/subscription). */
+  subscription: (orgId: string | null) => ['billing-subscription', orgId] as unknown[],
 }
 
 /** Date-only (YYYY-MM-DD) page inputs → ISO usage window (Billing's committed range). */
@@ -119,4 +121,69 @@ export function fetchTrainingEstimate(
     orgId,
     body: JSON.stringify(payload),
   })
+}
+
+// ── Subscription (Alipay checkout) ─────────────────────────────────────────
+// Billing subscription routes are NOT in openapi.yaml — hand-written contract
+// (verified against the control-plane billing module). Do not sync these shapes
+// from openapi.yaml; they live here by design.
+
+export const ALIPAY_PROVIDER = 'alipay'
+export const PRO_MONTHLY_PRICE_ID = 'price_pro_monthly'
+
+/** GET /billing/subscription row. Dates are ISO strings. Null when the org has
+ *  no subscription (a 200 with `{ subscription: null }`, never a 404). */
+export type Subscription = {
+  id: string
+  orgId: string
+  userId: string
+  providerCustomerId: string
+  providerSubscriptionId: string
+  providerPriceId: string
+  plan: string
+  status: string
+  provider: string
+  currentPeriodStart: string
+  currentPeriodEnd: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** POST /billing/checkout → 201. `url` is the Alipay cashier redirect
+ *  (alipay.trade.page.pay) — navigate with window.location.assign. */
+export type CheckoutSession = {
+  sessionId: string
+  url: string
+  customerId: string
+}
+
+export async function fetchSubscription(orgId: string): Promise<Subscription | null> {
+  const raw = await apiFetch<unknown>('/billing/subscription', { orgId })
+  // peelToCanonical unwraps {subscription:{id}} to the bare object (lone-key + id
+  // rule) but leaves {subscription:null} intact (null has no id) — normalize both
+  // envelope remnants here.
+  if (raw === null) return null
+  if (typeof raw === 'object' && 'subscription' in raw) {
+    return (raw as { subscription: Subscription | null }).subscription
+  }
+  return raw as Subscription
+}
+
+/** All four fields are required by the backend (z.string().url() for the URLs —
+ *  pass absolute origins, e.g. `${window.location.origin}/billing?checkout=success`). */
+export function createCheckoutSession(
+  orgId: string,
+  input: { priceId: string; provider: string; successUrl: string; cancelUrl: string },
+): Promise<CheckoutSession> {
+  return apiFetch<CheckoutSession>('/billing/checkout', {
+    method: 'POST',
+    orgId,
+    body: JSON.stringify(input),
+  })
+}
+
+/** Backend cancels via alipay.trade.close — may throw a business error when the
+ *  trade is already closed; surface via toast at the call site. */
+export async function cancelSubscription(orgId: string, subscriptionId: string): Promise<void> {
+  await apiFetch('/billing/cancel', { orgId, method: 'POST', body: JSON.stringify({ subscriptionId }) })
 }

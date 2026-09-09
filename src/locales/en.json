@@ -1566,7 +1566,30 @@
     "requestsCount": "{{count}} requests",
     "dailyCount": "daily {{count}} days",
     "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} on {{gpuCount}}×{{gpuType}} — not charged",
-    "chartAria": "Billing daily {{metricLabel}} from {{from}} to {{to}}"
+    "chartAria": "Billing daily {{metricLabel}} from {{from}} to {{to}}",
+    "subscription": {
+      "title": "Subscription",
+      "planLabel": "Pro Monthly",
+      "price": "¥99/mo",
+      "cta": "Subscribe PRO",
+      "statusActive": "Active",
+      "providerAlipay": "Alipay",
+      "periodUntil": "Current period until {{date}}",
+      "noSubscription": "No subscription yet",
+      "cashierNote": "Actual charge is as shown on the Alipay cashier",
+      "checkoutPending": "Payment confirming — usually takes effect within 1 minute",
+      "checkoutSuccess": "Subscription is now active",
+      "checkoutCanceled": "Payment canceled",
+      "checkoutFailed": "Failed to start checkout",
+      "redirecting": "Redirecting to the Alipay cashier…",
+      "cancelSubscription": "Cancel subscription",
+      "cancelConfirmTitle": "Cancel subscription?",
+      "cancelConfirmBody": "Your subscription stays active until the end of the current billing period. Cancel PRO?",
+      "cancelSuccess": "Subscription canceled",
+      "cancelFailed": "Failed to cancel",
+      "refresh": "Refresh",
+      "pendingHint": "Payment may arrive with a delay — refresh again later"
+    }
   },
   "observability": {
     "title": "Observability",
