@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-10
-verified-against: dbd396bc32f24042bcee6ffb957309722fb2dc3f
+verified-against: 2511616b9b8f16afacab6354532db1524b24f8a9
 agent-audience: contract
 paths-scope: backend
 ---
@@ -366,3 +366,15 @@ Framework `@saaskit/module-org` routes consumed by the console's 组织成员 pa
 * **Role enforcement (server-side since 2026-09-10):** the framework mutation routes mount only `requireUser`, so the backend's `org-guard` global middleware enforces the caller's role on top: all seven org management mutations (`PATCH /orgs/{orgId}` rename, members invite/role/remove, teams create/update/delete) require `myRole ∈ {owner, admin}` and answer 403 `org.NOT_OWNER` otherwise (403 `org.NOT_A_MEMBER` still fires first for non-members; `DELETE /orgs/{orgId}` stays owner-only inside the framework's `deleteOrg`). The console still gates every mutation affordance (invite form, role select, remove button) on `myRole === 'owner' || 'admin'` — defense in depth, plain members get a read-only table, and surface the server's `org.NOT_OWNER` via `members.errors.*` should it ever appear.
 * **Self-protection:** the backend answers 400 `org.LAST_OWNER`; the console additionally disables the role select + remove button on your own row while you are the last owner.
 * Mock parity: `mock/handlers/core.ts` serves all five routes (plus `GET /orgs/:orgId` for `myRole`); seed has a second `member` user (`alice@example.com`) so role change/remove are demoable in `VITE_MOCK=true`.
+
+## 14. Invoice request endpoints (console Billing page 发票 section)
+
+Product-owned `invoicing` module routes consumed by the Billing page's 发票 section. `orgId` travels via `?orgId=` — use the `apiFetch({ orgId })` query option here (unlike §13's path-param members routes; these product routes carry no `:id`/`:orgId` path params). Resource module: `src/lib/resources/invoices.ts`; org-scoped queries via `useOrgQuery`/`useOrgMutation` with key `['invoice-requests', activeOrgId]`.
+
+| Call | Response `data` | Notes |
+|---|---|---|
+| `GET /billing/invoice-requests?orgId=` | `{ invoices: [{ id, orgId, userId, outTradeNo, titleType: 'personal'\|'company', title, taxId, amountCents, invoiceNumber, status: 'requested'\|'issued'\|'voided', createdAt, updatedAt, issuedAt }] }` | Newest first. `amountCents`/`invoiceNumber` stay `null` until the back office issues the invoice — the console renders "—" until then (so does `issuedAt`). |
+| `POST /billing/invoice-requests?orgId=` `{ outTradeNo, titleType, title, taxId? }` | `{ invoice }` | v1 UX is paste-the-order-number: `outTradeNo` is the 支付宝账单 商户订单号 (`out_trade_no`) — there is **no trades-history endpoint**. `taxId` is required when `titleType='company'`. Errors: 404 `invoicing.TRADE_NOT_FOUND` (nonexistent OR another org's trade — same code, no existence leak), 400 `invoicing.TRADE_NOT_CONFIRMED` (trade not settled), 409 `invoicing.INVOICE_ALREADY_REQUESTED`, 400 `core.INVALID_ARGUMENT` (Zod: company title without taxId, invalid titleType). |
+
+* Naming: deliberately NOT `/billing/invoices` — the framework `@saaskit/module-billing` owns that URL for its own provider-invoice listing; `/billing/invoice-requests` names what the product module actually creates (v1 only ever writes `status='requested'`; `requested → issued | voided` transitions belong to the human back-office flow).
+* Mock parity: `mock/handlers/mlops.ts` serves both routes; the seed carries a confirmed trade, a pending trade, and a confirmed trade that already has a seeded `requested` ledger row — so the table renders and every error path (404/400/409 + company-without-taxId 400) is demoable in `VITE_MOCK=true`.

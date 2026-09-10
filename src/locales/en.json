@@ -1660,6 +1660,53 @@
       "pendingHint": "Payment may arrive with a delay — refresh again later"
     }
   },
+  "invoices": {
+    "listTitle": "Invoice requests",
+    "invoiceCount": "{{count}} requests",
+    "listDesc": "Invoices are issued manually by the back office — amount and invoice number appear once issued",
+    "emptyTitle": "No invoice requests yet",
+    "emptyHint": "Paid via Alipay? Request an invoice below with the merchant order no. from your Alipay bill",
+    "formTitle": "Request an invoice",
+    "formSubtitle": "Paste the merchant order no. (out_trade_no) of a settled Alipay checkout order",
+    "outTradeNoLabel": "Merchant order no. (out_trade_no)",
+    "outTradeNoPlaceholder": "2026090922001485701414…",
+    "outTradeNoHelp": "Paste the 商户订单号 (merchant order no.) from your Alipay bill — the settled trade is matched by this number",
+    "titleTypeLabel": "Title type",
+    "titleTypePersonal": "Personal",
+    "titleTypeCompany": "Company",
+    "titleTypePersonalHint": "Personal title — no tax id needed",
+    "titleTypeCompanyHint": "Company title — tax id required",
+    "titleLabel": "Invoice title",
+    "titlePlaceholderPersonal": "Your name",
+    "titlePlaceholderCompany": "Registered company name",
+    "taxIdLabel": "Tax id (税号)",
+    "taxIdPlaceholder": "Unified social credit code",
+    "submit": "Request invoice",
+    "submitting": "Submitting…",
+    "status": {
+      "requested": "Requested",
+      "issued": "Issued",
+      "voided": "Voided"
+    },
+    "table": {
+      "status": "Status",
+      "title": "Title",
+      "outTradeNo": "Merchant order no.",
+      "amount": "Amount",
+      "invoiceNumber": "Invoice no.",
+      "createdAt": "Requested at"
+    },
+    "toasts": {
+      "requestedTitle": "Invoice request submitted",
+      "requestedDesc": "The back office will issue the invoice for {{title}}"
+    },
+    "errors": {
+      "failedToRequest": "Failed to request invoice",
+      "tradeNotFound": "No settled order with this merchant order no. in this organization — check the 商户订单号 in your Alipay bill",
+      "tradeNotConfirmed": "This order is not settled yet — request the invoice once payment confirms",
+      "alreadyRequested": "This order already has an invoice request"
+    }
+  },
   "observability": {
     "title": "Observability",
     "enTitle": "Observability",

@@ -3,7 +3,7 @@
 // hourly records array (the console's buildDailySeries charts it).
 
 import { fail, ok, type Ctx, type Route } from '../router'
-import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow } from '../db'
+import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow } from '../db'
 import { setJobState, trainingProgress, setEvalRunState } from '../machines'
 import { bodyObject, hashInt, notFoundInOrg, requireFields, resolveOrg } from './util'
 
@@ -442,6 +442,79 @@ export const mlopsRoutes: Route[] = [
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['subscriptionId'])) return
       ok(ctx, 200, { canceled: true })
+    },
+  },
+
+  // ── Billing invoice requests (product invoicing module) ──
+  // Mirrors src/modules/invoicing: orgId via ?orgId= (resolveOrg query wins, body
+  // accepted); trade lookup by globally-unique out_trade_no where a foreign-org
+  // trade is the SAME 404 as a missing one (no existence leak); only 'confirmed'
+  // trades are invoicable; a repeat request hits the UNIQUE (out_trade_no) backstop
+  // → 409. amountCents/invoiceNumber stay null until the (human) back office issues.
+  {
+    method: 'GET',
+    pattern: '/billing/invoice-requests',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const invoices = ctx.db.invoices
+        .filter((i) => i.orgId === org.orgId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      ok(ctx, 200, { invoices })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/billing/invoice-requests',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      // Zod-first parity (requestInvoiceSchema): missing fields → 400 INVALID_ARGUMENT
+      if (!requireFields(ctx, b, ['outTradeNo', 'titleType', 'title'])) return
+      const outTradeNo = String(b.outTradeNo).trim()
+      const titleType = String(b.titleType)
+      const title = String(b.title).trim()
+      const taxId = typeof b.taxId === 'string' && b.taxId.trim() ? b.taxId.trim() : undefined
+      if (titleType !== 'personal' && titleType !== 'company') {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `titleType must be personal|company, got ${titleType}`)
+        return
+      }
+      if (titleType === 'company' && !taxId) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'taxId is required when titleType is company')
+        return
+      }
+      const trade = ctx.db.trades.find((x) => x.outTradeNo === outTradeNo)
+      if (!trade || trade.orgId !== org.orgId) {
+        fail(ctx, 404, 'invoicing.TRADE_NOT_FOUND', `No confirmed trade '${outTradeNo}' in this org`)
+        return
+      }
+      if (trade.status !== 'confirmed') {
+        fail(ctx, 400, 'invoicing.TRADE_NOT_CONFIRMED', `Trade '${outTradeNo}' is not settled yet (status=${trade.status})`)
+        return
+      }
+      if (ctx.db.invoices.some((x) => x.outTradeNo === outTradeNo)) {
+        fail(ctx, 409, 'invoicing.INVOICE_ALREADY_REQUESTED', `Trade '${outTradeNo}' already has an invoice request`)
+        return
+      }
+      const now = isoNow(ctx.db.now)
+      const invoice: InvoiceRow = {
+        id: newId('inv'),
+        orgId: org.orgId,
+        userId: trade.userId,
+        outTradeNo,
+        titleType,
+        title,
+        taxId: taxId ?? null,
+        amountCents: null,
+        invoiceNumber: null,
+        status: 'requested',
+        createdAt: now,
+        updatedAt: now,
+        issuedAt: null,
+      }
+      ctx.db.invoices.push(invoice)
+      ok(ctx, 200, { invoice })
     },
   },
 

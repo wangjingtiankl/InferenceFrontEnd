@@ -285,6 +285,56 @@ describe('billing & observability', () => {
   })
 })
 
+describe('invoice requests', () => {
+  // Seed trade numbers — see seed.ts (invoicing module demo block).
+  const CONFIRMED = '2026090922001485701414001'
+  const PENDING = '2026090922001485701414002'
+  const INVOICED = '2026090922001485701414003'
+
+  it('GET /billing/invoice-requests peels {invoices} to the ledger array (seeded requested row renders)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/invoice-requests?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const invoices = peelToCanonical<{ outTradeNo: string; status: string; amountCents: number | null; invoiceNumber: string | null }[]>(res.json())
+    expect(Array.isArray(invoices)).toBe(true)
+    expect(invoices.length).toBe(1)
+    expect(invoices[0]!.outTradeNo).toBe(INVOICED)
+    expect(invoices[0]!.status).toBe('requested')
+    // Back-office backfill fields stay null until issued — the console renders "—".
+    expect(invoices[0]!.amountCents).toBeNull()
+    expect(invoices[0]!.invoiceNumber).toBeNull()
+  })
+
+  it('POST peels ok({invoice}) to the bare ledger row (status requested, amount null until issued)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, {
+      cookie,
+      body: { outTradeNo: CONFIRMED, titleType: 'personal', title: 'Test User' },
+    })
+    expect(res.statusCode).toBe(200)
+    const invoice = peelToCanonical<{ outTradeNo: string; titleType: string; status: string; amountCents: number | null }>(res.json())
+    expect(invoice.outTradeNo).toBe(CONFIRMED)
+    expect(invoice.titleType).toBe('personal')
+    expect(invoice.status).toBe('requested')
+    expect(invoice.amountCents).toBeNull()
+  })
+
+  it('POST error paths mirror invoicing.* codes: 404 unknown trade, 400 unsettled, 409 duplicate, 400 company-without-taxId', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const post = async (body: Record<string, unknown>) => {
+      const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, { cookie, body })
+      return { status: res.statusCode, code: (res.json() as { error?: { code?: string } }).error?.code ?? '' }
+    }
+    expect(await post({ outTradeNo: 'no-such-trade', titleType: 'personal', title: 'x' })).toEqual({ status: 404, code: 'invoicing.TRADE_NOT_FOUND' })
+    expect(await post({ outTradeNo: PENDING, titleType: 'personal', title: 'x' })).toEqual({ status: 400, code: 'invoicing.TRADE_NOT_CONFIRMED' })
+    expect(await post({ outTradeNo: INVOICED, titleType: 'personal', title: 'x' })).toEqual({ status: 409, code: 'invoicing.INVOICE_ALREADY_REQUESTED' })
+    expect(await post({ outTradeNo: CONFIRMED, titleType: 'company', title: 'ACME' })).toEqual({ status: 400, code: 'core.INVALID_ARGUMENT' })
+  })
+})
+
 describe('org isolation', () => {
   it('cross-org reads are invisible (404, same as missing)', async () => {
     const db = makeDb().db

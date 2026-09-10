@@ -445,6 +445,56 @@ export function seedDb(now: () => number = Date.now): Db {
     })
   }
 
+  // ── Billing trades + invoice ledger (invoicing module demo) ──
+  // Three trades so every POST /billing/invoice-requests error path is demoable:
+  // …4001 confirmed (request succeeds), …4002 pending (400 TRADE_NOT_CONFIRMED),
+  // …4003 confirmed but already invoiced (409 — seeded 'requested' ledger row).
+  // Any other out_trade_no answers 404 TRADE_NOT_FOUND (same code as a foreign-org
+  // trade — no existence leak, mirrors invoicing.requestInvoice).
+  db.trades.push(
+    {
+      outTradeNo: '2026090922001485701414001',
+      orgId: 'org_acme000000000000000000',
+      userId: 'usr_test000000000000000000',
+      status: 'confirmed',
+      amountCents: 9900,
+      createdAt: iso(t - 2 * 864e5),
+    },
+    {
+      outTradeNo: '2026090922001485701414002',
+      orgId: 'org_acme000000000000000000',
+      userId: 'usr_test000000000000000000',
+      status: 'pending',
+      amountCents: 9900,
+      createdAt: iso(t - 3600_000),
+    },
+    {
+      outTradeNo: '2026090922001485701414003',
+      orgId: 'org_acme000000000000000000',
+      userId: 'usr_test000000000000000000',
+      status: 'confirmed',
+      amountCents: 9900,
+      createdAt: iso(t - 5 * 864e5),
+    },
+  )
+  // One seeded 'requested' row so the Billing 发票 table renders out of the box;
+  // amountCents/invoiceNumber stay null until the (human) back office issues.
+  db.invoices.push({
+    id: 'inv_requested000000000000',
+    orgId: 'org_acme000000000000000000',
+    userId: 'usr_test000000000000000000',
+    outTradeNo: '2026090922001485701414003',
+    titleType: 'company',
+    title: '杭州某某科技有限公司',
+    taxId: '91330106MA2H1ABC7X',
+    amountCents: null,
+    invoiceNumber: null,
+    status: 'requested',
+    createdAt: iso(t - 864e5),
+    updatedAt: iso(t - 864e5),
+    issuedAt: null,
+  })
+
   // ── Notifications / audit / webhooks (framework surfaces; UI reads via Layout only) ──
   db.notifications.push(
     {

@@ -220,6 +220,37 @@ export type UsageRecordRow = {
   costCny: number
 }
 
+// billing_reconcile_trades mirror — the invoicing module matches trades by the
+// globally-unique out_trade_no (支付宝商户订单号); only 'confirmed' (settled)
+// trades can be invoiced.
+export type TradeRow = {
+  outTradeNo: string
+  orgId: string
+  userId: string
+  status: 'pending' | 'confirmed' | 'closed'
+  amountCents: number
+  createdAt: string
+}
+
+// billing_invoice_ledger mirror — camelCase projection of the invoicing module's
+// service.ts InvoiceRow. POST only ever writes status='requested';
+// amountCents/invoiceNumber backfill and issued/voided belong to the back office.
+export type InvoiceRow = {
+  id: string
+  orgId: string
+  userId: string
+  outTradeNo: string
+  titleType: 'personal' | 'company'
+  title: string
+  taxId: string | null
+  amountCents: number | null
+  invoiceNumber: string | null
+  status: 'requested' | 'issued' | 'voided'
+  createdAt: string
+  updatedAt: string
+  issuedAt: string | null
+}
+
 export type Db = {
   users: UserRow[]
   orgs: OrgRow[]
@@ -236,6 +267,8 @@ export type Db = {
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
   usage: UsageRecordRow[]
+  trades: TradeRow[]
+  invoices: InvoiceRow[]
   notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
@@ -297,6 +330,8 @@ export function createDb(now: () => number = Date.now): Db {
     evalRuns: [],
     blobs: new Map(),
     usage: [],
+    trades: [],
+    invoices: [],
     notifications: [],
     auditEvents: [],
     webhooks: [],
