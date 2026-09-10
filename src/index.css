@@ -490,6 +490,20 @@
 .motion-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 .motion-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
 
+/* 表格行入场 — opacity-only：<tr> 上 transform 跨浏览器不稳（Safari 忽略/错位），
+   表格用这组纯透明度阶梯；delay 档位与 motion-list 一致 */
+.motion-fade-list > * {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-enter) both;
+}
+.motion-fade-list > *:nth-child(2) { animation-delay: var(--motion-stagger-step); }
+.motion-fade-list > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.motion-fade-list > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.motion-fade-list > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.motion-fade-list > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.motion-fade-list > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.motion-fade-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+.motion-fade-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+
 /* 状态切换 — crossfade via opacity+scale */
 .motion-status {
   animation: motion-status-in var(--motion-duration-fast) var(--motion-ease-default) both;
@@ -608,6 +622,25 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
   .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev, .landing-cursor { animation: none !important; }
+}
+
+/* Skeleton shimmer — token 底条上的高光扫过（用 inverse-bg 混合，深浅主题自动反向：暗色提亮、浅色压暗） */
+@keyframes skeleton-shimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+.skeleton-shimmer {
+  position: relative; overflow: hidden;
+  background: var(--enterprise-border);
+}
+.skeleton-shimmer::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 32%;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--enterprise-inverse-bg) 14%, transparent), transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after { animation: none !important; }
 }
 
 /* 全局 focus-visible 2px solid var(--ring) */

@@ -7,6 +7,7 @@ import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/data
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { CopyableId } from '@/components/CopyableId'
 import { AlertCircle } from '@/components/ui/icon'
 import { useToast } from '@/components/ui/toast'
@@ -299,10 +300,10 @@ export function Datasets() {
             {[0, 1, 2].map((i) => (
               <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
                 <div className="flex items-center gap-4">
-                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-enterprise-surface motion-reduce:animate-none" />
+                  <Skeleton variant="shimmer" className="h-4 w-8 shrink-0 rounded-full" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-3 w-32 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-                    <div className="h-3 w-48 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+                    <Skeleton variant="shimmer" className="h-3 w-32" />
+                    <Skeleton variant="shimmer" className="h-3 w-48" />
                   </div>
                 </div>
               </BlueprintGridCell>

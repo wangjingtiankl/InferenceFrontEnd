@@ -143,7 +143,7 @@ export function ListRow({
               void handleCopy(e)
             }}
           >
-            {copied ? <Check className="h-3 w-3 text-enterprise-success" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+            {copied ? <Check className="motion-status h-3 w-3 text-enterprise-success" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           </IconButton>
         </div>
         {description ? <p className="line-clamp-2 font-mono text-xs leading-5 text-enterprise-muted">{description}</p> : null}

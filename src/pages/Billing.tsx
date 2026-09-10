@@ -7,7 +7,8 @@ import { formatApiError, ApiError, GatewayApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
-import { buildDailySeries, fmtCny, formatCurrencyPair } from '@/lib/billing'
+import { buildDailySeries, fmtCny, formatCurrencyPair, type DailyPoint } from '@/lib/billing'
+import { useCountUp } from '@/lib/use-count-up'
 import { getBillingRollup, usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, ALIPAY_PROVIDER, PRO_MONTHLY_PRICE_ID, billingKeys } from '@/lib/resources/billing'
 import { invoicesKeys, fetchInvoices, requestInvoice, type Invoice, type InvoiceStatus, type InvoiceTitleType } from '@/lib/resources/invoices'
 import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
@@ -299,6 +300,35 @@ function UsageBlock({
   )
 }
 
+// Count-up 金额/合计 — hook 住在叶子组件里，Billing 主体（有早退分支）零 hook 改动。
+// 金额走 precision:2，配合 tabular-nums 逐帧不抖宽；日期区间切换时从当前显示值平滑过渡。
+function AnimatedCny({ value, className }: { value: number; className?: string }) {
+  const { locale } = useLocale()
+  const cnyFmt = useMemo(
+    () => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }),
+    [locale],
+  )
+  const display = useCountUp(value, { precision: 2 })
+  return <span className={className}>{cnyFmt.format(display)}</span>
+}
+
+function InRangeTotals({ series }: { series: DailyPoint[] }) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const cnyFmt = useMemo(
+    () => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }),
+    [locale],
+  )
+  const cost = useCountUp(series.reduce((s, d) => s + d.cost, 0), { precision: 2 })
+  const tokens = useCountUp(series.reduce((s, d) => s + d.tokens, 0))
+  const requests = useCountUp(series.reduce((s, d) => s + d.requests, 0))
+  return (
+    <>
+      {t('billing.inRangeTotals', { cost: cnyFmt.format(cost), tokens: formatCount(tokens, locale), requests: formatCount(requests, locale) })} {t('billing.inRangeSuffix')}
+    </>
+  )
+}
+
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -556,18 +586,18 @@ export function Billing() {
         <BlueprintGridCell>
           <div className="flex flex-wrap items-baseline gap-4">
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-xl font-semibold tabular-nums text-enterprise-text">{rollupReady && hasAnyData ? cnyFmt.format(totalCost) : cnyFmt.format(0)}</span>
+              <AnimatedCny className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" value={rollupReady && hasAnyData ? totalCost : 0} />
               <span className="font-mono text-sm tabular-nums text-enterprise-muted">
                 {t('billing.currencyCny')} <span aria-hidden="true">·</span> {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
                 {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
               </span>
             </div>
             <div className="flex flex-wrap items-baseline gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
-              <span>{t('billing.inferenceLabel')} {cnyFmt.format(inferenceRollup?.cost ?? 0)}</span>
+              <span>{t('billing.inferenceLabel')} <AnimatedCny value={inferenceRollup?.cost ?? 0} /></span>
               <span aria-hidden="true">·</span>
-              <span>{t('billing.trainingLabel')} {cnyFmt.format(trainingRollup?.cost ?? 0)}</span>
+              <span>{t('billing.trainingLabel')} <AnimatedCny value={trainingRollup?.cost ?? 0} /></span>
               <span aria-hidden="true">·</span>
-              <span>{t('billing.storageLabel')} {cnyFmt.format(storageRollup?.cost ?? 0)}</span>
+              <span>{t('billing.storageLabel')} <AnimatedCny value={storageRollup?.cost ?? 0} /></span>
               {totalTokens > 0 ? (
                 <>
                   <span aria-hidden="true">·</span>
@@ -658,7 +688,7 @@ export function Billing() {
             )}
             {dailySeries.length > 0 ? (
               <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-enterprise-muted">
-                {`${t('billing.inRangeTotals', { cost: cnyFmt.format(dailySeries.reduce((s, d) => s + d.cost, 0)), tokens: formatCount(dailySeries.reduce((s, d) => s + d.tokens, 0), locale), requests: formatCount(dailySeries.reduce((s, d) => s + d.requests, 0), locale) })} ${t('billing.inRangeSuffix')}`}
+                <InRangeTotals series={dailySeries} />
               </p>
             ) : null}
           </div>

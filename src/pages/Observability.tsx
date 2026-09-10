@@ -453,7 +453,7 @@ export function Observability() {
                     })()}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-enterprise-border bg-enterprise-surface">
+                <tbody className="motion-fade-list divide-y divide-enterprise-border bg-enterprise-surface">
                   {(displayData as unknown[])
                     .slice(0, 10)
                     .map((row, idx) => (

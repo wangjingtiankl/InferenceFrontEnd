@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
@@ -39,7 +40,17 @@ export function DeploymentDetail() {
   )
 
   if (!activeOrgId) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.selectOrg')}</div>
-  if (q.isLoading) return <div className="text-sm text-enterprise-muted">{t('deploymentDetail.loading')}</div>
+  if (q.isLoading)
+    return (
+      <div className="space-y-3" aria-busy="true" aria-label={t('common.loading')}>
+        <Skeleton variant="shimmer" className="h-8 w-56" />
+        <Skeleton variant="shimmer" className="h-[120px] w-full" />
+        <div className="flex gap-2">
+          <Skeleton variant="shimmer" className="h-8 w-32" />
+          <Skeleton variant="shimmer" className="h-8 w-24" />
+        </div>
+      </div>
+    )
   if (q.isError) {
     const err = q.error as unknown
     const isApi = err instanceof ApiError

@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
 import { useTranslation } from 'react-i18next'
@@ -331,14 +332,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+            <ListSkeleton count={3} />
           ) : list.isError ? (
-            <div className="p-4">
-              <div role="alert" className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-enterprise-danger">
-                {t('common.error')}: {formatApiError(list.error, String(list.error))}
-              </div>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => void list.refetch()}>{t('common.retry')}</Button>
-            </div>
+            <ListError message={formatApiError(list.error, t('common.error'))} onRetry={() => void list.refetch()} className="m-4" />
           ) : keys.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
               <p className="font-mono text-xs tabular-nums text-enterprise-muted">
@@ -356,7 +352,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           ) : filtered.length === 0 ? (
             <p className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.noMatchesFor', { q })}</p>
           ) : (
-            <div className="divide-y divide-enterprise-border">
+            <div className="motion-list divide-y divide-enterprise-border">
               {filtered.map((k, idx) => {
                 const num = String(idx + 1).padStart(2, '0')
                 const prefix = k.prefix ?? 'sk-…'

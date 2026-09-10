@@ -21,6 +21,7 @@ import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { useCountUp } from '@/lib/use-count-up'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
 
 function monthRangeIso(now: Date): { start: string; end: string; label: string } {
@@ -79,6 +80,74 @@ function CapabilityCard({
         />
       ) : null}
     </BlueprintGridCell>
+  )
+}
+
+type TuningMetrics = {
+  before?: number
+  after?: number
+  lossBefore?: number
+  lossAfter?: number
+  hasAcc: boolean
+  hasLoss: boolean
+}
+
+// 调优增量卡 — 数字滚动 hook 必须住在自己的组件里：Dashboard 主体在 activeOrgId
+// 早退 return 之后不能再挂 hook（rules of hooks）。before 保持静态，只有 after 与
+// delta 滚动；两者同一条 easeOutCubic 曲线，动画任意时刻互相自洽。
+function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: TuningMetrics | null }) {
+  const { t } = useTranslation()
+  const afterPct = useCountUp(metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0)
+  const deltaPct = useCountUp(metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0)
+  return (
+    <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+      <BlueprintGridCell className="bg-enterprise-surface p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
+            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })} {String(jobId ?? '').slice(0, 8)}</p>
+          </div>
+          <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
+        </div>
+        {metrics?.hasAcc ? (
+          <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1.5">
+              <span className="text-enterprise-muted">
+                {t('dashboard.increment.before', { defaultValue: '调优前' })} {Math.round((metrics.before ?? 0) * 100)}%
+              </span>
+              <span className="text-enterprise-subtle">→</span>
+              <span className="font-semibold text-enterprise-text">
+                {t('dashboard.increment.after', { defaultValue: '调优后' })} {afterPct}%
+              </span>
+              <span className="rounded-full bg-enterprise-success px-1.5 py-0.5 text-xs font-bold text-white">
+                {t('dashboard.increment.delta', { defaultValue: '+{{n}}%', n: deltaPct })}
+              </span>
+            </span>
+            {metrics.hasLoss ? (
+              <span className="font-mono text-xs text-enterprise-subtle">
+                {t('dashboard.increment.lossFallback', {
+                  defaultValue: 'loss ↓ {{before}}→{{after}}',
+                  before: String(metrics.lossBefore),
+                  after: String(metrics.lossAfter),
+                })}
+              </span>
+            ) : null}
+          </div>
+        ) : metrics?.hasLoss ? (
+          <div className="mt-4 font-mono text-xs text-enterprise-subtle">
+            {t('dashboard.increment.lossFallback', {
+              defaultValue: 'loss ↓ {{before}}→{{after}}',
+              before: String(metrics.lossBefore),
+              after: String(metrics.lossAfter),
+            })}
+          </div>
+        ) : (
+          <p className="mt-4 font-mono text-xs leading-5 text-enterprise-muted">
+            {t('dashboard.increment.noMetrics', { defaultValue: '暂无评测数据 · 完成后将展示准确率提升' })}
+          </p>
+        )}
+      </BlueprintGridCell>
+    </BlueprintGrid>
   )
 }
 
@@ -347,7 +416,7 @@ export function Dashboard() {
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
-      <BlueprintGrid cols={4} className="gap-px bg-enterprise-border">
+      <BlueprintGrid cols={4} className="gap-px bg-enterprise-border motion-list">
         <CapabilityCard
           index="①"
           title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
@@ -439,56 +508,7 @@ export function Dashboard() {
         </CapabilityCard>
       </BlueprintGrid>
 
-      {incrementVisible ? (
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="bg-enterprise-surface p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
-                <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })} {String(completedJob?.id ?? '').slice(0, 8)}</p>
-              </div>
-              <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
-            </div>
-            {completedMetrics?.hasAcc ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
-                <span className="inline-flex items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1.5">
-                  <span className="text-enterprise-muted">
-                    {t('dashboard.increment.before', { defaultValue: '调优前' })} {Math.round((completedMetrics.before as number) * 100)}%
-                  </span>
-                  <span className="text-enterprise-subtle">→</span>
-                  <span className="font-semibold text-enterprise-text">
-                    {t('dashboard.increment.after', { defaultValue: '调优后' })} {Math.round((completedMetrics.after as number) * 100)}%
-                  </span>
-                  <span className="rounded-full bg-enterprise-success px-1.5 py-0.5 text-xs font-bold text-white">
-                    {t('dashboard.increment.delta', { defaultValue: '+{{n}}%', n: Math.round(((completedMetrics.after as number) - (completedMetrics.before as number)) * 100) })}
-                  </span>
-                </span>
-                {completedMetrics.hasLoss ? (
-                  <span className="font-mono text-xs text-enterprise-subtle">
-                    {t('dashboard.increment.lossFallback', {
-                      defaultValue: 'loss ↓ {{before}}→{{after}}',
-                      before: String(completedMetrics.lossBefore),
-                      after: String(completedMetrics.lossAfter),
-                    })}
-                  </span>
-                ) : null}
-              </div>
-            ) : completedMetrics?.hasLoss ? (
-              <div className="mt-4 font-mono text-xs text-enterprise-subtle">
-                {t('dashboard.increment.lossFallback', {
-                  defaultValue: 'loss ↓ {{before}}→{{after}}',
-                  before: String(completedMetrics.lossBefore),
-                  after: String(completedMetrics.lossAfter),
-                })}
-              </div>
-            ) : (
-              <p className="mt-4 font-mono text-xs leading-5 text-enterprise-muted">
-                {t('dashboard.increment.noMetrics', { defaultValue: '暂无评测数据 · 完成后将展示准确率提升' })}
-              </p>
-            )}
-          </BlueprintGridCell>
-        </BlueprintGrid>
-      ) : null}
+      {incrementVisible ? <TuningIncrementCard jobId={completedJob?.id} metrics={completedMetrics} /> : null}
 
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface p-4 flex flex-wrap items-center justify-between gap-3">
