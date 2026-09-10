@@ -22,6 +22,7 @@ import {
 import { useAuth } from '@/stores/auth'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { SectionAmbience } from '@/components/SectionAmbience'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -207,6 +208,32 @@ function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[
 }
 
 
+// 章节头进场：进入视口加 .landing-head-in（一次性）；减弱动效或无 IO 时直接显示
+function useHeadReveal() {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInView(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.2 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return { ref, inView }
+}
+
 // 章节头统一式：胶囊 eyebrow + 大标题(Geist) + subtitle(mono)，全章节居中。
 function SectionHeader({
   eyebrow,
@@ -226,10 +253,14 @@ function SectionHeader({
   titleClassName?: string
 }) {
   const centered = align === 'center'
+  const { ref, inView } = useHeadReveal()
   return (
-    <div className={centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[80ch]'}>
+    <div
+      ref={ref}
+      className={`landing-head-reveal ${inView ? 'landing-head-in' : ''} ${centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[80ch]'}`}
+    >
       <div
-        className={`inline-flex items-center rounded-pill border px-3 py-1 font-mono text-xs tracking-wide ${tone === 'accent' ? 'border-enterprise-indigo text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle'}`}
+        className={`landing-head-pill inline-flex items-center rounded-pill border px-3 py-1 font-mono text-xs tracking-wide ${tone === 'accent' ? 'border-enterprise-indigo text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle'}`}
         aria-hidden="true"
       >
         {eyebrow}
@@ -403,7 +434,8 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <section className="grid items-center gap-8 border-b border-enterprise-border px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:py-20">
+        <section className="relative isolate grid items-center gap-8 border-b border-enterprise-border px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:py-20">
+          <SectionAmbience variant="hero" />
           <div className="min-w-0 max-w-[720px]">
             <div className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs text-enterprise-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.topBadge')}
@@ -476,7 +508,8 @@ export function Landing() {
 
 
 
-        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+        <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.features.eyebrow'))}
@@ -511,7 +544,8 @@ export function Landing() {
 
 
 
-        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+        <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.pricing.pricingTitle'))}
@@ -567,7 +601,8 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+        <section id="compare" aria-labelledby="compare-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
@@ -593,7 +628,8 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="faq" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24" aria-labelledby="faq-title">
+        <section id="faq" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24" aria-labelledby="faq-title">
+          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.faq.eyebrow'))}
@@ -628,7 +664,8 @@ export function Landing() {
         </section>
 
 
-        <section aria-labelledby="cta-title" className="border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
+        <section aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
+          <SectionAmbience />
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
               eyebrow={String(t('landing.cta.hosted'))}

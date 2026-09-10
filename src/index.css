@@ -619,9 +619,78 @@
 .landing-marquee { overflow: hidden; white-space: nowrap; }
 .landing-marquee-track { display: inline-flex; animation: marquee 22s linear infinite; will-change: transform; }
 
+/* 章节头动效 — 滚动进入视口时 徽标→标题→副标题 错落上浮（IntersectionObserver 加 .landing-head-in，一次性） */
+@keyframes landing-head-rise { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
+.landing-head-reveal > * { opacity: 0; }
+.landing-head-reveal.landing-head-in > * { animation: landing-head-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.landing-head-in > *:nth-child(1) { animation-delay: 0ms; }
+.landing-head-in > *:nth-child(2) { animation-delay: 90ms; }
+.landing-head-in > *:nth-child(3) { animation-delay: 180ms; }
+
+/* 章节头徽标常驻微动效 — indigo 高光每 4.6s 扫过一次，呼应 hero 数据流 */
+@keyframes landing-head-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(320%); } }
+.landing-head-pill { position: relative; overflow: hidden; }
+.landing-head-pill::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 32%;
+  background: linear-gradient(105deg, transparent, rgba(99,102,241,0.4), transparent);
+  transform: translateX(-120%);
+  animation: landing-head-sheen 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
   .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev, .landing-cursor { animation: none !important; }
+  .landing-head-reveal > * { opacity: 1 !important; }
+  .landing-head-reveal.landing-head-in > * { animation: none !important; }
+  .landing-head-pill::before { animation: none !important; }
+}
+
+/* 章节环境光效 — hero 数据流的 DOM 版（SectionAmbience）：lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环 */
+.section-ambience {
+  opacity: 0.55;
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+}
+.section-ambience-lane {
+  position: absolute; left: 0; right: 0; height: 1px;
+  background: rgba(99,102,241,0.14);
+}
+@keyframes section-ambience-lr { from { transform: translateX(-160px); } to { transform: translateX(calc(100% + 24px)); } }
+@keyframes section-ambience-rl { from { transform: translateX(calc(100% + 24px)); } to { transform: translateX(-160px); } }
+.section-ambience-track {
+  position: absolute; left: 0; right: 0; height: 0;
+  animation: section-ambience-lr linear infinite;
+  will-change: transform;
+}
+.section-ambience-track--rl { animation-name: section-ambience-rl; }
+.section-ambience-comet {
+  --comet-c: 99,102,241;
+  position: absolute; left: 0; top: 0; width: 150px; height: 3px; margin-top: -1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, transparent, rgba(var(--comet-c),0.75));
+}
+.section-ambience-comet::after {
+  content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
+  border-radius: 9999px; background: rgba(var(--comet-c),0.95);
+}
+.section-ambience-comet--rl { background: linear-gradient(to left, transparent, rgba(var(--comet-c),0.75)); }
+.section-ambience-comet--rl::after { right: auto; left: -2px; }
+.section-ambience-comet--green { --comet-c: 34,197,94; }
+@keyframes section-ambience-pulse { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.7); } }
+.section-ambience-dot {
+  position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 9999px;
+  background: rgba(99,102,241,0.9);
+  animation: section-ambience-pulse 3.4s ease-in-out infinite;
+}
+/* hero 变体 — 展示位加强：整体更亮、lane 细线提亮、彗星加长加粗、脉冲点放大 */
+.section-ambience--hero { opacity: 0.72; }
+.section-ambience--hero .section-ambience-lane { background: rgba(99,102,241,0.2); }
+.section-ambience--hero .section-ambience-comet { width: 200px; height: 4px; margin-top: -2px; }
+.section-ambience--hero .section-ambience-comet::after { width: 6px; height: 6px; margin-top: -3px; }
+.section-ambience--hero .section-ambience-dot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; }
+@media (prefers-reduced-motion: reduce) {
+  .section-ambience-track, .section-ambience-dot { animation: none !important; }
 }
 
 /* Skeleton shimmer — token 底条上的高光扫过（用 inverse-bg 混合，深浅主题自动反向：暗色提亮、浅色压暗） */
