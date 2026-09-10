@@ -22,7 +22,10 @@ import {
 import { useAuth } from '@/stores/auth'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
-import { SectionAmbience } from '@/components/SectionAmbience'
+import { StreamAmbience } from '@/components/StreamAmbience'
+import { Starfield } from '@/components/Starfield'
+import { Aurora } from '@/components/Aurora'
+import { TickerTape } from '@/components/TickerTape'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -307,6 +310,19 @@ export function Landing() {
     }
   }
 
+  // CTA 跑马灯条目 — 全部复用现有文案 key，装饰性循环
+  const tickerItems = [
+    t('landing.hero.metrics.deploy10x'),
+    t('landing.features.01.title'),
+    t('landing.hero.metrics.idleZero'),
+    t('landing.features.02.title'),
+    t('landing.supportedModels'),
+    t('landing.features.05.title'),
+    t('landing.hero.metrics.noFail'),
+    t('landing.features.07.title'),
+    t('landing.newUserGift'),
+  ]
+
   const FEATURES: Feature[] = useMemo(
     () => [
       { n: '01', title: t('landing.features.01.title'), desc: t('landing.features.01.desc') },
@@ -435,7 +451,7 @@ export function Landing() {
         ) : null}
 
         <section className="relative isolate grid items-center gap-8 border-b border-enterprise-border px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:py-20">
-          <SectionAmbience variant="hero" />
+          <StreamAmbience />
           <div className="min-w-0 max-w-[720px]">
             <div className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs text-enterprise-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.topBadge')}
@@ -509,7 +525,7 @@ export function Landing() {
 
 
         <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
-          <SectionAmbience />
+          <Starfield />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.features.eyebrow'))}
@@ -545,7 +561,7 @@ export function Landing() {
 
 
         <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
-          <SectionAmbience />
+          <Aurora />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.pricing.pricingTitle'))}
@@ -602,7 +618,6 @@ export function Landing() {
         </section>
 
         <section id="compare" aria-labelledby="compare-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
-          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
@@ -629,7 +644,6 @@ export function Landing() {
         </section>
 
         <section id="faq" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24" aria-labelledby="faq-title">
-          <SectionAmbience />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.faq.eyebrow'))}
@@ -665,7 +679,7 @@ export function Landing() {
 
 
         <section aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
-          <SectionAmbience />
+          <TickerTape items={tickerItems} />
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
               eyebrow={String(t('landing.cta.hosted'))}
