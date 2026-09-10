@@ -526,6 +526,7 @@ export function Landing() {
 
         <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
           <Starfield />
+          <div className="landing-dots" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.features.eyebrow'))}
@@ -644,6 +645,7 @@ export function Landing() {
         </section>
 
         <section id="faq" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24" aria-labelledby="faq-title">
+          <div className="landing-dots" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.faq.eyebrow'))}
@@ -679,6 +681,7 @@ export function Landing() {
 
 
         <section aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border bg-enterprise-bg px-4 py-16 sm:px-6 sm:py-24">
+          <div className="landing-spotlight" aria-hidden="true" />
           <TickerTape items={tickerItems} />
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
