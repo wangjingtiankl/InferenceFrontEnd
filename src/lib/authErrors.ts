@@ -3,7 +3,7 @@ import { ApiError } from '@/lib/api'
 export type HumanizedAuthError = {
   message: string
   debugCode?: string
-  field?: 'email' | 'password'
+  field?: 'email' | 'password' | 'phone'
 }
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
@@ -37,6 +37,40 @@ export function humanizeAuthError(error: unknown, fallback: string, t?: Translat
     const rawMsg = error.message ?? ''
 
     const debugCode = code ? `${code}: ${rawMsg}` : undefined
+
+    // Phone-OTP codes — matched before the generic 401/400 branches below
+    // (INVALID_OTP is a 401, INVALID_PHONE a 400) so the copy talks about
+    // the code/phone, not email+password.
+    if (code.includes('OTP_RATE_LIMITED') || code.includes('OTP_ATTEMPTS_EXCEEDED')) {
+      const retry = error.retryAfter
+      if (typeof retry === 'number' && retry > 0) {
+        const s = Math.ceil(retry)
+        return {
+          message: tr('auth.errors.rateLimitedRetry', `Too many attempts. Try again in ${s} second${s === 1 ? '' : 's'}.`, { s, plural: s === 1 ? '' : 's' }),
+          debugCode,
+        }
+      }
+      return { message: tr('auth.errors.invalidCode', 'The code is incorrect or expired. Request a new one.'), debugCode }
+    }
+    if (code.includes('INVALID_OTP') || code.includes('OTP_EXPIRED')) {
+      return { message: tr('auth.errors.invalidCode', 'The code is incorrect or expired. Request a new one.'), debugCode }
+    }
+    if (code.includes('USER_NOT_FOUND')) {
+      return {
+        message: tr('auth.errors.phoneNotRegistered', 'No account for this phone. Please sign up first.'),
+        debugCode,
+        field: 'phone',
+      }
+    }
+    if (code.includes('PHONE_TAKEN')) {
+      return { message: tr('auth.errors.phoneTaken', 'This phone is already registered. Try signing in.'), debugCode, field: 'phone' }
+    }
+    if (code.includes('INVALID_PHONE')) {
+      return { message: tr('auth.errors.invalidPhone', 'Enter a valid phone number.'), debugCode, field: 'phone' }
+    }
+    if (code.includes('SMS_PROVIDER_ERROR') || code.includes('SMS_NOT_CONFIGURED')) {
+      return { message: tr('auth.errors.smsUnavailable', 'SMS delivery is unavailable right now. Please try again later.'), debugCode }
+    }
 
     if (code.includes('rate_limited') || code.includes('too_many') || status === 429) {
       const retry = error.retryAfter

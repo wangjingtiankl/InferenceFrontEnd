@@ -65,6 +65,45 @@ function parseRetryAfter(res: Response): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+/**
+ * Auth paths whose 401 is a flow answer (bad code, wrong password, expired
+ * session probe) rather than a stale cookie — they never trigger the
+ * reactive /auth/refresh replay. Phone-OTP paths stay exempt because a
+ * replayed login would burn a second verify attempt on the same OTP.
+ */
+const REACTIVE_REFRESH_EXEMPT = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/me',
+  '/auth/session',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/resend-verification',
+  '/auth/phone/send-code',
+  '/auth/phone/verify',
+  '/auth/phone/register',
+  '/auth/phone/login',
+  '/auth/phone/bind',
+])
+
+let refreshInFlight: Promise<boolean> | null = null
+/**
+ * Single-flight POST /auth/refresh — rotates the session cookie; resolves
+ * true when the backend accepted the refresh. Concurrent 401s share one
+ * refresh call instead of stampeding the endpoint.
+ */
+function refreshSessionCookie(): Promise<boolean> {
+  refreshInFlight ??= fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null
+    })
+  return refreshInFlight
+}
+
 async function parseError(res: Response): Promise<never> {
   const retryAfter = parseRetryAfter(res)
   const ct = res.headers.get('content-type') ?? ''
@@ -105,7 +144,19 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
     headers.set('Content-Type', 'application/json')
   }
 
-  const res = await fetch(url, { ...rest, headers, credentials: 'include' })
+  let res = await fetch(url, { ...rest, headers, credentials: 'include' })
+  // Reactive session renewal (frontend-contract §2.1): a 401 on a guarded
+  // resource gets ONE /auth/refresh attempt, then the original request is
+  // replayed with the rotated cookie. If refresh fails the original 401 is
+  // thrown — Protected's redirect to /login stays the single owner of the
+  // unauthenticated → /login transition. FormData bodies cannot replay
+  // (stream already consumed), so they surface the 401 directly.
+  if (res.status === 401 && !REACTIVE_REFRESH_EXEMPT.has(path)) {
+    const refreshed = await refreshSessionCookie()
+    if (refreshed && (rest.body === undefined || typeof rest.body === 'string')) {
+      res = await fetch(url, { ...rest, headers, credentials: 'include' })
+    }
+  }
   if (!res.ok) await parseError(res)
   if (res.status === 204) return undefined as T
   const ct2 = res.headers.get('content-type') ?? ''

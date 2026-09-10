@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-07
-verified-against: 8e850728f2304a6629b48ed1e12820da0ab55afe
+last-verified: 2026-09-10
+verified-against: 9bb74168a37c168aa7728ff3bae8daba221bd3fa
 agent-audience: contract
 paths-scope: backend
 ---
@@ -32,10 +32,13 @@ POST /auth/register {email,password,name} → 201
 POST /auth/login    {email,password}      → 200 Set-Cookie: session=…; HttpOnly; SameSite=Lax
 GET  /auth/session                        → {user} or {user:null}
 POST /auth/logout                         → clears cookie
+POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 401 when no valid session
+POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
 * Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (`web/vite.config.ts` proxies `22` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
+* **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
 ```ts
 // web/App.tsx pattern — copy this
@@ -66,6 +69,33 @@ fetch("/v1/chat/completions", {
   body: JSON.stringify({model:"my-deployment", messages:[{role:"user",content:"hi"}], stream:true})
 })
 ```
+
+### 2.3 Phone OTP auth (SMS code — the primary login surface)
+
+```
+POST /auth/phone/send-code {phone}              → 200 {phone, expiresAt}      (rate limited, see below)
+POST /auth/phone/login    {phone, code}         → 200 {user} + Set-Cookie     (unregistered → 404 auth.USER_NOT_FOUND)
+POST /auth/phone/register {phone, code, name?}  → 201 {user} + Set-Cookie     (phoneVerified: true; email synthesized as <phone>@phone.local)
+POST /auth/phone/verify   {phone, code}         → 200 {phone}                 (standalone check — also consumes)
+POST /auth/phone/bind     {phone, code}         → 200 {user}                  (requires session)
+```
+
+* **Phone format:** E.164 (`+86…`) or an 11-digit mainland number (`138…`, `+86` prepended server-side); anything else → `400 auth.INVALID_PHONE`.
+* **One OTP per verify.** Every successful verify — login, register, bind, verify — CONSUMES the code. A login attempt against an unregistered number therefore burns the code before the 404 lands; auto-falling back from login to register inside one form would force a fresh send and hit the 60s resend interval (`429 auth.OTP_RATE_LIMITED`). The console splits the two surfaces up front instead: `/login` posts to `login`, `/register` posts to `register` (shared `src/components/PhoneAuthForm.tsx`, `mode` prop); a wrong-surface attempt surfaces the mapped error below and needs a new code.
+* **Rate limits (module-auth defaults):** 60s resend interval per phone and 5 sends/hour per phone (`auth.OTP_RATE_LIMITED`, 429), 5 wrong attempts per OTP (`auth.OTP_ATTEMPTS_EXCEEDED`, 429), 20 phone-route requests/min per client IP. Codes are 6 digits (configurable), expire after 300s.
+* **Console error mapping** (`src/lib/authErrors.ts`, matched before the generic 401/400 branches):
+
+| Code | Status | Console copy |
+|---|---|---|
+| `auth.USER_NOT_FOUND` | 404 | "No account for this phone — sign up first" (links to `/register`) |
+| `auth.PHONE_TAKEN` | 409 | "already registered — try signing in" |
+| `auth.INVALID_PHONE` | 400 | invalid-number copy |
+| `auth.INVALID_OTP` / `auth.OTP_EXPIRED` | 401/410 | code-incorrect-or-expired copy (401 = wrong code or replay of a consumed code; 410 = unconsumed but expired) |
+| `auth.OTP_RATE_LIMITED` / `auth.OTP_ATTEMPTS_EXCEEDED` | 429 | rate-limited copy (uses `Retry-After` when the in-memory limiter sent one) |
+| `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
+
+* **Email/password path is dormant, not deleted:** both pages keep the email forms behind `const ENABLE_EMAIL_LOGIN = false` (`src/pages/Login.tsx`) and `const ENABLE_EMAIL_REGISTER = false` (`src/pages/Register.tsx`). Flip the flag to restore the email surface — no code was removed.
+* **`devCode` — mock only:** the embedded mock (`mock/`, quickstart §1D) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
 
 ## 3. Org & tenant isolation
 

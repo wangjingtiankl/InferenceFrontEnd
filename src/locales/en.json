@@ -201,6 +201,16 @@
     "forgotPassword": "Forgot password?",
     "forgotPasswordSub": "Forgot password?",
     "forgotHint": "Self-service reset is not supported — contact your organization admin.",
+    "phone": "Phone",
+    "phoneSub": "Chinese mainland mobile number",
+    "phonePlaceholder": "13800138000",
+    "code": "SMS code",
+    "codePlaceholder": "6-digit code",
+    "sendCode": "Send code",
+    "sendingCode": "Sending…",
+    "codeSentTo": "Code sent to {{phone}}",
+    "codeResendIn": "Resend in {{s}}s",
+    "mockCodeHint": "Mock mode code: {{code}}",
     "needHelp": "Need help? Contact your organization admin",
     "emailRegistered": "This email is already registered.",
     "loginTitle": "Sign in",
@@ -218,7 +228,13 @@
       "serverError": "Something went wrong on our side. Please try again in a moment.",
       "networkError": "Cannot reach the console. Check your connection and try again.",
       "loginFailed": "Login failed",
-      "registerFailed": "Register failed"
+      "registerFailed": "Register failed",
+      "sendCodeFailed": "Could not send the code. Please try again.",
+      "phoneNotRegistered": "No account for this phone. Please sign up first.",
+      "invalidCode": "The code is incorrect or expired. Request a new one.",
+      "invalidPhone": "Enter a valid phone number.",
+      "phoneTaken": "This phone is already registered. Try signing in.",
+      "smsUnavailable": "SMS delivery is unavailable right now. Please try again later."
     }
   },
   "dashboard": {

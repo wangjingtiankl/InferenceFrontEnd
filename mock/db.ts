@@ -12,7 +12,17 @@ export type UserRow = {
   email: string
   name: string
   password: string // plaintext — mock only, never a real credential store
+  phone?: string // E.164, set by /auth/phone/register (email becomes <phone>@phone.local)
   createdAt: string
+}
+
+/** Stored OTP for /auth/phone/* — mirrors module-auth's auth_phone_otps. */
+export type PhoneOtpRow = {
+  code: string
+  sentAt: number
+  expiresAt: number
+  attempts: number
+  consumed?: boolean // kept after consume so the 60s resend interval still applies
 }
 
 export type OrgRow = {
@@ -215,6 +225,7 @@ export type Db = {
   orgs: OrgRow[]
   memberships: OrgMember[]
   sessions: Map<string, SessionRow>
+  phoneOtps: Map<string, PhoneOtpRow>
   apiKeys: ApiKeyRow[]
   models: ModelRow[]
   versions: ModelVersionRow[]
@@ -275,6 +286,7 @@ export function createDb(now: () => number = Date.now): Db {
     orgs: [],
     memberships: [],
     sessions: new Map(),
+    phoneOtps: new Map(),
     apiKeys: [],
     models: [],
     versions: [],

@@ -9,8 +9,15 @@ type AuthState = {
   refresh: () => Promise<void>
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, name?: string) => Promise<void>
+  sendPhoneCode: (phone: string) => Promise<PhoneCodeResult>
+  loginWithPhone: (phone: string, code: string) => Promise<void>
+  registerWithPhone: (phone: string, code: string, name?: string) => Promise<void>
   logout: () => Promise<void>
 }
+
+/** /auth/phone/send-code payload. `devCode` exists only in VITE_MOCK mode
+ * (the mock has no real SMS channel; the real backend never returns it). */
+type PhoneCodeResult = { phone: string; expiresAt: string; devCode?: string }
 
 export const useAuth = create<AuthState>((set) => ({
   user: null,
@@ -82,6 +89,57 @@ export const useAuth = create<AuthState>((set) => ({
         return
       }
     } catch {}
+    let fallback: User | null = null
+    try {
+      fallback = (await apiFetch<User | null>('/auth/me')) ?? null
+    } catch {
+      fallback = (await apiFetch<User | null>('/auth/session')) ?? null
+    }
+    set({ user: fallback ?? null })
+  },
+
+  sendPhoneCode: async (phone) => {
+    // /auth/phone/send-code → { phone, expiresAt } (devCode in mock mode)
+    return apiFetch<PhoneCodeResult>('/auth/phone/send-code', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    })
+  },
+
+  loginWithPhone: async (phone, code) => {
+    set({ error: null })
+    // /auth/phone/login returns User peeled directly and sets the cookie;
+    // unregistered numbers throw ApiError('auth.USER_NOT_FOUND', 404) —
+    // the page switches to the register surface.
+    const user = await apiFetch<User>('/auth/phone/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone, code }),
+    })
+    if (user) {
+      set({ user })
+      return
+    }
+    // Fallback: hydrate via /auth/me
+    let fallback: User | null = null
+    try {
+      fallback = (await apiFetch<User | null>('/auth/me')) ?? null
+    } catch {
+      fallback = (await apiFetch<User | null>('/auth/session')) ?? null
+    }
+    set({ user: fallback ?? null })
+  },
+
+  registerWithPhone: async (phone, code, name) => {
+    set({ error: null })
+    // /auth/phone/register → 201 User + cookie (phoneVerified: true)
+    const user = await apiFetch<User>('/auth/phone/register', {
+      method: 'POST',
+      body: JSON.stringify({ phone, code, ...(name ? { name } : {}) }),
+    })
+    if (user) {
+      set({ user })
+      return
+    }
     let fallback: User | null = null
     try {
       fallback = (await apiFetch<User | null>('/auth/me')) ?? null

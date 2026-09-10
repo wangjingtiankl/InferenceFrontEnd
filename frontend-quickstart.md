@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-06
-verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
+last-verified: 2026-09-10
+verified-against: 9bb74168a37c168aa7728ff3bae8daba221bd3fa
 agent-audience: context
 ---
 
@@ -34,6 +34,7 @@ curl http://localhost:3000/ready
 ```
 
 Mock fallbacks: if `STORAGE_S3_*`, `RUNPOD_*`, `ALIYUN_*`, `VLLM_*` absent, backend uses `createS3Mock` + `createMockGpuProvider` + `createMockRuntimeAdapter` — joy for frontend, no cloud bill. Detection + sizing + gateway all work (SSE mocked).
+Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true` in backend `.env`; without `SMS_ALIYUN_*` credentials a dev log stub prints OTPs to the backend console (`sms-console-dev`, disabled in production).
 
 ### C. Mock server only (no PG, pure unit)
 ```bash
@@ -48,7 +49,7 @@ Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding w
 cp .env.example .env            # ensure VITE_MOCK="true"
 pnpm dev                        # :5173 — banner prints demo credentials
 ```
-`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 22 prefixes in-process: cookie auth, org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 22 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 

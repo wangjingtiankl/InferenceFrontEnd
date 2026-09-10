@@ -201,6 +201,16 @@
     "forgotPassword": "忘记密码？",
     "forgotPasswordSub": "Forgot password?",
     "forgotHint": "暂不支持自助重置 — 请联系组织管理员重置密码。",
+    "phone": "手机号",
+    "phoneSub": "中国大陆手机号",
+    "phonePlaceholder": "13800138000",
+    "code": "短信验证码",
+    "codePlaceholder": "6 位数字",
+    "sendCode": "发送验证码",
+    "sendingCode": "发送中…",
+    "codeSentTo": "验证码已发送至 {{phone}}",
+    "codeResendIn": "{{s}}s 后可重发",
+    "mockCodeHint": "Mock 模式验证码：{{code}}",
     "needHelp": "需要帮助？联系组织管理员",
     "emailRegistered": "该邮箱已被注册。",
     "loginTitle": "登录",
@@ -218,7 +228,13 @@
       "serverError": "服务端异常，请稍后重试。",
       "networkError": "无法连接控制台，请检查网络后重试。",
       "loginFailed": "登录失败",
-      "registerFailed": "注册失败"
+      "registerFailed": "注册失败",
+      "sendCodeFailed": "验证码发送失败，请稍后再试",
+      "phoneNotRegistered": "该手机号尚未注册，请切换到注册页完成注册",
+      "invalidCode": "验证码错误或已过期，请重新获取",
+      "invalidPhone": "请输入正确的手机号",
+      "phoneTaken": "该手机号已注册，请直接登录",
+      "smsUnavailable": "短信通道暂不可用，请稍后再试"
     }
   },
   "dashboard": {

@@ -8,7 +8,11 @@ import { X } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
+
+// 暂时仅手机登录（防滥用），邮箱路径保留休眠——打开此开关即可恢复邮箱/密码表单。
+const ENABLE_EMAIL_LOGIN = false
 
 export function Login() {
   const { t } = useTranslation()
@@ -38,18 +42,22 @@ export function Login() {
     return () => window.removeEventListener('keydown', onKey)
   }, [showForgot])
 
-  async function submit(e: React.FormEvent) {
+  function navigateAfterAuth() {
+    // 未认证被 Protected 送来时带 state.from；?return= 兼容旧深链 — 登录后跳回原上下文
+    const from = (location.state as { from?: string } | null)?.from
+    const returnParam = new URLSearchParams(location.search).get('return')
+    const candidate = from || returnParam || ''
+    const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
+    nav(target, { replace: true })
+  }
+
+  async function submitEmail(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
     setLoading(true)
     try {
       await login(email, password)
-      // 未认证被 Protected 送来时带 state.from；?return= 兼容旧深链 — 登录后跳回原上下文
-      const from = (location.state as { from?: string } | null)?.from
-      const returnParam = new URLSearchParams(location.search).get('return')
-      const candidate = from || returnParam || ''
-      const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
-      nav(target, { replace: true })
+      navigateAfterAuth()
     } catch (ex) {
       const { message, debugCode } = humanizeAuthError(ex, t('auth.errors.loginFailed'), t)
       setErr({ message, debug: debugCode })
@@ -72,159 +80,163 @@ export function Login() {
               </h1>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
-              {isDemo ? (
-                <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA] motion-reduce:transition-none">
-                  {t('auth.demoAccounts')}
-                </div>
-              ) : null}
-              {err && (
-                <div
-                  ref={errorRef}
-                  role="alert"
-                  aria-live="polite"
-                  tabIndex={-1}
-                  id="login-error"
-                  className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
-                >
-                  <p className="text-sm text-[#ef4444]">{err.message}</p>
-                  {err.debug && (
-                    <details className="mt-2">
-                      <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
-                      <p className="mt-1 font-mono text-xs text-[#ef4444]/80 break-all">{err.debug}</p>
-                    </details>
-                  )}
-                </div>
-              )}
+            {/* 手机验证码登录（主路径） */}
+            <PhoneAuthForm mode="login" onDone={navigateAfterAuth} />
 
-              <div className="space-y-2">
-                <Label htmlFor="email">
-                  {t('auth.email')}
-                  {t('auth.emailSub') !== t('auth.email') ? (
-                    <span className="font-normal text-[#A1A1AA]"> · {t('auth.emailSub')}</span>
-                  ) : null}
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                  placeholder={t('auth.emailPlaceholder', { defaultValue: 'you@example.com' }) as string}
-                  autoFocus
-                  aria-invalid={!!err}
-                  aria-describedby={err ? 'login-error' : undefined}
-                  className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
-                  onInvalid={(e) => {
-                    const el = e.target as HTMLInputElement
-                    if (el.validity.valueMissing || el.validity.typeMismatch) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
-                    else el.setCustomValidity('')
-                  }}
-                  onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
-                />
-              </div>
+            {ENABLE_EMAIL_LOGIN && (
+              <form onSubmit={submitEmail} className="mt-6 space-y-4 border-t border-[#222225] pt-6">
+                {isDemo ? (
+                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA] motion-reduce:transition-none">
+                    {t('auth.demoAccounts')}
+                  </div>
+                ) : null}
+                {err && (
+                  <div
+                    ref={errorRef}
+                    role="alert"
+                    aria-live="polite"
+                    tabIndex={-1}
+                    id="login-error"
+                    className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
+                  >
+                    <p className="text-sm text-[#ef4444]">{err.message}</p>
+                    {err.debug && (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
+                        <p className="mt-1 font-mono text-xs text-[#ef4444]/80 break-all">{err.debug}</p>
+                      </details>
+                    )}
+                  </div>
+                )}
 
-              <div className="space-y-2">
-                <Label htmlFor="password">
-                  {t('auth.password')}
-                  {t('auth.passwordSub') !== t('auth.password') ? (
-                    <span className="font-normal text-[#A1A1AA]"> · {t('auth.passwordSub')}</span>
-                  ) : null}
-                </Label>
-                <div className="relative">
+                <div className="space-y-2">
+                  <Label htmlFor="email">
+                    {t('auth.email')}
+                    {t('auth.emailSub') !== t('auth.email') ? (
+                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.emailSub')}</span>
+                    ) : null}
+                  </Label>
                   <Input
-                    id="password"
-                    type={showPw ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
-                    autoComplete="current-password"
-                    className="pr-10 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                    autoComplete="email"
+                    placeholder={t('auth.emailPlaceholder', { defaultValue: 'you@example.com' }) as string}
                     aria-invalid={!!err}
                     aria-describedby={err ? 'login-error' : undefined}
-                    onKeyUp={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
-                    onKeyDown={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
+                    className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
                     onInvalid={(e) => {
                       const el = e.target as HTMLInputElement
-                      if (el.validity.valueMissing) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
+                      if (el.validity.valueMissing || el.validity.typeMismatch) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
                       else el.setCustomValidity('')
                     }}
                     onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                   />
-                  <button
-                    type="button"
-                    aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
-                    aria-pressed={showPw}
-                    onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
-                  >
-                    {showPw ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.59 9.59 0 0 0 5.39-1.61" />
-                        <line x1="2" x2="22" y1="2" y2="22" />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    )}
-                  </button>
                 </div>
-                {capsOn && (
-                  <p className="flex items-center gap-1.5 text-xs text-[#A1A1AA] motion-reduce:transition-none">
-                    <span className="inline-flex items-center rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
-                      CAPS
-                    </span>
-                    {t('auth.capsLockOn')}
-                  </p>
-                )}
-              </div>
 
-              <Button
-                type="submit"
-                className="w-full rounded-full motion-reduce:transition-none"
-                disabled={loading}
-                aria-busy={loading}
-              >
-                {loading ? (
-                  <>
-                    <span
-                      className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
-                      aria-hidden
+                <div className="space-y-2">
+                  <Label htmlFor="password">
+                    {t('auth.password')}
+                    {t('auth.passwordSub') !== t('auth.password') ? (
+                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.passwordSub')}</span>
+                    ) : null}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPw ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      className="pr-10 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                      aria-invalid={!!err}
+                      aria-describedby={err ? 'login-error' : undefined}
+                      onKeyUp={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
+                      onKeyDown={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
+                      onInvalid={(e) => {
+                        const el = e.target as HTMLInputElement
+                        if (el.validity.valueMissing) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
+                        else el.setCustomValidity('')
+                      }}
+                      onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                     />
-                    {t('auth.loggingIn')}
-                  </>
-                ) : (
-                  t('auth.login')
-                )}
-              </Button>
-            </form>
+                    <button
+                      type="button"
+                      aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
+                      aria-pressed={showPw}
+                      onClick={() => setShowPw((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                    >
+                      {showPw ? (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.59 9.59 0 0 0 5.39-1.61" />
+                          <line x1="2" x2="22" y1="2" y2="22" />
+                        </svg>
+                      ) : (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {capsOn && (
+                    <p className="flex items-center gap-1.5 text-xs text-[#A1A1AA] motion-reduce:transition-none">
+                      <span className="inline-flex items-center rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
+                        CAPS
+                      </span>
+                      {t('auth.capsLockOn')}
+                    </p>
+                  )}
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full rounded-full motion-reduce:transition-none"
+                  disabled={loading}
+                  aria-busy={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span
+                        className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
+                        aria-hidden
+                      />
+                      {t('auth.loggingIn')}
+                    </>
+                  ) : (
+                    t('auth.login')
+                  )}
+                </Button>
+              </form>
+            )}
 
             <div className="mt-6 space-y-3 text-center">
               <p className="text-sm text-[#A1A1AA]">
@@ -237,14 +249,18 @@ export function Login() {
                 </Link>
               </p>
               <p className="text-xs text-[#A1A1AA]">
-                <button
-                  type="button"
-                  onClick={() => setShowForgot(true)}
-                  className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
-                >
-                  {t('auth.forgotPassword')}
-                </button>
-                <span className="mx-1.5" aria-hidden="true">·</span>
+                {ENABLE_EMAIL_LOGIN && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowForgot(true)}
+                      className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
+                    >
+                      {t('auth.forgotPassword')}
+                    </button>
+                    <span className="mx-1.5" aria-hidden="true">·</span>
+                  </>
+                )}
                 <span>{t('auth.needHelp')}</span>
               </p>
             </div>
