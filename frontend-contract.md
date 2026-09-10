@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-10
-verified-against: 9bb74168a37c168aa7728ff3bae8daba221bd3fa
+verified-against: dbd396bc32f24042bcee6ffb957309722fb2dc3f
 agent-audience: contract
 paths-scope: backend
 ---
@@ -350,3 +350,19 @@ Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edit
 ## 12. Glossary
 
 **Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` — exported `peelToCanonical`, the function `apiFetch` runs) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper; endpoint-specific shapes live in `src/lib/resources/*`. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `src/lib/transport.ts` — `.scratch/` scratchpad is not committed).
+
+## 13. Org members endpoints (console `/members` page)
+
+Framework `@saaskit/module-org` routes consumed by the console's 组织成员 page. **These carry `orgId` in the PATH** (resolveOrg is a path-pattern middleware on `/orgs/*` that steals `:id`/`:orgId`) — do **not** use the `apiFetch({ orgId })` query option here; the resource module `src/lib/resources/members.ts` interpolates the path.
+
+| Call | Response `data` | Notes |
+|---|---|---|
+| `GET /orgs/{orgId}` | `{ org, memberCount, myRole: 'owner'\|'admin'\|'member'\|null }` | Multi-part payload — fetched with `peel:false` + `peelEnvelope` (the canonical peeler would collapse it to the `org` singleton, dropping `myRole`). |
+| `GET /orgs/{orgId}/members?page=1&pageSize=100` | `{ members: [{ userId, role, joinedAt, user: { id, name, email, avatarUrl } \| null }] }` | Pagination meta travels in the envelope `meta` which `apiFetch` drops; the console asks `pageSize=100` and reads the array. `user` is null when the lookup misses. |
+| `POST /orgs/{orgId}/members` `{ userId, role? }` → 201 | `{ member }` | No email/phone lookup — the target user id is pasted. Absent `role` defaults to `member`. Errors: 404 `org.USER_NOT_FOUND` (not registered), 409 `org.ALREADY_MEMBER`. |
+| `PATCH /orgs/{orgId}/members/{userId}` `{ role }` | `{ member }` | Errors: 404 `org.NOT_A_MEMBER`, 400 `org.LAST_OWNER` (demoting the last owner). |
+| `DELETE /orgs/{orgId}/members/{userId}` | `{ removed: true }` | Errors: 404 `org.NOT_A_MEMBER`, 400 `org.LAST_OWNER` (removing the last owner). |
+
+* **UI-level role gating (known backend gap):** the framework mutation routes only mount `requireUser` — they do **not** enforce the caller's role. The console gates every mutation affordance (invite form, role select, remove button) on `myRole === 'owner' || 'admin'`; plain members get a read-only table. When the backend adds role enforcement, the gating semantics stay (errors surface via `members.errors.*`).
+* **Self-protection:** the backend answers 400 `org.LAST_OWNER`; the console additionally disables the role select + remove button on your own row while you are the last owner.
+* Mock parity: `mock/handlers/core.ts` serves all five routes (plus `GET /orgs/:orgId` for `myRole`); seed has a second `member` user (`alice@example.com`) so role change/remove are demoable in `VITE_MOCK=true`.

@@ -21,7 +21,7 @@ const dashboardNav = nav[0]!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
 const MOBILE_PRIMARY_TOS = ['/dashboard', '/datasets', '/training', '/deployments', '/playground'] as const
 // 底部栏放不下的入口收进“更多” — 留空会让 Models/Keys/Billing/Observability 在手机上无导航可达。
-const MOBILE_OVERFLOW_TOS = ['/models', '/api-keys', '/billing', '/observability', '/eval'] as const
+const MOBILE_OVERFLOW_TOS = ['/models', '/api-keys', '/members', '/billing', '/observability', '/eval'] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =

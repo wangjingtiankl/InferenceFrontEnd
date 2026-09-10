@@ -32,6 +32,8 @@
     "billingSub": "Billing",
     "observability": "Observability",
     "observabilitySub": "Observability",
+    "members": "Org Members",
+    "membersSub": "Members",
     "groups": {
       "build": "Build",
       "run": "Run",
@@ -1457,6 +1459,57 @@
     "storedForOrg": "Saved for this organization:",
     "storedKeyCopiedTitle": "Saved key copied",
     "willNotSeeAgain": "Dismissing clears it from this view."
+  },
+  "members": {
+    "title": "Org Members",
+    "description": "People in this organization · invite by user id, manage roles",
+    "selectOrg": "Select an organization to manage members",
+    "selectOrgHint": "Create or choose an organization in the header switcher first",
+    "readOnlyHint": "Only owners and admins can manage members — the table below is read-only",
+    "inviteTitle": "Invite member",
+    "inviteSubtitle": "Paste the target user's id — there is no email/phone lookup",
+    "userIdLabel": "User id",
+    "userIdPlaceholder": "usr_…",
+    "roleLabel": "Role",
+    "invite": "Invite",
+    "myUserId": "Your user id",
+    "myUserIdHint": "Share this id with an owner/admin — it is all they need to invite you",
+    "listTitle": "Members",
+    "memberCount": "{{count}} members",
+    "table": {
+      "member": "Member",
+      "email": "Email",
+      "role": "Role",
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "you": "you",
+    "noEmail": "—",
+    "remove": "Remove",
+    "removeTitle": "Remove member",
+    "removeDesc": "Remove {{name}} from this organization? Access is revoked immediately.",
+    "toasts": {
+      "invitedTitle": "Member invited",
+      "invitedDesc": "{{name}} joined as {{role}}",
+      "roleUpdatedTitle": "Role updated",
+      "roleUpdatedDesc": "{{name}} is now {{role}}",
+      "removedTitle": "Member removed",
+      "removedDesc": "{{name}} no longer has access"
+    },
+    "errors": {
+      "failedToInvite": "Failed to invite member",
+      "failedToUpdateRole": "Failed to update role",
+      "failedToRemove": "Failed to remove member",
+      "alreadyMember": "This user is already a member of the organization",
+      "lastOwner": "Cannot demote or remove the last owner of the organization",
+      "userNotFound": "No registered user with this id — ask them to sign up first",
+      "notAMember": "This user is not a member of the organization"
+    }
   },
   "billing": {
     "title": "Billing",

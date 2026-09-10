@@ -32,7 +32,7 @@ export type OrgRow = {
   createdAt: string
 }
 
-export type OrgMember = { orgId: string; userId: string; role: 'owner' | 'member' }
+export type OrgMember = { orgId: string; userId: string; role: 'owner' | 'admin' | 'member'; joinedAt?: string }
 
 export type SessionRow = { token: string; userId: string; expiresAt: number }
 

@@ -35,7 +35,17 @@ export function seedDb(now: () => number = Date.now): Db {
     createdAt: iso(t0),
   })
   db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
-  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_test000000000000000000', role: 'owner' })
+  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_test000000000000000000', role: 'owner', joinedAt: iso(t0) })
+  // Second org member so the /members page has a non-owner row to manage
+  // (role change / remove) in mock-mode dev; no session until they sign in.
+  db.users.push({
+    id: 'usr_member000000000000000',
+    email: 'alice@example.com',
+    name: 'Alice Member',
+    password: DEMO.password,
+    createdAt: iso(t0 + 864e5),
+  })
+  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_member000000000000000', role: 'member', joinedAt: iso(t0 + 864e5) })
 
   db.apiKeys.push({
     id: 'key_demo0000000000000000000',

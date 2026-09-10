@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥' },
   { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量' },
   { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控' },
+  { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队' },
 ]
 
 // Hidden route metadata for palette/search and breadcrumb fallbacks — also drives HIDDEN_ROUTES via mapped `to`
@@ -36,7 +37,7 @@ export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = [
   },
   {
     headingKey: 'nav.groups.resources',
-    items: (['/models', '/api-keys', '/billing', '/observability'] as const)
+    items: (['/models', '/api-keys', '/members', '/billing', '/observability'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],
   },

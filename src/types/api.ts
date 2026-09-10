@@ -236,5 +236,11 @@ export type HubPinResult = {
 export type Org = { id: string; name: string; slug: string; role?: string }
 export type User = { id: string; email: string; name?: string }
 
+// Org members (framework @saaskit/module-org — /orgs/:orgId/members, see lib/resources/members.ts)
+export type OrgMemberRole = 'owner' | 'admin' | 'member'
+export type OrgMemberUser = { id: string; name: string | null; email: string; avatarUrl: string | null }
+export type OrgMember = { userId: string; role: OrgMemberRole; joinedAt: string; user: OrgMemberUser | null }
+export type OrgSummary = { org: Org; memberCount: number; myRole: OrgMemberRole | null }
+
 export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; createdAt: string }
 export type CreatedApiKey = ApiKey & { key: string } // plaintext only on create
