@@ -524,9 +524,7 @@ export function Landing() {
           <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border lg:grid-cols-[400px_1fr]">
           <div className="landing-keep-dark min-w-0 bg-enterprise-strong p-6 text-white sm:p-8">
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>$19</span>
-              <span className="font-mono text-xs text-white/70">{t('landing.pricing.perMonth')}</span>
-              <span className="ml-2 font-mono text-xs text-white/50 line-through">$29</span>
+              <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.priceTba')}</span>
             </div>
             <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.pricing.proDesc')}</p>
             <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-inverse px-6 font-mono text-sm font-medium text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
@@ -556,7 +554,7 @@ export function Landing() {
               ))}
             </div>
             <ul className="space-y-2">
-              {(['includes20', 'idleZero', 'orgScoped'] as const).map((k) => (
+              {(['idleZero', 'orgScoped'] as const).map((k) => (
                 <li key={k} className="flex items-center gap-2 font-mono text-xs leading-5 text-enterprise-text">
                   <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
                   {t(`landing.pricing.${k}`)}

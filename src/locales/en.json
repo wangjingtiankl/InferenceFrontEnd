@@ -1940,7 +1940,7 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "New users get $20 free credit",
+    "newUserGift": "Free to sign up — pricing to be announced",
     "coldStart": "Ready in about 11 seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
@@ -1996,11 +1996,10 @@
       }
     },
     "pricing": {
-      "proDesc": "$20 credit included · idle $0 · team-ready",
+      "priceTba": "Pricing to be announced",
+      "proDesc": "Pricing to be announced · idle $0 · team-ready",
       "subscribePro": "Subscribe PRO",
-      "includes20": "$20 credit included",
       "idleZero": "Idle $0",
-      "perMonth": "/mo",
       "inference": "Inference",
       "training": "Training",
       "storage": "Storage",
@@ -2014,7 +2013,7 @@
       "title": "Know the cost before you pay.",
       "subtitle": "One subscription, pay-as-you-go after that. Preview every cost first.",
       "orgScoped": "Team workspaces",
-      "currencyNote": "Usage is billed in CNY (¥); plan prices are shown in USD"
+      "currencyNote": "Usage is billed in CNY (¥)"
     },
     "faq": {
       "eyebrow": "faq · read before installing",
@@ -2031,15 +2030,15 @@
       "q5": "How do teams share?",
       "a5": "Everyone on a team uses the same endpoint with their own key. Switch tools by changing a URL — usage is grouped by team, by day.",
       "q6": "How is it priced?",
-      "a6": "PRO is $19/mo with $20 credit included. After that, pay per use — idle is free. Every cost is previewed before you confirm."
+      "a6": "Plan pricing will be announced once finalized. After that, pay per use — idle is free. Every cost is previewed before you confirm."
     },
     "cta": {
       "hosted": "+104k versions hosted",
       "title": "Ready to put your model online? Join 29K builders.",
-      "subtitle": "From upload to API in one command. Start with $20 free credit.",
+      "subtitle": "From upload to API in one command.",
       "startUsing": "Get started",
       "viewSpec": "View API Spec",
-      "giftNote": "New users get $20 · no credit card needed"
+      "giftNote": "Pricing to be announced · no credit card needed"
     },
     "footer": {
       "copy": "© 2026 Togence · From weights to API",
