@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-10
-verified-against: 2511616b9b8f16afacab6354532db1524b24f8a9
+verified-against: 236e085cc33223aa804372cbc1f3893fb7b0764a
 agent-audience: contract
 paths-scope: backend
 ---
@@ -147,7 +147,7 @@ Gateway `POST /v1/*`:
 * **Model** `active|deprecated|deleted` — container, `defaultVersionId` nullable.
 * **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune|quantize`, `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
 * **DetectionResult** `family` (`llama…other`), `architecture` nullable, `parameterCount` (B), `confidence high|medium|low|very_low`, `quantizationState {none|prequantized}`, `compatibleRuntimes` priority-ordered, `minVramMb`, `detectedVia` 1-5 (see `src/modules/model-detection/service.ts`).
-* **Deployment** `state` 8-state + `failed`, `gpuType/gpuCount/tp/pp`, `runtimeConfig`, `pricing {pricePerSecondCny}`, `idleTimeoutSeconds` (default 300), `endpointUrl` null until `ready`.
+* **Deployment** `state` 9-state, `gpuType/gpuCount/tp/pp`, `runtimeConfig`, `pricing {pricePerSecondCny}`, `idleTimeoutSeconds` (default 300), `endpointUrl` null until `ready`.
 * **DeploymentPlan** from `POST /sizing/plan` → feed to `POST /deployments`.
 * **Dataset** `jsonl|csv|parquet|hf_dataset`, `schema.fields`, `rowCount`, `manifestUri`.
 * **TrainingJob** 10-state, `method sft|dpo|lora|qlora|full_ft|ppo`, `hyperparameters`, `gpuType/gpuCount`, `spec`, `outputVersionId` null until `completed`.
@@ -156,7 +156,7 @@ Gateway `POST /v1/*`:
 
 ## 6. State machines — what UI must enforce
 
-### 6.1 Deployment 8-state (frozen `src/modules/deployment-lifecycle/state-machine.ts`)
+### 6.1 Deployment 9-state (frozen `src/modules/deployment-lifecycle/state-machine.ts`)
 
 ```mermaid
 stateDiagram-v2

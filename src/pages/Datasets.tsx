@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/datasets'
+import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
+import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +29,9 @@ export function Datasets() {
   const { toast } = useToast()
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [uploadPct, setUploadPct] = useState<number | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [format, setFormat] = useState<Dataset['format']>('jsonl')
   const [err, setErr] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
@@ -37,15 +42,50 @@ export function Datasets() {
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
+  /** XHR PUT — fetch 拿不到上传进度；数据集文件可能很大，必须可见百分比。 */
+  function putWithProgress(url: string, f: File): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('PUT', url)
+      xhr.send(f)
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) setUploadPct(Math.round((e.loaded / e.total) * 100))
+      }
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve()
+        } else {
+          const text = (xhr.responseText || xhr.statusText).slice(0, 300)
+          reject(new Error(t('datasets.form.uploadPutFailed', { status: xhr.status, message: text })))
+        }
+      }
+      xhr.onerror = () => reject(new Error(t('datasets.form.uploadPutFailed', { status: 0, message: 'network error' })))
+    })
+  }
+
   const create = useOrgMutation(
-    (orgId) =>
-      createDataset(orgId, {
+    async (orgId) => {
+      let manifestUri = source.trim() || `s3://manual/${name || 'dataset'}/manifest.json`
+      if (file) {
+        // 与模型上传同一 wire contract（§7.1）：sha256 内容寻址 blob。
+        // manifestUri 记为存储 key blobs/{sha256} —— 后端训练/eval 直接以它
+        // getFile，不是 s3:// 外部地址。
+        const sha256 = await sha256Hex(file)
+        const init = await initBlobUpload(orgId, sha256)
+        if (!init.uploadUrl) throw new Error(t('datasets.form.uploadPutFailed', { status: 0, message: 'no uploadUrl' }))
+        setUploadPct(0)
+        await putWithProgress(init.uploadUrl, file)
+        await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+        manifestUri = `blobs/${sha256}`
+      }
+      return createDataset(orgId, {
         name,
         format,
         schema: { fields: { input: 'text', output: 'text' } },
         rowCount: 100,
-        manifestUri: source || `s3://manual/${name || 'dataset'}/manifest.json`,
-      }),
+        manifestUri,
+      })
+    },
     {
       onSuccess: () => {
         const createdName = name.trim()
@@ -53,6 +93,9 @@ export function Datasets() {
         setOk(t('datasets.form.createSuccess'))
         setName('')
         setSource('')
+        setFile(null)
+        setUploadPct(null)
+        if (fileInputRef.current) fileInputRef.current.value = ''
         setNameErr(null)
         setSourceErr(null)
         void qc.invalidateQueries({ queryKey: ['datasets', activeOrgId] })
@@ -60,6 +103,7 @@ export function Datasets() {
       },
       onError: (e) => {
         setOk(null)
+        setUploadPct(null)
         const msg = formatApiError(e, t('datasets.form.createFailedDesc'))
         setErr(msg)
         toast({ variant: 'error', title: t('datasets.form.createFailed'), description: msg })
@@ -72,8 +116,8 @@ export function Datasets() {
     setErr(null)
     setOk(null)
     const nErr = !name.trim() ? t('datasets.form.nameRequired') : null
-    const s = source.trim()
-    const sErr = s && !s.startsWith('s3://') ? t('datasets.form.sourceMustS3') : null
+    const s = file ? '' : source.trim()
+    const sErr = !file && s && !s.startsWith('s3://') ? t('datasets.form.sourceMustS3') : null
     setNameErr(nErr)
     setSourceErr(sErr)
     if (nErr || sErr) {
@@ -189,6 +233,25 @@ export function Datasets() {
                       </p>
                     )}
                   </div>
+                  <div className="space-y-1.5 md:col-span-3">
+                    <Label htmlFor="ds-file">{t('datasets.form.uploadLabel')}</Label>
+                    <Input
+                      ref={fileInputRef}
+                      id="ds-file"
+                      type="file"
+                      aria-describedby="ds-file-help"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null
+                        setFile(f)
+                        if (f) setSource('')
+                        if (sourceErr) setSourceErr(null)
+                      }}
+                      className="font-mono text-xs"
+                    />
+                    <p id="ds-file-help" className="font-mono text-[12px] leading-4 text-enterprise-muted">
+                      {t('datasets.form.uploadHelp')}
+                    </p>
+                  </div>
                   <div className="space-y-1.5 md:col-span-2">
                     <Label htmlFor="ds-source">
                       {t('datasets.form.sourceLabel')}
@@ -197,8 +260,13 @@ export function Datasets() {
                     <Input
                       id="ds-source"
                       value={source}
+                      disabled={!!file}
                       onChange={(e) => {
                         setSource(e.target.value)
+                        if (file) {
+                          setFile(null)
+                          if (fileInputRef.current) fileInputRef.current.value = ''
+                        }
                         if (sourceErr) setSourceErr(null)
                       }}
                       onBlur={() => {
@@ -243,7 +311,7 @@ export function Datasets() {
                   {create.isPending ? (
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-muted" aria-live="polite">
                       <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                      {t('datasets.form.creating')}
+                      {uploadPct != null ? `${t('datasets.form.uploading')} ${uploadPct}%` : t('datasets.form.creating')}
                     </span>
                   ) : null}
                 </div>
