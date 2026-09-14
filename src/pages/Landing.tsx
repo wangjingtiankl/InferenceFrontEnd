@@ -26,6 +26,7 @@ import { StreamAmbience } from '@/components/StreamAmbience'
 import { Starfield } from '@/components/Starfield'
 import { Aurora } from '@/components/Aurora'
 import { TickerTape } from '@/components/TickerTape'
+import { DemoVideoModal } from '@/components/DemoVideoModal'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -287,9 +288,10 @@ function SectionHeader({
 }
 
 export function Landing() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const [terminalCopied, setTerminalCopied] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   const [terminalReady, setTerminalReady] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -473,9 +475,13 @@ export function Landing() {
               <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-strong px-6 font-mono text-sm font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
                 {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
-              <a href="#features" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 font-mono text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+              <button
+                type="button"
+                onClick={() => setDemoOpen(true)}
+                className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 font-mono text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
                 {t('landing.hero.watchDemo')}
-              </a>
+              </button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
@@ -719,6 +725,11 @@ export function Landing() {
           </nav>
         </footer>
       </div>
+      <DemoVideoModal
+        open={demoOpen}
+        onClose={() => setDemoOpen(false)}
+        lang={(i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'}
+      />
     </div>
   )
 }

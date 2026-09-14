@@ -1,0 +1,27 @@
+{
+  "name": "togence-demo-pipeline",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Automated product demo video pipeline: Playwright screen recording -> Remotion post-production -> mp4 (zh/en). Remotion/Playwright deps live HERE ONLY \u2014 never in the main app.",
+  "scripts": {
+    "record": "node scripts/record.mjs",
+    "render": "node scripts/render.mjs",
+    "demo:render": "node scripts/pipeline.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.523",
+    "@remotion/renderer": "4.0.523",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "4.0.523",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "ffmpeg-static": "^5.2.0",
+    "playwright": "^1.53.0",
+    "typescript": "^5.8.0"
+  }
+}
