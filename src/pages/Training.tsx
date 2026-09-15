@@ -10,7 +10,7 @@ import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { useLocale } from '@/stores/locale'
-import { formatPrice, formatCount } from '@/lib/format'
+import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -263,13 +263,12 @@ export function Training() {
     return jobs
   }, [jobs, groupFilter])
 
-  const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number; price?: number }> => {
-    // Canonical catalog entries from @/lib/resources/gpu — price omitted when the
-    // type has no offering (renders name-only, as before).
+  const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number }> => {
+    // Canonical catalog entries from @/lib/resources/gpu — the tenant catalog
+    // carries no price fields (issue 11); options show name + VRAM only.
     const parsed = (gpuCatalog.data ?? []).map((e: GpuCatalogEntry) => ({
       name: e.name || e.id,
       vramGb: Math.round(e.vramMb / 1024),
-      price: e.pricePerSecondCny > 0 ? e.pricePerSecondCny : undefined,
     }))
     if (parsed.length) return parsed
     return FALLBACK_GPU_TYPES.map((n) => ({ name: n }))
@@ -605,7 +604,7 @@ export function Training() {
                       >
                         {catalogTypes.map((g) => {
                           const isRec = recommendedForMethod.includes(g.name)
-                          const labelBase = g.vramGb != null && g.price != null ? `${g.name} · ${g.vramGb}GB · ${formatPrice(g.price, { per: 's', locale })}` : g.name
+                          const labelBase = g.vramGb != null ? `${g.name} · ${g.vramGb}GB` : g.name
                           return (
                             <option key={g.name} value={g.name}>
                               {isRec ? t('training.recommended', { base: labelBase }) : labelBase}

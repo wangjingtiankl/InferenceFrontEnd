@@ -3,6 +3,9 @@
 // { catalog: { specs, offerings, lastRefreshedAt }, pricing } (real backend; the peeler's
 // 'catalog' singleton exception returns the inner object) — the generic peeler returns the
 // inner {specs, offerings} object and every consumer here works from that.
+// Tenant-wire offerings carry {spec, preemptible} only (issue 11 — upstream
+// confidentiality): no providerId, no pricePerGpuHour. Tenant-facing cost figures
+// come from plan units — costPreview.hourlyCostCny and POST /sizing/quote.
 import { apiFetch } from '@/lib/api'
 
 export const gpuKeys = {
@@ -13,7 +16,6 @@ export type GpuCatalogEntry = {
   id: string
   name: string
   vramMb: number
-  pricePerSecondCny: number
 }
 
 /** Inner catalog object needed verbatim by POST /sizing/plan / validate-override bodies
@@ -22,8 +24,6 @@ export type GpuCatalogWire = { specs: Array<Record<string, unknown>>; offerings:
 
 // GPU catalog canonical: candidate positions for the {specs, offerings} object are raw
 // itself or raw.catalog (covers pre-peel raw shapes in tests + wrapped backends).
-// Canonical entry merges the spec with the first (canonical) offering's per-GPU-hour
-// price expressed per second.
 export function peelGpuCatalog(raw: unknown): GpuCatalogEntry[] {
   const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
   // candidate positions for the {specs, offerings} object: raw itself, or raw.catalog
@@ -40,9 +40,6 @@ export function peelGpuCatalog(raw: unknown): GpuCatalogEntry[] {
     if (!isRecord(cand)) continue
     const specs = (cand as Record<string, unknown>).specs
     if (!Array.isArray(specs)) continue
-    const offerings = isRecord((cand as Record<string, unknown>).offerings)
-      ? ((cand as Record<string, unknown>).offerings as Record<string, unknown>)
-      : {}
     const out: GpuCatalogEntry[] = []
     for (const s of specs) {
       if (!isRecord(s)) continue
@@ -50,16 +47,7 @@ export function peelGpuCatalog(raw: unknown): GpuCatalogEntry[] {
       if (!id) continue
       const vramGb = (s as Record<string, unknown>).vramGb
       const vramMb = typeof vramGb === 'number' ? Math.round(vramGb * 1024) : 0
-      // offerings[gpuType] = GpuOffering[] — first entry is the canonical price
-      const offers = offerings[id]
-      let pricePerSecondCny = 0
-      if (Array.isArray(offers) && isRecord(offers[0])) {
-        const perHour = (offers[0] as Record<string, unknown>).pricePerGpuHour
-        if (typeof perHour === 'number' && Number.isFinite(perHour)) {
-          pricePerSecondCny = perHour / 3600
-        }
-      }
-      out.push({ id, name: String((s as Record<string, unknown>).name ?? id), vramMb, pricePerSecondCny })
+      out.push({ id, name: String((s as Record<string, unknown>).name ?? id), vramMb })
     }
     if (out.length > 0) return out
   }

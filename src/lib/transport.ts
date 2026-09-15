@@ -103,6 +103,7 @@ export function peelToCanonical<T>(raw: unknown): T {
     plan: true, // POST /sizing/plan → { plan: DeploymentPlan } (no id/name on the plan)
     result: true, // POST /sizing/validate-override → { result: { valid, plan?, code?, suggestions? } }
     estimate: true, // POST /sizing/serverless-estimate → { estimate: ServerlessEstimate }
+    quote: true, // POST /sizing/quote → { quote: MonthlyQuote } (id-less estimate object)
     catalog: true, // GET /gpu/catalog → { catalog: { specs, offerings, … }, pricing }
   }
 
@@ -132,6 +133,7 @@ export function peelToCanonical<T>(raw: unknown): T {
     'plan',
     'result',
     'estimate',
+    'quote',
   ]
   for (const k of singletonKeys) {
     const v = (cur as Record<string, unknown>)[k]

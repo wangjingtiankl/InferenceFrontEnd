@@ -104,7 +104,7 @@ describe('model registry & gpu', () => {
     expect(['active', 'deprecated', 'deleted']).toContain(models[0]!.lifecycleState)
   })
 
-  it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb + per-second price', async () => {
+  it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb (tenant wire has no price fields)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/gpu/catalog?orgId=${ORG}`, { cookie })
@@ -114,10 +114,11 @@ describe('model registry & gpu', () => {
     expect(Array.isArray(inner.specs)).toBe(true)
     expect(inner.lastRefreshedAt).toBeTruthy()
     // …and resources/gpu canonicalizes specs+offerings to the page-facing entries.
+    // Tenant-wire offerings carry {spec, preemptible} only — no price fields.
     const entries = peelGpuCatalog(inner)
     expect(entries.length).toBeGreaterThanOrEqual(4)
     expect(entries[0]!.vramMb).toBeGreaterThan(0)
-    expect(entries[0]!.pricePerSecondCny).toBeGreaterThan(0)
+    expect(entries[0]!.id).toBeTruthy()
   })
 
   it('POST /sizing/plan answers {plan} and peels to the plan object (wizard reads planObj.gpuType)', async () => {

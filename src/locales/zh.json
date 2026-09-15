@@ -649,6 +649,17 @@
       "versionPlaceholder": "就绪版本",
       "skipPreviewHint": "部署时会再检查一次，不合适会给出清楚的报错。"
     },
+    "quote": {
+      "title": "月度估算",
+      "reqsLabel": "请求量 / 月",
+      "tokensLabel": "Token / 请求",
+      "concLabel": "峰值并发",
+      "submit": "估算",
+      "perMonth": "/ 月",
+      "gpuHours": "计费 {{hours}} GPU·时",
+      "feeLine": "平台费 {{fee}}（{{plan}}）",
+      "usageLine": "算力用量 {{usage}}"
+    },
     "deploy": {
       "title": "2 · 部署",
       "title2": "部署配置",
@@ -741,7 +752,8 @@
       "gpuCatalogFailed": "显卡列表加载失败 — 重试",
       "noDetection": "该版本还没有检测结果（未 available）",
       "noCatalog": "GPU 目录为空，无法预估",
-      "needPlan": "请先完成资源预估"
+      "needPlan": "请先完成资源预估",
+      "quoteFailed": "月度估算失败"
     },
     "fields": {
       "gpuType": "GPU 类型",
@@ -774,7 +786,7 @@
       "unavailable": "算力信息暂不可用",
       "recommendedIn": "已推荐 · {name} · 2分钟就绪",
       "recommended": "已推荐",
-      "recommendedDetail": "{name}×1 · {price} · 2分钟就绪",
+      "recommendedDetail": "{name}×1 · 2分钟就绪",
       "kept": "已为你保留 · 切换下方卡片可查看其它选项",
       "cardCheap": "更省钱",
       "cardBalanced": "均衡",
@@ -1244,6 +1256,7 @@
     "detail": {
       "title": "评测详情",
       "rerun": "重新评测",
+      "export": "导出报告",
       "failedTitle": "评测失败",
       "failedDesc": "该次评测已终止 — 已完成的腿按 GPU 用量计费；重新评测会生成新的 run。",
       "backToList": "返回评测列表",
@@ -1278,7 +1291,8 @@
       "submittedTitle": "评测已发起",
       "submittedDesc": "样本 {{examples}} 条 × 2 条腿 — 轮询中，完成后展示报告",
       "submitFailed": "发起失败",
-      "rerunFailed": "重新评测失败"
+      "rerunFailed": "重新评测失败",
+      "exportFailed": "导出失败"
     },
     "aria": {
       "selectCandidateModel": "选择候选模型",

@@ -324,6 +324,39 @@ export const mlopsRoutes: Route[] = [
       ok(ctx, 200, { run: evalRunToWire(run), report: run.report })
     },
   },
+  {
+    // GET /eval/runs/:runId/export → text/markdown attachment (issue 14 item 4).
+    // Refuses non-completed runs with 409 like the real backend.
+    method: 'GET',
+    pattern: '/eval/runs/:runId/export',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const run = ctx.db.evalRuns.find((r) => r.id === ctx.params.runId && r.orgId === org.orgId)
+      if (!run) return void notFoundInOrg(ctx, 'eval.EVAL_RUN_NOT_FOUND', 'Eval run')
+      if (run.state !== 'completed') {
+        fail(ctx, 409, 'eval.EVAL_RUN_NOT_COMPLETED', `Eval run is ${run.state} - only completed runs export`)
+        return
+      }
+      const report = run.report as { comparison?: { winner?: string; delta?: number } } | null
+      const md = [
+        `# Eval run ${run.id}`,
+        ``,
+        `- Candidate: ${run.candidateVersionId}`,
+        `- Base: ${run.baseVersionId}`,
+        `- Dataset: ${run.datasetId}`,
+        `- Scorer: ${JSON.stringify(run.scorer)}`,
+        `- Examples: ${run.examplesCount}`,
+        `- Result: ${report?.comparison?.winner ?? '—'} (delta ${report?.comparison?.delta ?? '—'})`,
+        ``,
+        `_Exported ${isoNow(ctx.db.now)}_`,
+      ].join('\n')
+      ctx.res.statusCode = 200
+      ctx.res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+      ctx.res.setHeader('Content-Disposition', `attachment; filename="eval-run-${run.id}.md"`)
+      ctx.res.end(md)
+    },
+  },
 
   // ── Billing ──
   {

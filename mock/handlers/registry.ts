@@ -316,6 +316,55 @@ export const registryRoutes: Route[] = [
       ok(ctx, 200, { result: { valid: true, plan: { ...plan, gpuType, gpuCount } } })
     },
   },
+  {
+    // POST /sizing/quote — monthly estimate in plan units (issue 11 item 1).
+    // Wire carries no per-unit rates; the mock derives the same occupancy math
+    // roughly from the stated volume + the seeded internal price.
+    method: 'POST',
+    pattern: '/sizing/quote',
+    handler: (ctx) => {
+      if (!resolveOrg(ctx).ok) return
+      const b = bodyObject(ctx)
+      const volume = (b.volume ?? {}) as Record<string, unknown>
+      const requestsPerMonth = Number(volume.requestsPerMonth ?? 0)
+      const avgTokens = Number(volume.avgTokensPerRequest ?? (Number(volume.avgPromptTokensPerRequest ?? 0) + Number(volume.avgCompletionTokensPerRequest ?? 0)))
+      const peakConcurrency = Math.max(1, Number(volume.peakConcurrency ?? 1))
+      if (!(requestsPerMonth > 0) || !(avgTokens > 0)) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'volume.requestsPerMonth and tokens-per-request are required')
+        return
+      }
+      const detection = (b.detection ?? {}) as { minVramMb?: number }
+      const { plan } = planFromDetection({ minVramMb: detection.minVramMb ?? 16384 } as never)
+      const gpu = GPU_CATALOG.find((g) => g.id === plan.gpuType) ?? GPU_CATALOG[0]!
+      // Occupancy basis, evenly-spread approximation: serving = requests ×
+      // max(fp, 10 s floor) × gpuCount; overhead ≈ one cold start + tail per
+      // cycle — close enough for a mock figure.
+      const fpSeconds = Math.max(1, (avgTokens / 800) * peakConcurrency)
+      const servingSeconds = requestsPerMonth * Math.max(fpSeconds, 10) * plan.gpuCount
+      // Sparse traffic → every request is its own cycle (~540 s cold start +
+      // idle tail); dense traffic → one warm cycle for the whole month.
+      const overheadSeconds = requestsPerMonth >= 1000 ? 540 : requestsPerMonth * 540
+      const billedGpuHours = Number(((servingSeconds + overheadSeconds) / 3600).toFixed(2))
+      const gpuUsageCny = Number(((servingSeconds + overheadSeconds) * gpu.pricePerSecondCny).toFixed(2))
+      const platformFee = 0
+      const quote = {
+        plan: String(b.plan ?? 'payg'),
+        pricingBasis: 'list',
+        platformFeeCnyPerMonth: platformFee,
+        gpuUsageCnyPerMonth: gpuUsageCny,
+        monthlyTotalCny: Number((platformFee + gpuUsageCny).toFixed(2)),
+        billedGpuHoursPerMonth: billedGpuHours,
+        deployment: { gpuType: plan.gpuType, gpuCount: plan.gpuCount },
+        breakdown: {
+          servingGpuSecondsPerMonth: Math.round(servingSeconds),
+          cycleOverheadGpuSecondsPerMonth: Math.round(overheadSeconds),
+        },
+        assumptions: ['evenly-spread requests; cycles close when idle outlives the idle timeout'],
+        warnings: [],
+      }
+      ok(ctx, 200, { quote })
+    },
+  },
 
   // ── GPU ──
   {
@@ -337,9 +386,7 @@ export const registryRoutes: Route[] = [
         offerings[g.id] = [
           {
             spec: { id: g.id, name: g.id, vramGb: Math.round(g.vramMb / 1024) },
-            pricePerGpuHour: Number((g.pricePerSecondCny * 3600).toFixed(2)),
             preemptible: false,
-            providerId: 'mock',
           },
         ]
       }

@@ -649,6 +649,17 @@
       "versionPlaceholder": "ready version",
       "skipPreviewHint": "We check again during deploy and fail with a clear error if it doesn't fit."
     },
+    "quote": {
+      "title": "Monthly estimate",
+      "reqsLabel": "Requests / month",
+      "tokensLabel": "Tokens / request",
+      "concLabel": "Peak concurrency",
+      "submit": "Estimate",
+      "perMonth": "/ month",
+      "gpuHours": "{{hours}} GPU·h billed",
+      "feeLine": "Platform fee {{fee}} ({{plan}})",
+      "usageLine": "GPU usage {{usage}}"
+    },
     "deploy": {
       "title": "2 · Deploy",
       "title2": "Deploy config",
@@ -741,7 +752,8 @@
       "gpuCatalogFailed": "GPU list failed — retry",
       "noDetection": "This version has no detection result yet (not available)",
       "noCatalog": "GPU catalog is empty, cannot size",
-      "needPlan": "Run the sizing plan first"
+      "needPlan": "Run the sizing plan first",
+      "quoteFailed": "Monthly estimate failed"
     },
     "fields": {
       "gpuType": "GPU type",
@@ -774,7 +786,7 @@
       "unavailable": "Capacity info unavailable",
       "recommendedIn": "Recommended · {name} · ready in 2 min",
       "recommended": "Recommended",
-      "recommendedDetail": "{name}×1 · {price} · ready in 2 min",
+      "recommendedDetail": "{name}×1 · ready in 2 min",
       "kept": "Kept for you · switch cards below for options",
       "cardCheap": "Cheaper",
       "cardBalanced": "Balanced",
@@ -1244,6 +1256,7 @@
     "detail": {
       "title": "Eval detail",
       "rerun": "Re-run",
+      "export": "Export report",
       "failedTitle": "Evaluation failed",
       "failedDesc": "This run is terminal — completed legs keep their GPU billing; a re-run creates a new run.",
       "backToList": "Back to eval runs",
@@ -1278,7 +1291,8 @@
       "submittedTitle": "Evaluation started",
       "submittedDesc": "{{examples}} examples × 2 legs — polling; the report renders on completion",
       "submitFailed": "Start failed",
-      "rerunFailed": "Re-run failed"
+      "rerunFailed": "Re-run failed",
+      "exportFailed": "Export failed"
     },
     "aria": {
       "selectCandidateModel": "Select candidate model",

@@ -942,6 +942,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sizing/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Monthly cost estimate (CNY/month incl. the plan's platform fee) against a stated volume, on the ADR-0027 occupancy basis — no provider identity, source cost, or per-unit rates */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        detection: components["schemas"]["DetectionResult"];
+                        /** @description Same fields as POST /sizing/plan overrides */
+                        overrides?: Record<string, never>;
+                        /**
+                         * @description Plan to quote; defaults to the org's effective plan
+                         * @enum {string}
+                         */
+                        plan?: "free" | "trial" | "payg" | "committed";
+                        volume: {
+                            requestsPerMonth: number;
+                            /** @description Or state avgPromptTokensPerRequest + avgCompletionTokensPerRequest */
+                            avgTokensPerRequest?: number;
+                            avgPromptTokensPerRequest?: number;
+                            avgCompletionTokensPerRequest?: number;
+                            peakConcurrency: number;
+                            /** @default 300 */
+                            idleTimeoutSeconds?: number;
+                            /** @default false */
+                            alwaysOn?: boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Monthly quote — monthly figures + billed GPU-hours only (plan units, never a per-unit rate) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            quote?: {
+                                plan?: string;
+                                /** @enum {string} */
+                                pricingBasis?: "list" | "passthrough";
+                                platformFeeCnyPerMonth?: number;
+                                gpuUsageCnyPerMonth?: number;
+                                monthlyTotalCny?: number;
+                                billedGpuHoursPerMonth?: number;
+                                deployment?: {
+                                    gpuType?: string;
+                                    gpuCount?: number;
+                                };
+                                breakdown?: {
+                                    servingGpuSecondsPerMonth?: number;
+                                    cycleOverheadGpuSecondsPerMonth?: number;
+                                };
+                                assumptions?: string[];
+                                warnings?: string[];
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/gpu/catalog": {
         parameters: {
             query?: never;
@@ -949,7 +1034,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List GPU types with catalog price */
+        /** List GPU types (catalog specs + offerings) */
         get: {
             parameters: {
                 query: {
@@ -968,7 +1053,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            gpus?: components["schemas"]["GpuType"][];
+                            catalog?: {
+                                specs?: components["schemas"]["GpuType"][];
+                                offerings?: Record<string, never>;
+                                lastRefreshedAt?: string;
+                            };
                         };
                     };
                 };
@@ -1650,6 +1739,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/eval/runs/{runId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export the completed run's report as a downloadable Markdown handover (attachment eval-report-{runId}.md) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description false omits the per-example section */
+                    includeExamples?: boolean;
+                    /** @description true keeps only examples at least one leg failed */
+                    onlyFailures?: boolean;
+                    /** @description Comma-separated per-example fields to render; any of input,expected,actual,score,detail (default: all five) */
+                    fields?: string;
+                };
+                header?: never;
+                path: {
+                    runId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Self-contained Markdown report (UTF-8) */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Run not completed - queued/running/failed runs have no stored report */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Completed run's stored report blob is missing or unreadable */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pool/state": {
         parameters: {
             query?: never;
@@ -2226,6 +2383,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/inference/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per-request / per-cycle inference billing detail (reconcilable lines; no upstream cost or provider identity) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    startDate?: string;
+                    endDate?: string;
+                    deploymentId?: string;
+                    kind?: "request" | "occupancy_cycle";
+                    limit?: number;
+                    /** @description Last line id of the previous page (keyset) */
+                    cursor?: string;
+                    /** @description Walk upper bound (billed_at <= snapshotTime). Echo the response's snapshotTime back with cursor on subsequent pages; absent on page 1, the server captures now() */
+                    snapshotTime?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            lines?: {
+                                id?: string;
+                                /** @enum {string} */
+                                kind?: "request" | "occupancy_cycle";
+                                deploymentId?: string;
+                                requestId?: string | null;
+                                cycleId?: string | null;
+                                gpuType?: string;
+                                gpuCount?: number;
+                                billedGpuSeconds?: number;
+                                costCny?: number;
+                                isColdStart?: boolean;
+                                forwardPassSeconds?: number | null;
+                                coldStartSeconds?: number | null;
+                                activeSeconds?: number | null;
+                                idleSeconds?: number | null;
+                                /** Format: date-time */
+                                billedAt?: string;
+                            }[];
+                            nextCursor?: string | null;
+                            /**
+                             * Format: date-time
+                             * @description First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate
+                             */
+                            linesAvailableFrom?: string;
+                            /**
+                             * Format: date-time
+                             * @description The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor
+                             */
+                            snapshotTime?: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/training/usage": {
         parameters: {
             query?: never;
@@ -2563,11 +2798,6 @@ export interface components {
             tensorParallelSize?: number;
             pipelineParallelSize?: number;
             runtimeConfig?: Record<string, never>;
-            pricing?: {
-                pricePerSecondCny?: number;
-                /** @example CNY */
-                currency?: string;
-            };
             /** @example 300 */
             idleTimeoutSeconds?: number;
             endpointUrl?: string | null;
@@ -2583,9 +2813,9 @@ export interface components {
             pipelineParallelSize?: number;
             vramBreakdown?: Record<string, never>;
             runtimeConfig?: Record<string, never>;
+            warnings?: string[];
             costPreview?: {
-                pricePerHourCny?: number;
-                pricePerSecondCny?: number;
+                hourlyCostCny: number;
             };
         };
         /** @description SLO inputs for serverless estimates. Absence means current behavior. */
@@ -2610,8 +2840,8 @@ export interface components {
         GpuType: {
             /** @example A100-80G */
             id?: string;
-            vramMb?: number;
-            pricePerSecondCny?: number;
+            name?: string;
+            vramGb?: number;
         };
         Dataset: {
             id: string;

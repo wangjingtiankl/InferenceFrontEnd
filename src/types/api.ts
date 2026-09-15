@@ -84,7 +84,6 @@ export type Deployment = {
   tensorParallelSize?: number
   pipelineParallelSize?: number
   runtimeConfig?: Record<string, unknown>
-  pricing?: { pricePerSecondCny?: number; currency?: string }
   idleTimeoutSeconds: number
   endpointUrl: string | null
   createdAt: string
@@ -98,13 +97,13 @@ export type DeploymentPlan = {
   pipelineParallelSize: number
   vramBreakdown?: Record<string, unknown>
   runtimeConfig?: Record<string, unknown>
-  costPreview?: { pricePerHourCny?: number; pricePerSecondCny?: number }
+  // Tenant wire carries the plan-unit figure only (issue 11 — no per-unit rates).
+  costPreview?: { hourlyCostCny?: number }
 }
 
 export type GpuType = {
   id: string
   vramMb: number
-  pricePerSecondCny: number
 }
 
 export type Dataset = {

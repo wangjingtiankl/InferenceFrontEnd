@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { validateOverride } from '@/lib/resources/sizing'
-import { formatPrice } from '@/lib/format'
-import { useLocale } from '@/stores/locale'
 import { Badge } from '@/components/ui/badge'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 
@@ -15,7 +13,6 @@ type Props = {
 
 export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
 
   const catalogQ = useOrgQuery(
     gpuKeys.catalog,
@@ -23,9 +20,9 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     { retry: 1 },
   )
 
-  // Canonical catalog entries (id/vramMb/pricePerSecondCny) — shape knowledge
-  // lives in @/lib/resources/gpu; the peeler's price comes from the offering's
-  // per-GPU-hour ÷ 3600 (0 when the type has no offering → rendered as '—').
+  // Canonical catalog entries (id/vramMb) — shape knowledge lives in
+  // @/lib/resources/gpu. The tenant catalog carries no price fields (issue 11);
+  // cost figures come from the plan's costPreview / POST /sizing/quote.
   const gpus: GpuCatalogEntry[] = catalogQ.data ?? []
 
   if (catalogQ.isLoading) {
@@ -71,16 +68,15 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
   const recommended = gpus.find((g) => g.id === selectedGpuType) ?? gpus[0]!
   const recName = recommended.id
   const recVram = recommended.vramMb
-  const recPrice = recommended.pricePerSecondCny > 0 ? recommended.pricePerSecondCny : null
-  const recPriceText = recPrice != null ? formatPrice(recPrice * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
 
-  // human cards: cheap (cheapest), balanced (middle), fast (highest vram)
-  const sortedByPrice = [...gpus].sort((a, b) => a.pricePerSecondCny - b.pricePerSecondCny)
-  const sortedByVram = [...gpus].sort((a, b) => b.vramMb - a.vramMb)
-  const cheap = sortedByPrice[0]
-  const fast = sortedByVram[0]
-  // balanced: median price
-  const balanced = sortedByPrice[Math.floor(sortedByPrice.length / 2)] ?? sortedByPrice[0]
+  // human cards: cheap (smallest VRAM), balanced (median), fast (largest VRAM).
+  // The tenant catalog has no price fields, so VRAM is the size proxy — smaller
+  // GPUs bill less per hour under the same occupancy model.
+  const sortedByVram = [...gpus].sort((a, b) => a.vramMb - b.vramMb)
+  const cheap = sortedByVram[0]
+  const fast = sortedByVram[sortedByVram.length - 1]
+  // balanced: median vram
+  const balanced = sortedByVram[Math.floor(sortedByVram.length / 2)] ?? sortedByVram[0]
 
   const cards: Array<{ key: string; label: string; gpu: GpuCatalogEntry }> = []
   if (cheap) cards.push({ key: 'cheap', label: t('deployments.gpuSelect.cardCheap'), gpu: cheap })
@@ -122,7 +118,7 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
         <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
           <Badge variant="success" className="font-mono text-sm">{t('deployments.gpuSelect.recommended')}</Badge>
           <span className="font-medium text-enterprise-text">
-            {t('deployments.gpuSelect.recommendedDetail', { name: recName, price: recPriceText })}
+            {t('deployments.gpuSelect.recommendedDetail', { name: recName })}
           </span>
           {recVram ? <span className="text-enterprise-muted">{recVram}MB</span> : null}
         </div>
@@ -134,8 +130,6 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
           const g = c.gpu
           const name = g.id
           const vram = g.vramMb
-          const price = g.pricePerSecondCny > 0 ? g.pricePerSecondCny : null
-          const priceHour = price != null ? formatPrice(price * 3600, { locale }) + t('deployments.gpuSelect.perHour') : '—'
           const isSelected = name === selectedGpuType
           return (
             <button
@@ -152,7 +146,6 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
               <div className="mt-2 font-mono text-sm font-medium text-enterprise-text">{name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm text-enterprise-muted">
                 {vram ? <span>{vram}MB</span> : null}
-                <span>{priceHour}</span>
               </div>
               <div className="mt-2 font-mono text-sm leading-5 text-enterprise-subtle">
                 {c.key === 'cheap' ? t('deployments.gpuSelect.cardCheapDesc') : c.key === 'balanced' ? t('deployments.gpuSelect.cardBalancedDesc') : c.key === 'fast' ? t('deployments.gpuSelect.cardFastDesc') : t('deployments.gpuSelect.cardExtra')}

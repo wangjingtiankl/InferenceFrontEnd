@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -5,7 +6,7 @@ import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { evalsKeys, fetchEvalRun, createEvalRun, type RunResponse } from '@/lib/resources/evals'
+import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun, type RunResponse } from '@/lib/resources/evals'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
@@ -77,6 +78,28 @@ export function EvalDetail() {
     },
   )
 
+  // Report export (issue 14 item 4): the backend ships a text/markdown
+  // attachment; download it as a .md file named after the run.
+  const [exporting, setExporting] = useState(false)
+  async function handleExport(run: EvalRun) {
+    if (!activeOrgId) return
+    setExporting(true)
+    try {
+      const markdown = await exportEvalRun(activeOrgId, run.id)
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `eval-run-${run.id}.md`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      toast({ variant: 'error', title: t('eval.toast.exportFailed'), description: formatApiError(e, 'Export failed') })
+    } finally {
+      setExporting(false)
+    }
+  }
+
   if (!runId || !activeOrgId) {
     return (
       <BlueprintShell>
@@ -120,6 +143,11 @@ export function EvalDetail() {
                   {run.state === 'failed' ? (
                     <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
                       {t('eval.detail.rerun')}
+                    </Button>
+                  ) : null}
+                  {run.state === 'completed' ? (
+                    <Button type="button" size="sm" variant="outline" onClick={() => handleExport(run)} loading={exporting} className="rounded-full">
+                      {t('eval.detail.export')}
                     </Button>
                   ) : null}
                 </>

@@ -95,17 +95,10 @@ export function planFromDetection(detection: DetectionResultRow): { plan: Record
         extra: { maxModelLen: 8192 },
       },
       warnings: [],
+      // Tenant wire: plan-unit figure only — no per-second/per-M-token rates,
+      // no pricing snapshot (issue 11 upstream confidentiality).
       costPreview: {
         hourlyCostCny: Number((gpu.pricePerSecondCny * 3600 * gpuCount).toFixed(4)),
-        perMillionTokensCostCny: Number((gpu.pricePerSecondCny * 3600 * gpuCount * 0.02).toFixed(4)),
-        pricePerHourCny: Number((gpu.pricePerSecondCny * 3600 * gpuCount).toFixed(4)),
-        pricePerSecondCny: Number((gpu.pricePerSecondCny * gpuCount).toFixed(6)),
-      },
-      pricing: {
-        pricePerGpuSecond: gpu.pricePerSecondCny,
-        sourceCostPerGpuSecond: gpu.pricePerSecondCny,
-        markupPercent: 0,
-        preemptiblePricePerGpuSecond: Number((gpu.pricePerSecondCny * 0.6).toFixed(6)),
       },
     },
   }

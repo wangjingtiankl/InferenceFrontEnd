@@ -30,6 +30,7 @@ tags:
   - name: Queue
   - name: Training
   - name: Datasets
+  - name: Eval
   - name: Quantization
   - name: Gateway
   - name: Billing
@@ -160,7 +161,8 @@ components:
         tensorParallelSize: { type: integer }
         pipelineParallelSize: { type: integer }
         runtimeConfig: { type: object }
-        pricing: { type: object, properties: { pricePerSecondCny: { type: number }, currency: { type: string, example: CNY } } }
+        # issue 11 item 3 (2026-09-14): no `pricing` on the wire — the
+        # authoritative pricing snapshot stays internal for billing.
         idleTimeoutSeconds: { type: integer, example: 300 }
         endpointUrl: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
@@ -175,7 +177,11 @@ components:
         pipelineParallelSize: { type: integer }
         vramBreakdown: { type: object }
         runtimeConfig: { type: object }
-        costPreview: { type: object, properties: { pricePerHourCny: { type: number }, pricePerSecondCny: { type: number } } }
+        warnings: { type: array, items: { type: string } }
+        # costPreview = the plan-unit preview only (preview ≡ bill on the
+        # occupancy-hour unit). No GPU-second/per-M-token rates, no pricing
+        # object — upstream cost/markup are internal-only (issue 11).
+        costPreview: { type: object, required: [hourlyCostCny], properties: { hourlyCostCny: { type: number } } }
 
     SloInput:
       type: object
@@ -199,10 +205,12 @@ components:
 
     GpuType:
       type: object
+      # Tenant-facing catalog spec (issue 11): id/name/vramGb only — no
+      # per-GPU-second price and no provider identity.
       properties:
         id: { type: string, example: "A100-80G" }
-        vramMb: { type: integer }
-        pricePerSecondCny: { type: number }
+        name: { type: string }
+        vramGb: { type: integer }
 
     Dataset:
       type: object
@@ -443,14 +451,65 @@ paths:
         "200":
           description: Serverless estimate (status ready|queuing|needs_attention|undeployable)
           content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, estimate: { $ref: "#/components/schemas/ServerlessEstimate" } } } } }
+  /sizing/quote:
+    post:
+      tags: [Sizing]
+      summary: Monthly cost estimate (CNY/month incl. the plan's platform fee) against a stated volume, on the ADR-0027 occupancy basis — no provider identity, source cost, or per-unit rates
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [detection, volume]
+              properties:
+                detection: { $ref: "#/components/schemas/DetectionResult" }
+                overrides: { type: object, description: "Same fields as POST /sizing/plan overrides" }
+                plan: { type: string, enum: [free, trial, payg, committed], description: "Plan to quote; defaults to the org's effective plan" }
+                volume:
+                  type: object
+                  required: [requestsPerMonth, peakConcurrency]
+                  properties:
+                    requestsPerMonth: { type: number }
+                    avgTokensPerRequest: { type: number, description: "Or state avgPromptTokensPerRequest + avgCompletionTokensPerRequest" }
+                    avgPromptTokensPerRequest: { type: number }
+                    avgCompletionTokensPerRequest: { type: number }
+                    peakConcurrency: { type: integer }
+                    idleTimeoutSeconds: { type: integer, maximum: 3600, default: 300 }
+                    alwaysOn: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Monthly quote — monthly figures + billed GPU-hours only (plan units, never a per-unit rate)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  quote:
+                    type: object
+                    properties:
+                      plan: { type: string }
+                      pricingBasis: { type: string, enum: [list, passthrough] }
+                      platformFeeCnyPerMonth: { type: number }
+                      gpuUsageCnyPerMonth: { type: number }
+                      monthlyTotalCny: { type: number }
+                      billedGpuHoursPerMonth: { type: number }
+                      deployment: { type: object, properties: { gpuType: { type: string }, gpuCount: { type: integer } } }
+                      breakdown: { type: object, properties: { servingGpuSecondsPerMonth: { type: number }, cycleOverheadGpuSecondsPerMonth: { type: number } } }
+                      assumptions: { type: array, items: { type: string } }
+                      warnings: { type: array, items: { type: string } }
 
   # ── GPU ──
   /gpu/catalog:
     get:
       tags: [GPU]
-      summary: List GPU types with catalog price
+      # issue 11 item 3: tenant view — offerings carry {spec, preemptible}
+      # only; no providerId/pricePerGpuHour and no pricing listing.
+      summary: List GPU types (catalog specs + offerings)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { gpus: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { catalog: { type: object, properties: { specs: { type: array, items: { $ref: "#/components/schemas/GpuType" } }, offerings: { type: object }, lastRefreshedAt: { type: string } } } } } } } } }
   /gpu/capacity/{gpuType}:
     get:
       tags: [GPU]
@@ -566,6 +625,27 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
 
+  # ── Eval ──
+  /eval/runs/{runId}/export:
+    get:
+      tags: [Eval]
+      summary: Export the completed run's report as a downloadable Markdown handover (attachment eval-report-{runId}.md)
+      parameters:
+        - { name: runId, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: includeExamples, in: query, schema: { type: boolean, default: true }, description: "false omits the per-example section" }
+        - { name: onlyFailures, in: query, schema: { type: boolean, default: false }, description: "true keeps only examples at least one leg failed" }
+        - { name: fields, in: query, schema: { type: string, example: "input,score" }, description: "Comma-separated per-example fields to render; any of input,expected,actual,score,detail (default: all five)" }
+      responses:
+        "200":
+          description: Self-contained Markdown report (UTF-8)
+          headers: { "Content-Disposition": { schema: { type: string, example: 'attachment; filename="eval-report-<runId>.md"' } } }
+          content: { "text/markdown": { schema: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Run not completed - queued/running/failed runs have no stored report", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_RUN_NOT_COMPLETED", message: "Only completed runs have an exportable report", status: 409 } } } } }
+        "502": { description: "Completed run's stored report blob is missing or unreadable", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_REPORT_UNAVAILABLE", message: "Stored report is unreadable", status: 502 } } } } }
+
   # ── Pool / Queue / Dispatch (read-only ops) ──
   /pool/state:
     get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
@@ -633,6 +713,49 @@ paths:
   # ── Billing ──
   /billing/inference/usage:
     get: { tags: [Billing], summary: Inference usage (metered, hourly rollup), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } } }
+  /billing/inference/lines:
+    get:
+      tags: [Billing]
+      summary: Per-request / per-cycle inference billing detail (reconcilable lines; no upstream cost or provider identity)
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: startDate, in: query, schema: { type: string, format: date-time } }
+        - { name: endDate, in: query, schema: { type: string, format: date-time } }
+        - { name: deploymentId, in: query, schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle] } }
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "Last line id of the previous page (keyset)" }
+        - { name: snapshotTime, in: query, schema: { type: string, format: date-time }, description: "Walk upper bound (billed_at <= snapshotTime). Echo the response's snapshotTime back with cursor on subsequent pages; absent on page 1, the server captures now()" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        kind: { type: string, enum: [request, occupancy_cycle] }
+                        deploymentId: { type: string }
+                        requestId: { type: string, nullable: true }
+                        cycleId: { type: string, nullable: true }
+                        gpuType: { type: string }
+                        gpuCount: { type: integer }
+                        billedGpuSeconds: { type: number }
+                        costCny: { type: number }
+                        isColdStart: { type: boolean }
+                        forwardPassSeconds: { type: number, nullable: true }
+                        coldStartSeconds: { type: number, nullable: true }
+                        activeSeconds: { type: number, nullable: true }
+                        idleSeconds: { type: number, nullable: true }
+                        billedAt: { type: string, format: date-time }
+                  nextCursor: { type: string, nullable: true }
+                  linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
+                  snapshotTime: { type: string, format: date-time, description: "The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor" }
   /billing/training/usage:
     get: { tags: [Billing], summary: Training GPU-seconds + cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
   /billing/training/estimate:

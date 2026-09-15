@@ -24,3 +24,12 @@ export function fetchEvalRun(orgId: string, runId: string): Promise<RunResponse>
 export function createEvalRun(orgId: string, payload: Record<string, unknown>): Promise<EvalRun> {
   return apiFetch<EvalRun>('/eval/runs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })
 }
+
+/**
+ * GET /eval/runs/:runId/export → text/markdown attachment (issue 14 item 4).
+ * apiFetch returns the raw text for non-JSON content; the page turns it into
+ * a Blob download. Backend refuses non-completed runs with 409.
+ */
+export function exportEvalRun(orgId: string, runId: string): Promise<string> {
+  return apiFetch<string>(`/eval/runs/${runId}/export`, { orgId })
+}

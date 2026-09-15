@@ -242,18 +242,20 @@ describe('transport contract — GET /gpu/catalog canonicalization (resources/gp
           { id: 'A10G', name: 'NVIDIA A10G', vramGb: 24 },
         ],
         offerings: {
-          'A100-80GB': [{ spec: { id: 'A100-80GB' }, pricePerGpuHour: 17.28, preemptible: false, providerId: 'mock' }],
-          'A10G': [{ spec: { id: 'A10G' }, pricePerGpuHour: 5.76, preemptible: false, providerId: 'mock' }],
+          // Tenant-wire offering: {spec, preemptible} only — no providerId,
+          // no pricePerGpuHour (issue 11 upstream confidentiality).
+          'A100-80GB': [{ spec: { id: 'A100-80GB' }, preemptible: false }],
+          'A10G': [{ spec: { id: 'A10G' }, preemptible: false }],
         },
         lastRefreshedAt: '2026-09-05T00:00:00.000Z',
       },
       pricing: { 'A100-80GB': { pricePerGpuSecond: 0.0048 } },
     },
   }
-  it('peels { catalog: { specs, offerings }, pricing } to a flat spec list with per-second price', () => {
+  it('peels { catalog: { specs, offerings }, pricing } to a flat spec list', () => {
     expect(peelGpuCatalog(wire)).toEqual([
-      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920, pricePerSecondCny: 17.28 / 3600 },
-      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576, pricePerSecondCny: 5.76 / 3600 },
+      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920 },
+      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
     ])
   })
   it('peels through the canonical peeler first (catalog singleton exception)', () => {
@@ -262,13 +264,13 @@ describe('transport contract — GET /gpu/catalog canonicalization (resources/gp
     const inner = peelToCanonical<Record<string, unknown>>(wire)
     expect(inner).toEqual(wire.data.catalog)
     expect(peelGpuCatalog(inner)).toEqual([
-      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920, pricePerSecondCny: 17.28 / 3600 },
-      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576, pricePerSecondCny: 5.76 / 3600 },
+      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920 },
+      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
     ])
   })
   it('accepts a bare { specs, offerings } object and legacy arrays', () => {
     const bare = { specs: [{ id: 'L40S', vramGb: 48 }], offerings: {} }
-    expect(peelGpuCatalog(bare)).toEqual([{ id: 'L40S', name: 'L40S', vramMb: 49152, pricePerSecondCny: 0 }])
+    expect(peelGpuCatalog(bare)).toEqual([{ id: 'L40S', name: 'L40S', vramMb: 49152 }])
     expect(peelGpuCatalog([{ id: 'x' }])).toEqual([])
   })
   it('returns [] for unrelated shapes', () => {

@@ -76,3 +76,48 @@ export function createServerlessDeployment(
     body: JSON.stringify(payload),
   })
 }
+
+/**
+ * POST /sizing/quote — monthly estimate in plan units (issue 11 item 1).
+ * CONFIDENTIALITY: the wire carries no per-unit rates — price is expressed as
+ * platformFeeCnyPerMonth + gpuUsageCnyPerMonth + billedGpuHoursPerMonth (the
+ * units the customer's own bill reconciles against). Peeler's 'quote'
+ * singleton exception returns the inner object.
+ */
+export type MonthlyQuote = {
+  plan: string
+  pricingBasis: string
+  platformFeeCnyPerMonth: number
+  gpuUsageCnyPerMonth: number
+  monthlyTotalCny: number
+  billedGpuHoursPerMonth: number
+  deployment: { gpuType: string; gpuCount: number }
+  breakdown: { servingGpuSecondsPerMonth: number; cycleOverheadGpuSecondsPerMonth: number }
+  assumptions: string[]
+  warnings: string[]
+}
+
+export type QuoteVolume = {
+  requestsPerMonth: number
+  /** Total tokens per request (prompt + completion). */
+  avgTokensPerRequest: number
+  peakConcurrency: number
+  idleTimeoutSeconds?: number
+  alwaysOn?: boolean
+}
+
+export function fetchMonthlyQuote(
+  orgId: string,
+  payload: {
+    detection: DetectionResult
+    volume: QuoteVolume
+    overrides?: Record<string, unknown>
+    plan?: string
+  },
+): Promise<MonthlyQuote> {
+  return apiFetch<MonthlyQuote>('/sizing/quote', {
+    method: 'POST',
+    orgId,
+    body: JSON.stringify(payload),
+  })
+}

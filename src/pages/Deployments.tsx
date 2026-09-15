@@ -8,7 +8,7 @@ import { shortId } from '@/lib/unwrap'
 import { fetchDeployments, deploymentsKeys, createDeployment, startDeployment } from '@/lib/resources/deployments'
 import { fetchModels, fetchModelVersions, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
 import { gpuKeys, fetchGpuCatalogEntries, fetchGpuCatalogObject, type GpuCatalogEntry } from '@/lib/resources/gpu'
-import { planSizing, validateOverride } from '@/lib/resources/sizing'
+import { planSizing, validateOverride, fetchMonthlyQuote, type MonthlyQuote } from '@/lib/resources/sizing'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -21,7 +21,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { GpuSelectCards } from '@/components/GpuSelectCards'
-import type { Deployment, DeploymentPlan, Model, ModelVersion } from '@/types/api'
+import type { Deployment, DeploymentPlan, DetectionResult, Model, ModelVersion } from '@/types/api'
 import { DEPLOYMENT_AUX_STATES, DEPLOYMENT_IDLE_BRANCH, DEPLOYMENT_MAIN_FLOW, isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
@@ -46,6 +46,15 @@ export function Deployments() {
   const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
   const [planLoading, setPlanLoading] = useState(false)
+  // Monthly-quote state (issue 11 item 4 — plan-units estimate via POST /sizing/quote).
+  // The detection result is captured alongside the plan so the quote call reuses it.
+  const [detection, setDetection] = useState<DetectionResult | null>(null)
+  const [quoteReqs, setQuoteReqs] = useState(100000)
+  const [quoteTokens, setQuoteTokens] = useState(1000)
+  const [quoteConc, setQuoteConc] = useState(8)
+  const [quote, setQuote] = useState<MonthlyQuote | null>(null)
+  const [quoteErr, setQuoteErr] = useState<string | null>(null)
+  const [quoteLoading, setQuoteLoading] = useState(false)
 
   const [step, setStep] = useState<number>(() => {
     const qm = searchParams.get('modelId')
@@ -164,6 +173,9 @@ export function Deployments() {
       // {plan: {...}} → peeler's 'plan' exception returns the plan object directly.
       const planObj = await planSizing(activeOrgId, { detection, gpuCatalog })
       setPlan(planObj)
+      setDetection(detection)
+      setQuote(null)
+      setQuoteErr(null)
       if (planObj?.gpuType) setGpuType(planObj.gpuType)
       if (planObj?.gpuCount) setGpuCount(planObj.gpuCount)
       toast({ variant: 'success', title: t('deployments.toast.sizingReadyTitle'), description: `${planObj.gpuType}×${planObj.gpuCount}` })
@@ -178,6 +190,29 @@ export function Deployments() {
       toast({ variant: 'error', title: t('deployments.toast.sizingFailedTitle'), description: msg })
     } finally {
       setPlanLoading(false)
+    }
+  }
+
+  async function handleQuote() {
+    if (!activeOrgId) { setQuoteErr(t('deployments.error.selectOrg')); return }
+    if (!detection) { setQuoteErr(t('deployments.error.needPlan')); return }
+    setQuoteErr(null)
+    setQuoteLoading(true)
+    try {
+      const q = await fetchMonthlyQuote(activeOrgId, {
+        detection,
+        volume: {
+          requestsPerMonth: quoteReqs,
+          avgTokensPerRequest: quoteTokens,
+          peakConcurrency: quoteConc,
+          idleTimeoutSeconds: idleTimeout,
+        },
+      })
+      setQuote(q)
+    } catch (e) {
+      setQuoteErr(formatApiError(e, t('deployments.error.quoteFailed')))
+    } finally {
+      setQuoteLoading(false)
     }
   }
 
@@ -527,9 +562,7 @@ export function Deployments() {
                     {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? t('deployments.fields.loadingCatalog') : t('deployments.fields.noGpuCatalog')}</option> : null}
                     {gpus.map((g) => {
                       const gr = g as unknown as Record<string, unknown>
-                      const price = gr.pricePerSecondCny as number | null | undefined
-                      const label = price != null && Number.isFinite(Number(price)) ? formatPrice(Number(price), { per: 's', locale }) : '—'
-                      return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB {label}</option>
+                      return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB</option>
                     })}
                   </Select>
                   <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>
@@ -567,10 +600,7 @@ export function Deployments() {
                     <span className="text-enterprise-muted">tp:{plan.tensorParallelSize}</span>
                     <span className="text-enterprise-muted">pp:{plan.pipelineParallelSize}</span>
                     <span className="text-enterprise-muted" aria-hidden="true">·</span>
-                    <span>{plan.costPreview?.pricePerSecondCny != null ? formatPrice(Number(plan.costPreview.pricePerSecondCny), { per: 's', locale }) : '—'}</span>
-                    {plan.costPreview?.pricePerHourCny != null && (
-                      <span className="text-enterprise-muted">{formatPrice(Number(plan.costPreview.pricePerHourCny), { per: 'h', locale })}</span>
-                    )}
+                    <span>{plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}</span>
                     <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span>
                   </div>
                   <div className="text-xs leading-5 text-enterprise-muted">{t('deployments.sizing.deploymentWillUse')}</div>
@@ -618,7 +648,7 @@ export function Deployments() {
                   <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" />
-                      {plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.pricePerSecondCny != null ? formatPrice(Number(plan.costPreview.pricePerSecondCny), { per: 's', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}
+                      {plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}
                     </span>
                     <Button
                       size="sm"
@@ -878,13 +908,51 @@ export function Deployments() {
                         <span className="text-enterprise-muted">tp:{plan.tensorParallelSize}</span>
                         <span className="text-enterprise-muted">pp:{plan.pipelineParallelSize}</span>
                         <span className="text-enterprise-muted" aria-hidden="true">·</span>
-                        <span>{plan.costPreview?.pricePerSecondCny != null ? formatPrice(Number(plan.costPreview.pricePerSecondCny), { per: 's', locale }) : '—'}</span>
-                        {plan.costPreview?.pricePerHourCny != null && (
-                          <span className="text-enterprise-muted">{formatPrice(Number(plan.costPreview.pricePerHourCny), { per: 'h', locale })}</span>
-                        )}
+                        <span>{plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}</span>
                         <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span>
                       </div>
                       <div className="font-mono text-xs leading-5 text-enterprise-muted">{t('deployments.sizing.deploymentWillUse')}</div>
+
+                      {/* Monthly quote (issue 11 item 4) — plan-units estimate on the
+                          occupancy basis: platformFee + GPU usage, billed GPU-hours.
+                          Volume is customer-stated; the figure has no per-unit rates. */}
+                      <div className="border-t border-enterprise-border pt-3">
+                        <div className="font-mono text-xs font-medium text-enterprise-text">{t('deployments.quote.title')}</div>
+                        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                          <div className="space-y-1">
+                            <Label htmlFor="quote-reqs" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.reqsLabel')}</Label>
+                            <Input id="quote-reqs" type="number" min={1} value={String(quoteReqs)} onChange={(e) => setQuoteReqs(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+                          </div>
+                          <div className="space-y-1">
+                            <Label htmlFor="quote-tokens" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.tokensLabel')}</Label>
+                            <Input id="quote-tokens" type="number" min={1} value={String(quoteTokens)} onChange={(e) => setQuoteTokens(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+                          </div>
+                          <div className="space-y-1">
+                            <Label htmlFor="quote-conc" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.concLabel')}</Label>
+                            <Input id="quote-conc" type="number" min={1} value={String(quoteConc)} onChange={(e) => setQuoteConc(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Button size="sm" variant="outline" onClick={handleQuote} loading={quoteLoading} className="font-mono text-xs">
+                            {t('deployments.quote.submit')}
+                          </Button>
+                          {quoteErr ? <span className="font-mono text-xs text-enterprise-danger">{quoteErr}</span> : null}
+                        </div>
+                        {quote ? (
+                          <div className="mt-3 space-y-1.5 font-mono text-xs">
+                            <div className="flex flex-wrap items-baseline gap-2">
+                              <span className="text-base font-semibold tabular-nums text-enterprise-text">{formatPrice(quote.monthlyTotalCny, { locale })}</span>
+                              <span className="text-enterprise-muted">{t('deployments.quote.perMonth')}</span>
+                              <span className="text-enterprise-subtle">· {quote.deployment.gpuType}×{quote.deployment.gpuCount} · {t('deployments.quote.gpuHours', { hours: quote.billedGpuHoursPerMonth })}</span>
+                            </div>
+                            <div className="flex flex-wrap gap-3 text-enterprise-muted">
+                              <span>{t('deployments.quote.feeLine', { fee: formatPrice(quote.platformFeeCnyPerMonth, { locale }), plan: quote.plan })}</span>
+                              <span>{t('deployments.quote.usageLine', { usage: formatPrice(quote.gpuUsageCnyPerMonth, { locale }) })}</span>
+                            </div>
+                            {quote.warnings.length ? <p className="leading-5 text-enterprise-subtle">{quote.warnings.join(' ')}</p> : null}
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   ) : null}
 
@@ -896,9 +964,7 @@ export function Deployments() {
                         {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? t('deployments.fields.loadingCatalog') : t('deployments.fields.noGpuCatalog')}</option> : null}
                         {gpus.map((g) => {
                           const gr = g as unknown as Record<string, unknown>
-                          const price = gr.pricePerSecondCny as number | null | undefined
-                          const label = price != null && Number.isFinite(Number(price)) ? formatPrice(Number(price), { per: 's', locale }) : '—'
-                          return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB {label}</option>
+                          return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB</option>
                         })}
                       </Select>
                       <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>
@@ -976,7 +1042,7 @@ export function Deployments() {
                   <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
                     <span className="inline-flex items-center gap-1.5 truncate">
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-                      <span className="truncate">{plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.pricePerSecondCny != null ? formatPrice(Number(plan.costPreview.pricePerSecondCny), { per: 's', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
+                      <span className="truncate">{plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
                     </span>
                     <Button
                       size="sm"
