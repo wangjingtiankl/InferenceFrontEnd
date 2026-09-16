@@ -26,6 +26,7 @@ const Eval = lazy(() => import('@/pages/Eval').then((m) => ({ default: m.Eval })
 const EvalDetail = lazy(() => import('@/pages/EvalDetail').then((m) => ({ default: m.EvalDetail })))
 const ApiKeys = lazy(() => import('@/pages/ApiKeys').then((m) => ({ default: m.ApiKeys })))
 const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.Billing })))
+const Contracts = lazy(() => import('@/pages/Contracts').then((m) => ({ default: m.Contracts })))
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
 const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ default: m.OrgMembers })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
@@ -125,6 +126,7 @@ export function App() {
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
             <Route path="api-keys" element={withSuspense(<ApiKeys />)} />
             <Route path="billing" element={withSuspense(<Billing />)} />
+            <Route path="contracts" element={withSuspense(<Contracts />)} />
             <Route path="observability" element={withSuspense(<Observability />)} />
             <Route path="members" element={withSuspense(<OrgMembers />)} />
             {/* 遗留别名 → 语义等价页 */}

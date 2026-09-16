@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => {
         '/auth': 'http://localhost:3000',
         '/orgs': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/orders': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/balances': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/audit': 'http://localhost:3000',
         '/notifications': 'http://localhost:3000',
         '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },

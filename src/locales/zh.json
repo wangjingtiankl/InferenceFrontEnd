@@ -40,7 +40,9 @@
       "manage": "管理",
       "workflow": "工作流",
       "resources": "资源与运维"
-    }
+    },
+    "contracts": "合同结算",
+    "contractsSub": "合同结算"
   },
   "layout": {
     "skipToContent": "跳至主内容",
@@ -2120,6 +2122,17 @@
       "running": "评测中…",
       "completed": "已完成",
       "failed": "评测失败"
+    },
+    "contract": {
+      "draft": "草稿",
+      "confirmed": "已确认",
+      "settled": "已结算",
+      "cancelled": "已取消"
+    },
+    "balance": {
+      "active": "有效",
+      "expired": "已过期",
+      "breakage": "残值结转"
     }
   },
   "serverless": {
@@ -2148,6 +2161,90 @@
       "noVersion": "请选择版本",
       "estimateFailed": "估价失败",
       "deployFailed": "部署失败"
+    }
+  },
+  "contracts": {
+    "title": "合同结算",
+    "enTitle": "Contracts & Settlement",
+    "description": "合同订单、收款回执与预付余额池。",
+    "selectOrg": "请选择组织以查看合同",
+    "selectOrgHint": "合同结算按组织隔离。",
+    "balanceTitle": "预付余额",
+    "balanceSubtitle": "由收款回执充值的共享余额池；结算时按用量扣减。",
+    "balanceEmpty": "暂无预付余额 —— 首笔收款回执到账后自动创建。",
+    "balanceExpires": "{{date}} 到期",
+    "balanceNoExpiry": "无到期日",
+    "overdue": "逾期",
+    "entries": {
+      "direction": "方向",
+      "amount": "金额",
+      "meterKey": "计量项",
+      "at": "时间",
+      "credit": "充值",
+      "debit": "扣减"
+    },
+    "createTitle": "录入合同订单",
+    "createSubtitle": "已谈妥的合同先落为草稿订单；确认即执行。",
+    "amountYuan": "金额（元）",
+    "plan": "套餐",
+    "periodDays": "结算周期（天）",
+    "periodDaysPlaceholder": "留空 = 预付",
+    "periodDaysHint": "预付订单确认即结算；账期订单按回款滚动至周期关闭。",
+    "titleTypeLabel": "发票抬头类型",
+    "titleType": {
+      "personal": "个人",
+      "company": "企业"
+    },
+    "invoiceTitle": "发票抬头",
+    "taxId": "税号",
+    "taxIdRequired": "企业必填",
+    "reservationId": "预留实例 ID（可选）",
+    "createOrder": "创建订单",
+    "payTitle": "录入收款回执",
+    "paySubtitle": "银行转账回执 —— 为共享余额池充值（唯一充值路径）。",
+    "payOrderLabel": "订单",
+    "payReference": "转账流水号",
+    "payReferencePlaceholder": "银行流水号",
+    "payReferenceHint": "按（订单，流水号）幂等 —— 重复提交不会重复入账。",
+    "paySubmit": "录入收款",
+    "confirm": "确认",
+    "cancel": "取消",
+    "recordPayment": "录入收款",
+    "listTitle": "订单",
+    "orderCount": "{{count}} 个订单",
+    "ordersEmpty": "暂无合同订单。",
+    "table": {
+      "order": "订单",
+      "amount": "金额",
+      "plan": "套餐",
+      "terms": "账期",
+      "title": "发票抬头",
+      "state": "状态",
+      "created": "创建时间",
+      "actions": "操作"
+    },
+    "termsPrepay": "预付",
+    "termsPeriod": "{{days}} 天账期",
+    "cancelTitle": "取消订单",
+    "cancelDesc": "取消订单 {{id}}？已入账的收款回执保留在余额池中。",
+    "toasts": {
+      "createdTitle": "订单已创建",
+      "createdDesc": "草稿订单已录入。",
+      "confirmedTitle": "订单已确认",
+      "confirmedDesc": "合同已执行 —— 预付订单即时结算。",
+      "cancelledTitle": "订单已取消",
+      "cancelledDesc": "订单进入终态。",
+      "paidTitle": "收款已录入",
+      "paidDesc": "回执已计入共享余额池。"
+    },
+    "errors": {
+      "invalidState": "订单状态不允许该操作",
+      "overpays": "回款将超出合同金额",
+      "orderNotFound": "该组织下未找到订单",
+      "failedToCreate": "创建订单失败",
+      "failedToConfirm": "确认订单失败",
+      "failedToCancel": "取消订单失败",
+      "failedToPay": "录入收款失败"
     }
   }
 }

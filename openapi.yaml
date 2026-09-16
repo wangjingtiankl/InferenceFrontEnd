@@ -34,6 +34,8 @@ tags:
   - name: Quantization
   - name: Gateway
   - name: Billing
+  - name: ContractSettlement
+  - name: HubImport
   - name: Observability
 
 securitySchemes:
@@ -73,6 +75,26 @@ components:
       schema: { type: string }
     JobIdPath:
       name: jobId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderIdPath:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+    BalanceIdPath:
+      name: balanceId
+      in: path
+      required: true
+      schema: { type: string }
+    ReservationIdPath:
+      name: reservationId
+      in: path
+      required: true
+      schema: { type: string }
+    RunIdPath:
+      name: runId
       in: path
       required: true
       schema: { type: string }
@@ -261,6 +283,268 @@ components:
         qty: { type: number }
         costCny: { type: number }
 
+    # ── Contract settlement (ADR-0030) ──
+    ContractOrder:
+      type: object
+      required: [id, orgId, amountCents, plan, titleType, title, state, overdue, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        amountCents: { type: integer, description: "Contracted amount, CNY cents" }
+        plan: { type: string, example: committed }
+        reservationId: { type: string, nullable: true }
+        settlementPeriodDays: { type: integer, nullable: true, description: "NULL = prepay (confirm settles immediately); set = terms order" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, nullable: true }
+        state: { type: string, enum: [draft, confirmed, settled, cancelled] }
+        overdue: { type: boolean, description: "Computed: confirmed order on terms past its settlement interval. Read-surface only, never persisted" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ContractPayment:
+      type: object
+      required: [id, orgId, orderId, amountCents, reference, receivedAt, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        orderId: { type: string }
+        amountCents: { type: integer }
+        reference: { type: string, description: "Bank-transfer reference ops reconciles against; UNIQUE per (org, order) — a re-POSTed receipt no-ops" }
+        receivedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    ContractBalance:
+      type: object
+      required: [id, orgId, balanceCents, remainderMillicents, expiresAt, state, overdue, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        balanceCents: { type: integer }
+        remainderMillicents: { type: integer, description: "Sub-cent remainder carried across drawdowns (1/1000 cent, 0..999)" }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        state: { type: string, enum: [active, expired, breakage] }
+        overdue: { type: boolean, description: "Computed: org has a confirmed terms order past its settlement interval. Read-surface only" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ContractBalanceEntry:
+      type: object
+      required: [id, orgId, balanceId, direction, amountCents, meterKey, idempotencyKey, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        balanceId: { type: string }
+        direction: { type: string, enum: [credit, debit] }
+        amountCents: { type: integer }
+        meterKey: { type: string, nullable: true, description: "The meter a debit retires (e.g. inference_gpu_seconds); null on credits" }
+        idempotencyKey: { type: string }
+        createdAt: { type: string, format: date-time }
+    CreateContractOrderInput:
+      type: object
+      required: [amountCents, plan, titleType, title]
+      properties:
+        amountCents: { type: integer, minimum: 1 }
+        plan: { type: string }
+        reservationId: { type: string }
+        settlementPeriodDays: { type: integer, minimum: 1, description: "Omit for a prepay order (confirm = paid)" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, description: "Required when titleType=company" }
+    RecordContractPaymentInput:
+      type: object
+      required: [amountCents, reference]
+      properties:
+        amountCents: { type: integer, minimum: 1, description: "Partial receipts supported; total may not exceed the order amount (409 PAYMENT_OVERPAYS_ORDER)" }
+        reference: { type: string }
+        receivedAt: { type: string, format: date-time, description: "Defaults to now" }
+
+    # ── Invoicing (obligations: checkout trade OR contract order) ──
+    InvoiceRequest:
+      type: object
+      required: [id, orgId, userId, titleType, title, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        userId: { type: string }
+        outTradeNo: { type: string, nullable: true, description: "Trade-side obligation; null when the invoice is for a contract order" }
+        orderId: { type: string, nullable: true, description: "Contract-side obligation; null when the invoice is for a trade" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, nullable: true }
+        amountCents: { type: integer, nullable: true, description: "Backfilled by the human invoicing flow; null until issued" }
+        invoiceNumber: { type: string, nullable: true, description: "Backfilled on issuance" }
+        status: { type: string, enum: [requested, issued, voided] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        issuedAt: { type: string, format: date-time, nullable: true }
+    RequestInvoiceInput:
+      type: object
+      description: "Exactly one of outTradeNo / orderId (XOR). titleType+title required on the trade path; on the order path the contract's recorded invoicing details are authoritative and these fields are rejected."
+      properties:
+        outTradeNo: { type: string }
+        orderId: { type: string }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, description: "Required when titleType=company" }
+
+    # ── Eval ──
+    EvalScorerConfig:
+      type: object
+      description: "exact_match | contains (synchronous string scorers) or judge (LLM grader: judgeVersionId + rubric required)"
+      required: [type]
+      properties:
+        type: { type: string, enum: [exact_match, contains, judge] }
+        caseSensitive: { type: boolean, default: false }
+        trimWhitespace: { type: boolean, default: true }
+        judgeVersionId: { type: string, description: "judge only: model-registry version in the run's org serving as grader" }
+        rubric: { type: string, description: "judge only: grading instruction passed verbatim into each judge prompt" }
+    EvalLegSummary:
+      type: object
+      properties:
+        leg: { type: string, enum: [candidate, base] }
+        versionId: { type: string }
+        gpuType: { type: string }
+        gpuSeconds: { type: number }
+        gpuCount: { type: integer }
+        costCny: { type: number }
+        avgScore: { type: number, minimum: 0, maximum: 1 }
+        passRate: { type: number, minimum: 0, maximum: 1 }
+        passedCount: { type: integer }
+        totalCount: { type: integer }
+    EvalRun:
+      type: object
+      required: [id, orgId, candidateVersionId, baseVersionId, datasetId, state, scorer, gpuType, examplesCount, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        candidateVersionId: { type: string }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        state: { type: string, enum: [queued, running, completed, failed] }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        gpuType: { type: string }
+        examplesCount: { type: integer }
+        candidateSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true }
+        baseSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true }
+        reportUri: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EvalReport:
+      type: object
+      required: [runId, datasetId, scorer, gpuType, candidate, base, comparison]
+      properties:
+        runId: { type: string }
+        datasetId: { type: string }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        gpuType: { type: string }
+        candidate:
+          type: object
+          properties:
+            versionId: { type: string }
+            summary: { $ref: "#/components/schemas/EvalLegSummary" }
+            examples: { type: array, items: { type: object, properties: { index: { type: integer }, input: { type: string }, expected: { type: string }, actual: { type: string }, score: { type: integer, enum: [0, 1] }, detail: { type: string } } } }
+        base:
+          type: object
+          properties:
+            versionId: { type: string }
+            summary: { $ref: "#/components/schemas/EvalLegSummary" }
+            examples: { type: array, items: { type: object, properties: { index: { type: integer }, input: { type: string }, expected: { type: string }, actual: { type: string }, score: { type: integer, enum: [0, 1] }, detail: { type: string } } } }
+        comparison:
+          type: object
+          required: [candidateAvgScore, baseAvgScore, delta, winner]
+          properties:
+            candidateAvgScore: { type: number }
+            baseAvgScore: { type: number }
+            delta: { type: number, description: "candidateAvgScore - baseAvgScore (positive = candidate improved)" }
+            winner: { type: string, enum: [candidate, base, tie] }
+    EvalRunCharge:
+      type: object
+      description: "The priced line item for one settled run — totals only, never a per-unit rate or source cost (issue 11)."
+      required: [id, orgId, runId, gpuType, gpuSeconds, costCny, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        runId: { type: string }
+        gpuType: { type: string }
+        gpuSeconds: { type: number }
+        costCny: { type: number }
+        createdAt: { type: string, format: date-time }
+    CreateEvalRunInput:
+      type: object
+      required: [candidateVersionId, baseVersionId, datasetId, scorer]
+      properties:
+        candidateVersionId: { type: string, description: "Must differ from baseVersionId" }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        limit: { type: integer, minimum: 1, description: "Optional example cap (<= eval.maxExamples)" }
+
+    # ── Deployment bring-up/failure timeline ──
+    DeploymentTimeline:
+      type: object
+      required: [state, createdAt, updatedAt, events]
+      properties:
+        state: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        failure:
+          type: object
+          description: "Mirrors the deployments.failure_* columns; absent when the row carries none"
+          properties:
+            code: { type: string }
+            cause: { type: string }
+            logTail: { type: string }
+        events:
+          type: array
+          items:
+            type: object
+            required: [kind, at]
+            properties:
+              kind: { type: string, example: "deployments.deployment.created" }
+              code: { type: string }
+              cause: { type: string }
+              at: { type: string, format: date-time }
+
+    # ── Pool reservations (tenant view: no sourceCostCnyPerGpuHour) ──
+    PoolReservation:
+      type: object
+      required: [id, orgId, gpuType, nodeCount, startsAt, endsAt, state, priceCnyPerGpuHour, windowActive, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        gpuType: { type: string }
+        nodeCount: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        state: { type: string, enum: [active, cancelled], description: "Expiry is derived from the window — no expired state" }
+        priceCnyPerGpuHour: { type: number, description: "The tenant's contracted purchase price — NOT upstream cost (that field never crosses the wire)" }
+        idempotencyKey: { type: string, nullable: true }
+        windowActive: { type: boolean, description: "Derived: state=active AND now within [startsAt, endsAt)" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreatePoolReservationInput:
+      type: object
+      required: [gpuType, nodeCount, startsAt, endsAt, idempotencyKey]
+      properties:
+        gpuType: { type: string }
+        nodeCount: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        idempotencyKey: { type: string, maxLength: 255, description: "REQUIRED — the purchase charges real money; a lost-response retry must replay to the same reservation" }
+
+    # ── Hub import (ModelScope repo → model + version) ──
+    HubImportResult:
+      type: object
+      properties:
+        model: { $ref: "#/components/schemas/Model" }
+        version: { $ref: "#/components/schemas/ModelVersion" }
+        detection: { $ref: "#/components/schemas/DetectionResult" }
+        hubRef: { type: string, description: "{repoId}@{revision} recorded on the version row" }
+        stagedFiles: { type: integer }
+        hubFiles: { type: integer }
+        stagedBytes: { type: integer }
+        hubBytes: { type: integer }
+        durationMs: { type: integer }
+
   responses:
     BadRequest:
       description: Zod validation failed
@@ -377,6 +661,11 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
   /models/{modelId}/versions:
+    get:
+      tags: [Models]
+      summary: List versions of a model
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { versions: { type: array, items: { $ref: "#/components/schemas/ModelVersion" } } } } } } } }
     post:
       tags: [Models]
       summary: Create version (validating) — provide manifestUri from artifact-storage
@@ -428,6 +717,27 @@ paths:
       summary: GC manifest (refcount)
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { description: deleted } }
+
+  # ── Hub Import (ModelScope) ──
+  /hub-import/models:
+    post:
+      tags: [HubImport]
+      summary: Import a hub repo as a model + version (stages weight files, runs detection, emits hub-import.import.completed)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "{ns}/{name} repo id or a modelscope.cn model URL" }, name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }, tag: { type: string, maxLength: 64 } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "hub-import.HUB_TOO_MANY_FILES", status: 422 } } } } }
+  /hub-import/versions/{versionId}/pin:
+    post:
+      tags: [HubImport]
+      summary: Pin a hub-imported version's remaining blobs to object storage (no request body)
+      parameters: [{ $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { alreadyPinned: { type: integer }, newlyStaged: { type: object, properties: { files: { type: integer }, bytes: { type: integer } } }, version: { $ref: "#/components/schemas/ModelVersion" }, durationMs: { type: integer } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Sizing ──
   /sizing/plan:
@@ -577,6 +887,15 @@ paths:
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
+  /deployments/{deploymentId}/timeline:
+    get:
+      tags: [Deployments]
+      summary: Bring-up/failure timeline (deployment row + persisted lifecycle events; failure block only when the row carries it)
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentTimeline" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ── Datasets & Training ──
   /datasets:
     get:
@@ -626,6 +945,28 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
 
   # ── Eval ──
+  /eval/runs:
+    post:
+      tags: [Eval]
+      summary: Submit a candidate-vs-base run (queued → executes async; poll GET /eval/runs/{runId})
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateEvalRunInput" } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { run: { $ref: "#/components/schemas/EvalRun" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [Eval]
+      summary: List the org's eval runs, newest first
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } } } } } } } }
+  /eval/runs/{runId}:
+    get:
+      tags: [Eval]
+      summary: Poll one run; embeds the full report once completed (report null until then)
+      parameters: [{ $ref: "#/components/parameters/RunIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [run, report], properties: { run: { $ref: "#/components/schemas/EvalRun" }, report: { $ref: "#/components/schemas/EvalReport", nullable: true } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
   /eval/runs/{runId}/export:
     get:
       tags: [Eval]
@@ -649,6 +990,30 @@ paths:
   # ── Pool / Queue / Dispatch (read-only ops) ──
   /pool/state:
     get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
+  /pool/reservations:
+    post:
+      tags: [Pool]
+      summary: Purchase a Reserved Capacity reservation (ADR-0029; charged via contract-settlement drawdown; idempotencyKey required)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreatePoolReservationInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { description: "Window not fillable or insufficient balance", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    get:
+      tags: [Pool]
+      summary: List the org's reservations, newest first (tenant view — no upstream cost)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { reservations: { type: array, items: { $ref: "#/components/schemas/PoolReservation" } } } } } } } }
+  /pool/reservations/{reservationId}:
+    delete:
+      tags: [Pool]
+      summary: Cancel a reservation (active → cancelled, the only transition)
+      parameters: [{ $ref: "#/components/parameters/ReservationIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /queue/state:
     get: { tags: [Queue], summary: Queue depth + FIFO order, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: queue } } }
   /dispatch/runtimes:
@@ -710,7 +1075,102 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string }, messages: { type: array, items: { type: object } }, stream: { type: boolean } } } } } }
       responses: { "200": { description: ok } }
 
+  # ── Contract Settlement (ADR-0030: contract → order → prepaid balance → drawdown → settlement → 发票) ──
+  /orders:
+    post:
+      tags: [ContractSettlement]
+      summary: Record a negotiated contract as a draft order
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateContractOrderInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [ContractSettlement]
+      summary: List the org's orders, newest first
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { orders: { type: array, items: { $ref: "#/components/schemas/ContractOrder" } } } } } } } }
+  /orders/{orderId}:
+    get:
+      tags: [ContractSettlement]
+      summary: Get one order in the org's scope (cross-org is 404, no existence leak)
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
+  /orders/{orderId}/confirm:
+    post:
+      tags: [ContractSettlement]
+      summary: "draft → confirmed (contract executed). PREPAY orders (settlementPeriodDays NULL) also record a synthetic 'prepay-confirm' receipt and settle in the SAME transaction — response state is 'settled'; TERMS orders stay 'confirmed' until their period closes"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE — only a draft confirms", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_INVALID_STATE", status: 409 } } } } }
+  /orders/{orderId}/payments:
+    post:
+      tags: [ContractSettlement]
+      summary: "Record a payment receipt (bank-transfer ref) — the ONLY credit driver of the pooled balance. Idempotent per (order, reference); only 'confirmed' orders take receipts"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecordContractPaymentInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { payment: { $ref: "#/components/schemas/ContractPayment" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE or PAYMENT_OVERPAYS_ORDER (receipts may not exceed the contracted amount)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /orders/{orderId}/cancel:
+    post:
+      tags: [ContractSettlement]
+      summary: "draft|confirmed → cancelled (settled/cancelled are terminal)"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /balances:
+    get:
+      tags: [ContractSettlement]
+      summary: "The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [balance], properties: { balance: { $ref: "#/components/schemas/ContractBalance", nullable: true } } } } } } }
+  /balances/{balanceId}/entries:
+    get:
+      tags: [ContractSettlement]
+      summary: The balance's ledger entries, newest first (credits from payment receipts, debits from drawdowns)
+      parameters: [{ $ref: "#/components/parameters/BalanceIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { entries: { type: array, items: { $ref: "#/components/schemas/ContractBalanceEntry" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ── Billing ──
+  /billing/invoice-requests:
+    post:
+      tags: [Billing]
+      summary: "Request an invoice for a settled obligation — a confirmed checkout trade (outTradeNo) OR a contract order (orderId), XOR. The order path injects the session user as requester and uses the contract's recorded invoicing details"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RequestInvoiceInput" } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { invoice: { $ref: "#/components/schemas/InvoiceRequest" } } } } } }
+        "400": { description: "TRADE_NOT_CONFIRMED / title validation", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Obligation not found in org scope (TRADE_NOT_FOUND / ORDER_NOT_FOUND / OBLIGATION_NOT_FOUND)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "INVOICE_ALREADY_REQUESTED — one invoice request per obligation", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "invoicing.INVOICE_ALREADY_REQUESTED", status: 409 } } } } }
+    get:
+      tags: [Billing]
+      summary: "This org's invoice ledger, newest first. amountCents/invoiceNumber/issuedAt stay null until the human invoicing flow issues the invoice"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { invoices: { type: array, items: { $ref: "#/components/schemas/InvoiceRequest" } } } } } } } }
+  /billing/eval/usage:
+    get:
+      tags: [Billing]
+      summary: "Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } }
+  /billing/eval/charges:
+    get:
+      tags: [Billing]
+      summary: "The org's per-run charge line items (backlog 14-S3): one priced row per settled run — costCny total, gpuSeconds footnote. Totals only; no per-unit rate or provider identity"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
   /billing/inference/usage:
     get: { tags: [Billing], summary: Inference usage (metered, hourly rollup), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } } }
   /billing/inference/lines:

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-08-30
-verified-against: f61c179fa31a3e3d87cbd6ce07fadb6cf9f0bc39
+last-verified: 2026-09-16
+verified-against: 54d501851ce01ec32db79d5f3fca48e8d8dd6514
 agent-audience: constraint
 ---
 
@@ -264,7 +264,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Do** animate only `transform` + `opacity` (with `will-change`), tiered `150/220/360ms` (`ease-default cubic-bezier(0.25,0.1,0.25,1) / ease-enter 0.16,1,0.3,1 / ease-exit 0.4,0,1,1`), staggered `50ms` lists; gate behind `prefers-reduced-motion` (`0.01ms`).
 - **Do** vary spacing for rhythm — `section-gap:100px` between landing bands, dense `gap-3` inside cards, airy `py-16` between app sections.
 - **Do** reuse primitives: `cn()` is opaque `filter(Boolean).join(' ')`, no `clsx`/`tw-merge`; `JsonViewer`/`CopyableId` + `unwrap` for backend payloads, never `JSON.stringify` in JSX.
-- **Do** mirror 22-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
+- **Do** mirror 26-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
 
 ### Don't:
 - **Don't** use warm-cream body backgrounds (`oklch L 0.84-0.97, C<0.06, hue 40-100`, names like `--paper/--cream/--sand/--bone/--linen`); body is `oklch(1 0 0)` white on light and `#000` on black — warmth is carried by typography/imagery, not global tint.
@@ -276,7 +276,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Don't** ship hero-metric templates (big number + small label + gradient accent) or identical `icon+heading+text` card grids endlessly — vary topology (stacked / side-by-side / asymmetric) and use tables/lists where data wants them.
 - **Don't** add a tiny uppercase tracked eyebrow above every section — one deliberate kicker as a brand system is voice; an eyebrow on every section is AI grammar. Same for numbered `01/02/03` markers — only where order carries information (the 5-step `推流` is a real sequence).
 - **Don't** mix auth surfaces — `apiFetch` (`credentials:"include"` cookie, all `/auth,/orgs,/models…`) vs `gatewayFetch` (`Bearer sk-*`, `credentials:"omit"`, `model=deployment.name` not id) are distinct in UI and code; never `fetch` bare, never hardcode `orgId`.
-- **Don't** duplicate envelope peeling — extend `peelEnvelope`/`peelArray`/`peelPaginated`/`peelOne` in `src/lib/transport.ts` and `peelToCanonical` in `src/lib/api.ts`, not per-callsite branching.
+- **Don't** duplicate envelope peeling — extend `peelEnvelope`/`peelToCanonical` in `src/lib/transport.ts` (the function `apiFetch` runs), not per-callsite branching.
 - **Don't** animate layout properties (`width/height/top/left`) unless truly needed; use `transform`/`opacity` only; never without a `prefers-reduced-motion` crossfade/instant fallback.
 - **Don't** gate content visibility on a class-triggered transition — reveals must enhance an already-visible default; transitions pause on hidden tabs/headless renders and the section ships blank.
 - **Don't** invent standard affordances — keep buttons, selects, modals, scrollbars native; `ThemeToggle`, `CommandPalette`, and `Layout` rail/drawer follow platform conventions, not flavor.

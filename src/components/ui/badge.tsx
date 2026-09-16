@@ -44,7 +44,7 @@ export const STATE_HEX: Record<BadgeVariant, string> = {
   outline: '#A1A1AA',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -85,13 +85,23 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   eval_running: { variant: 'info', labelKey: 'state.eval.running' },
   eval_completed: { variant: 'success', labelKey: 'state.eval.completed' },
   eval_failed: { variant: 'danger', labelKey: 'state.eval.failed', hintKey: 'state.hint.viewReason' },
+  // contract order 4-state (ADR-0030) — contract_* 前缀域分词
+  contract_draft: { variant: 'secondary', labelKey: 'state.contract.draft' },
+  contract_confirmed: { variant: 'info', labelKey: 'state.contract.confirmed' },
+  contract_settled: { variant: 'success', labelKey: 'state.contract.settled' },
+  contract_cancelled: { variant: 'secondary', labelKey: 'state.contract.cancelled' },
+  // prepaid balance 3-state — balance_* 前缀域分词
+  balance_active: { variant: 'success', labelKey: 'state.balance.active' },
+  balance_expired: { variant: 'warning', labelKey: 'state.balance.expired' },
+  balance_breakage: { variant: 'secondary', labelKey: 'state.balance.breakage' },
 }
 
 function resolveConfig(normalized: string, domain?: StateDomain) {
-  // eval 域全量走 eval_* 前缀（run 状态与训练/部署同名但语义不同：evaluating… vs 训练中…）
-  if (domain === 'eval') {
-    const evalCfg = STATE_CONFIG[`eval_${normalized}`]
-    if (evalCfg) return evalCfg
+  // Prefixed domains resolve via `<domain>_<state>` (eval/contract/balance —
+  // run/order/pool states share words with deployments but read differently).
+  if (domain && domain !== 'deployment' && domain !== 'training') {
+    const domainCfg = STATE_CONFIG[`${domain}_${normalized}`]
+    if (domainCfg) return domainCfg
   }
   if (normalized === 'failed') {
     // failed 本身无域倾向：显式传 domain 时按域取词，未传时按部署域（唯一同名冲突状态）

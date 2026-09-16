@@ -336,6 +336,84 @@ describe('invoice requests', () => {
   })
 })
 
+describe('contract settlement (ADR-0030)', () => {
+  // Seed ids — see seed.ts (contract settlement demo block).
+  const PREPAY_SETTLED = 'ord_prepaysettled0000000'
+  const TERMS_CONFIRMED = 'ord_termsconfirmed000000'
+  const TERMS_PAST_DUE = 'ord_termspastdue000000'
+  const DRAFT_PREPAY = 'ord_draftnegotiating00000'
+
+  it('GET /orders peels {orders} to the array; overdue is computed (40d-old terms order flags)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/orders?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const orders = peelToCanonical<{ id: string; state: string; overdue: boolean }[]>(res.json())
+    expect(Array.isArray(orders)).toBe(true)
+    expect(orders.length).toBe(4)
+    expect(orders.find((o) => o.id === TERMS_PAST_DUE)?.overdue).toBe(true)
+    expect(orders.find((o) => o.id === TERMS_CONFIRMED)?.overdue).toBe(false)
+  })
+
+  it('GET /balances peels {balance} to the pooled row; entries peel to the ledger (credit+debit)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const bal = peelToCanonical<{ id: string; balanceCents: number; overdue: boolean }>(res.json())
+    expect(bal.id).toBe('bal_acme00000000000000')
+    expect(bal.balanceCents).toBe(8_875_000)
+    expect(bal.overdue).toBe(true)
+
+    const { res: r2 } = await callAsync(db, 'GET', `/balances/${bal.id}/entries?orgId=${ORG}`, { cookie })
+    const entries = peelToCanonical<{ direction: string; meterKey: string | null }[]>(r2.json())
+    expect(entries.length).toBe(3)
+    expect(entries.some((e) => e.direction === 'debit' && e.meterKey === 'inference_gpu_seconds')).toBe(true)
+  })
+
+  it('confirm prepay draft → settled + synthetic prepay-confirm receipt; receipts are idempotent + capped', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const { res: c } = await callAsync(db, 'POST', `/orders/${DRAFT_PREPAY}/confirm?orgId=${ORG}`, { cookie })
+    expect(peelToCanonical<{ state: string }>(c.json()).state).toBe('settled')
+
+    // Partial receipt lands on the confirmed terms order → 201 + credit entry
+    const { res: p } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 1_000_000, reference: 'bank-x-1' },
+    })
+    expect(p.statusCode).toBe(201)
+    // Re-POSTed receipt replays the same row — no double credit
+    const { res: p2 } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 1_000_000, reference: 'bank-x-1' },
+    })
+    expect(p2.statusCode).toBe(201)
+    // 4M + 1M received; another 8M would exceed the 12M contracted amount
+    const { res: over } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 8_000_000, reference: 'bank-x-2' },
+    })
+    expect((over.json() as { error?: { code?: string } }).error?.code).toBe('contractSettlement.PAYMENT_OVERPAYS_ORDER')
+    // A settled order takes no receipts
+    const { res: st } = await callAsync(db, 'POST', `/orders/${PREPAY_SETTLED}/payments?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 1, reference: 'x' },
+    })
+    expect((st.json() as { error?: { code?: string } }).error?.code).toBe('contractSettlement.ORDER_INVALID_STATE')
+  })
+
+  it('cancel confirmed → cancelled; cancelling a terminal order 409s', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/cancel?orgId=${ORG}`, { cookie })
+    expect(peelToCanonical<{ state: string }>(res.json()).state).toBe('cancelled')
+    const { res: again } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/cancel?orgId=${ORG}`, { cookie })
+    expect(again.statusCode).toBe(409)
+  })
+})
+
 describe('org isolation', () => {
   it('cross-org reads are invisible (404, same as missing)', async () => {
     const db = makeDb().db

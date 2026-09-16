@@ -27,12 +27,14 @@ export type ModelState = NonNullable<components['schemas']['Model']['lifecycleSt
 /** ModelVersion lifecycle — openapi.yaml components.schemas.ModelVersion.lifecycleState. */
 export type ModelVersionState = NonNullable<components['schemas']['ModelVersion']['lifecycleState']>
 
-/**
- * EvalRun 4-state (frontend-contract.md §6.3). No openapi.yaml schema exists
- * for eval runs yet (backend source is Zod in src/modules/eval/service.ts) —
- * hand-declared here to mirror it; update both together.
- */
-export type EvalRunState = 'queued' | 'running' | 'completed' | 'failed'
+/** EvalRun 4-state — openapi.yaml components.schemas.EvalRun.state. */
+export type EvalRunState = NonNullable<components['schemas']['EvalRun']['state']>
+
+/** ContractOrder 4-state — openapi.yaml components.schemas.ContractOrder.state. */
+export type ContractOrderState = NonNullable<components['schemas']['ContractOrder']['state']>
+
+/** ContractBalance 3-state — openapi.yaml components.schemas.ContractBalance.state. */
+export type ContractBalanceState = NonNullable<components['schemas']['ContractBalance']['state']>
 
 // ---------------------------------------------------------------------------
 // Deployment roles (§6.1)
@@ -136,6 +138,23 @@ export function isEvalActive(state: EvalRunState): boolean {
 
 export function isEvalTerminal(state: EvalRunState): boolean {
   return EVAL_TERMINAL_STATES.has(state)
+}
+
+// ---------------------------------------------------------------------------
+// Contract order roles (ADR-0030 §1)
+// ---------------------------------------------------------------------------
+
+/** States that accept lifecycle actions: confirm (draft only), cancel (draft|confirmed). */
+export const ORDER_ACTIONABLE_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['draft', 'confirmed'])
+
+/** States that accept payment receipts — 'confirmed' only (a settled order is fully paid, a draft not yet executed, a cancelled order dead). */
+export const ORDER_PAYABLE_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['confirmed'])
+
+/** Terminal states — settled | cancelled (no further transitions). */
+export const ORDER_TERMINAL_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['settled', 'cancelled'])
+
+export function isOrderTerminal(state: ContractOrderState): boolean {
+  return ORDER_TERMINAL_STATES.has(state)
 }
 
 // ---------------------------------------------------------------------------

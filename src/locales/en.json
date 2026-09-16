@@ -40,7 +40,9 @@
       "manage": "Manage",
       "workflow": "Workflow",
       "resources": "Resources & Ops"
-    }
+    },
+    "contracts": "Contracts",
+    "contractsSub": "Contracts"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -2120,6 +2122,17 @@
       "running": "Evaluating…",
       "completed": "Completed",
       "failed": "Eval failed"
+    },
+    "contract": {
+      "draft": "Draft",
+      "confirmed": "Confirmed",
+      "settled": "Settled",
+      "cancelled": "Cancelled"
+    },
+    "balance": {
+      "active": "Active",
+      "expired": "Expired",
+      "breakage": "Breakage"
     }
   },
   "serverless": {
@@ -2148,6 +2161,90 @@
       "noVersion": "Pick a version first",
       "estimateFailed": "Estimate failed",
       "deployFailed": "Deploy failed"
+    }
+  },
+  "contracts": {
+    "title": "Contracts & Settlement",
+    "enTitle": "Contracts & Settlement",
+    "description": "Contract orders, payment receipts, and the prepaid balance pool.",
+    "selectOrg": "Select an organization to view contracts",
+    "selectOrgHint": "Contract settlement is org-scoped.",
+    "balanceTitle": "Prepaid balance",
+    "balanceSubtitle": "Pooled balance fed by payment receipts; drawdowns retire it on settlement.",
+    "balanceEmpty": "No prepaid balance yet — the first payment receipt creates it.",
+    "balanceExpires": "expires {{date}}",
+    "balanceNoExpiry": "no expiry",
+    "overdue": "overdue",
+    "entries": {
+      "direction": "Direction",
+      "amount": "Amount",
+      "meterKey": "Meter",
+      "at": "At",
+      "credit": "credit",
+      "debit": "debit"
+    },
+    "createTitle": "Record contract order",
+    "createSubtitle": "A negotiated contract starts as a draft order; confirm executes it.",
+    "amountYuan": "Amount (CNY)",
+    "plan": "Plan",
+    "periodDays": "Settlement period (days)",
+    "periodDaysPlaceholder": "empty = prepay",
+    "periodDaysHint": "Prepay orders settle at confirm; terms orders take receipts until the period closes.",
+    "titleTypeLabel": "Invoice title type",
+    "titleType": {
+      "personal": "personal",
+      "company": "company"
+    },
+    "invoiceTitle": "Invoice title",
+    "taxId": "Tax ID",
+    "taxIdRequired": "required for company",
+    "reservationId": "Reservation ID (optional)",
+    "createOrder": "Create order",
+    "payTitle": "Record payment receipt",
+    "paySubtitle": "Bank-transfer receipt — credits the pooled balance (the only credit driver).",
+    "payOrderLabel": "Order",
+    "payReference": "Transfer reference",
+    "payReferencePlaceholder": "bank ref / 流水号",
+    "payReferenceHint": "Idempotent per (order, reference) — a re-sent receipt no-ops.",
+    "paySubmit": "Record payment",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "recordPayment": "Record payment",
+    "listTitle": "Orders",
+    "orderCount": "{{count}} orders",
+    "ordersEmpty": "No contract orders yet.",
+    "table": {
+      "order": "Order",
+      "amount": "Amount",
+      "plan": "Plan",
+      "terms": "Terms",
+      "title": "Invoice title",
+      "state": "State",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "termsPrepay": "prepay",
+    "termsPeriod": "{{days}}-day terms",
+    "cancelTitle": "Cancel order",
+    "cancelDesc": "Cancel order {{id}}? Confirmed receipts already recorded stay in the balance pool.",
+    "toasts": {
+      "createdTitle": "Order created",
+      "createdDesc": "Draft order recorded.",
+      "confirmedTitle": "Order confirmed",
+      "confirmedDesc": "Contract executed — prepay orders settle immediately.",
+      "cancelledTitle": "Order cancelled",
+      "cancelledDesc": "The order is now terminal.",
+      "paidTitle": "Payment recorded",
+      "paidDesc": "Receipt credited to the pooled balance."
+    },
+    "errors": {
+      "invalidState": "Invalid order state for this action",
+      "overpays": "Receipts would exceed the contracted amount",
+      "orderNotFound": "Order not found in this org",
+      "failedToCreate": "Failed to create order",
+      "failedToConfirm": "Failed to confirm order",
+      "failedToCancel": "Failed to cancel order",
+      "failedToPay": "Failed to record payment"
     }
   }
 }

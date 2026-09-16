@@ -108,7 +108,6 @@ export type DeploymentRow = {
   tensorParallelSize?: number
   pipelineParallelSize?: number
   runtimeConfig?: Record<string, unknown>
-  pricing?: { pricePerSecondCny?: number; currency?: string }
   idleTimeoutSeconds: number
   endpointUrl: string | null
   stateChangedAt: number
@@ -251,6 +250,64 @@ export type InvoiceRow = {
   issuedAt: string | null
 }
 
+// contract_orders mirror — contract-settlement module (ADR-0030). Orders start
+// 'draft'; confirm → 'confirmed' on terms (settlementPeriodDays set) or
+// 'settled' for prepay (period NULL → synthetic 'prepay-confirm' full receipt in
+// the same transaction). `overdue` is computed at the wire boundary (a confirmed
+// terms order past its settlement interval), never stored.
+export type ContractOrderRow = {
+  id: string
+  orgId: string
+  amountCents: number
+  plan: string
+  reservationId: string | null
+  settlementPeriodDays: number | null
+  titleType: 'personal' | 'company'
+  title: string
+  taxId: string | null
+  state: 'draft' | 'confirmed' | 'settled' | 'cancelled'
+  createdAt: string
+  updatedAt: string
+}
+
+// contract_payments mirror — receipts are the ONLY credit driver of the pooled
+// balance; idempotent per (org, order, reference).
+export type ContractPaymentRow = {
+  id: string
+  orgId: string
+  orderId: string
+  amountCents: number
+  reference: string
+  receivedAt: string
+  createdAt: string
+}
+
+// contract_balances mirror — one pooled row per org (exists only after the
+// first credit lands; {balance:null} is a valid GET answer).
+export type ContractBalanceRow = {
+  id: string
+  orgId: string
+  balanceCents: number
+  remainderMillicents: number
+  expiresAt: string | null
+  state: 'active' | 'expired' | 'breakage'
+  createdAt: string
+  updatedAt: string
+}
+
+// contract_balance_entries mirror — credit from payment receipts
+// (idempotency key `order-payment:<orderId>:<reference>`), debit from drawdowns.
+export type ContractBalanceEntryRow = {
+  id: string
+  orgId: string
+  balanceId: string
+  direction: 'credit' | 'debit'
+  amountCents: number
+  meterKey: string | null
+  idempotencyKey: string
+  createdAt: string
+}
+
 export type Db = {
   users: UserRow[]
   orgs: OrgRow[]
@@ -269,6 +326,10 @@ export type Db = {
   usage: UsageRecordRow[]
   trades: TradeRow[]
   invoices: InvoiceRow[]
+  contractOrders: ContractOrderRow[]
+  contractPayments: ContractPaymentRow[]
+  contractBalances: ContractBalanceRow[]
+  contractBalanceEntries: ContractBalanceEntryRow[]
   notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
@@ -332,6 +393,10 @@ export function createDb(now: () => number = Date.now): Db {
     usage: [],
     trades: [],
     invoices: [],
+    contractOrders: [],
+    contractPayments: [],
+    contractBalances: [],
+    contractBalanceEntries: [],
     notifications: [],
     auditEvents: [],
     webhooks: [],

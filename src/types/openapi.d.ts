@@ -511,7 +511,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List versions of a model */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    modelId: components["parameters"]["ModelIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            versions?: components["schemas"]["ModelVersion"][];
+                        };
+                    };
+                };
+            };
+        };
         put?: never;
         /** Create version (validating) — provide manifestUri from artifact-storage */
         post: {
@@ -811,6 +837,114 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hub-import/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a hub repo as a model + version (stages weight files, runs detection, emits hub-import.import.completed) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description {ns}/{name} repo id or a modelscope.cn model URL */
+                        source: string;
+                        /** @description Defaults to the repo's {name} segment */
+                        name?: string;
+                        tag?: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HubImportResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Repo unusable (too many files, no weight files) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hub-import/versions/{versionId}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin a hub-imported version's remaining blobs to object storage (no request body) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    versionId: components["parameters"]["VersionIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            alreadyPinned?: number;
+                            newlyStaged?: {
+                                files?: number;
+                                bytes?: number;
+                            };
+                            version?: components["schemas"]["ModelVersion"];
+                            durationMs?: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1453,6 +1587,47 @@ export interface paths {
         };
         trace?: never;
     };
+    "/deployments/{deploymentId}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bring-up/failure timeline (deployment row + persisted lifecycle events; failure block only when the row carries it) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploymentTimeline"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/datasets": {
         parameters: {
             query?: never;
@@ -1739,6 +1914,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/eval/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the org's eval runs, newest first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runs?: components["schemas"]["EvalRun"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Submit a candidate-vs-base run (queued → executes async; poll GET /eval/runs/{runId}) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateEvalRunInput"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run?: components["schemas"]["EvalRun"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/eval/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll one run; embeds the full report once completed (report null until then) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    runId: components["parameters"]["RunIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run: components["schemas"]["EvalRun"];
+                            report: components["schemas"]["EvalReport"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/eval/runs/{runId}/export": {
         parameters: {
             query?: never;
@@ -1839,6 +2128,128 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the org's reservations, newest first (tenant view — no upstream cost) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reservations?: components["schemas"]["PoolReservation"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Purchase a Reserved Capacity reservation (ADR-0029; charged via contract-settlement drawdown; idempotencyKey required) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreatePoolReservationInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reservation?: components["schemas"]["PoolReservation"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Window not fillable or insufficient balance */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/reservations/{reservationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a reservation (active → cancelled, the only transition) */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    reservationId: components["parameters"]["ReservationIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reservation?: components["schemas"]["PoolReservation"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2335,6 +2746,548 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the org's orders, newest first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            orders?: components["schemas"]["ContractOrder"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a negotiated contract as a draft order */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateContractOrderInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order?: components["schemas"]["ContractOrder"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one order in the org's scope (cross-org is 404, no existence leak) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order?: components["schemas"]["ContractOrder"];
+                        };
+                    };
+                };
+                /** @description ORDER_NOT_FOUND — nonexistent or foreign-org */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{orderId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** draft → confirmed (contract executed). PREPAY orders (settlementPeriodDays NULL) also record a synthetic 'prepay-confirm' receipt and settle in the SAME transaction — response state is 'settled'; TERMS orders stay 'confirmed' until their period closes */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order?: components["schemas"]["ContractOrder"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description ORDER_INVALID_STATE — only a draft confirms */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{orderId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a payment receipt (bank-transfer ref) — the ONLY credit driver of the pooled balance. Idempotent per (order, reference); only 'confirmed' orders take receipts */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecordContractPaymentInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            payment?: components["schemas"]["ContractPayment"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description ORDER_INVALID_STATE or PAYMENT_OVERPAYS_ORDER (receipts may not exceed the contracted amount) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** draft|confirmed → cancelled (settled/cancelled are terminal) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    orderId: components["parameters"]["OrderIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order?: components["schemas"]["ContractOrder"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description ORDER_INVALID_STATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            balance: components["schemas"]["ContractBalance"];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/balances/{balanceId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The balance's ledger entries, newest first (credits from payment receipts, debits from drawdowns) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    balanceId: components["parameters"]["BalanceIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries?: components["schemas"]["ContractBalanceEntry"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoice-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This org's invoice ledger, newest first. amountCents/invoiceNumber/issuedAt stay null until the human invoicing flow issues the invoice */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invoices?: components["schemas"]["InvoiceRequest"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Request an invoice for a settled obligation — a confirmed checkout trade (outTradeNo) OR a contract order (orderId), XOR. The order path injects the session user as requester and uses the contract's recorded invoicing details */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequestInvoiceInput"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invoice?: components["schemas"]["InvoiceRequest"];
+                        };
+                    };
+                };
+                /** @description TRADE_NOT_CONFIRMED / title validation */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Obligation not found in org scope (TRADE_NOT_FOUND / ORDER_NOT_FOUND / OBLIGATION_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description INVOICE_ALREADY_REQUESTED — one invoice request per obligation */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/eval/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    startDate?: string;
+                    endDate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            usage?: components["schemas"]["UsageRecord"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/eval/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's per-run charge line items (backlog 14-S3): one priced row per settled run — costCny total, gpuSeconds footnote. Totals only; no per-unit rate or provider identity */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            charges?: components["schemas"]["EvalRunCharge"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2898,6 +3851,309 @@ export interface components {
             qty?: number;
             costCny?: number;
         };
+        ContractOrder: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            /** @description Contracted amount, CNY cents */
+            amountCents: number;
+            /** @example committed */
+            plan: string;
+            reservationId?: string | null;
+            /** @description NULL = prepay (confirm settles immediately); set = terms order */
+            settlementPeriodDays?: number | null;
+            /** @enum {string} */
+            titleType: "personal" | "company";
+            title: string;
+            taxId?: string | null;
+            /** @enum {string} */
+            state: "draft" | "confirmed" | "settled" | "cancelled";
+            /** @description Computed: confirmed order on terms past its settlement interval. Read-surface only, never persisted */
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ContractPayment: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            orderId: string;
+            amountCents: number;
+            /** @description Bank-transfer reference ops reconciles against; UNIQUE per (org, order) — a re-POSTed receipt no-ops */
+            reference: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ContractBalance: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            balanceCents: number;
+            /** @description Sub-cent remainder carried across drawdowns (1/1000 cent, 0..999) */
+            remainderMillicents: number;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** @enum {string} */
+            state: "active" | "expired" | "breakage";
+            /** @description Computed: org has a confirmed terms order past its settlement interval. Read-surface only */
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ContractBalanceEntry: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            balanceId: string;
+            /** @enum {string} */
+            direction: "credit" | "debit";
+            amountCents: number;
+            /** @description The meter a debit retires (e.g. inference_gpu_seconds); null on credits */
+            meterKey: string | null;
+            idempotencyKey: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateContractOrderInput: {
+            amountCents: number;
+            plan: string;
+            reservationId?: string;
+            /** @description Omit for a prepay order (confirm = paid) */
+            settlementPeriodDays?: number;
+            /** @enum {string} */
+            titleType: "personal" | "company";
+            title: string;
+            /** @description Required when titleType=company */
+            taxId?: string;
+        };
+        RecordContractPaymentInput: {
+            /** @description Partial receipts supported; total may not exceed the order amount (409 PAYMENT_OVERPAYS_ORDER) */
+            amountCents: number;
+            reference: string;
+            /**
+             * Format: date-time
+             * @description Defaults to now
+             */
+            receivedAt?: string;
+        };
+        InvoiceRequest: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            userId: string;
+            /** @description Trade-side obligation; null when the invoice is for a contract order */
+            outTradeNo?: string | null;
+            /** @description Contract-side obligation; null when the invoice is for a trade */
+            orderId?: string | null;
+            /** @enum {string} */
+            titleType: "personal" | "company";
+            title: string;
+            taxId?: string | null;
+            /** @description Backfilled by the human invoicing flow; null until issued */
+            amountCents?: number | null;
+            /** @description Backfilled on issuance */
+            invoiceNumber?: string | null;
+            /** @enum {string} */
+            status: "requested" | "issued" | "voided";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            issuedAt?: string | null;
+        };
+        /** @description Exactly one of outTradeNo / orderId (XOR). titleType+title required on the trade path; on the order path the contract's recorded invoicing details are authoritative and these fields are rejected. */
+        RequestInvoiceInput: {
+            outTradeNo?: string;
+            orderId?: string;
+            /** @enum {string} */
+            titleType?: "personal" | "company";
+            title?: string;
+            /** @description Required when titleType=company */
+            taxId?: string;
+        };
+        /** @description exact_match | contains (synchronous string scorers) or judge (LLM grader: judgeVersionId + rubric required) */
+        EvalScorerConfig: {
+            /** @enum {string} */
+            type: "exact_match" | "contains" | "judge";
+            /** @default false */
+            caseSensitive: boolean;
+            /** @default true */
+            trimWhitespace: boolean;
+            /** @description judge only: model-registry version in the run's org serving as grader */
+            judgeVersionId?: string;
+            /** @description judge only: grading instruction passed verbatim into each judge prompt */
+            rubric?: string;
+        };
+        EvalLegSummary: {
+            /** @enum {string} */
+            leg?: "candidate" | "base";
+            versionId?: string;
+            gpuType?: string;
+            gpuSeconds?: number;
+            gpuCount?: number;
+            costCny?: number;
+            avgScore?: number;
+            passRate?: number;
+            passedCount?: number;
+            totalCount?: number;
+        };
+        EvalRun: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            candidateVersionId: string;
+            baseVersionId: string;
+            datasetId: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "completed" | "failed";
+            scorer: components["schemas"]["EvalScorerConfig"];
+            gpuType: string;
+            examplesCount: number;
+            candidateSummary?: components["schemas"]["EvalLegSummary"];
+            baseSummary?: components["schemas"]["EvalLegSummary"];
+            reportUri?: string | null;
+            error?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EvalReport: {
+            runId: string;
+            datasetId: string;
+            scorer: components["schemas"]["EvalScorerConfig"];
+            gpuType: string;
+            candidate: {
+                versionId?: string;
+                summary?: components["schemas"]["EvalLegSummary"];
+                examples?: {
+                    index?: number;
+                    input?: string;
+                    expected?: string;
+                    actual?: string;
+                    /** @enum {integer} */
+                    score?: 0 | 1;
+                    detail?: string;
+                }[];
+            };
+            base: {
+                versionId?: string;
+                summary?: components["schemas"]["EvalLegSummary"];
+                examples?: {
+                    index?: number;
+                    input?: string;
+                    expected?: string;
+                    actual?: string;
+                    /** @enum {integer} */
+                    score?: 0 | 1;
+                    detail?: string;
+                }[];
+            };
+            comparison: {
+                candidateAvgScore: number;
+                baseAvgScore: number;
+                /** @description candidateAvgScore - baseAvgScore (positive = candidate improved) */
+                delta: number;
+                /** @enum {string} */
+                winner: "candidate" | "base" | "tie";
+            };
+        };
+        /** @description The priced line item for one settled run — totals only, never a per-unit rate or source cost (issue 11). */
+        EvalRunCharge: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            runId: string;
+            gpuType: string;
+            gpuSeconds: number;
+            costCny: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateEvalRunInput: {
+            /** @description Must differ from baseVersionId */
+            candidateVersionId: string;
+            baseVersionId: string;
+            datasetId: string;
+            scorer: components["schemas"]["EvalScorerConfig"];
+            /** @description Optional example cap (<= eval.maxExamples) */
+            limit?: number;
+        };
+        DeploymentTimeline: {
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Mirrors the deployments.failure_* columns; absent when the row carries none */
+            failure?: {
+                code?: string;
+                cause?: string;
+                logTail?: string;
+            };
+            events: {
+                /** @example deployments.deployment.created */
+                kind: string;
+                code?: string;
+                cause?: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        PoolReservation: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            gpuType: string;
+            nodeCount: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /**
+             * @description Expiry is derived from the window — no expired state
+             * @enum {string}
+             */
+            state: "active" | "cancelled";
+            /** @description The tenant's contracted purchase price — NOT upstream cost (that field never crosses the wire) */
+            priceCnyPerGpuHour: number;
+            idempotencyKey?: string | null;
+            /** @description Derived: state=active AND now within [startsAt, endsAt) */
+            windowActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreatePoolReservationInput: {
+            gpuType: string;
+            nodeCount: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @description REQUIRED — the purchase charges real money; a lost-response retry must replay to the same reservation */
+            idempotencyKey: string;
+        };
+        HubImportResult: {
+            model?: components["schemas"]["Model"];
+            version?: components["schemas"]["ModelVersion"];
+            detection?: components["schemas"]["DetectionResult"];
+            /** @description {repoId}@{revision} recorded on the version row */
+            hubRef?: string;
+            stagedFiles?: number;
+            hubFiles?: number;
+            stagedBytes?: number;
+            hubBytes?: number;
+            durationMs?: number;
+        };
     };
     responses: {
         /** @description Zod validation failed */
@@ -2964,6 +4220,10 @@ export interface components {
         VersionIdPath: string;
         DeploymentIdPath: string;
         JobIdPath: string;
+        OrderIdPath: string;
+        BalanceIdPath: string;
+        ReservationIdPath: string;
+        RunIdPath: string;
     };
     requestBodies: never;
     headers: never;

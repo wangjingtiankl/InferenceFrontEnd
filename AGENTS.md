@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-10
-verified-against: 236e085cc33223aa804372cbc1f3893fb7b0764a
+last-verified: 2026-09-16
+verified-against: 54d501851ce01ec32db79d5f3fca48e8d8dd6514
 agent-audience: context
 ---
 
@@ -16,7 +16,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 
 ```bash
 corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, 24 prefixes → :3000
+pnpm dev                         # Vite :5173, 26 prefixes → :3000
 pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
@@ -26,7 +26,7 @@ pnpm sync:openapi                # copy openapi.yaml from ../InferenceAndTrain/d
 pnpm sync:openapi:check          # CI drift check (sha256 8-char, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 24 prefixes
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 26 prefixes
 # in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
@@ -50,7 +50,7 @@ Paper×Clay×Sage tokens are single source of truth (`src/index.css` vars → `t
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy 24 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
+Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
          --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
 ```
 
@@ -68,30 +68,7 @@ Browser :5173 --(Vite proxy 24 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 ## Key Files & Directories
 
-| Path | Purpose |
-|------|---------|
-| `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
-| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 19 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
-| `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
-| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` + canonical `peelToCanonical` (exported; extend generic collection/singleton key lists here only) |
-| `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
-| `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
-| `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
-| `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
-| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
-| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |
-| `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) — state unions imported/re-exported from `src/lib/states.ts` |
-| `src/pages/` | 19 pages: `Landing`, `Login`, `Register`, `Dashboard`, `Models`, `ModelDetail`, `Datasets`, `Training`, `TrainingDetail`, `Eval`, `EvalDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `ApiKeys`, `Billing`, `Observability`, `OrgMembers`, `NotFound`; `Quantization.tsx` is unrouted (route `/quantization` redirects to `/training?tab=quantize`; UI lives in `src/components/QuantizePanel.tsx`) |
-| `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher), `HealthProbe.tsx` (`GET /ready` 30s), `GpuSelectCards` (deploy GPU picker), `ServerlessEstimatePanel`, `QuantizePanel`, `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives |
-| `src/i18n/` + `src/locales/{en,zh}.json` | react-i18next zh/en — user-facing copy via `t()` and `labelKey`/`subKey` in `src/lib/nav.ts`; no hardcoded copy in pages |
-| `vite.config.ts` | Alias `@` + 24 proxy prefixes (**authoritative prefix list** — mirrors `F:/InferenceAndTrain/web/vite.config.ts`) + `test:{jsdom,globals,include}` |
-| `openapi.yaml` | OpenAPI 3.1.0 — **never edit** (source `../InferenceAndTrain/docs/openapi.yaml`) |
-| `frontend-contract.md` / `frontend-quickstart.md` | Semantics & runbook (state machines, error envelope, SSE/upload flows; staging vs local vs mock) |
-| `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 24 prefixes → `backend:3000` (`proxy_buffering off` for SSE); multi-stage `node:22→nginx:alpine` `4173:80` |
-| `scripts/` + `.token-baseline.json` | `scripts/sync-openapi.mjs` (sha256 8-char drift), `scripts/check-tokens.mjs` (token guard baseline), `scripts/check-docs.mjs` (doc freshness + relative-link guard) |
-| `mock/` | **In-process backend mock** (`VITE_MOCK=true`, dev+preview) — full API surface, state machines, SSE gateway, seed data; never imported by `src/`; see `mock/README.md` |
-
-Proxy 24 prefixes (authoritative list: `vite.config.ts` proxy block): `/auth`, `/orgs`, `/billing`, `/audit`, `/notifications`, `/api-keys`, `/webhooks`, `/health`, `/ready`, `/models`, `/deployments`, `/training`, `/eval`, `/datasets`, `/gpu`, `/sizing`, `/dispatch`, `/pool`, `/queue`, `/quantization`, `/v1`, `/observability`, `/artifacts`, `/hub-import` (18 SPA-like use `bypassHtml` → `/index.html`; nginx mirrors with `~ ^/(…)` + `proxy_buffering off`/`proxy_cache off`).
+Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; 26 proxy prefixes authoritative in `vite.config.ts`.
 
 ## Code Conventions
 

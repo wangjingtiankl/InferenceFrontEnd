@@ -372,7 +372,9 @@ export const registryRoutes: Route[] = [
     pattern: '/gpu/catalog',
     handler: (ctx) => {
       if (!resolveOrg(ctx).ok) return
-      // Backend shape: { catalog: { specs, offerings, lastRefreshedAt }, pricing }.
+      // Backend shape: { catalog: { specs, offerings, lastRefreshedAt } } — tenant
+      // view carries {spec, preemptible} offerings only: no providerId, no
+      // pricePerGpuHour, no pricing key (issue 11 item 3).
       // The console's canonical peeler (transport peelToCanonical 'catalog' exception)
       // returns the inner catalog object, and resources/gpu.ts canonicalizes entries
       // (vramMb from vramGb, pricePerSecondCny from the offering's per-GPU-hour).
@@ -390,7 +392,7 @@ export const registryRoutes: Route[] = [
           },
         ]
       }
-      ok(ctx, 200, { catalog: { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) }, pricing: {} })
+      ok(ctx, 200, { catalog: { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) } })
     },
   },
   {
@@ -403,15 +405,13 @@ export const registryRoutes: Route[] = [
       const h = hashInt(gpu.id + new Date().toISOString().slice(0, 10))
       const total = 8 + (h % 16)
       const available = total - (h % 5)
+      // Backend shape: { capacity: { gpuType, availableCount, estimatedWaitMs } } —
+      // the three fields of capacityReportSchema; no rate or pool internals.
       ok(ctx, 200, {
         capacity: {
           gpuType: gpu.id,
           availableCount: available,
           estimatedWaitMs: available > 0 ? 0 : 30_000,
-          totalNodes: total,
-          availableNodes: available,
-          utilizationPct: Number((((total - available) / total) * 100).toFixed(1)),
-          pricePerSecondCny: gpu.pricePerSecondCny,
         },
       })
     },
@@ -423,7 +423,8 @@ export const registryRoutes: Route[] = [
       if (!resolveOrg(ctx).ok) return
       const b = bodyObject(ctx)
       const handleId = newId('hnd')
-      ok(ctx, 200, { handle: { handleId, providerId: 'mock', request: { gpuType: String(b.gpuType ?? 'A100-80G'), count: Number(b.count ?? 1) } } })
+      // Tenant wire: tenantProvisioningHandleSchema — no providerId (issue 11).
+      ok(ctx, 200, { handle: { handleId, request: { gpuType: String(b.gpuType ?? 'A100-80G'), count: Number(b.count ?? 1) } } })
     },
   },
   {
@@ -431,7 +432,24 @@ export const registryRoutes: Route[] = [
     pattern: '/gpu/nodes/:handleId/status',
     handler: (ctx) => {
       if (!resolveOrg(ctx).ok) return
-      ok(ctx, 200, { status: { handleId: ctx.params.handleId, state: 'ready', nodes: [`mock-${String(ctx.params.handleId).toLowerCase()}-1`], endpoint: `${String(ctx.params.handleId).toLowerCase()}.internal:8080` } })
+      // Tenant wire: tenantProvisioningStatusSchema — { state:'ready', nodes: GpuNode[] }
+      // where nodes carry {nodeId, gpuType, gpuCount, endpoint, state, preemptible}
+      // (no providerId, no handleId/endpoint at the status level).
+      ok(ctx, 200, {
+        status: {
+          state: 'ready',
+          nodes: [
+            {
+              nodeId: `mock-${String(ctx.params.handleId).toLowerCase()}-1`,
+              gpuType: 'A100-80G',
+              gpuCount: 1,
+              endpoint: `${String(ctx.params.handleId).toLowerCase()}.internal:8080`,
+              state: 'ready',
+              preemptible: false,
+            },
+          ],
+        },
+      })
     },
   },
   {
@@ -502,7 +520,6 @@ export const registryRoutes: Route[] = [
         tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
         pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
         runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
-        pricing: { pricePerSecondCny: Number((gpu.pricePerSecondCny * gpuCount).toFixed(6)), currency: 'CNY' },
         idleTimeoutSeconds: Number(b.idleTimeoutSeconds ?? 300) || 300,
         endpointUrl: null,
         stateChangedAt: ctx.db.now(),
