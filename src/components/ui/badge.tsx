@@ -44,7 +44,7 @@ export const STATE_HEX: Record<BadgeVariant, string> = {
   outline: '#A1A1AA',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'reservation'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -94,6 +94,9 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   balance_active: { variant: 'success', labelKey: 'state.balance.active' },
   balance_expired: { variant: 'warning', labelKey: 'state.balance.expired' },
   balance_breakage: { variant: 'secondary', labelKey: 'state.balance.breakage' },
+  // pool reservation 2-state (ADR-0029) — reservation_* 前缀域分词
+  reservation_active: { variant: 'success', labelKey: 'state.reservation.active' },
+  reservation_cancelled: { variant: 'secondary', labelKey: 'state.reservation.cancelled' },
 }
 
 function resolveConfig(normalized: string, domain?: StateDomain) {
@@ -110,8 +113,8 @@ function resolveConfig(normalized: string, domain?: StateDomain) {
   return STATE_CONFIG[normalized]
 }
 
-export function stateBadge(state: string): BadgeVariant {
-  return resolveConfig(normalizeState(state))?.variant ?? 'secondary'
+export function stateBadge(state: string, domain?: StateDomain): BadgeVariant {
+  return resolveConfig(normalizeState(state), domain)?.variant ?? 'secondary'
 }
 
 export function stateColorHex(state: string): string {

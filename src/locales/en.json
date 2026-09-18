@@ -42,7 +42,9 @@
       "resources": "Resources & Ops"
     },
     "contracts": "Contracts",
-    "contractsSub": "Contracts"
+    "contractsSub": "Contracts",
+    "reservations": "Reservations",
+    "reservationsSub": "Reserved Capacity"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -854,7 +856,26 @@
       "idleBranch": "Auto-scaling",
       "autoScaleHint": "Sleeps when idle, wakes on next call"
     },
-    "rawPayloadCollapsed": "Diagnostics — full deployment JSON for debugging"
+    "rawPayloadCollapsed": "Diagnostics — full deployment JSON for debugging",
+    "timeline": {
+      "title": "Timeline",
+      "desc": "Lifecycle events recorded for this deployment.",
+      "empty": "No lifecycle events recorded yet.",
+      "loadFailed": "Failed to load timeline.",
+      "failureTitle": "Failure detail",
+      "failureCode": "Code",
+      "failureCause": "Cause",
+      "failureLogTail": "Log tail",
+      "kinds": {
+        "created": "Created",
+        "ready": "Ready",
+        "idle": "Idle",
+        "scaled_to_zero": "Scaled to zero",
+        "failed": "Failed",
+        "deleted": "Deleted",
+        "cycle_closed": "Billing cycle closed"
+      }
+    }
   },
   "datasets": {
     "title": "Datasets",
@@ -1656,6 +1677,52 @@
     "dailyCount": "daily {{count}} days",
     "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} on {{gpuCount}}×{{gpuType}} — not charged",
     "chartAria": "Billing daily {{metricLabel}} from {{from}} to {{to}}",
+    "lines": {
+      "title": "Inference billing detail",
+      "caption": "Per-billed-unit inference charges",
+      "empty": "No billing lines in this range",
+      "loadFailed": "Failed to load billing lines",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "loadMoreFailed": "Failed to load more",
+      "shown": "{{count}} lines shown",
+      "kindFilterLabel": "Line kind",
+      "kindAll": "All kinds",
+      "kinds": {
+        "request": "Request",
+        "occupancy_cycle": "Occupancy cycle"
+      },
+      "coldStart": "cold start",
+      "deploymentPlaceholder": "deployment id…",
+      "deploymentFilterLabel": "Filter by deployment id",
+      "apply": "Apply",
+      "partialWindow": "Detail lines exist only from {{from}} — earlier usage has no per-unit rows, so this list understates the period total.",
+      "forwardPass": "fwd {{seconds}}s",
+      "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
+      "cols": {
+        "billedAt": "Billed at",
+        "kind": "Kind",
+        "deployment": "Deployment",
+        "ref": "Ref",
+        "gpu": "GPU",
+        "billedSeconds": "Billed",
+        "detail": "Detail",
+        "cost": "Cost"
+      }
+    },
+    "evalCharges": {
+      "title": "Eval charges",
+      "caption": "Per-run priced eval charges",
+      "empty": "No settled eval runs yet",
+      "loadFailed": "Failed to load eval charges",
+      "cols": {
+        "settledAt": "Settled",
+        "run": "Run",
+        "gpu": "GPU",
+        "gpuSeconds": "GPU-seconds",
+        "cost": "Cost"
+      }
+    },
     "subscription": {
       "title": "Subscription",
       "planLabel": "Pro Monthly",
@@ -2133,6 +2200,10 @@
       "active": "Active",
       "expired": "Expired",
       "breakage": "Breakage"
+    },
+    "reservation": {
+      "active": "Active",
+      "cancelled": "Cancelled"
     }
   },
   "serverless": {
@@ -2245,6 +2316,58 @@
       "failedToConfirm": "Failed to confirm order",
       "failedToCancel": "Failed to cancel order",
       "failedToPay": "Failed to record payment"
+    }
+  },
+  "reservations": {
+    "title": "Reservations",
+    "description": "Reserved Capacity — a paid, windowed promise of GPU nodes.",
+    "selectOrg": "Select an organization to manage reserved capacity",
+    "createTitle": "Purchase reserved capacity",
+    "createSubtitle": "Charged in full for the whole window at purchase; cancellation does not refund",
+    "listTitle": "Your reservations",
+    "listSubtitle": "Newest first — active reservations hold their nodes for the window",
+    "purchase": "Purchase",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel reservation",
+    "cancelDescription": "Cancelling is non-refundable — the {{charge}} window charge stays settled. The reserved nodes are released.",
+    "chargeHint": "The full window (price × nodes × hours) is charged at purchase. A capacity check runs first: if providers cannot confirm the requested stock, the purchase is refused and nothing is charged.",
+    "inWindow": "In window",
+    "perGpuHour": "/GPU·h",
+    "empty": "No reservations yet",
+    "tableCaption": "Reserved Capacity purchases",
+    "form": {
+      "gpuType": "GPU type",
+      "gpuTypePlaceholder": "Pick a GPU type",
+      "nodeCount": "Nodes",
+      "startsAt": "Starts at",
+      "endsAt": "Ends at"
+    },
+    "table": {
+      "reservation": "Reservation",
+      "gpu": "GPU",
+      "window": "Window",
+      "price": "Price",
+      "charge": "Charge",
+      "state": "State",
+      "created": "Purchased",
+      "actions": "Actions"
+    },
+    "toasts": {
+      "createdTitle": "Reservation purchased",
+      "createdDesc": "The window charge was settled; nodes are held for the window.",
+      "cancelledTitle": "Reservation cancelled",
+      "cancelledDesc": "The reserved nodes are released. The charge is not refunded."
+    },
+    "errors": {
+      "failedToLoad": "Failed to load reservations",
+      "failedToCreate": "Failed to purchase reservation",
+      "failedToCancel": "Failed to cancel reservation",
+      "invalidWindow": "Invalid window — ends must be after starts, and the window must not have ended",
+      "unpriced": "This GPU type has no reserved-capacity price",
+      "unfillable": "Providers cannot confirm enough on-demand stock for this reservation",
+      "idempotencyConflict": "This purchase key was already used for a different purchase",
+      "invalidState": "Only an active reservation can be cancelled",
+      "notFound": "Reservation not found in this org"
     }
   }
 }

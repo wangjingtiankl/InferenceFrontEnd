@@ -16,16 +16,18 @@ function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
       break
     case 'loading':
       if (held >= TIMINGS.deployment.loading) {
-        setDeploymentState(db, d, 'ready', now)
+        // endpointUrl set before the transition so the `.ready` timeline event
+        // carries it as cause (mirror of the real event payload's `endpoint`).
         d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
+        setDeploymentState(db, d, 'ready', now)
       }
       break
     case 'cold_starting':
       if (held >= TIMINGS.coldStartMs) {
         // Warm-pool fast path: reattach + load completes within the Retry-After
         // window so the Playground's single automatic retry succeeds.
-        setDeploymentState(db, d, 'ready', now)
         d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
+        setDeploymentState(db, d, 'ready', now)
       }
       break
     case 'ready':
@@ -44,10 +46,28 @@ function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {
   }
 }
 
+// States whose transition emits a `deployments.deployment.*` outbox event in
+// the real backend (module layer). Transient states (provisioning/loading/
+// cold_starting/scaling_down) never produce rows — the timeline reads only
+// what the outbox persisted.
+const DEPLOYMENT_EVENT_KINDS: Partial<Record<DeploymentRow['state'], string>> = {
+  ready: 'deployments.deployment.ready',
+  idle: 'deployments.deployment.idle',
+  scaled_to_zero: 'deployments.deployment.scaled_to_zero',
+  failed: 'deployments.deployment.failed',
+}
+
 export function setDeploymentState(db: Db, d: DeploymentRow, state: DeploymentRow['state'], now: number): void {
   d.state = state
   d.stateChangedAt = now
   d.updatedAt = new Date(now).toISOString()
+  const kind = DEPLOYMENT_EVENT_KINDS[state]
+  if (kind) {
+    // Cause mirror: ready → endpoint payload, failed → error text (the real
+    // route derives these in timelineEventCause).
+    const cause = state === 'ready' ? d.endpointUrl ?? undefined : state === 'failed' ? d.failure?.cause : undefined
+    d.events.push(cause !== undefined ? { kind, cause, at: d.updatedAt } : { kind, at: d.updatedAt })
+  }
   void db
 }
 

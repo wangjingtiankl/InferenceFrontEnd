@@ -90,6 +90,79 @@ export type Deployment = {
   updatedAt: string
 }
 
+// GET /deployments/:deploymentId/timeline — bring-up/failure timeline (deployment
+// row + persisted lifecycle events). `failure` mirrors the row's failure_* columns
+// and is absent entirely when the row carries none.
+export type DeploymentTimelineEvent = {
+  /** Persisted event type, e.g. `deployments.deployment.created`. */
+  kind: string
+  code?: string
+  cause?: string
+  at: string
+}
+
+export type DeploymentTimeline = {
+  state: DeploymentState
+  createdAt: string
+  updatedAt: string
+  failure?: { code?: string; cause?: string; logTail?: string }
+  events: DeploymentTimelineEvent[]
+}
+
+// GET /billing/inference/lines — per-request / per-occupancy-cycle billing
+// detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
+// providerId / source-cost / per-second-rate fields cross the wire.
+export type InferenceBillingLine = {
+  id: string
+  /** Billed-unit kind: one request charge or one cycle cold+idle increment. */
+  kind: 'request' | 'occupancy_cycle'
+  deploymentId: string
+  /** Gateway-issued request id (kind='request'). */
+  requestId: string | null
+  /** Deployment cycle id (kind='occupancy_cycle'). */
+  cycleId: string | null
+  gpuType: string
+  gpuCount: number
+  /** Metered GPU-seconds for this unit. */
+  billedGpuSeconds: number
+  /** Customer-facing billed amount (CNY). */
+  costCny: number
+  isColdStart: boolean
+  /** Raw forward-pass seconds (kind='request'; the floor explains billed > raw). */
+  forwardPassSeconds: number | null
+  /** Cycle breakdown (kind='occupancy_cycle'). */
+  coldStartSeconds: number | null
+  activeSeconds: number | null
+  idleSeconds: number | null
+  billedAt: string
+}
+
+export type InferenceBillingLinesPage = {
+  lines: InferenceBillingLine[]
+  /** Keyset cursor for the next page; null when this page is the last. */
+  nextCursor: string | null
+  /** First instant lines can exist — a window starting before it is PARTIAL. */
+  linesAvailableFrom: string
+  /** The billed_at upper bound this page walked; pass back as ?snapshotTime=. */
+  snapshotTime: string
+}
+
+// GET /billing/eval/charges — one priced line item per settled eval run
+// (backlog 14-S3). Totals only on the wire — never a per-unit rate, source
+// cost, or provider identity.
+export type EvalRunCharge = {
+  id: string
+  orgId: string
+  runId: string
+  gpuType: string
+  /** Total GPU-seconds billed across the run's legs. */
+  gpuSeconds: number
+  /** The run's total billed price (CNY). */
+  costCny: number
+  /** Settlement timestamp (ISO 8601). */
+  createdAt: string
+}
+
 export type DeploymentPlan = {
   gpuType: string
   gpuCount: number

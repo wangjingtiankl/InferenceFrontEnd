@@ -8,6 +8,7 @@ import {
   TIMINGS,
   type Db,
   type DeploymentRow,
+  type InferenceBillingLineRow,
   type TrainingJobRow,
   type EvalRunRow,
 } from './db'
@@ -228,6 +229,10 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm', maxModelLen: 8192, gpuMemoryUtilization: 0.9 },
       idleTimeoutSeconds: 300,
       endpointUrl: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000',
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 10 * 864e5) },
+        { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000', at: iso(t - 10 * 864e5 + 90_000) },
+      ],
       stateChangedAt: t - 5000, // freshly ready — stays streamable for the demo session (idleAfterMs window)
       createdAt: iso(t - 10 * 864e5),
       updatedAt: iso(t - 10 * 864e5),
@@ -247,6 +252,12 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm', maxModelLen: 4096 },
       idleTimeoutSeconds: 120,
       endpointUrl: null,
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
+        { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_llamacold000000000000', at: iso(t - 2 * 864e5 + 80_000) },
+        { kind: 'deployments.deployment.idle', at: iso(t - 2 * 864e5 + 700_000) },
+        { kind: 'deployments.deployment.scaled_to_zero', at: iso(t - 3600_000) },
+      ],
       stateChangedAt: t - 3600_000,
       createdAt: iso(t - 2 * 864e5),
       updatedAt: iso(t - 3600_000),
@@ -264,6 +275,15 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm' },
       idleTimeoutSeconds: 300,
       endpointUrl: null,
+      failure: {
+        code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
+        cause: 'Model load timed out for deployment dep_faileddemo00000000000',
+        logTail: '[nodeagent] pulling layers…\n[nodeagent] load model weights: 0%\n[nodeagent] deadline exceeded waiting for runtime ready',
+      },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 864e5 - 600_000) },
+        { kind: 'deployments.deployment.failed', cause: 'Model load timed out for deployment dep_faileddemo00000000000', at: iso(t - 864e5) },
+      ],
       stateChangedAt: t - 864e5,
       createdAt: iso(t - 864e5 - 600_000),
       updatedAt: iso(t - 864e5),
@@ -442,6 +462,72 @@ export function seedDb(now: () => number = Date.now): Db {
     })
   }
 
+  // ── Inference billing lines: per-unit detail behind /billing/inference/lines ──
+  // One row per billed unit (ADR-0027), pushed in chronological order so the
+  // zero-padded ids sort like the real ULID keyset. qwen-test carries the dense
+  // feed; llama-cold's stops where it scaled to zero; failed-demo only billed
+  // while it lived (~1–2 days ago).
+  let lineSeq = 0
+  const pushLine = (row: Omit<InferenceBillingLineRow, 'id'>) => {
+    lineSeq += 1
+    db.billingLines.push({ id: `line_${String(lineSeq).padStart(6, '0')}`, ...row })
+  }
+  const rateFor = (gpuType: string) => db.gpuTypes.find((g) => g.id === gpuType)?.pricePerSecondCny ?? 0.0061
+  const pushRequestLine = (dep: DeploymentRow, at: number, seedN: number) => {
+    const rate = rateFor(dep.gpuType)
+    const forward = 4 + (seedN % 9) // 4–12s raw forward pass
+    const billed = Math.max(10, Math.ceil(forward)) * dep.gpuCount // 10s floor, ×gpuCount
+    pushLine({
+      orgId: dep.orgId,
+      kind: 'request',
+      deploymentId: dep.id,
+      requestId: `req_${dep.id.slice(4, 16)}_${String(seedN).padStart(4, '0')}`,
+      cycleId: null,
+      gpuType: dep.gpuType,
+      gpuCount: dep.gpuCount,
+      billedGpuSeconds: billed,
+      costCny: Number((billed * rate).toFixed(4)),
+      isColdStart: seedN % 17 === 0,
+      forwardPassSeconds: forward,
+      coldStartSeconds: null,
+      activeSeconds: null,
+      idleSeconds: null,
+      billedAt: iso(at),
+    })
+  }
+  const pushCycleLine = (dep: DeploymentRow, at: number, cold: number, idle: number) => {
+    const rate = rateFor(dep.gpuType)
+    const billed = Math.round((cold + idle) * dep.gpuCount * 100) / 100
+    pushLine({
+      orgId: dep.orgId,
+      kind: 'occupancy_cycle',
+      deploymentId: dep.id,
+      requestId: null,
+      cycleId: `cyc_${dep.id.slice(4, 16)}_${Math.floor(at / 3600_000)}`,
+      gpuType: dep.gpuType,
+      gpuCount: dep.gpuCount,
+      billedGpuSeconds: billed,
+      costCny: Number((billed * rate).toFixed(4)),
+      isColdStart: cold > 0,
+      forwardPassSeconds: null,
+      coldStartSeconds: cold,
+      activeSeconds: 300,
+      idleSeconds: idle,
+      billedAt: iso(at),
+    })
+  }
+  const qwenDep = db.deployments.find((d) => d.id === 'dep_qwentest0000000000000')!
+  const coldDep = db.deployments.find((d) => d.id === 'dep_llamacold000000000000')!
+  const failDep = db.deployments.find((d) => d.id === 'dep_faileddemo00000000000')!
+  for (let h = 168; h >= 0; h--) {
+    const at = t - h * 3600_000 + 45_000
+    if (h % 2 === 0) pushRequestLine(qwenDep, at, h)
+    if (h % 24 === 0) pushCycleLine(qwenDep, at + 120_000, h === 168 ? 240 : 0, 600)
+    if (h > 36 && h % 3 === 0) pushRequestLine(coldDep, at, h * 3)
+    if (h > 36 && h % 24 === 0) pushCycleLine(coldDep, at + 60_000, 0, 300)
+    if (h <= 48 && h > 24 && h % 4 === 0) pushRequestLine(failDep, at, h * 5)
+  }
+
   // ── Billing trades + invoice ledger (invoicing module demo) ──
   // Three trades so every POST /billing/invoice-requests error path is demoable:
   // …4001 confirmed (request succeeds), …4002 pending (400 TRADE_NOT_CONFIRMED),
@@ -617,6 +703,40 @@ export function seedDb(now: () => number = Date.now): Db {
       meterKey: 'inference_gpu_seconds',
       idempotencyKey: 'inference:org_acme:dep_qwentest:demo-001',
       createdAt: iso(t - 864e5),
+    },
+  )
+
+  // ── Reserved Capacity (issue 10, ADR-0029 demo): one active in-window
+  // reservation + one cancelled. Prices mirror reservedCapacityPricePerGpuHour
+  // (GPU_CATALOG pricePerSecondCny × 1.25 × 3600); sourceCost = price / 1.25.
+  db.poolReservations.push(
+    {
+      id: 'rsv_activea100000000000',
+      orgId: ORG,
+      gpuType: 'A100-80G',
+      nodeCount: 2,
+      startsAt: iso(t - 864e5),
+      endsAt: iso(t + 13 * 864e5),
+      state: 'active',
+      sourceCostCnyPerGpuHour: 21.96,
+      priceCnyPerGpuHour: 27.45,
+      idempotencyKey: 'demo-rsv-a100',
+      createdAt: iso(t - 864e5),
+      updatedAt: iso(t - 864e5),
+    },
+    {
+      id: 'rsv_cancelledl2000000000',
+      orgId: ORG,
+      gpuType: 'L20-48G',
+      nodeCount: 4,
+      startsAt: iso(t - 10 * 864e5),
+      endsAt: iso(t + 4 * 864e5),
+      state: 'cancelled',
+      sourceCostCnyPerGpuHour: 7.56,
+      priceCnyPerGpuHour: 9.45,
+      idempotencyKey: 'demo-rsv-l20',
+      createdAt: iso(t - 11 * 864e5),
+      updatedAt: iso(t - 3 * 864e5),
     },
   )
 

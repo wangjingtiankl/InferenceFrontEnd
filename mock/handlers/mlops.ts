@@ -444,6 +444,54 @@ export const mlopsRoutes: Route[] = [
     },
   },
   {
+    // GET /billing/inference/lines — per-billed-unit detail (issue 11 item 2).
+    // Keyset by line id (ULID mint order); ?snapshotTime= bounds the walk's
+    // billed_at upper edge so a mid-walk commit can't hide below the cursor.
+    // linesAvailableFrom = the table's deploy marker — a window starting before
+    // it is PARTIAL (no lines existed yet, the sum understates usage).
+    method: 'GET',
+    pattern: '/billing/inference/lines',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const q = ctx.query
+      const kind = q.get('kind') ?? undefined
+      if (kind !== undefined && kind !== 'request' && kind !== 'occupancy_cycle') {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `Unknown kind ${kind}`, { param: 'kind' })
+        return
+      }
+      const deploymentId = q.get('deploymentId') ?? undefined
+      const limit = Math.min(500, Math.max(1, Number(q.get('limit') ?? '100') || 100))
+      const cursor = q.get('cursor') ?? undefined
+      const { start, end } = windowFrom(ctx)
+      const snapshotRaw = q.get('snapshotTime')
+      const snapshotMs = snapshotRaw ? new Date(snapshotRaw).getTime() : ctx.db.now()
+      const snapshotTime = new Date(snapshotMs).toISOString()
+
+      const rows = ctx.db.billingLines
+        .filter((l) => l.orgId === org.orgId)
+        .filter((l) => (deploymentId ? l.deploymentId === deploymentId : true))
+        .filter((l) => (kind ? l.kind === kind : true))
+        .filter((l) => {
+          const t = new Date(l.billedAt).getTime()
+          return t >= start.getTime() && t <= end.getTime() && t <= snapshotMs
+        })
+        .filter((l) => (cursor ? l.id > cursor : true))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+
+      const page = rows.slice(0, limit)
+      const nextCursor = rows.length > limit ? page[page.length - 1]!.id : null
+      // orgId is row-internal — the tenant line shape never carries it.
+      const lines = page.map(({ orgId: _orgId, ...line }) => line)
+      ok(ctx, 200, {
+        lines,
+        nextCursor,
+        linesAvailableFrom: '2026-09-15T00:00:00.000Z',
+        snapshotTime,
+      })
+    },
+  },
+  {
     method: 'GET',
     pattern: '/billing/training/usage',
     handler: (ctx) => {
@@ -484,6 +532,36 @@ export const mlopsRoutes: Route[] = [
         costCny: Number((r.costCny * 0.1).toFixed(4)),
       }))
       ok(ctx, 200, flatTotals(records, false))
+    },
+  },
+  {
+    // GET /billing/eval/charges — one priced line item per settled run
+    // (backlog 14-S3). Derived from the completed runs' leg summaries: the
+    // charge IS both legs' billed total (totals only — no rate/source cost).
+    method: 'GET',
+    pattern: '/billing/eval/charges',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit') ?? '20') || 20))
+      const charges = ctx.db.evalRuns
+        .flatMap((r) => {
+          if (r.orgId !== org.orgId || r.state !== 'completed' || !r.candidateSummary || !r.baseSummary) return []
+          return [
+            {
+              id: `chg_${r.id.slice(4)}`,
+              orgId: r.orgId,
+              runId: r.id,
+              gpuType: r.gpuType,
+              gpuSeconds: Number((r.candidateSummary.gpuSeconds + r.baseSummary.gpuSeconds).toFixed(6)),
+              costCny: Number((r.candidateSummary.costCny + r.baseSummary.costCny).toFixed(6)),
+              createdAt: r.updatedAt,
+            },
+          ]
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+      ok(ctx, 200, { charges })
     },
   },
   {

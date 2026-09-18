@@ -3,7 +3,7 @@
 // (ok() envelope = {success:true,data}); a few frontend-only gaps are filled and noted.
 
 import { fail, ok, json, sleep, type Ctx, type Route } from '../router'
-import { newId, isoNow, GPU_CATALOG, type DeploymentRow, type ModelRow, type ModelVersionRow } from '../db'
+import { newId, isoNow, GPU_CATALOG, type DeploymentRow, type ModelRow, type ModelVersionRow, type PoolReservationRow } from '../db'
 import { setDeploymentState } from '../machines'
 import { bodyObject, detectFromName, hashInt, notFoundInOrg, planFromDetection, requireFields, resolveOrg } from './util'
 
@@ -28,6 +28,15 @@ function fakeManifest(version: ModelVersionRow): Record<string, unknown> {
     manifestUri: version.manifestUri,
     createdAt: version.createdAt,
   }
+}
+
+/** Tenant wire view (tenantPoolReservationSchema parity): upstream
+ *  sourceCostCnyPerGpuHour stripped; windowActive derived at read time. */
+function wireReservation(ctx: Ctx, r: PoolReservationRow) {
+  const { sourceCostCnyPerGpuHour: _src, ...rest } = r
+  void _src
+  const t = ctx.db.now()
+  return { ...rest, windowActive: r.state === 'active' && new Date(r.startsAt).getTime() <= t && t < new Date(r.endsAt).getTime() }
 }
 
 export const registryRoutes: Route[] = [
@@ -522,6 +531,9 @@ export const registryRoutes: Route[] = [
         runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
         idleTimeoutSeconds: Number(b.idleTimeoutSeconds ?? 300) || 300,
         endpointUrl: null,
+        // `deployments.deployment.created` — emitted at row creation; cause
+        // mirrors the real payload-derived `model <id> (<versionId>)`.
+        events: [{ kind: 'deployments.deployment.created', cause: `model ${model.id} (${version.id})`, at: nowIso }],
         stateChangedAt: ctx.db.now(),
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -541,6 +553,25 @@ export const registryRoutes: Route[] = [
       ok(ctx, 200, { deployment: d })
     },
   },
+  // GET /deployments/:deploymentId/timeline — bring-up/failure record:
+  // row state + persisted lifecycle events (outbox mirror on the row).
+  {
+    method: 'GET',
+    pattern: '/deployments/:deploymentId/timeline',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      ok(ctx, 200, {
+        state: d.state,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+        failure: d.failure,
+        events: d.events,
+      })
+    },
+  },
   {
     method: 'PATCH',
     pattern: '/deployments/:deploymentId',
@@ -551,11 +582,12 @@ export const registryRoutes: Route[] = [
       if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
       const b = bodyObject(ctx)
       if (b.action === 'start') {
-        setDeploymentState(ctx.db, d, 'ready', ctx.db.now())
         d.endpointUrl = `https://mock-gateway.local/deployments/${d.id}`
+        setDeploymentState(ctx.db, d, 'ready', ctx.db.now())
       } else if (b.action === 'fail') {
-        setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
         d.endpointUrl = null
+        d.failure = { code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED', cause: 'Marked failed via console action' }
+        setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
       } else {
         if (typeof b.name === 'string' && b.name) {
           if (ctx.db.deployments.some((x) => x.orgId === org.orgId && x.name === b.name && x.id !== d.id)) {
@@ -581,6 +613,9 @@ export const registryRoutes: Route[] = [
       // Contract §6.1: DELETE → failed (releases nodes); replacement must be created new.
       setDeploymentState(ctx.db, d, 'failed', ctx.db.now())
       d.endpointUrl = null
+      // `deployments.deployment.deleted` — emitted after the failed transition
+      // in the real service; appended after setDeploymentState for the same order.
+      d.events.push({ kind: 'deployments.deployment.deleted', at: isoNow(ctx.db.now) })
       ok(ctx, 200, { deleted: true })
     },
   },
@@ -813,6 +848,138 @@ export const registryRoutes: Route[] = [
       })
     },
   },
+
+  // ── Pool reservations (issue 10, ADR-0029) ──
+  // Wire parity with src/modules/pool-management/reservations.ts: purchase
+  // charges the whole window up-front (mock debits the pooled balance when one
+  // exists, mirroring drawdownBalance); idempotencyKey replays the committed
+  // row; cancel is the only transition and is non-refundable.
+  {
+    method: 'POST',
+    pattern: '/pool/reservations',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['gpuType', 'nodeCount', 'startsAt', 'endsAt', 'idempotencyKey'])) return
+      const gpuType = String(b.gpuType)
+      const nodeCount = Math.floor(Number(b.nodeCount))
+      const startsAt = new Date(String(b.startsAt))
+      const endsAt = new Date(String(b.endsAt))
+      const idempotencyKey = String(b.idempotencyKey).trim()
+      if (!Number.isInteger(nodeCount) || nodeCount < 1) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'nodeCount must be a positive integer')
+        return
+      }
+      if (!idempotencyKey || idempotencyKey.length > 255) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'idempotencyKey is required (max 255)')
+        return
+      }
+      // Purchase replay FIRST (same precedence as the real service): a retry
+      // of a committed key returns the original row before window validation —
+      // replaying an ended purchase is still the correct answer.
+      const existing = ctx.db.poolReservations.find((r) => r.orgId === org.orgId && r.idempotencyKey === idempotencyKey)
+      if (existing) {
+        const samePurchase =
+          existing.gpuType === gpuType &&
+          existing.nodeCount === nodeCount &&
+          new Date(existing.startsAt).getTime() === startsAt.getTime() &&
+          new Date(existing.endsAt).getTime() === endsAt.getTime()
+        if (!samePurchase) {
+          fail(ctx, 409, 'pool.RESERVATION_IDEMPOTENCY_CONFLICT', 'idempotencyKey was already used for a different purchase')
+          return
+        }
+        ok(ctx, 201, { reservation: wireReservation(ctx, existing) })
+        return
+      }
+      if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt.getTime() <= startsAt.getTime()) {
+        fail(ctx, 400, 'pool.RESERVATION_INVALID_WINDOW', 'Reservation endsAt must be strictly after startsAt')
+        return
+      }
+      if (endsAt.getTime() <= ctx.db.now()) {
+        fail(ctx, 400, 'pool.RESERVATION_INVALID_WINDOW', 'Reservation window already ended - nothing left to sell')
+        return
+      }
+      const gpu = ctx.db.gpuTypes.find((g) => g.id === gpuType)
+      if (!gpu) {
+        fail(ctx, 400, 'pool.RESERVATION_GPU_TYPE_UNPRICED', `GPU type '${gpuType}' has no pricing entry - it cannot be reserved`)
+        return
+      }
+      // Mock capacity gate: catalog stock is treated as always fillable (the
+      // real probe sums live provider checkCapacity). pricePerSecondCny × 1.25
+      // × 3600 mirrors reservedCapacityPricePerGpuHour (sourceCost × factor).
+      const priceCnyPerGpuHour = gpu.pricePerSecondCny * 1.25 * 3600
+      const windowHours = (endsAt.getTime() - startsAt.getTime()) / 3_600_000
+      const chargeCny = priceCnyPerGpuHour * nodeCount * windowHours
+      const now = isoNow(ctx.db.now)
+      const reservation: PoolReservationRow = {
+        id: newId('rsv'),
+        orgId: org.orgId,
+        gpuType,
+        nodeCount,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        state: 'active',
+        sourceCostCnyPerGpuHour: priceCnyPerGpuHour / 1.25,
+        priceCnyPerGpuHour,
+        idempotencyKey,
+        createdAt: now,
+        updatedAt: now,
+      }
+      ctx.db.poolReservations.push(reservation)
+      // Drawdown mirror: debit the pooled balance when one exists (the real
+      // charge is `reservation-<id>` keyed; uncovered remainder = receivables,
+      // never refused for money reasons — mock stops at 0 for simplicity).
+      const balance = ctx.db.contractBalances.find((bal) => bal.orgId === org.orgId)
+      if (balance) {
+        const chargeCents = Math.round(chargeCny * 100)
+        const debit = Math.min(balance.balanceCents, chargeCents)
+        balance.balanceCents -= debit
+        ctx.db.contractBalanceEntries.push({
+          id: newId('ent'),
+          orgId: org.orgId,
+          balanceId: balance.id,
+          direction: 'debit',
+          amountCents: debit,
+          meterKey: 'reservation_hours',
+          idempotencyKey: `reservation-${reservation.id}`,
+          createdAt: now,
+        })
+      }
+      ok(ctx, 201, { reservation: wireReservation(ctx, reservation) })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/pool/reservations',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const reservations = ctx.db.poolReservations
+        .filter((r) => r.orgId === org.orgId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((r) => wireReservation(ctx, r))
+      ok(ctx, 200, { reservations })
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: '/pool/reservations/:reservationId',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const reservation = ctx.db.poolReservations.find((r) => r.id === ctx.params.reservationId && r.orgId === org.orgId)
+      if (!reservation) return void notFoundInOrg(ctx, 'pool.RESERVATION_NOT_FOUND', 'Reservation')
+      if (reservation.state !== 'active') {
+        fail(ctx, 409, 'pool.RESERVATION_INVALID_STATE', `Reservation is ${reservation.state} - only an active reservation can be cancelled`)
+        return
+      }
+      reservation.state = 'cancelled'
+      reservation.updatedAt = isoNow(ctx.db.now)
+      ok(ctx, 200, { reservation: wireReservation(ctx, reservation) })
+    },
+  },
+
   {
     method: 'GET',
     pattern: '/queue/state',

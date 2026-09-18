@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥' },
   { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量' },
   { to: '/contracts', labelKey: 'nav.contracts', subKey: 'nav.contractsSub', keywords: 'hetong jiesuan contracts orders ht 合同 结算 订单 余额' },
+  { to: '/reservations', labelKey: 'nav.reservations', subKey: 'nav.reservationsSub', keywords: 'yuliurongliang reservations pool reserved capacity yl 预留容量 预留实例' },
   { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控' },
   { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队' },
 ]
@@ -38,7 +39,7 @@ export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = [
   },
   {
     headingKey: 'nav.groups.resources',
-    items: (['/models', '/api-keys', '/members', '/billing', '/contracts', '/observability'] as const)
+    items: (['/models', '/api-keys', '/members', '/billing', '/contracts', '/reservations', '/observability'] as const)
       .map((to) => NAV_ITEMS.find((n) => n.to === to)!)
       .filter(Boolean) as NavItem[],
   },

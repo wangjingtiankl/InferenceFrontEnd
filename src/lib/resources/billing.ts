@@ -7,6 +7,7 @@
 //  - POST /billing/training/estimate → flat estimate totals {estimatedCostCny, cost, …}.
 // lib/billing.ts keeps pure formatting/series math and imports the record extraction.
 import { apiFetch } from '@/lib/api'
+import type { EvalRunCharge, InferenceBillingLinesPage } from '@/types/api'
 
 export type RawUsageRecord = {
   periodStart?: string
@@ -88,6 +89,11 @@ export const billingKeys = {
   inferenceMonth: (label: string) => (orgId: string | null) => ['billing-inference', 'dashboard-month', orgId, label] as unknown[],
   /** Subscription singleton (GET /billing/subscription). */
   subscription: (orgId: string | null) => ['billing-subscription', orgId] as unknown[],
+  /** Inference lines first page: filter params sit after the org slot — builder form. */
+  inferenceLines: (from: string, to: string, kind: string, deploymentId: string) => (orgId: string | null) =>
+    ['billing-inference-lines', orgId, from, to, kind, deploymentId] as unknown[],
+  /** Eval charges list (GET /billing/eval/charges). */
+  evalCharges: (orgId: string | null) => ['billing-eval-charges', orgId] as unknown[],
 }
 
 /** Date-only (YYYY-MM-DD) page inputs → ISO usage window (Billing's committed range). */
@@ -110,6 +116,33 @@ export function fetchTrainingUsage(orgId: string, startDate: string, endDate: st
 
 export function fetchStorageUsage(orgId: string, startDate: string, endDate: string): Promise<unknown> {
   return apiFetch<unknown>('/billing/storage/usage', { orgId, params: { startDate, endDate } })
+}
+
+// GET /billing/inference/lines — per-billed-unit detail. The peeled payload is
+// the whole page object {lines, nextCursor, linesAvailableFrom, snapshotTime}:
+// `lines` is not a lone array key (three scalar siblings ride alongside), so
+// peelToCanonical returns the object intact.
+// Keyset walk: page 1 omits cursor+snapshotTime (server captures snapshotTime);
+// later pages pass BOTH back so the walk keeps one consistent upper bound.
+export function fetchInferenceLines(
+  orgId: string,
+  params: {
+    startDate?: string
+    endDate?: string
+    deploymentId?: string
+    kind?: 'request' | 'occupancy_cycle'
+    limit?: number
+    cursor?: string
+    snapshotTime?: string
+  },
+): Promise<InferenceBillingLinesPage> {
+  return apiFetch<InferenceBillingLinesPage>('/billing/inference/lines', { orgId, params })
+}
+
+// GET /billing/eval/charges — {success,data:{charges:EvalRunCharge[]}}. `charges`
+// is a lone array key → peelToCanonical returns EvalRunCharge[] directly.
+export function fetchEvalCharges(orgId: string, params?: { limit?: number }): Promise<EvalRunCharge[]> {
+  return apiFetch<EvalRunCharge[]>('/billing/eval/charges', { orgId, params })
 }
 
 export function fetchTrainingEstimate(

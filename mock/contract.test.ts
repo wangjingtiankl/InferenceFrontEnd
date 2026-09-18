@@ -204,6 +204,43 @@ describe('upload flow', () => {
   })
 })
 
+describe('deployment timeline', () => {
+  it('GET /deployments/:id/timeline peels to {state, events[]} with deployments.deployment.* kinds', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/deployments/dep_qwentest0000000000000/timeline?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // apiFetch peels {success,data:{state,…,events}} → the whole bare object
+    // (events is not a lone array — state/createdAt/updatedAt ride alongside).
+    const tl = peelToCanonical<{ state: string; createdAt: string; updatedAt: string; events: { kind: string; at: string; cause?: string }[] }>(res.json())
+    expect(tl.state).toBe('ready')
+    expect(Array.isArray(tl.events)).toBe(true)
+    expect(tl.events.length).toBeGreaterThan(0)
+    expect(tl.events.every((e) => e.kind.startsWith('deployments.deployment.'))).toBe(true)
+    expect(tl.events.some((e) => e.kind === 'deployments.deployment.created')).toBe(true)
+    expect(tl.events.some((e) => e.kind === 'deployments.deployment.ready')).toBe(true)
+  })
+
+  it('failed-demo timeline carries the failure block + a .failed event cause', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/deployments/dep_faileddemo00000000000/timeline?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const tl = peelToCanonical<{ state: string; failure?: { code?: string; cause?: string; logTail?: string }; events: { kind: string; cause?: string }[] }>(res.json())
+    expect(tl.state).toBe('failed')
+    expect(tl.failure?.code).toBe('deployment-lifecycle.RUNTIME_LOAD_FAILED')
+    expect(tl.events.some((e) => e.kind === 'deployments.deployment.failed' && !!e.cause)).toBe(true)
+  })
+
+  it('unknown deployment → 404 deployment-lifecycle.DEPLOYMENT_NOT_FOUND', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/deployments/dep_nosuch00000000000000/timeline?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(404)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('deployment-lifecycle.DEPLOYMENT_NOT_FOUND')
+  })
+})
+
 describe('billing & observability', () => {
   it('billing usage totals survive peeling and feed getBillingRollup', async () => {
     const db = makeDb().db
@@ -283,6 +320,201 @@ describe('billing & observability', () => {
     expect(dep?.deploymentId).toBe('dep_qwentest0000000000000')
     expect(dep?.health).toBe('healthy')
     expect(dep?.metrics.requests).toBeGreaterThan(0)
+  })
+})
+
+describe('inference billing lines', () => {
+  it('GET /billing/inference/lines peels to the whole page object {lines,nextCursor,…}', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // apiFetch peels {success,data:{lines,nextCursor,…}} → whole object: `lines`
+    // is not a lone array (scalar siblings ride alongside).
+    const page = peelToCanonical<{
+      lines: { id: string; kind: string; deploymentId: string; costCny: number; billedAt: string }[]
+      nextCursor: string | null
+      linesAvailableFrom: string
+      snapshotTime: string
+    }>(res.json())
+    expect(Array.isArray(page.lines)).toBe(true)
+    expect(page.lines.length).toBeGreaterThan(0)
+    expect(page.lines.length).toBeLessThanOrEqual(100)
+    expect(page.lines.every((l) => l.kind === 'request' || l.kind === 'occupancy_cycle')).toBe(true)
+    expect(page.linesAvailableFrom).toBe('2026-09-15T00:00:00.000Z')
+    expect(page.snapshotTime).toBeTruthy()
+    // tenant wire carries no orgId
+    expect(page.lines.every((l) => !('orgId' in l))).toBe(true)
+  })
+
+  it('keyset walk: cursor + echoed snapshotTime pages through without overlap', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const first = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&limit=50`, { cookie })
+    const p1 = peelToCanonical<{ lines: { id: string }[]; nextCursor: string | null; snapshotTime: string }>(first.res.json())
+    expect(p1.lines.length).toBe(50)
+    expect(p1.nextCursor).toBeTruthy()
+    const second = await callAsync(
+      db,
+      'GET',
+      `/billing/inference/lines?orgId=${ORG}&limit=50&cursor=${encodeURIComponent(p1.nextCursor!)}&snapshotTime=${encodeURIComponent(p1.snapshotTime)}`,
+      { cookie },
+    )
+    const p2 = peelToCanonical<{ lines: { id: string }[]; nextCursor: string | null }>(second.res.json())
+    const seen = new Set(p1.lines.map((l) => l.id))
+    expect(p2.lines.every((l) => !seen.has(l.id))).toBe(true)
+    expect(p2.lines.every((l) => l.id > p1.nextCursor!)).toBe(true)
+  })
+
+  it('kind + deploymentId filters narrow the feed', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&kind=occupancy_cycle`, { cookie })
+    const page = peelToCanonical<{ lines: { kind: string; cycleId: string | null }[] }>(res.json())
+    expect(page.lines.length).toBeGreaterThan(0)
+    expect(page.lines.every((l) => l.kind === 'occupancy_cycle' && l.cycleId !== null)).toBe(true)
+
+    const dep = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&deploymentId=dep_faileddemo00000000000`, { cookie })
+    const depPage = peelToCanonical<{ lines: { deploymentId: string }[] }>(dep.res.json())
+    expect(depPage.lines.length).toBeGreaterThan(0)
+    expect(depPage.lines.every((l) => l.deploymentId === 'dep_faileddemo00000000000')).toBe(true)
+  })
+
+  it('bad kind → 400; window bounds apply on billedAt', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const bad = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&kind=bogus`, { cookie })
+    expect(bad.res.statusCode).toBe(400)
+
+    const narrow = await callAsync(
+      db,
+      'GET',
+      `/billing/inference/lines?orgId=${ORG}&startDate=${encodeURIComponent('2020-01-01T00:00:00.000Z')}&endDate=${encodeURIComponent('2020-01-02T00:00:00.000Z')}`,
+      { cookie },
+    )
+    const page = peelToCanonical<{ lines: unknown[] }>(narrow.res.json())
+    expect(page.lines.length).toBe(0)
+  })
+})
+
+describe('eval run charges', () => {
+  it('GET /billing/eval/charges peels {charges} to EvalRunCharge[] — one per settled run', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // apiFetch peels {success,data:{charges:[…]}} → the lone array key yields rows.
+    const charges = peelToCanonical<{ id: string; orgId: string; runId: string; gpuType: string; gpuSeconds: number; costCny: number; createdAt: string }[]>(res.json())
+    expect(Array.isArray(charges)).toBe(true)
+    expect(charges.length).toBe(1) // one settled run in the demo seed
+    expect(charges[0]!.runId).toBe('evr_passdemo00000000000')
+    expect(charges[0]!.costCny).toBeGreaterThan(0)
+    expect(charges[0]!.gpuSeconds).toBeGreaterThan(0)
+    // the run is the unit of sale: charge = both legs' billed total
+    const run = db.evalRuns.find((r) => r.id === charges[0]!.runId)!
+    expect(charges[0]!.costCny).toBeCloseTo((run.candidateSummary?.costCny ?? 0) + (run.baseSummary?.costCny ?? 0), 4)
+  })
+
+  it('failed/queued runs settle no charge', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
+    const charges = peelToCanonical<{ runId: string }[]>(res.json())
+    expect(charges.some((c) => c.runId === 'evr_faileddemo00000000000')).toBe(false)
+  })
+})
+
+describe('pool reservations', () => {
+  const purchase = (over: Record<string, unknown> = {}) => ({
+    gpuType: 'A100-80G',
+    nodeCount: 2,
+    startsAt: new Date(Date.now() + 3600_000).toISOString(),
+    endsAt: new Date(Date.now() + 25 * 3600_000).toISOString(),
+    idempotencyKey: `key-${Math.random().toString(36).slice(2, 10)}`,
+    ...over,
+  })
+
+  it('GET /pool/reservations peels {reservations} — tenant wire (no sourceCost)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/pool/reservations?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const rows = peelToCanonical<Record<string, unknown>[]>(res.json())
+    expect(rows.length).toBe(2)
+    const active = rows.find((r) => r.id === 'rsv_activea100000000000')!
+    expect(active.state).toBe('active')
+    expect(active.windowActive).toBe(true)
+    expect(active.priceCnyPerGpuHour).toBeCloseTo(27.45, 2)
+    expect('sourceCostCnyPerGpuHour' in active).toBe(false) // upstream cost never crosses the wire
+    const cancelled = rows.find((r) => r.id === 'rsv_cancelledl2000000000')!
+    expect(cancelled.state).toBe('cancelled')
+    expect(cancelled.windowActive).toBe(false)
+  })
+
+  it('POST /pool/reservations creates an active reservation (peels {reservation})', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const body = purchase()
+    const { res } = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body })
+    expect(res.statusCode).toBe(201)
+    const r = peelToCanonical<Record<string, unknown>>(res.json())
+    expect(r.state).toBe('active')
+    expect(r.gpuType).toBe('A100-80G')
+    expect(r.nodeCount).toBe(2)
+    expect(r.idempotencyKey).toBe(body.idempotencyKey)
+    expect(r.priceCnyPerGpuHour).toBeCloseTo(27.45, 2)
+    expect('sourceCostCnyPerGpuHour' in r).toBe(false)
+  })
+
+  it('idempotency: same key + payload replays the committed row; different payload → 409', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const body = purchase()
+    await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body })
+    const replay = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body })
+    expect(replay.res.statusCode).toBe(201)
+    const first = peelToCanonical<{ id: string }>((await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body })).res.json())
+    const rows = peelToCanonical<{ id: string }[]>((await callAsync(db, 'GET', `/pool/reservations?orgId=${ORG}`, { cookie })).res.json())
+    expect(rows.filter((r) => r.id === first.id).length).toBe(1)
+    const conflict = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body: { ...body, nodeCount: 4 } })
+    expect(conflict.res.statusCode).toBe(409)
+    expect(conflict.res.json().error?.code ?? conflict.res.json().code).toContain('RESERVATION_IDEMPOTENCY_CONFLICT')
+  })
+
+  it('window validation: endsAt<=startsAt and already-ended windows → 400 RESERVATION_INVALID_WINDOW', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const bad1 = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, {
+      cookie,
+      body: purchase({ startsAt: new Date(Date.now() + 2 * 3600_000).toISOString(), endsAt: new Date(Date.now() + 3600_000).toISOString() }),
+    })
+    expect(bad1.res.statusCode).toBe(400)
+    expect(bad1.res.json().error?.code ?? bad1.res.json().code).toContain('RESERVATION_INVALID_WINDOW')
+    const bad2 = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, {
+      cookie,
+      body: purchase({ startsAt: new Date(Date.now() - 2 * 864e5).toISOString(), endsAt: new Date(Date.now() - 864e5).toISOString() }),
+    })
+    expect(bad2.res.statusCode).toBe(400)
+  })
+
+  it('unpriced gpuType → 400 RESERVATION_GPU_TYPE_UNPRICED', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/pool/reservations?orgId=${ORG}`, { cookie, body: purchase({ gpuType: 'B200-192G' }) })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error?.code ?? res.json().code).toContain('RESERVATION_GPU_TYPE_UNPRICED')
+  })
+
+  it('DELETE cancels an active reservation; repeat cancel → 409; unknown → 404', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const del = await callAsync(db, 'DELETE', `/pool/reservations/rsv_activea100000000000?orgId=${ORG}`, { cookie })
+    expect(del.res.statusCode).toBe(200)
+    expect(peelToCanonical<{ state: string }>(del.res.json()).state).toBe('cancelled')
+    const again = await callAsync(db, 'DELETE', `/pool/reservations/rsv_activea100000000000?orgId=${ORG}`, { cookie })
+    expect(again.res.statusCode).toBe(409)
+    const missing = await callAsync(db, 'DELETE', `/pool/reservations/rsv_missing00000000000?orgId=${ORG}`, { cookie })
+    expect(missing.res.statusCode).toBe(404)
   })
 })
 

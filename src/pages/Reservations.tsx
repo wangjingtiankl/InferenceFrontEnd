@@ -1,0 +1,333 @@
+import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useOrg } from '@/stores/org'
+import { ApiError, GatewayApiError, formatApiError } from '@/lib/api'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
+import { reservationKeys, fetchReservations, createReservation, cancelReservation } from '@/lib/resources/reservations'
+import type { PoolReservation } from '@/lib/resources/reservations'
+import { fetchGpuCatalogEntries, gpuKeys } from '@/lib/resources/gpu'
+import { RESERVATION_CANCELLABLE_STATES } from '@/lib/states'
+import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatPrice } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
+import { Button } from '@/components/ui/button'
+import { Input, Label, Select } from '@/components/ui/input'
+import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
+import { Table } from '@/components/ui/table'
+import type { Column } from '@/components/ui/table'
+import { useToast } from '@/components/ui/toast'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { CopyableId } from '@/components/CopyableId'
+import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { PageHeader } from '@/components/PageHeader'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
+
+type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
+
+/** pool-management error codes → humanized copy (RESERVATION_* family). */
+function humanizeReservationError(e: unknown, t: TranslateFn, fallback: string): string {
+  const code = e instanceof ApiError || e instanceof GatewayApiError ? (e.code ?? '') : ''
+  if (code.includes('RESERVATION_INVALID_WINDOW')) return t('reservations.errors.invalidWindow')
+  if (code.includes('RESERVATION_GPU_TYPE_UNPRICED')) return t('reservations.errors.unpriced')
+  if (code.includes('RESERVATION_CAPACITY_UNFILLABLE')) return t('reservations.errors.unfillable')
+  if (code.includes('RESERVATION_IDEMPOTENCY_CONFLICT')) return t('reservations.errors.idempotencyConflict')
+  if (code.includes('RESERVATION_INVALID_STATE')) return t('reservations.errors.invalidState')
+  if (code.includes('RESERVATION_NOT_FOUND')) return t('reservations.errors.notFound')
+  return formatApiError(e, fallback)
+}
+
+/** datetime-local input value → ISO string, or null when empty/invalid. */
+function localToIso(raw: string): string | null {
+  if (!raw) return null
+  const d = new Date(raw)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+/** The full-window charge the purchase draws down (price × nodes × hours). */
+function reservationChargeCny(r: PoolReservation): number {
+  const hours = (new Date(r.endsAt).getTime() - new Date(r.startsAt).getTime()) / 3_600_000
+  return r.priceCnyPerGpuHour * r.nodeCount * hours
+}
+
+/**
+ * 预留容量（/reservations）— Reserved Capacity 购买/列表/取消（issue 10,
+ * ADR-0029）。购买即按整个窗口全额扣款（contract-settlement drawdown），
+ * 取消不退款（AWS RI 惯例）；幂等键由 console 每次购买铸一个 UUID。
+ */
+export function Reservations() {
+  const { t } = useTranslation()
+  const tr = t as unknown as TranslateFn
+  const { locale } = useLocale()
+  const { activeOrgId } = useOrg()
+  const qc = useQueryClient()
+  const { toast } = useToast()
+
+  const [gpuType, setGpuType] = useState('')
+  const [nodeCount, setNodeCount] = useState('')
+  const [startsAt, setStartsAt] = useState('')
+  const [endsAt, setEndsAt] = useState('')
+  const [createErr, setCreateErr] = useState<string | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState<PoolReservation | null>(null)
+
+  const reservations = useOrgQuery(reservationKeys.list, (orgId) => fetchReservations(orgId))
+  const catalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
+
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['pool-reservations', activeOrgId] })
+    // The purchase draws down the prepaid pool — refresh the ledger surfaces.
+    void qc.invalidateQueries({ queryKey: ['contract-balance'] })
+    void qc.invalidateQueries({ queryKey: ['contract-balance-entries'] })
+  }
+
+  const create = useOrgMutation((orgId, input: Parameters<typeof createReservation>[1]) => createReservation(orgId, input), {
+    onSuccess: () => {
+      setNodeCount('')
+      setStartsAt('')
+      setEndsAt('')
+      setCreateErr(null)
+      invalidate()
+      toast({ variant: 'success', title: t('reservations.toasts.createdTitle'), description: t('reservations.toasts.createdDesc') })
+    },
+    onError: (e) => {
+      const msg = humanizeReservationError(e, tr, t('reservations.errors.failedToCreate'))
+      setCreateErr(msg)
+      toast({ variant: 'error', title: t('reservations.errors.failedToCreate'), description: msg })
+    },
+  })
+
+  const cancel = useOrgMutation((orgId, reservationId: string) => cancelReservation(orgId, reservationId), {
+    onSuccess: () => {
+      setConfirmCancel(null)
+      invalidate()
+      toast({ variant: 'success', title: t('reservations.toasts.cancelledTitle'), description: t('reservations.toasts.cancelledDesc') })
+    },
+    onError: (e) => {
+      setConfirmCancel(null)
+      const msg = humanizeReservationError(e, tr, t('reservations.errors.failedToCancel'))
+      toast({ variant: 'error', title: t('reservations.errors.failedToCancel'), description: msg })
+    },
+  })
+
+  const startIso = localToIso(startsAt)
+  const endIso = localToIso(endsAt)
+  const nodesNum = nodeCount.trim() ? Math.floor(Number(nodeCount)) : 0
+  const createReady = gpuType.length > 0 && nodesNum >= 1 && startIso !== null && endIso !== null
+
+  const handleCreate = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!createReady || create.isPending || startIso === null || endIso === null) return
+    create.mutate({
+      gpuType,
+      nodeCount: nodesNum,
+      startsAt: startIso,
+      endsAt: endIso,
+      // One key per purchase attempt — a retry of THIS submit replays the
+      // committed row; a new form submit mints a new key (a real second buy).
+      idempotencyKey: crypto.randomUUID(),
+    })
+  }
+
+  const columns: Column<PoolReservation>[] = useMemo(
+    () => [
+      {
+        id: 'id',
+        header: t('reservations.table.reservation'),
+        cell: (r) => <CopyableId id={r.id} />,
+      },
+      {
+        id: 'gpu',
+        header: t('reservations.table.gpu'),
+        cell: (r) => (
+          <span className="text-enterprise-text">
+            {r.gpuType} <span className="text-enterprise-muted">×{r.nodeCount}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'window',
+        header: t('reservations.table.window'),
+        cell: (r) => (
+          <span className="text-enterprise-muted">
+            {formatDateTimeLocale(r.startsAt, locale)} → {formatDateTimeLocale(r.endsAt, locale)}
+          </span>
+        ),
+      },
+      {
+        id: 'price',
+        header: t('reservations.table.price'),
+        cell: (r) => (
+          <span className="tabular-nums text-enterprise-muted">
+            {formatPrice(r.priceCnyPerGpuHour, { locale })}
+            {t('reservations.perGpuHour')}
+          </span>
+        ),
+      },
+      {
+        id: 'charge',
+        header: t('reservations.table.charge'),
+        cell: (r) => <span className="tabular-nums text-enterprise-text">{formatPrice(reservationChargeCny(r), { locale })}</span>,
+      },
+      {
+        id: 'state',
+        header: t('reservations.table.state'),
+        cell: (r) => (
+          <div className="flex items-center gap-1.5">
+            <Badge variant={stateBadge(r.state, 'reservation')} className="px-1.5 py-0">
+              {humanStateLabel(r.state, { t: tr, domain: 'reservation' }).label}
+            </Badge>
+            {r.windowActive ? (
+              <Badge variant="info" className="px-1.5 py-0">
+                {t('reservations.inWindow')}
+              </Badge>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: 'created',
+        header: t('reservations.table.created'),
+        cell: (r) => <span className="text-enterprise-muted">{formatDateTimeLocale(r.createdAt, locale)}</span>,
+      },
+      {
+        id: 'actions',
+        header: t('reservations.table.actions'),
+        headerClassName: 'text-right',
+        cellClassName: 'text-right',
+        cell: (r) =>
+          RESERVATION_CANCELLABLE_STATES.has(r.state) ? (
+            <Button variant="outline" size="sm" onClick={() => setConfirmCancel(r)} className="font-mono text-xs tabular-nums">
+              {t('reservations.cancel')}
+            </Button>
+          ) : null,
+      },
+    ],
+    [t, tr, locale],
+  )
+
+  if (!activeOrgId) {
+    return (
+      <div className="space-y-6">
+        <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
+        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+          <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
+            {t('reservations.selectOrg')}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
+
+      {/* Purchase — charged in full for the whole window at submit time */}
+      <TerminalCard title={t('reservations.createTitle')} subtitle={t('reservations.createSubtitle')} padded={true}>
+        <form onSubmit={handleCreate} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="res-gpu" className="font-mono text-xs tabular-nums tracking-wide">
+                {t('reservations.form.gpuType')}
+              </Label>
+              <Select id="res-gpu" value={gpuType} onChange={(e) => setGpuType(e.target.value)} className="w-full">
+                <option value="">{t('reservations.form.gpuTypePlaceholder')}</option>
+                {(catalog.data ?? []).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="res-nodes" className="font-mono text-xs tabular-nums tracking-wide">
+                {t('reservations.form.nodeCount')}
+              </Label>
+              <Input
+                id="res-nodes"
+                type="number"
+                min="1"
+                step="1"
+                value={nodeCount}
+                onChange={(e) => setNodeCount(e.target.value)}
+                className="font-mono text-xs tabular-nums"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="res-start" className="font-mono text-xs tabular-nums tracking-wide">
+                {t('reservations.form.startsAt')}
+              </Label>
+              <Input
+                id="res-start"
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                className="font-mono text-xs tabular-nums"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="res-end" className="font-mono text-xs tabular-nums tracking-wide">
+                {t('reservations.form.endsAt')}
+              </Label>
+              <Input
+                id="res-end"
+                type="datetime-local"
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                className="font-mono text-xs tabular-nums"
+              />
+            </div>
+          </div>
+          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.chargeHint')}</p>
+          <div className="flex items-center gap-3">
+            <Button type="submit" loading={create.isPending} disabled={!createReady}>
+              {t('reservations.purchase')}
+            </Button>
+          </div>
+          {createErr && <ListError message={createErr} className="mt-3" />}
+        </form>
+      </TerminalCard>
+
+      {/* Reservation list */}
+      <TerminalCard title={t('reservations.listTitle')} subtitle={t('reservations.listSubtitle')} padded={false}>
+        {reservations.isLoading ? (
+          <div className="p-4">
+            <ListSkeleton count={3} />
+          </div>
+        ) : reservations.isError ? (
+          <div className="p-4">
+            <ListError
+              message={formatApiError(reservations.error, t('reservations.errors.failedToLoad'))}
+              onRetry={() => void reservations.refetch()}
+            />
+          </div>
+        ) : (
+          <Table
+            caption={t('reservations.tableCaption')}
+            columns={columns}
+            data={reservations.data ?? []}
+            density="compact"
+            emptyText={t('reservations.empty')}
+            getRowId={(r) => r.id}
+          />
+        )}
+      </TerminalCard>
+
+      <ConfirmDialog
+        open={confirmCancel !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmCancel(null)
+        }}
+        title={t('reservations.cancelTitle')}
+        description={t('reservations.cancelDescription', { charge: confirmCancel ? formatPrice(reservationChargeCny(confirmCancel), { locale }) : '' })}
+        confirmText={t('reservations.cancel')}
+        cancelText={t('common.cancel')}
+        variant="destructive"
+        loading={cancel.isPending}
+        onConfirm={() => {
+          if (confirmCancel) cancel.mutate(confirmCancel.id)
+        }}
+      />
+    </div>
+  )
+}

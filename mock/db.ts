@@ -96,6 +96,17 @@ export type ModelVersionRow = {
 
 export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number }
 
+// Persisted lifecycle event — mirrors the core_outbox_events rows the real
+// timeline route reads (kind = `deployments.deployment.*`, cause = the derived
+// human-readable detail). Only emitted kinds land here (created/ready/idle/
+// scaled_to_zero/failed/deleted), never the transient state names.
+export type DeploymentEventRow = {
+  kind: string
+  code?: string
+  cause?: string
+  at: string
+}
+
 export type DeploymentRow = {
   id: string
   orgId: string
@@ -110,6 +121,9 @@ export type DeploymentRow = {
   runtimeConfig?: Record<string, unknown>
   idleTimeoutSeconds: number
   endpointUrl: string | null
+  /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
+  failure?: { code?: string; cause?: string; logTail?: string }
+  events: DeploymentEventRow[]
   stateChangedAt: number
   createdAt: string
   updatedAt: string
@@ -219,6 +233,28 @@ export type UsageRecordRow = {
   costCny: number
 }
 
+// inference_billing_lines mirror — one row per billed unit (ADR-0027). The
+// tenant wire carries no providerId/source-cost; ids are zero-padded
+// sequential so `id > cursor` keyset walks mirror ULID mint order.
+export type InferenceBillingLineRow = {
+  id: string
+  orgId: string
+  kind: 'request' | 'occupancy_cycle'
+  deploymentId: string
+  requestId: string | null
+  cycleId: string | null
+  gpuType: string
+  gpuCount: number
+  billedGpuSeconds: number
+  costCny: number
+  isColdStart: boolean
+  forwardPassSeconds: number | null
+  coldStartSeconds: number | null
+  activeSeconds: number | null
+  idleSeconds: number | null
+  billedAt: string
+}
+
 // billing_reconcile_trades mirror — the invoicing module matches trades by the
 // globally-unique out_trade_no (支付宝商户订单号); only 'confirmed' (settled)
 // trades can be invoiced.
@@ -308,6 +344,26 @@ export type ContractBalanceEntryRow = {
   createdAt: string
 }
 
+// pool_reservations mirror (issue 10, ADR-0029) — the durable Reserved
+// Capacity record. `state` is 'active'|'cancelled' (expiry is derived from
+// the window, never stored); `sourceCostCnyPerGpuHour` stays row-internal —
+// the tenant wire strips it (same as the real tenantPoolReservationSchema).
+// `windowActive` is computed at the wire boundary like the real service does.
+export type PoolReservationRow = {
+  id: string
+  orgId: string
+  gpuType: string
+  nodeCount: number
+  startsAt: string
+  endsAt: string
+  state: 'active' | 'cancelled'
+  sourceCostCnyPerGpuHour: number
+  priceCnyPerGpuHour: number
+  idempotencyKey: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export type Db = {
   users: UserRow[]
   orgs: OrgRow[]
@@ -324,12 +380,14 @@ export type Db = {
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
   usage: UsageRecordRow[]
+  billingLines: InferenceBillingLineRow[]
   trades: TradeRow[]
   invoices: InvoiceRow[]
   contractOrders: ContractOrderRow[]
   contractPayments: ContractPaymentRow[]
   contractBalances: ContractBalanceRow[]
   contractBalanceEntries: ContractBalanceEntryRow[]
+  poolReservations: PoolReservationRow[]
   notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
@@ -391,12 +449,14 @@ export function createDb(now: () => number = Date.now): Db {
     evalRuns: [],
     blobs: new Map(),
     usage: [],
+    billingLines: [],
     trades: [],
     invoices: [],
     contractOrders: [],
     contractPayments: [],
     contractBalances: [],
     contractBalanceEntries: [],
+    poolReservations: [],
     notifications: [],
     auditEvents: [],
     webhooks: [],
