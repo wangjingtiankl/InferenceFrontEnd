@@ -1230,3 +1230,9 @@ paths:
     get: { tags: [Observability], summary: Training metrics (throughput, loss), parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
   /observability/usage:
     get: { tags: [Observability], summary: Aggregated usage, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+  /observability/sla-webhook:
+    put: { tags: [Observability], summary: Upsert cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string }, secret: { type: string }, thresholdMs: { type: integer } } } } } }, responses: { "200": { description: webhook }, "403": { description: plan feature required } } }
+    get: { tags: [Observability], summary: Read cold-start SLA webhook config (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: webhook or null }, "403": { description: plan feature required } } }
+    delete: { tags: [Observability], summary: Delete cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: deleted }, "403": { description: plan feature required }, "404": { description: webhook not found } } }
+  /observability/cold-start-sla:
+    get: { tags: [Observability], summary: Per-deployment cold-start SLA report (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report }, "403": { description: plan feature required } } }
