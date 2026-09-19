@@ -1127,7 +1127,7 @@ export function Playground() {
                 tabIndex={0}
                 aria-label={t('playground.aria.modelOutput')}
                 aria-live="polite"
-                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-sm leading-6 text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-sm leading-6 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
               >
                 {output}
                 {isStreaming && <span className="landing-cursor" aria-hidden="true">▌</span>}
@@ -1183,7 +1183,7 @@ export function Playground() {
               </summary>
               <pre
                 ref={eventsRef}
-                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-xs leading-5 text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-xs leading-5 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 tabIndex={0}
                 aria-label={t('playground.rawSseAria')}
               >
