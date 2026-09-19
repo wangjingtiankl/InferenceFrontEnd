@@ -10,6 +10,8 @@ agent-audience: context
 
 ## 1. Four ways to run
 
+> Production / single-host Docker deploy: `docs/deploy.md` (TLS termination, `BACKEND_UPSTREAM` wiring, port hygiene).
+
 ### A. Staging (recommended, zero setup)
 ```
 API:   https://api.staging.example.com   ← ask backend for real url

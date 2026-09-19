@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-16
-verified-against: 54d501851ce01ec32db79d5f3fca48e8d8dd6514
+last-verified: 2026-09-19
+verified-against: 2f1b8dbb4092e204456b9ed089dd2e70c804cb9e
 agent-audience: contract
 paths-scope: backend
 ---
@@ -8,7 +8,7 @@ paths-scope: backend
 # Frontend Contract — Togence
 
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `openapi.yaml` is the machine-readable source (the backend repo keeps it under `docs/`; the frontend repo has a synced copy at its root); this doc is the semantics the YAML can't capture.
-> **Repo paths:** `docs/…`, `web/`, `src/index.ts`, `src/composition.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
+> **Repo paths:** `docs/…`, `src/index.ts`, `src/composition.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
 > **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; staging `https://api.staging.example.com` (replace).
 
 ## 1. How to consume
@@ -17,7 +17,7 @@ paths-scope: backend
 # 1. Typed client (single command)
 npx openapi-typescript docs/openapi.yaml -o src/api.d.ts
 # or
-npm i @saaskit/client   # framework typed client, same as web/App.tsx
+npm i @saaskit/client   # framework typed client
 ```
 
 * `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug.
@@ -30,24 +30,22 @@ npm i @saaskit/client   # framework typed client, same as web/App.tsx
 ```
 POST /auth/register {email,password,name} → 201
 POST /auth/login    {email,password}      → 200 Set-Cookie: session=…; HttpOnly; SameSite=Lax
-GET  /auth/session                        → {user} or {user:null}
+GET  /auth/me                             → {user} or 401 auth.UNAUTHENTICATED
 POST /auth/logout                         → clears cookie
 POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 401 when no valid session
 POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
-* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (`web/vite.config.ts` proxies `22` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `26` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
 ```ts
-// web/App.tsx pattern — copy this
-import { createClient } from "@saaskit/client"
-const api = createClient({ baseUrl: "" }) // same-origin via Vite proxy
-// login
-await api.request("/auth/login", { method:"POST", body:{email,password} })
+// console pattern — src/lib/api.ts apiFetch wraps this
+// login (session cookie set by response; browser stores it)
+await fetch("/auth/login", { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body: JSON.stringify({email,password}) })
 // every subsequent call: cookie auto-sent
-const { models } = await api.request("/models?orgId="+orgId)
+const { models } = await (await fetch("/models?orgId="+orgId, {credentials:"include"})).json()
 ```
 
 Raw fetch equivalent: `fetch("/models?orgId="+orgId, {credentials:"include"})`
@@ -255,9 +253,10 @@ sequenceDiagram
 
 ```
 POST /sizing/plan {DetectionResult, catalog: GET /gpu/catalog?orgId= } → {DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}}
-POST /deployments {modelId,versionId,name,plan} ?orgId= → {deployment: creating} // bringUp starts immediately
+POST /deployments {modelId,versionId,name,plan} ?orgId= → {deployment: creating} // row only — bringUp is explicit
+PATCH /deployments/:id {action:"start"} ?orgId=   // drives provisioning → loading → ready
 GET /deployments/:id?orgId= (poll 3s until ready) // provisioning 30-120s, loading 20-60s
-POST /sizing/validate-override {gpuType,gpuCount} → 400 INSUFFICIENT_VRAM if too small
+POST /sizing/validate-override {gpuType,gpuCount} → 422 gpu-sizing.INSUFFICIENT_VRAM if too small
 ```
 
 * `plan` is opaque — forward verbatim. Manual override must pass `validate-override` first.
@@ -309,9 +308,9 @@ POST /quantization/select {orgId,versionId,method} // bitsandbytes realtime, no 
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets` all cap `limit`.
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** `web/vite.config.ts` proxies `22` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `26` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
-* **Billing reads:** `GET /billing/*/usage?orgId=&from=&to=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
+* **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
 ## 9. Dev environment (frontend team)
 
@@ -321,8 +320,8 @@ cp .env.example .env   # set JWT_SECRET 32+ chars, DATABASE_URL
 pnpm install
 pnpm db:setup          # collects @saaskit/* + ./migrations via collectSaasKitMigrations
 pnpm dev               # :3000  (Node ≥22, pnpm ≥11)
-# frontend
-pnpm dev:web           # :5173 → proxies to :3000, cookie flows
+# frontend (separate repo — the console; backend no longer ships web/)
+cd F:/InferenceFrontEnd && pnpm dev   # :5173 → proxies to :3000, cookie flows
 # verify
 curl http://localhost:3000/ready # {"status":"ok"}
 ```
@@ -330,9 +329,13 @@ curl http://localhost:3000/ready # {"status":"ok"}
 * Mock fallbacks if env absent: `createS3Mock`, `createMockGpuProvider`, `createMockRuntimeAdapter` (see `src/composition.ts`) — frontend works without real S3/GPU in dev.
 * Or use provided staging seed (ask backend): 1 org + 2 users + `Qwen2-0.5B-Instruct` `available` version + `ready` deployment `qwen-test` + `sk-…` key. Accepts `POST /v1/chat/completions {model:"qwen-test",…}` immediately (no cold start on staging warm pool).
 
-## 10. web/ scaffold — extend, don't replace
+## 10. Console implementation
 
-`web/App.tsx` already solves cookie login + `useOrgSwitcher` + `localStorage ACTIVE_ORG_KEY` + `createClient`. Extend it: copy proxy table, keep `resolveOrg` naming rule, add routes for `Models/Deployments/Training` using the API patterns above. Static build `pnpm build:web → web/dist/`; API server does not serve static — deploy separately (same origin recommended).
+The backend's bundled `web/` scaffold was removed — the console is the separate
+frontend repo (`F:/InferenceFrontEnd`, this repo). The equivalent of the old
+`web/App.tsx` pattern lives in `src/App.tsx` (`AuthGate`/`Protected`) +
+`src/lib/api.ts` (`apiFetch`) + `src/stores/` (`useAuth`/`useOrg`,
+`localStorage ACTIVE_ORG_KEY`). Deploy: `docs/deploy.md`.
 
 ## 11. Checklist for UI
 
