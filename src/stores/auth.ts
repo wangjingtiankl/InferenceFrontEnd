@@ -19,13 +19,15 @@ type AuthState = {
  * (the mock has no real SMS channel; the real backend never returns it). */
 type PhoneCodeResult = { phone: string; expiresAt: string; devCode?: string }
 
-export const useAuth = create<AuthState>((set) => ({
+export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   loading: true,
   error: null,
 
   refresh: async () => {
-    set({ loading: true, error: null })
+    // 已有 user 时静默再验证：AuthGate 每次路由切换都调 refresh，
+    // 置 loading 会让 Protected 全屏 spinner 并卸载整棵 Layout 子树。
+    set({ loading: get().user == null, error: null })
     try {
       let user: User | null = null
       try {
