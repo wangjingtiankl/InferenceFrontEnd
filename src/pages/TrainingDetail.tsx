@@ -250,7 +250,7 @@ export function TrainingDetail() {
           {(() => {
             const h = humanStateLabel(job.state, { t, domain: 'training' })
             return (
-              <Badge variant={stateBadge(job.state) as never} className="font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
+              <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
             )
           })()}
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
@@ -373,18 +373,18 @@ export function TrainingDetail() {
                   const isCompleted = s === 'completed'
                   return (
                     <span key={s} className="inline-flex items-center gap-1.5">
-                      <Badge variant={stateBadge(s) as never} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : 'bg-enterprise-indigo text-enterprise-text border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
+                      <Badge variant={stateBadge(s)} className={`font-mono text-xs tabular-nums ${isCurrent ? (isCompleted ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : 'bg-enterprise-indigo text-enterprise-text border-transparent') : ''}`} aria-current={isCurrent ? 'step' : undefined}>{t(`trainingDetail.flow.${s}`, { defaultValue: s })}</Badge>
                       {idx < TRAINING_STEPPER_FLOW.length - 1 && <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>}
                     </span>
                   )
                 })}
                 <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('failed') as never} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
+                <Badge variant={stateBadge('failed')} className={`font-mono text-xs tabular-nums ${job.state === 'failed' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'failed' ? 'step' : undefined}>{t('trainingDetail.flow.failed', { defaultValue: 'failed' })}</Badge>
                 <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
                 <span className="mx-1 hidden h-px w-6 bg-enterprise-border sm:inline-block" aria-hidden="true" />
-                <Badge variant={stateBadge('cancelling') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
+                <Badge variant={stateBadge('cancelling')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelling' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelling' ? 'step' : undefined}>{t('trainingDetail.flow.cancelling', { defaultValue: 'cancelling' })}</Badge>
                 <span className="text-xs text-enterprise-muted" aria-hidden="true">→</span>
-                <Badge variant={stateBadge('cancelled') as never} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
+                <Badge variant={stateBadge('cancelled')} className={`font-mono text-xs tabular-nums ${job.state === 'cancelled' ? 'bg-enterprise-indigo text-enterprise-text border-transparent' : ''}`} aria-current={job.state === 'cancelled' ? 'step' : undefined}>{t('trainingDetail.flow.cancelled', { defaultValue: 'cancelled' })}</Badge>
                 <span className="text-xs text-enterprise-muted">{t('trainingDetail.terminal')}</span>
               </div>
               <p className="text-xs leading-5 text-enterprise-muted">{t('trainingDetail.trainingProgressQueued')}</p>

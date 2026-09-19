@@ -11,7 +11,7 @@ const colors = {
   outline: 'border border-enterprise-border text-enterprise-muted bg-enterprise-bg',
 } as const
 
-type BadgeVariant = keyof typeof colors
+export type BadgeVariant = keyof typeof colors
 
 export function Badge({
   variant = 'default',

@@ -343,7 +343,7 @@ export function Models() {
                           {m.name || '—'}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
-                          <Badge variant={stateBadge(m.lifecycleState) as never} className="font-mono text-xs tabular-nums">
+                          <Badge variant={stateBadge(m.lifecycleState)} className="font-mono text-xs tabular-nums">
                             {m.lifecycleState ? (t(`quantization.state.${m.lifecycleState}`, { defaultValue: m.lifecycleState }) as string) : '—'}
                           </Badge>
                         </td>

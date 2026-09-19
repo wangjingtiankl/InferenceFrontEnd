@@ -21,7 +21,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import { QuantizePanel } from '@/components/QuantizePanel'
 import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
-import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
+import { isTrainingActive, isTrainingTerminal, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 
@@ -258,8 +258,8 @@ export function Training() {
   }, [stateCounts])
 
   const filteredJobs = useMemo(() => {
-    if (groupFilter === 'active') return jobs.filter((j) => TRAINING_ACTIVE_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
-    if (groupFilter === 'terminal') return jobs.filter((j) => TRAINING_TERMINAL_STATES.includes(String((j as unknown as Record<string, unknown>).state ?? '') as never))
+    if (groupFilter === 'active') return jobs.filter((j) => isTrainingActive(j.state))
+    if (groupFilter === 'terminal') return jobs.filter((j) => isTrainingTerminal(j.state))
     return jobs
   }, [jobs, groupFilter])
 
@@ -539,7 +539,7 @@ export function Training() {
                           >
                             <span className="min-w-0 flex-1">
                               <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
-                              <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) } as never)}</span>
+                              <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) })}</span>
                             </span>
                             <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle group-hover:border-enterprise-dim'}`} aria-hidden="true">
                               {selected ? '✓' : '·'}
@@ -897,7 +897,7 @@ export function Training() {
                       // 训练域状态词（failed → 训练失败，与部署域「未就绪」区分）；错误原因已在行尾展示
                       const h = humanStateLabel(jState, { t, domain: 'training' })
                       return (
-                        <Badge variant={stateBadge(jState) as never} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
+                        <Badge variant={stateBadge(jState)} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
                       )
                     })()}
                     <span className="font-mono text-xs tabular-nums text-enterprise-muted">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>

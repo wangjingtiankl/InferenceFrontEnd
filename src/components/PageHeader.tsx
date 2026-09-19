@@ -37,9 +37,9 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const { t } = useTranslation()
-  const resolvedTitle = titleKey ? (t(titleKey, titleParams as never) as string) : title!
+  const resolvedTitle = titleKey ? (t(titleKey, titleParams) as string) : title!
   const resolvedEnTitle = enTitle
-  const resolvedDescription = descriptionKey ? (t(descriptionKey, descriptionParams as never) as string) : description
+  const resolvedDescription = descriptionKey ? (t(descriptionKey, descriptionParams) as string) : description
 
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>

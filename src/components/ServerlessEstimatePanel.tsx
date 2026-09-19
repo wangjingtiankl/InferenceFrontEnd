@@ -221,7 +221,7 @@ export function ServerlessEstimatePanel({
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.status')}</div>
                   <div>
-                    <Badge variant={stateBadge(estimate.status) as never} className="font-mono text-xs tabular-nums">
+                    <Badge variant={stateBadge(estimate.status)} className="font-mono text-xs tabular-nums">
                       {humanStateLabel(estimate.status, { t, domain: 'deployment' }).label}
                     </Badge>
                   </div>
@@ -238,7 +238,7 @@ export function ServerlessEstimatePanel({
           )}
           {deployedQ.data && (
             <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface p-2">
-              <Badge variant={stateBadge(deployedQ.data.state) as never} className="font-mono text-xs tabular-nums">
+              <Badge variant={stateBadge(deployedQ.data.state)} className="font-mono text-xs tabular-nums">
                 {humanStateLabel(deployedQ.data.state, { t, domain: 'deployment' }).label}
               </Badge>
               <span className="font-mono text-xs tabular-nums text-enterprise-muted">{deployedQ.data.name}</span>

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Loader2, X, ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { Input, Label } from '@/components/ui/input'
-import { Badge, stateBadge } from '@/components/ui/badge'
+import { Badge, stateBadge, type BadgeVariant } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
@@ -313,7 +313,7 @@ export function ModelDetail() {
           {modelName}
         </h1>
         {model?.lifecycleState && (
-          <Badge variant={stateBadge(model.lifecycleState) as never} className="shrink-0 font-mono text-xs tabular-nums">
+          <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 font-mono text-xs tabular-nums">
             {t(`quantization.state.${model.lifecycleState}`, { defaultValue: model.lifecycleState }) as string}
           </Badge>
         )}
@@ -452,7 +452,7 @@ export function ModelDetail() {
                   >
                     <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-enterprise-success" aria-hidden="true" />
                     <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                    <Badge variant={stateBadge('validating') as never} className="font-mono text-xs tabular-nums">
+                    <Badge variant={stateBadge('validating')} className="font-mono text-xs tabular-nums">
                       {t('modelDetail.validation.validating')}
                     </Badge>
                     <span aria-hidden="true">→</span>
@@ -466,7 +466,7 @@ export function ModelDetail() {
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
                   <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 font-mono text-xs tabular-nums font-medium text-enterprise-text">
-                    <Badge variant={stateBadge(polledVersion.lifecycleState) as never} className="font-mono text-xs tabular-nums">
+                    <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums">
                       {polledVersion.lifecycleState}
                     </Badge>
                     <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
@@ -615,7 +615,7 @@ export function ModelDetail() {
                               )}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2.5">
-                              <Badge variant={stateBadge(v.lifecycleState) as never} className="font-mono text-xs tabular-nums">
+                              <Badge variant={stateBadge(v.lifecycleState)} className="font-mono text-xs tabular-nums">
                                 {t(`quantization.state.${v.lifecycleState}`, { defaultValue: v.lifecycleState }) as string}
                               </Badge>
                             </td>
@@ -685,7 +685,7 @@ function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
         <Badge variant="secondary" className="font-mono text-xs tabular-nums">
           {dr.family ?? '—'}
         </Badge>
-        <Badge variant={confidenceBadge(dr.confidence) as never} className="font-mono text-xs tabular-nums">
+        <Badge variant={confidenceBadge(dr.confidence)} className="font-mono text-xs tabular-nums">
           {dr.confidence ?? '—'}
         </Badge>
         {typeof dr.minVramMb === 'number' && <span className="font-mono text-xs tabular-nums text-enterprise-muted">{dr.minVramMb} MB</span>}
@@ -722,7 +722,7 @@ function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
   )
 }
 
-function confidenceBadge(c: string): string {
+function confidenceBadge(c: string): BadgeVariant {
   switch (c) {
     case 'high':
       return 'success'

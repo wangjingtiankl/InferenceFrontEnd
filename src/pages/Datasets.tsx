@@ -433,7 +433,7 @@ export function Datasets() {
               const nameStr = String(d.name ?? idStr)
               const formatStr = String(d.format ?? '—')
               const rowCount = d.rowCount
-              const rowsLabel = rowCount != null ? (t('datasets.rows', { count: typeof rowCount === 'number' ? formatCount(rowCount, locale) : String(rowCount) } as never) as string) : '—'
+              const rowsLabel = rowCount != null ? (t('datasets.rows', { count: typeof rowCount === 'number' ? formatCount(rowCount, locale) : String(rowCount) }) as string) : '—'
               const num = String(idx + 1).padStart(2, '0')
               return (
                 <NumberedRow

@@ -89,7 +89,7 @@ export function ListRow({
       return (
         <Badge
           key={badgeLabel}
-          variant={(badgeVariant ?? stateBadge(badgeLabel)) as never}
+          variant={(badgeVariant ?? stateBadge(badgeLabel))}
           title={human.hint ? `${human.label} · ${human.hint}` : human.label}
           className="motion-status font-mono text-xs leading-none"
         >

@@ -154,7 +154,7 @@ export function DeploymentDetail() {
           {(() => {
             const h = humanStateLabel(d.state, { t, domain: 'deployment' })
             return (
-              <Badge variant={stateBadge(d.state) as never} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="font-mono text-xs">{h.label}</Badge>
+              <Badge variant={stateBadge(d.state)} title={h.hint ? `${h.label} · ${h.hint}` : d.state} className="font-mono text-xs">{h.label}</Badge>
             )
           })()}
         </span>
@@ -323,11 +323,11 @@ export function DeploymentDetail() {
                     key={s}
                     num={n}
                     title={s}
-                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
+                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}
                     className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
-                      <Badge variant={stateBadge(s) as never} className={active ? 'ring-1 ring-[#6366F1]/20' : '' + ' font-mono text-xs'}>{s}</Badge>
+                      <Badge variant={stateBadge(s)} className={active ? 'ring-1 ring-[#6366F1]/20' : '' + ' font-mono text-xs'}>{s}</Badge>
                     </span>
                   </NumberedRow>
                 )
@@ -346,11 +346,11 @@ export function DeploymentDetail() {
                     key={s}
                     num={n}
                     title={s}
-                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
+                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}
                     className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
-                      <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                      <Badge variant={stateBadge(s)} className="font-mono text-xs">{s}</Badge>
                     </span>
                   </NumberedRow>
                 )
@@ -363,11 +363,11 @@ export function DeploymentDetail() {
                     key={s}
                     num={n}
                     title={s}
-                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
+                    description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}
                     className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
-                      <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                      <Badge variant={stateBadge(s)} className="font-mono text-xs">{s}</Badge>
                     </span>
                   </NumberedRow>
                 )
@@ -431,7 +431,7 @@ export function DeploymentDetail() {
                 <ol className="space-y-0" aria-label={t('deploymentDetail.timeline.title')}>
                   {timelineQ.data.events.map((ev, idx) => {
                     const suffix = ev.kind.split('.').pop() ?? ev.kind
-                    const label = t(`deploymentDetail.timeline.kinds.${suffix}`, { defaultValue: ev.kind } as never)
+                    const label = t(`deploymentDetail.timeline.kinds.${suffix}`, { defaultValue: ev.kind })
                     return (
                       <li key={`${ev.kind}:${ev.at}:${idx}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-enterprise-border py-2 last:border-0">
                         <span className="shrink-0 font-mono text-xs text-enterprise-muted">{formatDateTimeLocale(ev.at, locale)}</span>

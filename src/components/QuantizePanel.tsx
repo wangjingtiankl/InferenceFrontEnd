@@ -163,8 +163,12 @@ export function QuantizePanel() {
   }
 
   const options = opts.data ?? []
-  const preOptions = options.filter((o) => ['awq', 'gptq', 'gguf'].includes(o.method))
-  const rtOptions = options.filter((o) => ['bitsandbytes_4bit', 'fp8'].includes(o.method))
+  const preOptions = options.filter(
+    (o): o is QuantizationOption & { method: 'awq' | 'gptq' | 'gguf' } => ['awq', 'gptq', 'gguf'].includes(o.method),
+  )
+  const rtOptions = options.filter(
+    (o): o is QuantizationOption & { method: 'bitsandbytes_4bit' | 'fp8' } => ['bitsandbytes_4bit', 'fp8'].includes(o.method),
+  )
   const baseline = options.length ? Math.max(...options.map((o) => o.estimatedVramMb)) : null
 
   const handlePreClick = () => {
@@ -223,7 +227,7 @@ export function QuantizePanel() {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => void opts.refetch()} disabled={!versionId} loading={opts.isFetching as never}>
+          <Button size="sm" variant="outline" onClick={() => void opts.refetch()} disabled={!versionId} loading={opts.isFetching}>
             {opts.isFetching ? t('quantization.fetching') : t('quantization.fetchOptions', { defaultValue: '拉取选项' })}
           </Button>
         </div>
@@ -269,8 +273,8 @@ export function QuantizePanel() {
                       variant={isSelected ? 'default' : 'outline'}
                       className="mt-3 w-full font-mono text-xs"
                       onClick={() => {
-                        setPreMethod(o.method as never)
-                        setBits(o.bits as never)
+                        setPreMethod(o.method)
+                        setBits(o.bits === 8 ? 8 : 4)
                       }}
                     >
                       {isSelected ? t('quantization.picked') : t('quantization.pick')}
@@ -282,7 +286,7 @@ export function QuantizePanel() {
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-enterprise-muted">{t('quantization.selectedIs', { method: preMethod.toUpperCase(), bits })}</span>
-              <Button size="sm" onClick={handlePreClick} loading={pre.isPending as never} disabled={!versionId || pre.isPending}>
+              <Button size="sm" onClick={handlePreClick} loading={pre.isPending} disabled={!versionId || pre.isPending}>
                 {t('quantization.preQuantize', { defaultValue: '预量化' })}
               </Button>
               <Button size="sm" variant="outline" onClick={handleDismiss}>
@@ -319,7 +323,7 @@ export function QuantizePanel() {
                       {h.vram} · {h.speed} · {h.acc}
                     </div>
                     <div className="mt-1 font-mono text-xs text-enterprise-muted">{o.estimatedVramMb}MB</div>
-                    <Button size="sm" variant={isSel ? 'default' : 'outline'} className="mt-3 w-full font-mono text-xs" onClick={() => setSelectMethod(o.method as never)}>
+                    <Button size="sm" variant={isSel ? 'default' : 'outline'} className="mt-3 w-full font-mono text-xs" onClick={() => setSelectMethod(o.method)}>
                       {isSel ? t('quantization.picked') : t('quantization.pick')}
                     </Button>
                   </BlueprintGridCell>
@@ -327,7 +331,7 @@ export function QuantizePanel() {
               })}
             </BlueprintGrid>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => void sel.mutate()} loading={sel.isPending as never} disabled={!versionId || sel.isPending}>
+              <Button size="sm" variant="outline" onClick={() => void sel.mutate()} loading={sel.isPending} disabled={!versionId || sel.isPending}>
                 {t('quantization.select', { defaultValue: '应用运行时量化' })}
               </Button>
             </div>
@@ -337,7 +341,7 @@ export function QuantizePanel() {
 
       {(result || derived) && (
         <div ref={resultRef} tabIndex={-1} className="rounded-none border border-enterprise-border bg-enterprise-surface p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-          {derived && <Badge variant={stateBadge(String(derived.lifecycleState ?? 'available')) as never} className="font-mono text-xs">{String(derived.lifecycleState ?? 'available')}</Badge>}
+          {derived && <Badge variant={stateBadge(String(derived.lifecycleState ?? 'available'))} className="font-mono text-xs">{String(derived.lifecycleState ?? 'available')}</Badge>}
           <JsonViewer data={result} title={t('quantization.resultTitle', { defaultValue: '结果' })} defaultCollapsed={false} variant={derived ? 'result' : 'reference'} />
           {derived && (
             <div className="mt-2 font-mono text-xs text-enterprise-muted">

@@ -136,7 +136,7 @@ export function EvalDetail() {
             actions={
               run ? (
                 <>
-                  <Badge variant={stateBadge(run.state) as never} className="font-mono text-xs tabular-nums" title={run.state}>
+                  <Badge variant={stateBadge(run.state)} className="font-mono text-xs tabular-nums" title={run.state}>
                     {humanStateLabel(run.state, { t, domain: 'eval' }).label}
                   </Badge>
                   <CopyableId id={run.id} />

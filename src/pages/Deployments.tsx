@@ -751,7 +751,7 @@ export function Deployments() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-mono text-sm font-medium leading-none text-enterprise-text truncate">{String(mr.name ?? id)}</span>
-                          <Badge variant={stateBadge(String(mr.lifecycleState ?? 'secondary')) as never} className="shrink-0 font-mono text-xs">{String(mr.lifecycleState ?? '—')}</Badge>
+                          <Badge variant={stateBadge(String(mr.lifecycleState ?? 'secondary'))} className="shrink-0 font-mono text-xs">{String(mr.lifecycleState ?? '—')}</Badge>
                         </div>
                         <div className="mt-1 flex items-center gap-2 font-mono text-xs text-enterprise-muted">
                           <span>{shortId(id)}</span>
@@ -1109,9 +1109,9 @@ export function Deployments() {
                     <span className={`font-mono text-xs font-semibold tracking-tight ${present ? 'text-white' : 'text-enterprise-muted'}`}>{h.label}</span>
                     {cnt > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-enterprise-indigo px-1.5 font-mono text-xs font-bold text-white tabular-nums">{cnt}</span> : <span className="font-mono text-xs text-enterprise-subtle">0</span>}
                   </div>
-                  <p className={`mt-1 font-mono text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}</p>
+                  <p className={`mt-1 font-mono text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}</p>
                   <span className="mt-2 inline-flex">
-                    <Badge variant={stateBadge(s) as never} className="font-mono text-xs" title={s}>{s}</Badge>
+                    <Badge variant={stateBadge(s)} className="font-mono text-xs" title={s}>{s}</Badge>
                   </span>
                 </div>
               )
@@ -1137,9 +1137,9 @@ export function Deployments() {
                       <span className={`font-mono text-xs font-medium tracking-tight ${present ? 'text-white font-bold' : 'text-enterprise-subtle'}`}>{h.label}</span>
                       <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-enterprise-indigo text-white font-bold' : 'bg-enterprise-border text-enterprise-subtle'}`}>{cnt}</span>
                     </div>
-                    <p className={`mt-0.5 font-mono text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}</p>
+                    <p className={`mt-0.5 font-mono text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}</p>
                     <span className="mt-1 inline-flex">
-                      <Badge variant={stateBadge(s) as never} className="font-mono text-xs scale-90 origin-left" title={s}>{s}</Badge>
+                      <Badge variant={stateBadge(s)} className="font-mono text-xs scale-90 origin-left" title={s}>{s}</Badge>
                     </span>
                   </div>
                 )
@@ -1156,7 +1156,7 @@ export function Deployments() {
               const h = humanStateLabel(s, { t, domain: 'deployment' })
               return (
                 <span key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs ${present ? 'border-enterprise-indigo bg-[#6366F1]/15 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted opacity-70'}`}>
-                  <Badge variant={stateBadge(s) as never} className="font-mono text-xs scale-90" title={s}>{s}</Badge>
+                  <Badge variant={stateBadge(s)} className="font-mono text-xs scale-90" title={s}>{s}</Badge>
                   <span className="tabular-nums">{cnt}</span>
                   <span className="hidden sm:inline text-enterprise-subtle">{h.label}</span>
                 </span>
@@ -1184,11 +1184,11 @@ export function Deployments() {
                       key={s}
                       num={n}
                       title={s}
-                      description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s } as never)}
+                      description={t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}
                       className="focus-visible:ring-enterprise-indigo"
                     >
                       <span className="mt-1 inline-flex items-center gap-2">
-                        <Badge variant={stateBadge(s) as never} className="font-mono text-xs">{s}</Badge>
+                        <Badge variant={stateBadge(s)} className="font-mono text-xs">{s}</Badge>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{stateCounts[s] ?? 0}</span>
                       </span>
                     </NumberedRow>

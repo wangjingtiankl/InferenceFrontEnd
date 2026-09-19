@@ -505,7 +505,7 @@ export function Eval() {
               return (
                 <NumberedRow key={r.id} num={num} title={t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={stateBadge(r.state) as never} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
+                    <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {r.candidateSummary && r.baseSummary ? (
                       <>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.list.avgScores', { candidate: r.candidateSummary.avgScore.toFixed(2), base: r.baseSummary.avgScore.toFixed(2) })}</span>
