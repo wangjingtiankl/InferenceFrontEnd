@@ -54,8 +54,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 1. **`GET /models/:m/versions` (list)** — no such backend route; the console calls it. Filled in.
 2. **`GET /dispatch/config`** — no such backend route; the GPU panel calls it. Filled in.
 3. **`/auth/session`** — backend has only `/auth/me`; the console's fallback needs a 401-when-unauthenticated endpoint (a 200 `{user:null}` peels to a truthy object and defeats the login redirect).
-4. **`/billing/*/usage`** — returns the backend's flat totals object plus `count/totalTokens/totalCostCny` (what `getBillingRollup` reads). No records array: the peeler would strip it and lose the totals. Chartable hourly records live on `/observability/usage`.
-5. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
+4. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 
 Former deviations 4-6 of the pre-C3 list (`/gpu/catalog` returned flat `{specs,…}`, `POST /sizing/plan` returned the plan flat, `/quantization/options/:v` carried an extra `versionId`) existed only because the console peeler could not unwrap `{catalog}`/`{plan}`/`{options}`. The peeler now owns those shapes (transport.ts singleton exceptions `catalog`/`plan` + the lone-array rule), so the mock restores the backend-wrapped wire exactly. `POST /sizing/plan` still also accepts the wizard's `{modelId,versionId}` body in addition to the backend's `{detection,catalog,overrides}`.
 

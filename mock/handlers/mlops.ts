@@ -1,11 +1,11 @@
 // Datasets, training lifecycle, eval runs, billing, observability.
-// Billing returns the backend's flat rollup object; observability/usage returns an
-// hourly records array (the console's buildDailySeries charts it).
+// Billing/observability usage endpoints return the backend's aggregate objects
+// ({usage: MeteredUsage} / {usage: {inference,training,storage}, advancedAccess}).
 
 import { fail, ok, type Ctx, type Route } from '../router'
 import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractPaymentRow, type ContractBalanceRow } from '../db'
 import { setJobState, trainingProgress, setEvalRunState } from '../machines'
-import { bodyObject, hashInt, notFoundInOrg, requireFields, resolveOrg } from './util'
+import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from './util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
@@ -49,24 +49,49 @@ function usageRecords(db: Ctx['db'], start: Date, end: Date): { periodStart: str
   })
 }
 
-function flatTotals(records: { periodStart: string; periodEnd: string; qty: number; costCny: number }[], tokenProxy: boolean) {
-  const totalTokens = records.reduce((s, r) => s + r.qty, 0)
-  const totalCostCny = Number(records.reduce((s, r) => s + r.costCny, 0).toFixed(4))
-  const periodStart = records[0]?.periodStart ?? new Date(0).toISOString()
-  const periodEnd = records[records.length - 1]?.periodEnd ?? new Date(0).toISOString()
+// Real wire shape (metering.queryUsage): {usage: {value, periodStart, periodEnd,
+// aggregation, source, rollupLag}} — one aggregate object, no record list. value is
+// GPU-seconds for the inference/training meters and the CNY charge for storage.
+function meteredUsage(value: number, start: Date, end: Date, unit?: string) {
   return {
-    // Backend shape: usage = single flat totals object (metering.queryUsage rollup).
-    usage: { value: totalCostCny, periodStart, periodEnd, aggregation: 'hourly', source: 'rollup' as const, rollupLag: null },
-    // Frontend rollup fields (getBillingRollup reads count/totalTokens/totalCostCny).
-    // Deliberately no `records`/`items`/`data` array here: peelToCanonical would strip
-    // the object to the bare array and the totals would be lost.
-    count: records.length,
-    totalTokens: tokenProxy ? totalTokens : undefined,
-    totalCostCny,
-    totalCost: totalCostCny,
-    periodStart,
-    periodEnd,
+    value: Number(value.toFixed(4)),
+    ...(unit !== undefined ? { unit } : {}),
+    periodStart: start.toISOString(),
+    periodEnd: end.toISOString(),
+    aggregation: 'sum',
+    source: 'rollup' as const,
+    rollupLag: null,
   }
+}
+
+// Inference GPU-seconds for the window — the billed lines carry real gpu-second
+// quantities (request forward-pass + occupancy cold/idle), same meter the real
+// backend rolls up.
+function inferenceGpuSeconds(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return ctx.db.billingLines
+    .filter((l) => l.orgId === orgId)
+    .filter((l) => {
+      const t = new Date(l.billedAt).getTime()
+      return t >= start.getTime() && t <= end.getTime()
+    })
+    .reduce((s, l) => s + l.billedGpuSeconds, 0)
+}
+
+// Training GPU-seconds for the window — elapsed job time × gpuCount per job.
+function trainingGpuSeconds(ctx: Ctx, orgId: string, start: Date, end: Date): number {
+  return ctx.db.jobs
+    .filter((j) => j.orgId === orgId)
+    .map((j) => {
+      const startT = Math.max(new Date(j.createdAt).getTime(), start.getTime())
+      const endT = Math.min(ctx.db.now(), end.getTime())
+      return Math.max(0, Math.round((endT - startT) / 1000)) * j.gpuCount
+    })
+    .reduce((s, q) => s + q, 0)
+}
+
+// Storage charge (CNY) for the window — ~10% of the seeded inference cost basis.
+function storageCostCny(ctx: Ctx, start: Date, end: Date): number {
+  return usageRecords(ctx.db, start, end).reduce((s, r) => s + r.costCny * 0.1, 0)
 }
 
 // ── Contract-settlement wire helpers ──
@@ -440,7 +465,7 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, flatTotals(usageRecords(ctx.db, start, end), true))
+      ok(ctx, 200, { usage: meteredUsage(inferenceGpuSeconds(ctx, org.orgId, start, end), start, end) })
     },
   },
   {
@@ -498,24 +523,7 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      // GPU-seconds rollup from training jobs in the window.
-      const records = ctx.db.jobs
-        .filter((j) => j.orgId === org.orgId)
-        .map((j) => {
-          const startT = Math.max(new Date(j.createdAt).getTime(), start.getTime())
-          const endT = Math.min(ctx.db.now(), end.getTime())
-          const seconds = Math.max(0, Math.round((endT - startT) / 1000))
-          const gpu = ctx.db.gpuTypes.find((g) => g.id === j.gpuType)
-          const rate = gpu?.pricePerSecondCny ?? 0.0061
-          return {
-            periodStart: new Date(startT).toISOString(),
-            periodEnd: new Date(endT).toISOString(),
-            qty: seconds * j.gpuCount,
-            costCny: Number((seconds * j.gpuCount * rate).toFixed(4)),
-          }
-        })
-        .filter((r) => r.qty > 0)
-      ok(ctx, 200, flatTotals(records, false))
+      ok(ctx, 200, { usage: meteredUsage(trainingGpuSeconds(ctx, org.orgId, start, end), start, end) })
     },
   },
   {
@@ -525,13 +533,7 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      const records = usageRecords(ctx.db, start, end).map((r) => ({
-        periodStart: r.periodStart,
-        periodEnd: r.periodEnd,
-        qty: 12_800_000_000, // ~12.8GB mocked snapshots
-        costCny: Number((r.costCny * 0.1).toFixed(4)),
-      }))
-      ok(ctx, 200, flatTotals(records, false))
+      ok(ctx, 200, { usage: meteredUsage(storageCostCny(ctx, start, end), start, end) })
     },
   },
   {
@@ -577,20 +579,18 @@ export const mlopsRoutes: Route[] = [
       const gpuCount = Math.max(1, Number(b.gpuCount ?? 1) || 1)
       const gpu = ctx.db.gpuTypes.find((g) => g.id === b.gpuType) ?? ctx.db.gpuTypes[0]!
       // Heuristic: 6 × params × tokens seconds on the offered GPU, ~512 tokens/row/epoch.
+      // Real wire shape: {estimate: {estimatedCostCny, estimatedGpuSeconds,
+      // confidence, marginPercent}} — 'estimate' is a singletonAlways peel key.
       const tokens = datasetRows * 512 * epochs
       const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6 / gpuCount)
       const estimatedCostCny = Number((gpuSeconds * gpu.pricePerSecondCny * gpuCount).toFixed(2))
       ok(ctx, 200, {
-        estimatedCostCny,
-        cost: estimatedCostCny, // getBillingRollup(result)?.cost on Billing.tsx
-        totalCostCny: estimatedCostCny,
-        estimatedGpuSeconds: gpuSeconds,
-        gpuHours: Number((gpuSeconds / 3600).toFixed(2)),
-        confidence: 'heuristic',
-        marginPercent: 15,
-        gpuType: gpu.id,
-        gpuCount,
-        tokens,
+        estimate: {
+          estimatedCostCny,
+          estimatedGpuSeconds: gpuSeconds,
+          confidence: 'heuristic',
+          marginPercent: 15,
+        },
       })
     },
   },
@@ -876,15 +876,23 @@ export const mlopsRoutes: Route[] = [
 
   // ── Observability ──
   {
-    // Hourly records array — the console peels `records` and charts it via
-    // buildDailySeries (periodStart + costCny + qty per record).
+    // Real wire shape: {usage: {inference, training, storage: UsageBreakdown},
+    // advancedAccess: {granted}} — per-domain aggregate + feature gate, no record
+    // list. Two object keys → peelToCanonical keeps the whole envelope.
     method: 'GET',
     pattern: '/observability/usage',
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const { start, end } = windowFrom(ctx)
-      ok(ctx, 200, { records: usageRecords(ctx.db, start, end) })
+      ok(ctx, 200, {
+        usage: {
+          inference: meteredUsage(inferenceGpuSeconds(ctx, org.orgId, start, end), start, end, 'gpu-second'),
+          training: meteredUsage(trainingGpuSeconds(ctx, org.orgId, start, end), start, end, 'gpu-second'),
+          storage: meteredUsage(storageCostCny(ctx, start, end), start, end, 'cny'),
+        },
+        advancedAccess: { granted: true },
+      })
     },
   },
   {
@@ -896,22 +904,6 @@ export const mlopsRoutes: Route[] = [
       const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
       if (!d) return void notFoundInOrg(ctx, 'observability.DEPLOYMENT_NOT_FOUND', 'Deployment')
       const health = d.state === 'ready' ? 'healthy' : d.state === 'idle' ? 'idle' : d.state === 'scaled_to_zero' ? 'stopped' : d.state === 'failed' ? 'unhealthy' : 'starting'
-      const h = hashInt(d.id + new Date().toISOString().slice(0, 13))
-      const metrics = {
-        requests: 120 + (h % 400),
-        tokensIn: 48_000 + (h % 90_000),
-        tokensOut: 31_000 + (h % 70_000),
-        gpuSeconds: Math.round((ctx.db.now() - d.stateChangedAt) / 1000) * d.gpuCount,
-        costCny: Number((((h % 900) + 100) / 100).toFixed(2)),
-        latency: { p50Ms: 180 + (h % 120), p95Ms: 420 + (h % 300) },
-        throughput: { tokensPerSecond: 900 + (h % 600), gpuUtilizationPct: 55 + (h % 35) },
-        vram: { usedMb: 14_000 + (h % 8_000), totalMb: 81_920 },
-      }
-      const series = Array.from({ length: 24 }, (_, i) => ({
-        t: new Date(ctx.db.now() - (23 - i) * 3600_000).toISOString(),
-        requests: 40 + ((h + i * 37) % 220),
-        tokens: 4_000 + ((h + i * 91) % 18_000),
-      }))
       ok(ctx, 200, {
         deployment: {
           deploymentId: d.id,
@@ -929,8 +921,6 @@ export const mlopsRoutes: Route[] = [
           endpointUrl: d.endpointUrl,
           createdAt: d.createdAt,
           updatedAt: d.updatedAt,
-          metrics,
-          series,
         },
       })
     },
@@ -943,7 +933,6 @@ export const mlopsRoutes: Route[] = [
       if (!org.ok) return
       const job = ctx.db.jobs.find((j) => j.id === ctx.params.jobId && j.orgId === org.orgId)
       if (!job) return void notFoundInOrg(ctx, 'observability.JOB_NOT_FOUND', 'Job')
-      const progress = trainingProgress(job)
       ok(ctx, 200, {
         job: {
           jobId: job.id,
@@ -960,9 +949,6 @@ export const mlopsRoutes: Route[] = [
           createdAt: job.createdAt,
           updatedAt: job.updatedAt,
           progress: { state: job.state, elapsedSeconds: Math.round((ctx.db.now() - job.stateChangedAt) / 1000) },
-          progressPercent: progress.percent,
-          metrics: progress.metrics,
-          steps: { currentStep: progress.currentStep, totalSteps: progress.totalSteps },
         },
       })
     },

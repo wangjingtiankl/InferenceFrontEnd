@@ -7,14 +7,12 @@ import { formatApiError, ApiError, GatewayApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
-import { buildDailySeries, fmtCny, formatCurrencyPair, type DailyPoint } from '@/lib/billing'
 import { useCountUp } from '@/lib/use-count-up'
-import { getBillingRollup, usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, fetchInferenceLines, fetchEvalCharges, ALIPAY_PROVIDER, PRO_MONTHLY_PRICE_ID, billingKeys } from '@/lib/resources/billing'
+import { usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, fetchInferenceLines, fetchEvalCharges, ALIPAY_PROVIDER, PRO_MONTHLY_PRICE_ID, billingKeys, type BillingUsageResponse, type TrainingCostEstimate } from '@/lib/resources/billing'
 import { invoicesKeys, fetchInvoices, requestInvoice, type Invoice, type InvoiceStatus, type InvoiceTitleType } from '@/lib/resources/invoices'
 import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
 import { JsonViewer } from '@/components/JsonViewer'
-import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart'
-import { BarChart3, TrendingUp, Loader2 } from '@/components/ui/icon'
+import { BarChart3, Loader2 } from '@/components/ui/icon'
 import { Calendar, ReceiptText } from 'lucide-react'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
@@ -33,256 +31,61 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
-import type { Locale } from '@/i18n/config'
 import type { EvalRunCharge, InferenceBillingLine } from '@/types/api'
 
-function formatSummary(data: unknown, locale: Locale, t: (k: string, o?: unknown) => string): string | null {
-  const rollup = getBillingRollup(data)
-  if (rollup) {
-    const parts: string[] = []
-    if (rollup.cost != null) parts.push(fmtCny(rollup.cost, locale))
-    if (rollup.tokens != null) parts.push(t('billing.tokensCount', { count: formatCount(rollup.tokens, locale) }))
-    if (rollup.records != null) parts.push(t('billing.recordsCount', { count: formatCount(rollup.records, locale) }))
-    return parts.join(' · ')
-  }
-  if (!data || typeof data !== 'object') return null
-  const obj = data as Record<string, unknown>
-  if (Array.isArray(obj.usage)) return t('billing.formatSummary.records', { count: formatCount(obj.usage.length, locale) })
-  if (Array.isArray(obj.items)) return t('billing.formatSummary.items', { count: formatCount(obj.items.length, locale) })
-  if (Array.isArray(obj.data)) return t('billing.formatSummary.entries', { count: formatCount((obj.data as unknown[]).length, locale) })
-  const keys = Object.keys(obj)
-  if (keys.length === 0) return t('billing.emptyObject')
-  return keys.slice(0, 4).join(', ')
-}
-
+// Usage aggregate block — GET /billing/{domain}/usage peels to {usage: MeteredUsage}
+// ({value, periodStart, periodEnd, aggregation, source, rollupLag}). value is
+// GPU-seconds for inference/training and the CNY charge for storage.
 function UsageBlock({
   query,
   emptyLabel,
+  unit,
 }: {
-  query: { data: unknown; isLoading: boolean; isFetching?: boolean; isError: boolean; error: unknown; refetch?: () => void }
+  query: { data: BillingUsageResponse | undefined; isLoading: boolean; isFetching?: boolean; isError: boolean; error: unknown; refetch?: () => void }
   emptyLabel: string
+  unit: 'gpu-second' | 'cny'
 }) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
   const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
-  const usdFmt = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), [])
   if (query.isLoading) return <ListSkeleton count={3} />
   if (query.isError) {
     const msg = query.error instanceof Error ? query.error.message : t('billing.failedToLoad')
     return <ListError message={msg} onRetry={query.refetch} />
   }
-  if (query.data !== undefined && query.data !== null) {
-    const isEmptyArray = Array.isArray(query.data) && query.data.length === 0
-    const isEmptyObj =
-      typeof query.data === 'object' &&
-      !Array.isArray(query.data) &&
-      Object.keys(query.data as object).length === 0
-    const nested = query.data as Record<string, unknown>
-    const nestedEmpty =
-      nested &&
-      typeof nested === 'object' &&
-      ((Array.isArray(nested.usage) && (nested.usage as unknown[]).length === 0) ||
-        (Array.isArray(nested.items) && (nested.items as unknown[]).length === 0) ||
-        (Array.isArray(nested.data) && (nested.data as unknown[]).length === 0))
-
-    if (isEmptyArray || isEmptyObj || nestedEmpty) {
-      return (
-        <EmptyState illustration="generic" title={emptyLabel} description={t('billing.tryWiderDateRange')} />
-      )
-    }
-    const rollup = getBillingRollup(query.data)
-    const hasDeploymentCost = (() => {
-      const keywords = ['deploy', 'gpu', 'inference']
-      const deepHas = (v: unknown, depth = 0): boolean => {
-        if (depth > 4 || v == null) return false
-        if (typeof v !== 'object') return false
-        const obj = v as Record<string, unknown>
-        for (const k of Object.keys(obj)) {
-          const low = k.toLowerCase()
-          if (keywords.some((kw) => low.includes(kw))) return true
-          const val = obj[k]
-          if (val != null && typeof val === 'object' && deepHas(val, depth + 1)) return true
-        }
-        if (Array.isArray(v)) {
-          for (const item of v as unknown[]) if (deepHas(item as unknown, depth + 1)) return true
-        }
-        return false
-      }
-      try {
-        return deepHas(query.data)
-      } catch {
-        return false
-      }
-    })()
-    const formatTokensCompact = (n: number): string => {
-      if (!Number.isFinite(n)) return '—'
-      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-      if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-      return formatCount(n, locale)
-    }
-    if (rollup) {
-      const costMain =
-        rollup.cost != null
-          ? `${cnyFmt.format(rollup.cost)} · ~${usdFmt.format(rollup.cost * 0.14)}`
-          : '—'
-      const costPair = rollup.cost != null ? formatCurrencyPair(rollup.cost, locale) : '—'
-      const tokensMain = rollup.tokens != null ? formatTokensCompact(rollup.tokens) : '—'
-      const tokensFull = rollup.tokens != null ? formatCount(rollup.tokens, locale) : '—'
-      const recordsMain = rollup.records != null ? formatCount(rollup.records, locale) : '—'
-      return (
-        <div className="space-y-2">
-          <div className="grid grid-cols-3 gap-px bg-enterprise-border border border-enterprise-border">
-            <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.cost')}</div>
-              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">{costMain}</div>
-              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{costPair}</div>
-            </div>
-            <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.tokensLabel')}</div>
-              <div
-                className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text"
-                title={rollup.tokens != null ? String(rollup.tokens) : undefined}
-              >
-                {tokensMain}
-              </div>
-              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{t('billing.tokensWithCount', { count: tokensFull })}</div>
-            </div>
-            <div className="bg-enterprise-surface p-3">
-              <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('billing.records')}</div>
-              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">{recordsMain}</div>
-              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{t('billing.recordsSuffix')}</div>
-            </div>
-          </div>
-          <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
-            {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
-          </p>
-          {hasDeploymentCost ? (
-            <Link
-              to="/observability"
-              className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {t('billing.viewByDeployment')}
-            </Link>
-          ) : null}
-          <TerminalCardDark className="p-0 overflow-hidden">
-            <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
-            <div className="p-2">
-              <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
-            </div>
-          </TerminalCardDark>
-        </div>
-      )
-    }
-    // rollup null but data is object — human MetricGrid with mapped keys
-    if (typeof query.data === 'object' && !Array.isArray(query.data)) {
-      const obj = query.data as Record<string, unknown>
-      const entries = Object.entries(obj).slice(0, 12)
-      if (entries.length > 0) {
-        // display-layer field label map — Chinese labels with original key kept as muted title
-        const labelMap: Record<string, string> = {
-          periodStart: t('common.labels.periodStart'),
-          periodEnd: t('common.labels.periodEnd'),
-          qty: t('common.labels.qty'),
-          costCny: t('common.labels.costCny'),
-          deploymentId: t('common.labels.deploymentId'),
-          cost: t('common.labels.cost'),
-          totalCost: t('common.labels.totalCost'),
-          totalCostCny: t('common.labels.totalCostCny'),
-          tokens: t('common.labels.tokens'),
-          totalTokens: t('common.labels.totalTokens'),
-          records: t('common.labels.records'),
-          count: t('common.labels.count'),
-          gpuSeconds: t('common.labels.gpuSeconds'),
-          gpu: t('common.labels.gpu'),
-        }
-        const formatVal = (k: string, v: unknown): string => {
-          if (v == null) return '—'
-          if (typeof v === 'number' && Number.isFinite(v)) {
-            const lk = k.toLowerCase()
-            if (lk.includes('cost')) return `${cnyFmt.format(v)} · ~${usdFmt.format(v * 0.14)}`
-            if (lk.includes('token')) return formatTokensCompact(v)
-            if (lk.includes('gpu')) return `${formatCount(v, locale)}s`
-            return formatCount(v, locale)
-          }
-          if (typeof v === 'string' || typeof v === 'boolean') return String(v)
-          if (Array.isArray(v)) return t('billing.itemsCount', { count: formatCount(v.length, locale) })
-          try {
-            const s = String(v)
-            if (s === '[object Object]') {
-              const keys = Object.keys(v as object)
-              return keys.length ? t('billing.keysCount', { count: formatCount(keys.length, locale) }) : '{}'
-            }
-            return s.length > 80 ? `${s.slice(0, 80)}…` : s
-          } catch {
-            return '[object]'
-          }
-        }
-        return (
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
-              {entries.map(([k, v]) => {
-                const label = labelMap[k] ?? labelMap[k.toLowerCase()] ?? k
-                const rawStr = typeof v === 'string' ? v : ''
-                const isLongPath = rawStr.length > 28 && (rawStr.includes('s3://') || rawStr.includes('/') || rawStr.includes('manifest'))
-                return (
-                  <div key={k} className="bg-enterprise-surface p-3">
-                    <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle" title={k}>
-                      {label}
-                    </div>
-                    {isLongPath ? (
-                      <div className="mt-1 max-w-[28ch] truncate" title={rawStr}>
-                        <CopyableId value={rawStr} len={60} monoClassName="max-w-[28ch] truncate font-mono text-sm font-semibold tabular-nums" className="max-w-[28ch]" />
-                      </div>
-                    ) : (
-                      <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text truncate" title={String(v ?? '')}>
-                        {formatVal(k, v)}
-                      </div>
-                    )}
-                    <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">{k}</div>
-                  </div>
-                )
-              })}
-            </div>
-            <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
-              {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
-            </p>
-            {hasDeploymentCost ? (
-              <Link
-                to="/observability"
-                className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              >
-                {t('billing.viewByDeployment')}
-              </Link>
-            ) : null}
-            <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
-              <div className="p-2">
-                <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
-              </div>
-            </TerminalCardDark>
-          </div>
-        )
-      }
-    }
-    const summary = formatSummary(query.data, locale, t)
+  const usage = query.data?.usage
+  if (usage && usage.value > 0) {
+    const valueMain = unit === 'cny' ? cnyFmt.format(usage.value) : `${formatCount(Math.round(usage.value), locale)}s`
     return (
       <div className="space-y-2">
-        {summary ? (
-          <div className="border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
-            {summary} <span aria-hidden="true">·</span> {t('billing.inRangeSuffix')}
+        <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
+          <div className="bg-enterprise-surface p-3">
+            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">
+              {unit === 'cny' ? t('billing.cost') : t('common.labels.gpuSeconds')}
+            </div>
+            <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(usage.value)}>
+              {valueMain}
+            </div>
+            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">
+              {unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'}
+            </div>
           </div>
-        ) : null}
-        <p className="font-mono text-sm tabular-nums text-enterprise-subtle">
-          {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
-        </p>
-        {hasDeploymentCost ? (
-          <Link
-            to="/observability"
-            className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            {t('billing.viewByDeployment')}
-          </Link>
-        ) : null}
+          <div className="bg-enterprise-surface p-3">
+            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('observability.labels.aggregation')}</div>
+            <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">
+              {usage.aggregation} · {usage.source}
+            </div>
+            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">
+              {formatDateLocale(usage.periodStart, locale)} – {formatDateLocale(usage.periodEnd, locale)}
+            </div>
+          </div>
+        </div>
+        <Link
+          to="/observability"
+          className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+        >
+          {t('billing.viewByDeployment')}
+        </Link>
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
@@ -313,28 +116,10 @@ function AnimatedCny({ value, className }: { value: number; className?: string }
   return <span className={className}>{cnyFmt.format(display)}</span>
 }
 
-function InRangeTotals({ series }: { series: DailyPoint[] }) {
-  const { t } = useTranslation()
-  const { locale } = useLocale()
-  const cnyFmt = useMemo(
-    () => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }),
-    [locale],
-  )
-  const cost = useCountUp(series.reduce((s, d) => s + d.cost, 0), { precision: 2 })
-  const tokens = useCountUp(series.reduce((s, d) => s + d.tokens, 0))
-  const requests = useCountUp(series.reduce((s, d) => s + d.requests, 0))
-  return (
-    <>
-      {t('billing.inRangeTotals', { cost: cnyFmt.format(cost), tokens: formatCount(tokens, locale), requests: formatCount(requests, locale) })} {t('billing.inRangeSuffix')}
-    </>
-  )
-}
-
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
   const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
-  const usdFmt = useMemo(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }), [])
   const { activeOrgId } = useOrg()
   const weekAgoIso = toDateInput(new Date(Date.now() - 7 * 864e5).toISOString())
   const todayIso = toDateInput(new Date().toISOString())
@@ -343,7 +128,6 @@ export function Billing() {
   const [range, setRange] = useState(() => ({ from: weekAgoIso, to: todayIso }))
   const [dateError, setDateError] = useState<string | null>(null)
   const [lastFetchedAt, setLastFetchedAt] = useState<Date | null>(null)
-  const [metric, setMetric] = useState<'cost' | 'tokens' | 'requests'>('cost')
   function isInvalidRange(a: string, b: string): boolean {
     if (!a || !b) return true
     const da = new Date(a)
@@ -401,33 +185,11 @@ export function Billing() {
 
   const isFetching = !!inference.isFetching || !!training.isFetching || !!storage.isFetching
 
-  const inferenceRollup = getBillingRollup(inference.data)
-  const trainingRollup = getBillingRollup(training.data)
-  const storageRollup = getBillingRollup(storage.data)
-  const totalCost = (inferenceRollup?.cost ?? 0) + (trainingRollup?.cost ?? 0) + (storageRollup?.cost ?? 0)
-  const totalTokens = (inferenceRollup?.tokens ?? 0) + (trainingRollup?.tokens ?? 0) + (storageRollup?.tokens ?? 0)
-  const hasAnyData = inference.data != null || training.data != null || storage.data != null
-  const rollupReady = !inference.isLoading && !training.isLoading && !storage.isLoading
-
-  const dailySeries = useMemo(
-    () => buildDailySeries(inference.data, training.data, storage.data),
-    [inference.data, training.data, storage.data],
-  )
-
-  const chartPoints = useMemo(() => {
-    return dailySeries.map((d) => ({
-      date: d.date,
-      value: metric === 'cost' ? d.cost : metric === 'tokens' ? d.tokens : d.requests,
-    }))
-  }, [dailySeries, metric])
-
-  const metricFormatter = useMemo(() => {
-    if (metric === 'cost') return (v: number) => cnyFmt.format(v)
-    if (metric === 'tokens') return (v: number) => formatCount(Math.round(v), locale)
-    return (v: number) => formatCount(Math.round(v), locale)
-  }, [metric, cnyFmt, locale])
-
-  const metricLabel = metric === 'cost' ? t('billing.costLabelWithCurrency') : metric === 'tokens' ? t('billing.tokensLabel') : t('billing.requestsLabel')
+  const inferenceUsage = inference.data?.usage
+  const trainingUsage = training.data?.usage
+  const storageUsage = storage.data?.usage
+  const usageReady = !inference.isLoading && !training.isLoading && !storage.isLoading
+  const hasAnyData = (inferenceUsage?.value ?? 0) > 0 || (trainingUsage?.value ?? 0) > 0 || (storageUsage?.value ?? 0) > 0
 
   const handleFetch = () => {
     if (!from || !to) {
@@ -458,7 +220,12 @@ export function Billing() {
   }
 
   const handleCopyTotal = async () => {
-    const text = `${cnyFmt.format(totalCost)} ${t('billing.currencyCny')} · ${formatDateLocale(range.from, locale)} – ${formatDateLocale(range.to, locale)}`
+    const text = [
+      `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s`,
+      `${t('billing.trainingLabel')} ${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s`,
+      `${t('billing.storageLabel')} ${cnyFmt.format(storageUsage?.value ?? 0)}`,
+      `${formatDateLocale(range.from, locale)} – ${formatDateLocale(range.to, locale)}`,
+    ].join(' · ')
     try {
       await navigator.clipboard.writeText(text)
     } catch {
@@ -582,29 +349,21 @@ export function Billing() {
       ) : null}
 
 
-      {/* Total strip — blueprint cell */}
+      {/* Usage strip — the real aggregates: inference/training GPU-seconds + storage CNY */}
       <BlueprintGrid>
         <BlueprintGridCell>
           <div className="flex flex-wrap items-baseline gap-4">
             <div className="flex flex-col gap-1">
-              <AnimatedCny className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" value={rollupReady && hasAnyData ? totalCost : 0} />
+              <AnimatedCny className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" value={usageReady ? (storageUsage?.value ?? 0) : 0} />
               <span className="font-mono text-sm tabular-nums text-enterprise-muted">
-                {t('billing.currencyCny')} <span aria-hidden="true">·</span> {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
-                {!hasAnyData && rollupReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
+                {t('billing.storageLabel')} {t('billing.currencyCny')} <span aria-hidden="true">·</span> {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+                {!hasAnyData && usageReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
               </span>
             </div>
             <div className="flex flex-wrap items-baseline gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
-              <span>{t('billing.inferenceLabel')} <AnimatedCny value={inferenceRollup?.cost ?? 0} /></span>
+              <span>{t('billing.inferenceLabel')} {formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s</span>
               <span aria-hidden="true">·</span>
-              <span>{t('billing.trainingLabel')} <AnimatedCny value={trainingRollup?.cost ?? 0} /></span>
-              <span aria-hidden="true">·</span>
-              <span>{t('billing.storageLabel')} <AnimatedCny value={storageRollup?.cost ?? 0} /></span>
-              {totalTokens > 0 ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{t('billing.tokensCount', { count: formatCount(totalTokens, locale) })}</span>
-                </>
-              ) : null}
+              <span>{t('billing.trainingLabel')} {formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s</span>
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {lastFetchedAt ? (
@@ -620,7 +379,7 @@ export function Billing() {
           <p className="mt-3 font-mono text-sm tabular-nums text-enterprise-subtle">
             {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
           </p>
-          {hasAnyData && (inferenceRollup?.cost != null || trainingRollup?.cost != null) ? (
+          {hasAnyData ? (
             <Link
               to="/observability"
               className="mt-2 inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
@@ -631,98 +390,8 @@ export function Billing() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      {/* Daily time series — p-0 cell with TimeSeriesChart mono axes, no card shadow outside grid */}
-      <BlueprintGrid>
-        <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('billing.dailyOverview')}</h2>
-            </div>
-            <div className="flex items-center gap-1 border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('billing.metricSwitch')}>
-              {(['cost', 'tokens', 'requests'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={metric === m}
-                  onClick={() => setMetric(m)}
-                  className={
-                    metric === m
-                      ? 'bg-enterprise-indigo px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-text'
-                      : 'px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text'
-                  }
-                >
-                  {m === 'cost' ? t('billing.costLabel') : m === 'tokens' ? t('billing.tokensLabel') : t('billing.requestsLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="px-2 py-2 flex items-center gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
-            <TrendingUp className="h-3.5 w-3.5 text-enterprise-muted" aria-hidden="true" />
-            <span>
-              {t('billing.dailyRange', { metric: t(metric === 'cost' ? 'billing.costLabel' : metric === 'tokens' ? 'billing.tokensLabel' : 'billing.requestsLabel'), count: dailySeries.length, plural: locale === 'en' && dailySeries.length !== 1 ? 's' : '' })}{' '}
-              {metric === 'cost'
-                ? t('billing.metricSuffix.costCny')
-                : metric === 'tokens'
-                  ? t('billing.metricSuffix.tokensQty')
-                  : t('billing.metricSuffix.requestCount')}
-            </span>
-          </div>
-          <div className="p-4 bg-enterprise-surface">
-            {(inference.isLoading || training.isLoading || storage.isLoading) &&
-            dailySeries.length === 0 &&
-            !inference.data &&
-            !training.data &&
-            !storage.data ? (
-              <div className="space-y-2" aria-busy="true">
-                <div className="h-[220px] bg-enterprise-border motion-safe:animate-pulse border border-enterprise-border" />
-                <div className="h-4 w-40 bg-enterprise-border motion-safe:animate-pulse border border-enterprise-border" />
-              </div>
-            ) : (
-              <TimeSeriesChart
-                data={chartPoints}
-                metricLabel={metricLabel}
-                valueFormatter={metricFormatter}
-                ariaLabel={t('billing.chartAria', { metricLabel, from: formatDateLocale(range.from, locale), to: formatDateLocale(range.to, locale), defaultValue: `Billing daily ${metricLabel} from ${formatDateLocale(range.from, locale)} to ${formatDateLocale(range.to, locale)}` }) as string}
-                emptyText={t('billing.noUsageInRangeChart')}
-              />
-            )}
-            {dailySeries.length > 0 ? (
-              <p className="mt-3 font-mono text-[13px] tabular-nums leading-5 text-enterprise-muted">
-                <InRangeTotals series={dailySeries} />
-              </p>
-            ) : null}
-          </div>
-        </BlueprintGridCell>
-      </BlueprintGrid>
-
-      {/* Daily rollups + pricing tiers as hover rows inside BlueprintGrid gap-px bg-enterprise-border */}
-      <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
-        <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
-            {t('billing.dailyRollupsTitle', { count: dailySeries.length })}
-          </div>
-          {dailySeries.length === 0 ? (
-            <div className="p-6 text-center font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noDailyRollups')}</div>
-          ) : (
-            <div>
-              {dailySeries.map((d, idx) => (
-                <PricingRow
-                  key={d.date}
-                  title={formatDateLocale(d.date, locale)}
-                  description={`${t('billing.tokensCount', { count: formatCount(d.tokens, locale) })} · ${t('billing.requestsCount', { count: formatCount(d.requests, locale) })}`}
-                  price={cnyFmt.format(d.cost)}
-                  period={t('billing.pricing.dailyPeriod')}
-                  badge={`${String(idx + 1).padStart(2, '0')}`}
-                  className="bg-enterprise-surface hover:bg-enterprise-raised"
-                />
-              ))}
-            </div>
-          )}
-          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
-            {t('billing.rollupsVia', { count: dailySeries.length })}
-          </div>
-        </BlueprintGridCell>
+      {/* Pricing tiers — static rate card */}
+      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
             {t('billing.pricingTiersTitle')}
@@ -767,6 +436,7 @@ export function Billing() {
               refetch: inference.refetch,
             }}
             emptyLabel={t('billing.noInferenceUsage')}
+            unit="gpu-second"
           />
         </BlueprintGridCell>
 
@@ -783,6 +453,7 @@ export function Billing() {
               refetch: training.refetch,
             }}
             emptyLabel={t('billing.noTrainingUsage')}
+            unit="gpu-second"
           />
         </BlueprintGridCell>
 
@@ -799,6 +470,7 @@ export function Billing() {
               refetch: storage.refetch,
             }}
             emptyLabel={t('billing.noStorageUsage')}
+            unit="cny"
           />
         </BlueprintGridCell>
       </BlueprintGrid>
@@ -817,9 +489,9 @@ export function Billing() {
             {t('billing.quickRefsTitle')}
           </div>
           {[
-            { n: '01', t: t('billing.quickRefs.costTitle'), d: `total ${cnyFmt.format(totalCost)} · inference ${cnyFmt.format(inferenceRollup?.cost ?? 0)}` },
-            { n: '02', t: t('billing.tokensLabel'), d: `${t('billing.tokensCount', { count: formatCount(totalTokens, locale) })} · ${t('billing.dailyCount', { count: formatCount(dailySeries.length, locale) })}` },
-            { n: '03', t: t('billing.requestsLabel'), d: `${t('billing.requestsCount', { count: formatCount(dailySeries.reduce((s, x) => s + x.requests, 0), locale) })} ${t('billing.inRangeSuffix')}` },
+            { n: '01', t: t('billing.inferenceLabel'), d: `${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
+            { n: '02', t: t('billing.trainingLabel'), d: `${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
+            { n: '03', t: t('billing.storageLabel'), d: `${cnyFmt.format(storageUsage?.value ?? 0)} ${t('billing.inRangeSuffix')}` },
           ].map((r) => (
             <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-enterprise-surface hover:bg-enterprise-raised" />
           ))}
@@ -1137,7 +809,7 @@ function EstimateBox() {
   const [epochs, setEpochs] = useState<number>(3)
   const [gpuType, setGpuType] = useState('A100-80GB')
   const [gpuCount, setGpuCount] = useState<number>(1)
-  const [result, setResult] = useState<unknown>(null)
+  const [result, setResult] = useState<TrainingCostEstimate | null>(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
@@ -1169,8 +841,7 @@ function EstimateBox() {
     void handleEstimate()
   }
 
-  const rollup = getBillingRollup(result)
-  const costText = rollup?.cost != null ? cnyFmt.format(rollup.cost) : null
+  const costText = result != null ? cnyFmt.format(result.estimatedCostCny) : null
 
   const handleNumber = (setter: (v: number) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.valueAsNumber
@@ -1265,7 +936,7 @@ function EstimateBox() {
               aria-describedby="method-help"
             >
               <option value="lora">{t('billing.estimate.lora')}</option>
-              <option value="full">{t('billing.estimate.full')}</option>
+              <option value="full_ft">{t('billing.estimate.full')}</option>
             </Select>
             <p id="method-help" className="font-mono text-[12px] tabular-nums text-enterprise-muted">
               {t('billing.estimate.methodHelp')}

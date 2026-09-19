@@ -378,7 +378,7 @@
     },
     "summary": {
       "viewDetail": "View details",
-      "monthUsage": "{{count}} calls this month · {{cost}} (billed in CNY)"
+      "monthUsage": "{{gpuSeconds}} GPU·s inference this month"
     },
     "workflowHint": "Each step works alone — chain them for more",
     "datasets": {

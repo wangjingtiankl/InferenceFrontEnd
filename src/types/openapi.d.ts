@@ -3239,7 +3239,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            usage?: components["schemas"]["UsageRecord"][];
+                            usage?: components["schemas"]["MeteredUsage"];
                         };
                     };
                 };
@@ -3301,14 +3301,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inference usage (metered */
+        /** Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed) */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
-                    from?: string;
-                    to?: string;
+                    startDate?: string;
+                    endDate?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3322,7 +3322,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            usage?: components["schemas"]["UsageRecord"][];
+                            usage?: components["schemas"]["MeteredUsage"];
                         };
                     };
                 };
@@ -3421,12 +3421,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Training GPU-seconds + cost */
+        /** Training GPU-seconds aggregate (training_gpu_seconds meter) */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
+                    startDate?: string;
+                    endDate?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3434,12 +3436,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description usage */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            usage?: components["schemas"]["MeteredUsage"];
+                        };
+                    };
                 };
             };
         };
@@ -3463,7 +3468,10 @@ export interface paths {
         /** Estimate training cost */
         post: {
             parameters: {
-                query?: never;
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3471,21 +3479,26 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        orgId?: string;
-                        method?: string;
-                        gpuType?: string;
-                        gpuCount?: number;
-                        datasetRowCount?: number;
+                        modelSizeB: number;
+                        datasetRows: number;
+                        /** @enum {string} */
+                        method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
+                        epochs: number;
+                        gpuType: string;
+                        gpuCount: number;
                     };
                 };
             };
             responses: {
-                /** @description estimate */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            estimate?: components["schemas"]["TrainingCostEstimate"];
+                        };
+                    };
                 };
             };
         };
@@ -3502,12 +3515,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Storage bytes billing (hourly snapshots) */
+        /** Storage charge aggregate in CNY (storage_billing_snapshots, windowed) */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
+                    startDate?: string;
+                    endDate?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3515,12 +3530,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description usage */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            usage?: components["schemas"]["MeteredUsage"];
+                        };
+                    };
                 };
             };
         };
@@ -3539,7 +3557,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Deployment metrics */
+        /** Deployment status (deployments row + derived health) */
         get: {
             parameters: {
                 query: {
@@ -3554,12 +3572,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description metrics */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            deployment: components["schemas"]["ObservabilityDeploymentStatus"];
+                        };
+                    };
                 };
             };
         };
@@ -3578,7 +3599,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Training metrics (throughput */
+        /** Training progress (training_jobs row + state-machine position; live step metrics are not persisted) */
         get: {
             parameters: {
                 query: {
@@ -3593,12 +3614,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description metrics */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            job: components["schemas"]["ObservabilityTrainingProgress"];
+                        };
+                    };
                 };
             };
         };
@@ -3617,12 +3641,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Aggregated usage */
+        /** Cost usage breakdown (inference/training GPU-seconds + storage CNY) with advancedAccess feature gate */
         get: {
             parameters: {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
+                    startDate?: string;
+                    endDate?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3630,12 +3656,22 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description usage */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            usage: {
+                                inference: components["schemas"]["UsageBreakdown"];
+                                training: components["schemas"]["UsageBreakdown"];
+                                storage: components["schemas"]["UsageBreakdown"];
+                            };
+                            advancedAccess: {
+                                granted: boolean;
+                            };
+                        };
+                    };
                 };
             };
         };
@@ -4002,13 +4038,81 @@ export interface components {
             bits?: number;
             estimatedVramMb?: number;
         };
-        UsageRecord: {
+        /** @description metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage */
+        MeteredUsage: {
+            value: number;
             /** Format: date-time */
-            periodStart?: string;
+            periodStart: string;
             /** Format: date-time */
-            periodEnd?: string;
-            qty?: number;
-            costCny?: number;
+            periodEnd: string;
+            aggregation: string;
+            /** @enum {string} */
+            source: "rollup" | "raw";
+            rollupLag: number | null;
+        };
+        /** @description MeteredUsage plus the display unit (observability/usage per-domain breakdown) */
+        UsageBreakdown: {
+            value: number;
+            /** @description gpu-second | cny */
+            unit: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            aggregation: string;
+            /** @enum {string} */
+            source: "rollup" | "raw";
+            rollupLag: number | null;
+        };
+        TrainingCostEstimate: {
+            estimatedCostCny: number;
+            estimatedGpuSeconds: number;
+            /** @enum {string} */
+            confidence: "empirical" | "heuristic";
+            marginPercent: number;
+        };
+        /** @description Tenant-facing deployment status read (camelCase deployments row + derived health signal) */
+        ObservabilityDeploymentStatus: {
+            deploymentId: string;
+            orgId: string;
+            modelId: string;
+            versionId: string;
+            name: string;
+            state: string;
+            /** @enum {string} */
+            health: "healthy" | "idle" | "stopped" | "starting" | "unhealthy";
+            gpuType: string;
+            gpuCount: number;
+            tensorParallelSize: number;
+            pipelineParallelSize: number;
+            idleTimeoutSeconds: number;
+            endpointUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description Tenant-facing training progress read (camelCase training_jobs row + state-machine position) */
+        ObservabilityTrainingProgress: {
+            jobId: string;
+            orgId: string;
+            baseModelId: string;
+            baseVersionId: string;
+            datasetId: string;
+            method: string;
+            gpuType: string;
+            gpuCount: number;
+            state: string;
+            outputVersionId: string | null;
+            error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            progress: {
+                state: string;
+                elapsedSeconds: number;
+            };
         };
         ContractOrder: {
             id: string;

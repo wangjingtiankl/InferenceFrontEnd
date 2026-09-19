@@ -15,8 +15,6 @@ import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import { fmtCny } from '@/lib/billing'
-import { getBillingRollup } from '@/lib/resources/billing'
 import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
@@ -383,10 +381,7 @@ export function Dashboard() {
     </Link>
   )
 
-  const billingRollup = getBillingRollup(billing.data)
-  const monthlyCost = billingRollup?.cost
-  const monthlyTokens = billingRollup?.tokens
-  const monthlyRecords = billingRollup?.records
+  const monthlyGpuSeconds = billing.data?.usage.value
 
   const completedJob = jobs.find((j) => String((j as unknown as Record<string, unknown>).state) === 'completed') as unknown as Record<string, unknown> | undefined
   const incrementVisible = !!completedJob
@@ -517,14 +512,13 @@ export function Dashboard() {
               <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
             ) : billing.isError ? (
               <span className="text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</span>
-            ) : monthlyCost == null && monthlyTokens == null && monthlyRecords == null ? (
+            ) : !monthlyGpuSeconds ? (
               <span className="text-enterprise-muted">{t('dashboard.billing.empty')}</span>
             ) : (
               <span className="font-medium text-enterprise-text">
                 {t('dashboard.summary.monthUsage', {
-                  defaultValue: '本月 {{count}}次 · {{cost}}（人民币计价）',
-                  count: monthlyTokens != null ? formatCount(monthlyTokens, locale) : monthlyRecords != null ? formatCount(monthlyRecords, locale) : '—',
-                  cost: monthlyCost != null ? fmtCny(monthlyCost, locale) : '—',
+                  defaultValue: '本月推理 {{gpuSeconds}} GPU·s',
+                  gpuSeconds: formatCount(Math.round(monthlyGpuSeconds), locale),
                 })}
               </span>
             )}

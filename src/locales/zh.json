@@ -378,7 +378,7 @@
     },
     "summary": {
       "viewDetail": "查看详情",
-      "monthUsage": "本月 {{count}} 次调用 · {{cost}}（人民币计价）"
+      "monthUsage": "本月推理 {{gpuSeconds}} GPU·s"
     },
     "workflowHint": "可单独使用，串起来价值更大",
     "datasets": {

@@ -4,8 +4,6 @@
 import { describe, expect, it } from 'vitest'
 import { peelEnvelope, peelToCanonical } from '../src/lib/transport'
 import { peelGpuCatalog } from '../src/lib/resources/gpu'
-import { getBillingRollup } from '../src/lib/resources/billing'
-import { buildDailySeries } from '../src/lib/billing'
 import { callAsync, makeDb, demoCookie, DEMO, ORG } from './testkit'
 
 describe('system & auth', () => {
@@ -242,16 +240,17 @@ describe('deployment timeline', () => {
 })
 
 describe('billing & observability', () => {
-  it('billing usage totals survive peeling and feed getBillingRollup', async () => {
+  it('billing usage returns the aggregate MeteredUsage object (GPU-seconds)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
-    const data = peelToCanonical<Record<string, unknown>>(res.json())
-    const rollup = getBillingRollup(data)
-    expect(rollup).not.toBeNull()
-    expect((rollup?.cost ?? 0)).toBeGreaterThan(0)
-    expect((rollup?.records ?? 0)).toBeGreaterThan(0)
+    // `usage` is an OBJECT (not an array) so peelToCanonical keeps the wrapper.
+    const data = peelToCanonical<{ usage: { value: number; periodStart: string; periodEnd: string; aggregation: string; source: string; rollupLag: number | null } }>(res.json())
+    expect(data.usage.value).toBeGreaterThan(0)
+    expect(data.usage.periodStart).toBeTruthy()
+    expect(data.usage.periodEnd).toBeTruthy()
+    expect(data.usage.source).toBe('rollup')
   })
 
   it('GET /billing/subscription keeps the {subscription:null} shape detectable after peeling (demo seed has no subscription)', async () => {
@@ -300,26 +299,29 @@ describe('billing & observability', () => {
     expect((missing.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 
-  it('observability usage returns hourly records the console can chart', async () => {
+  it('observability usage returns the three-domain breakdown + advancedAccess gate', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/usage?orgId=${ORG}`, { cookie })
-    const records = peelToCanonical<{ periodStart: string; costCny: number; qty: number }[]>(res.json())
-    expect(records.length).toBeGreaterThan(10)
-    const days = buildDailySeries(records, null, null)
-    expect(days.length).toBeGreaterThan(0)
-    expect(days[0]!.cost).toBeGreaterThan(0)
+    const data = peelToCanonical<{
+      usage: { inference: { value: number; unit: string }; training: { value: number; unit: string }; storage: { value: number; unit: string } }
+      advancedAccess: { granted: boolean }
+    }>(res.json())
+    expect(data.usage.inference.unit).toBe('gpu-second')
+    expect(data.usage.inference.value).toBeGreaterThan(0)
+    expect(data.usage.storage.unit).toBe('cny')
+    expect(data.advancedAccess.granted).toBe(true)
   })
 
-  it('observability deployment metrics ride inside the deployment object', async () => {
+  it('observability deployment status peels {deployment:{…,name}} to the bare status object', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/deployments/dep_qwentest0000000000000?orgId=${ORG}`, { cookie })
     // apiFetch peels {success,data:{deployment}} → the deployment object
-    const dep = peelToCanonical<{ deploymentId: string; state: string; health: string; metrics: { requests: number } }>(res.json())
+    const dep = peelToCanonical<{ deploymentId: string; name: string; state: string; health: string; gpuCount: number }>(res.json())
     expect(dep?.deploymentId).toBe('dep_qwentest0000000000000')
+    expect(dep?.name).toBeTruthy()
     expect(dep?.health).toBe('healthy')
-    expect(dep?.metrics.requests).toBeGreaterThan(0)
   })
 })
 

@@ -275,13 +275,85 @@ components:
         bits: { type: integer }
         estimatedVramMb: { type: integer }
 
-    UsageRecord:
+    MeteredUsage:
       type: object
+      description: "metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage"
+      required: [value, periodStart, periodEnd, aggregation, source, rollupLag]
       properties:
+        value: { type: number }
         periodStart: { type: string, format: date-time }
         periodEnd: { type: string, format: date-time }
-        qty: { type: number }
-        costCny: { type: number }
+        aggregation: { type: string }
+        source: { type: string, enum: [rollup, raw] }
+        rollupLag: { type: number, nullable: true }
+
+    UsageBreakdown:
+      type: object
+      description: "MeteredUsage plus the display unit (observability/usage per-domain breakdown)"
+      required: [value, unit, periodStart, periodEnd, aggregation, source, rollupLag]
+      properties:
+        value: { type: number }
+        unit: { type: string, description: "gpu-second | cny" }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        aggregation: { type: string }
+        source: { type: string, enum: [rollup, raw] }
+        rollupLag: { type: number, nullable: true }
+
+    TrainingCostEstimate:
+      type: object
+      required: [estimatedCostCny, estimatedGpuSeconds, confidence, marginPercent]
+      properties:
+        estimatedCostCny: { type: number }
+        estimatedGpuSeconds: { type: number }
+        confidence: { type: string, enum: [empirical, heuristic] }
+        marginPercent: { type: number }
+
+    ObservabilityDeploymentStatus:
+      type: object
+      description: "Tenant-facing deployment status read (camelCase deployments row + derived health signal)"
+      required: [deploymentId, orgId, modelId, versionId, name, state, health, gpuType, gpuCount, tensorParallelSize, pipelineParallelSize, idleTimeoutSeconds, endpointUrl, createdAt, updatedAt]
+      properties:
+        deploymentId: { type: string }
+        orgId: { type: string }
+        modelId: { type: string }
+        versionId: { type: string }
+        name: { type: string }
+        state: { type: string }
+        health: { type: string, enum: [healthy, idle, stopped, starting, unhealthy] }
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        tensorParallelSize: { type: integer }
+        pipelineParallelSize: { type: integer }
+        idleTimeoutSeconds: { type: integer }
+        endpointUrl: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ObservabilityTrainingProgress:
+      type: object
+      description: "Tenant-facing training progress read (camelCase training_jobs row + state-machine position)"
+      required: [jobId, orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, state, outputVersionId, error, createdAt, updatedAt, progress]
+      properties:
+        jobId: { type: string }
+        orgId: { type: string }
+        baseModelId: { type: string }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        method: { type: string }
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        state: { type: string }
+        outputVersionId: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        progress:
+          type: object
+          required: [state, elapsedSeconds]
+          properties:
+            state: { type: string }
+            elapsedSeconds: { type: number }
 
     # ── Contract settlement (ADR-0030) ──
     ContractOrder:
@@ -1164,7 +1236,7 @@ paths:
       tags: [Billing]
       summary: "Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } }
   /billing/eval/charges:
     get:
       tags: [Billing]
@@ -1172,7 +1244,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
   /billing/inference/usage:
-    get: { tags: [Billing], summary: Inference usage (metered, hourly rollup), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } } }
+    get: { tags: [Billing], summary: "Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
   /billing/inference/lines:
     get:
       tags: [Billing]
@@ -1217,19 +1289,19 @@ paths:
                   linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
                   snapshotTime: { type: string, format: date-time, description: "The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor" }
   /billing/training/usage:
-    get: { tags: [Billing], summary: Training GPU-seconds + cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Billing], summary: "Training GPU-seconds aggregate (training_gpu_seconds meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
   /billing/training/estimate:
-    post: { tags: [Billing], summary: Estimate training cost, requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, method: { type: string }, gpuType: { type: string }, gpuCount: { type: integer }, datasetRowCount: { type: integer } } } } } }, responses: { "200": { description: estimate } } }
+    post: { tags: [Billing], summary: Estimate training cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs, gpuType, gpuCount], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, epochs: { type: integer }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } } } }
   /billing/storage/usage:
-    get: { tags: [Billing], summary: Storage bytes billing (hourly snapshots), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Billing], summary: "Storage charge aggregate in CNY (storage_billing_snapshots, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
 
   # ── Observability (tenant reads, not OTel direct) ──
   /observability/deployments/{deploymentId}:
-    get: { tags: [Observability], summary: Deployment metrics, parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+    get: { tags: [Observability], summary: "Deployment status (deployments row + derived health)", parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [deployment], properties: { deployment: { $ref: "#/components/schemas/ObservabilityDeploymentStatus" } } } } } } } }
   /observability/training/{jobId}:
-    get: { tags: [Observability], summary: Training metrics (throughput, loss), parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+    get: { tags: [Observability], summary: "Training progress (training_jobs row + state-machine position; live step metrics are not persisted)", parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [job], properties: { job: { $ref: "#/components/schemas/ObservabilityTrainingProgress" } } } } } } } }
   /observability/usage:
-    get: { tags: [Observability], summary: Aggregated usage, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Observability], summary: "Cost usage breakdown (inference/training GPU-seconds + storage CNY) with advancedAccess feature gate", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, required: [usage, advancedAccess], properties: { usage: { type: object, required: [inference, training, storage], properties: { inference: { $ref: "#/components/schemas/UsageBreakdown" }, training: { $ref: "#/components/schemas/UsageBreakdown" }, storage: { $ref: "#/components/schemas/UsageBreakdown" } } }, advancedAccess: { type: object, required: [granted], properties: { granted: { type: boolean } } } } } } } } } }
   /observability/sla-webhook:
     put: { tags: [Observability], summary: Upsert cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string }, secret: { type: string }, thresholdMs: { type: integer } } } } } }, responses: { "200": { description: webhook }, "403": { description: plan feature required } } }
     get: { tags: [Observability], summary: Read cold-start SLA webhook config (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: webhook or null }, "403": { description: plan feature required } } }
