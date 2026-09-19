@@ -29,7 +29,9 @@ describe('useAuth.refresh', () => {
   it('silent revalidation: keeps loading=false when a user is already loaded', async () => {
     const user = { id: 'u1', email: 'a@b.c' }
     useAuth.setState({ user, loading: false, error: null })
-    globalThis.fetch = mockFetchJson(user) as unknown as typeof fetch
+    // Real wire: {success, data:{user}} — the store digs .user after the
+    // standard envelope peel.
+    globalThis.fetch = mockFetchJson({ success: true, data: { user } }) as unknown as typeof fetch
 
     const p = useAuth.getState().refresh()
     // Synchronous portion must not set loading — that is what unmounted Layout per navigation.
@@ -42,7 +44,7 @@ describe('useAuth.refresh', () => {
   it('first load: sets loading while no user is known', async () => {
     const user = { id: 'u1', email: 'a@b.c' }
     useAuth.setState({ user: null, loading: false, error: null })
-    globalThis.fetch = mockFetchJson(user) as unknown as typeof fetch
+    globalThis.fetch = mockFetchJson({ success: true, data: { user } }) as unknown as typeof fetch
 
     const p = useAuth.getState().refresh()
     expect(useAuth.getState().loading).toBe(true)

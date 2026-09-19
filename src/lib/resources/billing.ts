@@ -1,12 +1,11 @@
 // Resource module — billing usage endpoints (/billing). React-free.
-// Response shapes come from the generated OpenAPI contract (components['schemas']):
+// Post-envelope shapes come from the generated OpenAPI contract (components['schemas']):
 //  - GET /billing/{inference,training,storage}/usage → {usage: MeteredUsage} — the
 //    metering aggregate {value, periodStart, periodEnd, aggregation, source,
 //    rollupLag}. value is GPU-seconds for inference/training and the CNY charge
-//    for storage. `usage` is an OBJECT here, so peelToCanonical keeps the
-//    {usage: …} wrapper (it only unwraps collection keys when they are arrays).
+//    for storage. The {usage: …} object IS BillingUsageResponse — no dig.
 //  - POST /billing/training/estimate → {estimate: TrainingCostEstimate} —
-//    `estimate` is a singletonAlways key, peeled to the bare estimate object.
+//    keyed wrapper, dug explicitly (bare estimate tolerated).
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 import type { EvalRunCharge, InferenceBillingLinesPage } from '@/types/api'
@@ -55,10 +54,8 @@ export function fetchStorageUsage(orgId: string, startDate: string, endDate: str
   return apiFetch<BillingUsageResponse>('/billing/storage/usage', { orgId, params: { startDate, endDate } })
 }
 
-// GET /billing/inference/lines — per-billed-unit detail. The peeled payload is
-// the whole page object {lines, nextCursor, linesAvailableFrom, snapshotTime}:
-// `lines` is not a lone array key (three scalar siblings ride alongside), so
-// peelToCanonical returns the object intact.
+// GET /billing/inference/lines — per-billed-unit detail. The data payload is
+// the whole page object {lines, nextCursor, linesAvailableFrom, snapshotTime}.
 // Keyset walk: page 1 omits cursor+snapshotTime (server captures snapshotTime);
 // later pages pass BOTH back so the walk keeps one consistent upper bound.
 export function fetchInferenceLines(
@@ -76,21 +73,21 @@ export function fetchInferenceLines(
   return apiFetch<InferenceBillingLinesPage>('/billing/inference/lines', { orgId, params })
 }
 
-// GET /billing/eval/charges — {success,data:{charges:EvalRunCharge[]}}. `charges`
-// is a lone array key → peelToCanonical returns EvalRunCharge[] directly.
-export function fetchEvalCharges(orgId: string, params?: { limit?: number }): Promise<EvalRunCharge[]> {
-  return apiFetch<EvalRunCharge[]>('/billing/eval/charges', { orgId, params })
+// GET /billing/eval/charges — {success,data:{charges:EvalRunCharge[]}}.
+export async function fetchEvalCharges(orgId: string, params?: { limit?: number }): Promise<EvalRunCharge[]> {
+  return (await apiFetch<{ charges: EvalRunCharge[] }>('/billing/eval/charges', { orgId, params })).charges
 }
 
-export function fetchTrainingEstimate(
+export async function fetchTrainingEstimate(
   orgId: string,
   payload: { modelSizeB: number; datasetRows: number; method: string; epochs: number; gpuType: string; gpuCount: number },
 ): Promise<TrainingCostEstimate> {
-  return apiFetch<TrainingCostEstimate>('/billing/training/estimate', {
+  const w = await apiFetch<TrainingCostEstimate & { estimate?: TrainingCostEstimate }>('/billing/training/estimate', {
     method: 'POST',
     orgId,
     body: JSON.stringify(payload),
   })
+  return w.estimate ?? w
 }
 
 // ── Subscription (Alipay checkout) ─────────────────────────────────────────
@@ -128,15 +125,8 @@ export type CheckoutSession = {
 }
 
 export async function fetchSubscription(orgId: string): Promise<Subscription | null> {
-  const raw = await apiFetch<unknown>('/billing/subscription', { orgId })
-  // peelToCanonical unwraps {subscription:{id}} to the bare object (lone-key + id
-  // rule) but leaves {subscription:null} intact (null has no id) — normalize both
-  // envelope remnants here.
-  if (raw === null) return null
-  if (typeof raw === 'object' && 'subscription' in raw) {
-    return (raw as { subscription: Subscription | null }).subscription
-  }
-  return raw as Subscription
+  // Wire: { subscription: Subscription | null } — null until the first checkout.
+  return (await apiFetch<{ subscription: Subscription | null }>('/billing/subscription', { orgId })).subscription
 }
 
 /** All four fields are required by the backend (z.string().url() for the URLs —

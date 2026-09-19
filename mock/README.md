@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
+verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
 agent-audience: context
 ---
 
@@ -57,7 +57,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 3. **`/auth/session`** — backend has only `/auth/me`; the console's fallback needs a 401-when-unauthenticated endpoint (a 200 `{user:null}` peels to a truthy object and defeats the login redirect).
 4. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 
-Former deviations 4-6 of the pre-C3 list (`/gpu/catalog` returned flat `{specs,…}`, `POST /sizing/plan` returned the plan flat, `/quantization/options/:v` carried an extra `versionId`) existed only because the console peeler could not unwrap `{catalog}`/`{plan}`/`{options}`. The peeler now owns those shapes (transport.ts singleton exceptions `catalog`/`plan` + the lone-array rule), so the mock restores the backend-wrapped wire exactly. `POST /sizing/plan` still also accepts the wizard's `{modelId,versionId}` body in addition to the backend's `{detection,catalog,overrides}`.
+Former deviations 4-6 of the pre-C3 list (`/gpu/catalog` returned flat `{specs,…}`, `POST /sizing/plan` returned the plan flat, `/quantization/options/:v` carried an extra `versionId`) existed only because the console peeler could not unwrap `{catalog}`/`{plan}`/`{options}`. Keyed payloads are now dug explicitly by the resource fetchers (resources/gpu digs `catalog`, resources/sizing digs `plan`, resources/quantization digs `options`), so the mock restores the backend-wrapped wire exactly. `POST /sizing/plan` still also accepts the wizard's `{modelId,versionId}` body in addition to the backend's `{detection,catalog,overrides}`.
 
 ## Layout
 
@@ -78,4 +78,4 @@ mock/
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 
-Tests: `mock/contract.test.ts` (wire shapes vs the console's own peelers), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).
+Tests: `mock/contract.test.ts` (wire shapes vs the console's own envelope peel + resource digs), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).

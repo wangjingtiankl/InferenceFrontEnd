@@ -1,11 +1,14 @@
-// Contract tests — transport adapter peels every envelope variant to canonical shape.
-// Mocks fetch for apiFetch generic peeling (the exact path production takes) and asserts
-// peelToCanonical / peelEnvelope / resource-module GPU canonicalization directly.
+// Contract tests — transport adapter peels the standard {success,data}/{data}
+// envelope ONLY; keyed wrappers and multi-part payloads survive intact so each
+// resource fetcher digs its own documented keys (a new backend sibling can no
+// longer change a return type or be silently dropped).
+// Mocks fetch for apiFetch (the exact path production takes) and asserts
+// peelEnvelope / resource-module GPU canonicalization directly.
 // No page mounting — pure transport function tests.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch, ApiError, GatewayApiError } from '@/lib/api'
-import { peelEnvelope, peelToCanonical } from '@/lib/transport'
+import { peelEnvelope } from '@/lib/transport'
 import { peelGpuCatalog } from '@/lib/resources/gpu'
 
 // Helper to mock global fetch returning JSON
@@ -22,7 +25,7 @@ function mockFetchJson(json: unknown, contentType = 'application/json') {
   } as unknown as Response)
 }
 
-describe('transport contract — apiFetch peels generic envelope via peelToCanonical', () => {
+describe('transport contract — apiFetch peels the standard envelope only', () => {
   const origFetch = globalThis.fetch
 
   afterEach(() => {
@@ -89,23 +92,42 @@ describe('transport contract — apiFetch peels generic envelope via peelToCanon
     expect(res).toEqual(arr)
   })
 
-  it('peels pagination wrapper { data: T[], total } to T[] (meta ignored)', async () => {
+  it('peels pagination wrapper { data: T[], total } to T[] (envelope-level meta ignored)', async () => {
     const arr = [{ id: 'p1' }]
-    // Our peelEnvelope returns data array, ignoring sibling total
-    // Simulate { data: arr, total: 10 } is not peeled by peelEnvelope because data is array at top?
-    // Actually { data: arr } at top peels to arr, so test via direct mock with data wrapper
     globalThis.fetch = mockFetchJson({ data: arr, total: 10 }) as unknown as typeof fetch
-    // This shape has data at top but also sibling total; peelEnvelope checks 'data' in rec and returns data array.
-    // So it will peel to arr regardless of total.
     const res = await apiFetch<typeof arr>('/test')
     expect(res).toEqual(arr)
   })
 
-  it('peel:false returns the raw JSON envelope (resource-owned multi-part shapes, e.g. hub-import)', async () => {
-    const payload = { success: true, data: { model: { id: 'm1' }, version: { id: 'v1' } } }
+  it('keyed collection { data: { models: T[] } } survives for the resource layer to dig', async () => {
+    const payload = { success: true, data: { models: [{ id: 'a' }], total: 1 } }
     globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
-    const res = await apiFetch<typeof payload>('/test', { peel: false })
-    expect(res).toEqual(payload)
+    const res = await apiFetch<typeof payload.data>('/test')
+    expect(res).toEqual(payload.data)
+  })
+
+  it('keyed singleton { data: { deployment: T } } survives whole', async () => {
+    const payload = { success: true, data: { deployment: { id: 'dep1', name: 'n', state: 'ready' } } }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetch<typeof payload.data>('/test')
+    expect(res).toEqual(payload.data)
+  })
+
+  it('multi-part { job, progress, status } keeps every sibling — no silent drop (C1 regression pin)', async () => {
+    const payload = {
+      success: true,
+      data: { job: { id: 'job1', state: 'running' }, progress: { percent: 5 }, status: { state: 'running', elapsedSeconds: 12 } },
+    }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetch<typeof payload.data>('/test')
+    expect(res).toEqual(payload.data)
+  })
+
+  it('a new backend sibling on a keyed payload stays additive — shape unchanged', async () => {
+    const payload = { success: true, data: { model: { id: 'm1' }, versions: [{ id: 'v1' }] } }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetch<typeof payload.data>('/test')
+    expect(res).toEqual(payload.data)
   })
 })
 
@@ -126,109 +148,6 @@ describe('transport contract — peelEnvelope direct', () => {
     expect(peelEnvelope({ success: false, data: arr })).toEqual(arr)
     expect(peelEnvelope({ data: { data: arr } })).toEqual(arr)
     expect(peelEnvelope(arr)).toEqual(arr)
-  })
-})
-
-describe('transport contract — peelToCanonical peels keyed collection variants to the same T[]', () => {
-  const key = 'models'
-  const canonical = [{ id: 'a' }, { id: 'b' }]
-
-  it('bare array', () => {
-    expect(peelToCanonical(canonical)).toEqual(canonical)
-  })
-  it('{ models: T[] } keyed', () => {
-    expect(peelToCanonical({ models: canonical })).toEqual(canonical)
-  })
-  it('{ data: T[] } generic array', () => {
-    expect(peelToCanonical({ data: canonical })).toEqual(canonical)
-  })
-  it('{ data: { models: T[] } }', () => {
-    expect(peelToCanonical({ data: { models: canonical } })).toEqual(canonical)
-  })
-  it('{ success, data: T[] }', () => {
-    expect(peelToCanonical({ success: true, data: canonical })).toEqual(canonical)
-  })
-  it('{ success, data: { models: T[] } }', () => {
-    expect(peelToCanonical({ success: true, data: { models: canonical } })).toEqual(canonical)
-  })
-  it('{ data: { data: T[] } } double nested array', () => {
-    expect(peelToCanonical({ data: { data: canonical } })).toEqual(canonical)
-  })
-  it('{ data: { data: { models: T[] } } } 4-level', () => {
-    expect(peelToCanonical({ data: { data: { models: canonical } } })).toEqual(canonical)
-  })
-  it('pagination wrapper { models: T[], total }', () => {
-    expect(peelToCanonical({ models: canonical, total: 2 })).toEqual(canonical)
-  })
-  it('pagination wrapper { models: T[], pagination: { total } }', () => {
-    expect(peelToCanonical({ models: canonical, pagination: { total: 2 } })).toEqual(canonical)
-  })
-  it('{ data: { models: T[] }, total } nested pagination', () => {
-    expect(peelToCanonical({ data: { models: canonical, total: 2 } })).toEqual(canonical)
-  })
-  it('lone array property without a known key strips to the array (quantization options)', () => {
-    const options = [{ method: 'awq', bits: 4 }]
-    expect(peelToCanonical({ data: { options } })).toEqual(options)
-    expect(peelToCanonical({ options })).toEqual(options)
-  })
-  it('unknown lone array + non-meta sibling stays wrapped', () => {
-    const arr = [{ id: 'a' }]
-    expect(peelToCanonical({ widgets: arr, other: true })).toEqual({ widgets: arr, other: true })
-  })
-  it(`handles ${key}/jobs/keys/records/usage collection keys`, () => {
-    const arr = [{ id: 'k1' }]
-    expect(peelToCanonical({ jobs: arr })).toEqual(arr)
-    expect(peelToCanonical({ keys: arr })).toEqual(arr)
-    expect(peelToCanonical({ data: { records: arr } })).toEqual(arr)
-    expect(peelToCanonical({ data: { usage: arr } })).toEqual(arr)
-  })
-})
-
-describe('transport contract — peelToCanonical singleton keys', () => {
-  it('bare object with id passes through', () => {
-    const obj = { id: 'v1', lineageType: 'upload' }
-    expect(peelToCanonical(obj)).toEqual(obj)
-  })
-  it('{ version: T } keyed', () => {
-    const v = { id: 'v1', lineageType: 'upload' }
-    expect(peelToCanonical({ version: v })).toEqual(v)
-    expect(peelToCanonical({ data: { version: v } })).toEqual(v)
-  })
-  it('{ deployment: T } keyed (detail pages)', () => {
-    const d = { id: 'dep1', name: 'n', state: 'ready' }
-    expect(peelToCanonical({ deployment: d })).toEqual(d)
-    expect(peelToCanonical({ success: true, data: { deployment: d } })).toEqual(d)
-  })
-  it('{ job: T, progress, status } → job (progress/status siblings dropped)', () => {
-    const job = { id: 'job1', state: 'running' }
-    expect(peelToCanonical({ job, progress: { percent: 5 }, status: { state: 'running' } })).toEqual(job)
-  })
-  it("{ key: 'sk-…' } string value is NOT peeled (created api-key flat shape survives)", () => {
-    const flat = { key: 'sk-abc', keyId: 'id1', keyPrefix: 'sk-abc', id: 'id1', name: 'k', prefix: 'sk-abc', scopes: [], createdAt: 't' }
-    expect(peelToCanonical(flat)).toEqual(flat)
-  })
-  it('id-less singleton guard exceptions: plan / result / estimate / catalog', () => {
-    const plan = { gpuType: 'A100-80G', gpuCount: 1, vramBreakdown: { totalRequiredMb: 20000 } }
-    expect(peelToCanonical({ plan })).toEqual(plan)
-    expect(peelToCanonical({ success: true, data: { plan } })).toEqual(plan)
-    const result = { valid: true, plan: { gpuType: 'L20-48G' } }
-    expect(peelToCanonical({ result })).toEqual(result)
-    const estimate = { estimatedTps: 3000, ttftTier: 'standard' }
-    expect(peelToCanonical({ estimate })).toEqual(estimate)
-    const catalog = { specs: [{ id: 'A100-80G' }], offerings: {}, lastRefreshedAt: '2026-09-07T00:00:00Z' }
-    expect(peelToCanonical({ catalog, pricing: {} })).toEqual(catalog)
-  })
-  it('multi-key payloads without a matching singleton stay intact (eval {run, report})', () => {
-    const payload = { run: { id: 'r1', state: 'completed' }, report: { candidate: { examples: [] } } }
-    expect(peelToCanonical(payload)).toEqual(payload)
-  })
-  it('multi-part {model, version, …} collapses to the model singleton — hub-import resources opt out via apiFetch peel:false', () => {
-    const payload = { model: { id: 'm1' }, version: { id: 'v1' }, hubRef: 'ns/name@main' }
-    expect(peelToCanonical(payload)).toEqual({ id: 'm1' })
-  })
-  it('lone keyed object without id and without exception stays wrapped', () => {
-    const capacity = { gpuType: 'A100-80G', availableCount: 3 }
-    expect(peelToCanonical({ capacity })).toEqual({ capacity })
   })
 })
 
@@ -258,12 +177,13 @@ describe('transport contract — GET /gpu/catalog canonicalization (resources/gp
       { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
     ])
   })
-  it('peels through the canonical peeler first (catalog singleton exception)', () => {
-    // {success,data:{catalog,…}} → the inner catalog object (pricing sibling dropped —
-    // nothing consumes it; sizing bodies need specs+offerings+lastRefreshedAt).
-    const inner = peelToCanonical<Record<string, unknown>>(wire)
-    expect(inner).toEqual(wire.data.catalog)
-    expect(peelGpuCatalog(inner)).toEqual([
+  it('resource fetcher digs .catalog after the envelope strip (pricing sibling preserved upstream)', () => {
+    // {success,data:{catalog,pricing}} → envelope peel → dig .catalog — nothing
+    // else is inspected, so a pricing sibling can never flip the return type.
+    const inner = peelEnvelope<Record<string, unknown>>(wire)
+    expect(inner).toEqual(wire.data)
+    const catalog = inner.catalog
+    expect(peelGpuCatalog(catalog)).toEqual([
       { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920 },
       { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
     ])

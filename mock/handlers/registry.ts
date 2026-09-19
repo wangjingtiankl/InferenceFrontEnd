@@ -397,8 +397,8 @@ export const registryRoutes: Route[] = [
         return
       }
       const { plan } = planFromDetection(det as never)
-      // Backend wraps {plan} and the console's canonical peeler (transport
-      // peelToCanonical 'plan' exception) unwraps it — wire shape matches.
+      // Backend wraps {plan}; resources/sizing digs it out after the standard
+      // envelope peel — wire shape matches.
       ok(ctx, 200, { plan })
     },
   },
@@ -492,9 +492,9 @@ export const registryRoutes: Route[] = [
       // Backend shape: { catalog: { specs, offerings, lastRefreshedAt } } — tenant
       // view carries {spec, preemptible} offerings only: no providerId, no
       // pricePerGpuHour, no pricing key (issue 11 item 3).
-      // The console's canonical peeler (transport peelToCanonical 'catalog' exception)
-      // returns the inner catalog object, and resources/gpu.ts canonicalizes entries
-      // (vramMb from vramGb, pricePerSecondCny from the offering's per-GPU-hour).
+      // The envelope peel leaves {catalog}; resources/gpu.ts digs 'catalog' and
+      // canonicalizes entries (vramMb from vramGb, pricePerSecondCny from the
+      // offering's per-GPU-hour).
       const specs = ctx.db.gpuTypes.map((g) => ({
         id: g.id,
         name: g.id,

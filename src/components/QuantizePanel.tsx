@@ -38,8 +38,7 @@ export function QuantizePanel() {
     (orgId) => fetchModelVersions(orgId, modelId),
     { enabled: !!modelId },
   )
-  // {options: [...]} → the peeler's lone-array rule strips the wrapper to the bare
-  // QuantizationOption[] (the mock's peeler-era extra `versionId` key was removed).
+  // {options: [...]} → the fetcher digs .options to the bare QuantizationOption[].
   const opts = useOrgQuery(
     quantizationKeys.options(versionId),
     (orgId) => fetchQuantizationOptions(orgId, versionId),
@@ -50,9 +49,9 @@ export function QuantizePanel() {
     (orgId) => preQuantize(orgId, { versionId, method: preMethod, bits }),
     {
       onSuccess: (data) => {
-        const peeled = data as Record<string, unknown>
-        const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
-        const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
+        // Wire { version, manifest?, jobId?, costCny? } — version is the
+        // derived row; the rest stays visible in the raw result viewer.
+        const derivedVal = data.version ?? null
         setErr(null)
         setNotStaged(false)
         setResult(data)
@@ -82,13 +81,11 @@ export function QuantizePanel() {
     (orgId) => selectQuantization(orgId, { versionId, method: selectMethod }),
     {
       onSuccess: (data) => {
+        // Wire { selection, fallbackChain } — realtime methods create no
+        // derived version, so nothing to link here.
         setErr(null)
         setNotStaged(false)
         setResult(data)
-        const peeled = data as Record<string, unknown>
-        const candidate = (peeled?.version as ModelVersion | undefined) ?? (peeled?.id ? (peeled as unknown as ModelVersion) : null)
-        const derivedVal = candidate && typeof candidate === 'object' && 'id' in (candidate as object) ? (candidate as ModelVersion) : null
-        if (derivedVal) setDerived(derivedVal)
         toast({ variant: 'success', title: t('quantization.toast.selected'), description: String(selectMethod) })
       },
       onError: (e: unknown) => {

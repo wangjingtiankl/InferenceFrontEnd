@@ -1,9 +1,19 @@
 // Resource module — training lifecycle (/training). React-free.
-// Shapes: list → { jobs }; detail → { job, progress, status } (peeler's 'job' singleton
-// returns the job row; progress/status siblings are dropped — identical to the pre-C3
-// peeled behavior); cancel/resume → { job }.
+// Post-envelope wire shapes: list → { jobs }; detail → { job, progress, status }
+// (multi-part payload — the fetcher returns it whole so the page's raw viewer
+// keeps every sibling); cancel/resume → { job }.
 import { apiFetch } from '@/lib/api'
-import type { TrainingJob } from '@/types/api'
+import type { TrainingJob, TrainingState } from '@/types/api'
+
+/** GET /training/jobs/:id data payload — the job row plus its live siblings
+ *  (frontend-contract §7.4 "GET job returns progress+status"). The mock also
+ *  inlines progress/progressPercent onto the job row itself; siblings stay
+ *  optional because the wire contract doesn't guarantee either. */
+export type TrainingJobDetail = {
+  job: TrainingJob & { progress?: Record<string, unknown> | null; progressPercent?: number | null }
+  progress?: Record<string, unknown> | null
+  status?: { state?: TrainingState; elapsedSeconds?: number } | null
+}
 
 export const trainingKeys = {
   jobs: ['training-jobs'] as unknown[],
@@ -15,19 +25,20 @@ export const trainingKeys = {
   jobsFiltered: (state: string) => (orgId: string | null) => ['training-jobs', orgId, state] as unknown[],
 }
 
-export function fetchTrainingJobs(
+export async function fetchTrainingJobs(
   orgId: string,
   params?: { state?: string; limit?: number | string },
 ): Promise<TrainingJob[]> {
-  return apiFetch<TrainingJob[]>('/training/jobs', { orgId, params })
+  const w = await apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', { orgId, params })
+  return w.jobs
 }
 
-export function fetchTrainingJob(orgId: string, jobId: string): Promise<TrainingJob> {
-  return apiFetch<TrainingJob>(`/training/jobs/${jobId}`, { orgId })
+export function fetchTrainingJob(orgId: string, jobId: string): Promise<TrainingJobDetail> {
+  return apiFetch<TrainingJobDetail>(`/training/jobs/${jobId}`, { orgId })
 }
 
-export function createTrainingJob(orgId: string, payload: Record<string, unknown>): Promise<TrainingJob> {
-  return apiFetch<TrainingJob>('/training/jobs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })
+export async function createTrainingJob(orgId: string, payload: Record<string, unknown>): Promise<TrainingJob> {
+  return (await apiFetch<{ job: TrainingJob }>('/training/jobs', { method: 'POST', orgId, body: JSON.stringify({ orgId, ...payload }) })).job
 }
 
 export function cancelTrainingJob(orgId: string, jobId: string): Promise<unknown> {

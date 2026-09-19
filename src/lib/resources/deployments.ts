@@ -1,7 +1,6 @@
 // Resource module — deployment lifecycle (/deployments). React-free.
-// Shapes: list → { deployments }; detail/mutations → { deployment } — the generic
-// peeler's 'deployment' singleton (id-guarded) unwraps both, so every fetcher here
-// returns the Deployment row directly. DELETE → { deleted: true } (void for callers).
+// Post-envelope wire shapes: list → { deployments }; detail/mutations →
+// { deployment }; DELETE → { deleted: true } (void for callers).
 import { apiFetch } from '@/lib/api'
 import type { Deployment, DeploymentTimeline } from '@/types/api'
 
@@ -17,32 +16,31 @@ export const deploymentsKeys = {
   serverlessPanel: (deploymentId: string | null) => (orgId: string | null) => ['serverless-deployment', orgId, deploymentId] as unknown[],
 }
 
-export function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<Deployment[]> {
-  return apiFetch<Deployment[]>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
+export async function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<Deployment[]> {
+  const w = await apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
+  return w.deployments
 }
 
-// GET /deployments/:id — backend (mock mirrors it) wraps { deployment }; a bare-row
-// backend would pass through unchanged. Either way the peeler yields the row.
-export function fetchDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
-  return apiFetch<Deployment>(`/deployments/${deploymentId}`, { orgId })
+// GET /deployments/:id → { deployment }
+export async function fetchDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
+  return (await apiFetch<{ deployment: Deployment }>(`/deployments/${deploymentId}`, { orgId })).deployment
 }
 
 // GET /deployments/:id/timeline — {success,data:{state,createdAt,updatedAt,
-// failure?,events[]}}. Bare object (no id, no singleton key): the generic peeler
-// passes it through untouched, so the fetcher returns the whole payload.
+// failure?,events[]}}. The data payload IS the timeline — no wrapper key.
 export function fetchDeploymentTimeline(orgId: string, deploymentId: string): Promise<DeploymentTimeline> {
   return apiFetch<DeploymentTimeline>(`/deployments/${deploymentId}/timeline`, { orgId })
 }
 
-export function createDeployment(orgId: string, payload: Record<string, unknown>): Promise<Deployment> {
-  return apiFetch<Deployment>('/deployments', { method: 'POST', orgId, body: JSON.stringify(payload) })
+export async function createDeployment(orgId: string, payload: Record<string, unknown>): Promise<Deployment> {
+  return (await apiFetch<{ deployment: Deployment }>('/deployments', { method: 'POST', orgId, body: JSON.stringify(payload) })).deployment
 }
 
 // PATCH {action:'start'} — explicit bring-up: provisioning→loading→ready.
-export function startDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
-  return apiFetch<Deployment>(`/deployments/${deploymentId}`, {
+export async function startDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
+  return (await apiFetch<{ deployment: Deployment }>(`/deployments/${deploymentId}`, {
     method: 'PATCH',
     orgId,
     body: JSON.stringify({ action: 'start' }),
-  })
+  })).deployment
 }

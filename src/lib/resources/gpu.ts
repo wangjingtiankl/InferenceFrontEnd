@@ -1,8 +1,7 @@
 // Resource module — GPU sourcing catalog (/gpu/catalog). React-free.
-// Sole owner of GPU catalog shape knowledge: the wire is
-// { catalog: { specs, offerings, lastRefreshedAt }, pricing } (real backend; the peeler's
-// 'catalog' singleton exception returns the inner object) — the generic peeler returns the
-// inner {specs, offerings} object and every consumer here works from that.
+// Sole owner of GPU catalog shape knowledge: the post-envelope wire is
+// { catalog: { specs, offerings, lastRefreshedAt }, pricing? } — fetchers dig
+// .catalog explicitly and every consumer here works from that inner object.
 // Tenant-wire offerings carry {spec, preemptible} only (issue 11 — upstream
 // confidentiality): no providerId, no pricePerGpuHour. Tenant-facing cost figures
 // come from plan units — costPreview.hourlyCostCny and POST /sizing/quote.
@@ -56,12 +55,12 @@ export function peelGpuCatalog(raw: unknown): GpuCatalogEntry[] {
 
 /** Flat entries for pickers/cards (Deployments select, GpuSelectCards, Training, Billing). */
 export async function fetchGpuCatalogEntries(orgId: string): Promise<GpuCatalogEntry[]> {
-  const raw = await apiFetch<unknown>('/gpu/catalog', { orgId })
-  return peelGpuCatalog(raw)
+  const w = await apiFetch<{ catalog: GpuCatalogWire }>('/gpu/catalog', { orgId })
+  return peelGpuCatalog(w.catalog)
 }
 
 /** Inner {specs, offerings, lastRefreshedAt} object, passed verbatim into sizing
  *  request bodies — stripping any key 400s the sizing call. */
-export function fetchGpuCatalogObject(orgId: string): Promise<GpuCatalogWire> {
-  return apiFetch<GpuCatalogWire>('/gpu/catalog', { orgId })
+export async function fetchGpuCatalogObject(orgId: string): Promise<GpuCatalogWire> {
+  return (await apiFetch<{ catalog: GpuCatalogWire }>('/gpu/catalog', { orgId })).catalog
 }

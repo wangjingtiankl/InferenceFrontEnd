@@ -6,9 +6,8 @@
 // src/lib/resources/members.ts, whose orgId travels in the PATH).
 // Hand-written contract (verified against the control-plane invoicing module) —
 // do not sync these shapes from openapi.yaml.
-// Envelope peeling (ok() = {success, data}): the canonical peeler handles both
-// generically — GET ok({ invoices }) → lone-array rule → Invoice[];
-// POST ok({ invoice }) → lone-key-with-id rule → Invoice.
+// Post-envelope wire shapes (ok() = {success, data}): GET ok({ invoices }) →
+// dig .invoices → Invoice[]; POST ok({ invoice }) → dig .invoice → Invoice.
 import { apiFetch } from '@/lib/api'
 
 export type InvoiceTitleType = 'personal' | 'company'
@@ -49,7 +48,7 @@ export const invoicesKeys = {
 
 /** GET /billing/invoice-requests — this org's invoice ledger, newest first. */
 export async function fetchInvoices(orgId: string): Promise<Invoice[]> {
-  return apiFetch<Invoice[]>('/billing/invoice-requests', { orgId })
+  return (await apiFetch<{ invoices: Invoice[] }>('/billing/invoice-requests', { orgId })).invoices
 }
 
 /** POST /billing/invoice-requests → the created `requested` row. Errors:
@@ -58,9 +57,9 @@ export async function fetchInvoices(orgId: string): Promise<Invoice[]> {
  *  settled), 409 invoicing.INVOICE_ALREADY_REQUESTED, 400 core.INVALID_ARGUMENT
  *  (Zod: company title without taxId, invalid titleType). */
 export async function requestInvoice(orgId: string, input: RequestInvoiceInput): Promise<Invoice> {
-  return apiFetch<Invoice>('/billing/invoice-requests', {
+  return (await apiFetch<{ invoice: Invoice }>('/billing/invoice-requests', {
     method: 'POST',
     orgId,
     body: JSON.stringify(input),
-  })
+  })).invoice
 }

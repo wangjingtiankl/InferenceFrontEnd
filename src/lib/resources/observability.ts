@@ -1,11 +1,9 @@
 // Resource module — observability (/observability). React-free.
-// Peeled shapes (all from the generated OpenAPI contract):
+// Post-envelope shapes (all from the generated OpenAPI contract):
 // /usage → {usage: {inference, training, storage: UsageBreakdown}, advancedAccess:
-// {granted}} — two object keys, no array → peeler keeps the whole envelope.
-// /deployments/:id → {deployment: {…, name}} → 'deployment' singleton + 'name'
-// guard → bare ObservabilityDeploymentStatus.
-// /training/:id → {job: {…}} — the job object carries jobId (not id/name), so the
-// 'job' singleton guard does NOT fire and the {job: …} wrapper survives peeling.
+// {granted}} — the data payload IS ObservabilityUsage, returned whole.
+// /deployments/:id → {deployment: {…}} — dug to ObservabilityDeploymentStatus.
+// /training/:id → {job: {…}} — the {job} wrapper is the declared response type.
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 
@@ -39,8 +37,8 @@ export function fetchObservabilityUsage(orgId: string, from?: string, to?: strin
   })
 }
 
-export function fetchObservabilityDeployment(orgId: string, deploymentId: string): Promise<ObservabilityDeploymentStatus> {
-  return apiFetch<ObservabilityDeploymentStatus>(`/observability/deployments/${deploymentId}`, { orgId })
+export async function fetchObservabilityDeployment(orgId: string, deploymentId: string): Promise<ObservabilityDeploymentStatus> {
+  return (await apiFetch<{ deployment: ObservabilityDeploymentStatus }>(`/observability/deployments/${deploymentId}`, { orgId })).deployment
 }
 
 export function fetchObservabilityTraining(orgId: string, jobId: string): Promise<{ job: ObservabilityTrainingProgress }> {

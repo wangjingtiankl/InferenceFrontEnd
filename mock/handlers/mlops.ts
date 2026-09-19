@@ -602,7 +602,7 @@ export const mlopsRoutes: Route[] = [
       const gpu = ctx.db.gpuTypes.find((g) => g.id === b.gpuType) ?? ctx.db.gpuTypes[0]!
       // Heuristic: 6 × params × tokens seconds on the offered GPU, ~512 tokens/row/epoch.
       // Real wire shape: {estimate: {estimatedCostCny, estimatedGpuSeconds,
-      // confidence, marginPercent}} — 'estimate' is a singletonAlways peel key.
+      // confidence, marginPercent}} — resources/sizing digs the 'estimate' key.
       const tokens = datasetRows * 512 * epochs
       const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6 / gpuCount)
       const estimatedCostCny = Number((gpuSeconds * gpu.pricePerSecondCny * gpuCount).toFixed(2))
@@ -900,7 +900,7 @@ export const mlopsRoutes: Route[] = [
   {
     // Real wire shape: {usage: {inference, training, storage: UsageBreakdown},
     // advancedAccess: {granted}} — per-domain aggregate + feature gate, no record
-    // list. Two object keys → peelToCanonical keeps the whole envelope.
+    // list. The envelope peel keeps both keys; observability reads them verbatim.
     method: 'GET',
     pattern: '/observability/usage',
     handler: (ctx) => {

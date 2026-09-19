@@ -7,9 +7,9 @@
 // the same reservation instead of double-charging.
 // Tenant wire: `sourceCostCnyPerGpuHour` (upstream cost) is stripped server-side;
 // `priceCnyPerGpuHour` is the tenant's own contracted price and stays.
-// Envelope peeling (ok() = {success, data}):
-//   ok({reservations}) → lone-array rule → T[]
-//   ok({reservation})  → keyed singleton / lone-key-with-id → T
+// Post-envelope wire shapes (ok() = {success, data}):
+//   ok({reservations}) → dig the collection key → T[]
+//   ok({reservation})  → dig the singleton key → T
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 
@@ -22,7 +22,7 @@ export const reservationKeys = {
 
 /** GET /pool/reservations — the org's reservations, newest first. */
 export async function fetchReservations(orgId: string): Promise<PoolReservation[]> {
-  return apiFetch<PoolReservation[]>('/pool/reservations', { orgId })
+  return (await apiFetch<{ reservations: PoolReservation[] }>('/pool/reservations', { orgId })).reservations
 }
 
 /** POST /pool/reservations — purchase. 201 on create; an idempotencyKey replay
@@ -31,7 +31,7 @@ export async function fetchReservations(orgId: string): Promise<PoolReservation[
  *  409 RESERVATION_IDEMPOTENCY_CONFLICT when the key was reused for a
  *  different payload. */
 export async function createReservation(orgId: string, input: CreatePoolReservationInput): Promise<PoolReservation> {
-  return apiFetch<PoolReservation>('/pool/reservations', { method: 'POST', orgId, body: JSON.stringify(input) })
+  return (await apiFetch<{ reservation: PoolReservation }>('/pool/reservations', { method: 'POST', orgId, body: JSON.stringify(input) })).reservation
 }
 
 /** DELETE /pool/reservations/:reservationId — active → cancelled (the ONLY
@@ -39,5 +39,5 @@ export async function createReservation(orgId: string, input: CreatePoolReservat
  *  Cross-org/unknown is 404 RESERVATION_NOT_FOUND, already-cancelled 409
  *  RESERVATION_INVALID_STATE. */
 export async function cancelReservation(orgId: string, reservationId: string): Promise<PoolReservation> {
-  return apiFetch<PoolReservation>(`/pool/reservations/${reservationId}`, { method: 'DELETE', orgId })
+  return (await apiFetch<{ reservation: PoolReservation }>(`/pool/reservations/${reservationId}`, { method: 'DELETE', orgId })).reservation
 }

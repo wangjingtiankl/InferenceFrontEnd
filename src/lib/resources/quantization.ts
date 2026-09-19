@@ -1,25 +1,39 @@
 // Resource module — quantization (/quantization). React-free.
-// Shapes: options → { options: [...] } — the peeler's lone-array rule strips the wrapper
-// to the bare QuantizationOption[] (the mock's peeler-era extra `versionId` key was
-// removed in C3). pre-quantize → { version, manifest, jobId, costCny } where the peeler
-// returns the version row (call site keeps its id-dig fallback); select → { selection,
-// fallbackChain } passes through unpeeled.
+// Post-envelope wire shapes: options → { options: QuantizationOption[] };
+// pre-quantize → { version, manifest?, jobId?, costCny? } — returned whole so
+// the manifest/jobId/costCny context reaches the call site; select →
+// { selection, fallbackChain } (no derived version — realtime methods only).
 import { apiFetch } from '@/lib/api'
-import type { QuantizationOption } from '@/types/api'
+import type { ModelVersion, QuantizationOption } from '@/types/api'
 
 export const quantizationKeys = {
   options: (versionId: string) => ['quant-options', versionId] as unknown[],
 }
 
-export function fetchQuantizationOptions(orgId: string, versionId: string): Promise<QuantizationOption[]> {
-  return apiFetch<QuantizationOption[]>(`/quantization/options/${versionId}`, { orgId })
+/** POST /quantization/pre-quantize data payload — the derived version plus
+ *  its build context (manifest key, async job id, estimated cost). */
+export type PreQuantizeResult = {
+  version: ModelVersion
+  manifest?: unknown
+  jobId?: string | null
+  costCny?: number
+}
+
+/** POST /quantization/select data payload — chosen method + ordered fallbacks. */
+export type QuantizationSelection = {
+  selection: QuantizationOption & { quantized?: boolean; source?: string }
+  fallbackChain: Array<{ method: string; bits: number; reason?: string; estimatedVramMb?: number }>
+}
+
+export async function fetchQuantizationOptions(orgId: string, versionId: string): Promise<QuantizationOption[]> {
+  return (await apiFetch<{ options: QuantizationOption[] }>(`/quantization/options/${versionId}`, { orgId })).options
 }
 
 export function preQuantize(
   orgId: string,
   payload: { versionId: string; method: string; bits: number },
-): Promise<unknown> {
-  return apiFetch('/quantization/pre-quantize', {
+): Promise<PreQuantizeResult> {
+  return apiFetch<PreQuantizeResult>('/quantization/pre-quantize', {
     method: 'POST',
     orgId,
     body: JSON.stringify({ orgId, ...payload }),
@@ -29,8 +43,8 @@ export function preQuantize(
 export function selectQuantization(
   orgId: string,
   payload: { versionId: string; method: string },
-): Promise<unknown> {
-  return apiFetch('/quantization/select', {
+): Promise<QuantizationSelection> {
+  return apiFetch<QuantizationSelection>('/quantization/select', {
     method: 'POST',
     orgId,
     body: JSON.stringify({ orgId, ...payload }),

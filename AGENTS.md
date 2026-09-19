@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: 34a6a8dda85f5dda1dd6cb5958113d9320b4cafb
+verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
 agent-audience: context
 ---
 
@@ -60,7 +60,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
 
-**Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts` is the sole owner: `peelToCanonical` (exported, called inside `apiFetch`) canonicalizes all variants — generic collection/singleton keys live there (id-less domain objects `plan`/`result`/`estimate`/`catalog` are key-specific guard exceptions). Endpoint-specific shapes/URLs live in `src/lib/resources/*` (one documented unwrap per endpoint, only where the generic peeler cannot express it).
+**Envelope peeling:** Backend wraps `{data:T}` or `{success,data:T}` (sometimes nested); `{models:T[]}`-style keyed payloads are the endpoint's own shape, not an envelope. `src/lib/transport.ts` owns the ONE transform `apiFetch` runs: `peelEnvelope` strips standard `data` layers only — no key-name guessing (a heuristic peeler silently drops siblings and lets a new backend key flip a fetcher's return type). Each endpoint's post-envelope wire type is declared at the `apiFetch<T>` generic and unwrapped explicitly in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part `{job,progress,status}` returned whole).
 
 **Key flows:** Presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
@@ -92,7 +92,7 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 - Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
-- Never duplicate envelope unwrapping — two tiers: generic collection/singleton keys in `src/lib/transport.ts` (`peelToCanonical`, the function `apiFetch` runs); endpoint-specific shapes/URLs in `src/lib/resources/*`. Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
+- Never duplicate envelope unwrapping — `apiFetch` runs the only transport transform (`src/lib/transport.ts` `peelEnvelope`, standard `{data}` layers); endpoint-specific keyed shapes/URLs live in `src/lib/resources/*` (one documented dig per endpoint). Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 

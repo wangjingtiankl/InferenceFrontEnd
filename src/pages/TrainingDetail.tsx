@@ -41,16 +41,15 @@ export function TrainingDetail() {
   const qc = useQueryClient()
   const { toast } = useToast()
 
-  // GET /training/jobs/:id → { job, progress, status } — the peeler's 'job'
-  // singleton returns the job row (progress/status siblings are dropped, same as
-  // the pre-C3 peeled behavior). The isJobWrapper view fallback below stays as a
-  // defensive no-op for any shape the peeler might pass through.
+  // GET /training/jobs/:id → { job, progress, status } — the fetcher returns the
+  // whole multi-part payload; job fields render below and the raw viewer keeps
+  // every sibling.
   const q = useOrgQuery(
     trainingKeys.job(id ?? ''),
     (orgId) => fetchTrainingJob(orgId, id ?? ''),
     {
       pollWhile: (data) => {
-        const s = data?.state
+        const s = data?.job?.state
         return s ? isTrainingActive(s) : false
       },
       pollMs: TRAINING_POLL_MS,
@@ -122,9 +121,8 @@ export function TrainingDetail() {
     )
   }
 
-  const rawWrapper = q.data as unknown as Record<string, unknown> | (TrainingJob & Record<string, unknown>) | undefined
-  const isJobWrapper = !!rawWrapper && typeof rawWrapper === 'object' && 'job' in rawWrapper && !('state' in rawWrapper)
-  const job = (isJobWrapper ? (rawWrapper as Record<string, unknown>).job : rawWrapper) as
+  const detail = q.data
+  const job = detail?.job as
     | (TrainingJob & {
         sourceJobId?: string | null
         resumeCount?: number
@@ -154,13 +152,7 @@ export function TrainingDetail() {
     (job.spec?.resumeCount as number | undefined) ??
     (job.spec as Record<string, unknown> | undefined)?.['resumeCount'] as number | undefined ??
     null
-  const rawProgress = isJobWrapper ? (rawWrapper as Record<string, unknown>).progress : undefined
-  const rawStatus = isJobWrapper ? (rawWrapper as Record<string, unknown>).status : undefined
-  const detailsPayload = {
-    job,
-    ...(rawProgress !== undefined ? { progress: rawProgress } : {}),
-    ...(rawStatus !== undefined ? { status: rawStatus } : {}),
-  }
+  const detailsPayload = detail
 
   const isOom = Boolean(job.error && /OOM|out of memory/i.test(String(job.error)))
   const specMax = (job.spec as Record<string, unknown> | undefined)?.['maxResumeCount'] as number | undefined

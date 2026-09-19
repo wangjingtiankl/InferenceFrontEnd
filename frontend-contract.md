@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: bef1b848d3213df3e95fffe69eba5619c8acd3cd
+verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
 agent-audience: contract
 paths-scope: backend
 ---
@@ -364,7 +364,7 @@ Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edit
 
 ## 12. Glossary
 
-**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`, `{ key: T[] }`, `{ data: { key: T[] } }`, pagination `{ data: T[], total }` etc.). Transport adapter (`src/lib/transport.ts` — exported `peelToCanonical`, the function `apiFetch` runs) peels all variants to canonical `T`/`T[]` so callers do not branch on wrapper; endpoint-specific shapes live in `src/lib/resources/*`. Legacy helpers in `src/lib/unwrap.ts` remain for backward compat until migration completes (see `src/lib/transport.ts` — `.scratch/` scratchpad is not committed).
+**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`; pagination `{ data: T[], total, … }` siblings at the envelope level are dropped). Transport adapter (`src/lib/transport.ts` — exported `peelEnvelope`, the only transform `apiFetch` runs) peels these standard `data` layers and nothing else: keyed payloads like `{ key: T[] }` or multi-part `{ job, progress, status }` are the endpoint's own shape and survive intact — each `src/lib/resources/*` fetcher declares the post-envelope wire type at `apiFetch<T>` and digs its documented keys, so a new backend sibling stays additive instead of silently changing a return type or dropping fields. `src/lib/unwrap.ts` holds only view helpers (date/id formatting) — no peeling.
 
 ## 13. Org members endpoints (console `/members` page)
 
@@ -372,7 +372,7 @@ Framework `@saaskit/module-org` routes consumed by the console's 组织成员 pa
 
 | Call | Response `data` | Notes |
 |---|---|---|
-| `GET /orgs/{orgId}` | `{ org, memberCount, myRole: 'owner'\|'admin'\|'member'\|null }` | Multi-part payload — fetched with `peel:false` + `peelEnvelope` (the canonical peeler would collapse it to the `org` singleton, dropping `myRole`). |
+| `GET /orgs/{orgId}` | `{ org, memberCount, myRole: 'owner'\|'admin'\|'member'\|null }` | Multi-part payload — `resources/members` returns all three fields after the standard envelope peel; nothing digs `org` alone. |
 | `GET /orgs/{orgId}/members?page=1&pageSize=100` | `{ members: [{ userId, role, joinedAt, user: { id, name, email, avatarUrl } \| null }] }` | Pagination meta travels in the envelope `meta` which `apiFetch` drops; the console asks `pageSize=100` and reads the array. `user` is null when the lookup misses. |
 | `POST /orgs/{orgId}/members` `{ userId, role? }` → 201 | `{ member }` | No email/phone lookup — the target user id is pasted. Absent `role` defaults to `member`. Errors: 404 `org.USER_NOT_FOUND` (not registered), 409 `org.ALREADY_MEMBER`. |
 | `PATCH /orgs/{orgId}/members/{userId}` `{ role }` | `{ member }` | Errors: 404 `org.NOT_A_MEMBER`, 400 `org.LAST_OWNER` (demoting the last owner). |

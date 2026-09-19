@@ -13,7 +13,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/main.tsx` | Entry — `QueryClientProvider` (client in `src/lib/queryClient.ts`) + `ErrorBoundary` + `ToastProvider` → `App`; `purgeLegacyApiKeys()` boot cleanup |
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 19 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
-| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` + canonical `peelToCanonical` (exported; extend generic collection/singleton key lists here only) |
+| `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` only (standard `{data}`/`{success,data}` layers; no key-name guessing — keyed shapes are dug in `src/lib/resources/*`) |
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/queryClient.ts` | TanStack `QueryClient` singleton (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`) — module-level so teardown can clear it |
@@ -21,8 +21,8 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
 | `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `upload:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
-| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
-| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |
+| `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, digs `{user}` after the standard envelope peel) |
+| `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (digs `{orgs}`/`{org}` after the standard envelope peel) |
 | `src/types/api.ts` | Hand-curated contracts (Deployment 9-state, TrainingJob 10-state, DetectionResult 14 families) — state unions imported/re-exported from `src/lib/states.ts` |
 | `src/pages/` | 19 pages: `Landing`, `Login`, `Register`, `Dashboard`, `Models`, `ModelDetail`, `Datasets`, `Training`, `TrainingDetail`, `Eval`, `EvalDetail`, `Deployments`, `DeploymentDetail`, `Playground`, `ApiKeys`, `Billing`, `Observability`, `OrgMembers`, `NotFound`; `Quantization.tsx` is unrouted (route `/quantization` redirects to `/training?tab=quantize`; UI lives in `src/components/QuantizePanel.tsx`) |
 | `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher), `HealthProbe.tsx` (`GET /ready` 30s), `GpuSelectCards` (deploy GPU picker), `ServerlessEstimatePanel`, `QuantizePanel`, `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives |

@@ -1,5 +1,5 @@
 import type { ErrorEnvelope, GatewayError } from '@/types/api'
-import { peelToCanonical } from '@/lib/transport'
+import { peelEnvelope } from '@/lib/transport'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 
@@ -143,13 +143,14 @@ async function parseError(res: Response): Promise<never> {
  * Control-plane fetch — HttpOnly cookie auth.
  * Always `credentials:"include"`, same-origin via Vite proxy.
  * Every org-scoped call must pass `orgId` via query (resolveOrg steals :id).
- * `peel: false` opts out of the generic peeler for resource-owned multi-part
- * payloads the singleton peeler would collapse (e.g. hub-import
- * {model, version, …} → model) — callers compose transport's `peelEnvelope`
- * themselves; the default stays `peelToCanonical`.
+ * JSON responses get ONE deterministic transform: transport's `peelEnvelope`
+ * strips the standard {success,data}/{data} envelope. The declared T is the
+ * post-envelope wire shape — each resource fetcher digs its own keys
+ * ({jobs: T[]} → .jobs), so a new backend sibling can never change a
+ * fetcher's return type or be silently dropped.
  */
-export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string; peel?: boolean }): Promise<T> {
-  const { params, orgId, peel, ...rest } = init ?? {}
+export async function apiFetch<T>(path: string, init?: RequestInit & { params?: Record<string, string | number | undefined>; orgId?: string }): Promise<T> {
+  const { params, orgId, ...rest } = init ?? {}
   const mergedParams: Record<string, string | number | undefined> = { ...params }
   if (orgId) mergedParams.orgId = orgId
   const url = buildUrl(path, Object.keys(mergedParams).length ? mergedParams : undefined)
@@ -177,7 +178,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
   const ct2 = res.headers.get('content-type') ?? ''
   if (ct2.includes('application/json')) {
     const json = (await res.json()) as unknown
-    return peel === false ? (json as T) : peelToCanonical<T>(json)
+    return peelEnvelope<T>(json)
   }
   return (await res.text()) as unknown as T
 }
