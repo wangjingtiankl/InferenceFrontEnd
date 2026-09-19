@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-16
-verified-against: 54d501851ce01ec32db79d5f3fca48e8d8dd6514
+last-verified: 2026-09-19
+verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
 agent-audience: context
 ---
 
@@ -32,7 +32,7 @@ npx vitest run                   # tests (no "test" script — run via npx)
 
 **Env:** `cp .env.example .env` — `VITE_API_BASE=""` (same-origin via proxy, recommended) + `VITE_MOCK` (`"true"` = in-process backend mock, `mock/`; `"false"`/unset = real backend on :3000). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
 
-**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`) `depends_on: backend`.
+**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 26 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Healthcheck hits `/ready` through the proxy.
 
 **Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
 

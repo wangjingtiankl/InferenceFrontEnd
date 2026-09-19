@@ -4,3 +4,5 @@ dist
 .env
 .env.local
 npm-debug.log
+# standalone demo-video subproject (own lockfile, not a workspace member) ~770MB
+demo
