@@ -273,20 +273,6 @@ export const coreRoutes: Route[] = [
       ok(ctx, 200, { user: publicUser(ctx.user) })
     },
   },
-  {
-    // Not present on the real backend (only /auth/me is); the frontend falls back
-    // to it when /auth/me fails. It must also 401 when unauthenticated — a 200
-    // {user:null} would peel to a truthy object and defeat the login redirect.
-    method: 'GET',
-    pattern: '/auth/session',
-    handler: (ctx) => {
-      if (!ctx.user) {
-        fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
-        return
-      }
-      ok(ctx, 200, { user: publicUser(ctx.user) })
-    },
-  },
 
   // ── Orgs ──
   {

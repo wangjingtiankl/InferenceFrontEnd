@@ -35,14 +35,9 @@ export const useAuth = create<AuthState>((set, get) => ({
     // 置 loading 会让 Protected 全屏 spinner 并卸载整棵 Layout 子树。
     set({ loading: get().user == null, error: null })
     try {
-      let user: User | null = null
-      try {
-        user = await fetchUser('/auth/me')
-      } catch {
-        user = await fetchUser('/auth/session')
-      }
+      const user = await fetchUser('/auth/me')
       if (user == null) teardownSession()
-      set({ user: user ?? null, loading: false })
+      set({ user, loading: false })
     } catch (e) {
       // No session = unauthenticated, not error
       const msg =
@@ -74,13 +69,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       return
     }
     // Fallback: hydrate via /auth/me
-    let fallback: User | null = null
-    try {
-      fallback = await fetchUser('/auth/me')
-    } catch {
-      fallback = await fetchUser('/auth/session')
-    }
-    set({ user: fallback ?? null })
+    set({ user: await fetchUser('/auth/me') })
   },
 
   register: async (email, password, name) => {
@@ -105,13 +94,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         return
       }
     } catch {}
-    let fallback: User | null = null
-    try {
-      fallback = await fetchUser('/auth/me')
-    } catch {
-      fallback = await fetchUser('/auth/session')
-    }
-    set({ user: fallback ?? null })
+    set({ user: await fetchUser('/auth/me') })
   },
 
   sendPhoneCode: async (phone) => {
@@ -137,13 +120,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       return
     }
     // Fallback: hydrate via /auth/me
-    let fallback: User | null = null
-    try {
-      fallback = await fetchUser('/auth/me')
-    } catch {
-      fallback = await fetchUser('/auth/session')
-    }
-    set({ user: fallback ?? null })
+    set({ user: await fetchUser('/auth/me') })
   },
 
   registerWithPhone: async (phone, code, name) => {
@@ -158,13 +135,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ user })
       return
     }
-    let fallback: User | null = null
-    try {
-      fallback = await fetchUser('/auth/me')
-    } catch {
-      fallback = await fetchUser('/auth/session')
-    }
-    set({ user: fallback ?? null })
+    set({ user: await fetchUser('/auth/me') })
   },
 
   logout: async () => {

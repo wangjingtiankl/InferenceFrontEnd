@@ -77,7 +77,6 @@ const REACTIVE_REFRESH_EXEMPT = new Set([
   '/auth/refresh',
   '/auth/logout',
   '/auth/me',
-  '/auth/session',
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/resend-verification',
