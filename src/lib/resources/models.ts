@@ -4,13 +4,17 @@
 import { apiFetch } from '@/lib/api'
 import type { Model, ModelVersion } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
+// `all` is the domain prefix: invalidating it refreshes every models query for the org.
 export const modelsKeys = {
-  list: ['models'] as unknown[],
-  palette: ['palette-models'] as unknown[],
-  detail: (modelId: string) => ['model', modelId] as unknown[],
-  versions: (modelId: string) => ['model-versions', modelId] as unknown[],
-  versionsList: (modelId: string) => ['model-versions-list', modelId] as unknown[],
-  version: (modelId: string, versionId: string) => ['model-version', modelId, versionId] as unknown[],
+  all: (orgId: string | null) => ['models', orgId] as const,
+  list: (orgId: string | null) => ['models', orgId, 'list'] as const,
+  palette: (orgId: string | null) => ['models', orgId, 'palette'] as const,
+  detail: (modelId: string) => (orgId: string | null) => ['models', orgId, 'detail', modelId] as const,
+  /** Version list — shared by pickers and the detail page (was split into
+   *  'model-versions'/'model-versions-list' roots; one entry now). */
+  versions: (modelId: string) => (orgId: string | null) => ['models', orgId, 'versions', modelId] as const,
+  version: (modelId: string, versionId: string) => (orgId: string | null) => ['models', orgId, 'version', modelId, versionId] as const,
 }
 
 export async function fetchModels(orgId: string, params?: { limit?: number | string }): Promise<Model[]> {

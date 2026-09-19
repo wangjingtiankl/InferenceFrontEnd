@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
+import { DEEP_ROOTS, HIDDEN_FALLBACKS, HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
 import { shortIdMiddle } from '@/lib/unwrap'
 
 function isProbablyHumanSlug(seg: string): boolean {
@@ -24,11 +24,9 @@ export function Breadcrumb() {
     [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => [n.to.slice(1), tr(n.labelKey)]),
   )
 
-  // Hidden top-level redirects: show friendly fallback label/target（models/api-keys/billing/observability 已恢复为真实路由）
-  const hiddenFallback: Record<string, { to: string; labelKey: string }> = {
-    gpu: { to: '/deployments?selectGpu=1', labelKey: 'nav.deploy' },
-    quantization: { to: '/training?tab=quantize', labelKey: 'nav.tuning' },
-  }
+  // Hidden top-level redirects: friendly fallback label/target — derived from manifest
+  // redirectTo + target's labelKey in nav.ts (HIDDEN_FALLBACKS).
+  const hiddenFallback = HIDDEN_FALLBACKS
 
   function humanizeSegment(seg: string): string {
     if (!seg) return ''
@@ -50,7 +48,7 @@ export function Breadcrumb() {
   if (['login', 'register'].includes(segments[0]!)) return null
   // Only for known secondary patterns
   const first = segments[0]!
-  const secondaryRoots = new Set(['models', 'deployments', 'training', 'datasets'])
+  const secondaryRoots = DEEP_ROOTS
   if (!secondaryRoots.has(first)) {
     // Non-secondary sections only show breadcrumb for exact 2-segment detail; deeper paths are not real routes (prevents /keys/foo/bar leaking)
     if (segments.length !== 2) return null

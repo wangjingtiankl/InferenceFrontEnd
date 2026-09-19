@@ -18,11 +18,14 @@ export type ContractBalanceEntry = components['schemas']['ContractBalanceEntry']
 export type CreateOrderInput = components['schemas']['CreateContractOrderInput']
 export type RecordPaymentInput = components['schemas']['RecordContractPaymentInput']
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
+// Entries nest under 'balance' so the `balance` prefix refreshes the ledger too.
 export const contractsKeys = {
-  orders: ['contract-orders'] as unknown[],
-  order: (orderId: string) => ['contract-order', orderId] as unknown[],
-  balance: ['contract-balance'] as unknown[],
-  entries: (balanceId: string) => ['contract-balance-entries', balanceId] as unknown[],
+  all: (orgId: string | null) => ['contracts', orgId] as const,
+  orders: (orgId: string | null) => ['contracts', orgId, 'orders'] as const,
+  order: (orderId: string) => (orgId: string | null) => ['contracts', orgId, 'order', orderId] as const,
+  balance: (orgId: string | null) => ['contracts', orgId, 'balance'] as const,
+  entries: (balanceId: string) => (orgId: string | null) => ['contracts', orgId, 'balance', balanceId, 'entries'] as const,
 }
 
 /** GET /orders — the org's orders, newest first. */

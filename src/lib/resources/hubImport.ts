@@ -8,10 +8,6 @@
 import { apiFetch } from '@/lib/api'
 import type { HubImportResult, HubPinResult } from '@/types/api'
 
-export const hubImportKeys = {
-  all: ['hub-import'] as unknown[],
-}
-
 export type HubImportInput = {
   /** ModelScope URL or `{ns}/{name}` repo id. */
   source: string

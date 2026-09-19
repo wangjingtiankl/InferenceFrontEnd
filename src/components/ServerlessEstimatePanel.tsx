@@ -96,7 +96,7 @@ export function ServerlessEstimatePanel({
         setActionErr(null)
         if (id) {
           setDeploymentId(id)
-          void qc.invalidateQueries({ queryKey: ['deployments', orgId] })
+          void qc.invalidateQueries({ queryKey: deploymentsKeys.all(orgId) })
           toast({ variant: 'success', title: t('serverless.toast.deployedTitle'), description: t('serverless.toast.deployedDesc', { id: id.slice(0, 8) }) })
         }
       },
@@ -105,7 +105,6 @@ export function ServerlessEstimatePanel({
   )
 
   // Poll the deployment created by the panel until it settles (ready/idle/…).
-  // Builder key form: the deployment id comes after the org slot in this key.
   const deployedQ = useOrgQuery(
     deploymentsKeys.serverlessPanel(deploymentId),
     (orgId) => fetchDeployment(orgId, deploymentId ?? ''),

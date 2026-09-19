@@ -79,8 +79,7 @@ export function OrgMembers() {
   const ownerCount = useMemo(() => members.filter((m) => m.role === 'owner').length, [members])
 
   const invalidateMembers = () => {
-    void qc.invalidateQueries({ queryKey: ['org-members', activeOrgId] })
-    void qc.invalidateQueries({ queryKey: ['org-summary', activeOrgId] })
+    void qc.invalidateQueries({ queryKey: membersKeys.all(activeOrgId) })
   }
 
   const memberName = (m: OrgMember): string =>

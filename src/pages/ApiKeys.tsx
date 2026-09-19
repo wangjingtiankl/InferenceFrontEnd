@@ -82,7 +82,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           toast({ variant: 'success', title: t('keys.apiKeyCreatedTitle') })
         }
         setErr(null)
-        void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
         const ret = searchParams.get('return')
         if (ret) {
           let safe = false
@@ -122,7 +122,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         setRevokeId(null)
         setRevokeErr(null)
         setConfirmRevoke(null)
-        void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
         // If the revoked key is the one stored for this org, drop the local
         // slot too — otherwise Playground keeps sending a dead credential.
         const revokedPrefix = keys.find((k) => k.id === id)?.prefix

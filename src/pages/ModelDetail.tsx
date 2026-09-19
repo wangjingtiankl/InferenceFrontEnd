@@ -55,7 +55,7 @@ export function ModelDetail() {
   )
 
   const versionsListQ = useOrgQuery(
-    modelsKeys.versionsList(modelId ?? ''),
+    modelsKeys.versions(modelId ?? ''),
     (orgId) => fetchModelVersions(orgId, modelId ?? ''),
     { enabled: !!modelId },
   )
@@ -81,10 +81,8 @@ export function ModelDetail() {
   const pin = useOrgMutation(
     (orgId, versionId: string) => pinVersion(orgId, versionId),
     {
-      onSuccess: (data, versionId) => {
-        void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
-        void qc.invalidateQueries({ queryKey: ['model-version', modelId, versionId, activeOrgId] })
-        void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
+      onSuccess: (data) => {
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({
           variant: 'success',
           title: data.alreadyPinned ? t('modelDetail.versions.hub.pinned') : t('modelDetail.versions.hub.pinSuccessTitle'),
@@ -176,8 +174,7 @@ export function ModelDetail() {
       setCreatedVersionId(created.id)
       setMsg(t('modelDetail.progress.versionCreated'))
       setProgress(null)
-      void qc.invalidateQueries({ queryKey: ['model-versions-list', modelId, activeOrgId] })
-      void qc.invalidateQueries({ queryKey: ['model', modelId, activeOrgId] })
+      void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
       toast({ variant: 'success', title: t('modelDetail.versionCreated.toastTitle'), description: t('modelDetail.versionCreated.toastDesc', { id: created.id.slice(0, 8) }) })
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {

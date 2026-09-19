@@ -260,7 +260,7 @@ export function Deployments() {
     {
       onSuccess: () => {
         setDeployErr(null)
-        void qc.invalidateQueries({ queryKey: ['deployments', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: deploymentsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('deployments.toast.deployCreatedTitle'), description: t('deployments.toast.deployCreatedDesc') })
       },
       onError: (e: unknown) => {
@@ -505,7 +505,7 @@ export function Deployments() {
             <CardDescription>{t('deployments.gpuSelect.subtitle')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <GpuSelectCards activeOrgId={activeOrgId} selectedGpuType={effectiveGpuType} onSelect={setGpuType} />
+            <GpuSelectCards selectedGpuType={effectiveGpuType} onSelect={setGpuType} />
           </CardContent>
         </Card>
       ) : null}

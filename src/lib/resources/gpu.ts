@@ -7,8 +7,10 @@
 // come from plan units — costPreview.hourlyCostCny and POST /sizing/quote.
 import { apiFetch } from '@/lib/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const gpuKeys = {
-  catalog: ['gpu-catalog'] as unknown[],
+  all: (orgId: string | null) => ['gpu', orgId] as const,
+  catalog: (orgId: string | null) => ['gpu', orgId, 'catalog'] as const,
 }
 
 export type GpuCatalogEntry = {

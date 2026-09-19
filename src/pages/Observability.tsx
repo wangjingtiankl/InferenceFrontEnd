@@ -85,8 +85,6 @@ export function Observability() {
     updateParams({ jobId: trimmed || null })
   }
 
-  // Builder key forms: the committed range/id params come after the org slot
-  // in these legacy keys, so the org id must not be re-appended at the end.
   const usage = useOrgQuery(
     observabilityKeys.usage(committedFrom, committedTo),
     (orgId) => fetchObservabilityUsage(orgId, committedFrom || undefined, committedTo || undefined),

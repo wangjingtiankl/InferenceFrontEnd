@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
 import { useCountUp } from '@/lib/use-count-up'
-import { usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, fetchInferenceLines, fetchEvalCharges, ALIPAY_PROVIDER, PRO_MONTHLY_PRICE_ID, billingKeys, type BillingUsageResponse, type TrainingCostEstimate } from '@/lib/resources/billing'
+import { usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, fetchTrainingEstimate, fetchSubscription, createCheckoutSession, cancelSubscription, fetchInferenceLines, fetchEvalCharges, ALIPAY_PROVIDER, resolveCheckout, billingKeys, type BillingUsageResponse, type TrainingCostEstimate, type CheckoutPlan } from '@/lib/resources/billing'
+import { fetchCapabilities, observabilityKeys } from '@/lib/resources/observability'
 import { invoicesKeys, fetchInvoices, requestInvoice, type Invoice, type InvoiceStatus, type InvoiceTitleType } from '@/lib/resources/invoices'
 import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
 import { JsonViewer } from '@/components/JsonViewer'
@@ -151,8 +152,6 @@ export function Billing() {
     return from === expectedFrom
   })()
 
-  // Builder key forms: the date-range params come after the org slot in these
-  // legacy keys, so the org id must not be re-appended at the end.
   const inference = useOrgQuery(
     billingKeys.inference(range.from, range.to),
     (orgId) => {
@@ -1094,7 +1093,10 @@ const SUBSCRIPTION_POLL_MS = 5000
 const SUBSCRIPTION_POLL_WINDOW_MS = 5 * 60_000
 
 /**
- * 订阅（支付宝收银台）— 单一 paid plan（Pro 月付）。无生效订阅 → 升级行 +
+ * 订阅（支付宝收银台）— 两档 paid plan（PAYG ¥300/月、Committed ¥3,000/月，ADR-0028）。
+ * provider+priceId 由 /observability/capabilities 的 payment slot 解析：真 provider
+ * 优先，dev 后端只有 mock provider 时回落到 price_mock*；capabilities 未应答时按
+ * alipay 处理（改动前的默认行为）。无生效订阅 → 升级行 +
  * 发起 checkout（成功后 assign 到收银台 url）；已生效 → 状态/周期 + 取消（ConfirmDialog）。
  * `?checkout=success` 回跳：轮询订阅（5s，上限 5 分钟）直到 active；`?checkout=cancel`：
  * info toast。支付宝会在回跳 url 上附加自己的参数 — 只判 `checkout=` 是否存在，不做精确匹配。
@@ -1109,6 +1111,12 @@ function SubscriptionCard() {
   const checkoutFlow = searchParams.get('checkout')
   const [pollDeadline, setPollDeadline] = useState<number | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
+
+  const capabilities = useOrgQuery(observabilityKeys.capabilities, (orgId) => fetchCapabilities(orgId))
+  // Absent/failed capabilities → assume alipay (the pre-discovery default);
+  // an answered slot with neither alipay nor mock means checkout can't run.
+  const paymentProviders = capabilities.data?.payment.providers ?? [ALIPAY_PROVIDER]
+  const canCheckout = resolveCheckout(paymentProviders, 'payg') != null
 
   const subscription = useOrgQuery(billingKeys.subscription, (orgId) => fetchSubscription(orgId), {
     pollMs: SUBSCRIPTION_POLL_MS,
@@ -1142,13 +1150,16 @@ function SubscriptionCard() {
   }, [checkoutFlow, subActive, toast, setSearchParams, t])
 
   const checkout = useOrgMutation(
-    (orgId) =>
-      createCheckoutSession(orgId, {
-        priceId: PRO_MONTHLY_PRICE_ID,
-        provider: ALIPAY_PROVIDER,
+    (orgId, plan: CheckoutPlan) => {
+      const resolved = resolveCheckout(paymentProviders, plan)
+      if (!resolved) return Promise.reject(new Error('no payment provider'))
+      return createCheckoutSession(orgId, {
+        priceId: resolved.priceId,
+        provider: resolved.provider,
         successUrl: `${window.location.origin}/billing?checkout=success`,
         cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
-      }),
+      })
+    },
     {
       onSuccess: (session) => {
         toast({ variant: 'success', title: t('billing.subscription.redirecting') })
@@ -1162,7 +1173,7 @@ function SubscriptionCard() {
   )
 
   const cancel = useOrgMutation(
-    (orgId, subscriptionId: string) => cancelSubscription(orgId, subscriptionId),
+    (orgId) => cancelSubscription(orgId),
     {
       onSuccess: () => {
         setConfirmCancel(false)
@@ -1220,7 +1231,7 @@ function SubscriptionCard() {
               {t('billing.subscription.statusActive')}
             </Badge>
             <span className="font-mono text-sm tabular-nums font-medium text-enterprise-text">
-              {t('billing.subscription.planLabel')}
+              {sub.plan === 'payg' || sub.plan === 'committed' ? t(`billing.subscription.plans.${sub.plan}`) : sub.plan}
             </span>
             <span className="font-mono text-sm tabular-nums text-enterprise-muted">
               {t('billing.subscription.providerAlipay')}
@@ -1239,26 +1250,35 @@ function SubscriptionCard() {
             <p className="px-4 pt-3 font-mono text-sm tabular-nums text-enterprise-muted">
               {t('billing.subscription.noSubscription')}
             </p>
-            <PricingRow
-              title={t('billing.subscription.planLabel')}
-              price={t('billing.subscription.price')}
-              badge="PRO"
-              className="bg-enterprise-surface hover:bg-enterprise-raised"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-raised px-3 py-2">
-              <span className="font-mono text-sm tabular-nums text-enterprise-subtle">
-                {t('billing.subscription.cashierNote')}
-              </span>
-              <Button
-                size="sm"
-                loading={checkout.isPending}
-                disabled={checkout.isPending}
-                aria-busy={checkout.isPending || undefined}
-                onClick={() => checkout.mutate()}
-              >
-                {t('billing.subscription.cta')}
-              </Button>
-            </div>
+            {(['payg', 'committed'] as const).map((plan) => (
+              <div key={plan}>
+                <PricingRow
+                  title={t(`billing.subscription.plans.${plan}`)}
+                  price={t(`billing.subscription.prices.${plan}`)}
+                  badge={plan === 'payg' ? 'PAYG' : 'COMMITTED'}
+                  className="bg-enterprise-surface hover:bg-enterprise-raised"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-raised px-3 py-2">
+                  <span className="font-mono text-sm tabular-nums text-enterprise-subtle">
+                    {t('billing.subscription.cashierNote')}
+                  </span>
+                  <Button
+                    size="sm"
+                    loading={checkout.isPending && checkout.variables === plan}
+                    disabled={checkout.isPending || !canCheckout}
+                    aria-busy={(checkout.isPending && checkout.variables === plan) || undefined}
+                    onClick={() => checkout.mutate(plan)}
+                  >
+                    {t('billing.subscription.cta')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+            {!canCheckout ? (
+              <p className="border-t border-enterprise-border px-4 py-2 font-mono text-xs tabular-nums text-enterprise-subtle">
+                {t('billing.subscription.checkoutUnavailable')}
+              </p>
+            ) : null}
           </div>
         )}
         <ConfirmDialog
@@ -1271,7 +1291,7 @@ function SubscriptionCard() {
           variant="destructive"
           loading={cancel.isPending}
           onConfirm={() => {
-            if (sub) cancel.mutate(sub.id)
+            if (sub) cancel.mutate()
           }}
         />
       </BlueprintGridCell>
@@ -1333,7 +1353,7 @@ function InvoicesCard() {
         setTitle('')
         setTaxId('')
         setRequestErr(null)
-        void qc.invalidateQueries({ queryKey: ['invoice-requests', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: invoicesKeys.all(activeOrgId) })
         toast({
           variant: 'success',
           title: t('invoices.toasts.requestedTitle'),
@@ -1391,7 +1411,12 @@ function InvoicesCard() {
     {
       id: 'outTradeNo',
       header: t('invoices.table.outTradeNo'),
-      cell: (inv) => <CopyableId id={inv.outTradeNo} middle />,
+      // outTradeNo/orderId are XOR on the wire — the column shows whichever
+      // obligation the invoice was requested against.
+      cell: (inv) => {
+        const obligation = inv.outTradeNo ?? inv.orderId
+        return obligation ? <CopyableId id={obligation} middle /> : <span className="text-enterprise-muted">—</span>
+      },
     },
     {
       id: 'amount',

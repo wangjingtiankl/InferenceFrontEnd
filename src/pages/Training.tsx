@@ -108,8 +108,8 @@ export function Training() {
     if (ds) setDatasetId(ds)
   }, [searchParams])
 
-  // Builder key form: the filter element comes after the org slot in this
-  // legacy key, so the org id must not be re-appended at the end.
+  // Filtered list: the state element nests under the 'jobs' leaf, so the
+  // trainingKeys.jobs/all prefixes cover every filter variant.
   const list = useOrgQuery(
     trainingKeys.jobsFiltered(filterState),
     (orgId) => fetchTrainingJobs(orgId, filterState ? { state: filterState } : undefined),
@@ -141,10 +141,9 @@ export function Training() {
       onSuccess: () => {
         setErr(null)
         setErrCode(null)
-        // Root prefix: also hits the filtered-list entries (['training-jobs',
-        // filterState, org]) and Dashboard's org copy, matching the old
-        // ['training-jobs', activeOrgId] prefix scope.
-        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        // Domain prefix: covers every filtered-jobs variant plus Dashboard's
+        // copy, the detail key and Observability's recent list.
+        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method, gpuType, gpuCount: gpuCount === '' ? 1 : gpuCount }) })
       },
       onError: (e) => {
@@ -162,7 +161,7 @@ export function Training() {
     (orgId, id: string) => cancelTrainingJob(orgId, id),
     {
       onSuccess: () => {
-        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
       },
       onError: (e) => {
@@ -177,7 +176,7 @@ export function Training() {
     (orgId, id: string) => resumeTrainingJob(orgId, id),
     {
       onSuccess: () => {
-        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.resumedTitle') })
       },
       onError: (e) => {

@@ -5,8 +5,10 @@
 import { apiFetch } from '@/lib/api'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const apiKeysKeys = {
-  list: ['api-keys'] as unknown[],
+  all: (orgId: string | null) => ['api-keys', orgId] as const,
+  list: (orgId: string | null) => ['api-keys', orgId, 'list'] as const,
 }
 
 export async function fetchApiKeys(orgId: string): Promise<ApiKey[]> {

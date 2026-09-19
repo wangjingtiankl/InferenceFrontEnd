@@ -10,6 +10,18 @@ import type { components } from '@/types/openapi'
 export type UsageBreakdown = components['schemas']['UsageBreakdown']
 export type ObservabilityDeploymentStatus = components['schemas']['ObservabilityDeploymentStatus']
 export type ObservabilityTrainingProgress = components['schemas']['ObservabilityTrainingProgress']
+export type CapabilitySlot = components['schemas']['CapabilitySlot']
+
+/** GET /observability/capabilities payload — the {capabilities} wrapper is dug
+ *  out by fetchCapabilities. Gpu slot reports a count only (provider identity
+ *  is confidential on tenant surfaces). */
+export type CapabilityReport = {
+  storage: CapabilitySlot
+  gpu: { providerCount: number; mock: boolean }
+  serving: CapabilitySlot
+  training: CapabilitySlot
+  payment: CapabilitySlot
+}
 
 export type ObservabilityUsage = {
   usage: {
@@ -20,11 +32,13 @@ export type ObservabilityUsage = {
   advancedAccess: { granted: boolean }
 }
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const observabilityKeys = {
-  /** Legacy keys put the committed range/id AFTER the org slot — builder form. */
-  usage: (from: string, to: string) => (orgId: string | null) => ['observability-usage', orgId, from, to] as unknown[],
-  deployment: (deploymentId: string) => (orgId: string | null) => ['observability-deployment', orgId, deploymentId] as unknown[],
-  training: (jobId: string) => (orgId: string | null) => ['observability-training', orgId, jobId] as unknown[],
+  all: (orgId: string | null) => ['observability', orgId] as const,
+  usage: (from: string, to: string) => (orgId: string | null) => ['observability', orgId, 'usage', from, to] as const,
+  deployment: (deploymentId: string) => (orgId: string | null) => ['observability', orgId, 'deployment', deploymentId] as const,
+  training: (jobId: string) => (orgId: string | null) => ['observability', orgId, 'training', jobId] as const,
+  capabilities: (orgId: string | null) => ['observability', orgId, 'capabilities'] as const,
 }
 
 export function fetchObservabilityUsage(orgId: string, from?: string, to?: string): Promise<ObservabilityUsage> {
@@ -43,4 +57,11 @@ export async function fetchObservabilityDeployment(orgId: string, deploymentId: 
 
 export function fetchObservabilityTraining(orgId: string, jobId: string): Promise<{ job: ObservabilityTrainingProgress }> {
   return apiFetch<{ job: ObservabilityTrainingProgress }>(`/observability/training/${jobId}`, { orgId })
+}
+
+/** GET /observability/capabilities → {capabilities} (dug). The resolved provider
+ *  truth per slot — checkout uses payment.providers to pick a real provider
+ *  over the mock fallback. */
+export async function fetchCapabilities(orgId: string): Promise<CapabilityReport> {
+  return (await apiFetch<{ capabilities: CapabilityReport }>('/observability/capabilities', { orgId })).capabilities
 }

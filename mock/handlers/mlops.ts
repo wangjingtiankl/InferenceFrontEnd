@@ -13,6 +13,14 @@ const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlo
 // Eval cap — backend eval.maxExamples default (frontend-contract.md §7.6)
 const EVAL_MAX_EXAMPLES = 200
 
+// Mirrors the backend planMap (composition.ts, ADR-0028): checkout resolves the
+// provider first (billing.INVALID_PROVIDER), then priceId (billing.INVALID_PRICE).
+const CHECKOUT_PRICE_IDS: Record<string, string[]> = {
+  alipay: ['price_payg_monthly', 'price_committed_monthly'],
+  wechat_pay: ['price_payg_monthly', 'price_committed_monthly'],
+  mock: ['price_mock', 'price_mock_committed'],
+}
+
 // Wire shape mirrors src/modules/eval/service.ts EvalRun (report lives on the
 // GET response, not the run row — the real backend stores it behind reportUri).
 function evalRunToWire(r: EvalRunRow): Omit<EvalRunRow, 'report' | 'stateChangedAt'> {
@@ -637,6 +645,11 @@ export const mlopsRoutes: Route[] = [
       if (!org.ok) return
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['priceId', 'provider', 'successUrl', 'cancelUrl'])) return
+      const ids = CHECKOUT_PRICE_IDS[String(b.provider)]
+      if (!ids) return void fail(ctx, 400, 'billing.INVALID_PROVIDER', `Unknown provider ${String(b.provider)}`)
+      if (!ids.includes(String(b.priceId))) {
+        return void fail(ctx, 400, 'billing.INVALID_PRICE', `Price ID ${String(b.priceId)} not found for provider ${String(b.provider)}`)
+      }
       ok(ctx, 201, { sessionId: 'mock_cs_1', url: '/billing?checkout=success', customerId: 'mock_cus_1' })
     },
   },
@@ -646,8 +659,7 @@ export const mlopsRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['subscriptionId'])) return
+      // Backend resolves the subscription from session+org — no body.
       ok(ctx, 200, { canceled: true })
     },
   },
@@ -971,6 +983,27 @@ export const mlopsRoutes: Route[] = [
           createdAt: job.createdAt,
           updatedAt: job.updatedAt,
           progress: { state: job.state, elapsedSeconds: Math.round((ctx.db.now() - job.stateChangedAt) / 1000) },
+        },
+      })
+    },
+  },
+  {
+    method: 'GET',
+    pattern: '/observability/capabilities',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      // The in-process mock presents a fully-configured backend (B-01 would
+      // report mock:true only when a real provider slot fell back). payment
+      // reports 'alipay' so the console exercises the real-provider checkout
+      // path — the mock /billing/checkout accepts both alipay and mock ids.
+      ok(ctx, 200, {
+        capabilities: {
+          storage: { providers: ['s3'], mock: false },
+          gpu: { providerCount: 2, mock: false },
+          serving: { providers: ['vllm'], mock: false },
+          training: { providers: ['llama_factory'], mock: false },
+          payment: { providers: ['alipay'], mock: false },
         },
       })
     },

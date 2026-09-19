@@ -381,22 +381,15 @@ export const registryRoutes: Route[] = [
     handler: (ctx) => {
       if (!resolveOrg(ctx).ok) return
       const b = bodyObject(ctx)
-      const detection = (b.detection ?? b.detectionResult) as Record<string, unknown> | undefined
-      let det: ReturnType<typeof detectFromName> | null = null
-      if (detection && typeof detection === 'object') {
-        det = detection as typeof det
-      } else if (typeof b.versionId === 'string' && b.versionId) {
-        const version = ctx.db.versions.find((v) => v.id === b.versionId)
-        if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-        det = version.detectionResult ?? detectFromName(ctx.db.models.find((m) => m.id === version.modelId)?.name ?? 'unknown')
-      } else if (typeof b.modelId === 'string' && b.modelId) {
-        det = detectFromName(ctx.db.models.find((m) => m.id === b.modelId)?.name ?? 'unknown')
-      }
-      if (!det) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Provide detection (or versionId/modelId to infer it)')
+      // Real backend wire (gpu-sizing sizingRequestSchema): {detection,
+      // gpuCatalog, overrides?} — both required; overrides/slo are optional.
+      const detection = b.detection
+      const gpuCatalog = b.gpuCatalog
+      if (!detection || typeof detection !== 'object' || !gpuCatalog || typeof gpuCatalog !== 'object') {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Body must be {detection, gpuCatalog, overrides?}')
         return
       }
-      const { plan } = planFromDetection(det as never)
+      const { plan } = planFromDetection(detection as never)
       // Backend wraps {plan}; resources/sizing digs it out after the standard
       // envelope peel — wire shape matches.
       ok(ctx, 200, { plan })
@@ -407,18 +400,21 @@ export const registryRoutes: Route[] = [
     pattern: '/sizing/validate-override',
     handler: (ctx) => {
       if (!resolveOrg(ctx).ok) return
+      // Same wire as /sizing/plan: {detection, gpuCatalog, overrides:{gpuType,gpuCount}}.
       const b = bodyObject(ctx)
-      const gpuType = String(b.gpuType ?? '')
-      const gpuCount = Number(b.gpuCount ?? 1)
+      const detection = b.detection as { minVramMb?: number } | undefined
+      if (!detection || typeof detection !== 'object' || !b.gpuCatalog || typeof b.gpuCatalog !== 'object') {
+        return void fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Provide detection and gpuCatalog')
+      }
+      const overrides = (b.overrides ?? {}) as Record<string, unknown>
+      const gpuType = String(overrides.gpuType ?? '')
+      const gpuCount = Number(overrides.gpuCount ?? 1)
       const gpu = GPU_CATALOG.find((g) => g.id === gpuType)
       if (!gpu) {
         ok(ctx, 200, { result: { valid: false, code: 'gpu-sizing.GPU_TYPE_UNKNOWN', suggestions: GPU_CATALOG.map((g) => g.id) } })
         return
       }
-      let minVram = 16384
-      const detection = (b.detection ?? b.detectionResult) as { minVramMb?: number } | undefined
-      if (detection && typeof detection.minVramMb === 'number') minVram = detection.minVramMb
-      else if (typeof b.versionId === 'string') minVram = ctx.db.versions.find((v) => v.id === b.versionId)?.detectionResult?.minVramMb ?? 16384
+      const minVram = typeof detection.minVramMb === 'number' ? detection.minVramMb : 16384
       if (gpu.vramMb * gpuCount < minVram) {
         ok(ctx, 200, {
           result: {
@@ -1138,23 +1134,6 @@ export const registryRoutes: Route[] = [
     pattern: '/dispatch/frameworks/:frameworkId/health',
     handler: (ctx) => {
       ok(ctx, 200, { frameworkId: ctx.params.frameworkId, activeJobs: 0, healthy: true })
-    },
-  },
-  {
-    // Not on the real backend; the console's dispatch panel calls it — filled in.
-    method: 'GET',
-    pattern: '/dispatch/config',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      ok(ctx, 200, {
-        config: {
-          defaultRuntime: 'vllm',
-          defaultFramework: 'llama_factory',
-          maxBatchSize: 32,
-          enableChunkedPrefill: true,
-          coldStartHoldThresholdMs: 5000,
-        },
-      })
     },
   },
 ]

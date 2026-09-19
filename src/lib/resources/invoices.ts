@@ -4,46 +4,26 @@
 // listing). These are product routes with no :id/:orgId path params, so
 // apiFetch's `orgId` query option IS the right call here (unlike
 // src/lib/resources/members.ts, whose orgId travels in the PATH).
-// Hand-written contract (verified against the control-plane invoicing module) —
-// do not sync these shapes from openapi.yaml.
+// Types come from the generated openapi.d.ts (InvoiceRequest/RequestInvoiceInput
+// schemas). The spec's RequestInvoiceInput is all-optional (outTradeNo XOR
+// orderId) — the console only ever submits the trade path (outTradeNo +
+// titleType + title).
 // Post-envelope wire shapes (ok() = {success, data}): GET ok({ invoices }) →
 // dig .invoices → Invoice[]; POST ok({ invoice }) → dig .invoice → Invoice.
 import { apiFetch } from '@/lib/api'
+import type { components } from '@/types/openapi'
 
-export type InvoiceTitleType = 'personal' | 'company'
-export type InvoiceStatus = 'requested' | 'issued' | 'voided'
+/** One billing_invoice_ledger row. `outTradeNo`/`orderId` are XOR on the wire —
+ *  `amountCents`/`invoiceNumber` stay null until the human back office issues. */
+export type Invoice = components['schemas']['InvoiceRequest']
+export type InvoiceTitleType = Invoice['titleType']
+export type InvoiceStatus = Invoice['status']
+export type RequestInvoiceInput = components['schemas']['RequestInvoiceInput']
 
-/** One billing_invoice_ledger row (camelCase projection of the invoicing module's
- *  listInvoices). `amountCents`/`invoiceNumber` stay null until the human back
- *  office issues the invoice — the console renders "—" until then. Dates are ISO
- *  strings; `issuedAt` only set once issued. */
-export type Invoice = {
-  id: string
-  orgId: string
-  userId: string
-  outTradeNo: string
-  titleType: InvoiceTitleType
-  title: string
-  taxId: string | null
-  amountCents: number | null
-  invoiceNumber: string | null
-  status: InvoiceStatus
-  createdAt: string
-  updatedAt: string
-  issuedAt: string | null
-}
-
-export type RequestInvoiceInput = {
-  /** 支付宝账单里的 商户订单号 (out_trade_no) — v1 has no trades-history endpoint. */
-  outTradeNo: string
-  titleType: InvoiceTitleType
-  title: string
-  /** Required when titleType='company' (backend Zod: 400 otherwise). */
-  taxId?: string
-}
-
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const invoicesKeys = {
-  list: ['invoice-requests'] as unknown[],
+  all: (orgId: string | null) => ['invoices', orgId] as const,
+  list: (orgId: string | null) => ['invoices', orgId, 'list'] as const,
 }
 
 /** GET /billing/invoice-requests — this org's invoice ledger, newest first. */

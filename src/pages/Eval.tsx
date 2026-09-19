@@ -135,7 +135,7 @@ export function Eval() {
     {
       onSuccess: (run) => {
         setErr(null)
-        void qc.invalidateQueries({ queryKey: ['eval-runs', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: evalsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('eval.toast.submittedTitle'), description: t('eval.toast.submittedDesc', { examples: run.examplesCount }) })
         navigate(`/eval/${run.id}`)
       },

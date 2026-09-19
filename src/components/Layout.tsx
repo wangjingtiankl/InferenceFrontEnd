@@ -10,18 +10,15 @@ import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
+import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { MoreHorizontal, X } from 'lucide-react'
 import { Breadcrumb } from '@/components/Breadcrumb'
 
 const nav = NAV_ITEMS
 
-const dashboardNav = nav[0]!
+const dashboardNav = nav.find((n) => n.to === '/dashboard')!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
-const MOBILE_PRIMARY_TOS = ['/dashboard', '/datasets', '/training', '/deployments', '/playground'] as const
-// 底部栏放不下的入口收进“更多” — 留空会让 Models/Keys/Billing/Observability 在手机上无导航可达。
-const MOBILE_OVERFLOW_TOS = ['/models', '/api-keys', '/members', '/billing', '/observability', '/eval'] as const
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
@@ -69,8 +66,9 @@ export function Layout() {
     }
   }, [showCreate])
 
-  const mobilePrimary = MOBILE_PRIMARY_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
-  const mobileOverflow = MOBILE_OVERFLOW_TOS.map((to) => byTo[to]!).filter(Boolean) as typeof nav
+  // 底部栏放不下的入口收进“更多” — 集合由 nav.ts manifest 派生，nav.test.ts 断言全覆盖。
+  const mobilePrimary = MOBILE_PRIMARY
+  const mobileOverflow = MOBILE_OVERFLOW
 
   return (
     <div className="min-h-screen bg-enterprise-bg text-enterprise-text">

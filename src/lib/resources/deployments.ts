@@ -4,16 +4,16 @@
 import { apiFetch } from '@/lib/api'
 import type { Deployment, DeploymentTimeline } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const deploymentsKeys = {
-  list: ['deployments'] as unknown[],
-  recent: ['deployments-recent'] as unknown[],
-  palette: ['palette-deployments'] as unknown[],
-  /** Detail key — org is appended last by useOrgQuery. */
-  detail: (deploymentId: string) => ['deployment', deploymentId] as unknown[],
-  /** Timeline key — org is appended last by useOrgQuery. */
-  timeline: (deploymentId: string) => ['deployment-timeline', deploymentId] as unknown[],
-  /** Serverless-panel key: the deployment id sits after the org slot (legacy shape, keep verbatim). */
-  serverlessPanel: (deploymentId: string | null) => (orgId: string | null) => ['serverless-deployment', orgId, deploymentId] as unknown[],
+  all: (orgId: string | null) => ['deployments', orgId] as const,
+  list: (orgId: string | null) => ['deployments', orgId, 'list'] as const,
+  recent: (orgId: string | null) => ['deployments', orgId, 'recent'] as const,
+  palette: (orgId: string | null) => ['deployments', orgId, 'palette'] as const,
+  detail: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'detail', deploymentId] as const,
+  timeline: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'timeline', deploymentId] as const,
+  serverlessPanel: (deploymentId: string | null) => (orgId: string | null) =>
+    ['deployments', orgId, 'serverless', deploymentId] as const,
 }
 
 export async function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<Deployment[]> {

@@ -150,7 +150,7 @@ components:
 
     ModelVersion:
       type: object
-      required: [id, orgId, modelId, versionNumber, lifecycleState, visibility, manifestUri, createdAt, updatedAt]
+      required: [id, orgId, modelId, versionNumber, lifecycleState, visibility, manifestUri, source, createdAt, updatedAt]
       properties:
         id: { type: string }
         orgId: { type: string, format: uuid }
@@ -161,10 +161,13 @@ components:
         visibility: { type: string, enum: [private, public] }
         manifestUri: { type: string, example: "models/{org}/{model}/{version}/manifest.json" }
         detectionResult: { $ref: "#/components/schemas/DetectionResult", nullable: true }
-        lineageType: { type: string, enum: [upload, fine_tune, quantize] }
+        lineageType: { type: string, enum: [upload, fine_tune, quantize], nullable: true }
         parentModelId: { type: string, nullable: true }
         parentVersionId: { type: string, nullable: true }
         sourceJobId: { type: string, nullable: true }
+        source: { type: string, enum: [upload, hub], description: "ADR-0026 provenance: 'hub' = weights staged via hub import" }
+        hubRef: { type: string, nullable: true, description: "{repoId}@{revision} for source='hub'; null otherwise" }
+        stagedAt: { type: string, format: date-time, nullable: true, description: "Pin-to-OSS timestamp; null = weights still on the hub (ADR-0026)" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -308,6 +311,14 @@ components:
         estimatedGpuSeconds: { type: number }
         confidence: { type: string, enum: [empirical, heuristic] }
         marginPercent: { type: number }
+
+    CapabilitySlot:
+      type: object
+      description: "One injectable provider slot: provider ids wired + whether the composition mock fallback fired (B-01). The gpu slot intentionally reports providerCount instead — upstream provider identity is confidential."
+      required: [providers, mock]
+      properties:
+        providers: { type: array, items: { type: string } }
+        mock: { type: boolean }
 
     ObservabilityDeploymentStatus:
       type: object
@@ -555,7 +566,7 @@ components:
       type: object
       required: [state, createdAt, updatedAt, events]
       properties:
-        state: { type: string }
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "Same enum as Deployment.state — read from the deployments row" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         failure:
@@ -617,6 +628,61 @@ components:
         hubBytes: { type: integer }
         durationMs: { type: integer }
 
+    # ── Framework billing (@saaskit/module-billing) — summarized ──
+    Subscription:
+      type: object
+      required: [id, orgId, userId, providerCustomerId, providerSubscriptionId, providerPriceId, plan, status, provider, currentPeriodStart, currentPeriodEnd, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        providerCustomerId: { type: string }
+        providerSubscriptionId: { type: string, nullable: true, description: "null until the provider binds one (mock never does)" }
+        providerPriceId: { type: string }
+        plan: { type: string, description: "Internal plan name resolved from planMap (free | payg | committed)" }
+        status: { type: string, enum: [active, canceled, past_due, trialing, pending, incomplete, unpaid] }
+        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
+        currentPeriodStart: { type: string, format: date-time, nullable: true }
+        currentPeriodEnd: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CheckoutSession:
+      type: object
+      required: [sessionId, url, customerId]
+      properties:
+        sessionId: { type: string }
+        url: { type: string, format: uri, description: "Provider-hosted checkout page to redirect to" }
+        customerId: { type: string }
+    BillingPlan:
+      type: object
+      required: [id, provider, providerPriceId, plan, amount, currency, interval, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid, nullable: true, description: "NULL = global catalog row; /billing/plans only returns org-scoped rows" }
+        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
+        providerPriceId: { type: string, description: "Provider-side price id — same namespace as checkout's priceId" }
+        plan: { type: string, description: "Internal plan name (free | payg | committed)" }
+        amount: { type: integer, description: "Minor currency units per interval" }
+        currency: { type: string }
+        interval: { type: string, example: month }
+        meterKey: { type: string, nullable: true, description: "Non-NULL = metered per-unit price (metering_definitions.key)" }
+        includedQuantity: { type: string, nullable: true, description: "numeric column — serialized as a decimal string; included units before overage" }
+        createdAt: { type: string, format: date-time }
+    BillingInvoice:
+      type: object
+      required: [id, orgId, providerInvoiceId, amountPaid, currency, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid }
+        providerInvoiceId: { type: string }
+        providerSubscriptionId: { type: string, nullable: true }
+        userId: { type: string, format: uuid, nullable: true }
+        amountPaid: { type: integer, description: "Minor currency units" }
+        currency: { type: string }
+        status: { type: string, description: "Provider invoice status (open | paid | void | uncollectible)" }
+        invoiceUrl: { type: string, format: uri, nullable: true }
+        createdAt: { type: string, format: date-time }
+
   responses:
     BadRequest:
       description: Zod validation failed
@@ -674,11 +740,12 @@ paths:
       security: [cookieAuth: []]
       summary: Logout
       responses: { "200": { description: cleared } }
-  /auth/session:
+  /auth/me:
     get:
       tags: [Auth]
+      security: [cookieAuth: []]
       summary: Hydrate session (whoami)
-      responses: { "200": { description: session or null } }
+      responses: { "200": { description: session user, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
 
   # ── Org (SaasKit) ──
   /orgs:
@@ -859,7 +926,7 @@ paths:
       summary: Pin a hub-imported version's remaining blobs to object storage (no request body)
       parameters: [{ $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
-        "200": { content: { application/json: { schema: { type: object, properties: { alreadyPinned: { type: integer }, newlyStaged: { type: object, properties: { files: { type: integer }, bytes: { type: integer } } }, version: { $ref: "#/components/schemas/ModelVersion" }, durationMs: { type: integer } } } } } }
+        "200": { content: { application/json: { schema: { type: object, properties: { alreadyPinned: { type: boolean }, newlyStaged: { type: object, properties: { files: { type: integer }, bytes: { type: integer } } }, version: { $ref: "#/components/schemas/ModelVersion" }, durationMs: { type: integer } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
 
@@ -1267,6 +1334,69 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Billing ──
+  # Framework @saaskit/module-billing surface (summarized) — console billing page calls these
+  /billing/subscription:
+    get:
+      tags: [Billing]
+      summary: "The org's current subscription — { subscription: null } until the first checkout lands (a valid state, NOT a 404)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription", nullable: true } } } } } } }
+    patch:
+      tags: [Billing]
+      summary: "Change the org's plan (upgrade/downgrade) — subscription resolved from session user + org"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, description: "Target internal plan name (payg | committed)" } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription" } } } } } }
+        "400": { description: "billing.SUBSCRIPTION_CANCELED / billing.SAME_PLAN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/checkout:
+    post:
+      tags: [Billing]
+      summary: "Create a provider checkout session — upserts the org's subscription row to pending; provider must be a wired key (mock locally, alipay on staging)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [priceId, provider, successUrl, cancelUrl], properties: { priceId: { type: string, description: "planMap keys: price_mock | price_mock_committed (mock), price_payg_monthly | price_committed_monthly (alipay/wechat_pay)" }, provider: { type: string, description: "Wired provider key: mock | alipay | wechat_pay" }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/CheckoutSession" } } } }
+        "400": { description: "billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/cancel:
+    post:
+      tags: [Billing]
+      summary: "Cancel the org's subscription — no body; the row is resolved from session user + org"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [canceled], properties: { canceled: { type: boolean, enum: [true] } } } } } }
+        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/plans:
+    get:
+      tags: [Billing]
+      summary: "Org-scoped rows of billing_prices — NOTE: this is the admin-seeded price table (empty until seeded), NOT the checkout planMap. Envelope meta carries {page,pageSize,total}"
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: provider, in: query, schema: { type: string }, description: "Filter by provider key" }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [plans], properties: { plans: { type: array, items: { $ref: "#/components/schemas/BillingPlan" } } } } } } } }
+  /billing/invoices:
+    get:
+      tags: [Billing]
+      summary: "Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total}"
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: status, in: query, schema: { type: string }, description: "Provider invoice status filter" }
+        - { name: dateFrom, in: query, schema: { type: string, format: date-time } }
+        - { name: dateTo, in: query, schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [invoices], properties: { invoices: { type: array, items: { $ref: "#/components/schemas/BillingInvoice" } } } } } } } }
+  /billing/webhook/{provider}:
+    post:
+      tags: [Billing]
+      summary: "Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific"
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string }, description: "Wired provider key (mock | alipay | wechat_pay)" }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [received], properties: { received: { type: boolean, enum: [true] } } } } } }
   /billing/invoice-requests:
     post:
       tags: [Billing]
@@ -1360,3 +1490,5 @@ paths:
     delete: { tags: [Observability], summary: Delete cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: deleted }, "403": { description: plan feature required }, "404": { description: webhook not found } } }
   /observability/cold-start-sla:
     get: { tags: [Observability], summary: Per-deployment cold-start SLA report (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report }, "403": { description: plan feature required } } }
+  /observability/capabilities:
+    get: { tags: [Observability], summary: "Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential", responses: { "200": { content: { application/json: { schema: { type: object, required: [capabilities], properties: { capabilities: { type: object, required: [storage, gpu, serving, training, payment], properties: { storage: { $ref: "#/components/schemas/CapabilitySlot" }, gpu: { type: object, required: [providerCount, mock], properties: { providerCount: { type: integer }, mock: { type: boolean } } }, serving: { $ref: "#/components/schemas/CapabilitySlot" }, training: { $ref: "#/components/schemas/CapabilitySlot" }, payment: { $ref: "#/components/schemas/CapabilitySlot" } } } } } } } }, "503": { description: capability report not injected } } }

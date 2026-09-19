@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
+verified-against: 721f74cc6e20fdce1d8375f2c96290b43897ede9
 agent-audience: contract
 paths-scope: backend
 ---
@@ -393,3 +393,25 @@ Product-owned `invoicing` module routes consumed by the Billing page's 发票 se
 
 * Naming: deliberately NOT `/billing/invoices` — the framework `@saaskit/module-billing` owns that URL for its own provider-invoice listing; `/billing/invoice-requests` names what the product module actually creates (v1 only ever writes `status='requested'`; `requested → issued | voided` transitions belong to the human back-office flow).
 * Mock parity: `mock/handlers/mlops.ts` serves both routes; the seed carries a confirmed trade, a pending trade, and a confirmed trade that already has a seeded `requested` ledger row — so the table renders and every error path (404/400/409 + company-without-taxId 400) is demoable in `VITE_MOCK=true`.
+
+## 15. Subscription billing (console Billing page 订阅 section)
+
+Framework `@saaskit/module-billing` routes (summarized in `openapi.yaml` under `# ── Billing ──`). Resource module: `src/lib/resources/billing.ts`.
+
+| Call | Body → `data` | Notes |
+|---|---|---|
+| `GET /billing/subscription?orgId=` | `{ subscription: Subscription \| null }` | `null` until the first checkout lands — a valid state, NOT 404. |
+| `POST /billing/checkout?orgId=` `{ priceId, provider, successUrl, cancelUrl }` | `201 → CheckoutSession { sessionId, url, customerId }` | Redirect to `url`. Errors: 400 `billing.INVALID_PROVIDER` (provider key not wired), 400 `billing.INVALID_PRICE` (priceId not in planMap). |
+| `POST /billing/cancel?orgId=` | `{ canceled: true }` | **No body** — the subscription is resolved from session user + org. 404 `billing.SUBSCRIPTION_NOT_FOUND` when none exists. |
+| `PATCH /billing/subscription?orgId=` `{ plan }` | `{ subscription }` | Plan change by internal plan name. 400 `billing.SAME_PLAN`/`billing.SUBSCRIPTION_CANCELED`, 404 `billing.SUBSCRIPTION_NOT_FOUND`. Not yet consumed by the console. |
+
+### priceId contract — the checkout identifier list is part of this contract
+
+There is **no priceId discovery API** (`GET /billing/plans` reads the admin-seeded `billing_prices` table, not the checkout planMap). The console resolves the provider at runtime via `GET /observability/capabilities` (`payment.providers`), then maps `(plan, provider)` → priceId from `PLAN_PRICE` in `src/lib/resources/billing.ts`. That table MUST mirror the backend's planMap (`src/composition.ts`, fed by `ALIPAY_PRICE_MAP`/`WECHAT_PRICE_MAP` env):
+
+| plan | mock (dev) | alipay / wechat_pay (staging·prod) |
+|---|---|---|
+| `payg` | `price_mock` | `price_payg_monthly` |
+| `committed` | `price_mock_committed` | `price_committed_monthly` |
+
+**Rule:** changing a planMap value on the backend (rotating a provider price object, repricing) REQUIRES updating `PLAN_PRICE` in the same release — a stale id fails checkout with 400 `billing.INVALID_PRICE`. `price_pro_monthly` is retired (was acceptance-only; removed in ADR-0028) and must never be sent.

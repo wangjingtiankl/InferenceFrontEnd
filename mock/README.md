@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
+verified-against: 721f74cc6e20fdce1d8375f2c96290b43897ede9
 agent-audience: context
 ---
 
@@ -52,12 +52,9 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 
 ### Deliberate deviations (each fixes a real console breakage or dev blocker)
 
-1. **`GET /models/:m/versions` (list)** — no such backend route; the console calls it. Filled in.
-2. **`GET /dispatch/config`** — no such backend route; the GPU panel calls it. Filled in.
-3. **`/auth/session`** — backend has only `/auth/me`; the console's fallback needs a 401-when-unauthenticated endpoint (a 200 `{user:null}` peels to a truthy object and defeats the login redirect).
-4. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
+1. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 
-Former deviations 4-6 of the pre-C3 list (`/gpu/catalog` returned flat `{specs,…}`, `POST /sizing/plan` returned the plan flat, `/quantization/options/:v` carried an extra `versionId`) existed only because the console peeler could not unwrap `{catalog}`/`{plan}`/`{options}`. Keyed payloads are now dug explicitly by the resource fetchers (resources/gpu digs `catalog`, resources/sizing digs `plan`, resources/quantization digs `options`), so the mock restores the backend-wrapped wire exactly. `POST /sizing/plan` still also accepts the wizard's `{modelId,versionId}` body in addition to the backend's `{detection,catalog,overrides}`.
+Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), and `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body.
 
 ## Layout
 

@@ -3,8 +3,10 @@
 import { apiFetch } from '@/lib/api'
 import type { Dataset } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const datasetsKeys = {
-  list: ['datasets'] as unknown[],
+  all: (orgId: string | null) => ['datasets', orgId] as const,
+  list: (orgId: string | null) => ['datasets', orgId, 'list'] as const,
 }
 
 export async function fetchDatasets(orgId: string): Promise<Dataset[]> {

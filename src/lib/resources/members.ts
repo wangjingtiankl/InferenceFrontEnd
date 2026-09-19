@@ -12,9 +12,11 @@
 import { apiFetch } from '@/lib/api'
 import type { OrgMember, OrgMemberRole, OrgSummary } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const membersKeys = {
-  summary: ['org-summary'] as unknown[],
-  list: ['org-members'] as unknown[],
+  all: (orgId: string | null) => ['members', orgId] as const,
+  summary: (orgId: string | null) => ['members', orgId, 'summary'] as const,
+  list: (orgId: string | null) => ['members', orgId, 'list'] as const,
 }
 
 export function fetchOrgSummary(orgId: string): Promise<OrgSummary> {

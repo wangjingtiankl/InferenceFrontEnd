@@ -52,7 +52,7 @@ describe('system & auth', () => {
     expect(orgs.length).toBeGreaterThan(0)
   })
 
-  it('GET /auth/me without session → 401 (frontend falls back, then redirects to login)', async () => {
+  it('GET /auth/me without session → 401 (frontend then redirects to login)', async () => {
     const { res } = await callAsync(makeDb().db, 'GET', '/auth/me')
     expect(res.statusCode).toBe(401)
   })
@@ -130,7 +130,7 @@ describe('model registry & gpu', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/sizing/plan?orgId=${ORG}`, {
       cookie,
-      body: { versionId: 'ver_qwenv10000000000000000', orgId: ORG },
+      body: { detection: { family: 'qwen', minVramMb: 16384 }, gpuCatalog: { specs: [], offerings: {} }, orgId: ORG },
     })
     expect(res.statusCode).toBe(200)
     // Backend wraps {plan}; the sizing fetcher digs 'plan'.
@@ -146,7 +146,7 @@ describe('model registry & gpu', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/sizing/validate-override?orgId=${ORG}`, {
       cookie,
-      body: { gpuType: 'A100-80G', gpuCount: 8, detection: { minVramMb: 16384 } },
+      body: { detection: { minVramMb: 16384 }, gpuCatalog: { specs: [], offerings: {} }, overrides: { gpuType: 'A100-80G', gpuCount: 8 } },
     })
     expect(res.statusCode).toBe(200)
     const result = dig<{ valid: boolean; plan?: { gpuType: string; gpuCount: number } }>(res.json(), 'result')
@@ -353,7 +353,7 @@ describe('billing & observability', () => {
     const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
       cookie,
       body: {
-        priceId: 'price_pro_monthly',
+        priceId: 'price_payg_monthly',
         provider: 'alipay',
         successUrl: 'http://localhost:5173/billing?checkout=success',
         cancelUrl: 'http://localhost:5173/billing?checkout=cancel',
@@ -369,16 +369,28 @@ describe('billing & observability', () => {
     expect(session.customerId).toBe('mock_cus_1')
   })
 
-  it('POST /billing/cancel peels to {canceled:true}; a missing subscriptionId is 400', async () => {
+  it('POST /billing/checkout rejects a retired/unknown priceId with 400 billing.INVALID_PRICE', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie, body: { subscriptionId: 'sub_mock_1' } })
+    const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
+      cookie,
+      body: {
+        priceId: 'price_pro_monthly',
+        provider: 'alipay',
+        successUrl: 'http://localhost:5173/billing?checkout=success',
+        cancelUrl: 'http://localhost:5173/billing?checkout=cancel',
+      },
+    })
+    expect(res.statusCode).toBe(400)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('billing.INVALID_PRICE')
+  })
+
+  it('POST /billing/cancel peels to {canceled:true}; the backend takes no body', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     expect(peelEnvelope<{ canceled: boolean }>(res.json()).canceled).toBe(true)
-
-    const missing = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie, body: {} })
-    expect(missing.res.statusCode).toBe(400)
-    expect((missing.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 
   it('observability usage returns the three-domain breakdown + advancedAccess gate', async () => {

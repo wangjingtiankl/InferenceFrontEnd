@@ -8,6 +8,7 @@ import { qc } from './queryClient'
 import { useOrg } from '@/stores/org'
 import { ACTIVE_ORG_KEY } from './constants'
 import { getStoredApiKey, setStoredApiKey } from './utils'
+import { modelsKeys } from '@/lib/resources/models'
 import type { Org } from '@/types/api'
 
 const ORG: Org = { id: 'org-1', name: 'Org One', slug: 'org-one' }
@@ -55,11 +56,11 @@ describe('teardownSession', () => {
   })
 
   it('clears the query cache so no org data survives logout', () => {
-    qc.setQueryData(['models', ORG.id], [{ id: 'm1' }])
+    qc.setQueryData(modelsKeys.list(ORG.id), [{ id: 'm1' }])
 
     teardownSession()
 
-    expect(qc.getQueryData(['models', ORG.id])).toBeUndefined()
+    expect(qc.getQueryData(modelsKeys.list(ORG.id))).toBeUndefined()
   })
 })
 

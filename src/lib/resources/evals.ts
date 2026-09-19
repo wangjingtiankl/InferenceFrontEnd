@@ -7,9 +7,11 @@ import type { EvalReport, EvalRun } from '@/types/api'
 
 export type RunResponse = { run: EvalRun; report: EvalReport | null }
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const evalsKeys = {
-  runs: ['eval-runs'] as unknown[],
-  run: (runId: string) => ['eval-run', runId] as unknown[],
+  all: (orgId: string | null) => ['evals', orgId] as const,
+  runs: (orgId: string | null) => ['evals', orgId, 'runs'] as const,
+  run: (runId: string) => (orgId: string | null) => ['evals', orgId, 'run', runId] as const,
 }
 
 export async function fetchEvalRuns(orgId: string): Promise<EvalRun[]> {

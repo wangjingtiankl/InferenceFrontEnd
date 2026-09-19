@@ -16,20 +16,21 @@ export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
 /** Peeled shape of GET /billing/{inference,training,storage}/usage. */
 export type BillingUsageResponse = { usage: MeteredUsage }
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const billingKeys = {
-  /** Dated usage keys: legacy form has the org slot BEFORE the date range — builder form. */
-  inference: (from: string, to: string) => (orgId: string | null) => ['billing-inference', orgId, from, to] as unknown[],
-  training: (from: string, to: string) => (orgId: string | null) => ['billing-training', orgId, from, to] as unknown[],
-  storage: (from: string, to: string) => (orgId: string | null) => ['billing-storage', orgId, from, to] as unknown[],
-  /** Dashboard month rollup: discriminator sits before the org slot. */
-  inferenceMonth: (label: string) => (orgId: string | null) => ['billing-inference', 'dashboard-month', orgId, label] as unknown[],
+  all: (orgId: string | null) => ['billing', orgId] as const,
+  inference: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'inference', from, to] as const,
+  training: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'training', from, to] as const,
+  storage: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'storage', from, to] as const,
+  /** Dashboard month rollup. */
+  inferenceMonth: (label: string) => (orgId: string | null) => ['billing', orgId, 'inference-month', label] as const,
   /** Subscription singleton (GET /billing/subscription). */
-  subscription: (orgId: string | null) => ['billing-subscription', orgId] as unknown[],
-  /** Inference lines first page: filter params sit after the org slot — builder form. */
+  subscription: (orgId: string | null) => ['billing', orgId, 'subscription'] as const,
+  /** Inference lines first page: filter params follow the leaf. */
   inferenceLines: (from: string, to: string, kind: string, deploymentId: string) => (orgId: string | null) =>
-    ['billing-inference-lines', orgId, from, to, kind, deploymentId] as unknown[],
+    ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
   /** Eval charges list (GET /billing/eval/charges). */
-  evalCharges: (orgId: string | null) => ['billing-eval-charges', orgId] as unknown[],
+  evalCharges: (orgId: string | null) => ['billing', orgId, 'eval-charges'] as const,
 }
 
 /** Date-only (YYYY-MM-DD) page inputs → ISO usage window (Billing's committed range). */
@@ -91,38 +92,34 @@ export async function fetchTrainingEstimate(
 }
 
 // ── Subscription (Alipay checkout) ─────────────────────────────────────────
-// Billing subscription routes are NOT in openapi.yaml — hand-written contract
-// (verified against the control-plane billing module). Do not sync these shapes
-// from openapi.yaml; they live here by design.
+// Framework module-billing routes — now in openapi.yaml (Subscription/
+// CheckoutSession schemas); types come from the generated contract.
 
 export const ALIPAY_PROVIDER = 'alipay'
-export const PRO_MONTHLY_PRICE_ID = 'price_pro_monthly'
+// ADR-0028 planMap (backend composition.ts): alipay accepts price_payg_monthly→payg
+// and price_committed_monthly→committed; the mock provider accepts price_mock/
+// price_mock_committed (dev backends without ALIPAY_*). 'price_pro_monthly' was
+// the retired ¥0.01 acceptance id — checkout with it answers 400 billing.INVALID_PRICE.
+export const CHECKOUT_PRICE_IDS = {
+  payg: { alipay: 'price_payg_monthly', mock: 'price_mock' },
+  committed: { alipay: 'price_committed_monthly', mock: 'price_mock_committed' },
+} as const
+export type CheckoutPlan = keyof typeof CHECKOUT_PRICE_IDS
 
-/** GET /billing/subscription row. Dates are ISO strings. Null when the org has
- *  no subscription (a 200 with `{ subscription: null }`, never a 404). */
-export type Subscription = {
-  id: string
-  orgId: string
-  userId: string
-  providerCustomerId: string
-  providerSubscriptionId: string
-  providerPriceId: string
-  plan: string
-  status: string
-  provider: string
-  currentPeriodStart: string
-  currentPeriodEnd: string
-  createdAt: string
-  updatedAt: string
+/** Pick provider+priceId from the capabilities payment slot. Real providers win
+ *  over 'mock'; null when no usable provider is registered. */
+export function resolveCheckout(paymentProviders: string[], plan: CheckoutPlan): { provider: string; priceId: string } | null {
+  const provider = (['alipay', 'mock'] as const).find((p) => paymentProviders.includes(p))
+  return provider ? { provider, priceId: CHECKOUT_PRICE_IDS[plan][provider] } : null
 }
+
+/** GET /billing/subscription row. Null when the org has no subscription
+ *  (a 200 with `{ subscription: null }`, never a 404). */
+export type Subscription = components['schemas']['Subscription']
 
 /** POST /billing/checkout → 201. `url` is the Alipay cashier redirect
  *  (alipay.trade.page.pay) — navigate with window.location.assign. */
-export type CheckoutSession = {
-  sessionId: string
-  url: string
-  customerId: string
-}
+export type CheckoutSession = components['schemas']['CheckoutSession']
 
 export async function fetchSubscription(orgId: string): Promise<Subscription | null> {
   // Wire: { subscription: Subscription | null } — null until the first checkout.
@@ -142,8 +139,9 @@ export function createCheckoutSession(
   })
 }
 
-/** Backend cancels via alipay.trade.close — may throw a business error when the
- *  trade is already closed; surface via toast at the call site. */
-export async function cancelSubscription(orgId: string, subscriptionId: string): Promise<void> {
-  await apiFetch('/billing/cancel', { orgId, method: 'POST', body: JSON.stringify({ subscriptionId }) })
+/** Backend cancels via alipay.trade.close — resolves the subscription from
+ *  session+org, takes no body. May throw a business error when the trade is
+ *  already closed; surface via toast at the call site. */
+export async function cancelSubscription(orgId: string): Promise<void> {
+  await apiFetch('/billing/cancel', { orgId, method: 'POST' })
 }

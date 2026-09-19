@@ -183,7 +183,6 @@ export function Dashboard() {
   )
 
   const month = useMemo(() => monthRangeIso(new Date()), [])
-  // Builder key form: this legacy key has the discriminator before the org slot.
   const billing = useOrgQuery(
     billingKeys.inferenceMonth(month.label),
     (orgId) => fetchInferenceUsage(orgId, month.start, month.end),

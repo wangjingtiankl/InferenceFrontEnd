@@ -1,8 +1,11 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, lazy, createElement, Suspense } from 'react'
+import type { ComponentType, LazyExoticComponent } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
+import { ROUTE_MANIFEST } from '@/lib/nav'
+import type { NavPath } from '@/lib/nav'
 
 // 15+ top-level routes are lazy-loaded so initial download is only shell + current route.
 // Vendor deps are split via vite manualChunks (see vite.config.ts).
@@ -31,6 +34,25 @@ const Reservations = lazy(() => import('@/pages/Reservations').then((m) => ({ de
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
 const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ default: m.OrgMembers })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
+
+// Component wiring for manifest index routes — Record<NavPath> makes tsc fail if a
+// manifest entry has no page (or a stale key survives a rename). Detail routes and
+// the bare `keys` alias carry no nav metadata, so they stay handwritten below.
+const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
+  '/dashboard': Dashboard,
+  '/datasets': Datasets,
+  '/training': Training,
+  '/eval': Eval,
+  '/deployments': Deployments,
+  '/playground': Playground,
+  '/models': Models,
+  '/api-keys': ApiKeys,
+  '/billing': Billing,
+  '/contracts': Contracts,
+  '/reservations': Reservations,
+  '/observability': Observability,
+  '/members': OrgMembers,
+}
 
 /**
  * 未认证访问统一回 /login 并携带原路径（state.from + ?return= 双通道），
@@ -113,28 +135,20 @@ export function App() {
               </Protected>
             }
           >
-            <Route path="dashboard" element={withSuspense(<Dashboard />)} />
-            <Route path="datasets" element={withSuspense(<Datasets />)} />
-            <Route path="training" element={withSuspense(<Training />)} />
+            {/* index 路由与隐藏别名由 nav.ts ROUTE_MANIFEST 派生 — 加页面只改 manifest + PAGES */}
+            {ROUTE_MANIFEST.map((e) =>
+              e.group === 'hidden' ? (
+                <Route key={e.to} path={e.to.slice(1)} element={<PreserveRedirect to={e.redirectTo} />} />
+              ) : (
+                <Route key={e.to} path={e.to.slice(1)} element={withSuspense(createElement(PAGES[e.to]))} />
+              ),
+            )}
             <Route path="training/:id" element={withSuspense(<TrainingDetail />)} />
-            <Route path="eval" element={withSuspense(<Eval />)} />
             <Route path="eval/:runId" element={withSuspense(<EvalDetail />)} />
-            <Route path="deployments" element={withSuspense(<Deployments />)} />
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
-            <Route path="playground" element={withSuspense(<Playground />)} />
-            {/* 资源与运维页 — 旧链接直接可用，不再经无语义重定向 */}
-            <Route path="models" element={withSuspense(<Models />)} />
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
-            <Route path="api-keys" element={withSuspense(<ApiKeys />)} />
-            <Route path="billing" element={withSuspense(<Billing />)} />
-            <Route path="contracts" element={withSuspense(<Contracts />)} />
-            <Route path="reservations" element={withSuspense(<Reservations />)} />
-            <Route path="observability" element={withSuspense(<Observability />)} />
-            <Route path="members" element={withSuspense(<OrgMembers />)} />
-            {/* 遗留别名 → 语义等价页 */}
+            {/* 遗留别名（无导航元数据，不进 manifest）→ 语义等价页 */}
             <Route path="keys" element={<PreserveRedirect to="/api-keys" />} />
-            <Route path="quantization" element={<PreserveRedirect to="/training?tab=quantize" />} />
-            <Route path="gpu" element={<PreserveRedirect to="/deployments?selectGpu=1" />} />
             {/* 404 留在控制台里（带侧栏/面包屑上下文），未认证则由 Protected 引去 /login。
                 不再全局踢回 `/` — 那会把已登录用户丢到营销首页丢光上下文。 */}
             <Route path="*" element={withSuspense(<NotFound />)} />

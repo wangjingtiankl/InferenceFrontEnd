@@ -12,8 +12,8 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local dev (pnpm dev)
-  - url: https://api.staging.example.com
-    description: Staging (replace with real)
+  - url: https://staging.togence.com
+    description: Staging (single host; API under proxy paths, console at /)
 security:
   - cookieAuth: []
 tags:
@@ -30,9 +30,12 @@ tags:
   - name: Queue
   - name: Training
   - name: Datasets
+  - name: Eval
   - name: Quantization
   - name: Gateway
   - name: Billing
+  - name: ContractSettlement
+  - name: HubImport
   - name: Observability
 
 securitySchemes:
@@ -72,6 +75,26 @@ components:
       schema: { type: string }
     JobIdPath:
       name: jobId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderIdPath:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+    BalanceIdPath:
+      name: balanceId
+      in: path
+      required: true
+      schema: { type: string }
+    ReservationIdPath:
+      name: reservationId
+      in: path
+      required: true
+      schema: { type: string }
+    RunIdPath:
+      name: runId
       in: path
       required: true
       schema: { type: string }
@@ -127,7 +150,7 @@ components:
 
     ModelVersion:
       type: object
-      required: [id, orgId, modelId, versionNumber, lifecycleState, visibility, manifestUri, createdAt, updatedAt]
+      required: [id, orgId, modelId, versionNumber, lifecycleState, visibility, manifestUri, source, createdAt, updatedAt]
       properties:
         id: { type: string }
         orgId: { type: string, format: uuid }
@@ -138,10 +161,13 @@ components:
         visibility: { type: string, enum: [private, public] }
         manifestUri: { type: string, example: "models/{org}/{model}/{version}/manifest.json" }
         detectionResult: { $ref: "#/components/schemas/DetectionResult", nullable: true }
-        lineageType: { type: string, enum: [upload, fine_tune, quantize] }
+        lineageType: { type: string, enum: [upload, fine_tune, quantize], nullable: true }
         parentModelId: { type: string, nullable: true }
         parentVersionId: { type: string, nullable: true }
         sourceJobId: { type: string, nullable: true }
+        source: { type: string, enum: [upload, hub], description: "ADR-0026 provenance: 'hub' = weights staged via hub import" }
+        hubRef: { type: string, nullable: true, description: "{repoId}@{revision} for source='hub'; null otherwise" }
+        stagedAt: { type: string, format: date-time, nullable: true, description: "Pin-to-OSS timestamp; null = weights still on the hub (ADR-0026)" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -160,7 +186,8 @@ components:
         tensorParallelSize: { type: integer }
         pipelineParallelSize: { type: integer }
         runtimeConfig: { type: object }
-        pricing: { type: object, properties: { pricePerSecondCny: { type: number }, currency: { type: string, example: CNY } } }
+        # issue 11 item 3 (2026-09-14): no `pricing` on the wire — the
+        # authoritative pricing snapshot stays internal for billing.
         idleTimeoutSeconds: { type: integer, example: 300 }
         endpointUrl: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
@@ -175,14 +202,40 @@ components:
         pipelineParallelSize: { type: integer }
         vramBreakdown: { type: object }
         runtimeConfig: { type: object }
-        costPreview: { type: object, properties: { pricePerHourCny: { type: number }, pricePerSecondCny: { type: number } } }
+        warnings: { type: array, items: { type: string } }
+        # costPreview = the plan-unit preview only (preview ≡ bill on the
+        # occupancy-hour unit). No GPU-second/per-M-token rates, no pricing
+        # object — upstream cost/markup are internal-only (issue 11).
+        costPreview: { type: object, required: [hourlyCostCny], properties: { hourlyCostCny: { type: number } } }
+
+    SloInput:
+      type: object
+      description: SLO inputs for serverless estimates. Absence means current behavior.
+      properties:
+        targetTps: { type: number, exclusiveMinimum: 0 }
+        ttftSensitive: { type: boolean, default: false }
+        concurrency: { type: integer, minimum: 1, default: 1 }
+        budgetCnyPerMTokens: { type: number, minimum: 0 }
+
+    ServerlessEstimate:
+      type: object
+      required: [estimatedTps, ttftTier, tokenPriceCnyPerMTokens, status, warnings]
+      description: The only four user-facing fields plus warnings — machine errors never cross the wire (see gpu-sizing mapServerlessError).
+      properties:
+        estimatedTps: { type: integer, exclusiveMinimum: 0 }
+        ttftTier: { type: string, enum: [standard, low-latency] }
+        tokenPriceCnyPerMTokens: { type: number, minimum: 0 }
+        status: { type: string, enum: [ready, queuing, needs_attention, undeployable] }
+        warnings: { type: array, items: { type: string } }
 
     GpuType:
       type: object
+      # Tenant-facing catalog spec (issue 11): id/name/vramGb only — no
+      # per-GPU-second price and no provider identity.
       properties:
         id: { type: string, example: "A100-80G" }
-        vramMb: { type: integer }
-        pricePerSecondCny: { type: number }
+        name: { type: string }
+        vramGb: { type: integer }
 
     Dataset:
       type: object
@@ -225,13 +278,410 @@ components:
         bits: { type: integer }
         estimatedVramMb: { type: integer }
 
-    UsageRecord:
+    MeteredUsage:
       type: object
+      description: "metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage"
+      required: [value, periodStart, periodEnd, aggregation, source, rollupLag]
       properties:
+        value: { type: number }
         periodStart: { type: string, format: date-time }
         periodEnd: { type: string, format: date-time }
-        qty: { type: number }
+        aggregation: { type: string }
+        source: { type: string, enum: [rollup, raw] }
+        rollupLag: { type: number, nullable: true }
+
+    UsageBreakdown:
+      type: object
+      description: "MeteredUsage plus the display unit (observability/usage per-domain breakdown)"
+      required: [value, unit, periodStart, periodEnd, aggregation, source, rollupLag]
+      properties:
+        value: { type: number }
+        unit: { type: string, description: "gpu-second | cny" }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        aggregation: { type: string }
+        source: { type: string, enum: [rollup, raw] }
+        rollupLag: { type: number, nullable: true }
+
+    TrainingCostEstimate:
+      type: object
+      required: [estimatedCostCny, estimatedGpuSeconds, confidence, marginPercent]
+      properties:
+        estimatedCostCny: { type: number }
+        estimatedGpuSeconds: { type: number }
+        confidence: { type: string, enum: [empirical, heuristic] }
+        marginPercent: { type: number }
+
+    CapabilitySlot:
+      type: object
+      description: "One injectable provider slot: provider ids wired + whether the composition mock fallback fired (B-01). The gpu slot intentionally reports providerCount instead — upstream provider identity is confidential."
+      required: [providers, mock]
+      properties:
+        providers: { type: array, items: { type: string } }
+        mock: { type: boolean }
+
+    ObservabilityDeploymentStatus:
+      type: object
+      description: "Tenant-facing deployment status read (camelCase deployments row + derived health signal)"
+      required: [deploymentId, orgId, modelId, versionId, name, state, health, gpuType, gpuCount, tensorParallelSize, pipelineParallelSize, idleTimeoutSeconds, endpointUrl, createdAt, updatedAt]
+      properties:
+        deploymentId: { type: string }
+        orgId: { type: string }
+        modelId: { type: string }
+        versionId: { type: string }
+        name: { type: string }
+        state: { type: string }
+        health: { type: string, enum: [healthy, idle, stopped, starting, unhealthy] }
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        tensorParallelSize: { type: integer }
+        pipelineParallelSize: { type: integer }
+        idleTimeoutSeconds: { type: integer }
+        endpointUrl: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ObservabilityTrainingProgress:
+      type: object
+      description: "Tenant-facing training progress read (camelCase training_jobs row + state-machine position)"
+      required: [jobId, orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, state, outputVersionId, error, createdAt, updatedAt, progress]
+      properties:
+        jobId: { type: string }
+        orgId: { type: string }
+        baseModelId: { type: string }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        method: { type: string }
+        gpuType: { type: string }
+        gpuCount: { type: integer }
+        state: { type: string }
+        outputVersionId: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        progress:
+          type: object
+          required: [state, elapsedSeconds]
+          properties:
+            state: { type: string }
+            elapsedSeconds: { type: number }
+
+    # ── Contract settlement (ADR-0030) ──
+    ContractOrder:
+      type: object
+      required: [id, orgId, amountCents, plan, titleType, title, state, overdue, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        amountCents: { type: integer, description: "Contracted amount, CNY cents" }
+        plan: { type: string, example: committed }
+        reservationId: { type: string, nullable: true }
+        settlementPeriodDays: { type: integer, nullable: true, description: "NULL = prepay (confirm settles immediately); set = terms order" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, nullable: true }
+        state: { type: string, enum: [draft, confirmed, settled, cancelled] }
+        overdue: { type: boolean, description: "Computed: confirmed order on terms past its settlement interval. Read-surface only, never persisted" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ContractPayment:
+      type: object
+      required: [id, orgId, orderId, amountCents, reference, receivedAt, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        orderId: { type: string }
+        amountCents: { type: integer }
+        reference: { type: string, description: "Bank-transfer reference ops reconciles against; UNIQUE per (org, order) — a re-POSTed receipt no-ops" }
+        receivedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    ContractBalance:
+      type: object
+      required: [id, orgId, balanceCents, remainderMillicents, expiresAt, state, overdue, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        balanceCents: { type: integer }
+        remainderMillicents: { type: integer, description: "Sub-cent remainder carried across drawdowns (1/1000 cent, 0..999)" }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        state: { type: string, enum: [active, expired, breakage] }
+        overdue: { type: boolean, description: "Computed: org has a confirmed terms order past its settlement interval. Read-surface only" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ContractBalanceEntry:
+      type: object
+      required: [id, orgId, balanceId, direction, amountCents, meterKey, idempotencyKey, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        balanceId: { type: string }
+        direction: { type: string, enum: [credit, debit] }
+        amountCents: { type: integer }
+        meterKey: { type: string, nullable: true, description: "The meter a debit retires (e.g. inference_gpu_seconds); null on credits" }
+        idempotencyKey: { type: string }
+        createdAt: { type: string, format: date-time }
+    CreateContractOrderInput:
+      type: object
+      required: [amountCents, plan, titleType, title]
+      properties:
+        amountCents: { type: integer, minimum: 1 }
+        plan: { type: string }
+        reservationId: { type: string }
+        settlementPeriodDays: { type: integer, minimum: 1, description: "Omit for a prepay order (confirm = paid)" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, description: "Required when titleType=company" }
+    RecordContractPaymentInput:
+      type: object
+      required: [amountCents, reference]
+      properties:
+        amountCents: { type: integer, minimum: 1, description: "Partial receipts supported; total may not exceed the order amount (409 PAYMENT_OVERPAYS_ORDER)" }
+        reference: { type: string }
+        receivedAt: { type: string, format: date-time, description: "Defaults to now" }
+
+    # ── Invoicing (obligations: checkout trade OR contract order) ──
+    InvoiceRequest:
+      type: object
+      required: [id, orgId, userId, titleType, title, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        userId: { type: string }
+        outTradeNo: { type: string, nullable: true, description: "Trade-side obligation; null when the invoice is for a contract order" }
+        orderId: { type: string, nullable: true, description: "Contract-side obligation; null when the invoice is for a trade" }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, nullable: true }
+        amountCents: { type: integer, nullable: true, description: "Backfilled by the human invoicing flow; null until issued" }
+        invoiceNumber: { type: string, nullable: true, description: "Backfilled on issuance" }
+        status: { type: string, enum: [requested, issued, voided] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        issuedAt: { type: string, format: date-time, nullable: true }
+    RequestInvoiceInput:
+      type: object
+      description: "Exactly one of outTradeNo / orderId (XOR). titleType+title required on the trade path; on the order path the contract's recorded invoicing details are authoritative and these fields are rejected."
+      properties:
+        outTradeNo: { type: string }
+        orderId: { type: string }
+        titleType: { type: string, enum: [personal, company] }
+        title: { type: string }
+        taxId: { type: string, description: "Required when titleType=company" }
+
+    # ── Eval ──
+    EvalScorerConfig:
+      type: object
+      description: "exact_match | contains (synchronous string scorers) or judge (LLM grader: judgeVersionId + rubric required)"
+      required: [type]
+      properties:
+        type: { type: string, enum: [exact_match, contains, judge] }
+        caseSensitive: { type: boolean, default: false }
+        trimWhitespace: { type: boolean, default: true }
+        judgeVersionId: { type: string, description: "judge only: model-registry version in the run's org serving as grader" }
+        rubric: { type: string, description: "judge only: grading instruction passed verbatim into each judge prompt" }
+    EvalLegSummary:
+      type: object
+      properties:
+        leg: { type: string, enum: [candidate, base] }
+        versionId: { type: string }
+        gpuType: { type: string }
+        gpuSeconds: { type: number }
+        gpuCount: { type: integer }
         costCny: { type: number }
+        avgScore: { type: number, minimum: 0, maximum: 1 }
+        passRate: { type: number, minimum: 0, maximum: 1 }
+        passedCount: { type: integer }
+        totalCount: { type: integer }
+    EvalRun:
+      type: object
+      required: [id, orgId, candidateVersionId, baseVersionId, datasetId, state, scorer, gpuType, examplesCount, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        candidateVersionId: { type: string }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        state: { type: string, enum: [queued, running, completed, failed] }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        gpuType: { type: string }
+        examplesCount: { type: integer }
+        candidateSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true }
+        baseSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true }
+        reportUri: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EvalReport:
+      type: object
+      required: [runId, datasetId, scorer, gpuType, candidate, base, comparison]
+      properties:
+        runId: { type: string }
+        datasetId: { type: string }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        gpuType: { type: string }
+        candidate:
+          type: object
+          properties:
+            versionId: { type: string }
+            summary: { $ref: "#/components/schemas/EvalLegSummary" }
+            examples: { type: array, items: { type: object, properties: { index: { type: integer }, input: { type: string }, expected: { type: string }, actual: { type: string }, score: { type: integer, enum: [0, 1] }, detail: { type: string } } } }
+        base:
+          type: object
+          properties:
+            versionId: { type: string }
+            summary: { $ref: "#/components/schemas/EvalLegSummary" }
+            examples: { type: array, items: { type: object, properties: { index: { type: integer }, input: { type: string }, expected: { type: string }, actual: { type: string }, score: { type: integer, enum: [0, 1] }, detail: { type: string } } } }
+        comparison:
+          type: object
+          required: [candidateAvgScore, baseAvgScore, delta, winner]
+          properties:
+            candidateAvgScore: { type: number }
+            baseAvgScore: { type: number }
+            delta: { type: number, description: "candidateAvgScore - baseAvgScore (positive = candidate improved)" }
+            winner: { type: string, enum: [candidate, base, tie] }
+    EvalRunCharge:
+      type: object
+      description: "The priced line item for one settled run — totals only, never a per-unit rate or source cost (issue 11)."
+      required: [id, orgId, runId, gpuType, gpuSeconds, costCny, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        runId: { type: string }
+        gpuType: { type: string }
+        gpuSeconds: { type: number }
+        costCny: { type: number }
+        createdAt: { type: string, format: date-time }
+    CreateEvalRunInput:
+      type: object
+      required: [candidateVersionId, baseVersionId, datasetId, scorer]
+      properties:
+        candidateVersionId: { type: string, description: "Must differ from baseVersionId" }
+        baseVersionId: { type: string }
+        datasetId: { type: string }
+        scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
+        limit: { type: integer, minimum: 1, description: "Optional example cap (<= eval.maxExamples)" }
+
+    # ── Deployment bring-up/failure timeline ──
+    DeploymentTimeline:
+      type: object
+      required: [state, createdAt, updatedAt, events]
+      properties:
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "Same enum as Deployment.state — read from the deployments row" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        failure:
+          type: object
+          description: "Mirrors the deployments.failure_* columns; absent when the row carries none"
+          properties:
+            code: { type: string }
+            cause: { type: string }
+            logTail: { type: string }
+        events:
+          type: array
+          items:
+            type: object
+            required: [kind, at]
+            properties:
+              kind: { type: string, example: "deployments.deployment.created" }
+              code: { type: string }
+              cause: { type: string }
+              at: { type: string, format: date-time }
+
+    # ── Pool reservations (tenant view: no sourceCostCnyPerGpuHour) ──
+    PoolReservation:
+      type: object
+      required: [id, orgId, gpuType, nodeCount, startsAt, endsAt, state, priceCnyPerGpuHour, windowActive, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        gpuType: { type: string }
+        nodeCount: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        state: { type: string, enum: [active, cancelled], description: "Expiry is derived from the window — no expired state" }
+        priceCnyPerGpuHour: { type: number, description: "The tenant's contracted purchase price — NOT upstream cost (that field never crosses the wire)" }
+        idempotencyKey: { type: string, nullable: true }
+        windowActive: { type: boolean, description: "Derived: state=active AND now within [startsAt, endsAt)" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreatePoolReservationInput:
+      type: object
+      required: [gpuType, nodeCount, startsAt, endsAt, idempotencyKey]
+      properties:
+        gpuType: { type: string }
+        nodeCount: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        idempotencyKey: { type: string, maxLength: 255, description: "REQUIRED — the purchase charges real money; a lost-response retry must replay to the same reservation" }
+
+    # ── Hub import (ModelScope repo → model + version) ──
+    HubImportResult:
+      type: object
+      properties:
+        model: { $ref: "#/components/schemas/Model" }
+        version: { $ref: "#/components/schemas/ModelVersion" }
+        detection: { $ref: "#/components/schemas/DetectionResult" }
+        hubRef: { type: string, description: "{repoId}@{revision} recorded on the version row" }
+        stagedFiles: { type: integer }
+        hubFiles: { type: integer }
+        stagedBytes: { type: integer }
+        hubBytes: { type: integer }
+        durationMs: { type: integer }
+
+    # ── Framework billing (@saaskit/module-billing) — summarized ──
+    Subscription:
+      type: object
+      required: [id, orgId, userId, providerCustomerId, providerSubscriptionId, providerPriceId, plan, status, provider, currentPeriodStart, currentPeriodEnd, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        providerCustomerId: { type: string }
+        providerSubscriptionId: { type: string, nullable: true, description: "null until the provider binds one (mock never does)" }
+        providerPriceId: { type: string }
+        plan: { type: string, description: "Internal plan name resolved from planMap (free | payg | committed)" }
+        status: { type: string, enum: [active, canceled, past_due, trialing, pending, incomplete, unpaid] }
+        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
+        currentPeriodStart: { type: string, format: date-time, nullable: true }
+        currentPeriodEnd: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CheckoutSession:
+      type: object
+      required: [sessionId, url, customerId]
+      properties:
+        sessionId: { type: string }
+        url: { type: string, format: uri, description: "Provider-hosted checkout page to redirect to" }
+        customerId: { type: string }
+    BillingPlan:
+      type: object
+      required: [id, provider, providerPriceId, plan, amount, currency, interval, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid, nullable: true, description: "NULL = global catalog row; /billing/plans only returns org-scoped rows" }
+        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
+        providerPriceId: { type: string, description: "Provider-side price id — same namespace as checkout's priceId" }
+        plan: { type: string, description: "Internal plan name (free | payg | committed)" }
+        amount: { type: integer, description: "Minor currency units per interval" }
+        currency: { type: string }
+        interval: { type: string, example: month }
+        meterKey: { type: string, nullable: true, description: "Non-NULL = metered per-unit price (metering_definitions.key)" }
+        includedQuantity: { type: string, nullable: true, description: "numeric column — serialized as a decimal string; included units before overage" }
+        createdAt: { type: string, format: date-time }
+    BillingInvoice:
+      type: object
+      required: [id, orgId, providerInvoiceId, amountPaid, currency, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orgId: { type: string, format: uuid }
+        providerInvoiceId: { type: string }
+        providerSubscriptionId: { type: string, nullable: true }
+        userId: { type: string, format: uuid, nullable: true }
+        amountPaid: { type: integer, description: "Minor currency units" }
+        currency: { type: string }
+        status: { type: string, description: "Provider invoice status (open | paid | void | uncollectible)" }
+        invoiceUrl: { type: string, format: uri, nullable: true }
+        createdAt: { type: string, format: date-time }
 
   responses:
     BadRequest:
@@ -290,11 +740,12 @@ paths:
       security: [cookieAuth: []]
       summary: Logout
       responses: { "200": { description: cleared } }
-  /auth/session:
+  /auth/me:
     get:
       tags: [Auth]
+      security: [cookieAuth: []]
       summary: Hydrate session (whoami)
-      responses: { "200": { description: session or null } }
+      responses: { "200": { description: session user, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
 
   # ── Org (SaasKit) ──
   /orgs:
@@ -349,6 +800,11 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
   /models/{modelId}/versions:
+    get:
+      tags: [Models]
+      summary: List versions of a model
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { versions: { type: array, items: { $ref: "#/components/schemas/ModelVersion" } } } } } } } }
     post:
       tags: [Models]
       summary: Create version (validating) — provide manifestUri from artifact-storage
@@ -380,15 +836,67 @@ paths:
       tags: [Artifacts]
       summary: Step 1/3 — get presigned PUT URL for blobs/{sha256}
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, sizeBytes], properties: { sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, sizeBytes: { type: integer }, contentType: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, description: "Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey}" } } } } } }
       responses: { "200": { description: presigned url, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string, format: uri }, blobKey: { type: string } } } } } } }
   /artifacts/blobs/complete:
     post:
       tags: [Artifacts]
       summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256], properties: { sha256: { type: string }, originalPath: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer, minimum: 0 }, originalPath: { type: string } } } } } }
       responses: { "200": { description: blob ref } }
+  /artifacts/blobs/multipart/init:
+    post:
+      tags: [Artifacts]
+      summary: Multipart step 1 — begin an S3 multipart upload (for blobs past the 5 GiB single-shot cap)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey, sizeBytes], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256; key is blobs/{blobKey}" }, sizeBytes: { type: integer, minimum: 1 }, partSize: { type: integer, minimum: 1, description: "Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap" } } } } } }
+      responses:
+        "200": { description: multipart session, content: { application/json: { schema: { type: object, required: [uploadId, key, partSize], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partSize: { type: integer } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
+  /artifacts/blobs/multipart/sign-parts:
+    post:
+      tags: [Artifacts]
+      summary: Multipart step 2 — presign UploadPart URLs (≤64 partNumbers per call)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, partNumbers], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partNumbers: { type: array, minItems: 1, maxItems: 64, items: { type: integer, minimum: 1 } } } } } } }
+      responses:
+        "200": { description: presigned part URLs, content: { application/json: { schema: { type: object, required: [urls], properties: { urls: { type: array, items: { type: object, required: [partNumber, url], properties: { partNumber: { type: integer }, url: { type: string, format: uri } } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
+  /artifacts/blobs/multipart/list-parts:
+    post:
+      tags: [Artifacts]
+      summary: Multipart resume — list parts S3 has received for an in-flight upload
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" } } } } } }
+      responses:
+        "200": { description: received parts, content: { application/json: { schema: { type: object, required: [parts], properties: { parts: { type: array, items: { type: object, required: [partNumber, etag, size], properties: { partNumber: { type: integer }, etag: { type: string }, size: { type: integer } } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
+        "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
+  /artifacts/blobs/multipart/complete:
+    post:
+      tags: [Artifacts]
+      summary: Multipart step 4 — assemble the blob and meter it (same storage_bytes path as single-shot complete)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key, sha256, size, originalPath, parts], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string }, parts: { type: array, minItems: 1, maxItems: 10000, items: { type: object, required: [partNumber, etag], properties: { partNumber: { type: integer, minimum: 1 }, etag: { type: string, minLength: 1 } } } } } } } } }
+      responses:
+        "200": { description: blob ref, content: { application/json: { schema: { type: object, required: [blob], properties: { blob: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } } } } } }
+        "400": { description: "Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART" }
+        "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
+        "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
+  /artifacts/blobs/multipart/abort:
+    post:
+      tags: [Artifacts]
+      summary: "Multipart cleanup — abort an in-flight upload (idempotent: gone still answers aborted:true)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [uploadId, key], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" } } } } } }
+      responses:
+        "200": { description: aborted, content: { application/json: { schema: { type: object, required: [aborted], properties: { aborted: { type: boolean, enum: [true] } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
   /artifacts/manifests/{modelId}/{versionId}:
     get:
       tags: [Artifacts]
@@ -400,6 +908,27 @@ paths:
       summary: GC manifest (refcount)
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { description: deleted } }
+
+  # ── Hub Import (ModelScope) ──
+  /hub-import/models:
+    post:
+      tags: [HubImport]
+      summary: Import a hub repo as a model + version (stages weight files, runs detection, emits hub-import.import.completed)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "{ns}/{name} repo id or a modelscope.cn model URL" }, name: { type: string, maxLength: 200, description: "Defaults to the repo's {name} segment" }, tag: { type: string, maxLength: 64 } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "hub-import.HUB_TOO_MANY_FILES", status: 422 } } } } }
+  /hub-import/versions/{versionId}/pin:
+    post:
+      tags: [HubImport]
+      summary: Pin a hub-imported version's remaining blobs to object storage (no request body)
+      parameters: [{ $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { alreadyPinned: { type: boolean }, newlyStaged: { type: object, properties: { files: { type: integer }, bytes: { type: integer } } }, version: { $ref: "#/components/schemas/ModelVersion" }, durationMs: { type: integer } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Sizing ──
   /sizing/plan:
@@ -413,14 +942,75 @@ paths:
       tags: [Sizing]
       summary: Validate manual gpuType/gpuCount override
       responses: { "200": { description: ok or error } }
+  /sizing/serverless-estimate:
+    post:
+      tags: [Sizing]
+      summary: Free serverless estimate from catalog cache (no live refresh; never 4xx for domain errors — mapped into estimate.status)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [detection], properties: { detection: { $ref: "#/components/schemas/DetectionResult" }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      responses:
+        "200":
+          description: Serverless estimate (status ready|queuing|needs_attention|undeployable)
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, estimate: { $ref: "#/components/schemas/ServerlessEstimate" } } } } }
+  /sizing/quote:
+    post:
+      tags: [Sizing]
+      summary: Monthly cost estimate (CNY/month incl. the plan's platform fee) against a stated volume, on the ADR-0027 occupancy basis — no provider identity, source cost, or per-unit rates
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [detection, volume]
+              properties:
+                detection: { $ref: "#/components/schemas/DetectionResult" }
+                overrides: { type: object, description: "Same fields as POST /sizing/plan overrides" }
+                plan: { type: string, enum: [free, trial, payg, committed], description: "Plan to quote; defaults to the org's effective plan" }
+                volume:
+                  type: object
+                  required: [requestsPerMonth, peakConcurrency]
+                  properties:
+                    requestsPerMonth: { type: number }
+                    avgTokensPerRequest: { type: number, description: "Or state avgPromptTokensPerRequest + avgCompletionTokensPerRequest" }
+                    avgPromptTokensPerRequest: { type: number }
+                    avgCompletionTokensPerRequest: { type: number }
+                    peakConcurrency: { type: integer }
+                    idleTimeoutSeconds: { type: integer, maximum: 3600, default: 300 }
+                    alwaysOn: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Monthly quote — monthly figures + billed GPU-hours only (plan units, never a per-unit rate)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  quote:
+                    type: object
+                    properties:
+                      plan: { type: string }
+                      pricingBasis: { type: string, enum: [list, passthrough] }
+                      platformFeeCnyPerMonth: { type: number }
+                      gpuUsageCnyPerMonth: { type: number }
+                      monthlyTotalCny: { type: number }
+                      billedGpuHoursPerMonth: { type: number }
+                      deployment: { type: object, properties: { gpuType: { type: string }, gpuCount: { type: integer } } }
+                      breakdown: { type: object, properties: { servingGpuSecondsPerMonth: { type: number }, cycleOverheadGpuSecondsPerMonth: { type: number } } }
+                      assumptions: { type: array, items: { type: string } }
+                      warnings: { type: array, items: { type: string } }
 
   # ── GPU ──
   /gpu/catalog:
     get:
       tags: [GPU]
-      summary: List GPU types with catalog price
+      # issue 11 item 3: tenant view — offerings carry {spec, preemptible}
+      # only; no providerId/pricePerGpuHour and no pricing listing.
+      summary: List GPU types (catalog specs + offerings)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { gpus: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { catalog: { type: object, properties: { specs: { type: array, items: { $ref: "#/components/schemas/GpuType" } }, offerings: { type: object }, lastRefreshedAt: { type: string } } } } } } } } }
   /gpu/capacity/{gpuType}:
     get:
       tags: [GPU]
@@ -459,6 +1049,16 @@ paths:
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /deployments/serverless:
+    post:
+      tags: [Deployments]
+      summary: Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
+      responses:
+        "200":
+          description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
+          content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
 
   /deployments/{deploymentId}:
     get:
@@ -477,6 +1077,15 @@ paths:
       summary: Delete (→ failed, releases nodes)
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  /deployments/{deploymentId}/timeline:
+    get:
+      tags: [Deployments]
+      summary: Bring-up/failure timeline (deployment row + persisted lifecycle events; failure block only when the row carries it)
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentTimeline" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Datasets & Training ──
   /datasets:
@@ -526,9 +1135,76 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
 
+  # ── Eval ──
+  /eval/runs:
+    post:
+      tags: [Eval]
+      summary: Submit a candidate-vs-base run (queued → executes async; poll GET /eval/runs/{runId})
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateEvalRunInput" } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { run: { $ref: "#/components/schemas/EvalRun" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [Eval]
+      summary: List the org's eval runs, newest first
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } } } } } } } }
+  /eval/runs/{runId}:
+    get:
+      tags: [Eval]
+      summary: Poll one run; embeds the full report once completed (report null until then)
+      parameters: [{ $ref: "#/components/parameters/RunIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [run, report], properties: { run: { $ref: "#/components/schemas/EvalRun" }, report: { $ref: "#/components/schemas/EvalReport", nullable: true } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /eval/runs/{runId}/export:
+    get:
+      tags: [Eval]
+      summary: Export the completed run's report as a downloadable Markdown handover (attachment eval-report-{runId}.md)
+      parameters:
+        - { name: runId, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: includeExamples, in: query, schema: { type: boolean, default: true }, description: "false omits the per-example section" }
+        - { name: onlyFailures, in: query, schema: { type: boolean, default: false }, description: "true keeps only examples at least one leg failed" }
+        - { name: fields, in: query, schema: { type: string, example: "input,score" }, description: "Comma-separated per-example fields to render; any of input,expected,actual,score,detail (default: all five)" }
+      responses:
+        "200":
+          description: Self-contained Markdown report (UTF-8)
+          headers: { "Content-Disposition": { schema: { type: string, example: 'attachment; filename="eval-report-<runId>.md"' } } }
+          content: { "text/markdown": { schema: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Run not completed - queued/running/failed runs have no stored report", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_RUN_NOT_COMPLETED", message: "Only completed runs have an exportable report", status: 409 } } } } }
+        "502": { description: "Completed run's stored report blob is missing or unreadable", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_REPORT_UNAVAILABLE", message: "Stored report is unreadable", status: 502 } } } } }
+
   # ── Pool / Queue / Dispatch (read-only ops) ──
   /pool/state:
     get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
+  /pool/reservations:
+    post:
+      tags: [Pool]
+      summary: Purchase a Reserved Capacity reservation (ADR-0029; charged via contract-settlement drawdown; idempotencyKey required)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreatePoolReservationInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { description: "Window not fillable or insufficient balance", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    get:
+      tags: [Pool]
+      summary: List the org's reservations, newest first (tenant view — no upstream cost)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { reservations: { type: array, items: { $ref: "#/components/schemas/PoolReservation" } } } } } } } }
+  /pool/reservations/{reservationId}:
+    delete:
+      tags: [Pool]
+      summary: Cancel a reservation (active → cancelled, the only transition)
+      parameters: [{ $ref: "#/components/parameters/ReservationIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /queue/state:
     get: { tags: [Queue], summary: Queue depth + FIFO order, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: queue } } }
   /dispatch/runtimes:
@@ -590,20 +1266,229 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string }, messages: { type: array, items: { type: object } }, stream: { type: boolean } } } } } }
       responses: { "200": { description: ok } }
 
+  # ── Contract Settlement (ADR-0030: contract → order → prepaid balance → drawdown → settlement → 发票) ──
+  /orders:
+    post:
+      tags: [ContractSettlement]
+      summary: Record a negotiated contract as a draft order
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreateContractOrderInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [ContractSettlement]
+      summary: List the org's orders, newest first
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { orders: { type: array, items: { $ref: "#/components/schemas/ContractOrder" } } } } } } } }
+  /orders/{orderId}:
+    get:
+      tags: [ContractSettlement]
+      summary: Get one order in the org's scope (cross-org is 404, no existence leak)
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
+  /orders/{orderId}/confirm:
+    post:
+      tags: [ContractSettlement]
+      summary: "draft → confirmed (contract executed). PREPAY orders (settlementPeriodDays NULL) also record a synthetic 'prepay-confirm' receipt and settle in the SAME transaction — response state is 'settled'; TERMS orders stay 'confirmed' until their period closes"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE — only a draft confirms", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_INVALID_STATE", status: 409 } } } } }
+  /orders/{orderId}/payments:
+    post:
+      tags: [ContractSettlement]
+      summary: "Record a payment receipt (bank-transfer ref) — the ONLY credit driver of the pooled balance. Idempotent per (order, reference); only 'confirmed' orders take receipts"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecordContractPaymentInput" } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { payment: { $ref: "#/components/schemas/ContractPayment" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE or PAYMENT_OVERPAYS_ORDER (receipts may not exceed the contracted amount)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /orders/{orderId}/cancel:
+    post:
+      tags: [ContractSettlement]
+      summary: "draft|confirmed → cancelled (settled/cancelled are terminal)"
+      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "ORDER_INVALID_STATE", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /balances:
+    get:
+      tags: [ContractSettlement]
+      summary: "The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [balance], properties: { balance: { $ref: "#/components/schemas/ContractBalance", nullable: true } } } } } } }
+  /balances/{balanceId}/entries:
+    get:
+      tags: [ContractSettlement]
+      summary: The balance's ledger entries, newest first (credits from payment receipts, debits from drawdowns)
+      parameters: [{ $ref: "#/components/parameters/BalanceIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { entries: { type: array, items: { $ref: "#/components/schemas/ContractBalanceEntry" } } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ── Billing ──
+  # Framework @saaskit/module-billing surface (summarized) — console billing page calls these
+  /billing/subscription:
+    get:
+      tags: [Billing]
+      summary: "The org's current subscription — { subscription: null } until the first checkout lands (a valid state, NOT a 404)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription", nullable: true } } } } } } }
+    patch:
+      tags: [Billing]
+      summary: "Change the org's plan (upgrade/downgrade) — subscription resolved from session user + org"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, description: "Target internal plan name (payg | committed)" } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription" } } } } } }
+        "400": { description: "billing.SUBSCRIPTION_CANCELED / billing.SAME_PLAN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/checkout:
+    post:
+      tags: [Billing]
+      summary: "Create a provider checkout session — upserts the org's subscription row to pending; provider must be a wired key (mock locally, alipay on staging)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [priceId, provider, successUrl, cancelUrl], properties: { priceId: { type: string, description: "planMap keys: price_mock | price_mock_committed (mock), price_payg_monthly | price_committed_monthly (alipay/wechat_pay)" }, provider: { type: string, description: "Wired provider key: mock | alipay | wechat_pay" }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/CheckoutSession" } } } }
+        "400": { description: "billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/cancel:
+    post:
+      tags: [Billing]
+      summary: "Cancel the org's subscription — no body; the row is resolved from session user + org"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [canceled], properties: { canceled: { type: boolean, enum: [true] } } } } } }
+        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/plans:
+    get:
+      tags: [Billing]
+      summary: "Org-scoped rows of billing_prices — NOTE: this is the admin-seeded price table (empty until seeded), NOT the checkout planMap. Envelope meta carries {page,pageSize,total}"
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: provider, in: query, schema: { type: string }, description: "Filter by provider key" }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [plans], properties: { plans: { type: array, items: { $ref: "#/components/schemas/BillingPlan" } } } } } } } }
+  /billing/invoices:
+    get:
+      tags: [Billing]
+      summary: "Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total}"
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: status, in: query, schema: { type: string }, description: "Provider invoice status filter" }
+        - { name: dateFrom, in: query, schema: { type: string, format: date-time } }
+        - { name: dateTo, in: query, schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [invoices], properties: { invoices: { type: array, items: { $ref: "#/components/schemas/BillingInvoice" } } } } } } } }
+  /billing/webhook/{provider}:
+    post:
+      tags: [Billing]
+      summary: "Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific"
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string }, description: "Wired provider key (mock | alipay | wechat_pay)" }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [received], properties: { received: { type: boolean, enum: [true] } } } } } }
+  /billing/invoice-requests:
+    post:
+      tags: [Billing]
+      summary: "Request an invoice for a settled obligation — a confirmed checkout trade (outTradeNo) OR a contract order (orderId), XOR. The order path injects the session user as requester and uses the contract's recorded invoicing details"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RequestInvoiceInput" } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { invoice: { $ref: "#/components/schemas/InvoiceRequest" } } } } } }
+        "400": { description: "TRADE_NOT_CONFIRMED / title validation", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Obligation not found in org scope (TRADE_NOT_FOUND / ORDER_NOT_FOUND / OBLIGATION_NOT_FOUND)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "INVOICE_ALREADY_REQUESTED — one invoice request per obligation", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "invoicing.INVOICE_ALREADY_REQUESTED", status: 409 } } } } }
+    get:
+      tags: [Billing]
+      summary: "This org's invoice ledger, newest first. amountCents/invoiceNumber/issuedAt stay null until the human invoicing flow issues the invoice"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { invoices: { type: array, items: { $ref: "#/components/schemas/InvoiceRequest" } } } } } } } }
+  /billing/eval/usage:
+    get:
+      tags: [Billing]
+      summary: "Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window)"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } }
+  /billing/eval/charges:
+    get:
+      tags: [Billing]
+      summary: "The org's per-run charge line items (backlog 14-S3): one priced row per settled run — costCny total, gpuSeconds footnote. Totals only; no per-unit rate or provider identity"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
   /billing/inference/usage:
-    get: { tags: [Billing], summary: Inference usage (metered, hourly rollup), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { type: array, items: { $ref: "#/components/schemas/UsageRecord" } } } } } } } } }
+    get: { tags: [Billing], summary: "Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
+  /billing/inference/lines:
+    get:
+      tags: [Billing]
+      summary: Per-request / per-cycle inference billing detail (reconcilable lines; no upstream cost or provider identity)
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: startDate, in: query, schema: { type: string, format: date-time } }
+        - { name: endDate, in: query, schema: { type: string, format: date-time } }
+        - { name: deploymentId, in: query, schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle] } }
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "Last line id of the previous page (keyset)" }
+        - { name: snapshotTime, in: query, schema: { type: string, format: date-time }, description: "Walk upper bound (billed_at <= snapshotTime). Echo the response's snapshotTime back with cursor on subsequent pages; absent on page 1, the server captures now()" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lines:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        kind: { type: string, enum: [request, occupancy_cycle] }
+                        deploymentId: { type: string }
+                        requestId: { type: string, nullable: true }
+                        cycleId: { type: string, nullable: true }
+                        gpuType: { type: string }
+                        gpuCount: { type: integer }
+                        billedGpuSeconds: { type: number }
+                        costCny: { type: number }
+                        isColdStart: { type: boolean }
+                        forwardPassSeconds: { type: number, nullable: true }
+                        coldStartSeconds: { type: number, nullable: true }
+                        activeSeconds: { type: number, nullable: true }
+                        idleSeconds: { type: number, nullable: true }
+                        billedAt: { type: string, format: date-time }
+                  nextCursor: { type: string, nullable: true }
+                  linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
+                  snapshotTime: { type: string, format: date-time, description: "The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor" }
   /billing/training/usage:
-    get: { tags: [Billing], summary: Training GPU-seconds + cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Billing], summary: "Training GPU-seconds aggregate (training_gpu_seconds meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
   /billing/training/estimate:
-    post: { tags: [Billing], summary: Estimate training cost, requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, method: { type: string }, gpuType: { type: string }, gpuCount: { type: integer }, datasetRowCount: { type: integer } } } } } }, responses: { "200": { description: estimate } } }
+    post: { tags: [Billing], summary: Estimate training cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs, gpuType, gpuCount], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, epochs: { type: integer }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } } } }
   /billing/storage/usage:
-    get: { tags: [Billing], summary: Storage bytes billing (hourly snapshots), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Billing], summary: "Storage charge aggregate in CNY (storage_billing_snapshots, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
 
   # ── Observability (tenant reads, not OTel direct) ──
   /observability/deployments/{deploymentId}:
-    get: { tags: [Observability], summary: Deployment metrics, parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+    get: { tags: [Observability], summary: "Deployment status (deployments row + derived health)", parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [deployment], properties: { deployment: { $ref: "#/components/schemas/ObservabilityDeploymentStatus" } } } } } } } }
   /observability/training/{jobId}:
-    get: { tags: [Observability], summary: Training metrics (throughput, loss), parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: metrics } } }
+    get: { tags: [Observability], summary: "Training progress (training_jobs row + state-machine position; live step metrics are not persisted)", parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [job], properties: { job: { $ref: "#/components/schemas/ObservabilityTrainingProgress" } } } } } } } }
   /observability/usage:
-    get: { tags: [Observability], summary: Aggregated usage, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: usage } } }
+    get: { tags: [Observability], summary: "Cost usage breakdown (inference/training GPU-seconds + storage CNY) with advancedAccess feature gate", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, required: [usage, advancedAccess], properties: { usage: { type: object, required: [inference, training, storage], properties: { inference: { $ref: "#/components/schemas/UsageBreakdown" }, training: { $ref: "#/components/schemas/UsageBreakdown" }, storage: { $ref: "#/components/schemas/UsageBreakdown" } } }, advancedAccess: { type: object, required: [granted], properties: { granted: { type: boolean } } } } } } } } } }
+  /observability/sla-webhook:
+    put: { tags: [Observability], summary: Upsert cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string }, secret: { type: string }, thresholdMs: { type: integer } } } } } }, responses: { "200": { description: webhook }, "403": { description: plan feature required } } }
+    get: { tags: [Observability], summary: Read cold-start SLA webhook config (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: webhook or null }, "403": { description: plan feature required } } }
+    delete: { tags: [Observability], summary: Delete cold-start SLA webhook (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: deleted }, "403": { description: plan feature required }, "404": { description: webhook not found } } }
+  /observability/cold-start-sla:
+    get: { tags: [Observability], summary: Per-deployment cold-start SLA report (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report }, "403": { description: plan feature required } } }
+  /observability/capabilities:
+    get: { tags: [Observability], summary: "Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential", responses: { "200": { content: { application/json: { schema: { type: object, required: [capabilities], properties: { capabilities: { type: object, required: [storage, gpu, serving, training, payment], properties: { storage: { $ref: "#/components/schemas/CapabilitySlot" }, gpu: { type: object, required: [providerCount, mock], properties: { providerCount: { type: integer }, mock: { type: boolean } } }, serving: { $ref: "#/components/schemas/CapabilitySlot" }, training: { $ref: "#/components/schemas/CapabilitySlot" }, payment: { $ref: "#/components/schemas/CapabilitySlot" } } } } } } } }, "503": { description: capability report not injected } } }

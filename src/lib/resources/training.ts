@@ -15,14 +15,18 @@ export type TrainingJobDetail = {
   status?: { state?: TrainingState; elapsedSeconds?: number } | null
 }
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
+// `all` is the domain prefix: invalidating it refreshes jobs lists, detail,
+// recent and palette copies for the org in one shot.
 export const trainingKeys = {
-  jobs: ['training-jobs'] as unknown[],
-  recent: ['training-recent'] as unknown[],
-  palette: ['palette-training'] as unknown[],
-  /** Detail key — org is appended last by useOrgQuery. */
-  job: (jobId: string) => ['training-job', jobId] as unknown[],
-  /** Legacy filtered-list key: the filter element comes AFTER the org slot — builder form. */
-  jobsFiltered: (state: string) => (orgId: string | null) => ['training-jobs', orgId, state] as unknown[],
+  all: (orgId: string | null) => ['training', orgId] as const,
+  jobs: (orgId: string | null) => ['training', orgId, 'jobs'] as const,
+  /** Filtered list — the state element sits under 'jobs' so the `jobs` prefix
+   *  covers every filter variant. */
+  jobsFiltered: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', state] as const,
+  recent: (orgId: string | null) => ['training', orgId, 'recent'] as const,
+  palette: (orgId: string | null) => ['training', orgId, 'palette'] as const,
+  job: (jobId: string) => (orgId: string | null) => ['training', orgId, 'job', jobId] as const,
 }
 
 export async function fetchTrainingJobs(

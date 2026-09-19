@@ -5,7 +5,7 @@ export type ReadyResponse = { status: string }
 
 export const systemKeys = {
   /** Shared non-org health-probe key (Dashboard + HealthProbe poll it via raw useQuery). */
-  health: ['health-probe'] as unknown[],
+  health: ['health-probe'] as const,
 }
 
 export function fetchReady(): Promise<ReadyResponse> {

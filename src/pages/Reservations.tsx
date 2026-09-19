@@ -5,6 +5,7 @@ import { useOrg } from '@/stores/org'
 import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { reservationKeys, fetchReservations, createReservation, cancelReservation } from '@/lib/resources/reservations'
+import { contractsKeys } from '@/lib/resources/contracts'
 import type { PoolReservation } from '@/lib/resources/reservations'
 import { fetchGpuCatalogEntries, gpuKeys } from '@/lib/resources/gpu'
 import { RESERVATION_CANCELLABLE_STATES } from '@/lib/states'
@@ -74,10 +75,9 @@ export function Reservations() {
   const catalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
 
   const invalidate = () => {
-    void qc.invalidateQueries({ queryKey: ['pool-reservations', activeOrgId] })
+    void qc.invalidateQueries({ queryKey: reservationKeys.all(activeOrgId) })
     // The purchase draws down the prepaid pool — refresh the ledger surfaces.
-    void qc.invalidateQueries({ queryKey: ['contract-balance'] })
-    void qc.invalidateQueries({ queryKey: ['contract-balance-entries'] })
+    void qc.invalidateQueries({ queryKey: contractsKeys.all(activeOrgId) })
   }
 
   const create = useOrgMutation((orgId, input: Parameters<typeof createReservation>[1]) => createReservation(orgId, input), {

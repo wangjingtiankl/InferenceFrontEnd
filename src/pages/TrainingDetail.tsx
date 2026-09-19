@@ -60,8 +60,7 @@ export function TrainingDetail() {
     (orgId) => resumeTrainingJob(orgId, id ?? ''),
     {
       onSuccess: () => {
-        void qc.invalidateQueries({ queryKey: ['training-job', id, activeOrgId] })
-        void qc.invalidateQueries({ queryKey: ['training-jobs'] })
+        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.resumedTitle') })
       },
       onError: (e) => {

@@ -6,8 +6,10 @@
 import { apiFetch } from '@/lib/api'
 import type { ModelVersion, QuantizationOption } from '@/types/api'
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const quantizationKeys = {
-  options: (versionId: string) => ['quant-options', versionId] as unknown[],
+  all: (orgId: string | null) => ['quantization', orgId] as const,
+  options: (versionId: string) => (orgId: string | null) => ['quantization', orgId, 'options', versionId] as const,
 }
 
 /** POST /quantization/pre-quantize data payload — the derived version plus

@@ -90,9 +90,7 @@ export function Contracts() {
   )
 
   const invalidateAll = () => {
-    void qc.invalidateQueries({ queryKey: ['contract-orders', activeOrgId] })
-    void qc.invalidateQueries({ queryKey: ['contract-balance', activeOrgId] })
-    void qc.invalidateQueries({ queryKey: ['contract-balance-entries'] })
+    void qc.invalidateQueries({ queryKey: contractsKeys.all(activeOrgId) })
   }
 
   const create = useOrgMutation((orgId, input: CreateOrderInput) => createOrder(orgId, input), {

@@ -89,7 +89,7 @@ export function Datasets() {
         if (fileInputRef.current) fileInputRef.current.value = ''
         setNameErr(null)
         setSourceErr(null)
-        void qc.invalidateQueries({ queryKey: ['datasets', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: datasetsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('datasets.form.createSuccess'), description: createdName })
       },
       onError: (e) => {

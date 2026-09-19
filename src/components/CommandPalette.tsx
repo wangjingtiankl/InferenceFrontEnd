@@ -132,39 +132,10 @@ export function CommandPalette() {
 
   const allItems = useMemo(() => [...routeItems, ...entityItems], [routeItems, entityItems])
 
-  const recentItems: CommandItem[] = useMemo(() => {
-    if (!open) return []
-    if (typeof window === 'undefined') return []
-    try {
-      const raw = window.localStorage.getItem('nav_recent')
-      if (!raw) return []
-      const parsed = JSON.parse(raw) as string[]
-      if (!Array.isArray(parsed)) return []
-      return parsed
-        .slice(0, 4)
-        .map((to) => [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].find((n) => n.to === to))
-        .filter((n): n is (typeof NAV_ITEMS)[number] => Boolean(n))
-        .map((n) => ({
-          id: `recent:${n.to}`,
-          label: tr(n.labelKey),
-          sub: tr(n.subKey),
-          to: n.to,
-          kind: 'route' as const,
-          keywords: n.keywords ?? '',
-          hint: n.to,
-        }))
-    } catch {
-      return []
-    }
-  }, [open, t, i18n.language])
-
   const filtered = useMemo(() => {
-    if (!query.trim()) {
-      if (recentItems.length) return [...recentItems, ...allItems]
-      return allItems
-    }
+    if (!query.trim()) return allItems
     return allItems.filter((it) => matches(query, [it.label, it.sub, it.keywords, it.hint ?? ''].join(' ')))
-  }, [allItems, query, recentItems])
+  }, [allItems, query])
 
   // clamp activeIdx
   useEffect(() => {
@@ -345,49 +316,12 @@ export function CommandPalette() {
                 <div className="space-y-4">
                   {/* routes group */}
                   {(() => {
-                    const isEmpty = !query.trim()
-                    const recents = isEmpty ? filtered.filter((f) => f.id.startsWith('recent:')) : []
-                    const routes = filtered.filter((f) => f.kind === 'route' && !f.id.startsWith('recent:'))
+                    const routes = filtered.filter((f) => f.kind === 'route')
                     const entities = filtered.filter((f) => f.kind !== 'route')
                     const idxById = new Map<string, number>()
                     filtered.forEach((f, i) => idxById.set(f.id, i))
                     return (
                       <>
-                        {recents.length ? (
-                          <div>
-                            <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-enterprise-muted">{t('commandPalette.groupRecent')}</div>
-                            <div className="space-y-1">
-                              {recents.map((it) => {
-                                const gIdx = idxById.get(it.id) ?? -1
-                                const active = gIdx === activeIdx
-                                return (
-                                  <button
-                                    key={it.id}
-                                    id={`palette-opt-${it.id}`}
-                                    data-idx={gIdx}
-                                    role="option"
-                                    aria-selected={active}
-                                    onMouseEnter={() => setActiveIdx(gIdx)}
-                                    onClick={() => doNavigate(it)}
-                                    className={[
-                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
-                                      active ? 'bg-enterprise-indigo text-white' : 'text-enterprise-text hover:bg-enterprise-raised',
-                                    ].join(' ')}
-                                  >
-                                    <span className="flex items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border font-mono text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
-                                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                      </span>
-                                      <span className="font-medium tracking-tight">{it.label}</span>
-                                      <span className={['font-mono text-xs tracking-wide', active ? 'text-white/80' : 'text-enterprise-muted'].join(' ')}>{it.sub}</span>
-                                    </span>
-                                    <span className={['hidden font-mono text-xs sm:inline', active ? 'text-white/70' : 'text-enterprise-muted'].join(' ')}>{it.hint}</span>
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        ) : null}
                         {routes.length ? (
                           <div>
                             <div className="px-2 pb-1 pt-1 font-mono text-xs tracking-wide text-enterprise-muted">{t('commandPalette.groupPages')}</div>

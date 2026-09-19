@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-19
-verified-against: f3111c7c949fe15ff129aabb3c1bb55c6ccae51d
+last-verified: 2026-09-20
+verified-against: 721f74cc6e20fdce1d8375f2c96290b43897ede9
 agent-audience: context
 ---
 
@@ -22,8 +22,8 @@ pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
 pnpm check:tokens                # Paper×Clay×Sage guard vs .token-baseline.json
 pnpm check:docs                  # doc freshness (verified-against staleness) + relative-link guard
-pnpm sync:openapi                # copy openapi.yaml from ../InferenceAndTrain/docs/openapi.yaml
-pnpm sync:openapi:check          # CI drift check (sha256 8-char, exit 1)
+pnpm sync:openapi                # sync backend openapi.yaml → root + public/, regen src/types/openapi.d.ts
+pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-char + types regen diff, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
 # Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 26 prefixes
@@ -74,7 +74,7 @@ Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on dem
 
 **TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules` (`ES2022`/`ESNext`/`bundler`, `@/*`→`src/*`, `jsx:react-jsx`). `src/vite-env.d.ts` types `VITE_API_BASE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` (no `clsx`/`tw-merge`).
 
-**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav from `src/lib/nav.ts:NAV_ITEMS`.
+**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_*`/`HIDDEN_*`/`DEEP_ROOTS` are derived; `nav.test.ts` asserts mobile coverage).
 
 **Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
@@ -86,14 +86,15 @@ for await (const chunk of readSSE(res)) { /* delta */ }
 
 **Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→in-console `NotFound` (keeps shell context; legacy aliases `keys`/`quantization`/`gpu` redirect to semantic equivalents via `PreserveRedirect`). Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→in-console `NotFound` (keeps shell context; legacy aliases `keys`/`quantization`/`gpu` redirect to semantic equivalents via `PreserveRedirect`). Index routes + `gpu`/`quantization` aliases are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) and bare `keys` stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
 **Boundaries (verifiable):**
-- Never edit `openapi.yaml` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml`); `pnpm sync:openapi:check` fails on drift.
+- Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
 - Never duplicate envelope unwrapping — `apiFetch` runs the only transport transform (`src/lib/transport.ts` `peelEnvelope`, standard `{data}` layers); endpoint-specific keyed shapes/URLs live in `src/lib/resources/*` (one documented dig per endpoint). Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
+- Never hand-write query-key arrays — keys are `[domain, orgId, ...leaf/params]` tuples built by `*Keys` factories in `src/lib/resources/*` (contract: `OrgQueryKey` in `src/lib/queries.ts`; orgId always at index 1). Invalidate via the same factories: `qc.invalidateQueries({ queryKey: xxxKeys.all(activeOrgId) })` covers the whole domain for that org; leaf factories give narrower prefixes. Non-org keys (e.g. `systemKeys.health`) stay plain `as const` tuples on raw `useQuery`.
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 
 ## Git Workflow & Boundaries

@@ -1,17 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
-import { validateOverride } from '@/lib/resources/sizing'
 import { Badge } from '@/components/ui/badge'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 
 type Props = {
-  activeOrgId: string
   selectedGpuType?: string
   onSelect: (gpuType: string) => void
 }
 
-export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props) {
+export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
   const { t } = useTranslation()
 
   const catalogQ = useOrgQuery(
@@ -102,14 +100,8 @@ export function GpuSelectCards({ activeOrgId, selectedGpuType, onSelect }: Props
     }
   }
 
-  const handleSelect = async (gpuType: string) => {
+  const handleSelect = (gpuType: string) => {
     onSelect(gpuType)
-    // silent validate-override per plan
-    try {
-      await validateOverride(activeOrgId, { gpuType })
-    } catch {
-      // silent
-    }
   }
 
   return (

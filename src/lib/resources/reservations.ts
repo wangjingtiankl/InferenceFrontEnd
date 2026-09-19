@@ -16,8 +16,10 @@ import type { components } from '@/types/openapi'
 export type PoolReservation = components['schemas']['PoolReservation']
 export type CreatePoolReservationInput = components['schemas']['CreatePoolReservationInput']
 
+// Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const reservationKeys = {
-  list: ['pool-reservations'] as unknown[],
+  all: (orgId: string | null) => ['reservations', orgId] as const,
+  list: (orgId: string | null) => ['reservations', orgId, 'list'] as const,
 }
 
 /** GET /pool/reservations — the org's reservations, newest first. */

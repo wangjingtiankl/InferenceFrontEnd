@@ -201,7 +201,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/session": {
+    "/auth/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -218,13 +218,18 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description session or null */
+                /** @description session user */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": {
+                            user?: Record<string, never>;
+                        };
+                    };
                 };
+                401: components["responses"]["Unauthorized"];
             };
         };
         put?: never;
@@ -1256,7 +1261,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            alreadyPinned?: number;
+                            alreadyPinned?: boolean;
                             newlyStaged?: {
                                 files?: number;
                                 bytes?: number;
@@ -3442,6 +3447,336 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's current subscription — { subscription: null } until the first checkout lands (a valid state, NOT a 404) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subscription: components["schemas"]["Subscription"];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the org's plan (upgrade/downgrade) — subscription resolved from session user + org */
+        patch: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Target internal plan name (payg | committed) */
+                        plan: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subscription: components["schemas"]["Subscription"];
+                        };
+                    };
+                };
+                /** @description billing.SUBSCRIPTION_CANCELED / billing.SAME_PLAN */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a provider checkout session — upserts the org's subscription row to pending; provider must be a wired key (mock locally, alipay on staging) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description planMap keys: price_mock | price_mock_committed (mock), price_payg_monthly | price_committed_monthly (alipay/wechat_pay) */
+                        priceId: string;
+                        /** @description Wired provider key: mock | alipay | wechat_pay */
+                        provider: string;
+                        /** Format: uri */
+                        successUrl: string;
+                        /** Format: uri */
+                        cancelUrl: string;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel the org's subscription — no body; the row is resolved from session user + org */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            canceled: true;
+                        };
+                    };
+                };
+                /** @description billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org-scoped rows of billing_prices — NOTE: this is the admin-seeded price table (empty until seeded), NOT the checkout planMap. Envelope meta carries {page,pageSize,total} */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description Filter by provider key */
+                    provider?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plans: components["schemas"]["BillingPlan"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total} */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description Provider invoice status filter */
+                    status?: string;
+                    dateFrom?: string;
+                    dateTo?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            invoices: components["schemas"]["BillingInvoice"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/webhook/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Wired provider key (mock | alipay | wechat_pay) */
+                    provider: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            received: true;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/invoice-requests": {
         parameters: {
             query?: never;
@@ -4168,6 +4503,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/observability/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            capabilities: {
+                                storage: components["schemas"]["CapabilitySlot"];
+                                gpu: {
+                                    providerCount: number;
+                                    mock: boolean;
+                                };
+                                serving: components["schemas"]["CapabilitySlot"];
+                                training: components["schemas"]["CapabilitySlot"];
+                                payment: components["schemas"]["CapabilitySlot"];
+                            };
+                        };
+                    };
+                };
+                /** @description capability report not injected */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4244,11 +4632,23 @@ export interface components {
             /** @example models/{org}/{model}/{version}/manifest.json */
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
-            /** @enum {string} */
-            lineageType?: "upload" | "fine_tune" | "quantize";
+            /** @enum {string|null} */
+            lineageType?: "upload" | "fine_tune" | "quantize" | null;
             parentModelId?: string | null;
             parentVersionId?: string | null;
             sourceJobId?: string | null;
+            /**
+             * @description ADR-0026 provenance: 'hub' = weights staged via hub import
+             * @enum {string}
+             */
+            source: "upload" | "hub";
+            /** @description {repoId}@{revision} for source='hub'; null otherwise */
+            hubRef?: string | null;
+            /**
+             * Format: date-time
+             * @description Pin-to-OSS timestamp; null = weights still on the hub (ADR-0026)
+             */
+            stagedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4396,6 +4796,11 @@ export interface components {
             /** @enum {string} */
             confidence: "empirical" | "heuristic";
             marginPercent: number;
+        };
+        /** @description One injectable provider slot: provider ids wired + whether the composition mock fallback fired (B-01). The gpu slot intentionally reports providerCount instead — upstream provider identity is confidential. */
+        CapabilitySlot: {
+            providers: string[];
+            mock: boolean;
         };
         /** @description Tenant-facing deployment status read (camelCase deployments row + derived health signal) */
         ObservabilityDeploymentStatus: {
@@ -4676,7 +5081,11 @@ export interface components {
             limit?: number;
         };
         DeploymentTimeline: {
-            state: string;
+            /**
+             * @description Same enum as Deployment.state — read from the deployments row
+             * @enum {string}
+             */
+            state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "failed";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4742,6 +5151,86 @@ export interface components {
             stagedBytes?: number;
             hubBytes?: number;
             durationMs?: number;
+        };
+        Subscription: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            /** Format: uuid */
+            userId: string;
+            providerCustomerId: string;
+            /** @description null until the provider binds one (mock never does) */
+            providerSubscriptionId: string | null;
+            providerPriceId: string;
+            /** @description Internal plan name resolved from planMap (free | payg | committed) */
+            plan: string;
+            /** @enum {string} */
+            status: "active" | "canceled" | "past_due" | "trialing" | "pending" | "incomplete" | "unpaid";
+            /** @description Payment provider key (mock | alipay | wechat_pay) */
+            provider: string;
+            /** Format: date-time */
+            currentPeriodStart: string | null;
+            /** Format: date-time */
+            currentPeriodEnd: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CheckoutSession: {
+            sessionId: string;
+            /**
+             * Format: uri
+             * @description Provider-hosted checkout page to redirect to
+             */
+            url: string;
+            customerId: string;
+        };
+        BillingPlan: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description NULL = global catalog row; /billing/plans only returns org-scoped rows
+             */
+            orgId?: string | null;
+            /** @description Payment provider key (mock | alipay | wechat_pay) */
+            provider: string;
+            /** @description Provider-side price id — same namespace as checkout's priceId */
+            providerPriceId: string;
+            /** @description Internal plan name (free | payg | committed) */
+            plan: string;
+            /** @description Minor currency units per interval */
+            amount: number;
+            currency: string;
+            /** @example month */
+            interval: string;
+            /** @description Non-NULL = metered per-unit price (metering_definitions.key) */
+            meterKey?: string | null;
+            /** @description numeric column — serialized as a decimal string; included units before overage */
+            includedQuantity?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BillingInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            providerInvoiceId: string;
+            providerSubscriptionId?: string | null;
+            /** Format: uuid */
+            userId?: string | null;
+            /** @description Minor currency units */
+            amountPaid: number;
+            currency: string;
+            /** @description Provider invoice status (open | paid | void | uncollectible) */
+            status: string;
+            /** Format: uri */
+            invoiceUrl?: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: {

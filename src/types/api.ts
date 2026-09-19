@@ -4,10 +4,19 @@
 
 // Relative (not '@') so mock/eval.test.ts → this file also resolves under
 // tsconfig.node.json, which has no paths mapping.
+import type { components } from './openapi'
 import type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState } from '../lib/states'
 
 export type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState }
 
+// Types below alias the generated contract (src/types/openapi.d.ts) wherever a
+// true counterpart exists. Where the generated schema is structurally looser
+// than the console requires — optional fields the UI dereferences, `never`-valued
+// Records, or missing ADR-0026/ADR-0027 fields — the hand-written shape is kept
+// with a one-line divergence note.
+
+// Hand-written: generated Error.details is `Record<string,never> | null` but
+// lib/api.ts parseError passes `details: unknown` straight into ApiError.
 export type ErrorEnvelope = {
   code: string // domain.CODE e.g. core.INVALID_ARGUMENT, model-registry.MODEL_NOT_FOUND
   message: string
@@ -15,27 +24,13 @@ export type ErrorEnvelope = {
   details?: unknown
 }
 
-export type GatewayError = {
-  error: {
-    type: 'invalid_request_error' | 'authentication_error' | 'not_found_error' | 'overloaded_error' | 'rate_limit_error' | 'api_error'
-    message: string
-    code: string
-    param: string | null
-    retry_after?: number | null
-  }
-}
+export type GatewayError = components['schemas']['GatewayError']
 
-export type Model = {
-  id: string
-  orgId: string
-  name: string
-  description?: string | null
-  defaultVersionId: string | null
-  lifecycleState: ModelState
-  createdAt: string
-  updatedAt: string
-}
+export type Model = components['schemas']['Model']
 
+// Hand-written: generated DetectionResult marks every field optional (family?,
+// confidence?) — DetectionCell in pages/ModelDetail requires `confidence`
+// non-undefined for confidenceBadge(), and the null union is part of the wire.
 export type DetectionResult = {
   family: 'llama' | 'mistral' | 'qwen' | 'gemma' | 'phi' | 'chatglm' | 'baichuan' | 'yi' | 'deepseek' | 'mixtral' | 'stablelm' | 'falcon' | 'internlm' | 'other'
   architecture?: string | null
@@ -48,6 +43,9 @@ export type DetectionResult = {
   detectedVia?: number
 } | null
 
+// Hand-written: generated ModelVersion marks detectionResult/lineageType
+// optional (+nullable) where the console requires them; the ADR-0026
+// provenance fields (source/hubRef/stagedAt) do exist in the spec now.
 export type ModelVersion = {
   id: string
   orgId: string
@@ -58,7 +56,8 @@ export type ModelVersion = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResult
-  lineageType: 'upload' | 'fine_tune' | 'quantize'
+  /** Wire is nullable (plain uploads carry no lineage) — spec: nullable enum. */
+  lineageType: 'upload' | 'fine_tune' | 'quantize' | null
   parentModelId?: string | null
   parentVersionId?: string | null
   sourceJobId?: string | null
@@ -72,46 +71,22 @@ export type ModelVersion = {
   updatedAt: string
 }
 
-export type Deployment = {
-  id: string
-  orgId: string
-  modelId: string
-  versionId: string
-  name: string
-  state: DeploymentState
-  gpuType: string
-  gpuCount: number
-  tensorParallelSize?: number
-  pipelineParallelSize?: number
-  runtimeConfig?: Record<string, unknown>
-  idleTimeoutSeconds: number
-  endpointUrl: string | null
-  createdAt: string
-  updatedAt: string
-}
+export type Deployment = components['schemas']['Deployment']
 
 // GET /deployments/:deploymentId/timeline — bring-up/failure timeline (deployment
 // row + persisted lifecycle events). `failure` mirrors the row's failure_* columns
 // and is absent entirely when the row carries none.
-export type DeploymentTimelineEvent = {
-  /** Persisted event type, e.g. `deployments.deployment.created`. */
-  kind: string
-  code?: string
-  cause?: string
-  at: string
-}
+// `state` shares the Deployment.state enum (= DeploymentState).
+export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 
-export type DeploymentTimeline = {
-  state: DeploymentState
-  createdAt: string
-  updatedAt: string
-  failure?: { code?: string; cause?: string; logTail?: string }
-  events: DeploymentTimelineEvent[]
-}
+// The schema leaves the event item unnamed — derive it via indexed access.
+export type DeploymentTimelineEvent = NonNullable<DeploymentTimeline['events']>[number]
 
 // GET /billing/inference/lines — per-request / per-occupancy-cycle billing
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
 // providerId / source-cost / per-second-rate fields cross the wire.
+// Hand-written: the spec's inline response marks every field optional; the
+// reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
 export type InferenceBillingLine = {
   id: string
   /** Billed-unit kind: one request charge or one cycle cold+idle increment. */
@@ -150,68 +125,26 @@ export type InferenceBillingLinesPage = {
 // GET /billing/eval/charges — one priced line item per settled eval run
 // (backlog 14-S3). Totals only on the wire — never a per-unit rate, source
 // cost, or provider identity.
-export type EvalRunCharge = {
-  id: string
-  orgId: string
-  runId: string
-  gpuType: string
-  /** Total GPU-seconds billed across the run's legs. */
-  gpuSeconds: number
-  /** The run's total billed price (CNY). */
-  costCny: number
-  /** Settlement timestamp (ISO 8601). */
-  createdAt: string
-}
+export type EvalRunCharge = components['schemas']['EvalRunCharge']
 
-export type DeploymentPlan = {
-  gpuType: string
-  gpuCount: number
-  tensorParallelSize: number
-  pipelineParallelSize: number
-  vramBreakdown?: Record<string, unknown>
-  runtimeConfig?: Record<string, unknown>
-  // Tenant wire carries the plan-unit figure only (issue 11 — no per-unit rates).
-  costPreview?: { hourlyCostCny?: number }
-}
+export type DeploymentPlan = components['schemas']['DeploymentPlan']
 
+// Hand-written: spec GpuType is the raw catalog spec ({id?, name?, vramGb?});
+// this is the console's normalized catalog entry — peelGpuCatalog converts
+// vramGb → vramMb (see lib/resources/gpu.ts).
 export type GpuType = {
   id: string
   vramMb: number
 }
 
-export type Dataset = {
-  id: string
-  orgId: string
-  name: string
-  format: 'jsonl' | 'csv' | 'parquet' | 'hf_dataset'
-  schema: { fields?: Record<string, string> }
-  rowCount: number
-  manifestUri: string
-  createdAt: string
-  updatedAt: string
-}
+export type Dataset = components['schemas']['Dataset']
 
-export type TrainingJob = {
-  id: string
-  orgId: string
-  baseModelId: string
-  baseVersionId: string
-  datasetId: string
-  method: 'sft' | 'dpo' | 'lora' | 'qlora' | 'full_ft' | 'ppo'
-  hyperparameters?: Record<string, unknown>
-  gpuType: string
-  gpuCount: number
-  state: TrainingState
-  spec?: Record<string, unknown>
-  outputVersionId: string | null
-  error?: string | null
-  createdAt: string
-  updatedAt: string
-}
+export type TrainingJob = components['schemas']['TrainingJob']
 
 // Eval run (frontend-contract.md §6.3/§7.6 — src/modules/eval/service.ts is the Zod source)
-// Discriminated union mirrors backend evalScorerSchema: string scorers carry
-// the normalization knobs; judge adds judgeVersionId + rubric (the knobs ride
+// Hand-written on purpose: refines the generated flat EvalScorerConfig (all judge
+// fields optional) into the discriminated union the UI narrows on — string scorers
+// carry the normalization knobs; judge adds judgeVersionId + rubric (the knobs ride
 // along for shape parity on the wire but the judge ignores them).
 export type EvalScorerConfig =
   | {
@@ -229,6 +162,8 @@ export type EvalScorerConfig =
       rubric: string
     }
 
+// Hand-written: generated EvalLegSummary marks every field optional — the eval
+// pages do arithmetic on avgScore/passRate (Eval.tsx, EvalDetail.tsx).
 export type EvalLegSummary = {
   leg: 'candidate' | 'base'
   versionId: string
@@ -242,6 +177,8 @@ export type EvalLegSummary = {
   totalCount: number
 }
 
+// Hand-written: the generated EvalReport inlines these and marks every nested
+// field optional — report rendering (EvalDetail) dereferences them unconditionally.
 export type EvalExampleScore = {
   index: number
   input: string
@@ -272,6 +209,9 @@ export type EvalReport = {
   }
 }
 
+// Hand-written: embeds the refined EvalScorerConfig union (run.scorer.type
+// narrowing is used in EvalDetail) and required `| null` summary fields the
+// generated schema only has as optional.
 export type EvalRun = {
   id: string
   orgId: string
@@ -290,6 +230,8 @@ export type EvalRun = {
   updatedAt: string
 }
 
+// Hand-written: generated QuantizationOption marks every field optional — the
+// QuantizePanel calls o.method.toUpperCase() and does math on estimatedVramMb.
 export type QuantizationOption = {
   method: 'awq' | 'gptq' | 'gguf' | 'bitsandbytes_4bit' | 'fp8'
   bits: number
@@ -299,6 +241,8 @@ export type QuantizationOption = {
 // Hub import (ADR-0026) — POST /hub-import/models + POST /hub-import/versions/:versionId/pin.
 // Multi-part payloads the generic peeler would collapse to their lone 'model'/'version'
 // singleton — see src/lib/resources/hubImport.ts for the documented resource-owned peel.
+// Hand-written: generated HubImportResult marks every field optional; the import
+// card dereferences result.model.id / result.version.source.
 export type HubImportResult = {
   model: Model
   version: ModelVersion
@@ -311,12 +255,19 @@ export type HubImportResult = {
   durationMs: number
 }
 
+// Hand-written: the spec's inline pin response marks every field optional —
+// the console dereferences them (res.version.id in hubImport).
 export type HubPinResult = {
   alreadyPinned: boolean
   newlyStaged: { files: number; bytes: number }
   version: ModelVersion
   durationMs: number
 }
+
+// ---------------------------------------------------------------------------
+// Framework wire shapes — @saaskit module payloads openapi.yaml deliberately
+// only summarizes (orgs/members/api-keys); there is no spec counterpart to alias.
+// ---------------------------------------------------------------------------
 
 export type Org = { id: string; name: string; slug: string; role?: string }
 export type User = { id: string; email: string; name?: string }

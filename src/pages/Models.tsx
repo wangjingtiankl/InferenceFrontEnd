@@ -51,7 +51,7 @@ export function Models() {
         setName('')
         setDesc('')
         setErr(null)
-        void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
       },
       onError: (e: unknown) => {
@@ -78,7 +78,7 @@ export function Models() {
         setHubSource('')
         setHubName('')
         setHubErr(null)
-        void qc.invalidateQueries({ queryKey: ['models', activeOrgId] })
+        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
       },
       onError: (e: unknown) => {
