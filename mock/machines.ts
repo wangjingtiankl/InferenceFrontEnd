@@ -187,6 +187,12 @@ function scoreEvalExample(expected: string, actual: string, scorer: EvalRunRow['
       ? { score: 1, detail: 'exact match' }
       : { score: 0, detail: 'output does not equal the expected answer' }
   }
+  if (scorer.type === 'judge') {
+    // Mock grader: PASS when the output carries the expected answer —
+    // detail mirrors the real judge's `judge verdict: PASS|FAIL` contract.
+    const pass = exp.length > 0 && act.includes(exp)
+    return { score: pass ? 1 : 0, detail: `judge verdict: ${pass ? 'PASS' : 'FAIL'}` }
+  }
   return exp.length > 0 && act.includes(exp)
     ? { score: 1, detail: 'expected answer found in output' }
     : { score: 0, detail: 'expected answer not found in output' }

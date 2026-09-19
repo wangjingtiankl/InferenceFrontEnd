@@ -74,6 +74,34 @@ describe('eval run mock (§6.3)', () => {
     }
   })
 
+  it('judge scorer: stored verbatim; missing fields → 400, unknown judge version → 404', async () => {
+    const { db } = makeDb(T0)
+    const cookie = await demoCookie(db)
+    const legs = { candidateVersionId: 'ver_llamav2ft0000000000000', baseVersionId: 'ver_llamav100000000000000', datasetId: 'ds_sftdemo000000000000000' }
+
+    const missing = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { ...legs, scorer: { type: 'judge' } },
+    })
+    expect(missing.res.statusCode).toBe(400)
+    expect((missing.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
+
+    const unknownJudge = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { ...legs, scorer: { type: 'judge', judgeVersionId: 'ver_missing000000000000', rubric: 'PASS if consistent' } },
+    })
+    expect(unknownJudge.res.statusCode).toBe(404)
+    expect((unknownJudge.res.json() as { error: { code: string } }).error.code).toBe('model-registry.VERSION_NOT_FOUND')
+
+    const { res } = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { ...legs, scorer: { type: 'judge', judgeVersionId: 'ver_qwenv10000000000000000', rubric: 'PASS if consistent' } },
+    })
+    expect(res.statusCode).toBe(200)
+    const run = (res.json() as { data: { run: EvalRun } }).data.run
+    expect(run.scorer).toEqual({ type: 'judge', caseSensitive: false, trimWhitespace: true, judgeVersionId: 'ver_qwenv10000000000000000', rubric: 'PASS if consistent' })
+  })
+
   it('list returns runs newest first, seeded completed run carries a stored report', async () => {
     const { db } = makeDb(T0)
     const cookie = await demoCookie(db)

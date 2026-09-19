@@ -1241,8 +1241,11 @@
     "scorerTypeLabel": "打分器",
     "scorers": {
       "exact_match": "精确匹配",
-      "contains": "包含匹配"
+      "contains": "包含匹配",
+      "judge": "LLM 评审"
     },
+    "judgeVersionLabel": "评审版本",
+    "rubricLabel": "评分准则",
     "submit": {
       "title": "发起评测",
       "desc": "候选与基座两个版本跑同一份 jsonl 数据集，逐例打分后对比 — 完成前每 {{ms}}ms 自动刷新。",
@@ -1258,6 +1261,10 @@
       "dataset": "数据集 · 仅 jsonl",
       "datasetHint": "两腿跑同一份样本（最多 {{max}} 条），汇总分数才可直接对比",
       "scorer": "打分器配置",
+      "judgeVersion": "评审版本（LLM 裁判）· 只要就绪的",
+      "judgeRubric": "评分准则（rubric）",
+      "judgeRubricPlaceholder": "PASS 如果回答满足…；FAIL 否则",
+      "judgeHint": "由组织内一个模型版本对每个输出裁 PASS/FAIL — 大小写/空白选项不生效",
       "caseSensitive": "区分大小写",
       "trimWhitespace": "忽略首尾空白",
       "limit": "样本上限",
@@ -1285,6 +1292,14 @@
       "backToList": "返回评测列表",
       "evaluatingTitle": "评测进行中…",
       "evaluatingDesc": "两条腿（候选/基座）在 GPU 上批量推理并打分 — 每 {{ms}}ms 自动刷新，完成后生成报告。"
+    },
+    "verdict": {
+      "label": "评测结论",
+      "headline": {
+        "candidate": "候选胜出",
+        "base": "基座胜出",
+        "tie": "平局"
+      }
     },
     "report": {
       "comparisonTitle": "汇总对比",
@@ -1322,6 +1337,9 @@
       "selectCandidateVersion": "选择候选版本",
       "selectBaseModel": "选择基座模型",
       "selectBaseVersion": "选择基座版本",
+      "selectJudgeModel": "选择评审模型",
+      "selectJudgeVersion": "选择评审版本",
+      "judgeRubric": "评分准则",
       "selectDataset": "选择评测数据集",
       "searchDatasets": "搜索数据集",
       "scorerType": "选择打分器类型"

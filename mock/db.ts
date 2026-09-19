@@ -166,9 +166,13 @@ export type TrainingJobRow = {
 // Eval run (§6.3 4-state) — mirrors src/modules/eval/service.ts wire shapes.
 
 export type EvalScorerRow = {
-  type: 'exact_match' | 'contains'
+  type: 'exact_match' | 'contains' | 'judge'
   caseSensitive: boolean
   trimWhitespace: boolean
+  /** judge only: model-registry version grading outputs (LLM grader). */
+  judgeVersionId?: string
+  /** judge only: grading instruction passed into each judge prompt. */
+  rubric?: string
 }
 
 export type EvalLegSummaryRow = {

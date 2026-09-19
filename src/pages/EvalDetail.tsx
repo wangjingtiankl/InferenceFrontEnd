@@ -7,7 +7,7 @@ import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun, type RunResponse } from '@/lib/resources/evals'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive, isEvalTerminal } from '@/lib/states'
@@ -174,6 +174,32 @@ export function EvalDetail() {
           </div>
         ) : run ? (
           <>
+            {/* verdict headline (issue 14 item 4): "candidate vs base, N examples,
+                avg X → Y, winner" is the headline; GPU-seconds stay a footnote in
+                the per-leg cards below. Same phrasing as the markdown export. */}
+            {run.state === 'completed' && report ? (
+              <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
+                <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 className={`font-mono text-xl font-bold tracking-tight ${report.comparison.winner === 'candidate' ? 'text-enterprise-success' : report.comparison.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
+                    {t(`eval.verdict.headline.${report.comparison.winner}`)}
+                  </h2>
+                  <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">
+                    {t(`eval.report.winner.${report.comparison.winner}`)}
+                  </Badge>
+                </div>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
+                  {t('eval.report.avgScore')} {report.comparison.candidateAvgScore.toFixed(2)} <span className="text-enterprise-muted">vs</span> {report.comparison.baseAvgScore.toFixed(2)}
+                  <span className={`ml-2 text-base ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
+                    ({report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)})
+                  </span>
+                </p>
+                <p className="mt-1.5 font-mono text-xs text-enterprise-muted">
+                  {t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })} · {run.scorer.type} · {t('eval.list.dataset')} {shortId(run.datasetId)}
+                </p>
+              </div>
+            ) : null}
+
             {/* meta strip */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-bg px-4 py-3 font-mono text-xs text-enterprise-muted">
               <span>{t('eval.list.candidate')}</span> <CopyableId id={run.candidateVersionId} />
@@ -184,10 +210,21 @@ export function EvalDetail() {
               <span aria-hidden="true">·</span>
               <span>{t('eval.scorerTypeLabel')}: {run.scorer.type}</span>
               <span aria-hidden="true">·</span>
-              <span>{t('eval.submit.caseSensitive')}: {run.scorer.caseSensitive ? t('common.yes') : t('common.no')}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t('eval.submit.trimWhitespace')}: {run.scorer.trimWhitespace ? t('common.yes') : t('common.no')}</span>
-              <span aria-hidden="true">·</span>
+              {run.scorer.type === 'judge' ? (
+                <>
+                  <span>{t('eval.judgeVersionLabel')}</span> <CopyableId id={run.scorer.judgeVersionId} />
+                  <span aria-hidden="true">·</span>
+                  <span className="max-w-[280px] truncate" title={run.scorer.rubric}>{t('eval.rubricLabel')}: {run.scorer.rubric}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              ) : (
+                <>
+                  <span>{t('eval.submit.caseSensitive')}: {run.scorer.caseSensitive ? t('common.yes') : t('common.no')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{t('eval.submit.trimWhitespace')}: {run.scorer.trimWhitespace ? t('common.yes') : t('common.no')}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span>{t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })}</span>
               <span aria-hidden="true">·</span>
               <span>{run.gpuType}</span>

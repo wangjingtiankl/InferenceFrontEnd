@@ -210,11 +210,24 @@ export type TrainingJob = {
 }
 
 // Eval run (frontend-contract.md §6.3/§7.6 — src/modules/eval/service.ts is the Zod source)
-export type EvalScorerConfig = {
-  type: 'exact_match' | 'contains'
-  caseSensitive?: boolean
-  trimWhitespace?: boolean
-}
+// Discriminated union mirrors backend evalScorerSchema: string scorers carry
+// the normalization knobs; judge adds judgeVersionId + rubric (the knobs ride
+// along for shape parity on the wire but the judge ignores them).
+export type EvalScorerConfig =
+  | {
+      type: 'exact_match' | 'contains'
+      caseSensitive?: boolean
+      trimWhitespace?: boolean
+    }
+  | {
+      type: 'judge'
+      caseSensitive?: boolean
+      trimWhitespace?: boolean
+      /** Model-registry version in the run's org serving as the LLM grader. */
+      judgeVersionId: string
+      /** Grading instruction passed verbatim into each judge prompt. */
+      rubric: string
+    }
 
 export type EvalLegSummary = {
   leg: 'candidate' | 'base'

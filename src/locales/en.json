@@ -1241,8 +1241,11 @@
     "scorerTypeLabel": "Scorer",
     "scorers": {
       "exact_match": "Exact match",
-      "contains": "Contains"
+      "contains": "Contains",
+      "judge": "LLM judge"
     },
+    "judgeVersionLabel": "Judge",
+    "rubricLabel": "Rubric",
     "submit": {
       "title": "Start an evaluation",
       "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{ms}}ms until done.",
@@ -1258,6 +1261,10 @@
       "dataset": "Dataset · jsonl only",
       "datasetHint": "Both legs run the same examples (up to {{max}}) so summary scores are directly comparable",
       "scorer": "Scorer configuration",
+      "judgeVersion": "Judge version (grader) · available only",
+      "judgeRubric": "Grading rubric",
+      "judgeRubricPlaceholder": "PASS if the answer satisfies …; FAIL otherwise",
+      "judgeHint": "An org model version grades every output PASS/FAIL — case/whitespace knobs don't apply",
       "caseSensitive": "Case sensitive",
       "trimWhitespace": "Trim whitespace",
       "limit": "Example cap",
@@ -1285,6 +1292,14 @@
       "backToList": "Back to eval runs",
       "evaluatingTitle": "Evaluating…",
       "evaluatingDesc": "Both legs (candidate/base) batch-infer and score on GPU — auto-refresh every {{ms}}ms; the report appears when done."
+    },
+    "verdict": {
+      "label": "Verdict",
+      "headline": {
+        "candidate": "Candidate wins",
+        "base": "Base wins",
+        "tie": "Tie"
+      }
     },
     "report": {
       "comparisonTitle": "Summary comparison",
@@ -1322,6 +1337,9 @@
       "selectCandidateVersion": "Select candidate version",
       "selectBaseModel": "Select base model",
       "selectBaseVersion": "Select base version",
+      "selectJudgeModel": "Select judge model",
+      "selectJudgeVersion": "Select judge version",
+      "judgeRubric": "Grading rubric",
       "selectDataset": "Select eval dataset",
       "searchDatasets": "Search datasets",
       "scorerType": "Select scorer type"

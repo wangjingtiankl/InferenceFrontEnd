@@ -14,7 +14,7 @@ import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { Button } from '@/components/ui/button'
-import { Input, Label, Select } from '@/components/ui/input'
+import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
@@ -22,7 +22,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import type { EvalRun, Dataset, Model, ModelVersion } from '@/types/api'
 
-const SCORER_TYPES: Array<EvalRun['scorer']['type']> = ['exact_match', 'contains']
+const SCORER_TYPES: Array<EvalRun['scorer']['type']> = ['exact_match', 'contains', 'judge']
 // Backend eval.maxExamples default (frontend-contract.md §7.6)
 const EVAL_MAX_EXAMPLES = 200
 
@@ -70,6 +70,9 @@ export function Eval() {
   const [scorerType, setScorerType] = useState<EvalRun['scorer']['type']>('contains')
   const [caseSensitive, setCaseSensitive] = useState(false)
   const [trimWhitespace, setTrimWhitespace] = useState(true)
+  const [judgeModelId, setJudgeModelId] = useState('')
+  const [judgeVersionId, setJudgeVersionId] = useState('')
+  const [rubric, setRubric] = useState('')
   const [limit, setLimit] = useState('')
   const [datasetSearch, setDatasetSearch] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -109,6 +112,12 @@ export function Eval() {
     { enabled: !!baseModelId },
   )
 
+  const judgeVersionsQ = useOrgQuery(
+    modelsKeys.versions(judgeModelId),
+    (orgId) => fetchModelVersions(orgId, judgeModelId),
+    { enabled: !!judgeModelId && scorerType === 'judge' },
+  )
+
   const submit = useOrgMutation(
     (orgId) => {
       const parsedLimit = Number(limit)
@@ -116,7 +125,10 @@ export function Eval() {
         candidateVersionId,
         baseVersionId,
         datasetId,
-        scorer: { type: scorerType, caseSensitive, trimWhitespace },
+        scorer:
+          scorerType === 'judge'
+            ? { type: 'judge', judgeVersionId, rubric }
+            : { type: scorerType, caseSensitive, trimWhitespace },
         ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
       })
     },
@@ -160,6 +172,9 @@ export function Eval() {
   const baseVersionOptions = ((baseVersionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
+  const judgeVersionOptions = ((judgeVersionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
+    (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
+  )
 
   const filteredDatasets = useMemo(() => {
     const q = datasetSearch.trim().toLowerCase()
@@ -175,7 +190,8 @@ export function Eval() {
   const sameVersion = !!candidateVersionId && candidateVersionId === baseVersionId
   const parsedLimit = Number(limit)
   const limitInvalid = limit !== '' && (!Number.isFinite(parsedLimit) || parsedLimit <= 0 || parsedLimit > EVAL_MAX_EXAMPLES)
-  const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !submit.isPending
+  const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
+  const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
 
   const hasActive = runs.some((r) => isEvalActive(r.state))
   const isPolling = hasActive && !runsQ.isError
@@ -385,7 +401,7 @@ export function Eval() {
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">4</span>
                   <Label className="text-enterprise-text">{t('eval.submit.scorer')}</Label>
                 </div>
-                <div className="grid gap-3 md:grid-cols-[1fr_150px_150px_150px]">
+                <div className={`grid gap-3 ${scorerType === 'judge' ? 'md:grid-cols-[1fr_150px]' : 'md:grid-cols-[1fr_150px_150px_150px]'}`}>
                   <div className="space-y-1.5">
                     <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.scorerTypeLabel')}</span>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('eval.aria.scorerType')}>
@@ -406,30 +422,34 @@ export function Eval() {
                       })}
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.caseSensitive')}</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={caseSensitive}
-                      onClick={() => setCaseSensitive((v) => !v)}
-                      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${caseSensitive ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised'}`}
-                    >
-                      <span aria-hidden="true">{caseSensitive ? '✓' : '—'}</span> {caseSensitive ? t('common.yes') : t('common.no')}
-                    </button>
-                  </div>
-                  <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.trimWhitespace')}</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={trimWhitespace}
-                      onClick={() => setTrimWhitespace((v) => !v)}
-                      className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${trimWhitespace ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised'}`}
-                    >
-                      <span aria-hidden="true">{trimWhitespace ? '✓' : '—'}</span> {trimWhitespace ? t('common.yes') : t('common.no')}
-                    </button>
-                  </div>
+                  {scorerType !== 'judge' ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.caseSensitive')}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={caseSensitive}
+                          onClick={() => setCaseSensitive((v) => !v)}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${caseSensitive ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised'}`}
+                        >
+                          <span aria-hidden="true">{caseSensitive ? '✓' : '—'}</span> {caseSensitive ? t('common.yes') : t('common.no')}
+                        </button>
+                      </div>
+                      <div className="space-y-1.5">
+                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.trimWhitespace')}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={trimWhitespace}
+                          onClick={() => setTrimWhitespace((v) => !v)}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${trimWhitespace ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised'}`}
+                        >
+                          <span aria-hidden="true">{trimWhitespace ? '✓' : '—'}</span> {trimWhitespace ? t('common.yes') : t('common.no')}
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
                   <div className="space-y-1.5">
                     <Label htmlFor="eval-limit">{t('eval.submit.limit')}</Label>
                     <Input
@@ -446,6 +466,66 @@ export function Eval() {
                     <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
                   </div>
                 </div>
+
+                {/* judge scorer — an org version grades each output PASS/FAIL (§7.6) */}
+                {scorerType === 'judge' ? (
+                  <div className="space-y-3">
+                    <div className="grid gap-3 md:grid-cols-[280px_1fr]">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="eval-judge-model" className="sr-only">judgeModelId</Label>
+                        <Select
+                          id="eval-judge-model"
+                          value={judgeModelId}
+                          onChange={(e) => {
+                            setJudgeModelId(e.target.value)
+                            setJudgeVersionId('')
+                          }}
+                          aria-label={t('eval.aria.selectJudgeModel')}
+                          className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
+                        >
+                          <option value="">{modelsQ.isLoading ? t('common.loading') : t('eval.submit.selectModel')}</option>
+                          {modelOptions.map((m) => {
+                            const id = String((m as unknown as Record<string, unknown>).id ?? '')
+                            const name = String((m as unknown as Record<string, unknown>).name ?? id)
+                            return (
+                              <option key={id || name} value={id}>
+                                {name} · {shortId(id)}
+                              </option>
+                            )
+                          })}
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.judgeVersion')}</span>
+                        {!judgeModelId ? (
+                          <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-subtle">{t('eval.submit.selectModelFirst')}</div>
+                        ) : judgeVersionsQ.isLoading ? (
+                          <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
+                            <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                            <span className="font-mono text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
+                          </div>
+                        ) : judgeVersionOptions.length === 0 ? (
+                          <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
+                        ) : (
+                          versionChips(judgeVersionOptions, judgeVersionId, '', setJudgeVersionId, t('eval.aria.selectJudgeVersion'))
+                        )}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="eval-judge-rubric">{t('eval.submit.judgeRubric')}</Label>
+                      <Textarea
+                        id="eval-judge-rubric"
+                        rows={2}
+                        value={rubric}
+                        onChange={(e) => setRubric(e.target.value)}
+                        placeholder={t('eval.submit.judgeRubricPlaceholder')}
+                        aria-label={t('eval.aria.judgeRubric')}
+                        className="min-h-[56px] rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs focus-visible:ring-enterprise-indigo"
+                      />
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('eval.submit.judgeHint')}</span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               {/* submit */}
@@ -509,6 +589,11 @@ export function Eval() {
                     {r.candidateSummary && r.baseSummary ? (
                       <>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.list.avgScores', { candidate: r.candidateSummary.avgScore.toFixed(2), base: r.baseSummary.avgScore.toFixed(2) })}</span>
+                        {/* winner derived the same way the backend comparison does — same wire avgScore values */}
+                        {(() => {
+                          const w = r.candidateSummary!.avgScore > r.baseSummary!.avgScore ? 'candidate' : r.candidateSummary!.avgScore < r.baseSummary!.avgScore ? 'base' : 'tie'
+                          return <Badge variant={w === 'candidate' ? 'success' : w === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0 font-mono text-xs tabular-nums">{t(`eval.report.winner.${w}`)}</Badge>
+                        })()}
                         <span aria-hidden="true" className="text-enterprise-muted">·</span>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatPrice(r.candidateSummary.costCny + r.baseSummary.costCny, { locale })}</span>
                       </>
