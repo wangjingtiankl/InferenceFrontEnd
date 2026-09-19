@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-06
-verified-against: 4d3fb219f664f9a77f50c7d54686e8217892290e
+last-verified: 2026-09-19
+verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
 agent-audience: context
 ---
 
@@ -16,7 +16,7 @@ web
 
 ## Users
 
-**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 15-route SPA:
+**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 17-route console:
 
 - **ML / platform engineers** — model upload/versioning, detection (14 families), sizing & deploy planning, autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
 - **Researchers / fine-tuners** — datasets (`jsonl|csv|parquet|hf_dataset`), training jobs (10-state `queued → provisioning → initializing → running → checkpointing → finalizing → completed` + `cancelling/cancelled/failed`), quantization (`awq|gptq|gguf|bitsandbytes_4bit|fp8`), derived versions (`lineageType: upload|fine_tune|quantize`).
@@ -24,11 +24,11 @@ web
 
 **Secondary — public visitor on `/`.** The landing is the gateway to the product, not a standalone marketing site. Visitor context: evaluates whether the lifecycle promise is real — sees command-code proof (curl → SSE → billing) before signing up. Converts `Landing → /register → /login → Dashboard`.
 
-Hybrid note: architecture confirms `product` register with a brand-grade landing. Primary surface is the app console; landing is one lazy route among 15, but crafted to enterprise-black/terminal fidelity and carries its own design language.
+Hybrid note: architecture confirms `product` register with a brand-grade landing. Primary surface is the app console; landing is one lazy route among 21, but crafted to enterprise-black/terminal fidelity and carries its own design language.
 
 ## Product Purpose
 
-**Togence console — own the full LLM lifecycle in one place.** Backend is SaasKit control-plane (`F:/InferenceAndTrain`, 17 modules, HttpOnly cookie auth + org-scoped `WHERE org_id=$1` isolation, 22-proxy-prefix Vite→`:3000` same-origin). Frontend is read-heavy, org-isolated, SSE-streaming (dual auth: `apiFetch` cookie vs `gatewayFetch` Bearer `sk-*`).
+**Togence console — own the full LLM lifecycle in one place.** Backend is SaasKit control-plane (`F:/InferenceAndTrain`, 17 modules, HttpOnly cookie auth + org-scoped `WHERE org_id=$1` isolation, 26-proxy-prefix Vite→`:3000` same-origin). Frontend is read-heavy, org-isolated, SSE-streaming (dual auth: `apiFetch` cookie vs `gatewayFetch` Bearer `sk-*`).
 
 Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune/quantize — without glue code, manual S3, or GPU guesswork. Upload is content-addressed (`sha256Hex → init-upload → PUT presigned → complete → POST /models/:id/versions`); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
@@ -55,7 +55,7 @@ Voice: terse, monospace-annotated, envelope-peeled. Errors show `code:message` (
 Extracted from guards and bans already enforced in repo:
 
 - **Generic SaaS template** — hero-metric blocks (`big number · small label · gradient accent`), identical `icon+heading+text` card grids, purple gradients, cream/sand body (`oklch L 0.84-0.97, C<0.06, hue 40-100`). Guarded: `check:tokens` baseline (`.token-baseline.json`), `No Tailwind default colors` (`zinc-*/emerald-*/amber-*/red-*/blue-*/slate-*/gray-*` forbidden; state via `stateBadge()` only), `No hard-coded oklch()` outside `src/index.css`.
-- **2023-era eyebrow scaffolding** — `tiny uppercase tracked kicker above every section` (`01 · About / 02 · Process`) and numbered section markers as reflex. Used only where order carries information (Landing process steps are a real 5-step sequence: `01 上传 → 05 训练迭代`); otherwise absent.
+- **2023-era eyebrow scaffolding** — `tiny uppercase tracked kicker above every section` (`01 · About / 02 · Process`) and numbered section markers as reflex. Used only where order carries information (Landing's numbered strip is a real lifecycle sequence: `01 模型丢进来就能认 → 07 只为回答付费`); otherwise absent.
 - **Glassmorphism, side-stripe accents, gradient text** — декоративный `border-left >1px`, `background-clip:text` with gradient, blur/glass cards. Replaced by full borders, background tints, leading numbers/icons, or nothing.
 - **Bare `rounded` (4px) and hard-coded `oklch(`** — design debt gates: `bareRounded` / `oklch` guards, prebuild fails if debt increases.
 - **Speculative chrome** — no speculative features, no flexibility not requested, no error handling for impossible scenarios (per `AGENTS.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
@@ -64,11 +64,11 @@ Extracted from guards and bans already enforced in repo:
 
 Derived from the lifecycle, not visual rules:
 
-1. **Show the state machine.** 9-state deployments and 10-state training are the interface, not metadata. Poll every `3s`/`5s` until `stopWhen` terminal, disable transitions that would `409 INVALID_STATE_TRANSITION`, surface `Retry-After` and `cold_start` as first-class UI — never a silent spinner.
+1. **Show the state machine.** 9-state deployments and 10-state training are the interface, not metadata. Poll every `3s`/`5s` until `pollWhile` reports terminal, disable transitions that would `409 INVALID_STATE_TRANSITION`, surface `Retry-After` and `cold_start` as first-class UI — never a silent spinner.
 2. **Derive, don't guess.** Detection → sizing → plan is automatic (`5-level fallback`, `auto` sizing, cost preview). Manual override is allowed but must pass `validate-override` first (`422 INSUFFICIENT_VRAM` with hint). The console earns trust by refusing to be wrong quietly.
 3. **Content is addressable, history is lineage.** Uploads dedup on `sha256` (`blobs/{sha256}`), versions are immutable, lineage (`upload|fine_tune|quantize`) is durable, `outputVersionId` links training to registry. Re-deploy hits BlobCache in `1.1s` — cache isn't an optimization, it's the proof of provenance.
 4. **Two auth surfaces, never mixed.** Control-plane (`credentials:"include"` cookie) and gateway (`Authorization: Bearer sk-*`, `credentials:"omit"`) are visually and semantically distinct — Playground makes `model = deployment.name` (not id) explicit, and failures branch (`ApiError {code,message,status,retryAfter}` vs `GatewayApiError {error:{type,code,retry_after}}`) with matched UI (redirect to login vs re-issue key / backoff).
-5. **Cost is a design token.** `pricePerSecondCny`, `pricePerSecondCny` preview in sizing, hourly billing rollups, `GET /billing/*/usage?from=&to=` — pricing is rendered beside GPU choice, not in a separate billing ghetto. The cheapest valid plan is the default.
+5. **Cost is a design token.** `pricePerSecondCny`, `costPreview` preview in sizing, hourly billing rollups, `GET /billing/*/usage?startDate=&endDate=` — pricing is rendered beside GPU choice, not in a separate billing ghetto. The cheapest valid plan is the default.
 
 ## Accessibility & Inclusion
 

@@ -6,8 +6,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { mockApiPlugin } from './mock/index'
 import { DEMO } from './mock/seed'
 
-// Mirrors F:\InferenceAndTrain/web/vite.config.ts proxy table
-// so HttpOnly `session` cookie flows same-origin via `credentials:"include"`.
+// Authoritative proxy table — the backend no longer ships a bundled web/
+// console; nginx.conf mirrors this list for the Docker image. HttpOnly
+// `session` cookie flows same-origin via `credentials:"include"`.
 // In production, serve frontend and API same-origin or set CORS + Allow-Credentials.
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 

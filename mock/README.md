@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-07
-verified-against: 8e850728f2304a6629b48ed1e12820da0ab55afe
+last-verified: 2026-09-19
+verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
 agent-audience: context
 ---
 
@@ -22,15 +22,16 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 
 | What | Value |
 |---|---|
-| Login | `test@example.com` / `Test1234!` |
+| Login | `test@example.com` / `Test1234!` (owner); `alice@example.com` / `Test1234!` (member — gives `/members` a non-owner row) |
 | Org | `acme` (`org_acme000000000000000000`) |
 | API key (plaintext) | `sk-demo-0123456789abcdef0123456789abcdef` |
 | Deployment `qwen-test` | `ready`, warm — stream immediately |
 | Deployment `llama-cold` | `scaled_to_zero` — inference triggers the 503 cold-start flow |
 | Deployment `failed-demo` | `failed` terminal state |
-| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2) |
-| Training jobs | one `running` (completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
-| Eval runs | one `completed` (fine-tune vs base, full comparison report), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
+| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen2.5-hub` (hub import: v1 pinned, v2 still hub-referenced) |
+| Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
+| Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
+| Eval runs | two `completed` (contains-scored + judge-scored, fine-tune vs base, full comparison reports), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
 
 State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the dev server also re-seeds.
 
@@ -68,11 +69,13 @@ mock/
 ├── db.ts               entity types, GPU catalog, TIMINGS, in-memory Db
 ├── machines.ts         deployment/training/eval/version tick functions (pure, testable)
 ├── seed.ts             deterministic demo data (DEMO constants)
+├── testkit.ts          shared test harness (fake clock, seeded Db, request helpers)
 └── handlers/
+    ├── util.ts         shared helpers (detectFromName, hashInt, org lookups)
     ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications /audit /webhooks
-    ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch
+    ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 
-Tests: `mock/contract.test.ts` (wire shapes vs the console's own peelers), `mock/gateway.test.ts`, `mock/machines.test.ts` — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).
+Tests: `mock/contract.test.ts` (wire shapes vs the console's own peelers), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).

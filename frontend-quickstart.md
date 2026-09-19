@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-10
-verified-against: 9bb74168a37c168aa7728ff3bae8daba221bd3fa
+last-verified: 2026-09-19
+verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
 agent-audience: context
 ---
 
@@ -28,8 +28,8 @@ docker run -d --name saaskit-pg -e POSTGRES_USER=saaskit -e POSTGRES_PASSWORD=sa
 pnpm install
 pnpm db:setup                 # idempotent, collects @saaskit/* + ./migrations → saaskit_migrations
 pnpm dev                      # :3000  (tsx watch src/index.ts)
-# in another terminal
-pnpm dev:web                  # :5173, proxies 22 prefixes to :3000 — cookie flows same-origin
+# in another terminal — the console is a separate repo (backend no longer ships web/):
+cd F:/InferenceFrontEnd && pnpm dev   # :5173, proxies 26 prefixes to :3000 — cookie flows same-origin
 curl http://localhost:3000/ready
 ```
 
@@ -49,19 +49,19 @@ Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding w
 cp .env.example .env            # ensure VITE_MOCK="true"
 pnpm dev                        # :5173 — banner prints demo credentials
 ```
-`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 22 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 26 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 
 ```bash
 BASE=http://localhost:3000
-ORG=$(curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}' | jq -r .user.id)
+ORG=$(curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}' | jq -r .data.user.id)
 # login → cookie jar
 curl -c jar.txt -X POST $BASE/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
 # org
-ORGID=$(curl -s -b jar.txt -X POST $BASE/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .org.id)
+ORGID=$(curl -s -b jar.txt -X POST $BASE/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .data.org.id)
 # model + version (upload path uses presigned PUT — see frontend-contract.md §7.1; here we short-circuit with manifestUri)
-MODEL=$(curl -s -b jar.txt -X POST $BASE/models?orgId=$ORGID -H "Content-Type: application/json" -d '{"name":"hello"}' | jq -r .model.id)
+MODEL=$(curl -s -b jar.txt -X POST $BASE/models?orgId=$ORGID -H "Content-Type: application/json" -d '{"name":"hello"}' | jq -r .data.model.id)
 # assumes blob already in S3 mock; in real flow do init-upload → PUT → complete
 curl -b jar.txt $BASE/models?orgId=$ORGID | jq .
 ```
@@ -87,8 +87,8 @@ Never log `config` (secrets unredacted). Never pass `?orgId=` as `:id` — `reso
 ## 5. Verification before handoff
 
 ```bash
-pnpm typecheck                          # tsc --noEmit && tsc -p web
-pnpm test                               # serial, needs PG; without PG warns and skips DB suites (green proves nothing)
+pnpm typecheck                          # tsc --noEmit
+pnpm test                               # vitest run — parallel unit+db projects; needs PG, db suites FAIL without it (pg-required)
 curl http://localhost:3000/ready | jq . # {"status":"ok"}
 npx swagger-cli validate docs/openapi.yaml
 ```
