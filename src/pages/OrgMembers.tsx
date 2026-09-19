@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useAuth } from '@/stores/auth'
-import { ApiError, GatewayApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { membersKeys, fetchOrgSummary, fetchOrgMembers, addMember, updateMemberRole, removeMember } from '@/lib/resources/members'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -34,11 +34,12 @@ const ROLE_VARIANT: Record<OrgMemberRole, 'default' | 'info' | 'secondary'> = {
 /**
  * Map org-member error codes to humanized copy. The backend wraps control-plane
  * errors as {success:false, error:{code,message}} — parseError surfaces those as
- * GatewayApiError carrying `code`; flat {code,message} envelopes surface as ApiError.
+ * ApiError carrying `code` (GatewayApiError is reserved for the /v1/* gateway
+ * shape with error.type).
  * org.* mappings live here (authErrors.ts is strictly auth-scoped by design).
  */
 function humanizeMemberError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError || e instanceof GatewayApiError ? (e.code ?? '') : ''
+  const code = e instanceof ApiError ? e.code : ''
   if (code.includes('ALREADY_MEMBER')) return t('members.errors.alreadyMember')
   if (code.includes('LAST_OWNER')) return t('members.errors.lastOwner')
   if (code.includes('USER_NOT_FOUND')) return t('members.errors.userNotFound')

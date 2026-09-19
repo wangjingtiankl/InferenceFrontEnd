@@ -110,9 +110,24 @@ async function parseError(res: Response): Promise<never> {
   if (ct.includes('application/json')) {
     const body = (await res.json().catch(() => null)) as unknown
     if (body && typeof body === 'object' && 'error' in body) {
-      const g = body as GatewayError
-      if (g.error && typeof g.error.code === 'string') {
-        throw new GatewayApiError(g.error, res.status, retryAfter)
+      const inner = (body as { error?: unknown }).error
+      if (inner && typeof inner === 'object') {
+        const e = inner as { type?: unknown; code?: unknown; message?: unknown; details?: unknown }
+        // `error.type` exists only in the OpenAI-shaped gateway envelope; the
+        // SaasKit control-plane envelope {success:false,error:{code,message,details?}}
+        // carries no type and maps to ApiError.
+        if (typeof e.type === 'string' && typeof e.code === 'string') {
+          throw new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter)
+        }
+        if (typeof e.code === 'string') {
+          throw new ApiError({
+            code: e.code,
+            message: typeof e.message === 'string' ? e.message : res.statusText,
+            status: res.status,
+            details: e.details,
+            retryAfter,
+          })
+        }
       }
     }
     if (body && typeof body === 'object' && 'code' in body) {

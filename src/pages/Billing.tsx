@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { formatApiError, ApiError, GatewayApiError } from '@/lib/api'
+import { formatApiError, ApiError } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { toDateInput } from '@/lib/utils'
@@ -1294,12 +1294,12 @@ const INVOICE_STATUS_VARIANT: Record<InvoiceStatus, 'info' | 'success' | 'second
 
 /**
  * Map invoicing.* error codes to humanized copy — same shape as humanizeMemberError:
- * product codes arrive as ApiError/GatewayApiError carrying `code` (backend wraps
- * them in {success:false, error:{code,message}}). Unmapped codes fall through to
+ * product codes arrive as ApiError carrying `code` (backend wraps them in
+ * {success:false, error:{code,message}}). Unmapped codes fall through to
  * formatApiError.
  */
 function humanizeInvoiceError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError || e instanceof GatewayApiError ? (e.code ?? '') : ''
+  const code = e instanceof ApiError ? e.code : ''
   if (code.includes('TRADE_NOT_FOUND')) return t('invoices.errors.tradeNotFound')
   if (code.includes('TRADE_NOT_CONFIRMED')) return t('invoices.errors.tradeNotConfirmed')
   if (code.includes('ALREADY_REQUESTED')) return t('invoices.errors.alreadyRequested')

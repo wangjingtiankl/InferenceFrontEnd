@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
-import { ApiError, GatewayApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import {
   contractsKeys,
@@ -37,7 +37,7 @@ type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
 /** contract-settlement error codes → humanized copy (codes are product-owned,
  *  contractSettlement.* / invoicing.*; INVALID_ARGUMENT covers Zod failures). */
 function humanizeContractError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError || e instanceof GatewayApiError ? (e.code ?? '') : ''
+  const code = e instanceof ApiError ? e.code : ''
   if (code.includes('ORDER_INVALID_STATE')) return t('contracts.errors.invalidState')
   if (code.includes('PAYMENT_OVERPAYS_ORDER')) return t('contracts.errors.overpays')
   if (code.includes('ORDER_NOT_FOUND')) return t('contracts.errors.orderNotFound')

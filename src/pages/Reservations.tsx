@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
-import { ApiError, GatewayApiError, formatApiError } from '@/lib/api'
+import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { reservationKeys, fetchReservations, createReservation, cancelReservation } from '@/lib/resources/reservations'
 import type { PoolReservation } from '@/lib/resources/reservations'
@@ -27,7 +27,7 @@ type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
 
 /** pool-management error codes → humanized copy (RESERVATION_* family). */
 function humanizeReservationError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError || e instanceof GatewayApiError ? (e.code ?? '') : ''
+  const code = e instanceof ApiError ? e.code : ''
   if (code.includes('RESERVATION_INVALID_WINDOW')) return t('reservations.errors.invalidWindow')
   if (code.includes('RESERVATION_GPU_TYPE_UNPRICED')) return t('reservations.errors.unpriced')
   if (code.includes('RESERVATION_CAPACITY_UNFILLABLE')) return t('reservations.errors.unfillable')

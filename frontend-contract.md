@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
+verified-against: bef1b848d3213df3e95fffe69eba5619c8acd3cd
 agent-audience: contract
 paths-scope: backend
 ---
@@ -106,11 +106,11 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 
 ### 4.1 Envelope
 
-Control plane + products:
+Control plane + products (SaasKit `err()` envelope — the global `onError` wraps every thrown error this way):
 ```json
-{ "code":"model-registry.MODEL_NOT_FOUND", "message":"Model … not found", "status":404 }
+{ "success": false, "error": { "code":"model-registry.MODEL_NOT_FOUND", "message":"Model … not found" } }
 ```
-`code` is wire contract (`domain.CODE`, never changes). `status` mirrors HTTP status. Zod validation → `400 core.INVALID_ARGUMENT` with `details`.
+`error.code` is wire contract (`domain.CODE`, never changes); HTTP status lives only on the status line (no `status` field in the body). Zod validation → `400 core.INVALID_ARGUMENT` with `error.details` (issues array). Control-plane `error` never carries `type` — that field is the discriminator for the gateway shape below.
 
 Gateway `POST /v1/*`:
 ```json
