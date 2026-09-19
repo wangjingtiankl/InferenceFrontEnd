@@ -46,6 +46,15 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 export function Playground() {
+  // Org switch = tenant-context reset: remount wipes key/deployment/output/
+  // timers/abort state atomically instead of hand-clearing each field —
+  // a stale key can never linger in the input or get persisted into the
+  // new org's slot by run().
+  const activeOrgId = useOrg((s) => s.activeOrgId)
+  return <PlaygroundInner key={activeOrgId ?? ''} />
+}
+
+function PlaygroundInner() {
   const { t } = useTranslation()
   const { activeOrgId, orgs } = useOrg()
   const active = orgs.find((o) => o.id === activeOrgId) ?? null
@@ -114,13 +123,6 @@ export function Playground() {
     totalMs: number | null
   } | null>(null)
 
-  // keep apiKey in sync when org switches — prefill from localStorage per org
-  useEffect(() => {
-    if (!activeOrgId) return
-    const stored = getStoredApiKey(activeOrgId)
-    if (stored) setApiKey(stored)
-  }, [activeOrgId])
-
   // persist advanced disclosure
   useEffect(() => {
     try {
@@ -130,9 +132,11 @@ export function Playground() {
     }
   }, [advancedOpen])
 
-  // cleanup timers on unmount
+  // cleanup timers on unmount — abort too, since key-remount on org switch
+  // must cancel any in-flight SSE stream from the previous tenant context.
   useEffect(() => {
     return () => {
+      abortRef.current?.abort()
       if (coldIntervalRef.current !== null) window.clearInterval(coldIntervalRef.current)
       if (retryIntervalRef.current !== null) window.clearInterval(retryIntervalRef.current)
       if (savedTimeoutRef.current !== null) window.clearTimeout(savedTimeoutRef.current)
@@ -332,7 +336,6 @@ export function Playground() {
     abortRef.current?.abort()
     const ac = new AbortController()
     abortRef.current = ac
-    if (activeOrgId && isValidSk) setStoredApiKey(activeOrgId, apiKey.trim())
 
     const clampedTemp = clamp(Number(temperature), 0, 2)
     const clampedMax = clamp(Math.floor(Number(maxTokens) || 256), 1, 8192)

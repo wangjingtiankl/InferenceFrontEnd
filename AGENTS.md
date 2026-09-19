@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
+verified-against: 34a6a8dda85f5dda1dd6cb5958113d9320b4cafb
 agent-audience: context
 ---
 
@@ -56,7 +56,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id.
 
-**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000` in `src/main.tsx`) — never duplicate server state in Zustand.
+**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `activeOrgId`, gateway `sk-*` keys (sessionStorage `inference_api_key:{orgId}`, explicit-Save/create only, never on run), `upload:mpu:*`. TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
 
 **Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
 

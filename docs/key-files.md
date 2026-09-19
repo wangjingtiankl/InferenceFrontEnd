@@ -10,12 +10,14 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 
 | Path | Purpose |
 |------|---------|
-| `src/main.tsx` | Entry — `QueryClient` (`retry:1`, `staleTime:3000`) + `ErrorBoundary` + `ToastProvider` → `App` |
+| `src/main.tsx` | Entry — `QueryClientProvider` (client in `src/lib/queryClient.ts`) + `ErrorBoundary` + `ToastProvider` → `App`; `purgeLegacyApiKeys()` boot cleanup |
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, 19 lazy routes, `PUBLIC_PATHS` + `withSuspense` |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` + canonical `peelToCanonical` (exported; extend generic collection/singleton key lists here only) |
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
+| `src/lib/queryClient.ts` | TanStack `QueryClient` singleton (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`) — module-level so teardown can clear it |
+| `src/lib/session.ts` | `teardownSession()` — wipes org store, `activeOrgId`, sessionStorage `sk-*` (`inference_api_key:{orgId}`), `upload:mpu:*`, query cache; called on logout / definitive 401 / every login+register. `purgeLegacyApiKeys()` — boot-time removal of the legacy localStorage key map |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
 | `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `upload:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |

@@ -11,12 +11,14 @@ export function slugify(input: string): string {
     .slice(0, 48)
 }
 
+// Gateway keys are bearer credentials independent of the session cookie —
+// keep them sessionStorage-scoped (die with the tab), one flat key per org,
+// and only ever written by explicit Save / key creation, never implicitly on run.
+const API_KEY_PREFIX = 'inference_api_key:'
+
 export function getStoredApiKey(orgId: string): string | null {
   try {
-    const raw = localStorage.getItem('inference_api_key')
-    if (!raw) return null
-    const map = JSON.parse(raw) as Record<string, string>
-    return map[orgId] ?? null
+    return sessionStorage.getItem(API_KEY_PREFIX + orgId)
   } catch {
     return null
   }
@@ -24,12 +26,17 @@ export function getStoredApiKey(orgId: string): string | null {
 
 export function setStoredApiKey(orgId: string, key: string): void {
   try {
-    const raw = localStorage.getItem('inference_api_key')
-    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {}
-    map[orgId] = key
-    localStorage.setItem('inference_api_key', JSON.stringify(map))
+    sessionStorage.setItem(API_KEY_PREFIX + orgId, key)
   } catch {
     // ignore quota
+  }
+}
+
+export function removeStoredApiKey(orgId: string): void {
+  try {
+    sessionStorage.removeItem(API_KEY_PREFIX + orgId)
+  } catch {
+    // ignore
   }
 }
 

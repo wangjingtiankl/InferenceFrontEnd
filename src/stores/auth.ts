@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { apiFetch } from '@/lib/api'
+import { teardownSession } from '@/lib/session'
 import type { User } from '@/types/api'
 
 type AuthState = {
@@ -35,6 +36,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       } catch {
         user = (await apiFetch<User | null>('/auth/session')) ?? null
       }
+      if (user == null) teardownSession()
       set({ user: user ?? null, loading: false })
     } catch (e) {
       // No session = unauthenticated, not error
@@ -44,6 +46,9 @@ export const useAuth = create<AuthState>((set, get) => ({
           : e instanceof Error
             ? e.message
             : 'Failed to load session'
+      // 401 = definitive session loss → wipe tenant state; transient errors
+      // (network/5xx) keep stored keys so a hiccup doesn't force re-paste.
+      if (msg == null) teardownSession()
       if (msg) set({ error: msg, loading: false, user: null })
       else set({ user: null, loading: false, error: null })
     }
@@ -56,6 +61,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
+    // New session established — wipe any previous tenant's residue before
+    // hydrating (covers account switch without an explicit logout).
+    teardownSession()
     if (user) {
       set({ user })
       return
@@ -76,6 +84,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ email, password, name }),
     })
+    teardownSession()
     if (regUser) {
       set({ user: regUser })
       return
@@ -117,6 +126,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ phone, code }),
     })
+    teardownSession()
     if (user) {
       set({ user })
       return
@@ -138,6 +148,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       method: 'POST',
       body: JSON.stringify({ phone, code, ...(name ? { name } : {}) }),
     })
+    teardownSession()
     if (user) {
       set({ user })
       return
@@ -153,6 +164,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   logout: async () => {
     await apiFetch('/auth/logout', { method: 'POST' })
+    teardownSession()
     set({ user: null })
   },
 }))

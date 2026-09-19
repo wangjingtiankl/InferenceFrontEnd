@@ -5,7 +5,7 @@ import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { apiKeysKeys, fetchApiKeys, createApiKey, revokeApiKey } from '@/lib/resources/apiKeys'
-import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { getStoredApiKey, removeStoredApiKey, setStoredApiKey } from '@/lib/utils'
 import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
@@ -123,6 +123,13 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         setRevokeErr(null)
         setConfirmRevoke(null)
         void qc.invalidateQueries({ queryKey: ['api-keys', activeOrgId] })
+        // If the revoked key is the one stored for this org, drop the local
+        // slot too — otherwise Playground keeps sending a dead credential.
+        const revokedPrefix = keys.find((k) => k.id === id)?.prefix
+        if (activeOrgId && revokedPrefix && storedKey?.startsWith(revokedPrefix)) {
+          removeStoredApiKey(activeOrgId)
+          setStoredKey(null)
+        }
         const revokedName = keys.find((k) => k.id === id)?.name ?? id.slice(0, 8)
         toast({ variant: 'success', title: t('keys.keyRevokedTitle'), description: t('keys.keyRevokedDesc', { name: revokedName }) })
       },
