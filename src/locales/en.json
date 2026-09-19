@@ -510,11 +510,13 @@
       "tagPlaceholder": "v1.0",
       "tagHelp": "Optional",
       "upload": "Upload & Create",
-      "hint": "Registered automatically after upload"
+      "hint": "Registered automatically after upload",
+      "hubImportHint": "Selection totals over 10 GiB — if these weights live in a public ModelScope repo, importing from the hub is faster."
     },
     "progress": {
       "versionCreated": "Version created — validating…",
       "uploading": "Uploading…",
+      "hashing": "Hashing…",
       "cancel": "Cancel upload",
       "uploadCancelled": "Upload cancelled."
     },
@@ -572,6 +574,7 @@
       "toastTitle": "Upload failed",
       "initMissing": "Couldn't start the upload — please retry",
       "putFailed": "Upload failed ({{status}}): {{message}}",
+      "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
       "createFailed": "Couldn't create the version — please retry"
     },
     "retry": "Retry"
@@ -909,7 +912,10 @@
       "uploadLabel": "Local file (optional)",
       "uploadHelp": "Picked file uploads to platform object storage on create via presigned URL (manifest recorded as blobs/{sha256}); jsonl is directly readable by eval",
       "uploading": "Uploading",
+      "hashing": "Hashing",
       "uploadPutFailed": "Storage upload failed ({{status}}): {{message}}",
+      "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
+      "uploadCancelled": "Upload cancelled.",
       "schema": "Two columns: question and answer",
       "rowCount": "Counted automatically if blank",
       "defaultBadge": "Default",

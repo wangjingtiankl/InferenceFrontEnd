@@ -706,9 +706,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        sha256: string;
-                        sizeBytes: number;
-                        contentType?: string;
+                        /** @description Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey} */
+                        blobKey: string;
                     };
                 };
             };
@@ -758,13 +757,340 @@ export interface paths {
                 content: {
                     "application/json": {
                         sha256: string;
-                        originalPath?: string;
+                        size: number;
+                        originalPath: string;
                     };
                 };
             };
             responses: {
                 /** @description blob ref */
                 200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artifacts/blobs/multipart/init": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Multipart step 1 — begin an S3 multipart upload (for blobs past the 5 GiB single-shot cap) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Client-computed SHA-256; key is blobs/{blobKey} */
+                        blobKey: string;
+                        sizeBytes: number;
+                        /** @description Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap */
+                        partSize?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description multipart session */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            uploadId: string;
+                            key: string;
+                            partSize: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artifacts/blobs/multipart/sign-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Multipart step 2 — presign UploadPart URLs (≤64 partNumbers per call) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        uploadId: string;
+                        key: string;
+                        partNumbers: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description presigned part URLs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            urls: {
+                                partNumber: number;
+                                /** Format: uri */
+                                url: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artifacts/blobs/multipart/list-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Multipart resume — list parts S3 has received for an in-flight upload */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        uploadId: string;
+                        key: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description received parts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            parts: {
+                                partNumber: number;
+                                etag: string;
+                                size: number;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artifacts/blobs/multipart/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Multipart step 4 — assemble the blob and meter it (same storage_bytes path as single-shot complete) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        uploadId: string;
+                        key: string;
+                        sha256: string;
+                        size: number;
+                        originalPath: string;
+                        parts: {
+                            partNumber: number;
+                            etag: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description blob ref */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            blob: {
+                                sha256: string;
+                                size: number;
+                                originalPath: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artifacts/blobs/multipart/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Multipart cleanup — abort an in-flight upload (idempotent: gone still answers aborted:true) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        uploadId: string;
+                        key: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description aborted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            aborted: true;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };

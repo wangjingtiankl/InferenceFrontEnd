@@ -510,11 +510,13 @@
       "tagPlaceholder": "v1.0",
       "tagHelp": "可选",
       "upload": "上传并创建",
-      "hint": "上传后自动注册"
+      "hint": "上传后自动注册",
+      "hubImportHint": "已选文件合计超过 10 GiB — 若权重来自 ModelScope 公开仓库，改用「从 ModelScope 导入」更快。"
     },
     "progress": {
       "versionCreated": "版本已创建 — 校验中…",
       "uploading": "上传中…",
+      "hashing": "计算哈希中…",
       "cancel": "取消上传",
       "uploadCancelled": "已取消上传。"
     },
@@ -572,6 +574,7 @@
       "toastTitle": "上传失败",
       "initMissing": "上传没能开始，请重试",
       "putFailed": "上传失败（{{status}}）：{{message}}",
+      "fileTooLarge": "文件超过 {{limit}} GiB 上传上限",
       "createFailed": "版本没能创建，请重试"
     },
     "retry": "重试"
@@ -909,7 +912,10 @@
       "uploadLabel": "本地文件（可选）",
       "uploadHelp": "选择文件后，创建时经预签名直传平台对象存储（manifest 记为 blobs/{sha256}）；jsonl 可被评测直接读取",
       "uploading": "上传中",
+      "hashing": "计算哈希中",
       "uploadPutFailed": "存储上传失败（{{status}}）：{{message}}",
+      "fileTooLarge": "文件超过 {{limit}} GiB 上传上限",
+      "uploadCancelled": "已取消上传。",
       "schema": "两列：问题和答案",
       "rowCount": "留空会自动计数",
       "defaultBadge": "默认",

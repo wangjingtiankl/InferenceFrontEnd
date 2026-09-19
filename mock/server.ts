@@ -18,9 +18,10 @@ export const API_PREFIXES = [
 ] as const
 
 const BLOB_PREFIX = '/__mock/blob/'
+const BLOB_PART_PREFIX = '/__mock/blob-part/'
 
 function isApiPath(pathname: string): boolean {
-  if (pathname.startsWith(BLOB_PREFIX)) return true
+  if (pathname.startsWith(BLOB_PREFIX) || pathname.startsWith(BLOB_PART_PREFIX)) return true
   return (API_PREFIXES as readonly string[]).some((p) => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(`${p}?`))
 }
 
@@ -49,6 +50,11 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       // Blob sink for the presigned-PUT leg of the upload flow (any method).
       if (pathname.startsWith(BLOB_PREFIX)) {
         await handleBlob(db, req, res, pathname)
+        return
+      }
+      // Multipart part-PUT sink — stores the etag list-parts/complete read back.
+      if (pathname.startsWith(BLOB_PART_PREFIX)) {
+        await handleBlobPart(db, req, res, pathname)
         return
       }
 
@@ -124,6 +130,28 @@ async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pat
     return
   }
   res.statusCode = 405
+  res.end()
+}
+
+// PUT /__mock/blob-part/{uploadId}/{partNumber} — presigned part sink for the
+// multipart flow. Records {partNumber, etag, size} under `${uploadId}:${n}` and
+// returns the etag verbatim in the ETag response header like S3 does.
+async function handleBlobPart(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
+  const rest = pathname.slice(BLOB_PART_PREFIX.length)
+  const slash = rest.indexOf('/')
+  const uploadId = slash >= 0 ? rest.slice(0, slash) : ''
+  const partNumber = slash >= 0 ? Number(rest.slice(slash + 1)) : NaN
+  if (req.method !== 'PUT' || !uploadId || !Number.isInteger(partNumber) || partNumber < 1 || !db.mpuUploads.has(uploadId)) {
+    res.statusCode = req.method === 'PUT' ? 404 : 405
+    res.end()
+    return
+  }
+  let size = 0
+  for await (const chunk of req) size += (chunk as Buffer).length
+  const etag = `"${uploadId.slice(5, 13)}-${partNumber}-${size.toString(16)}"`
+  db.mpuParts.set(`${uploadId}:${partNumber}`, { partNumber, etag, size })
+  res.statusCode = 200
+  res.setHeader('ETag', etag)
   res.end()
 }
 

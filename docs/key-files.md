@@ -17,6 +17,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
+| `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `upload:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me` fallback `/auth/session`, inline `peelToCanonical<User>`) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (peel handles multiple response shapes) |

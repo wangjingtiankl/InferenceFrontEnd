@@ -4,8 +4,8 @@ import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/datasets'
-import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
-import { sha256Hex } from '@/lib/utils'
+import { uploadBlob, UploadError } from '@/lib/upload'
+import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +31,9 @@ export function Datasets() {
   const [source, setSource] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
+  const [uploadPhase, setUploadPhase] = useState<'hashing' | 'uploading'>('hashing')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const uploadAbortRef = useRef<AbortController | null>(null)
   const [format, setFormat] = useState<Dataset['format']>('jsonl')
   const [err, setErr] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
@@ -42,27 +44,6 @@ export function Datasets() {
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
-  /** XHR PUT — fetch 拿不到上传进度；数据集文件可能很大，必须可见百分比。 */
-  function putWithProgress(url: string, f: File): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      xhr.open('PUT', url)
-      xhr.send(f)
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) setUploadPct(Math.round((e.loaded / e.total) * 100))
-      }
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve()
-        } else {
-          const text = (xhr.responseText || xhr.statusText).slice(0, 300)
-          reject(new Error(t('datasets.form.uploadPutFailed', { status: xhr.status, message: text })))
-        }
-      }
-      xhr.onerror = () => reject(new Error(t('datasets.form.uploadPutFailed', { status: 0, message: 'network error' })))
-    })
-  }
-
   const create = useOrgMutation(
     async (orgId) => {
       let manifestUri = source.trim() || `s3://manual/${name || 'dataset'}/manifest.json`
@@ -70,13 +51,23 @@ export function Datasets() {
         // 与模型上传同一 wire contract（§7.1）：sha256 内容寻址 blob。
         // manifestUri 记为存储 key blobs/{sha256} —— 后端训练/eval 直接以它
         // getFile，不是 s3:// 外部地址。
-        const sha256 = await sha256Hex(file)
-        const init = await initBlobUpload(orgId, sha256)
-        if (!init.uploadUrl) throw new Error(t('datasets.form.uploadPutFailed', { status: 0, message: 'no uploadUrl' }))
+        const controller = new AbortController()
+        uploadAbortRef.current = controller
         setUploadPct(0)
-        await putWithProgress(init.uploadUrl, file)
-        await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-        manifestUri = `blobs/${sha256}`
+        setUploadPhase('hashing')
+        try {
+          const { sha256 } = await uploadBlob(file, orgId, {
+            signal: controller.signal,
+            onProgress: (p) => {
+              setUploadPhase(p.phase)
+              setUploadPct(Math.round(p.pct))
+            },
+          })
+          manifestUri = `blobs/${sha256}`
+        } finally {
+          uploadAbortRef.current = null
+          setUploadPct(null)
+        }
       }
       return createDataset(orgId, {
         name,
@@ -104,7 +95,15 @@ export function Datasets() {
       onError: (e) => {
         setOk(null)
         setUploadPct(null)
-        const msg = formatApiError(e, t('datasets.form.createFailedDesc'))
+        if (e instanceof DOMException && e.name === 'AbortError') {
+          setErr(null)
+          setOk(t('datasets.form.uploadCancelled'))
+          return
+        }
+        const msg =
+          e instanceof UploadError && e.code === 'FILE_TOO_LARGE'
+            ? t('datasets.form.fileTooLarge', { limit: Math.round(MAX_UPLOAD_BYTES / 1024 ** 3) })
+            : formatApiError(e, t('datasets.form.createFailedDesc'))
         setErr(msg)
         toast({ variant: 'error', title: t('datasets.form.createFailed'), description: msg })
       },
@@ -311,8 +310,21 @@ export function Datasets() {
                   {create.isPending ? (
                     <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-muted" aria-live="polite">
                       <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                      {uploadPct != null ? `${t('datasets.form.uploading')} ${uploadPct}%` : t('datasets.form.creating')}
+                      {uploadPct != null
+                        ? `${t(uploadPhase === 'hashing' ? 'datasets.form.hashing' : 'datasets.form.uploading')} ${uploadPct}%`
+                        : t('datasets.form.creating')}
                     </span>
+                  ) : null}
+                  {uploadPct != null ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 rounded-full px-3 font-mono text-xs"
+                      onClick={() => uploadAbortRef.current?.abort()}
+                    >
+                      {t('common.cancel')}
+                    </Button>
                   ) : null}
                 </div>
               </form>

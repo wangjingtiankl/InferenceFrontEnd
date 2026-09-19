@@ -5,9 +5,7 @@ import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels, createModel } from '@/lib/resources/models'
-import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
 import { importFromHub } from '@/lib/resources/hubImport'
-import { sha256Hex } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
@@ -22,7 +20,6 @@ import { useLocale } from '@/stores/locale'
 import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
-import i18n from '@/i18n'
 import type { HubImportResult } from '@/types/api'
 
 export function Models() {
@@ -369,25 +366,4 @@ export function Models() {
       </BlueprintShell>
     </div>
   )
-}
-
-// Presigned upload helper — openapi never edited in place, uses sha256Hex(File) WebCrypto
-export async function uploadBlobFlow(file: File, orgId: string, locale?: string): Promise<{ blobKey: string; sha256: string }> {
-  const effectiveLocale = locale ?? (i18n.language as string) ?? 'zh'
-  const sha256 = await sha256Hex(file)
-  // Real wire contract: init-upload takes the content-addressed {blobKey};
-  // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
-  const init = await initBlobUpload(orgId, sha256)
-  const put = await fetch(init.uploadUrl, {
-    method: 'PUT',
-    body: file,
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-  })
-  if (!put.ok) {
-    const message = await put.text().catch(() => put.statusText)
-    const tr = (i18n.getFixedT(effectiveLocale as string) as unknown as (k: string, o?: Record<string, unknown>) => string) || ((k:string)=>k)
-    throw new Error(tr('models.upload.putFailed', { status: put.status, message }))
-  }
-  await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
-  return { blobKey: init.blobKey, sha256 }
 }

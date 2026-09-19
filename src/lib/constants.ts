@@ -4,3 +4,10 @@ export const DEPLOYMENT_POLL_MS = 3000
 export const TRAINING_POLL_MS = 5000
 // Eval run poll — frontend-contract.md §6.3 says 2-5s; report is null until completed.
 export const EVAL_POLL_MS = 3000
+
+// Upload pipeline (src/lib/upload.ts): hard gate, single-PUT → multipart cutover,
+// proposed part size (server res.partSize wins), part PUT fan-out.
+export const MAX_UPLOAD_BYTES = 100 * 1024 ** 3 // 100 GiB
+export const MULTIPART_THRESHOLD = 128 * 1024 ** 2 // 128 MiB
+export const UPLOAD_PART_SIZE = 64 * 1024 ** 2 // 64 MiB
+export const UPLOAD_PART_CONCURRENCY = 4

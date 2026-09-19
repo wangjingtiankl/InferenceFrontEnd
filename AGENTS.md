@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
+verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
 agent-audience: context
 ---
 
@@ -62,7 +62,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Envelope peeling:** Backend wraps `{data:T}`, `{success,data:T}`, or `{models:T[]}`. `src/lib/transport.ts` is the sole owner: `peelToCanonical` (exported, called inside `apiFetch`) canonicalizes all variants — generic collection/singleton keys live there (id-less domain objects `plan`/`result`/`estimate`/`catalog` are key-specific guard exceptions). Endpoint-specific shapes/URLs live in `src/lib/resources/*` (one documented unwrap per endpoint, only where the generic peeler cannot express it).
 
-**Key flows:** Presigned upload (`sha256Hex` → `init-upload` → `PUT` → `complete` → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
+**Key flows:** Presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
 **State machines:** lifecycle enums, pollable/active/terminal sets and UI flow order live in `src/lib/states.ts` (pure leaf, no runtime imports) — pages, `src/types/api.ts` and `mock/db.ts` (type-only import) consume them; never re-declare a state set locally.
 
@@ -114,4 +114,4 @@ npx vitest run src/lib/transport.contract.test.ts
 pnpm typecheck && npx vitest run            # type + tests
 ```
 
-Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback, `sha256Hex` upload.
+Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback.

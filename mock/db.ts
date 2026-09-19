@@ -230,6 +230,11 @@ export type EvalRunRow = {
 
 export type BlobRow = { sha256: string; orgId: string; sizeBytes: number; refcount: number; createdAt: string }
 
+// Multipart upload session (artifact-storage multipart/*). Parts are keyed
+// `${uploadId}:${partNumber}` in mpuParts; both maps are cleared on complete/abort.
+export type MpuUploadRow = { uploadId: string; key: string; partSize: number; sizeBytes: number; orgId: string; createdAt: string }
+export type MpuPartRow = { partNumber: number; etag: string; size: number }
+
 export type UsageRecordRow = {
   periodStart: string
   periodEnd: string
@@ -383,6 +388,8 @@ export type Db = {
   jobs: TrainingJobRow[]
   evalRuns: EvalRunRow[]
   blobs: Map<string, BlobRow>
+  mpuUploads: Map<string, MpuUploadRow>
+  mpuParts: Map<string, MpuPartRow>
   usage: UsageRecordRow[]
   billingLines: InferenceBillingLineRow[]
   trades: TradeRow[]
@@ -452,6 +459,8 @@ export function createDb(now: () => number = Date.now): Db {
     jobs: [],
     evalRuns: [],
     blobs: new Map(),
+    mpuUploads: new Map(),
+    mpuParts: new Map(),
     usage: [],
     billingLines: [],
     trades: [],

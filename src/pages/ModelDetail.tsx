@@ -5,9 +5,9 @@ import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, createModelVersion } from '@/lib/resources/models'
-import { initBlobUpload, completeBlobUpload } from '@/lib/resources/artifacts'
 import { pinVersion } from '@/lib/resources/hubImport'
-import { sha256Hex } from '@/lib/utils'
+import { uploadBlob, UploadError } from '@/lib/upload'
+import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Loader2, X, ChevronLeft, ChevronRight } from '@/components/ui/icon'
@@ -45,7 +45,8 @@ export function ModelDetail() {
   const [tagFilter, setTagFilter] = useState('')
   const [copied, setCopied] = useState<string | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
-  const uploadXhrRef = useRef<XMLHttpRequest | null>(null)
+  const [hubHintDismissed, setHubHintDismissed] = useState(false)
+  const uploadAbortRef = useRef<AbortController | null>(null)
 
   const modelQ = useOrgQuery(
     modelsKeys.detail(modelId ?? ''),
@@ -128,6 +129,8 @@ export function ModelDetail() {
 
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
 
+  const totalFileBytes = files.reduce((sum, f) => sum + f.size, 0)
+
   function handleCopy(text: string, key: string) {
     navigator.clipboard.writeText(text).then(
       () => {
@@ -138,51 +141,26 @@ export function ModelDetail() {
     )
   }
 
-  /** XHR PUT — fetch 拿不到上传进度；GB 级权重文件必须可见百分比且可取消。 */
-  function putWithProgress(url: string, file: File, onProgress: (pct: number) => void): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      uploadXhrRef.current = xhr
-      xhr.open('PUT', url)
-      xhr.send(file)
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100))
-      }
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve()
-        } else {
-          const text = (xhr.responseText || xhr.statusText).slice(0, 300)
-          reject(new Error(t('modelDetail.uploadFailed.putFailed', { status: xhr.status, message: text })))
-        }
-      }
-      xhr.onerror = () => reject(new Error(t('modelDetail.uploadFailed.putFailed', { status: 0, message: 'network error' })))
-      xhr.onabort = () => reject(new DOMException('Aborted', 'AbortError'))
-    })
-  }
-
   async function handleUploadAndCreate() {
     if (!files.length || !modelId || !activeOrgId) return
     setBusy(true)
     setErr(null)
     setMsg(null)
-    setProgress(t('modelDetail.progress.uploading'))
+    setProgress(t('modelDetail.progress.hashing'))
+    const controller = new AbortController()
+    uploadAbortRef.current = controller
     try {
       const blobs: Array<{ sha256: string; size: number; originalPath: string }> = []
       for (let i = 0; i < files.length; i++) {
         const f = files[i]!
-        const sha256 = await sha256Hex(f)
-
-        // Real wire contract: init-upload takes the content-addressed {blobKey};
-        // complete requires {sha256, size, originalPath} (frontend-contract §7.1).
-        const init = await initBlobUpload(activeOrgId, sha256)
-        const uploadUrl = init.uploadUrl
-        if (!uploadUrl) throw new Error(t('modelDetail.uploadFailed.initMissing'))
-
-        setUploadPct(0)
-        await putWithProgress(uploadUrl, f, (pct) => setUploadPct(Math.round(((i + pct / files.length) / files.length) * 100)))
-
-        await completeBlobUpload(activeOrgId, { sha256, size: f.size, originalPath: f.name })
+        setUploadPct(Math.round((i / files.length) * 100))
+        const { sha256 } = await uploadBlob(f, activeOrgId, {
+          signal: controller.signal,
+          onProgress: (p) => {
+            setProgress(t(p.phase === 'hashing' ? 'modelDetail.progress.hashing' : 'modelDetail.progress.uploading'))
+            setUploadPct(Math.round(((i + p.pct / 100) / files.length) * 100))
+          },
+        })
         blobs.push({ sha256, size: f.size, originalPath: f.name })
       }
       setUploadPct(null)
@@ -208,14 +186,17 @@ export function ModelDetail() {
         setUploadPct(null)
         return
       }
-      const m = formatApiError(e, t('modelDetail.uploadFailed.toastTitle'))
+      const m =
+        e instanceof UploadError && e.code === 'FILE_TOO_LARGE'
+          ? t('modelDetail.uploadFailed.fileTooLarge', { limit: Math.round(MAX_UPLOAD_BYTES / 1024 ** 3) })
+          : formatApiError(e, t('modelDetail.uploadFailed.toastTitle'))
       setErr(m)
       setProgress(null)
       setUploadPct(null)
       toast({ variant: 'error', title: t('modelDetail.uploadFailed.toastTitle'), description: m })
     } finally {
       setBusy(false)
-      uploadXhrRef.current = null
+      uploadAbortRef.current = null
     }
   }
 
@@ -367,12 +348,30 @@ export function ModelDetail() {
                       accept=".bin,.safetensors,.json,.pt,.gguf"
                       multiple
                       aria-describedby="weight-help"
-                      onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])}
+                      onChange={(e) => {
+                        setFiles(e.target.files ? Array.from(e.target.files) : [])
+                        setHubHintDismissed(false)
+                      }}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
                     <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
                       {t('modelDetail.createVersion.weightHelp')}
                     </p>
+                    {totalFileBytes > 10 * 1024 ** 3 && !hubHintDismissed && (
+                      <p className="flex items-start gap-1 font-mono text-xs tabular-nums leading-4 text-enterprise-muted">
+                        <span className="min-w-0 flex-1">{t('modelDetail.createVersion.hubImportHint')}</span>
+                        <IconButton
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 shrink-0 text-enterprise-muted hover:bg-enterprise-raised"
+                          aria-label={t('common.close')}
+                          onClick={() => setHubHintDismissed(true)}
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </IconButton>
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="manifest-uri" className="font-mono text-xs tabular-nums">
@@ -434,7 +433,7 @@ export function ModelDetail() {
                         variant="outline"
                         size="sm"
                         className="h-7 shrink-0 rounded-full px-3 font-mono text-xs"
-                        onClick={() => uploadXhrRef.current?.abort()}
+                        onClick={() => uploadAbortRef.current?.abort()}
                       >
                         {t('modelDetail.progress.cancel')}
                       </Button>

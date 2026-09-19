@@ -167,7 +167,7 @@ describe('upload flow', () => {
     const sha = 'a'.repeat(64)
     const init = await callAsync(db, 'POST', `/artifacts/blobs/init-upload?orgId=${ORG}`, {
       cookie,
-      body: { sha256: sha, sizeBytes: 1234, contentType: 'application/octet-stream' },
+      body: { blobKey: sha },
     })
     expect(init.res.statusCode).toBe(200)
     const initBody = peelToCanonical<{ uploadUrl: string; blobKey: string }>(init.res.json())
@@ -185,6 +185,81 @@ describe('upload flow', () => {
     // {blob: {sha256,…}} passes through unpeeled ('blob' value has no id).
     const blob = peelToCanonical<{ blob: { sha256: string; size: number } }>(done.res.json())
     expect(blob.blob.sha256).toBe(sha)
+  })
+
+  it('multipart init → sign-parts → list-parts → complete → abort lifecycle', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const sha = 'b'.repeat(64)
+
+    const init = await callAsync(db, 'POST', `/artifacts/blobs/multipart/init?orgId=${ORG}`, {
+      cookie,
+      body: { blobKey: sha, sizeBytes: 250, partSize: 100 },
+    })
+    expect(init.res.statusCode).toBe(200)
+    const initBody = peelEnvelope<{ uploadId: string; key: string; partSize: number }>(init.res.json())
+    expect(initBody.uploadId).toMatch(/^mock-/)
+    expect(initBody.key).toBe(`blobs/${sha}`)
+    expect(initBody.partSize).toBe(100)
+    const { uploadId, key } = initBody
+
+    const sign = await callAsync(db, 'POST', `/artifacts/blobs/multipart/sign-parts?orgId=${ORG}`, {
+      cookie,
+      body: { uploadId, key, partNumbers: [1, 2, 3] },
+    })
+    expect(sign.res.statusCode).toBe(200)
+    const urls = peelEnvelope<{ urls: { partNumber: number; url: string }[] }>(sign.res.json()).urls
+    expect(urls).toHaveLength(3)
+    expect(urls[0]!.url).toBe(`/__mock/blob-part/${uploadId}/1`)
+
+    // Part PUTs land in the middleware sink (not reachable via callAsync) — seed
+    // mpuParts the way the sink would.
+    db.mpuParts.set(`${uploadId}:1`, { partNumber: 1, etag: '"e1"', size: 100 })
+    db.mpuParts.set(`${uploadId}:2`, { partNumber: 2, etag: '"e2"', size: 100 })
+    const list = await callAsync(db, 'POST', `/artifacts/blobs/multipart/list-parts?orgId=${ORG}`, {
+      cookie,
+      body: { uploadId, key },
+    })
+    const parts = peelEnvelope<{ parts: { partNumber: number; etag: string; size: number }[] }>(list.res.json()).parts
+    expect(parts).toEqual([
+      { partNumber: 1, etag: '"e1"', size: 100 },
+      { partNumber: 2, etag: '"e2"', size: 100 },
+    ])
+
+    const done = await callAsync(db, 'POST', `/artifacts/blobs/multipart/complete?orgId=${ORG}`, {
+      cookie,
+      body: {
+        uploadId,
+        key,
+        sha256: sha,
+        size: 250,
+        originalPath: 'weights.safetensors',
+        parts: [
+          { partNumber: 1, etag: '"e1"' },
+          { partNumber: 2, etag: '"e2"' },
+          { partNumber: 3, etag: '"e3"' },
+        ],
+      },
+    })
+    expect(done.res.statusCode).toBe(200)
+    const blob = peelEnvelope<{ blob: { sha256: string; size: number } }>(done.res.json()).blob
+    expect(blob.sha256).toBe(sha)
+    expect(db.blobs.get(sha)?.sizeBytes).toBe(250)
+    expect(db.mpuUploads.has(uploadId)).toBe(false)
+    expect(db.mpuParts.size).toBe(0)
+
+    // After complete the upload is gone — sign-parts 404s; abort stays idempotent.
+    const stale = await callAsync(db, 'POST', `/artifacts/blobs/multipart/sign-parts?orgId=${ORG}`, {
+      cookie,
+      body: { uploadId, key, partNumbers: [1] },
+    })
+    expect(stale.res.statusCode).toBe(404)
+    const aborted = await callAsync(db, 'POST', `/artifacts/blobs/multipart/abort?orgId=${ORG}`, {
+      cookie,
+      body: { uploadId, key },
+    })
+    expect(aborted.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ aborted: boolean }>(aborted.res.json()).aborted).toBe(true)
   })
 
   it('created versions are born available with detectionResult (synchronous detection)', async () => {

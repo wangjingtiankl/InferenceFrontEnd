@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
+verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
 agent-audience: context
 ---
 
@@ -30,7 +30,7 @@ Hybrid note: architecture confirms `product` register with a brand-grade landing
 
 **Togence console — own the full LLM lifecycle in one place.** Backend is SaasKit control-plane (`F:/InferenceAndTrain`, 17 modules, HttpOnly cookie auth + org-scoped `WHERE org_id=$1` isolation, 26-proxy-prefix Vite→`:3000` same-origin). Frontend is read-heavy, org-isolated, SSE-streaming (dual auth: `apiFetch` cookie vs `gatewayFetch` Bearer `sk-*`).
 
-Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune/quantize — without glue code, manual S3, or GPU guesswork. Upload is content-addressed (`sha256Hex → init-upload → PUT presigned → complete → POST /models/:id/versions`); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
+Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune/quantize — without glue code, manual S3, or GPU guesswork. Upload is content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions`); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
 **Success = model live in <2 min, endpoint returns tokens.** `POST /deployments` → poll `provisioning→ready` (BlobCache 1.1s hit path) → `gatewayFetch('/v1/chat/completions', key, {model: deployment.name, stream:true})` → streamed deltas in Playground. Everything else (datasets, jobs, billing rollups) is the return path that produces a new `ModelVersion` (`outputVersionId`) re-deployable at 1.1s.
 

@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: 2f1b8dbb4092e204456b9ed089dd2e70c804cb9e
+verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
 agent-audience: contract
 paths-scope: backend
 ---
@@ -234,10 +234,10 @@ sequenceDiagram
   participant API as POST /artifacts
   participant S3 as Object Storage (presigned)
   participant REG as Model Registry
-  FE->>API: POST /artifacts/blobs/init-upload {sha256,sizeBytes} ?orgId=
+  FE->>API: POST /artifacts/blobs/init-upload {blobKey: sha256hex} ?orgId=
   API-->>FE: {uploadUrl, blobKey: blobs/{sha256}}
   FE->>S3: PUT uploadUrl (body=bytes) // direct, not via backend
-  FE->>API: POST /artifacts/blobs/complete {sha256} ?orgId=
+  FE->>API: POST /artifacts/blobs/complete {sha256,size,originalPath} ?orgId=
   API-->>FE: {blobRef}
   FE->>API: POST /models {name} ?orgId= → {model}
   FE->>API: POST /models/:modelId/versions {manifestUri, lineageType:upload} ?orgId= → {version: validating}
@@ -248,6 +248,18 @@ sequenceDiagram
 * Compute `sha256` client-side (WebCrypto). `blobs/{sha256}` dedup — re-uploading same bytes is free (backend `complete` just increments refcount).
 * `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
 * `422 UNSUPPORTED_ARCHITECTURE` from detection → version `failed` with error; frontend surfaces `detectionResult.warnings`.
+
+#### 7.1b Multipart upload (files ≥ multipart threshold — S3 single PUT caps at 5 GiB)
+
+Same content-addressed blob, five endpoints under `/artifacts/blobs/multipart/`:
+
+1. `POST …/init {blobKey: sha256hex, sizeBytes, partSize?}` → `{uploadId, key: blobs/{sha256}, partSize}` — server may clamp `partSize`; always use the returned value.
+2. `POST …/sign-parts {uploadId, key, partNumbers[]}` → `{urls:[{partNumber,url}]}` — **request part URLs in batches as you go** (each is a presigned PUT with `uploadUrlExpiresIn` lifetime; never presign all parts upfront).
+3. `PUT` each `Blob.slice()` part directly to its URL → read the `ETag` response header verbatim (quotes included).
+4. `POST …/complete {uploadId, key, sha256, size, originalPath, parts:[{partNumber,etag}]}` → `{blob}` — meters `storage_bytes` like single-shot complete.
+5. `POST …/abort {uploadId, key}` → `{aborted:true}` — idempotent (NoSuchUpload still returns aborted).
+
+Resume: `POST …/list-parts {uploadId, key}` → `{parts:[{partNumber,etag,size}]}` reconciles local progress after crash/reload; a stale uploadId answers 404 → re-init. Orphan MPUs are reaped by the bucket's `AbortIncompleteMultipartUpload` lifecycle rule.
 
 ### 7.2 Sizing → deploy
 
