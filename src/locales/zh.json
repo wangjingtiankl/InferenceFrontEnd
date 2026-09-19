@@ -1264,7 +1264,7 @@
       "judgeVersion": "评审版本（LLM 裁判）· 只要就绪的",
       "judgeRubric": "评分准则（rubric）",
       "judgeRubricPlaceholder": "PASS 如果回答满足…；FAIL 否则",
-      "judgeHint": "由组织内一个模型版本对每个输出裁 PASS/FAIL — 大小写/空白选项不生效",
+      "judgeHint": "由组织内一个模型版本对每个输出裁 PASS/FAIL — 大小写/空白选项不生效；LLM 评分非确定，重跑分数可能不同",
       "caseSensitive": "区分大小写",
       "trimWhitespace": "忽略首尾空白",
       "limit": "样本上限",
@@ -1299,7 +1299,8 @@
         "candidate": "候选胜出",
         "base": "基座胜出",
         "tie": "平局"
-      }
+      },
+      "judgeNote": "评审打分 — 重跑分数可能不同"
     },
     "report": {
       "comparisonTitle": "汇总对比",

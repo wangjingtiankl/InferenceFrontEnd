@@ -428,6 +428,39 @@ export function seedDb(now: () => number = Date.now): Db {
   evalCompleted.reportUri = `models/${evalCompleted.orgId}/eval-runs/${evalCompleted.id}/report.json`
   db.evalRuns.push(evalCompleted)
 
+  // A judge-scored completed run (issue 14) — same legs as the contains run so
+  // the demo shows both scorer types on the same comparison; newest row.
+  const evalJudge: EvalRunRow = {
+    id: 'evr_judgedemo00000000000',
+    orgId: 'org_acme000000000000000000',
+    candidateVersionId: 'ver_llamav2ft0000000000000',
+    baseVersionId: 'ver_llamav100000000000000',
+    datasetId: 'ds_sftdemo000000000000000',
+    state: 'completed',
+    scorer: {
+      type: 'judge',
+      caseSensitive: false,
+      trimWhitespace: true,
+      judgeVersionId: 'ver_qwenv10000000000000000',
+      rubric: 'PASS if the answer is factually consistent with the reference answer; FAIL otherwise',
+    },
+    gpuType: 'A100-80G',
+    examplesCount: 60,
+    candidateSummary: null,
+    baseSummary: null,
+    reportUri: null,
+    report: null,
+    error: null,
+    stateChangedAt: t - 12 * 3600_000,
+    createdAt: iso(t - 12 * 3600_000 - 60_000),
+    updatedAt: iso(t - 12 * 3600_000),
+  }
+  evalJudge.report = buildEvalReport(db, evalJudge, t - 12 * 3600_000)
+  evalJudge.candidateSummary = evalJudge.report.candidate.summary
+  evalJudge.baseSummary = evalJudge.report.base.summary
+  evalJudge.reportUri = `models/${evalJudge.orgId}/eval-runs/${evalJudge.id}/report.json`
+  db.evalRuns.push(evalJudge)
+
   db.evalRuns.push({
     id: 'evr_faileddemo00000000000',
     orgId: 'org_acme000000000000000000',

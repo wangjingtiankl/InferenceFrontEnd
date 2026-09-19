@@ -1264,7 +1264,7 @@
       "judgeVersion": "Judge version (grader) · available only",
       "judgeRubric": "Grading rubric",
       "judgeRubricPlaceholder": "PASS if the answer satisfies …; FAIL otherwise",
-      "judgeHint": "An org model version grades every output PASS/FAIL — case/whitespace knobs don't apply",
+      "judgeHint": "An org model version grades every output PASS/FAIL — case/whitespace knobs don't apply; LLM verdicts are non-deterministic, a re-run may score differently",
       "caseSensitive": "Case sensitive",
       "trimWhitespace": "Trim whitespace",
       "limit": "Example cap",
@@ -1299,7 +1299,8 @@
         "candidate": "Candidate wins",
         "base": "Base wins",
         "tie": "Tie"
-      }
+      },
+      "judgeNote": "judge verdicts — a re-run may score differently"
     },
     "report": {
       "comparisonTitle": "Summary comparison",

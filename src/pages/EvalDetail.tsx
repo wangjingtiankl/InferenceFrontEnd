@@ -196,6 +196,7 @@ export function EvalDetail() {
                 </p>
                 <p className="mt-1.5 font-mono text-xs text-enterprise-muted">
                   {t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })} · {run.scorer.type} · {t('eval.list.dataset')} {shortId(run.datasetId)}
+                  {run.scorer.type === 'judge' ? ` · ${t('eval.verdict.judgeNote')}` : ''}
                 </p>
               </div>
             ) : null}

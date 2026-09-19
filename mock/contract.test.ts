@@ -408,13 +408,15 @@ describe('eval run charges', () => {
     // apiFetch peels {success,data:{charges:[…]}} → the lone array key yields rows.
     const charges = peelToCanonical<{ id: string; orgId: string; runId: string; gpuType: string; gpuSeconds: number; costCny: number; createdAt: string }[]>(res.json())
     expect(Array.isArray(charges)).toBe(true)
-    expect(charges.length).toBe(1) // one settled run in the demo seed
-    expect(charges[0]!.runId).toBe('evr_passdemo00000000000')
-    expect(charges[0]!.costCny).toBeGreaterThan(0)
-    expect(charges[0]!.gpuSeconds).toBeGreaterThan(0)
+    expect(charges.length).toBe(2) // two settled runs in the demo seed (contains + judge)
+    // newest settled run first — the judge-seeded run's updatedAt is more recent
+    expect(charges[0]!.runId).toBe('evr_judgedemo00000000000')
+    const passCharge = charges.find((c) => c.runId === 'evr_passdemo00000000000')!
+    expect(passCharge.costCny).toBeGreaterThan(0)
+    expect(passCharge.gpuSeconds).toBeGreaterThan(0)
     // the run is the unit of sale: charge = both legs' billed total
-    const run = db.evalRuns.find((r) => r.id === charges[0]!.runId)!
-    expect(charges[0]!.costCny).toBeCloseTo((run.candidateSummary?.costCny ?? 0) + (run.baseSummary?.costCny ?? 0), 4)
+    const run = db.evalRuns.find((r) => r.id === passCharge.runId)!
+    expect(passCharge.costCny).toBeCloseTo((run.candidateSummary?.costCny ?? 0) + (run.baseSummary?.costCny ?? 0), 4)
   })
 
   it('failed/queued runs settle no charge', async () => {
