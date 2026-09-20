@@ -197,7 +197,7 @@ export function ModelDetail() {
     }
   }
 
-  const modelsHref = activeOrgId ? `/models?orgId=${activeOrgId}` : '/models'
+  const modelsHref = '/models'
 
   if (!activeOrgId)
     return (
@@ -468,7 +468,7 @@ export function ModelDetail() {
                     <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
-                        to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
+                        to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
                         className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
                         {t('modelDetail.validation.deployThis')}
@@ -638,7 +638,7 @@ export function ModelDetail() {
                                 </Button>
                               ) : v.lifecycleState === 'available' ? (
                                 <Link
-                                  to={`/deployments?modelId=${modelId}&versionId=${v.id}${activeOrgId ? `&orgId=${activeOrgId}` : ''}`}
+                                  to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
                                   className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                                 >
                                   {t('modelDetail.versions.deploy')}

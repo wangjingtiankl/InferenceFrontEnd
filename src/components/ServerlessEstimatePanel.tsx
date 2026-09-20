@@ -245,7 +245,7 @@ export function ServerlessEstimatePanel({
                 <span className="font-mono text-xs tabular-nums text-enterprise-success">{t('serverless.endpointReady')}</span>
               )}
               <Link
-                to={`/deployments/${deployedQ.data.id}${orgId ? `?orgId=${orgId}` : ''}`}
+                to={`/deployments/${deployedQ.data.id}`}
                 className="ml-auto font-mono text-xs tabular-nums text-enterprise-indigo underline underline-offset-4"
               >
                 {t('serverless.openDetail')}

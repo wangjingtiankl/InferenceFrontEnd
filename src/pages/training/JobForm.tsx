@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
 import { formatCount } from '@/lib/format'
@@ -25,7 +24,6 @@ type JobFormProps = {
 export function JobForm({ form, actions, stateCounts, filterState, setFilterState }: JobFormProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
   const {
     baseModelId,
     setBaseModelId,
@@ -485,7 +483,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <>
                   <span className="block font-mono text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
                   <Link
-                    to={baseModelId ? `/models/${baseModelId}${activeOrgId ? `?orgId=${activeOrgId}` : ''}` : '/models'}
+                    to={baseModelId ? `/models/${baseModelId}` : '/models'}
                     className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 font-mono text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {t('training.toast.goPin')} <span aria-hidden="true">→</span>

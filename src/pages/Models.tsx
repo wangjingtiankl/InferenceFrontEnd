@@ -120,7 +120,7 @@ export function Models() {
     )
   }
 
-  const detailHref = (id: string) => (activeOrgId ? `/models/${id}?orgId=${activeOrgId}` : `/models/${id}`)
+  const detailHref = (id: string) => `/models/${id}`
 
   return (
     <div className="space-y-4">

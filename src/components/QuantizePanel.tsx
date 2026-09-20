@@ -233,7 +233,7 @@ export function QuantizePanel() {
           <div className="mt-2 space-y-1 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-2 font-mono text-xs leading-5 text-enterprise-text">
             <p>{t('quantization.toast.versionNotStaged')}</p>
             <Link
-              to={modelId ? `/models/${modelId}${activeOrgId ? `?orgId=${activeOrgId}` : ''}` : '/models'}
+              to={modelId ? `/models/${modelId}` : '/models'}
               className="inline-flex items-center gap-1 font-medium text-enterprise-indigo underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('quantization.toast.goPin')} <span aria-hidden="true">→</span>

@@ -6,6 +6,7 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
+import { OrgRouteGate } from '@/components/OrgRouteGate'
 import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -265,7 +266,10 @@ export function Layout() {
           <div className="flex-1">
             <Breadcrumb />
             <div key={location.pathname} className="motion-route">
-              <Outlet />
+              {/* Org context gate — validates/reconciles ?orgId= before pages fetch */}
+              <OrgRouteGate>
+                <Outlet />
+              </OrgRouteGate>
             </div>
             <div className="mt-6 flex flex-wrap gap-2 font-mono text-xs text-enterprise-subtle">
               <span className="border border-enterprise-border bg-enterprise-surface px-2.5 py-1">{t('layout.orgIsolated')}</span>

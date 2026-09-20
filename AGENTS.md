@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-20
-verified-against: 721f74cc6e20fdce1d8375f2c96290b43897ede9
+verified-against: 1520b6da9f09542013d07437ccaa1a7ead6b81bf
 agent-audience: context
 ---
 
@@ -58,7 +58,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `activeOrgId`, gateway `sk-*` keys (sessionStorage `inference_api_key:{orgId}`, explicit-Save/create only, never on run), `upload:mpu:*`. TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
 
-**Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`.
+**Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`. Page-URL `?orgId=` is owned by `OrgRouteGate` (`src/components/OrgRouteGate.tsx`, wraps `Layout`'s `Outlet`) — on navigation it validates the param against the membership list (`GET /orgs`), switches the store for a member deep link, and converges absent/non-member params to the active org (every protected URL carries shareable context). Never hand-write or read `?orgId=` in links/pages.
 
 **Envelope peeling:** Backend wraps `{data:T}` or `{success,data:T}` (sometimes nested); `{models:T[]}`-style keyed payloads are the endpoint's own shape, not an envelope. `src/lib/transport.ts` owns the ONE transform `apiFetch` runs: `peelEnvelope` strips standard `data` layers only — no key-name guessing (a heuristic peeler silently drops siblings and lets a new backend key flip a fetcher's return type). Each endpoint's post-envelope wire type is declared at the `apiFetch<T>` generic and unwrapped explicitly in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part `{job,progress,status}` returned whole).
 
