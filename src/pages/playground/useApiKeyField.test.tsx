@@ -1,0 +1,63 @@
+// useApiKeyField — gateway key lifecycle: sessionStorage init with demo-key
+// fallback, sk-* shape gate on save, saved-pill flip, demo-key restore.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { renderHook, ORG } from '../testkit'
+import { useApiKeyField } from './useApiKeyField'
+
+vi.mock('./shared', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./shared')>()
+  return { ...actual, MOCK_DEMO_KEY: 'sk-demokeydemokeydemo1' }
+})
+
+describe('useApiKeyField', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+  })
+
+  it('initializes from sessionStorage and validates the sk-* shape', () => {
+    setStoredApiKey(ORG.id, 'sk-storedstoredstored1')
+    const { result } = renderHook(() => useApiKeyField(ORG.id))
+    expect(result.current.apiKey).toBe('sk-storedstoredstored1')
+    expect(result.current.storedKey).toBe('sk-storedstoredstored1')
+    expect(result.current.isValidSk).toBe(true)
+  })
+
+  it('falls back to the demo key when nothing is stored, empty without an org', () => {
+    expect(renderHook(() => useApiKeyField(ORG.id)).result.current.apiKey).toBe('sk-demokeydemokeydemo1')
+    expect(renderHook(() => useApiKeyField(null)).result.current.apiKey).toBe('')
+  })
+
+  it('save persists only valid sk-* keys and flips the saved pill', () => {
+    const { result } = renderHook(() => useApiKeyField(ORG.id))
+
+    act(() => {
+      result.current.setApiKey('short')
+    })
+    act(() => {
+      result.current.save()
+    })
+    expect(result.current.saved).toBe(false)
+    expect(getStoredApiKey(ORG.id)).toBeNull()
+
+    act(() => {
+      result.current.setApiKey('sk-validkeyvalidkey12')
+    })
+    act(() => {
+      result.current.save()
+    })
+    expect(result.current.saved).toBe(true)
+    expect(getStoredApiKey(ORG.id)).toBe('sk-validkeyvalidkey12')
+  })
+
+  it('restoreDemoKey swaps the demo key into state and storage', () => {
+    setStoredApiKey(ORG.id, 'sk-storedstoredstored1')
+    const { result } = renderHook(() => useApiKeyField(ORG.id))
+    act(() => {
+      result.current.restoreDemoKey()
+    })
+    expect(result.current.apiKey).toBe('sk-demokeydemokeydemo1')
+    expect(getStoredApiKey(ORG.id)).toBe('sk-demokeydemokeydemo1')
+  })
+})
