@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-20
-verified-against: 1520b6da9f09542013d07437ccaa1a7ead6b81bf
+verified-against: 3c585b2bb827e6dedb10a4080542627cb8ff8e32
 agent-audience: context
 ---
 
@@ -17,7 +17,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 ```bash
 corepack enable && pnpm install --frozen-lockfile
 pnpm dev                         # Vite :5173, 26 prefixes → :3000
-pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap)
+pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
 pnpm check:tokens                # Paper×Clay×Sage guard vs .token-baseline.json
@@ -32,7 +32,7 @@ npx vitest run                   # tests (no "test" script — run via npx)
 
 **Env:** `cp .env.example .env` — `VITE_API_BASE=""` (same-origin via proxy, recommended) + `VITE_MOCK` (`"true"` = in-process backend mock, `mock/`; `"false"`/unset = real backend on :3000). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
 
-**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 26 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
+**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 26 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Server-level security headers ship by default (CSP `script-src 'self'` — the anti-FOUC theme bootstrap is external at `public/theme-init.js`; `connect-src 'self'` + optional `CSP_CONNECT_SRC` for cross-origin API/presigned-storage origins, else uploads break); `*.map` returns 404 publicly though maps stay in the image. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
 
 **Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
 
@@ -40,10 +40,10 @@ npx vitest run                   # tests (no "test" script — run via npx)
 
 ## Design Constraints
 
-Paper×Clay×Sage tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). All colors OKLCH — see `src/index.css :root`.
+Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). Live surfaces use the `enterprise-*` ramp (`.light` remaps it; login/register fixed black); the Paper×Clay×Sage aliases stay registered but have no `src/` consumers — see `DESIGN.md`.
 
-- **No bare `rounded`** — forbidden (=4px). Use `rounded-control` (0.75rem), `rounded-card` (1rem), `rounded-row` (0.5rem), `rounded-pill` (9999px), or `rounded-md/lg/xl/2xl`. Guard: `bareRounded`.
-- **No hard-coded `oklch(`** — never outside `src/index.css`. Use `text-ink`/`border-line`/`bg-surface`/`bg-clay`/`text-sage`. Guard: `oklch`.
+- **No bare `rounded`** — forbidden (=4px). Use `rounded-control` (0.5rem), `rounded-card` (1rem), `rounded-row` (0.75rem), `rounded-pill`/`rounded-full` (9999px), or `rounded-md/lg/xl/2xl`. Guard: `bareRounded`.
+- **No hard-coded `oklch(`** — never outside `src/index.css`. Use `bg-enterprise-*`/`text-enterprise-*`/`border-enterprise-*`. Guard: `oklch`.
 - **No Tailwind default colors** — never `zinc-*`/`emerald-*`/`amber-*`/`red-*`/`blue-*`/`slate-*`/`gray-*` in `src/`. State colors via `stateBadge()`/`badge.tsx` only. Guard: `tailwind`.
 - **No raw JSON in JSX** — never `JSON.stringify` in JSX; use `JsonViewer`/`CopyableId` + `unwrap` helpers. Guard: `jsonStringify` (baseline allows 1 in Playground).
 
@@ -62,7 +62,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 **Envelope peeling:** Backend wraps `{data:T}` or `{success,data:T}` (sometimes nested); `{models:T[]}`-style keyed payloads are the endpoint's own shape, not an envelope. `src/lib/transport.ts` owns the ONE transform `apiFetch` runs: `peelEnvelope` strips standard `data` layers only — no key-name guessing (a heuristic peeler silently drops siblings and lets a new backend key flip a fetcher's return type). Each endpoint's post-envelope wire type is declared at the `apiFetch<T>` generic and unwrapped explicitly in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part `{job,progress,status}` returned whole).
 
-**Key flows:** Presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator` with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
+**Key flows:** Presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator<SSEEvent>` — spec-level frames `{event,data,id?}` — with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
 **State machines:** lifecycle enums, pollable/active/terminal sets and UI flow order live in `src/lib/states.ts` (pure leaf, no runtime imports) — pages, `src/types/api.ts` and `mock/db.ts` (type-only import) consume them; never re-declare a state set locally.
 
@@ -74,19 +74,19 @@ Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on dem
 
 **TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules` (`ES2022`/`ESNext`/`bundler`, `@/*`→`src/*`, `jsx:react-jsx`). `src/vite-env.d.ts` types `VITE_API_BASE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` (no `clsx`/`tw-merge`).
 
-**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_*`/`HIDDEN_*`/`DEEP_ROOTS` are derived; `nav.test.ts` asserts mobile coverage).
+**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_*`/`DEEP_ROOTS` are derived; `nav.test.ts` asserts mobile coverage).
 
-**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `ErrorBoundary` + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
+**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `RouteErrorBoundary` per route (pathname-keyed, auto-resets on navigation; global `ErrorBoundary` in `main.tsx` covers Layout-level crashes) + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
 ```ts
 const model = await fetchModel(activeOrgId, modelId)   // from @/lib/resources/models
 const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployment.name, stream: true })
-for await (const chunk of readSSE(res)) { /* delta */ }
+for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 ```
 
-**Async:** `async/await`; `readSSE` is `AsyncGenerator<string>`; poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
+**Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback`, `*`→in-console `NotFound` (keeps shell context; legacy aliases `keys`/`quantization`/`gpu` redirect to semantic equivalents via `PreserveRedirect`). Index routes + `gpu`/`quantization` aliases are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) and bare `keys` stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
 **Boundaries (verifiable):**
 - Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.

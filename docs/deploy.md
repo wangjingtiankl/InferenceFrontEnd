@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-09-19
-verified-against: 2f1b8dbb4092e204456b9ed089dd2e70c804cb9e
+last-verified: 2026-09-20
+verified-against: 3c585b2bb827e6dedb10a4080542627cb8ff8e32
 ---
 
 # Deploy & Ops — Togence console
@@ -96,6 +96,36 @@ console.example.com {
   deployment instead needs backend CORS `Allow-Credentials` + `SameSite=None`
   (`frontend-contract.md` §8).
 
+### Security headers (shipped by default)
+
+The frontend nginx sets server-level `Content-Security-Policy`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and
+`X-Frame-Options: DENY` on every response (`always`, so error pages carry them
+too). CSP assumes the same-origin topology above:
+
+```
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data:; font-src 'self'; connect-src 'self' ${CSP_CONNECT_SRC};
+media-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self';
+form-action 'self'; frame-ancestors 'none'
+```
+
+- **`CSP_CONNECT_SRC`** (container env, default empty): space-separated extra
+  origins appended to `connect-src`. Required whenever any browser-facing call
+  leaves the origin — a cross-origin `VITE_API_BASE` deployment **and/or** a
+  presigned-storage endpoint (uploads `PUT` straight to S3/MinIO from the
+  browser — without listing that origin, uploads are CSP-blocked). Example:
+  `CSP_CONNECT_SRC="https://api.example.com https://s3.example.com"`.
+- **`script-src 'self'`** holds because the anti-FOUC theme bootstrap is an
+  external file (`public/theme-init.js` → `/theme-init.js`), not inline. Keep
+  it external; if it ever moves back inline, CSP needs a `'sha256-…'` pin.
+- **Source maps**: `vite build` emits `*.js.map` (kept inside the image for
+  debugging — `docker exec` in and read them), but nginx answers `404` for
+  `*.map`, so they are never publicly served. Deliberate middle ground between
+  "ship maps publicly" and "no maps anywhere".
+- **HSTS** is commented out in `nginx.conf` — enable it only where TLS actually
+  terminates (a TLS terminator in front means HSTS belongs there, not here).
+
 ## 5. Env reference
 
 | Var | Where | Meaning |
@@ -103,6 +133,7 @@ console.example.com {
 | `VITE_API_BASE` | build ARG | `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS) |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |
+| `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |
 | `DATABASE_URL` | backend | `.env` default targets `localhost:5432`; the `saaskit-pg` container actually publishes host **5434** — override explicitly |
 | `JWT_SECRET` | backend | ≥32 chars; backend fail-fasts on dev default under `NODE_ENV=production` |
 | `STORAGE_S3_*` | backend | real uploads need real object storage (dev: MinIO `saaskit-minio` :9000, bucket `saaskit-blobs`); mock S3 presigned URLs are dead endpoints |
@@ -118,6 +149,9 @@ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/          # 200 —
 curl -s http://127.0.0.1:4173/ready                                    # backend /ready passthrough (or 502 if down)
 curl -s http://127.0.0.1:4173/orgs                                     # 401/JSON — NOT index.html
 curl -s -H 'Accept: text/html' -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models  # 200 — SPA route survives
+curl -sI http://127.0.0.1:4173/ | grep -i content-security-policy        # CSP header present
+# maps are unserved: pick any emitted map from dist/assets/*.js.map, then
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/assets/<name>.js.map  # 404
 docker compose ps                                                      # healthy ⇔ backend reachable
 ```
 
