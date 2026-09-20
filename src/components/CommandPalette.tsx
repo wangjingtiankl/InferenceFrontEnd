@@ -8,7 +8,8 @@ import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
 import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
 import { shortId } from '@/lib/unwrap'
 import { useTranslation } from 'react-i18next'
-import { HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
+import { NAV_ITEMS } from '@/lib/nav'
+import type { NavItem } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
 import type { Model, Deployment, TrainingJob } from '@/types/api'
 
@@ -39,6 +40,13 @@ function matches(query: string, hay: string): boolean {
 
 const ENTITY_LIMIT = 6
 const SHORTCUT_LABEL = '⌘K / Ctrl+K'
+
+// Palette-only shortcuts — not routes; they deep-link into existing pages' tab/param features
+// (Deployments' ?selectGpu=1 catalog picker, Training's ?tab=quantize).
+const EXTRA_ROUTES: NavItem[] = [
+  { to: '/deployments?selectGpu=1', labelKey: 'nav.gpu', subKey: 'nav.gpuSub', keywords: 'suanli gpu catalog slsc 算力市场' },
+  { to: '/training?tab=quantize', labelKey: 'nav.quantization', subKey: 'nav.quantizationSub', keywords: 'lianghua quantization lh 量化 瘦身' },
+]
 
 export function CommandPalette() {
   const { t, i18n } = useTranslation()
@@ -77,7 +85,7 @@ export function CommandPalette() {
 
   const routeItems: CommandItem[] = useMemo(
     () =>
-      [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => ({
+      [...NAV_ITEMS, ...EXTRA_ROUTES].map((n) => ({
         id: `route:${n.to}`,
         label: tr(n.labelKey),
         sub: tr(n.subKey),

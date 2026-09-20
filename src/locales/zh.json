@@ -80,6 +80,8 @@
     "clearFilters": "清除筛选",
     "tryAdjustFilters": "尝试调整筛选条件或清除筛选后重试。",
     "retry": "重试",
+    "errorTitle": "页面出错了",
+    "reload": "重新加载",
     "search": "搜索",
     "loading": "加载中…",
     "noResults": "无匹配结果",

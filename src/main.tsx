@@ -6,10 +6,7 @@ import { App } from './App'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { ToastProvider } from '@/components/ui/toast'
 import { qc } from '@/lib/queryClient'
-import { purgeLegacyApiKeys } from '@/lib/session'
 import './index.css'
-
-purgeLegacyApiKeys()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

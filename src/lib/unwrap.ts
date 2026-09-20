@@ -3,25 +3,6 @@ import type { Locale } from '@/i18n/config'
 // Pure view helpers — date/id formatting and clipboard. No envelope peeling.
 // Transport adapter (src/lib/transport.ts + src/lib/api.ts) is the sole owner of envelope peeling.
 
-// Deterministic date formatting — locale-independent. Uses UTC via toISOString, so the same timestamp
-// renders identically on every machine. Returns '—' for missing values, and the raw string for invalid dates.
-
-export function formatDate(value: unknown): string {
-  if (value == null || value === '') return '—'
-  const d = new Date(String(value))
-  if (Number.isNaN(d.getTime())) return String(value)
-  // YYYY-MM-DD HH:mm (UTC) — stable, copy-paste friendly, mono-safe
-  return d.toISOString().slice(0, 16).replace('T', ' ')
-}
-
-export function formatDateTime(value: unknown): string {
-  if (value == null || value === '') return '—'
-  const d = new Date(String(value))
-  if (Number.isNaN(d.getTime())) return String(value)
-  // YYYY-MM-DD HH:mm:ss UTC
-  return d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC'
-}
-
 // ID display convention: short code + full tooltip + copy.
 // Spec: "有的全量 36 字符 break-all、有的截 8 位、有的截 12 位" → unify to short 8 with middle-ellipsis helper.
 // shortId: first N chars (default 8) — for dense lists, matches previous safeSlice(8) behavior but handles null/undefined.
@@ -74,22 +55,8 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-// Relative time — deterministic "Xm ago" helpers for secondary line (ID + relative time split).
-// Uses UTC absolute as title tooltip via formatDate/formatDateTime; label is relative.
-export function formatRelativeTime(value: unknown): { label: string; title: string } {
-  if (value == null || value === '') return { label: '—', title: '' }
-  const d = new Date(String(value))
-  const t = d.getTime()
-  if (Number.isNaN(t)) return { label: String(value), title: String(value) }
-  const title = d.toISOString().slice(0, 16).replace('T', ' ')
-  const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000))
-  if (diffSec < 60) return { label: 'just now', title }
-  if (diffSec < 3600) return { label: `${Math.floor(diffSec / 60)}m ago`, title }
-  if (diffSec < 86400) return { label: `${Math.floor(diffSec / 3600)}h ago`, title }
-  if (diffSec < 30 * 86400) return { label: `${Math.floor(diffSec / 86400)}d ago`, title }
-  return { label: title, title }
-}
-
+// Relative time — "Xm ago" helpers for secondary line (ID + relative time split).
+// formatRelativeTimeLocale carries its own inlined logic + a locale-formatted absolute title.
 function parseDateValue(value: unknown): Date | null {
   if (value == null || value === '') return null
   const d = new Date(String(value))

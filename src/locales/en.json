@@ -80,6 +80,8 @@
     "clearFilters": "Clear filters",
     "tryAdjustFilters": "Try adjusting filters or clear them and retry.",
     "retry": "Retry",
+    "errorTitle": "Something went wrong",
+    "reload": "Reload",
     "search": "Search",
     "loading": "Loading…",
     "noResults": "No matches",

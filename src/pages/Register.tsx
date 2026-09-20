@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
@@ -16,17 +16,15 @@ export function Register() {
   const { t } = useTranslation()
   const { register } = useAuth()
   const nav = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [err, setErr] = useState<{ message: string; debug?: string; field?: 'email' | 'password' | 'phone' } | null>(null)
   const [loading, setLoading] = useState(false)
 
-  // 支持 ?return=/path 跳回来源页（与 Protected state.from 同语义），默认进控制台
+  // 注册成功后默认进控制台
   function navigateAfterRegister() {
-    const returnTo = new URLSearchParams(location.search).get('return')
-    nav(returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/dashboard', { replace: true })
+    nav('/dashboard', { replace: true })
   }
 
   async function submitEmail(e: React.FormEvent) {

@@ -6,12 +6,10 @@ import { describe, it, expect } from 'vitest'
 import {
   ROUTE_MANIFEST,
   NAV_ITEMS,
-  HIDDEN_NAV_ITEMS,
   NAV_GROUPS,
   MOBILE_PRIMARY,
   MOBILE_OVERFLOW,
   DEEP_ROOTS,
-  HIDDEN_FALLBACKS,
 } from '@/lib/nav'
 import type { RouteMeta } from '@/lib/nav'
 
@@ -42,27 +40,6 @@ describe('route manifest invariants', () => {
 
   it('manifest paths are unique', () => {
     expect(new Set(tos(ROUTE_MANIFEST)).size).toBe(ROUTE_MANIFEST.length)
-  })
-
-  it('every hidden entry redirects to a visible route, and HIDDEN_FALLBACKS matches', () => {
-    const visible = new Set(tos(NAV_ITEMS))
-    const hidden = manifest.filter((e) => e.group === 'hidden')
-    for (const e of hidden) {
-      expect(e.redirectTo).toBeDefined()
-      expect(visible.has(e.redirectTo!.split('?')[0]!)).toBe(true)
-    }
-    expect(Object.keys(HIDDEN_FALLBACKS).sort()).toEqual(tos(hidden).map((to) => to.slice(1)).sort())
-    expect(tos(HIDDEN_NAV_ITEMS)).toEqual(tos(hidden))
-  })
-
-  it('hidden entries never appear in rail groups or mobile sets', () => {
-    const hidden = new Set(tos(HIDDEN_NAV_ITEMS))
-    const surfaced = [
-      ...NAV_GROUPS.flatMap((g) => tos(g.items)),
-      ...tos(MOBILE_PRIMARY),
-      ...tos(MOBILE_OVERFLOW),
-    ]
-    expect(surfaced.filter((to) => hidden.has(to))).toEqual([])
   })
 
   it('DEEP_ROOTS matches manifest deep flags', () => {

@@ -195,7 +195,7 @@ export function EstimateBox() {
           )}
           <p id="gpu-help" className="font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.estimate.notSure')}{' '}
-            <Link to="/gpu" className="underline underline-offset-2 hover:text-enterprise-text">
+            <Link to="/deployments?selectGpu=1" className="underline underline-offset-2 hover:text-enterprise-text">
               {t('billing.estimate.viewCatalog')}
             </Link>
           </p>

@@ -1,9 +1,9 @@
 // teardownSession — the single owner of tenant-bound client-state cleanup.
 // Asserts every residue class from the B3 audit is wiped: org store, active
-// org pointer, stored gateway keys (session + legacy local copies), multipart
+// org pointer, stored gateway keys (sessionStorage + localStorage), multipart
 // resume entries, and the TanStack cache.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { purgeLegacyApiKeys, teardownSession } from './session'
+import { teardownSession } from './session'
 import { qc } from './queryClient'
 import { useOrg } from '@/stores/org'
 import { ACTIVE_ORG_KEY } from './constants'
@@ -32,16 +32,14 @@ describe('teardownSession', () => {
     expect(localStorage.getItem(ACTIVE_ORG_KEY)).toBeNull()
   })
 
-  it('removes stored gateway keys from sessionStorage AND legacy localStorage', () => {
+  it('removes stored gateway keys from sessionStorage AND localStorage', () => {
     setStoredApiKey(ORG.id, 'sk-abcdefghijklmnop')
-    localStorage.setItem('inference_api_key', JSON.stringify({ [ORG.id]: 'sk-legacylegacy00' }))
     localStorage.setItem('inference_api_key:org-legacy', 'sk-legacylegacy00')
 
     teardownSession()
 
     expect(getStoredApiKey(ORG.id)).toBeNull()
     expect(sessionStorage.getItem('inference_api_key:org-1')).toBeNull()
-    expect(localStorage.getItem('inference_api_key')).toBeNull()
     expect(localStorage.getItem('inference_api_key:org-legacy')).toBeNull()
   })
 
@@ -61,24 +59,5 @@ describe('teardownSession', () => {
     teardownSession()
 
     expect(qc.getQueryData(modelsKeys.list(ORG.id))).toBeUndefined()
-  })
-})
-
-describe('purgeLegacyApiKeys', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    sessionStorage.clear()
-  })
-
-  it('removes the legacy localStorage map but leaves sessionStorage keys alone', () => {
-    localStorage.setItem('inference_api_key', JSON.stringify({ 'org-1': 'sk-legacylegacy00' }))
-    localStorage.setItem('inference_api_key:org-stray', 'sk-straystraystray')
-    setStoredApiKey(ORG.id, 'sk-abcdefghijklmnop')
-
-    purgeLegacyApiKeys()
-
-    expect(localStorage.getItem('inference_api_key')).toBeNull()
-    expect(localStorage.getItem('inference_api_key:org-stray')).toBeNull()
-    expect(getStoredApiKey(ORG.id)).toBe('sk-abcdefghijklmnop')
   })
 })

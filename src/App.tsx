@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Layout } from '@/components/Layout'
+import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
 import type { NavPath } from '@/lib/nav'
 
@@ -36,8 +37,8 @@ const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ defaul
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
 // Component wiring for manifest index routes — Record<NavPath> makes tsc fail if a
-// manifest entry has no page (or a stale key survives a rename). Detail routes and
-// the bare `keys` alias carry no nav metadata, so they stay handwritten below.
+// manifest entry has no page (or a stale key survives a rename). Detail routes carry
+// no nav metadata, so they stay handwritten below.
 const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/dashboard': Dashboard,
   '/datasets': Datasets,
@@ -87,7 +88,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 /**
  * Explicit loading fallback — avoids white flash / layout shift.
  * Fixed min-height keeps Layout chrome stable while chunks load.
- * Chunk load failures bubble to the global ErrorBoundary (main.tsx) which shows Retry/Reload.
+ * Chunk load failures hit the per-route RouteErrorBoundary first (see withSuspense);
+ * the global ErrorBoundary (main.tsx) stays as last resort for Layout-level crashes.
  * Tailwind arbitrary: keep max(40vh,200px) without space (space requires max(40vh,_200px) or purge drops it).
  */
 function RouteFallback() {
@@ -110,14 +112,14 @@ function RouteFallback() {
   )
 }
 
+// Boundary sits OUTSIDE Suspense so lazy-chunk load failures (thrown during the
+// suspended render, not a catchable promise) are also caught per-route.
 function withSuspense(node: React.ReactNode) {
-  return <Suspense fallback={<RouteFallback />}>{node}</Suspense>
-}
-
-function PreserveRedirect({ to }: { to: string }) {
-  const { search } = useLocation()
-  const suffix = search ? (to.includes('?') ? `&${search.slice(1)}` : search) : ''
-  return <Navigate to={`${to}${suffix}`} replace />
+  return (
+    <RouteErrorBoundary>
+      <Suspense fallback={<RouteFallback />}>{node}</Suspense>
+    </RouteErrorBoundary>
+  )
 }
 
 export function App() {
@@ -135,20 +137,14 @@ export function App() {
               </Protected>
             }
           >
-            {/* index 路由与隐藏别名由 nav.ts ROUTE_MANIFEST 派生 — 加页面只改 manifest + PAGES */}
-            {ROUTE_MANIFEST.map((e) =>
-              e.group === 'hidden' ? (
-                <Route key={e.to} path={e.to.slice(1)} element={<PreserveRedirect to={e.redirectTo} />} />
-              ) : (
-                <Route key={e.to} path={e.to.slice(1)} element={withSuspense(createElement(PAGES[e.to]))} />
-              ),
-            )}
+            {/* index 路由由 nav.ts ROUTE_MANIFEST 派生 — 加页面只改 manifest + PAGES */}
+            {ROUTE_MANIFEST.map((e) => (
+              <Route key={e.to} path={e.to.slice(1)} element={withSuspense(createElement(PAGES[e.to]))} />
+            ))}
             <Route path="training/:id" element={withSuspense(<TrainingDetail />)} />
             <Route path="eval/:runId" element={withSuspense(<EvalDetail />)} />
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
-            {/* 遗留别名（无导航元数据，不进 manifest）→ 语义等价页 */}
-            <Route path="keys" element={<PreserveRedirect to="/api-keys" />} />
             {/* 404 留在控制台里（带侧栏/面包屑上下文），未认证则由 Protected 引去 /login。
                 不再全局踢回 `/` — 那会把已登录用户丢到营销首页丢光上下文。 */}
             <Route path="*" element={withSuspense(<NotFound />)} />

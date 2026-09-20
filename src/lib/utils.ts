@@ -51,14 +51,3 @@ export function defaultRange(): { from: string; to: string } {
     to: toDateInput(now.toISOString()),
   }
 }
-
-/** @deprecated use formatDateLocale from @/lib/unwrap — kept for compat, now wraps locale-aware formatter with zh default */
-export function formatApiDate(iso: string): string {
-  if (isNaN(Date.parse(iso))) return iso
-  // compat: previously en-CA medium/short; now delegates to locale-aware (zh default) for consistency
-  try {
-    return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso))
-  } catch {
-    return new Date(iso).toISOString().slice(0, 16).replace('T', ' ')
-  }
-}

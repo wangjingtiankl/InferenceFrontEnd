@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { DEEP_ROOTS, HIDDEN_FALLBACKS, HIDDEN_NAV_ITEMS, NAV_ITEMS } from '@/lib/nav'
+import { DEEP_ROOTS, NAV_ITEMS } from '@/lib/nav'
 import { shortIdMiddle } from '@/lib/unwrap'
 
 function isProbablyHumanSlug(seg: string): boolean {
@@ -21,12 +21,8 @@ export function Breadcrumb() {
   const pathname = location.pathname
 
   const labelMap: Record<string, string> = Object.fromEntries(
-    [...NAV_ITEMS, ...HIDDEN_NAV_ITEMS].map((n) => [n.to.slice(1), tr(n.labelKey)]),
+    NAV_ITEMS.map((n) => [n.to.slice(1), tr(n.labelKey)]),
   )
-
-  // Hidden top-level redirects: friendly fallback label/target — derived from manifest
-  // redirectTo + target's labelKey in nav.ts (HIDDEN_FALLBACKS).
-  const hiddenFallback = HIDDEN_FALLBACKS
 
   function humanizeSegment(seg: string): string {
     if (!seg) return ''
@@ -50,16 +46,13 @@ export function Breadcrumb() {
   const first = segments[0]!
   const secondaryRoots = DEEP_ROOTS
   if (!secondaryRoots.has(first)) {
-    // Non-secondary sections only show breadcrumb for exact 2-segment detail; deeper paths are not real routes (prevents /keys/foo/bar leaking)
+    // Non-secondary sections only show breadcrumb for exact 2-segment detail; deeper paths are not real routes (prevents /api-keys/foo/bar leaking)
     if (segments.length !== 2) return null
   }
 
   const crumbs: Array<{ label: string; to?: string; title?: string }> = []
-  // Root — hidden redirects use friendly fallback (e.g. /gpu → Deploy, /quantization → Tuning)
-  const fallback = hiddenFallback[first]
-  const rootLabel = fallback ? tr(fallback.labelKey) : (labelMap[first] ?? first)
-  const rootTo = fallback ? fallback.to : `/${first}`
-  crumbs.push({ label: rootLabel, to: rootTo })
+  // Root — NAV_ITEMS label when the first segment is a known top-level path, else the raw segment
+  crumbs.push({ label: labelMap[first] ?? first, to: `/${first}` })
 
   // Remaining segments: derive label from URL pathname segments
   for (let i = 1; i < segments.length; i++) {

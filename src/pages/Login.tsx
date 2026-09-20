@@ -18,7 +18,7 @@ export function Login() {
   const { t } = useTranslation()
   const { login } = useAuth()
   const nav = useNavigate()
-  const location = useLocation() as { state?: { email?: string; from?: string }; search: string }
+  const location = useLocation() as { state?: { email?: string; from?: string } }
   const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === 'true' || import.meta.env.DEV
   const [email, setEmail] = useState((location.state?.email as string) || (isDemo ? 'test@example.com' : ''))
   const [password, setPassword] = useState(isDemo ? 'Test1234!' : '')
@@ -43,10 +43,8 @@ export function Login() {
   }, [showForgot])
 
   function navigateAfterAuth() {
-    // 未认证被 Protected 送来时带 state.from；?return= 兼容旧深链 — 登录后跳回原上下文
-    const from = (location.state as { from?: string } | null)?.from
-    const returnParam = new URLSearchParams(location.search).get('return')
-    const candidate = from || returnParam || ''
+    // 未认证被 Protected 送来时带 state.from — 登录后跳回原上下文
+    const candidate = (location.state as { from?: string } | null)?.from || ''
     const target = candidate.startsWith('/') && !candidate.startsWith('//') && !candidate.includes('\\') ? candidate : '/dashboard'
     nav(target, { replace: true })
   }
