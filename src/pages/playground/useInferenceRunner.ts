@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { gatewayFetch, readSSE, sseParseStream, GatewayApiError, ApiError } from '@/lib/api'
+import { gatewayFetch, readSSE, GatewayApiError, ApiError } from '@/lib/api'
 import { useOrg } from '@/stores/org'
 import type { GatewayError } from '@/types/api'
 import { MOCK_DEMO_KEY, clamp, errText } from './shared'
@@ -423,20 +423,21 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
   }
 
   async function consumeSSE(res: Response, t0: number) {
-    // sseParseStream is the underlying parser for readSSE per contract §4.3 — keep single reference with comment
-    void sseParseStream
-
     let acc = ''
     let firstChunk = true
     setIsStreaming(true)
-    for await (const data of readSSE(res)) {
+    for await (const frame of readSSE(res)) {
       if (abortRef.current?.signal.aborted) break
       if (firstChunk) {
         firstChunk = false
         setTtfbMs(Math.round(performance.now() - t0))
       }
+      const data = frame.data
       setRawEvents((prev) => {
-        const next = [...prev, data]
+        // named frames keep their `event:` line so the events panel shows the
+        // wire event type (Anthropic content_block_delta etc.); anonymous
+        // frames stay bare payloads
+        const next = [...prev, frame.event === 'message' ? data : `event: ${frame.event}\ndata: ${data}`]
         return next.length > 200 ? next.slice(-200) : next
       })
       try {

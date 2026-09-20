@@ -59,6 +59,24 @@ function sseResponse(frames: string[]) {
   } as unknown as Response
 }
 
+// named-frame variant — Anthropic /v1/messages style (`event: x\ndata: y\n\n`)
+function sseNamedResponse(frames: Array<[event: string, data: string]>) {
+  const enc = new TextEncoder()
+  const chunks = frames.map(([e, d]) => enc.encode(`event: ${e}\ndata: ${d}\n\n`))
+  let i = 0
+  return {
+    status: 200,
+    ok: true,
+    headers: fakeHeaders({ 'content-type': 'text/event-stream' }),
+    body: {
+      getReader: () => ({
+        read: async () => (i < chunks.length ? { done: false, value: chunks[i++] } : { done: true, value: undefined }),
+        releaseLock: () => {},
+      }),
+    },
+  } as unknown as Response
+}
+
 function coldStartError() {
   return new GatewayApiError({ type: 'api_error', message: 'warming', code: 'api-gateway.COLD_START', param: null, retry_after: 5 }, 503, 5)
 }
@@ -213,6 +231,29 @@ describe('useInferenceRunner', () => {
     expect(result.current.rawEvents).toHaveLength(2)
     expect(result.current.isStreaming).toBe(false)
     expect(result.current.totalMs).not.toBeNull()
+    expect(result.current.err).toBeNull()
+  })
+
+  it('SSE named-event frames accumulate output and record the event type in rawEvents', async () => {
+    vi.mocked(gatewayFetch).mockResolvedValue(
+      sseNamedResponse([
+        ['message_start', '{"type":"message_start"}'],
+        ['content_block_delta', '{"type":"content_block_delta","delta":{"text":"Hello"}}'],
+        ['content_block_delta', '{"type":"content_block_delta","delta":{"text":" world"}}'],
+        ['message_stop', '{"type":"message_stop"}'],
+      ]),
+    )
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.run({ ...PARAMS, stream: true })
+    })
+
+    expect(result.current.output).toBe('Hello world')
+    expect(result.current.rawEvents).toHaveLength(4)
+    expect(result.current.rawEvents[0]).toBe('event: message_start\ndata: {"type":"message_start"}')
+    expect(result.current.rawEvents[1]).toBe('event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"text":"Hello"}}')
+    expect(result.current.isStreaming).toBe(false)
     expect(result.current.err).toBeNull()
   })
 })

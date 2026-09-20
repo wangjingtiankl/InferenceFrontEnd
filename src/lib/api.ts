@@ -212,29 +212,92 @@ export async function gatewayFetch(path: string, apiKey: string, body: unknown, 
   return res
 }
 
-export function sseParseStream(): (chunk: string) => string[] {
+/**
+ * One parsed Server-Sent-Events frame. `event` is the frame's event type —
+ * 'message' when the wire carries no `event:` field (the WHATWG default);
+ * `data` is the `data:` payload with multi-line data fields joined by '\n';
+ * `id` is the frame's `id:` value when present (NUL-containing ids ignored).
+ */
+export type SSEEvent = { event: string; data: string; id?: string }
+
+/**
+ * Incremental WHATWG event-stream parser. Feed decoded text chunks; each call
+ * returns the frames completed by that chunk. Lines may terminate CRLF, CR, or
+ * LF; a trailing partial line stays buffered until the next chunk completes
+ * it. Blank line dispatches the accumulated frame; `: …` lines are comments;
+ * field/value split on the first ':' with at most one leading space stripped
+ * (a line with no ':' is a bare field with value ''). `retry:` and unknown
+ * fields are ignored. Dispatch emits only frames with a non-empty joined data
+ * payload (spec parity — event-only/id-only frames carry nothing for
+ * consumers), and `data: [DONE]` stays the OpenAI sentinel: skipped, never
+ * yielded. `flush === true` at stream end processes the trailing partial line
+ * and dispatches any accumulated frame.
+ */
+export function sseParseStream(): (chunk: string, flush?: boolean) => SSEEvent[] {
   let buf = ''
-  return (chunk: string) => {
+  // frame accumulator — data lines collect until the blank-line dispatch
+  let data: string[] = []
+  let event = ''
+  let id: string | undefined
+
+  function dispatch(): SSEEvent | null {
+    const joined = data.join('\n')
+    const frame: SSEEvent | null =
+      joined !== '' && joined !== '[DONE]' ? { event: event || 'message', data: joined, id } : null
+    data = []
+    event = ''
+    id = undefined
+    return frame
+  }
+
+  function processLine(line: string, out: SSEEvent[]): void {
+    if (line === '') {
+      const frame = dispatch()
+      if (frame) out.push(frame)
+      return
+    }
+    if (line.startsWith(':')) return // comment line — ignored
+    const colon = line.indexOf(':')
+    const field = colon === -1 ? line : line.slice(0, colon)
+    let value = colon === -1 ? '' : line.slice(colon + 1)
+    if (value.startsWith(' ')) value = value.slice(1)
+    if (field === 'data') data.push(value)
+    else if (field === 'event') event = value
+    else if (field === 'id') {
+      if (!value.includes('\0')) id = value
+    }
+    // retry / unknown fields carry nothing for consumers — ignored per spec
+  }
+
+  return (chunk: string, flush = false) => {
     buf += chunk
-    const lines = buf.split('\n')
-    buf = lines.pop() ?? ''
-    const out: string[] = []
-    for (const line of lines) {
-      const trimmed = line.trim()
-      if (!trimmed.startsWith('data:')) continue
-      const data = trimmed.slice(5).trim()
-      if (data === '[DONE]') continue
-      out.push(data)
+    // a trailing CR may be the first half of a CRLF split across chunks — hold
+    // it in buf until the next chunk disambiguates (flush forces it through
+    // as a lone CR line ending)
+    const holdCR = !flush && buf.endsWith('\r')
+    const lines = buf.slice(0, holdCR ? -1 : buf.length).split(/\r\n|\r|\n/)
+    buf = (lines.pop() ?? '') + (holdCR ? '\r' : '')
+    const out: SSEEvent[] = []
+    for (const line of lines) processLine(line, out)
+    if (flush) {
+      if (buf !== '') {
+        processLine(buf, out)
+        buf = ''
+      }
+      const frame = dispatch()
+      if (frame) out.push(frame)
     }
     return out
   }
 }
 
-// readSSE yields data payloads only. 503 cold_start / 429 retryAfter are
-// transport-level: gatewayFetch throws GatewayApiError (JSON) or caller checks
-// res.status + Retry-After before entering this generator (see Playground run()).
-// Mid-stream error events (data: {"error":…}) are surfaced as strings for caller to parse.
-export async function* readSSE(res: Response): AsyncGenerator<string, void, unknown> {
+// readSSE yields one SSEEvent per dispatched frame — `event` is the wire event
+// type ('message' for anonymous data:-only frames), `data` the joined payload.
+// 503 cold_start / 429 retryAfter are transport-level: gatewayFetch throws
+// GatewayApiError (JSON) or caller checks res.status + Retry-After before
+// entering this generator (see Playground run()). Mid-stream error events
+// (data: {"error":…}) surface as frame.data for the caller to parse.
+export async function* readSSE(res: Response): AsyncGenerator<SSEEvent, void, unknown> {
   if (!res.body) return
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
@@ -244,9 +307,13 @@ export async function* readSSE(res: Response): AsyncGenerator<string, void, unkn
       const { done, value } = await reader.read()
       if (done) break
       const text = decoder.decode(value, { stream: true })
-      for (const data of parse(text)) {
-        yield data
+      for (const frame of parse(text)) {
+        yield frame
       }
+    }
+    // stream ended — flush dispatches the trailing partial line + accumulated frame
+    for (const frame of parse('', true)) {
+      yield frame
     }
   } finally {
     reader.releaseLock()
