@@ -1,0 +1,511 @@
+import { Link } from 'react-router-dom'
+import { useOrg } from '@/stores/org'
+import { useLocale } from '@/stores/locale'
+import { shortId } from '@/lib/unwrap'
+import { formatCount } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import { Input, Label, Select } from '@/components/ui/input'
+import { CopyableId } from '@/components/CopyableId'
+import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
+import { TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES } from '@/lib/states'
+import { TRAINING_POLL_MS } from '@/lib/constants'
+import { useTranslation } from 'react-i18next'
+import { METHOD_ORDER, FALLBACK_GPU_TYPES, clampGpuCount } from './constants'
+import type { useJobForm } from './useJobForm'
+import type { useJobActions } from './useJobActions'
+
+type JobFormProps = {
+  form: ReturnType<typeof useJobForm>
+  actions: ReturnType<typeof useJobActions>
+  stateCounts: Map<string, number>
+  filterState: string
+  setFilterState: (v: string) => void
+}
+
+export function JobForm({ form, actions, stateCounts, filterState, setFilterState }: JobFormProps) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const { activeOrgId } = useOrg()
+  const {
+    baseModelId,
+    setBaseModelId,
+    baseVersionId,
+    setBaseVersionId,
+    datasetId,
+    setDatasetId,
+    method,
+    setMethod,
+    gpuType,
+    setGpuType,
+    gpuCount,
+    setGpuCount,
+    advancedOpen,
+    setAdvancedOpen,
+    datasetSearch,
+    setDatasetSearch,
+    datasets,
+    modelsQ,
+    versionsQ,
+    datasetOptions,
+    modelOptions,
+    versionOptions,
+    catalogTypes,
+    filteredDatasets,
+    recommendedForMethod,
+    isRecommendedGpu,
+    gpuHint,
+  } = form
+  const { submit, err, isQuotaError, isBaseNotStaged } = actions
+
+  const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
+
+  const handleCardKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
+      e.preventDefault()
+      submit.mutate()
+    }
+  }
+
+  // submit — progressive disclosure: ≤4 visible groups
+  return (
+    <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
+      <BlueprintGridCell className="bg-enterprise-surface p-4">
+        <div className="space-y-4" onKeyDown={handleCardKeyDown}>
+          <div>
+            <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('training.submit.title')}</h2>
+            <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
+          </div>
+
+          {/* Row 1: base model + version chips — model select first, then version chips appear only after model chosen */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">1</span>
+              <Label className="text-enterprise-text">{t('training.form.baseModel')}</Label>
+              {baseModelId ? <span className="font-mono text-xs text-enterprise-muted hidden md:inline">{t('training.selectedWithVersions', { id: shortId(baseModelId), count: formatCount(versionOptions.length, locale) })}</span> : null}
+            </div>
+            <div className="grid gap-3 md:grid-cols-[280px_1fr]">
+              <div className="space-y-1.5">
+                <Label htmlFor="training-model-select" className="sr-only">baseModelId</Label>
+                <Select
+                  id="training-model-select"
+                  value={baseModelId}
+                  onChange={(e) => {
+                    setBaseModelId(e.target.value)
+                    setBaseVersionId('')
+                  }}
+                  aria-label={t('training.aria.selectBaseModel')}
+                  className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
+                >
+                  <option value="">{modelsQ.isLoading ? t('training.loading') : t('training.selectModelPlaceholder')}</option>
+                  {modelOptions.map((m) => {
+                    const id = String((m as unknown as Record<string, unknown>).id ?? '')
+                    const name = String((m as unknown as Record<string, unknown>).name ?? id)
+                    return (
+                      <option key={id || name} value={id}>
+                        {name} · {shortId(id)}
+                      </option>
+                    )
+                  })}
+                </Select>
+                <span className="block font-mono text-xs leading-none text-enterprise-muted">{modelsQ.isLoading ? t('training.loading') : t('training.modelsAndVersions', { count: modelOptions.length })}</span>
+              </div>
+              <div className="space-y-1.5">
+                <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.baseVersion')}</span>
+                {!baseModelId ? (
+                  <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-subtle">{t('training.selectModelFirst')}</div>
+                ) : versionsQ.isLoading ? (
+                  <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
+                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                    <span className="font-mono text-xs text-enterprise-muted">{t('training.loadingVersions')}</span>
+                  </div>
+                ) : versionOptions.length === 0 ? (
+                  <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('training.form.noAvailableVersion')}</div>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.selectBaseVersion')}>
+                    {versionOptions.map((v) => {
+                      const id = String((v as unknown as Record<string, unknown>).id ?? '')
+                      const isSelected = baseVersionId === id
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setBaseVersionId(id)}
+                          aria-pressed={isSelected}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                          title={id}
+                        >
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-enterprise-indigo'}`} aria-hidden="true" />
+                          {shortId(id)}
+                          <span className={`ml-1 rounded-full px-1.5 py-0 text-xs leading-none ${isSelected ? 'bg-white/20 text-white' : 'bg-enterprise-raised text-enterprise-muted border border-enterprise-border'}`}>{t('training.available')}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {baseModelId && versionOptions.length > 0 ? (
+                  <span className="block font-mono text-xs leading-none text-enterprise-muted">{baseVersionId ? t('training.selectedVersion', { id: shortId(baseVersionId) }) : t('training.selectAvailableVersion')}</span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: dataset picker — searchable combobox as cards/chips */}
+          <div className="space-y-2 border-t border-enterprise-border pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">2</span>
+              <Label className="text-enterprise-text">{t('training.form.dataset')}</Label>
+              {datasetId ? <span className="font-mono text-xs text-enterprise-muted hidden md:inline">{t('training.selectedDataset', { id: shortId(datasetId) })}</span> : null}
+              <span className="ml-auto font-mono text-xs text-enterprise-subtle">{datasets.isLoading ? t('training.loading') : t('training.datasetsCount', { count: formatCount(datasetOptions.length, locale) })}</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Input
+                    value={datasetSearch}
+                    onChange={(e) => setDatasetSearch(e.target.value)}
+                    placeholder={t('training.searchDatasetPlaceholder')}
+                    aria-label={t('training.aria.searchDatasets')}
+                    className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 font-mono text-xs focus-visible:ring-enterprise-indigo"
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-enterprise-subtle">⌕</span>
+                </div>
+                {datasetSearch ? (
+                  <button
+                    type="button"
+                    onClick={() => setDatasetSearch('')}
+                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  >
+                    {t('training.clear')}
+                  </button>
+                ) : null}
+              </div>
+              {datasets.isLoading ? (
+                <div className="grid gap-2 md:grid-cols-2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="h-[56px] animate-pulse rounded-none border border-enterprise-border bg-enterprise-surface motion-reduce:animate-none" />
+                  ))}
+                </div>
+              ) : datasets.isError ? (
+                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs text-enterprise-muted">
+                  {t('training.loadFailed')} {datasets.error instanceof Error ? datasets.error.message : t('common.failed')}
+                  <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.retry')}</button>
+                </div>
+              ) : filteredDatasets.length === 0 ? (
+                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
+                  <p className="font-mono text-xs text-enterprise-muted">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
+                </div>
+              ) : (
+                <div className="grid max-h-[220px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('training.aria.selectDataset')}>
+                  {filteredDatasets.map((d) => {
+                    const r = d as unknown as Record<string, unknown>
+                    const id = String(r.id ?? '')
+                    const name = String(r.name ?? id)
+                    const fmt = String(r.format ?? '—')
+                    const rowCount = r.rowCount != null ? String(r.rowCount) : '—'
+                    const selected = datasetId === id
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setDatasetId(id)}
+                        aria-pressed={selected}
+                        className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-[#6366F1]/10' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
+                          <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) })}</span>
+                        </span>
+                        <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle group-hover:border-enterprise-dim'}`} aria-hidden="true">
+                          {selected ? '✓' : '·'}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {datasetId ? (
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-enterprise-muted">
+                  <span>{t('training.selected')}</span>
+                  <CopyableId id={datasetId} />
+                  <button type="button" onClick={() => setDatasetId('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.clearSelection')}</button>
+                </div>
+              ) : (
+                <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.datasetHint')}</span>
+              )}
+            </div>
+          </div>
+
+          {/* Row 3: method chips + gpuType + gpuCount — always visible */}
+          <div className="space-y-3 border-t border-enterprise-border pt-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">3</span>
+              <Label className="text-enterprise-text">{t('training.form.methodAndGpu')}</Label>
+              <span className="ml-auto hidden font-mono text-xs text-enterprise-subtle md:inline">{t('training.recommendBadge')}</span>
+            </div>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
+                  {METHOD_ORDER.map((m) => {
+                    const isSelected = method === m
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMethod(m)}
+                        aria-pressed={isSelected}
+                        className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                        title={t(`training.methods.${m}`, { defaultValue: m })}
+                      >
+                        {m}
+                        <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <span className="block font-mono text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-[1fr_140px]">
+                <div className="space-y-1.5">
+                  <Label htmlFor="gpuType">{t('training.gpuTypeLabel')}</Label>
+                  <Select
+                    id="gpuType"
+                    value={gpuType}
+                    onChange={(e) => setGpuType(e.target.value)}
+                    aria-label={t('training.aria.gpuType')}
+                    className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
+                  >
+                    {catalogTypes.map((g) => {
+                      const isRec = recommendedForMethod.includes(g.name)
+                      const labelBase = g.vramGb != null ? `${g.name} · ${g.vramGb}GB` : g.name
+                      return (
+                        <option key={g.name} value={g.name}>
+                          {isRec ? t('training.recommended', { base: labelBase }) : labelBase}
+                        </option>
+                      )
+                    })}
+                  </Select>
+                  <span className="flex items-center gap-1.5 font-mono text-xs leading-4 text-enterprise-muted" aria-live="polite">
+                    <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} />
+                    {gpuHint}
+                    {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-[#6366F1]/20 bg-[#6366F1]/10 px-1.5 py-0 font-mono text-xs leading-none text-enterprise-indigo">{t('training.recommendTag')}</span> : null}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="gpuCount">{t('training.gpuCountLabel')}</Label>
+                  <Select
+                    id="gpuCount"
+                    value={String(gpuCount === '' ? 1 : gpuCount)}
+                    onChange={(e) => setGpuCount(Number(e.target.value))}
+                    aria-label={t('training.aria.gpuCount')}
+                    className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
+                  >
+                    {[1, 2, 4, 8].map((n) => (
+                      <option key={n} value={String(n)}>
+                        {n}
+                      </option>
+                    ))}
+                  </Select>
+                  <span className="block font-mono text-xs leading-none text-enterprise-muted">1 · 2 · 4 · 8</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Advanced disclosure — hides custom gpuType free-text, FALLBACK details, manual ULID inputs, state filter fallback */}
+          <div className="border-t border-enterprise-border pt-3">
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              aria-expanded={advancedOpen}
+              aria-controls="training-advanced"
+              className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+            >
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${advancedOpen ? 'bg-enterprise-indigo border-enterprise-indigo' : 'bg-transparent border-enterprise-muted'}`} />
+                {t('training.advanced')} {advancedOpen ? t('training.advancedCollapse') : t('training.advancedExpand')}
+              </span>
+              <span aria-hidden="true" className="ml-2 text-enterprise-subtle">{advancedOpen ? '−' : '+'}</span>
+            </button>
+
+            {advancedOpen ? (
+              <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
+                {/* manual ULID inputs fallback */}
+                <div className="space-y-2">
+                  <p className="font-mono text-xs font-medium text-enterprise-text">{t('training.form.manualFallback')}</p>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="baseModelId-manual">{t('training.form.baseModelIdManual')}</Label>
+                      <Input
+                        id="baseModelId-manual"
+                        value={baseModelId}
+                        onChange={(e) => {
+                          setBaseModelId(e.target.value)
+                          setBaseVersionId('')
+                        }}
+                        placeholder={t('training.placeholders.modelUlid')}
+                        className="font-mono text-xs focus-visible:ring-enterprise-indigo"
+                      />
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.pasteUlid')}</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="baseVersionId-manual">{t('training.form.baseVersionIdManual')}</Label>
+                      <Input
+                        id="baseVersionId-manual"
+                        value={baseVersionId}
+                        onChange={(e) => setBaseVersionId(e.target.value)}
+                        placeholder={t('training.placeholders.versionUlid')}
+                        className="font-mono text-xs focus-visible:ring-enterprise-indigo"
+                        disabled={!baseModelId}
+                      />
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.availableVersionPaste')}</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="datasetId-manual">{t('training.form.datasetIdManual')}</Label>
+                      <Input
+                        id="datasetId-manual"
+                        value={datasetId}
+                        onChange={(e) => setDatasetId(e.target.value)}
+                        placeholder={t('training.placeholders.datasetUlid')}
+                        className="font-mono text-xs focus-visible:ring-enterprise-indigo"
+                      />
+                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.pasteOrSelect')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* custom gpuType free-text + FALLBACK details + gpuCount full range */}
+                <div className="grid gap-3 border-t border-enterprise-border pt-3 md:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="gpuType-custom">{t('training.customGpuType')}</Label>
+                    <Input
+                      id="gpuType-custom"
+                      value={gpuType}
+                      onChange={(e) => setGpuType(e.target.value)}
+                      placeholder={t('training.placeholders.gpuExample')}
+                      className="font-mono text-xs focus-visible:ring-enterprise-indigo"
+                    />
+                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.freeTextOverride')}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="gpuCount-custom">{t('training.gpuCountRange')}</Label>
+                    <Input
+                      id="gpuCount-custom"
+                      type="number"
+                      min={1}
+                      max={32}
+                      value={gpuCount}
+                      onChange={(e) => {
+                        const v = e.target.value
+                        if (v === '') setGpuCount('')
+                        else setGpuCount(clampGpuCount(v))
+                      }}
+                      onBlur={() => {
+                        if (gpuCount === '') setGpuCount(1)
+                        else setGpuCount(clampGpuCount(gpuCount))
+                      }}
+                      className="focus-visible:ring-enterprise-indigo"
+                    />
+                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.fullRange')}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.availableGpuFallback')}</span>
+                    <details className="group rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
+                      <summary className="cursor-pointer list-none font-mono text-xs text-enterprise-muted underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.form.expandFallback')}</summary>
+                      <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('training.aria.fallbackGpuTypes')}>
+                        {FALLBACK_GPU_TYPES.map((n) => (
+                          <span key={n} className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-mono text-xs text-enterprise-muted">
+                            {n}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mt-2 font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.catalogFallbackHint')}</p>
+                    </details>
+                  </div>
+                </div>
+
+                {/* state filter fallback — original Select */}
+                <div className="space-y-1.5 border-t border-enterprise-border pt-3">
+                  <Label htmlFor="training-state-select-advanced">{t('training.form.serverStateFilter')}</Label>
+                  <Select
+                    id="training-state-select-advanced"
+                    value={filterState}
+                    onChange={(e) => setFilterState(e.target.value)}
+                    className="h-9 w-full max-w-[320px] rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:ring-enterprise-indigo"
+                    aria-label={t('training.aria.filterByState')}
+                  >
+                    <option value="">{t('training.form.allStatesServer')}</option>
+                    <optgroup label={t('training.optgroup.active', { count: formatCount(TRAINING_ACTIVE_STATES.length, locale) })}>
+                      {TRAINING_ACTIVE_STATES.map((s) => {
+                        const c = stateCounts.get(s) ?? 0
+                        const stateLabel = t(`training.states.${s}`, { defaultValue: s })
+                        return (
+                          <option key={s} value={s}>
+                            {c > 0 ? t('training.stateWithCount', { state: stateLabel, count: formatCount(c, locale) }) : stateLabel}
+                          </option>
+                        )
+                      })}
+                    </optgroup>
+                    <optgroup label={t('training.optgroup.terminal', { count: formatCount(TRAINING_TERMINAL_STATES.length, locale) })}>
+                      {TRAINING_TERMINAL_STATES.map((s) => {
+                        const c = stateCounts.get(s) ?? 0
+                        const stateLabel = t(`training.states.${s}`, { defaultValue: s })
+                        return (
+                          <option key={s} value={s}>
+                            {c > 0 ? t('training.stateWithCount', { state: stateLabel, count: formatCount(c, locale) }) : stateLabel}
+                          </option>
+                        )
+                      })}
+                    </optgroup>
+                  </Select>
+                  <span className="block font-mono text-xs leading-4 text-enterprise-muted">{t('training.form.serverStateHint')}</span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* 提交 — 表单末尾通栏，算力行保持纯选择 */}
+          <div className="space-y-1.5 border-t border-enterprise-border pt-4">
+            <Button
+              onClick={() => submit.mutate()}
+              loading={submit.isPending}
+              disabled={!canSubmit}
+              className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
+            >
+              {t('training.submit.button')} <span aria-hidden="true" className="ml-1">→</span>
+            </Button>
+            <p className="text-center font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
+          </div>
+
+          {err && (
+            <div className={`rounded-none p-3 text-sm ${isQuotaError || isBaseNotStaged ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger'}`}>
+              {isBaseNotStaged ? (
+                <>
+                  <span className="block font-mono text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
+                  <Link
+                    to={baseModelId ? `/models/${baseModelId}${activeOrgId ? `?orgId=${activeOrgId}` : ''}` : '/models'}
+                    className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 font-mono text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  >
+                    {t('training.toast.goPin')} <span aria-hidden="true">→</span>
+                  </Link>
+                </>
+              ) : (
+                <span className="font-mono text-xs break-all">{err}</span>
+              )}
+              {isQuotaError && (
+                <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 font-mono text-xs leading-5 text-enterprise-muted">
+                  {t('training.quotaHint')}
+                </div>
+              )}
+            </div>
+          )}
+          {!err && (
+            <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
+          )}
+        </div>
+      </BlueprintGridCell>
+    </BlueprintGrid>
+  )
+}

@@ -1,0 +1,128 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useOrgQuery } from '@/lib/queries'
+import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
+import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
+import { useTranslation } from 'react-i18next'
+import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
+import { FALLBACK_GPU_TYPES, RECOMMENDED_GPUS } from './constants'
+
+export function useJobForm() {
+  const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
+  const [baseModelId, setBaseModelId] = useState('')
+  const [baseVersionId, setBaseVersionId] = useState('')
+  const [datasetId, setDatasetId] = useState('')
+  const [method, setMethod] = useState<TrainingJob['method']>('sft')
+  const [gpuType, setGpuType] = useState('A100-80G')
+  const [gpuCount, setGpuCount] = useState<number | ''>(1)
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' ? localStorage.getItem('training_advanced') === 'true' : false
+    } catch {
+      return false
+    }
+  })
+  const [datasetSearch, setDatasetSearch] = useState('')
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('training_advanced', String(advancedOpen))
+    } catch {
+      // ignore
+    }
+  }, [advancedOpen])
+
+  // 数据集行「用于训练」深链：/training?datasetId=… 预选数据集
+  useEffect(() => {
+    const ds = searchParams.get('datasetId')
+    if (ds) setDatasetId(ds)
+  }, [searchParams])
+
+  const datasets = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
+
+  const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
+
+  const versionsQ = useOrgQuery(
+    modelsKeys.versions(baseModelId),
+    (orgId) => fetchModelVersions(orgId, baseModelId),
+    { enabled: !!baseModelId },
+  )
+
+  const gpuCatalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
+
+  const datasetOptions = (datasets.data as unknown as Dataset[] | undefined) ?? []
+  const modelOptions = (modelsQ.data as unknown as Model[] | undefined) ?? []
+  const versionOptions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
+    (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
+  )
+
+  const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number }> => {
+    // Canonical catalog entries from @/lib/resources/gpu — the tenant catalog
+    // carries no price fields (issue 11); options show name + VRAM only.
+    const parsed = (gpuCatalog.data ?? []).map((e: GpuCatalogEntry) => ({
+      name: e.name || e.id,
+      vramGb: Math.round(e.vramMb / 1024),
+    }))
+    if (parsed.length) return parsed
+    return FALLBACK_GPU_TYPES.map((n) => ({ name: n }))
+  }, [gpuCatalog.data])
+
+  const filteredDatasets = useMemo(() => {
+    const q = datasetSearch.trim().toLowerCase()
+    if (!q) return datasetOptions
+    return datasetOptions.filter((d) => {
+      const r = d as unknown as Record<string, unknown>
+      const name = String(r.name ?? '').toLowerCase()
+      const id = String(r.id ?? '').toLowerCase()
+      const fmt = String(r.format ?? '').toLowerCase()
+      return name.includes(q) || id.includes(q) || fmt.includes(q)
+    })
+  }, [datasetOptions, datasetSearch])
+
+  const recommendedForMethod = RECOMMENDED_GPUS[method] ?? []
+  const isRecommendedGpu = recommendedForMethod.includes(gpuType)
+
+  const gpuHint = useMemo(() => {
+    if (isRecommendedGpu) {
+      if (method === 'qlora' && gpuType === 'T4-16G') return t('training.recommend.t4Qlora')
+      if (method === 'qlora') return t('training.recommend.qloraLow')
+      if (method === 'sft' && gpuType.startsWith('A100')) return t('training.recommend.sftLarge')
+      if (method === 'lora') return t('training.recommend.loraLight')
+      return t('training.recommend.matched')
+    }
+    return t('training.recommend.notRecommended')
+  }, [isRecommendedGpu, method, gpuType])
+
+  return {
+    baseModelId,
+    setBaseModelId,
+    baseVersionId,
+    setBaseVersionId,
+    datasetId,
+    setDatasetId,
+    method,
+    setMethod,
+    gpuType,
+    setGpuType,
+    gpuCount,
+    setGpuCount,
+    advancedOpen,
+    setAdvancedOpen,
+    datasetSearch,
+    setDatasetSearch,
+    datasets,
+    modelsQ,
+    versionsQ,
+    gpuCatalog,
+    datasetOptions,
+    modelOptions,
+    versionOptions,
+    catalogTypes,
+    filteredDatasets,
+    recommendedForMethod,
+    isRecommendedGpu,
+    gpuHint,
+  }
+}
