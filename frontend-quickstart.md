@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-19
-verified-against: c56a8928cf462a8497d696571d2ead015a3b76e1
+verified-against: bc3074504a31c7d5deaa11fdbb2092fefead16a5
 agent-audience: context
 ---
 
@@ -14,12 +14,11 @@ agent-audience: context
 
 ### A. Staging (recommended, zero setup)
 ```
-API:   https://api.staging.example.com   ← ask backend for real url
-WEB:   https://console.staging.example.com
-Creds: test@example.com / Test1234!  (org: acme, id: <uuid>)
-Key:   sk-… (for POST /v1/*)
+API/WEB: https://staging.togence.com
+Login:   phone OTP — ask the owner for the current seeded-org handoff
+Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 ```
-Already seeded: 1 org, 1 user, 1 model `qwen-test` (`available`), 1 `ready` deployment `qwen-test` (warm pool, no cold start). `curl https://api.staging.example.com/ready → {"status":"ok"}`.
+Staging is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://staging.togence.com/ready` → `{"status":"ok"}`.
 
 ### B. Local full stack (5 min)
 ```bash
@@ -35,8 +34,8 @@ cd F:/InferenceFrontEnd && pnpm dev   # :5173, proxies 26 prefixes to :3000 — 
 curl http://localhost:3000/ready
 ```
 
-Mock fallbacks: if `STORAGE_S3_*`, `RUNPOD_*`, `ALIYUN_*`, `VLLM_*` absent, backend uses `createS3Mock` + `createMockGpuProvider` + `createMockRuntimeAdapter` — joy for frontend, no cloud bill. Detection + sizing + gateway all work (SSE mocked).
-Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true` in backend `.env`; without `SMS_ALIYUN_*` credentials a dev log stub prints OTPs to the backend console (`sms-console-dev`, disabled in production).
+Mock fallbacks are development-only: when real storage/GPU/runtime/training/payment provider env is absent, the backend composes mocks; `NODE_ENV=production` refuses to boot if any provider slot would fall back to a mock. Detection, sizing, fake GPU bring-up, and fake-runtime SSE work without cloud credentials. Browser presigned uploads still need real S3/MinIO because the storage mock's presigned host is not reachable.
+Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true`; without `SMS_ALIYUN_*`, non-production uses the console OTP stub (or explicit `SMS_DEV_STUB=true`). Production/staging requires the real SMS provider.
 
 ### C. Mock server only (no PG, pure unit)
 ```bash
@@ -57,6 +56,7 @@ pnpm dev                        # :5173 — banner prints demo credentials
 
 ```bash
 BASE=http://localhost:3000
+# backend must have AUTH_EMAIL_AUTH_ENABLED=true for this email-only curl smoke
 ORG=$(curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}' | jq -r .data.user.id)
 # login → cookie jar
 curl -c jar.txt -X POST $BASE/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
@@ -80,7 +80,7 @@ Never log `config` (secrets unredacted). Never pass `?orgId=` as `:id` — `reso
 
 ## 4. What to build first (order prevents block)
 
-1. Auth + org switcher (mirror the ~50-LOC AuthGate pattern from the backend repo's web/App.tsx) → verify `GET /models?orgId=` works.
+1. Auth + org switcher (follow this repo's `src/App.tsx:AuthGate`) → verify `GET /models?orgId=` works.
 2. Upload → model → version (3-step presigned, see contract §7.1) → poll `available`.
 3. Sizing → deployment → poll `ready` (state machine §6.1) → inference `POST /v1/chat/completions {model: deploymentName}` non-stream.
 4. Add SSE `stream:true` + rate-limit/cold-start retry.
