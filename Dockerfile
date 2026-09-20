@@ -16,5 +16,8 @@ COPY --from=build /app/dist /usr/share/nginx/html
 # ${BACKEND_UPSTREAM} is substituted; nginx's own $vars stay literal.
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 ENV BACKEND_UPSTREAM=backend:3000
+# envsubst only substitutes vars defined in the container — without this default,
+# a literal "${CSP_CONNECT_SRC}" would leak into the CSP header. Empty = same-origin only.
+ENV CSP_CONNECT_SRC=""
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

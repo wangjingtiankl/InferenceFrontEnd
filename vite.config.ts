@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: true, // maps stay in the image for debugging; nginx returns 404 for *.map publicly
       chunkSizeWarningLimit: 500,
       rollupOptions: {
         output: {

@@ -5,21 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Togence — From weights to token stream</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- 20 暗色启动脚本：读 localStorage theme/matchMedia，在首绘前同步设置 html.dark/light + colorScheme，无闪烁。必须内联在 head 顶部，阻塞式执行，早于任何样式绘制。 -->
-    <script>
-      (function () {
-        try {
-          var k = 'theme';
-          var s = localStorage.getItem(k);
-          var m = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          var eff = s === 'dark' || s === 'light' ? s : s === 'system' || !s ? m : m;
-          var r = document.documentElement;
-          r.classList.remove('light', 'dark');
-          r.classList.add(eff);
-          r.style.colorScheme = eff;
-        } catch (e) {}
-      })();
-    </script>
+    <!-- 20 暗色启动脚本：读 localStorage theme/matchMedia，在首绘前同步设置 html.dark/light + colorScheme，无闪烁。外链到 /theme-init.js（public/）以满足 CSP script-src 'self'；经典脚本仍在 head 顶部阻塞首绘，语义不变。 -->
+    <script src="/theme-init.js"></script>
     <!-- 19 自托管：移除 Google Fonts 运行时依赖，字体由 /fonts/*.woff2 本地提供（见 src/index.css @font-face, 子集 46/58KB） -->
   </head>
   <body class="bg-background text-foreground antialiased">

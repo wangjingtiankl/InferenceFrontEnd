@@ -8,6 +8,9 @@ services:
       - "4173:80"
     environment:
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:3000}
+      # Space-separated extra connect-src origins (cross-origin API base, S3/storage
+      # endpoint) — set when the deployment isn't fully same-origin.
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
     restart: unless-stopped
     healthcheck:
       # 127.0.0.1 not localhost — container localhost is ::1, nginx binds IPv4 only
