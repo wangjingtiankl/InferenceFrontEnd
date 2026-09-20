@@ -1,0 +1,104 @@
+import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { CopyableId } from '@/components/CopyableId'
+import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { motionSafeScrollBehavior } from '@/lib/motion'
+import { isDeploymentPollable } from '@/lib/states'
+import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
+import { useTranslation } from 'react-i18next'
+import type { DeploymentsList } from './useDeploymentsList'
+
+export function DeploymentList({ dl }: { dl: DeploymentsList }) {
+  const { t } = useTranslation()
+  const { list, deployments, isPolling } = dl
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle>{t('deployments.list.title')}</CardTitle>
+            <CardDescription>{t('deployments.list.desc')}</CardDescription>
+          </div>
+          {/* 轮询指示器 — 保留布局避免跳动，实现细节不再写成文案 */}
+          <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+            <span
+              className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
+              role="status"
+              aria-hidden={!isPolling}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              {t('deployments.stateMachine.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
+            </span>
+            <span className="sr-only">{isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}</span>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {list.isLoading ? (
+          <ListSkeleton count={3} />
+        ) : list.isError ? (
+          <ListError message={list.error instanceof Error ? list.error.message : t('deployments.error.loadDeployments')} onRetry={() => list.refetch()} />
+        ) : deployments.length === 0 ? (
+          <ListEmpty
+            variant="empty"
+            illustration="deployments"
+            title={t('deployments.noDeployments')}
+            description={t('deployments.noDeploymentsDesc')}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-full px-5 text-sm font-medium"
+                onClick={() => {
+                  document.getElementById('deploy-step-1')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+                }}
+              >
+                {t('deployments.goSizing')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="space-y-2 motion-list">
+            {deployments.map((d) => {
+              const dr = d as unknown as Record<string, unknown>
+              const dState = String(dr.state ?? 'unknown')
+              const polling = isDeploymentPollable(d.state)
+              const nameStr = String(dr.name ?? String(dr.id ?? '—'))
+              const idStr = String(dr.id ?? '')
+              return (
+                <ListRow
+                  key={String(dr.id ?? dr.name ?? '')}
+                  id={String(dr.id ?? '')}
+                  title={nameStr}
+                  badgeLabel={dState}
+                  stateDomain="deployment"
+                  primarySpec={`${String(dr.gpuType ?? '—')}×${String(dr.gpuCount ?? '—')}${polling ? ` · ${t('deployments.list.polling')}` : ''}`}
+                  createdAt={dr.createdAt}
+                  href={`/deployments/${String(dr.id ?? '')}`}
+                  ariaLabel={`${nameStr} ${dState} ${String(dr.gpuType ?? '')}×${String(dr.gpuCount ?? '')}`}
+                  expandContent={
+                    <div className="space-y-2 font-mono text-xs">
+                      <div className="flex items-center gap-2">
+                        <span>{t('deployments.list.version')}</span>
+                        <CopyableId id={dr.versionId} />
+                        <span aria-hidden="true">·</span>
+                        <span>{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
+                      </div>
+                      {dr.endpointUrl ? <div className="truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</div> : <div className="text-enterprise-muted">{t('deployments.list.noEndpoint')}</div>}
+                      <div className="flex flex-wrap gap-3 border-t border-enterprise-border pt-2">
+                        <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
+                        <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
+                      </div>
+                    </div>
+                  }
+                />
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

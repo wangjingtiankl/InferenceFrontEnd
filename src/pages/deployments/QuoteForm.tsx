@@ -1,0 +1,68 @@
+import { Button } from '@/components/ui/button'
+import { Input, Label } from '@/components/ui/input'
+import { useLocale } from '@/stores/locale'
+import { formatPrice } from '@/lib/format'
+import { useTranslation } from 'react-i18next'
+import type { DeployWizard } from './useDeployWizard'
+
+export function QuoteForm({ w }: { w: DeployWizard }) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const {
+    quoteReqs,
+    setQuoteReqs,
+    quoteTokens,
+    setQuoteTokens,
+    quoteConc,
+    setQuoteConc,
+    quote,
+    quoteErr,
+    quoteLoading,
+    handleQuote,
+  } = w
+
+  return (
+    <>
+      {/* Monthly quote (issue 11 item 4) — plan-units estimate on the
+          occupancy basis: platformFee + GPU usage, billed GPU-hours.
+          Volume is customer-stated; the figure has no per-unit rates. */}
+      <div className="border-t border-enterprise-border pt-3">
+        <div className="font-mono text-xs font-medium text-enterprise-text">{t('deployments.quote.title')}</div>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label htmlFor="quote-reqs" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.reqsLabel')}</Label>
+            <Input id="quote-reqs" type="number" min={1} value={String(quoteReqs)} onChange={(e) => setQuoteReqs(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="quote-tokens" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.tokensLabel')}</Label>
+            <Input id="quote-tokens" type="number" min={1} value={String(quoteTokens)} onChange={(e) => setQuoteTokens(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="quote-conc" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.concLabel')}</Label>
+            <Input id="quote-conc" type="number" min={1} value={String(quoteConc)} onChange={(e) => setQuoteConc(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={handleQuote} loading={quoteLoading} className="font-mono text-xs">
+            {t('deployments.quote.submit')}
+          </Button>
+          {quoteErr ? <span className="font-mono text-xs text-enterprise-danger">{quoteErr}</span> : null}
+        </div>
+        {quote ? (
+          <div className="mt-3 space-y-1.5 font-mono text-xs">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-base font-semibold tabular-nums text-enterprise-text">{formatPrice(quote.monthlyTotalCny, { locale })}</span>
+              <span className="text-enterprise-muted">{t('deployments.quote.perMonth')}</span>
+              <span className="text-enterprise-subtle">· {quote.deployment.gpuType}×{quote.deployment.gpuCount} · {t('deployments.quote.gpuHours', { hours: quote.billedGpuHoursPerMonth })}</span>
+            </div>
+            <div className="flex flex-wrap gap-3 text-enterprise-muted">
+              <span>{t('deployments.quote.feeLine', { fee: formatPrice(quote.platformFeeCnyPerMonth, { locale }), plan: quote.plan })}</span>
+              <span>{t('deployments.quote.usageLine', { usage: formatPrice(quote.gpuUsageCnyPerMonth, { locale }) })}</span>
+            </div>
+            {quote.warnings.length ? <p className="leading-5 text-enterprise-subtle">{quote.warnings.join(' ')}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    </>
+  )
+}
