@@ -116,7 +116,7 @@
       "label": "主题",
       "light": "浅色",
       "dark": "深色",
-      "system": "跟随系统"
+      "system": "自动"
     },
     "refresh": "刷新",
     "total": "共 {{count}} 项",

@@ -74,6 +74,12 @@ export function Layout() {
     (n) => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`),
   )
 
+  // 手机注册用户的 email 是合成的 `${phone}@phone.local`(mock 与 module-auth 同一约定)—
+  // 不当身份展示;优先显示姓名,否则把合成域名剥掉还原手机号。
+  const userLabel =
+    user?.name ||
+    (user?.email?.endsWith('@phone.local') ? user.email.slice(0, -'@phone.local'.length) : user?.email)
+
   return (
     <div className="min-h-screen bg-enterprise-bg text-enterprise-text">
       <a
@@ -126,7 +132,7 @@ export function Layout() {
               </option>
               {orgs.map((o) => (
                 <option key={o.id} value={o.id} title={o.id}>
-                  {o.name} ({o.id.slice(0, 8)})
+                  {o.name}
                 </option>
               ))}
             </select>
@@ -189,7 +195,7 @@ export function Layout() {
               )}
             </div>
             <div className="hidden max-w-[180px] shrink-0 truncate whitespace-nowrap font-mono text-xs text-enterprise-muted 2xl:block" title={user?.email}>
-              {user?.email}
+              {userLabel}
             </div>
             <Button
               variant="ghost"

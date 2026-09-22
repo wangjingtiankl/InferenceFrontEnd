@@ -39,7 +39,8 @@ function matches(query: string, hay: string): boolean {
 }
 
 const ENTITY_LIMIT = 6
-const SHORTCUT_LABEL = '⌘K / Ctrl+K'
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl+K'
 
 // Palette-only shortcuts — not routes; they deep-link into existing pages' tab/param features
 // (Deployments' ?selectGpu=1 catalog picker, Training's ?tab=quantize).

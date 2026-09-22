@@ -7,11 +7,11 @@ import { useTranslation } from 'react-i18next'
 export function ThemeToggle({ className }: { className?: string }) {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const OPTIONS = useMemo<{ value: Theme; label: string; short: string }[]>(
+  const OPTIONS = useMemo<{ value: Theme; label: string }[]>(
     () => [
-      { value: 'light', label: t('common.theme.light', { defaultValue: 'Light' }), short: t('common.theme.light', { defaultValue: 'Light' }) },
-      { value: 'dark', label: t('common.theme.dark', { defaultValue: 'Dark' }), short: t('common.theme.dark', { defaultValue: 'Dark' }) },
-      { value: 'system', label: t('common.theme.system', { defaultValue: 'Auto' }), short: t('common.theme.system', { defaultValue: 'Auto' }) },
+      { value: 'light', label: t('common.theme.light', { defaultValue: 'Light' }) },
+      { value: 'dark', label: t('common.theme.dark', { defaultValue: 'Dark' }) },
+      { value: 'system', label: t('common.theme.system', { defaultValue: 'Auto' }) },
     ],
     [t],
   )
@@ -50,7 +50,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             ) : (
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden 2xl:inline">{o.short}</span>
+            <span className="hidden 2xl:inline">{o.label}</span>
           </button>
         )
       })}
