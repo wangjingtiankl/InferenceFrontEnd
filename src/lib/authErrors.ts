@@ -50,7 +50,7 @@ export function humanizeAuthError(error: unknown, fallback: string, t?: Translat
           debugCode,
         }
       }
-      return { message: tr('auth.errors.invalidCode', 'The code is incorrect or expired. Request a new one.'), debugCode }
+      return { message: tr('auth.errors.rateLimited', 'Too many attempts. Please wait a moment and try again.'), debugCode }
     }
     if (code.includes('INVALID_OTP') || code.includes('OTP_EXPIRED')) {
       return { message: tr('auth.errors.invalidCode', 'The code is incorrect or expired. Request a new one.'), debugCode }

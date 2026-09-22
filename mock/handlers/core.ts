@@ -173,7 +173,8 @@ export const coreRoutes: Route[] = [
       }
       const existing = ctx.db.phoneOtps.get(phone)
       if (existing && existing.sentAt + 60_000 > ctx.db.now()) {
-        fail(ctx, 429, 'auth.OTP_RATE_LIMITED', 'OTP resend too frequent')
+        const retryAfter = Math.ceil((existing.sentAt + 60_000 - ctx.db.now()) / 1000)
+        fail(ctx, 429, 'auth.OTP_RATE_LIMITED', 'OTP resend too frequent', undefined, { 'Retry-After': String(retryAfter) })
         return
       }
       const code = String(Math.floor(100000 + Math.random() * 900000))

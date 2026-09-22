@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
+import { ApiError } from '@/lib/api'
 import { humanizeAuthError } from '@/lib/authErrors'
 
 /**
@@ -57,6 +58,9 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
     } catch (ex) {
       const { message, debugCode } = humanizeAuthError(ex, t('auth.errors.sendCodeFailed'), t)
       setErr({ message, debug: debugCode })
+      if (ex instanceof ApiError && typeof ex.retryAfter === 'number' && ex.retryAfter > 0) {
+        setResendIn(Math.ceil(ex.retryAfter))
+      }
     } finally {
       setSending(false)
     }
