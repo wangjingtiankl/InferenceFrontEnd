@@ -36,7 +36,7 @@ function WizardProgress({ w }: { w: DeployWizard }) {
         </span>
         <span className={`text-center ${step === 1 ? 'text-enterprise-text font-medium' : 'text-enterprise-muted'}`}>{t('deployments.wizard.pickModel')}</span>
       </div>
-      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 1 ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} aria-hidden="true" />
+      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 1 ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
       <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep2 && step < 2 ? 'opacity-60' : ''}`}>
         <span
           className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
@@ -54,7 +54,7 @@ function WizardProgress({ w }: { w: DeployWizard }) {
         </span>
         <span className={`text-center ${step === 2 ? 'text-enterprise-text font-medium' : 'text-enterprise-muted'}`}>{t('deployments.wizard.pickVersion')}</span>
       </div>
-      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 2 ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} aria-hidden="true" />
+      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 2 ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
       <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep3 && step < 3 ? 'opacity-60' : ''}`}>
         <span
           className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
@@ -72,7 +72,7 @@ function WizardProgress({ w }: { w: DeployWizard }) {
         </span>
         <span className={`text-center ${step === 3 ? 'text-enterprise-text font-medium' : 'text-enterprise-muted'}`}>{t('deployments.wizard.sizing')}</span>
       </div>
-      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 3 ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} aria-hidden="true" />
+      <div className={`h-px flex-1 mx-1 sm:mx-2 ${step > 3 ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
       <div className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${!canShowStep4 && step < 4 ? 'opacity-60' : ''}`}>
         <span
           className={`inline-flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold shrink-0 ${
@@ -347,10 +347,8 @@ function StepPickModel({ w }: { w: DeployWizard }) {
     <Card id="deploy-step-1" className={step === 1 ? 'border-[#6366F1]/30' : undefined}>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold ${step === 1 ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : modelId ? 'border-enterprise-success bg-enterprise-success text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted'}`} aria-hidden="true">1</span>
-            <CardTitle>{t('deployments.pickModel.title')}</CardTitle>
-          </div>
+          {/* 步骤序号由上方进度条承担 — 卡内只留标题，避免「① 选择模型」重复 */}
+          <CardTitle>{t('deployments.pickModel.title')}</CardTitle>
           {modelId ? <Badge variant="secondary" className="font-mono text-xs">{shortId(modelId)}</Badge> : null}
         </div>
         <CardDescription>{t('deployments.pickModel.desc')}</CardDescription>
@@ -469,10 +467,7 @@ function StepPickVersion({ w }: { w: DeployWizard }) {
     <Card id="deploy-step-2" className={!canShowStep2 ? 'opacity-60' : step === 2 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep2}>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold ${!canShowStep2 ? 'border-enterprise-border bg-enterprise-bg text-enterprise-subtle' : step === 2 ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : versionId ? 'border-enterprise-success bg-enterprise-success text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted'}`} aria-hidden="true">2</span>
-            <CardTitle>{t('deployments.pickVersion.title')}</CardTitle>
-          </div>
+          <CardTitle>{t('deployments.pickVersion.title')}</CardTitle>
           {versionId ? <Badge variant="secondary" className="font-mono text-xs">{shortId(versionId)}</Badge> : null}
         </div>
         <CardDescription>{t('deployments.pickVersion.desc')}</CardDescription>
@@ -572,10 +567,7 @@ function StepSizing({ w }: { w: DeployWizard }) {
     <Card id="deploy-step-3" className={!canShowStep3 ? 'opacity-60' : step === 3 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep3}>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold ${!canShowStep3 ? 'border-enterprise-border bg-enterprise-bg text-enterprise-subtle' : step === 3 ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : plan ? 'border-enterprise-success bg-enterprise-success text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted'}`} aria-hidden="true">3</span>
-            <CardTitle>{t('deployments.sizingPreview.title')}</CardTitle>
-          </div>
+          <CardTitle>{t('deployments.sizingPreview.title')}</CardTitle>
           {plan ? <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span> : null}
         </div>
         <CardDescription>{t('deployments.sizingPreview.desc')}</CardDescription>
@@ -698,10 +690,7 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
   return (
     <Card id="deploy-step-4" className={!canShowStep4 ? 'opacity-60' : step === 4 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep4}>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold ${!canShowStep4 ? 'border-enterprise-border bg-enterprise-bg text-enterprise-subtle' : step === 4 ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted'}`} aria-hidden="true">4</span>
-          <CardTitle>{t('deployments.deployConfig.title')}</CardTitle>
-        </div>
+        <CardTitle>{t('deployments.deployConfig.title')}</CardTitle>
         <CardDescription>{t('deployments.deployConfig.desc')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

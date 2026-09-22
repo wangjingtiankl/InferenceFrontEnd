@@ -1,5 +1,6 @@
 import { PieChart, Activity } from '@/components/ui/icon'
-import { stateBadge, stateColorHex } from '@/components/ui/badge'
+import { stateBadge, stateColorHex, humanStateLabel, type StateDomain } from '@/components/ui/badge'
+import { useTranslation } from 'react-i18next'
 
 type DistItem = { label: string; count: number }
 
@@ -10,6 +11,8 @@ type StatusDistributionChartProps = {
   ariaLabel?: string
   color?: string
   getColor?: (label: string) => string
+  // 状态域 — 人话标签按域分词（deployment/training），未传时回退原始 label
+  stateDomain?: StateDomain
 }
 
 function totalCount(items: DistItem[]): number {
@@ -28,32 +31,36 @@ function barColorFor(label: string): string {
 export function StatusDistributionChart({
   title,
   data,
-  emptyText = 'No items yet',
+  emptyText,
   ariaLabel,
   color,
   getColor,
+  stateDomain,
 }: StatusDistributionChartProps) {
+  const { t } = useTranslation()
   const total = totalCount(data)
   const sorted = [...data].sort((a, b) => b.count - a.count)
+  const resolvedTitle = title ?? t('observability.chart.defaultTitle')
+  const labelFor = (label: string) => humanStateLabel(label, { t, domain: stateDomain }).label
   const summaryText =
     total === 0
-      ? `${title ?? 'Distribution'}: no data`
-      : `${title ?? 'Distribution'}: ${sorted.map((d) => `${d.label} ${d.count} (${((d.count / total) * 100).toFixed(0)}%)`).join(', ')}`
+      ? `${resolvedTitle}: ${t('observability.chart.noData')}`
+      : `${resolvedTitle}: ${sorted.map((d) => `${labelFor(d.label)} ${d.count} (${((d.count / total) * 100).toFixed(0)}%)`).join(', ')}`
 
   if (total === 0 || data.length === 0) {
     return (
-      <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} — no data`}>
+      <div role="img" aria-label={ariaLabel ?? t('observability.chart.ariaEmpty', { title: resolvedTitle })}>
         <div className="flex min-h-[180px] flex-col items-center justify-center border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center shadow-none">
           <PieChart className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-enterprise-text">{emptyText}</p>
-          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{title ? `${title} will appear here once resources exist.` : 'Distribution appears once items exist.'}</p>
+          <p className="mt-2 text-sm font-medium text-enterprise-text">{emptyText ?? t('observability.chart.noData')}</p>
+          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('observability.chart.emptyHint')}</p>
         </div>
         <table className="sr-only">
-          <caption>{title ?? 'Status distribution'} — no data</caption>
+          <caption>{t('observability.chart.ariaEmpty', { title: resolvedTitle })}</caption>
           <thead>
             <tr>
-              <th>Status</th>
-              <th>Count</th>
+              <th>{t('observability.chart.state')}</th>
+              <th>{t('observability.chart.count')}</th>
             </tr>
           </thead>
           <tbody>
@@ -67,38 +74,34 @@ export function StatusDistributionChart({
     )
   }
 
-  // single-point graceful: 100% bar
-  const max = Math.max(...sorted.map((d) => d.count))
-
   return (
-    <div role="img" aria-label={ariaLabel ?? `${title ?? 'Status distribution'} with ${data.length} statuses`} className="space-y-3">
+    <div role="img" aria-label={ariaLabel ?? t('observability.chart.ariaWith', { title: resolvedTitle, count: data.length })} className="space-y-3">
       {title ? (
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
           <h4 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{title}</h4>
-          <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">· {total} total</span>
+          <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">{t('common.total', { count: total })}</span>
         </div>
       ) : null}
 
       <div className="space-y-2 border border-enterprise-border bg-enterprise-surface p-4 shadow-none">
         {sorted.map((item) => {
           const pct = total > 0 ? (item.count / total) * 100 : 0
-          const widthPct = max > 0 ? (item.count / max) * 100 : 0
-          const isSingle = data.length === 1
           const barColor = getColor ? getColor(item.label) : (color ?? barColorFor(item.label))
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium tabular-nums capitalize tracking-wide text-enterprise-text">{item.label.replaceAll('_', ' ')}</span>
+                <span className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{labelFor(item.label)}</span>
                 <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">
                   {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
                 </span>
               </div>
+              {/* 条长按总量占比归一 — 67% 即填 67% 轨道，不按最大值拉伸 */}
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-enterprise-border" aria-hidden="true">
                 <div
                   className="h-full rounded-full motion-transition"
                   style={{
-                    width: `${Math.max(isSingle ? 100 : pct < 4 ? 4 : pct, widthPct > 0 ? widthPct : 0)}%`,
+                    width: `${pct}%`,
                     background: barColor,
                     minWidth: item.count > 0 ? '6px' : '0',
                   }}
@@ -111,24 +114,24 @@ export function StatusDistributionChart({
 
       {/* visible summary mono axes */}
       <p className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted" aria-hidden="true">
-        {sorted.length} status{sorted.length > 1 ? 'es' : ''} · leading {sorted[0]!.label.replaceAll('_', ' ')} ({sorted[0]!.count})
+        {t('observability.chart.bottom', { statuses: sorted.length, label: labelFor(sorted[0]!.label), count: sorted[0]!.count })}
       </p>
 
       <table className="sr-only">
         <caption>
-          {title ?? 'Status distribution'} — {total} items across {sorted.length} statuses
+          {t('observability.chart.caption', { title: resolvedTitle, total, statuses: sorted.length })}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Status</th>
-            <th scope="col">Count</th>
-            <th scope="col">Share</th>
+            <th scope="col">{t('observability.chart.state')}</th>
+            <th scope="col">{t('observability.chart.count')}</th>
+            <th scope="col">{t('observability.chart.share')}</th>
           </tr>
         </thead>
         <tbody>
           {sorted.map((d) => (
             <tr key={d.label}>
-              <th scope="row">{d.label}</th>
+              <th scope="row">{labelFor(d.label)}</th>
               <td>{d.count}</td>
               <td>{((d.count / total) * 100).toFixed(1)}%</td>
             </tr>
@@ -147,32 +150,35 @@ type GroupedDistributionProps = {
 }
 
 export function GroupedStatusDistribution({ deployments, trainings }: GroupedDistributionProps) {
+  const { t } = useTranslation()
   const hasAny = deployments.length > 0 || trainings.length > 0
   if (!hasAny) {
     return (
       <StatusDistributionChart
-        title="Status distribution"
+        title={t('observability.chart.defaultTitle')}
         data={[]}
-        emptyText="No deployments or jobs yet"
-        ariaLabel="Deployment and training status distribution — no data"
+        emptyText={t('observability.noDeploymentsOrJobs')}
+        ariaLabel={t('observability.chart.ariaEmpty', { title: t('observability.chart.defaultTitle') })}
       />
     )
   }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <StatusDistributionChart
-        title="Deployments"
+        title={t('observability.deploymentsTitle')}
         data={deployments}
-        emptyText="No deployments yet"
-        ariaLabel={`Deployment states — ${deployments.length} states`}
+        emptyText={t('observability.noDeploymentsYet')}
+        ariaLabel={t('observability.deploymentsStates', { count: deployments.length })}
         color="#6366F1"
+        stateDomain="deployment"
       />
       <StatusDistributionChart
-        title="Training jobs"
+        title={t('observability.trainingJobsTitle')}
         data={trainings}
-        emptyText="No training jobs yet"
-        ariaLabel={`Training states — ${trainings.length} states`}
+        emptyText={t('observability.noTrainingJobsYet')}
+        ariaLabel={t('observability.trainingStates', { count: trainings.length })}
         color="#22c55e"
+        stateDomain="training"
       />
     </div>
   )

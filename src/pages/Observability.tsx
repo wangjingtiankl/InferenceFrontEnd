@@ -8,15 +8,15 @@ import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Badge, stateBadge, stateColorHex } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { defaultRange, toDateInput } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
+import { DetailList } from '@/components/DetailList'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { shortIdMiddle, formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
 import { CopyableId } from '@/components/CopyableId'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { PieChart, Activity, Loader2 } from '@/components/ui/icon'
-import { HealthProbe } from '@/components/HealthProbe'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
@@ -66,6 +66,16 @@ export function Observability() {
   }
 
   const usageRangeInvalid = Boolean(fromDraft && toDraft && fromDraft > toDraft)
+
+  // 预设分段控件的选中态：与当前 from/to 草稿对齐（Billing 同一判定）
+  const todayIso = toDateInput(new Date().toISOString())
+  const presetActive = (days: number): boolean => {
+    if (!fromDraft || !toDraft) return false
+    if (days === 0) return fromDraft === todayIso && toDraft === todayIso
+    const toDate = new Date(`${toDraft}T00:00:00Z`)
+    if (Number.isNaN(toDate.getTime())) return false
+    return fromDraft === toDateInput(new Date(toDate.getTime() - days * 864e5).toISOString())
+  }
 
   const handleObsPreset = (days: number) => {
     const t = toDateInput(new Date().toISOString())
@@ -246,33 +256,27 @@ export function Observability() {
           </p>
         </div>
       )
-    const depFields: [string, string][] = [
-      ['gpuType', `${d.gpuType} ×${d.gpuCount}`],
-      ['endpoint', d.endpointUrl ?? '—'],
-      ['modelId', shortIdMiddle(d.modelId)],
-      ['versionId', shortIdMiddle(d.versionId)],
-      ['tensorParallelSize', String(d.tensorParallelSize)],
-      ['pipelineParallelSize', String(d.pipelineParallelSize)],
-      ['idleTimeoutSeconds', `${d.idleTimeoutSeconds}s`],
-      ['createdAt', formatDateTimeLocale(d.createdAt, locale)],
-    ]
+    const depState = humanStateLabel(d.state, { t, domain: 'deployment' })
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums">
-          <Badge variant={stateBadge(d.state)}>{d.state}</Badge>
-          <Badge variant="outline">{d.health}</Badge>
+          <Badge variant={stateBadge(d.state)} title={depState.hint ? `${depState.label} · ${depState.hint}` : d.state}>{depState.label}</Badge>
+          <Badge variant="outline">{t(`observability.health.${d.health}`, { defaultValue: d.health })}</Badge>
           <span className="font-medium tabular-nums text-enterprise-text">{d.name}</span>
-          <span className="font-mono tabular-nums text-enterprise-muted">{shortIdMiddle(d.deploymentId)}</span>
+          <CopyableId id={d.deploymentId} len={8} monoClassName="tabular-nums" />
           <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateTimeLocale(d.updatedAt, locale)}</span>
         </div>
-        <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
-          {depFields.map(([k, v]) => (
-            <div key={k} className="bg-enterprise-surface p-3">
-              <div className="font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle">{k}</div>
-              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-text truncate" title={v}>{v}</div>
-            </div>
-          ))}
-        </div>
+        <DetailList
+          items={[
+            { key: 'gpu', label: t('observability.fields.gpuTypeCount'), value: `${d.gpuType} ×${d.gpuCount}` },
+            { key: 'endpoint', label: t('observability.fields.endpointUrl'), value: d.endpointUrl ?? '—' },
+            { key: 'modelId', label: t('observability.fields.modelId'), value: <CopyableId id={d.modelId} len={12} /> },
+            { key: 'versionId', label: t('observability.fields.versionId'), value: <CopyableId id={d.versionId} len={12} /> },
+            { key: 'parallel', label: t('observability.fields.parallel'), value: `TP:${d.tensorParallelSize} PP:${d.pipelineParallelSize}` },
+            { key: 'idle', label: t('observability.fields.idleTimeout'), value: `${d.idleTimeoutSeconds}s` },
+            { key: 'createdAt', label: t('observability.fields.createdAt'), value: formatDateTimeLocale(d.createdAt, locale) },
+          ]}
+        />
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
@@ -311,30 +315,25 @@ export function Observability() {
           </p>
         </div>
       )
-    const jobFields: [string, string][] = [
-      ['method', j.method],
-      ['gpuType', `${j.gpuType} ×${j.gpuCount}`],
-      ['datasetId', shortIdMiddle(j.datasetId)],
-      ['outputVersionId', j.outputVersionId ? shortIdMiddle(j.outputVersionId) : '—'],
-      ['elapsedSeconds', `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s`],
-      ['error', j.error ?? '—'],
-      ['createdAt', formatDateTimeLocale(j.createdAt, locale)],
-    ]
+    const jobState = humanStateLabel(j.state, { t, domain: 'training' })
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums">
-          <Badge variant={stateBadge(j.state)}>{j.state}</Badge>
-          <span className="font-mono tabular-nums text-enterprise-muted">{shortIdMiddle(j.jobId)}</span>
+          <Badge variant={stateBadge(j.state, 'training')} title={jobState.hint ? `${jobState.label} · ${jobState.hint}` : j.state}>{jobState.label}</Badge>
+          <CopyableId id={j.jobId} len={8} monoClassName="tabular-nums" />
           <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateTimeLocale(j.updatedAt, locale)}</span>
         </div>
-        <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
-          {jobFields.map(([k, v]) => (
-            <div key={k} className="bg-enterprise-surface p-3">
-              <div className="font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle">{k}</div>
-              <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-text truncate" title={v}>{v}</div>
-            </div>
-          ))}
-        </div>
+        <DetailList
+          items={[
+            { key: 'method', label: t('observability.fields.method'), value: j.method },
+            { key: 'gpu', label: t('observability.fields.gpuTypeCount'), value: `${j.gpuType} ×${j.gpuCount}` },
+            { key: 'datasetId', label: t('observability.fields.datasetId'), value: <CopyableId id={j.datasetId} len={12} /> },
+            { key: 'outputVersionId', label: t('observability.fields.outputVersionId'), value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
+            { key: 'elapsed', label: t('observability.fields.elapsed'), value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },
+            { key: 'error', label: t('observability.fields.error'), value: j.error ?? '—' },
+            { key: 'createdAt', label: t('observability.fields.createdAt'), value: formatDateTimeLocale(j.createdAt, locale) },
+          ]}
+        />
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
           <div className="p-2">
@@ -347,26 +346,11 @@ export function Observability() {
 
   return (
     <div className="space-y-6">
+      {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
       <PageHeader
         titleKey="observability.title"
         descriptionKey="observability.headerDescription"
-        actions={
-          <>
-            <HealthProbe />
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.getReadyBadge')}</span>
-          </>
-        }
       />
-
-      {/* Health 30s probe badge already above via HealthProbe; also show inline ready status */}
-      <BlueprintGrid>
-        <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
-            <span className="h-2 w-2 rounded-full bg-enterprise-indigo motion-safe:animate-pulse" aria-hidden="true" />
-            {t('observability.healthProbePrefix')} <code className="font-mono text-xs tabular-nums">GET /ready</code> {t('observability.healthProbeSuffix')}
-          </div>
-        </BlueprintGridCell>
-      </BlueprintGrid>
 
       {/* StatusDistributionChart — live aggregate from the typed deployment/job lists */}
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
@@ -374,7 +358,7 @@ export function Observability() {
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 flex items-center gap-2">
             <PieChart className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
             <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('observability.statusDistribution')}</h2>
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.monoAxes')}</span>
+            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.groupedSubtitle')}</span>
           </div>
           <div className="p-4">
             {recentDeployments.isLoading || recentJobs.isLoading ? (
@@ -391,6 +375,7 @@ export function Observability() {
                   emptyText={t('observability.noDeploymentsYet')}
                   ariaLabel={t('observability.deploymentsStates', { count: formatCount(deploymentDist.length, locale) })}
                   getColor={(label) => stateColorHex(label)}
+                  stateDomain="deployment"
                 />
                 <StatusDistributionChart
                   data={jobDist}
@@ -398,6 +383,7 @@ export function Observability() {
                   emptyText={t('observability.noTrainingJobsYet')}
                   ariaLabel={t('observability.trainingStates', { count: formatCount(jobDist.length, locale) })}
                   getColor={(label) => stateColorHex(label)}
+                  stateDomain="training"
                 />
               </div>
             )}
@@ -478,28 +464,26 @@ export function Observability() {
               ): (t('observability.fetch'))}
             </Button>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleObsPreset(0)}
-              className="font-mono text-xs tabular-nums"
-            >{t('observability.today')}</Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleObsPreset(7)}
-              className="font-mono text-xs tabular-nums"
-            >{t('observability.sevenDays')}</Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleObsPreset(30)}
-              className="font-mono text-xs tabular-nums"
-            >{t('observability.thirtyDays')}</Button>
+          {/* 日期预设分段控件 — 与全站分段控件一致：pill 容器 + aria-pressed + 选中态 */}
+          <div className="mt-3 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('observability.datePresets')}>
+            {([
+              { days: 0, label: t('observability.today') },
+              { days: 7, label: t('observability.sevenDays') },
+              { days: 30, label: t('observability.thirtyDays') },
+            ] as const).map(({ days, label }) => {
+              const active = presetActive(days)
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleObsPreset(days)}
+                  className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${active ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                >
+                  {label}
+                </button>
+              )
+            })}
           </div>
           {usageRangeInvalid ? (
             <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-danger">{t('observability.startNotAfterEnd')}</p>
@@ -563,7 +547,7 @@ export function Observability() {
                 <option value="">{t('observability.pickRecent')}</option>
                 {filteredDeployments.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {shortIdMiddle(d.id)} · {d.name} · {d.state}
+                    {shortIdMiddle(d.id)} · {d.name} · {humanStateLabel(d.state, { t, domain: 'deployment' }).label}
                   </option>
                 ))}
               </Select>
@@ -638,7 +622,7 @@ export function Observability() {
                 <option value="">{t('observability.pickRecent')}</option>
                 {filteredJobs.map((j) => (
                   <option key={j.id} value={j.id}>
-                    {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {j.state}
+                    {shortIdMiddle(j.id)} · {j.method ?? 'job'} · {humanStateLabel(j.state, { t, domain: 'training' }).label}
                   </option>
                 ))}
               </Select>

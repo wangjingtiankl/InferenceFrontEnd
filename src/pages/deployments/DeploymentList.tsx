@@ -3,13 +3,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { CopyableId } from '@/components/CopyableId'
 import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
-import { motionSafeScrollBehavior } from '@/lib/motion'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import type { DeploymentsList } from './useDeploymentsList'
 
-export function DeploymentList({ dl }: { dl: DeploymentsList }) {
+export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOpenWizard: () => void }) {
   const { t } = useTranslation()
   const { list, deployments, isPolling } = dl
 
@@ -51,9 +50,7 @@ export function DeploymentList({ dl }: { dl: DeploymentsList }) {
                 type="button"
                 variant="outline"
                 className="min-h-11 rounded-full px-5 text-sm font-medium"
-                onClick={() => {
-                  document.getElementById('deploy-step-1')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-                }}
+                onClick={onOpenWizard}
               >
                 {t('deployments.goSizing')}
               </Button>
@@ -78,6 +75,14 @@ export function DeploymentList({ dl }: { dl: DeploymentsList }) {
                   createdAt={dr.createdAt}
                   href={`/deployments/${String(dr.id ?? '')}`}
                   ariaLabel={`${nameStr} ${dState} ${String(dr.gpuType ?? '')}×${String(dr.gpuCount ?? '')}`}
+                  action={
+                    <Link
+                      to={`/deployments/${String(dr.id ?? '')}`}
+                      className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full bg-enterprise-inverse px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {t('deployments.list.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                    </Link>
+                  }
                   expandContent={
                     <div className="space-y-2 font-mono text-xs">
                       <div className="flex items-center gap-2">
