@@ -106,7 +106,7 @@ export function Models() {
         <PageHeader
           titleKey="models.title"
           actions={
-            <Badge variant="outline" className="font-mono text-xs tabular-nums">
+            <Badge variant="outline" className="text-xs tabular-nums">
               {t('models.count', { count: formatCount(0, locale) })}
             </Badge>
           }
@@ -114,8 +114,8 @@ export function Models() {
         <BlueprintShell className="overflow-hidden">
           <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
             <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-              <p className="font-mono text-sm font-medium text-enterprise-text">{t('models.noOrg.title')}</p>
-              <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">{t('models.noOrg.desc')}</p>
+              <p className="text-sm font-medium text-enterprise-text">{t('models.noOrg.title')}</p>
+              <p className="mt-1 text-xs tabular-nums text-enterprise-muted">{t('models.noOrg.desc')}</p>
               <div className="mt-4 flex justify-center">
                 <AnnouncementPill variant="outline" onClick={() => window.location.reload()}>
                   {t('common.refresh')}
@@ -160,8 +160,8 @@ export function Models() {
             <div id="models-create-panel" className="contents">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('models.create.title')}</h2>
-              <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('models.create.desc')}</p>
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.create.title')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('models.create.desc')}</p>
             </div>
             <form
               onSubmit={(e) => {
@@ -182,7 +182,7 @@ export function Models() {
                   maxLength={200}
                   className="rounded-none"
                 />
-                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">
+                <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
                   {t('models.create.nameHint')}
                 </span>
               </div>
@@ -195,7 +195,7 @@ export function Models() {
                   placeholder={t('models.create.descPlaceholder')}
                   className="rounded-none"
                 />
-                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
+                <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
               </div>
               {/* 隐形占位使按钮与输入框顶/底对齐（label 16px + hint 12px） */}
               <div className="space-y-1.5">
@@ -207,22 +207,22 @@ export function Models() {
               </div>
             </form>
             {errorMessage && (
-              <div className="mt-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{errorMessage}</div>
+              <div className="mt-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs text-enterprise-danger">{errorMessage}</div>
             )}
           </BlueprintGridCell>
 
           <BlueprintGridCell className="bg-enterprise-bg px-4 py-2">
             <div className="flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-enterprise-border" />
-              <span className="font-mono text-xs text-enterprise-muted">{t('models.create.orDivider')}</span>
+              <span className="text-xs text-enterprise-muted">{t('models.create.orDivider')}</span>
               <span className="h-px flex-1 bg-enterprise-border" />
             </div>
           </BlueprintGridCell>
 
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('models.hubImport.title')}</h2>
-              <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.hubImport.title')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
             </div>
             <form
               onSubmit={(e) => {
@@ -242,7 +242,7 @@ export function Models() {
                   required
                   className="rounded-none"
                 />
-                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">
+                <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
                   {t('models.hubImport.sourceHint')}
                 </span>
               </div>
@@ -255,7 +255,7 @@ export function Models() {
                   placeholder={t('models.hubImport.namePlaceholder')}
                   className="rounded-none"
                 />
-                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
+                <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
               </div>
               <div className="space-y-1.5">
                 <span className="hidden h-4 sm:block" aria-hidden="true" />
@@ -266,7 +266,7 @@ export function Models() {
               </div>
             </form>
             {hubResult && (
-              <div className="mt-3 space-y-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs tabular-nums text-enterprise-text">
+              <div className="mt-3 space-y-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs tabular-nums text-enterprise-text">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{hubResult.model.name || '—'}</span>
                   {hubResult.hubRef ? <CopyableId value={hubResult.hubRef} len={16} monoClassName="tabular-nums" /> : null}
@@ -277,14 +277,14 @@ export function Models() {
                 <div className="text-enterprise-muted">{t('models.hubImport.weightsHint')}</div>
                 <Link
                   to={detailHref(hubResult.model.id)}
-                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 >
                   {t('models.hubImport.openModel')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </Link>
               </div>
             )}
             {hubErr && (
-              <p className="mt-3 font-mono text-xs text-enterprise-danger">{hubErr}</p>
+              <p className="mt-3 text-xs text-enterprise-danger">{hubErr}</p>
             )}
           </BlueprintGridCell>
             </div>
@@ -293,20 +293,20 @@ export function Models() {
           <BlueprintGridCell className="bg-enterprise-surface p-0">
             <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
               <div>
-                <h2 className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('models.list.title')}</h2>
-                <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('models.list.desc')}</p>
+                <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.list.title')}</h2>
+                <p className="text-xs tabular-nums text-enterprise-muted">{t('models.list.desc')}</p>
               </div>
-              <span className="hidden font-mono text-xs tabular-nums text-enterprise-muted sm:inline">{t('models.list.total', { count: formatCount(count, locale) })}</span>
+              <span className="hidden text-xs tabular-nums text-enterprise-muted sm:inline">{t('models.list.total', { count: formatCount(count, locale) })}</span>
             </div>
 
             {list.isLoading ? (
               <div className="space-y-0 divide-y divide-enterprise-border">
                 <div className="grid grid-cols-[1fr_1.2fr_0.8fr_1fr_auto] gap-px bg-enterprise-border">
-                  <div className="bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.id')}</div>
-                  <div className="bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.name')}</div>
-                  <div className="bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.state')}</div>
-                  <div className="bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.created')}</div>
-                  <div className="bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.action')}</div>
+                  <div className="bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.id')}</div>
+                  <div className="bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.name')}</div>
+                  <div className="bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.state')}</div>
+                  <div className="bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.created')}</div>
+                  <div className="bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">{t('models.table.action')}</div>
                 </div>
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex gap-3 px-4 py-3">
@@ -318,7 +318,7 @@ export function Models() {
               </div>
             ) : list.isError ? (
               <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-                <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+                <p className="text-xs tabular-nums text-enterprise-muted">
                   {list.error instanceof Error ? list.error.message : t('models.loadFailed')}
                 </p>
                 <div className="mt-3 flex justify-center gap-2">
@@ -329,8 +329,8 @@ export function Models() {
               </div>
             ) : models.length === 0 ? (
               <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-                <p className="font-mono text-sm font-medium text-enterprise-text">{t('models.noModels')}</p>
-                <p className="mx-auto mt-1 max-w-[48ch] font-mono text-xs tabular-nums leading-5 text-enterprise-muted">
+                <p className="text-sm font-medium text-enterprise-text">{t('models.noModels')}</p>
+                <p className="mx-auto mt-1 max-w-[48ch] text-xs tabular-nums leading-5 text-enterprise-muted">
                   {t('models.noModelsDesc')}
                 </p>
                 <div className="mt-4 flex justify-center">
@@ -357,19 +357,19 @@ export function Models() {
                   <caption className="sr-only">{t('models.table.caption')}</caption>
                   <thead className="bg-enterprise-surface">
                     <tr className="border-b border-enterprise-border">
-                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
+                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
                         {t('models.table.id')}
                       </th>
-                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
+                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
                         {t('models.table.name')}
                       </th>
-                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
+                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
                         {t('models.table.state')}
                       </th>
-                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
+                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
                         {t('models.table.created')}
                       </th>
-                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
+                      <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide text-enterprise-muted">
                         {t('models.table.action')}
                       </th>
                     </tr>

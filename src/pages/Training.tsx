@@ -65,8 +65,8 @@ export function Training() {
           />
         </div>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.noOrgTitle')}</p>
-          <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('training.noOrgDesc')}</p>
+          <p className="text-sm font-medium text-enterprise-text">{t('training.noOrgTitle')}</p>
+          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('training.noOrgDesc')}</p>
           <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.selectOrg')}</a>
         </div>
       </BlueprintShell>
@@ -83,7 +83,7 @@ export function Training() {
             actions={
               <>
                 <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(count, locale) })}</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
                   <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('training.live') : t('training.idle')}</span>
                 </span>
@@ -96,7 +96,7 @@ export function Training() {
                     onClick={() => (formOpen ? setFormOpen(false) : openForm())}
                     aria-expanded={formOpen}
                     aria-controls="training-form-panel"
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-inverse px-4 font-mono text-xs font-medium tabular-nums text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                   >
                     <span aria-hidden="true">{formOpen ? '−' : '+'}</span>
                     {t('training.submit.title')}
@@ -114,7 +114,7 @@ export function Training() {
             role="tab"
             aria-selected={tab !== 'quantize'}
             onClick={() => setTab('jobs')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab !== 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab !== 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
           >
             {t('training.tabs.jobs')}
           </button>
@@ -123,7 +123,7 @@ export function Training() {
             role="tab"
             aria-selected={tab === 'quantize'}
             onClick={() => setTab('quantize')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 font-mono text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab === 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
+            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab === 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
           >
             {t('training.tabs.quantize')}
           </button>

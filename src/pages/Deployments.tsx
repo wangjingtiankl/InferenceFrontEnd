@@ -74,7 +74,7 @@ export function Deployments() {
               role="switch"
               aria-checked={expertMode}
               onClick={() => setExpertMode((v) => !v)}
-              className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+              className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
             >
               <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none ${expertMode ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`}>
                 <span className={`absolute left-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${expertMode ? 'translate-x-3' : 'translate-x-0'}`} />
@@ -88,7 +88,7 @@ export function Deployments() {
               onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
               aria-expanded={wizardOpen}
               aria-controls="deploy-wizard-panel"
-              className="shrink-0 gap-1.5 font-mono text-xs"
+              className="shrink-0 gap-1.5 text-xs"
             >
               {t('deployments.list.newDeploy')}
               <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />

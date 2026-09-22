@@ -430,7 +430,7 @@ export function Datasets() {
                   el?.focus()
                 }, 60)
               }}
-              className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-indigo-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
             >
               {t('datasets.empty.createFirst')}
             </button>

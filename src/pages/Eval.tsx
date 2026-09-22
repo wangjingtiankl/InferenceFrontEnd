@@ -163,7 +163,7 @@ export function Eval() {
           <PageHeader titleKey="eval.title" />
         </div>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
+          <p className="text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
           <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.selectOrg')}</a>
         </div>
       </BlueprintShell>
@@ -221,7 +221,7 @@ export function Eval() {
             titleKey="eval.title"
             actions={
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
                   <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
                 </span>
@@ -233,7 +233,7 @@ export function Eval() {
                   onClick={() => (formOpen ? setFormOpen(false) : openForm())}
                   aria-expanded={formOpen}
                   aria-controls="eval-form-panel"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-inverse px-4 font-mono text-xs font-medium tabular-nums text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                 >
                   <span aria-hidden="true">{formOpen ? '−' : '+'}</span>
                   {t('eval.submit.title')}
@@ -249,7 +249,7 @@ export function Eval() {
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-4" onKeyDown={handleCardKeyDown}>
               <div>
-                <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('eval.submit.title')}</h2>
+                <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.submit.title')}</h2>
                 <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('eval.submit.desc', { s: EVAL_POLL_MS / 1000 })}</p>
               </div>
 
@@ -286,16 +286,16 @@ export function Eval() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.candidateVersion')}</span>
+                    <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.candidateVersion')}</span>
                     {!candidateModelId ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
                     ) : candidateVersionsQ.isLoading ? (
                       <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                        <span className="font-mono text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
+                        <span className="text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
                       </div>
                     ) : candidateVersionOptions.length === 0 ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
                     ) : (
                       versionChips(candidateVersionOptions, candidateVersionId, baseVersionId, setCandidateVersionId, t('eval.aria.selectCandidateVersion'))
                     )}
@@ -336,23 +336,23 @@ export function Eval() {
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.baseVersion')}</span>
+                    <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.baseVersion')}</span>
                     {!baseModelId ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
                     ) : baseVersionsQ.isLoading ? (
                       <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                        <span className="font-mono text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
+                        <span className="text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
                       </div>
                     ) : baseVersionOptions.length === 0 ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
                     ) : (
                       versionChips(baseVersionOptions, baseVersionId, candidateVersionId, setBaseVersionId, t('eval.aria.selectBaseVersion'))
                     )}
                     {sameVersion ? (
-                      <span className="block font-mono text-xs leading-4 text-enterprise-danger" role="alert">{t('eval.submit.sameVersionHint')}</span>
+                      <span className="block text-xs leading-4 text-enterprise-danger" role="alert">{t('eval.submit.sameVersionHint')}</span>
                     ) : (
-                      <span className="block font-mono text-xs leading-none text-enterprise-subtle">{t('eval.submit.mustDifferHint')}</span>
+                      <span className="block text-xs leading-none text-enterprise-subtle">{t('eval.submit.mustDifferHint')}</span>
                     )}
                   </div>
                 </div>
@@ -373,18 +373,18 @@ export function Eval() {
                       onChange={(e) => setDatasetSearch(e.target.value)}
                       placeholder={t('eval.searchDatasetPlaceholder')}
                       aria-label={t('eval.aria.searchDatasets')}
-                      className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 font-mono text-xs focus-visible:ring-enterprise-indigo"
+                      className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 text-xs focus-visible:ring-enterprise-indigo"
                     />
                     <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-enterprise-subtle" />
                   </div>
                   {datasetsQ.isError ? (
-                    <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs text-enterprise-muted">
+                    <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
                       {t('eval.loadFailed')} {datasetsQ.error instanceof Error ? datasetsQ.error.message : t('common.failed')}
                       <button type="button" onClick={() => datasetsQ.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('common.retry')}</button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
-                      <p className="font-mono text-xs text-enterprise-muted">{jsonlDatasets.length === 0 ? t('eval.noJsonlDataset') : t('eval.noMatchSearch', { q: datasetSearch })}</p>
+                      <p className="text-xs text-enterprise-muted">{jsonlDatasets.length === 0 ? t('eval.noJsonlDataset') : t('eval.noMatchSearch', { q: datasetSearch })}</p>
                     </div>
                   ) : (
                     <div className="grid max-h-[200px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('eval.aria.selectDataset')}>
@@ -402,7 +402,7 @@ export function Eval() {
                             className={`flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-enterprise-raised' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-mono text-xs font-medium text-enterprise-text">{name}</span>
+                              <span className="block truncate text-xs font-medium text-enterprise-text">{name}</span>
                               <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · jsonl · {t('eval.rows', { count: formatCount(Number(r.rowCount ?? 0), locale) })}</span>
                             </span>
                             <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
@@ -413,7 +413,7 @@ export function Eval() {
                       })}
                     </div>
                   )}
-                  <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('eval.submit.datasetHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                  <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.datasetHint', { max: EVAL_MAX_EXAMPLES })}</span>
                 </div>
               </div>
 
@@ -425,7 +425,7 @@ export function Eval() {
                 </div>
                 <div className={`grid gap-3 ${scorerType === 'judge' ? 'md:grid-cols-[1fr_150px]' : 'md:grid-cols-[1fr_150px_150px_150px]'}`}>
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.scorerTypeLabel')}</span>
+                    <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.scorerTypeLabel')}</span>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('eval.aria.scorerType')}>
                       {SCORER_TYPES.map((s) => {
                         const isSelected = scorerType === s
@@ -447,13 +447,13 @@ export function Eval() {
                   {scorerType !== 'judge' ? (
                     <>
                       <div className="space-y-1.5">
-                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.caseSensitive')}</span>
+                        <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.caseSensitive')}</span>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={caseSensitive}
                           onClick={() => setCaseSensitive((v) => !v)}
-                          className="inline-flex h-8 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                          className="inline-flex h-8 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                         >
                           <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none ${caseSensitive ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`}>
                             <span className={`absolute left-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${caseSensitive ? 'translate-x-3' : 'translate-x-0'}`} />
@@ -462,13 +462,13 @@ export function Eval() {
                         </button>
                       </div>
                       <div className="space-y-1.5">
-                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.trimWhitespace')}</span>
+                        <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.trimWhitespace')}</span>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={trimWhitespace}
                           onClick={() => setTrimWhitespace((v) => !v)}
-                          className="inline-flex h-8 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                          className="inline-flex h-8 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                         >
                           <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none ${trimWhitespace ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`}>
                             <span className={`absolute left-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${trimWhitespace ? 'translate-x-3' : 'translate-x-0'}`} />
@@ -491,7 +491,7 @@ export function Eval() {
                       aria-invalid={limitInvalid}
                       className={`h-8 font-mono text-xs focus-visible:ring-enterprise-indigo ${limitInvalid ? 'border-enterprise-danger' : 'border-enterprise-border'}`}
                     />
-                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                    <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
                   </div>
                 </div>
 
@@ -524,16 +524,16 @@ export function Eval() {
                         </Select>
                       </div>
                       <div className="space-y-1.5">
-                        <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.judgeVersion')}</span>
+                        <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.submit.judgeVersion')}</span>
                         {!judgeModelId ? (
-                          <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
+                          <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.selectModelFirst')}</div>
                         ) : judgeVersionsQ.isLoading ? (
                           <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
                             <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                            <span className="font-mono text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
+                            <span className="text-xs text-enterprise-muted">{t('eval.loadingVersions')}</span>
                           </div>
                         ) : judgeVersionOptions.length === 0 ? (
-                          <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
+                          <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
                         ) : (
                           versionChips(judgeVersionOptions, judgeVersionId, '', setJudgeVersionId, t('eval.aria.selectJudgeVersion'))
                         )}
@@ -548,9 +548,9 @@ export function Eval() {
                         onChange={(e) => setRubric(e.target.value)}
                         placeholder={t('eval.submit.judgeRubricPlaceholder')}
                         aria-label={t('eval.aria.judgeRubric')}
-                        className="min-h-[56px] rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs focus-visible:ring-enterprise-indigo"
+                        className="min-h-[56px] rounded-none border-enterprise-border bg-enterprise-surface text-xs focus-visible:ring-enterprise-indigo"
                       />
-                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('eval.submit.judgeHint')}</span>
+                      <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.judgeHint')}</span>
                     </div>
                   </div>
                 ) : null}
@@ -566,7 +566,7 @@ export function Eval() {
                 >
                   {t('eval.submit.submitButton')} <span aria-hidden="true" className="ml-1">→</span>
                 </Button>
-                <p className="text-center font-mono text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
+                <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
               </div>
 
               {err && (
@@ -597,15 +597,15 @@ export function Eval() {
           </BlueprintGrid>
         ) : runsQ.isError ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.list.failedTitle')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('eval.list.failedTitle')}</p>
             <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">{runsQ.error instanceof Error ? runsQ.error.message : t('common.failed')}</p>
             <button type="button" onClick={() => runsQ.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
           </div>
         ) : runs.length === 0 ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.list.emptyTitle')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('eval.list.emptyTitle')}</p>
             <p className="mx-auto mt-1 max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.list.emptyDesc')}</p>
-            <button type="button" onClick={openForm} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('eval.submit.title')}</button>
+            <button type="button" onClick={openForm} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('eval.submit.title')}</button>
           </div>
         ) : (
           <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
@@ -634,8 +634,8 @@ export function Eval() {
                       <Link to={`/eval/${r.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('eval.list.detail')}</Link>
                     </span>
                   </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-1 font-mono text-xs text-enterprise-muted">
-                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span>{formatDateTimeLocale(r.createdAt, locale)}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
+                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateTimeLocale(r.createdAt, locale)}</span>
                   </span>
                 </NumberedRow>
               )

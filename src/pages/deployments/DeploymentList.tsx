@@ -21,7 +21,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             <CardDescription>{t('deployments.list.desc')}</CardDescription>
           </div>
           {/* 轮询指示器 — 保留布局避免跳动，实现细节不再写成文案 */}
-          <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+          <div className="flex min-h-[20px] items-center gap-2 text-xs" aria-live="polite" aria-atomic="true">
             <span
               className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
               role="status"
@@ -86,15 +86,15 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   expandContent={
                     <div className="space-y-2 font-mono text-xs">
                       <div className="flex items-center gap-2">
-                        <span>{t('deployments.list.version')}</span>
+                        <span className="font-sans">{t('deployments.list.version')}</span>
                         <CopyableId id={dr.versionId} />
                         <span aria-hidden="true">·</span>
-                        <span>{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
+                        <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
                       </div>
-                      {dr.endpointUrl ? <div className="truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</div> : <div className="text-enterprise-muted">{t('deployments.list.noEndpoint')}</div>}
+                      {dr.endpointUrl ? <div className="truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</div> : <div className="font-sans text-enterprise-muted">{t('deployments.list.noEndpoint')}</div>}
                       <div className="flex flex-wrap gap-3 border-t border-enterprise-border pt-2">
-                        <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
-                        <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
+                        <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-sans text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
+                        <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
                       </div>
                     </div>
                   }

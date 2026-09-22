@@ -105,7 +105,7 @@ export function EvalDetail() {
     return (
       <BlueprintShell>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
+          <p className="text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
           <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.selectOrg')}</a>
         </div>
       </BlueprintShell>
@@ -197,7 +197,7 @@ export function EvalDetail() {
           </BlueprintGrid>
         ) : runQ.isError ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.detail.failedTitle')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.failedTitle')}</p>
             <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">
               {formatApiError(runQ.error, t('common.failed'))}
             </p>
@@ -210,9 +210,9 @@ export function EvalDetail() {
                 the per-leg cards below. Same phrasing as the markdown export. */}
             {run.state === 'completed' && report ? (
               <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
-                <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
+                <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className={`font-mono text-xl font-bold tracking-tight ${report.comparison.winner === 'candidate' ? 'text-enterprise-success' : report.comparison.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
+                  <h2 className={`text-xl font-bold tracking-tight ${report.comparison.winner === 'candidate' ? 'text-enterprise-success' : report.comparison.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
                     {t(`eval.verdict.headline.${report.comparison.winner}`)}
                   </h2>
                   <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">
@@ -229,7 +229,7 @@ export function EvalDetail() {
                   </span>
                 </p>
                 {run.scorer.type === 'judge' ? (
-                  <p className="mt-1.5 font-mono text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p>
+                  <p className="mt-1.5 text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p>
                 ) : null}
               </div>
             ) : null}
@@ -246,14 +246,14 @@ export function EvalDetail() {
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
                   <div className="flex flex-col items-center gap-3 py-6 text-center" role="status" aria-live="polite" aria-busy="true">
                     <div className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-enterprise-border border-t-enterprise-indigo" aria-hidden="true" />
-                    <p className="font-mono text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
-                    <p className="max-w-[60ch] font-mono text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
+                    <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
+                    <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
                     <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
                       {(['candidate', 'base'] as const).map((leg) => (
                         <div key={leg} className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
-                          <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
+                          <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
                           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-subtle">—</p>
-                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.avgScorePlaceholder')}</p>
+                          <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScorePlaceholder')}</p>
                         </div>
                       ))}
                     </div>
@@ -267,15 +267,15 @@ export function EvalDetail() {
               <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                 <BlueprintGridCell className="bg-enterprise-surface p-6">
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
-                    <p className="font-mono text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
+                    <p className="text-sm font-medium text-enterprise-danger">{t('eval.detail.failedTitle')}</p>
                     <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-danger">{run.error ?? t('common.failed')}</p>
-                    <p className="mt-2 font-mono text-xs leading-4 text-enterprise-muted">{t('eval.detail.failedDesc')}</p>
+                    <p className="mt-2 text-xs leading-4 text-enterprise-muted">{t('eval.detail.failedDesc')}</p>
                   </div>
                   <div className="mt-4 flex gap-2">
                     <Button type="button" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
                       {t('eval.detail.rerun')} <span aria-hidden="true" className="ml-1">→</span>
                     </Button>
-                    <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                    <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
                       {t('eval.detail.backToList')}
                     </Link>
                   </div>
@@ -289,15 +289,15 @@ export function EvalDetail() {
                 <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                   <BlueprintGridCell className="bg-enterprise-surface p-4">
                     <div className="space-y-3">
-                      <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('eval.report.comparisonTitle')}</h2>
+                      <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.report.comparisonTitle')}</h2>
                       <div className="grid gap-3 md:grid-cols-3">
                         {(['candidate', 'base'] as const).map((leg) => {
                           const summary = report[leg].summary
                           return (
                             <div key={leg} className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                              <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
+                              <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
                               <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{summary.avgScore.toFixed(2)}</p>
-                              <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
+                              <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
                               <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                                 <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
                                 <span className="block">{t('eval.report.gpuSeconds')}: {formatCount(summary.gpuSeconds, locale)} · {summary.gpuType}</span>
@@ -307,11 +307,11 @@ export function EvalDetail() {
                           )
                         })}
                         <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                          <p className="font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
+                          <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
                           <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
                             {report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)}
                           </p>
-                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
+                          <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
                           <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                             <span className="block">{t('eval.report.winnerLabel')}: <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="whitespace-nowrap px-1.5 py-0">{t(`eval.report.winner.${report.comparison.winner}`)}</Badge></span>
                           </div>
@@ -325,8 +325,8 @@ export function EvalDetail() {
                   <BlueprintGridCell className="bg-enterprise-surface p-4">
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('eval.report.examplesTitle')}</h2>
-                        <span className="font-mono text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span>
+                        <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.report.examplesTitle')}</h2>
+                        <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span>
                       </div>
                       <Table<ExampleRow>
                         caption={t('eval.report.examplesTitle')}

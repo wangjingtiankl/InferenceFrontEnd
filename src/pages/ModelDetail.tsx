@@ -207,7 +207,7 @@ export function ModelDetail() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.noOrg.text')}</p>
+            <p className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.noOrg.text')}</p>
             <div className="mt-3 flex justify-center">
               <AnnouncementPill variant="outline" onClick={() => window.location.assign('/models')}>
                 {t('modelDetail.noOrg.goToModels')}
@@ -245,7 +245,7 @@ export function ModelDetail() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{text}</p>
+            <p className="text-xs tabular-nums text-enterprise-muted">{text}</p>
             <div className="mt-3 flex justify-center gap-2">
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => modelQ.refetch()}>
                 {t('modelDetail.retry')}
@@ -264,7 +264,7 @@ export function ModelDetail() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted">
+      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs tabular-nums text-enterprise-muted">
         <Link
           to={modelsHref}
           className="rounded-none px-1 py-0.5 hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
@@ -280,11 +280,11 @@ export function ModelDetail() {
         <span aria-hidden="true" className="text-enterprise-muted">
           <ChevronRight className="h-3 w-3" aria-hidden="true" />
         </span>
-        <span className="font-mono text-enterprise-muted">{t('modelDetail.version')}</span>
+        <span className="text-enterprise-muted">{t('modelDetail.version')}</span>
       </nav>
 
       <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <h1 className="min-w-0 flex-1 break-all font-mono text-xl font-bold tracking-tight text-enterprise-text sm:text-2xl" title={modelName}>
+        <h1 className="min-w-0 flex-1 break-all text-xl font-bold tracking-tight text-enterprise-text sm:text-2xl" title={modelName}>
           {modelName}
           {model?.lifecycleState && (
             <Badge variant={stateBadge(model.lifecycleState)} className="ml-2 align-middle font-mono text-xs tabular-nums">
@@ -300,11 +300,11 @@ export function ModelDetail() {
             <TerminalCard title={t('modelDetail.overview.title')} subtitle={t('modelDetail.overview.subtitle')} className="rounded-none border-0 shadow-none">
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-enterprise-muted">
                     <span className="text-enterprise-muted">{t('modelDetail.fields.id')}</span>
                     <CopyableId id={model?.id ?? modelId} len={8} monoClassName="tabular-nums" />
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted">
+                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-enterprise-muted">
                     <span className="text-enterprise-muted">{t('modelDetail.fields.defaultVersionId')}</span>
                     {model?.defaultVersionId ? (
                       <CopyableId id={model.defaultVersionId} len={8} monoClassName="tabular-nums" />
@@ -319,7 +319,7 @@ export function ModelDetail() {
                     <span className="text-enterprise-muted">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
                   </span>
                 </div>
-                {modelDesc ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-enterprise-muted">{modelDesc}</p> : <p className="font-mono text-xs tabular-nums text-enterprise-muted">—</p>}
+                {modelDesc ? <p className="max-w-prose text-xs tabular-nums leading-5 text-enterprise-muted">{modelDesc}</p> : <p className="text-xs tabular-nums text-enterprise-muted">—</p>}
               </div>
             </TerminalCard>
           </BlueprintGridCell>
@@ -333,7 +333,7 @@ export function ModelDetail() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="min-h-8 rounded-full font-mono text-xs"
+                  className="min-h-8 rounded-full text-xs"
                   onClick={() => setCreateOpen((v) => !v)}
                   aria-expanded={createOpen}
                   aria-controls="model-version-create"
@@ -351,7 +351,7 @@ export function ModelDetail() {
                 <>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="weight-file" className="font-mono text-xs tabular-nums">
+                    <Label htmlFor="weight-file" className="text-xs tabular-nums">
                       {t('modelDetail.createVersion.weightLabel')}
                     </Label>
                     <Input
@@ -366,11 +366,11 @@ export function ModelDetail() {
                       }}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p id="weight-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
+                    <p id="weight-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
                       {t('modelDetail.createVersion.weightHelp')}
                     </p>
                     {totalFileBytes > 10 * 1024 ** 3 && !hubHintDismissed && (
-                      <p className="flex items-start gap-1 font-mono text-xs tabular-nums leading-4 text-enterprise-muted">
+                      <p className="flex items-start gap-1 text-xs tabular-nums leading-4 text-enterprise-muted">
                         <span className="min-w-0 flex-1">{t('modelDetail.createVersion.hubImportHint')}</span>
                         <IconButton
                           type="button"
@@ -386,7 +386,7 @@ export function ModelDetail() {
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="manifest-uri" className="font-mono text-xs tabular-nums">
+                    <Label htmlFor="manifest-uri" className="text-xs tabular-nums">
                       {t('modelDetail.createVersion.manifestLabel')}
                     </Label>
                     <Input
@@ -397,12 +397,12 @@ export function ModelDetail() {
                       className="rounded-none font-mono text-xs tabular-nums"
                       aria-describedby="manifest-help"
                     />
-                    <p id="manifest-help" className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">
+                    <p id="manifest-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
                       {t('modelDetail.createVersion.manifestHelp')}
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="tag-input" className="font-mono text-xs tabular-nums">
+                    <Label htmlFor="tag-input" className="text-xs tabular-nums">
                       {t('modelDetail.createVersion.tagLabel')}
                     </Label>
                     <Input
@@ -412,7 +412,7 @@ export function ModelDetail() {
                       placeholder={t('modelDetail.createVersion.tagPlaceholder')}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p className="font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('modelDetail.createVersion.tagHelp')}</p>
+                    <p className="text-xs tabular-nums leading-none text-enterprise-muted">{t('modelDetail.createVersion.tagHelp')}</p>
                   </div>
                 </div>
 
@@ -420,14 +420,14 @@ export function ModelDetail() {
                   <Button onClick={handleUploadAndCreate} loading={busy} disabled={!files.length} className="rounded-full">
                     {t('modelDetail.createVersion.upload')}
                   </Button>
-                  <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
+                  <span className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
                 </div>
                 </>
                 ) : null}
 
                 <div aria-live="polite" className="space-y-2">
                   {progress && (
-                    <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 font-mono text-xs tabular-nums text-enterprise-text">{progress}</div>
+                    <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 text-xs tabular-nums text-enterprise-text">{progress}</div>
                   )}
                   {uploadPct !== null && (
                     <div className="flex items-center gap-3 rounded-none border border-enterprise-border bg-enterprise-surface p-2">
@@ -446,22 +446,22 @@ export function ModelDetail() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="h-7 shrink-0 rounded-full px-3 font-mono text-xs"
+                        className="h-7 shrink-0 rounded-full px-3 text-xs"
                         onClick={() => uploadAbortRef.current?.abort()}
                       >
                         {t('modelDetail.progress.cancel')}
                       </Button>
                     </div>
                   )}
-                  {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{msg}</div>}
-                  {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums text-enterprise-text">{err}</div>}
+                  {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 text-xs tabular-nums text-enterprise-text">{msg}</div>}
+                  {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs tabular-nums text-enterprise-text">{err}</div>}
                 </div>
 
                 {polledVersion && polledVersion.lifecycleState === 'validating' && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium text-enterprise-text"
+                    className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium text-enterprise-text"
                   >
                     <span className="h-1.5 w-1.5 shrink-0 motion-safe:animate-pulse motion-reduce:animate-none rounded-full bg-enterprise-success" aria-hidden="true" />
                     <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -478,7 +478,7 @@ export function ModelDetail() {
                   </div>
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 font-mono text-xs tabular-nums font-medium text-enterprise-text">
+                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
                     <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums">
                       {polledVersion.lifecycleState}
                     </Badge>
@@ -486,7 +486,7 @@ export function ModelDetail() {
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
                         to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
-                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
                         {t('modelDetail.validation.deployThis')}
                       </Link>
@@ -504,7 +504,7 @@ export function ModelDetail() {
               title={t('modelDetail.versions.title')}
               subtitle={t('modelDetail.versions.subtitle')}
               headerAction={
-                <span className="hidden font-mono text-xs tabular-nums text-enterprise-muted sm:inline">{t('modelDetail.versions.total', { count: versions.length })}</span>
+                <span className="hidden text-xs tabular-nums text-enterprise-muted sm:inline">{t('modelDetail.versions.total', { count: versions.length })}</span>
               }
               className="rounded-none border-0 shadow-none"
             >
@@ -531,7 +531,7 @@ export function ModelDetail() {
                       </IconButton>
                     )}
                   </div>
-                  <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
+                  <span className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.versions.shown', { count: filteredVersions.length })}</span>
                 </div>
 
                 {versionsListQ.isLoading ? (
@@ -543,7 +543,7 @@ export function ModelDetail() {
                   </div>
                 ) : versionsListQ.isError ? (
                   <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-                    <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+                    <p className="text-xs tabular-nums text-enterprise-muted">
                       {formatApiError(versionsListQ.error, t('common.error'))}
                     </p>
                     <div className="mt-3 flex justify-center gap-2">
@@ -554,7 +554,7 @@ export function ModelDetail() {
                   </div>
                 ) : filteredVersions.length === 0 ? (
                   <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-                    <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+                    <p className="text-xs tabular-nums text-enterprise-muted">
                       {versions.length === 0 ? t('modelDetail.versions.emptyNoVersions') : t('modelDetail.versions.emptyNoMatch')}
                     </p>
                     {versions.length === 0 ? (
@@ -580,25 +580,25 @@ export function ModelDetail() {
                       <caption className="sr-only">{t('modelDetail.versions.table.caption')}</caption>
                       <thead className="bg-enterprise-surface text-enterprise-muted">
                         <tr className="border-b border-enterprise-border">
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.number')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.tag')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.state')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.detection')}
                           </th>
-                          <th scope="col" className="hidden whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide lg:table-cell">
+                          <th scope="col" className="hidden whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide lg:table-cell">
                             {t('modelDetail.versions.table.lineage')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.created')}
                           </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums font-medium tracking-wide">
+                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
                             {t('modelDetail.versions.table.action')}
                           </th>
                         </tr>
@@ -645,7 +645,7 @@ export function ModelDetail() {
                                   variant="outline"
                                   loading={pin.isPending && pin.variables === v.id}
                                   disabled={pin.isPending && pin.variables === v.id}
-                                  className="h-8 rounded-full px-3 font-mono text-xs tabular-nums"
+                                  className="h-8 rounded-full px-3 text-xs tabular-nums"
                                   onClick={() => pin.mutate(v.id)}
                                 >
                                   {pin.isPending && pin.variables === v.id
@@ -655,12 +655,12 @@ export function ModelDetail() {
                               ) : v.lifecycleState === 'available' ? (
                                 <Link
                                   to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
-                                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                                 >
                                   {t('modelDetail.versions.deploy')}
                                 </Link>
                               ) : v.lifecycleState === 'validating' ? (
-                                <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-text">
+                                <span className="inline-flex items-center gap-1 text-xs tabular-nums text-enterprise-text">
                                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-success motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
                                 </span>
                               ) : (
@@ -719,7 +719,7 @@ function DetectionCell({ dr, t }: { dr: DetectionResult; t: TFunction }) {
       )}
       {hasDetails && (
         <details className="group">
-          <summary className="cursor-pointer list-none rounded-none font-mono text-xs tabular-nums text-enterprise-muted underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <summary className="cursor-pointer list-none rounded-none text-xs tabular-nums text-enterprise-muted underline underline-offset-2 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             {t('modelDetail.detection.details')}
           </summary>
           <div className="mt-1 space-y-1">

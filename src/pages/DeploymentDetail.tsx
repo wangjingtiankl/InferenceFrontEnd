@@ -87,7 +87,7 @@ export function DeploymentDetail() {
           </p>
           {status === 404 ? <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('deploymentDetail.availableIds')}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span className="text-enterprise-muted">{t('deploymentDetail.requested')}</span>
+            <span className="font-sans text-enterprise-muted">{t('deploymentDetail.requested')}</span>
             <CopyableId id={id} len={12} />
             <span className="text-enterprise-muted" title={nameProps.title}>{nameProps.short}</span>
           </div>
@@ -167,7 +167,7 @@ export function DeploymentDetail() {
             )
           })()}
         </span>
-        <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+        <div className="flex min-h-[20px] items-center gap-2 text-xs" aria-live="polite" aria-atomic="true">
           <span
             className={`inline-flex items-center gap-1.5 ${isDeploymentPollable(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
             role="status"
@@ -181,7 +181,7 @@ export function DeploymentDetail() {
         <span className="flex items-center gap-2 font-mono text-xs text-enterprise-muted break-all">
           <CopyableId id={d.id} len={8} />
         </span>
-        <p className="w-full font-mono text-xs text-enterprise-muted">{t('deploymentDetail.modelFieldHint')}</p>
+        <p className="w-full text-xs text-enterprise-muted">{t('deploymentDetail.modelFieldHint')}</p>
       </div>
 
       <Card variant="result">
@@ -228,7 +228,7 @@ export function DeploymentDetail() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
-                    className="inline-flex min-h-10 items-center rounded-none bg-enterprise-indigo px-3 text-xs font-medium text-white shadow-none hover:bg-[#6366F1]/90"
+                    className="inline-flex min-h-10 items-center rounded-none bg-enterprise-indigo px-3 text-xs font-medium text-white shadow-none hover:bg-enterprise-strong"
                   >
                     {t('deploymentDetail.failed.createReplacement')}
                   </Link>
@@ -252,7 +252,7 @@ export function DeploymentDetail() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-              className={`inline-flex min-h-10 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-[#6366F1]/90' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
+              className={`inline-flex min-h-10 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
             >
               {t('deploymentDetail.playground')}
             </Link>
@@ -272,7 +272,7 @@ export function DeploymentDetail() {
           <CardDescription>{t('deploymentDetail.progress.desc', { seconds: DEPLOYMENT_POLL_MS / 1000 })}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex min-h-[20px] items-center gap-2 font-mono text-xs" aria-live="polite" aria-atomic="true">
+          <div className="flex min-h-[20px] items-center gap-2 text-xs" aria-live="polite" aria-atomic="true">
             <span className={`inline-flex items-center gap-1.5 ${isDeploymentPollable(d.state) ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`} role="status">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
               {t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
@@ -295,7 +295,7 @@ export function DeploymentDetail() {
                     className={active ? 'bg-[#6366F1]/10 focus-visible:ring-enterprise-indigo' : 'focus-visible:ring-enterprise-indigo'}
                   >
                     <span className="mt-1 inline-flex">
-                      <Badge variant={stateBadge(s)} className={active ? 'ring-1 ring-[#6366F1]/20' : '' + ' font-mono text-xs'}>{s}</Badge>
+                      <Badge variant={stateBadge(s)} className={`font-mono text-xs${active ? ' ring-1 ring-[#6366F1]/20' : ''}`}>{s}</Badge>
                     </span>
                   </NumberedRow>
                 )
@@ -341,7 +341,7 @@ export function DeploymentDetail() {
                 )
               })}
             </BlueprintGrid>
-            <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.progress.autoScaleHint')}</p>
+            <p className="text-xs text-enterprise-muted">{t('deploymentDetail.progress.autoScaleHint')}</p>
           </div>
         </CardContent>
       </Card>
@@ -370,19 +370,19 @@ export function DeploymentDetail() {
                   <dl className="mt-2 space-y-1 font-mono text-xs text-enterprise-danger">
                     {timelineQ.data.failure.code ? (
                       <div className="flex flex-wrap gap-2">
-                        <dt className="text-enterprise-danger/70">{t('deploymentDetail.timeline.failureCode')}</dt>
+                        <dt className="font-sans text-enterprise-danger/70">{t('deploymentDetail.timeline.failureCode')}</dt>
                         <dd className="break-all">{timelineQ.data.failure.code}</dd>
                       </div>
                     ) : null}
                     {timelineQ.data.failure.cause ? (
                       <div className="flex flex-wrap gap-2">
-                        <dt className="text-enterprise-danger/70">{t('deploymentDetail.timeline.failureCause')}</dt>
+                        <dt className="font-sans text-enterprise-danger/70">{t('deploymentDetail.timeline.failureCause')}</dt>
                         <dd className="break-all">{timelineQ.data.failure.cause}</dd>
                       </div>
                     ) : null}
                     {timelineQ.data.failure.logTail ? (
                       <div className="mt-1">
-                        <dt className="text-enterprise-danger/70">{t('deploymentDetail.timeline.failureLogTail')}</dt>
+                        <dt className="font-sans text-enterprise-danger/70">{t('deploymentDetail.timeline.failureLogTail')}</dt>
                         <dd>
                           <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-none border border-enterprise-border bg-enterprise-surface p-2 text-[11px] leading-5 text-enterprise-text">
                             {timelineQ.data.failure.logTail}
@@ -394,7 +394,7 @@ export function DeploymentDetail() {
                 </div>
               ) : null}
               {timelineQ.data.events.length === 0 ? (
-                <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.timeline.empty')}</p>
+                <p className="text-xs text-enterprise-muted">{t('deploymentDetail.timeline.empty')}</p>
               ) : (
                 <ol className="space-y-0" aria-label={t('deploymentDetail.timeline.title')}>
                   {timelineQ.data.events.map((ev, idx) => {

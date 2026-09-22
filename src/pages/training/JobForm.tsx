@@ -71,7 +71,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="space-y-4" onKeyDown={handleCardKeyDown}>
           <div>
-            <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('training.submit.title')}</h2>
+            <h2 className="text-sm font-semibold text-enterprise-text">{t('training.submit.title')}</h2>
             <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('training.submit.desc', { ms: TRAINING_POLL_MS })}</p>
           </div>
 
@@ -109,16 +109,16 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.baseVersion')}</span>
+                <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.baseVersion')}</span>
                 {!baseModelId ? (
-                  <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">{t('training.selectModelFirst')}</div>
+                  <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 text-xs text-enterprise-muted">{t('training.selectModelFirst')}</div>
                 ) : versionsQ.isLoading ? (
                   <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
                     <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-                    <span className="font-mono text-xs text-enterprise-muted">{t('training.loadingVersions')}</span>
+                    <span className="text-xs text-enterprise-muted">{t('training.loadingVersions')}</span>
                   </div>
                 ) : versionOptions.length === 0 ? (
-                  <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted">{t('training.form.noAvailableVersion')}</div>
+                  <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('training.form.noAvailableVersion')}</div>
                 ) : (
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.selectBaseVersion')}>
                     {versionOptions.map((v) => {
@@ -130,7 +130,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           type="button"
                           onClick={() => setBaseVersionId(id)}
                           aria-pressed={isSelected}
-                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                           title={id}
                         >
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isSelected ? 'bg-white' : 'bg-enterprise-indigo'}`} aria-hidden="true" />
@@ -164,7 +164,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     onChange={(e) => setDatasetSearch(e.target.value)}
                     placeholder={t('training.searchDatasetPlaceholder')}
                     aria-label={t('training.aria.searchDatasets')}
-                    className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 font-mono text-xs focus-visible:ring-enterprise-indigo"
+                    className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 text-xs focus-visible:ring-enterprise-indigo"
                   />
                   <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-enterprise-subtle" />
                 </div>
@@ -172,7 +172,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <button
                     type="button"
                     onClick={() => setDatasetSearch('')}
-                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                    className="inline-flex h-8 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                   >
                     {t('training.clear')}
                   </button>
@@ -185,13 +185,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   ))}
                 </div>
               ) : datasets.isError ? (
-                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs text-enterprise-muted">
+                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
                   {t('training.loadFailed')} {datasets.error instanceof Error ? datasets.error.message : t('common.failed')}
                   <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.retry')}</button>
                 </div>
               ) : filteredDatasets.length === 0 ? (
                 <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
-                  <p className="font-mono text-xs text-enterprise-muted">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
+                  <p className="text-xs text-enterprise-muted">{datasetOptions.length === 0 ? t('training.noDatasetCreate') : t('training.noMatchSearch', { q: datasetSearch })}</p>
                 </div>
               ) : (
                 <div className="grid max-h-[220px] gap-2 overflow-auto pr-1 md:grid-cols-2" role="group" aria-label={t('training.aria.selectDataset')}>
@@ -208,10 +208,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         type="button"
                         onClick={() => setDatasetId(id)}
                         aria-pressed={selected}
-                        className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-[#6366F1]/10' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
+                        className={`group flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-enterprise-indigo/10' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
                       >
                         <span className="min-w-0 flex-1">
-                          <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
+                          <span className={`block truncate text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
                           <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) })}</span>
                         </span>
                         <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
@@ -223,13 +223,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 </div>
               )}
               {datasetId ? (
-                <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-enterprise-muted">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-enterprise-muted">
                   <span>{t('training.selected')}</span>
                   <CopyableId id={datasetId} />
                   <button type="button" onClick={() => setDatasetId('')} className="ml-1 inline-flex h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.clearSelection')}</button>
                 </div>
               ) : (
-                <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.datasetHint')}</span>
+                <span className="block text-xs leading-none text-enterprise-muted">{t('training.form.datasetHint')}</span>
               )}
             </div>
           </div>
@@ -239,11 +239,11 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
             <div className="flex items-center gap-2">
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">3</span>
               <Label className="text-enterprise-text">{t('training.form.methodAndGpu')}</Label>
-              <span className="ml-auto hidden font-mono text-xs text-enterprise-subtle md:inline">{t('training.recommendBadge')}</span>
+              <span className="ml-auto hidden text-xs text-enterprise-subtle md:inline">{t('training.recommendBadge')}</span>
             </div>
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
+                <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
                   {METHOD_ORDER.map((m) => {
                     const isSelected = method === m
@@ -253,7 +253,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         type="button"
                         onClick={() => setMethod(m)}
                         aria-pressed={isSelected}
-                        className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                        className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
                         title={t(`training.methods.${m}`, { defaultValue: m })}
                       >
                         {m}
@@ -262,7 +262,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     )
                   })}
                 </div>
-                <span className="block font-mono text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
+                <span className="block text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
               </div>
 
               <div className="grid gap-3 md:grid-cols-[1fr_140px]">
@@ -285,15 +285,15 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       )
                     })}
                   </Select>
-                  <span className="flex items-center gap-1.5 font-mono text-xs leading-4 text-enterprise-muted" aria-live="polite">
+                  <span className="flex items-center gap-1.5 text-xs leading-4 text-enterprise-muted" aria-live="polite">
                     <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} />
                     {gpuHint}
-                    {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-[#6366F1]/20 bg-[#6366F1]/10 px-1.5 py-0 font-mono text-xs leading-none text-enterprise-indigo">{t('training.recommendTag')}</span> : null}
+                    {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-1.5 py-0 text-xs leading-none text-enterprise-indigo">{t('training.recommendTag')}</span> : null}
                   </span>
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.gpuCountLabel')}</span>
+                  <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.gpuCountLabel')}</span>
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.gpuCount')}>
                     {[1, 2, 4, 8].map((n) => {
                       const isSelected = gpuCount === n
@@ -310,7 +310,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       )
                     })}
                   </div>
-                  <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.gpuCountHint')}</span>
+                  <span className="block text-xs leading-none text-enterprise-muted">{t('training.gpuCountHint')}</span>
                 </div>
               </div>
             </div>
@@ -323,7 +323,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               onClick={() => setAdvancedOpen((v) => !v)}
               aria-expanded={advancedOpen}
               aria-controls="training-advanced"
-              className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+              className="inline-flex min-h-8 w-full items-center justify-between rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
             >
               <span className="inline-flex items-center gap-2">
                 <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${advancedOpen ? 'bg-enterprise-indigo border-enterprise-indigo' : 'bg-transparent border-enterprise-muted'}`} />
@@ -336,7 +336,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               <div id="training-advanced" className="mt-3 space-y-4 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
                 {/* manual ULID inputs fallback */}
                 <div className="space-y-2">
-                  <p className="font-mono text-xs font-medium text-enterprise-text">{t('training.form.manualFallback')}</p>
+                  <p className="text-xs font-medium text-enterprise-text">{t('training.form.manualFallback')}</p>
                   <div className="grid gap-3 md:grid-cols-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="baseModelId-manual">{t('training.form.baseModelIdManual')}</Label>
@@ -350,7 +350,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         placeholder={t('training.placeholders.modelUlid')}
                         className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                       />
-                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.form.pasteUlid')}</span>
+                      <span className="block text-xs leading-none text-enterprise-muted">{t('training.form.pasteUlid')}</span>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="baseVersionId-manual">{t('training.form.baseVersionIdManual')}</Label>
@@ -362,7 +362,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                         disabled={!baseModelId}
                       />
-                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.availableVersionPaste')}</span>
+                      <span className="block text-xs leading-none text-enterprise-muted">{t('training.availableVersionPaste')}</span>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="datasetId-manual">{t('training.form.datasetIdManual')}</Label>
@@ -373,7 +373,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         placeholder={t('training.placeholders.datasetUlid')}
                         className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                       />
-                      <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.pasteOrSelect')}</span>
+                      <span className="block text-xs leading-none text-enterprise-muted">{t('training.pasteOrSelect')}</span>
                     </div>
                   </div>
                 </div>
@@ -389,7 +389,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       placeholder={t('training.placeholders.gpuExample')}
                       className="font-mono text-xs focus-visible:ring-enterprise-indigo"
                     />
-                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.freeTextOverride')}</span>
+                    <span className="block text-xs leading-none text-enterprise-muted">{t('training.freeTextOverride')}</span>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="gpuCount-custom">{t('training.gpuCountRange')}</Label>
@@ -410,12 +410,12 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       }}
                       className="focus-visible:ring-enterprise-indigo"
                     />
-                    <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.fullRange')}</span>
+                    <span className="block text-xs leading-none text-enterprise-muted">{t('training.fullRange')}</span>
                   </div>
                   <div className="space-y-1.5">
-                    <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.availableGpuFallback')}</span>
+                    <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.availableGpuFallback')}</span>
                     <details className="group rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
-                      <summary className="cursor-pointer list-none font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                      <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
                         <span aria-hidden="true" className="mr-1.5 inline-block w-3 text-center group-open:hidden">+</span>
                         <span aria-hidden="true" className="mr-1.5 hidden w-3 text-center group-open:inline-block">−</span>
                         {t('training.form.expandFallback')}
@@ -427,7 +427,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           </span>
                         ))}
                       </div>
-                      <p className="mt-2 font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.catalogFallbackHint')}</p>
+                      <p className="mt-2 text-xs leading-4 text-enterprise-subtle">{t('training.form.catalogFallbackHint')}</p>
                     </details>
                   </div>
                 </div>
@@ -466,7 +466,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       })}
                     </optgroup>
                   </Select>
-                  <span className="block font-mono text-xs leading-4 text-enterprise-muted">{t('training.form.serverStateHint')}</span>
+                  <span className="block text-xs leading-4 text-enterprise-muted">{t('training.form.serverStateHint')}</span>
                 </div>
               </div>
             ) : null}
@@ -482,17 +482,17 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
             >
               {t('training.submit.button')} <span aria-hidden="true" className="ml-1">→</span>
             </Button>
-            <p className="text-center font-mono text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
+            <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
           </div>
 
           {err && (
-            <div className={`rounded-none p-3 text-sm ${isQuotaError || isBaseNotStaged ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger'}`}>
+            <div className={`rounded-none p-3 text-sm ${isQuotaError || isBaseNotStaged ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-enterprise-danger/20 bg-enterprise-danger/10 text-enterprise-danger'}`}>
               {isBaseNotStaged ? (
                 <>
-                  <span className="block font-mono text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
+                  <span className="block text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
                   <Link
                     to={baseModelId ? `/models/${baseModelId}` : '/models'}
-                    className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 font-mono text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                   >
                     {t('training.toast.goPin')} <span aria-hidden="true">→</span>
                   </Link>
@@ -501,7 +501,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 <span className="font-mono text-xs break-all">{err}</span>
               )}
               {isQuotaError && (
-                <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 font-mono text-xs leading-5 text-enterprise-muted">
+                <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 text-xs leading-5 text-enterprise-muted">
                   {t('training.quotaHint')}
                 </div>
               )}

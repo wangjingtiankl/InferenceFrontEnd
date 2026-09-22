@@ -149,10 +149,10 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   if (!activeOrgId) {
     return (
       <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-        <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
+        <div role="alert" className="text-xs tabular-nums text-enterprise-subtle">
           {t('keys.selectOrgToManage')}
         </div>
-        <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.chooseOrg')}</p>
+        <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('keys.chooseOrg')}</p>
       </div>
     )
   }
@@ -212,18 +212,18 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
       ) : null}
       <div className="space-y-1">
         {storedKey ? (
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-enterprise-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
-              {t('keys.storedForOrg')} <span className="font-medium tabular-nums text-enterprise-text">{storedKey.slice(0, 12)}…</span>
+              {t('keys.storedForOrg')} <span className="font-mono font-medium tabular-nums text-enterprise-text">{storedKey.slice(0, 12)}…</span>
             </span>
-            <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 font-mono text-xs tabular-nums">
+            <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 text-xs tabular-nums">
               {t('keys.copyStored')}
             </Button>
             <Link to="/playground" className="underline-offset-4 hover:underline hover:text-enterprise-text">{t('keys.goToPlayground')}</Link>
           </div>
         ) : (
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.noStoredKey')}</p>
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('keys.noStoredKey')}</p>
         )}
       </div>
 
@@ -232,7 +232,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         <form onSubmit={handleCreateSubmit} className="space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-1.5">
-              <Label htmlFor="apikey-name" className="font-mono text-xs tabular-nums tracking-wide">{t('keys.nameLabel')}</Label>
+              <Label htmlFor="apikey-name" className="text-xs tabular-nums tracking-wide">{t('keys.nameLabel')}</Label>
               <Input
                 id="apikey-name"
                 value={name}
@@ -240,7 +240,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                 placeholder={t('keys.namePlaceholder')}
                 maxLength={64}
                 aria-describedby={isDuplicate ? 'apikey-name-duplicate' : 'apikey-name-hint'}
-                className="font-mono text-xs tabular-nums"
+                className="text-xs tabular-nums"
               />
             </div>
             <div className="flex items-end">
@@ -250,27 +250,27 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
           </div>
           {isDuplicate && (
-            <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-enterprise-indigo">
+            <p id="apikey-name-duplicate" role="alert" className="text-xs tabular-nums text-enterprise-indigo">
               {t('keys.nameDuplicate')}
             </p>
           )}
-          <p id="apikey-name-hint" className="font-mono text-xs tabular-nums text-enterprise-muted">
+          <p id="apikey-name-hint" className="text-xs tabular-nums text-enterprise-muted">
             {t('keys.nameHint')}
           </p>
         </form>
 
         {lastKey && (
           <div className="mt-4 overflow-hidden border border-enterprise-border bg-enterprise-surface">
-            <div className="border-b border-enterprise-border bg-[#6366F1]/5 px-3 py-2 font-mono text-xs tabular-nums font-semibold text-enterprise-indigo">{t('keys.copyNow')}</div>
+            <div className="border-b border-enterprise-border bg-[#6366F1]/5 px-3 py-2 text-sm font-semibold tabular-nums text-enterprise-indigo">{t('keys.copyNow')}</div>
             <div className="p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <code title={lastKey} className="flex-1 min-w-0 break-all border border-enterprise-border bg-enterprise-raised px-2 py-2 font-mono text-xs tabular-nums text-enterprise-text">
                   {lastKey}
                 </code>
-                <Button size="default" variant="outline" onClick={handleCopy} className="font-mono text-xs tabular-nums">
+                <Button size="default" variant="outline" onClick={handleCopy} className="text-xs tabular-nums">
                   {copied ? t('common.copied') : t('common.copy')}
                 </Button>
-                <Link to="/playground" className="font-mono text-xs tabular-nums underline-offset-4 hover:underline text-enterprise-subtle">
+                <Link to="/playground" className="text-xs tabular-nums underline-offset-4 hover:underline text-enterprise-subtle">
                   {t('keys.goToPlayground')}
                 </Link>
               </div>
@@ -284,9 +284,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                   onChange={(e) => setSavedAck(e.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 border border-enterprise-border text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                 />
-                <span className="font-mono text-xs tabular-nums leading-4 text-enterprise-text">
+                <span className="text-xs tabular-nums leading-4 text-enterprise-text">
                   {t('keys.haveSaved')}
-                  <span className="block font-mono text-xs tabular-nums font-normal text-enterprise-muted">{t('keys.willNotSeeAgain')}</span>
+                  <span className="block text-xs tabular-nums font-normal text-enterprise-muted">{t('keys.willNotSeeAgain')}</span>
                 </span>
               </label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -302,14 +302,14 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                 >
                   {t('keys.savedDismiss')}
                 </Button>
-                <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.requiresCheckbox')}</span>
+                <span className="text-xs tabular-nums text-enterprise-muted">{t('keys.requiresCheckbox')}</span>
               </div>
             </div>
           </div>
         )}
 
         {err && (
-          <div role="alert" className="mt-3 border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs tabular-nums break-words text-enterprise-danger">
+          <div role="alert" className="mt-3 border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs tabular-nums break-words text-enterprise-danger">
             {err}
           </div>
         )}
@@ -320,8 +320,8 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('keys.listTitle')}</h2>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.maskedHint', { count: keys.length })}</span>
+              <h2 className="text-sm font-semibold tabular-nums tracking-wide text-enterprise-text">{t('keys.listTitle')}</h2>
+              <span className="text-xs tabular-nums text-enterprise-muted">{t('keys.maskedHint', { count: keys.length })}</span>
             </div>
             <div className="flex gap-2">
               <Input
@@ -333,7 +333,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
               <Select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as typeof sort)}
-                className="h-8 w-28 font-mono text-xs tabular-nums"
+                className="h-8 w-28 text-xs tabular-nums"
               >
                 <option value="newest">{t('keys.sortNewest')}</option>
                 <option value="oldest">{t('keys.sortOldest')}</option>
@@ -348,7 +348,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
             <ListError message={formatApiError(list.error, t('common.error'))} onRetry={() => void list.refetch()} className="m-4" />
           ) : keys.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-              <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+              <p className="text-xs tabular-nums text-enterprise-muted">
                 {t('keys.noKeysYet')} <span className="font-mono tabular-nums">sk-…</span>
               </p>
               <Button
@@ -361,7 +361,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
               </Button>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.noMatchesFor', { q })}</p>
+            <p className="p-4 text-xs tabular-nums text-enterprise-muted">{t('keys.noMatchesFor', { q })}</p>
           ) : (
             <div className="motion-list divide-y divide-enterprise-border">
               {filtered.map((k, idx) => {
@@ -392,7 +392,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                         aria-label={isVisible ? t('keys.hideKeyAria') : t('keys.showKeyAria')}
                         title={isVisible ? t('keys.hide') : t('keys.show')}
                         onClick={() => setVisible((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
-                        className="h-7 w-7 p-0 font-mono text-xs tabular-nums"
+                        className="h-7 w-7 p-0 text-xs tabular-nums"
                       >
                         {isVisible ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
                       </Button>
@@ -400,7 +400,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                         variant="outline"
                         size="sm"
                         onClick={() => handleCopyPrefix(prefix)}
-                        className="h-7 font-mono text-xs tabular-nums"
+                        className="h-7 text-xs tabular-nums"
                       >
                         {copiedPrefix === prefix ? t('common.copied') : t('common.copy')}
                       </Button>
@@ -415,12 +415,12 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                           <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{t('keys.active')}</Badge>
                         )}
                       </span>
-                      <Button variant="destructive" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
+                      <Button variant="destructive" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="text-xs tabular-nums">
                         {t('keys.revoke')}
                       </Button>
                     </div>
                     {revokeErr && revokeId === k.id ? (
-                      <p className="font-mono text-[12px] tabular-nums break-words text-enterprise-danger" role="alert">
+                      <p className="text-[12px] tabular-nums break-words text-enterprise-danger" role="alert">
                         {revokeErr}
                       </p>
                     ) : null}
@@ -431,13 +431,13 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           )}
 
           {/* footer mono count */}
-          <div className="border-t border-enterprise-border bg-enterprise-surface px-4 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border-t border-enterprise-border bg-enterprise-surface px-4 py-2.5 text-xs tabular-nums text-enterprise-muted">
             {t('keys.footer', { total: keys.length, visible: sortedCount })}
           </div>
 
           {keys.length > 0 && (
             <details className="border-t border-enterprise-border bg-enterprise-surface">
-              <summary className="cursor-pointer select-none px-4 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
+              <summary className="cursor-pointer select-none px-4 py-2.5 text-xs tabular-nums text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
                 {t('keys.rawResponse')}
               </summary>
               <div className="px-4 pb-4">

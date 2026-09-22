@@ -27,23 +27,23 @@ export function QuoteForm({ w }: { w: DeployWizard }) {
           occupancy basis: platformFee + GPU usage, billed GPU-hours.
           Volume is customer-stated; the figure has no per-unit rates. */}
       <div className="border-t border-enterprise-border pt-3">
-        <div className="font-mono text-xs font-medium text-enterprise-text">{t('deployments.quote.title')}</div>
+        <div className="text-sm font-semibold text-enterprise-text">{t('deployments.quote.title')}</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           <div className="space-y-1">
-            <Label htmlFor="quote-reqs" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.reqsLabel')}</Label>
+            <Label htmlFor="quote-reqs" className="text-xs text-enterprise-muted">{t('deployments.quote.reqsLabel')}</Label>
             <Input id="quote-reqs" type="number" min={1} value={String(quoteReqs)} onChange={(e) => setQuoteReqs(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="quote-tokens" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.tokensLabel')}</Label>
+            <Label htmlFor="quote-tokens" className="text-xs text-enterprise-muted">{t('deployments.quote.tokensLabel')}</Label>
             <Input id="quote-tokens" type="number" min={1} value={String(quoteTokens)} onChange={(e) => setQuoteTokens(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="quote-conc" className="font-mono text-xs text-enterprise-muted">{t('deployments.quote.concLabel')}</Label>
+            <Label htmlFor="quote-conc" className="text-xs text-enterprise-muted">{t('deployments.quote.concLabel')}</Label>
             <Input id="quote-conc" type="number" min={1} value={String(quoteConc)} onChange={(e) => setQuoteConc(Math.max(1, Number(e.target.value) || 1))} className="h-8 font-mono text-xs" />
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={handleQuote} loading={quoteLoading} className="font-mono text-xs">
+          <Button size="sm" variant="outline" onClick={handleQuote} loading={quoteLoading} className="text-xs">
             {t('deployments.quote.submit')}
           </Button>
           {quoteErr ? <span className="font-mono text-xs text-enterprise-danger">{quoteErr}</span> : null}

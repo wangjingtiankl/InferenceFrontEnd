@@ -64,15 +64,15 @@ export function TrainingDetail() {
           <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
             <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
             <span aria-hidden="true" className="text-enterprise-muted"><ChevronRight className="h-3 w-3" aria-hidden="true" /></span>
-            <span aria-current="page" className="max-w-[28ch] truncate font-medium text-enterprise-text" title={id}>{id ?? '—'}</span>
+            <span aria-current="page" className="max-w-[28ch] truncate font-mono text-enterprise-text" title={id}>{id ?? '—'}</span>
           </nav>
           <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
-            <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
+            <h1 className="text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.noOrgTitle')}</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('trainingDetail.noOrgDesc')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.noOrgTitle')}</p>
+            <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('trainingDetail.noOrgDesc')}</p>
             <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.selectOrg')}</a>
           </div>
         </div>
@@ -82,7 +82,7 @@ export function TrainingDetail() {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <div className="flex items-center gap-2 font-mono text-xs text-enterprise-muted"><span className="h-3 w-3 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />{t('trainingDetail.loadingJob')}</div>
+          <div className="flex items-center gap-2 text-xs text-enterprise-muted"><span className="h-3 w-3 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />{t('trainingDetail.loadingJob')}</div>
         </div>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           {[0, 1, 2].map((i) => (
@@ -96,11 +96,11 @@ export function TrainingDetail() {
     return (
       <BlueprintShell>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.failedTitle')}</p>
+          <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.failedTitle')}</p>
           <p className="mt-1 font-mono text-xs break-all leading-5 text-enterprise-muted">{msg}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => q.refetch()} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
-            <Link to="/training" className="inline-flex min-h-8 items-center rounded-full bg-enterprise-inverse px-4 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+            <Link to="/training" className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border px-4 text-xs font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
           </div>
         </div>
       </BlueprintShell>
@@ -121,9 +121,9 @@ export function TrainingDetail() {
     return (
       <BlueprintShell>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('trainingDetail.notFoundTitle')}</p>
-          <p className="mt-1 font-mono text-xs text-enterprise-muted">{t('trainingDetail.notFoundDesc')}</p>
-          <Link to="/training" className="mt-3 inline-flex min-h-8 items-center rounded-full bg-enterprise-inverse px-4 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+          <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.notFoundTitle')}</p>
+          <p className="mt-1 text-xs text-enterprise-muted">{t('trainingDetail.notFoundDesc')}</p>
+          <Link to="/training" className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border px-4 text-xs font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
         </div>
       </BlueprintShell>
     )
@@ -261,7 +261,7 @@ export function TrainingDetail() {
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
+            <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
             <div className="flex items-center gap-1">
               <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{idStr}</h1>
               <IconButton
@@ -283,7 +283,7 @@ export function TrainingDetail() {
               <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={job.state}>{h.label}</Badge>
             )
           })()}
-          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
             <span className="text-center">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
           </span>
@@ -295,7 +295,7 @@ export function TrainingDetail() {
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
+              <h2 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.stageTitle')}</h2>
               <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.stageDesc', { ms: TRAINING_POLL_MS, active: TRAINING_ACTIVE_STATES.join(' / ') })}</p>
             </div>
           </BlueprintGridCell>
@@ -333,7 +333,7 @@ export function TrainingDetail() {
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.metaTitle')}</h2>
+              <h2 className="text-sm font-semibold text-enterprise-text">{t('trainingDetail.metaTitle')}</h2>
               <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.metaDesc', { ms: TRAINING_POLL_MS })}</p>
             </div>
           </BlueprintGridCell>
@@ -342,7 +342,7 @@ export function TrainingDetail() {
           </BlueprintGridCell>
           {hyper && (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
-              <h3 className="mb-2 font-mono text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
+              <h3 className="mb-2 text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
               <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
             </BlueprintGridCell>
           )}
