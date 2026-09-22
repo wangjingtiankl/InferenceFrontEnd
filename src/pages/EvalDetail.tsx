@@ -7,13 +7,14 @@ import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun, type RunResponse } from '@/lib/resources/evals'
-import { formatDateTimeLocale, shortId } from '@/lib/unwrap'
+import { formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive, isEvalTerminal } from '@/lib/states'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyableId } from '@/components/CopyableId'
+import { DetailList, type DetailItem } from '@/components/DetailList'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { Table, type Column } from '@/components/ui/table'
@@ -24,11 +25,11 @@ type ExampleRow = { index: number; input: string; expected: string; candidate: E
 
 function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, unknown>) => string): React.ReactNode {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Badge variant={score.score === 1 ? 'success' : 'danger'} className="px-1.5 py-0" title={score.detail}>
-        {score.score === 1 ? '✓ 1' : '✗ 0'}
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <Badge variant={score.score === 1 ? 'success' : 'danger'} className="shrink-0 whitespace-nowrap px-1.5 py-0 text-[11px]" title={score.detail}>
+        {score.score === 1 ? '✓1' : '✗0'}
       </Badge>
-      <span className="max-w-[220px] truncate text-enterprise-muted" title={score.actual}>
+      <span className="min-w-0 max-w-[220px] truncate text-enterprise-muted" title={score.actual}>
         {score.actual || t('eval.report.emptyActual')}
       </span>
     </span>
@@ -115,6 +116,34 @@ export function EvalDetail() {
   const report = runQ.data?.report ?? null
   const isTerminal = run ? isEvalTerminal(run.state) : false
 
+  // Meta field table — same DetailList vocabulary as other detail pages: IDs via
+  // CopyableId, scorer config as label/value rows, no inline '·' separators.
+  const metaItems: DetailItem[] = []
+  if (run) {
+    metaItems.push(
+      { key: 'candidate', label: t('eval.list.candidate'), value: <CopyableId id={run.candidateVersionId} len={12} /> },
+      { key: 'base', label: t('eval.list.base'), value: <CopyableId id={run.baseVersionId} len={12} /> },
+      { key: 'dataset', label: t('eval.list.dataset'), value: <CopyableId id={run.datasetId} len={12} /> },
+      { key: 'scorer', label: t('eval.scorerTypeLabel'), value: t(`eval.scorers.${run.scorer.type}`, { defaultValue: run.scorer.type }) },
+    )
+    if (run.scorer.type === 'judge') {
+      metaItems.push(
+        { key: 'judge', label: t('eval.judgeVersionLabel'), value: <CopyableId id={run.scorer.judgeVersionId} len={12} /> },
+        { key: 'rubric', label: t('eval.rubricLabel'), value: run.scorer.rubric },
+      )
+    } else {
+      metaItems.push(
+        { key: 'caseSensitive', label: t('eval.submit.caseSensitive'), value: run.scorer.caseSensitive ? t('common.yes') : t('common.no') },
+        { key: 'trimWhitespace', label: t('eval.submit.trimWhitespace'), value: run.scorer.trimWhitespace ? t('common.yes') : t('common.no') },
+      )
+    }
+    metaItems.push(
+      { key: 'examples', label: t('eval.detail.examplesLabel'), value: formatCount(run.examplesCount, locale) },
+      { key: 'gpu', label: t('eval.detail.gpuLabel'), value: run.gpuType },
+      { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateTimeLocale(run.createdAt, locale) },
+    )
+  }
+
   const columns: Array<Column<ExampleRow>> = [
     { id: 'index', header: '#', cell: (row) => <span className="tabular-nums text-enterprise-muted">{row.index}</span> },
     { id: 'input', header: t('eval.report.input'), cell: (row) => <span className="block max-w-[260px] truncate" title={row.input}>{row.input}</span> },
@@ -127,8 +156,10 @@ export function EvalDetail() {
     ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base.examples[i] }))
     : []
 
+  // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
+  // shell at 2xl so the content column doesn't leave a dead band on the right.
   return (
-    <BlueprintShell>
+    <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
@@ -188,49 +219,25 @@ export function EvalDetail() {
                     {t(`eval.report.winner.${report.comparison.winner}`)}
                   </Badge>
                 </div>
-                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
-                  {t('eval.report.avgScore')} {report.comparison.candidateAvgScore.toFixed(2)} <span className="text-enterprise-muted">vs</span> {report.comparison.baseAvgScore.toFixed(2)}
-                  <span className={`ml-2 text-base ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
+                {/* atomic chunks: wrap can only land between spans, so the
+                    "vs X (+Δ)" comparison never splits mid-phrase */}
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
+                  <span className="whitespace-nowrap">{t('eval.report.avgScore')} {report.comparison.candidateAvgScore.toFixed(2)}</span>
+                  <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {report.comparison.baseAvgScore.toFixed(2)}</span>
+                  <span className={`whitespace-nowrap text-base ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
                     ({report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)})
                   </span>
                 </p>
-                <p className="mt-1.5 font-mono text-xs text-enterprise-muted">
-                  {t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })} · {run.scorer.type} · {t('eval.list.dataset')} {shortId(run.datasetId)}
-                  {run.scorer.type === 'judge' ? ` · ${t('eval.verdict.judgeNote')}` : ''}
-                </p>
+                {run.scorer.type === 'judge' ? (
+                  <p className="mt-1.5 font-mono text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p>
+                ) : null}
               </div>
             ) : null}
 
-            {/* meta strip */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-bg px-4 py-3 font-mono text-xs text-enterprise-muted">
-              <span>{t('eval.list.candidate')}</span> <CopyableId id={run.candidateVersionId} />
-              <span aria-hidden="true">·</span>
-              <span>{t('eval.list.base')}</span> <CopyableId id={run.baseVersionId} />
-              <span aria-hidden="true">·</span>
-              <span>{t('eval.list.dataset')}</span> <CopyableId id={run.datasetId} />
-              <span aria-hidden="true">·</span>
-              <span>{t('eval.scorerTypeLabel')}: {run.scorer.type}</span>
-              <span aria-hidden="true">·</span>
-              {run.scorer.type === 'judge' ? (
-                <>
-                  <span>{t('eval.judgeVersionLabel')}</span> <CopyableId id={run.scorer.judgeVersionId} />
-                  <span aria-hidden="true">·</span>
-                  <span className="max-w-[280px] truncate" title={run.scorer.rubric}>{t('eval.rubricLabel')}: {run.scorer.rubric}</span>
-                  <span aria-hidden="true">·</span>
-                </>
-              ) : (
-                <>
-                  <span>{t('eval.submit.caseSensitive')}: {run.scorer.caseSensitive ? t('common.yes') : t('common.no')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{t('eval.submit.trimWhitespace')}: {run.scorer.trimWhitespace ? t('common.yes') : t('common.no')}</span>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              <span>{t('eval.examplesCount', { count: formatCount(run.examplesCount, locale) })}</span>
-              <span aria-hidden="true">·</span>
-              <span>{run.gpuType}</span>
-              <span aria-hidden="true">·</span>
-              <span>{formatDateTimeLocale(run.createdAt, locale)}</span>
+            {/* meta field table — DetailList stacks label/value on mobile so key-value
+                pairs never split across a wrap and no separator can dangle */}
+            <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
+              <DetailList items={metaItems} />
             </div>
 
             {/* non-terminal: evaluating placeholders (§6.3) */}
@@ -294,7 +301,7 @@ export function EvalDetail() {
                               <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                                 <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
                                 <span className="block">{t('eval.report.gpuSeconds')}: {formatCount(summary.gpuSeconds, locale)} · {summary.gpuType}</span>
-                                <span className="block">{t('common.labels.costCny')}: {formatPrice(summary.costCny, { locale })}</span>
+                                <span className="block">{t('common.labels.cost')}: {formatPrice(summary.costCny, { locale })}</span>
                               </div>
                             </div>
                           )
@@ -304,8 +311,10 @@ export function EvalDetail() {
                           <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
                             {report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)}
                           </p>
-                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.winnerLabel')}: <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">{t(`eval.report.winner.${report.comparison.winner}`)}</Badge></p>
-                          <p className="mt-2 font-mono text-xs leading-4 text-enterprise-muted">{t('eval.report.deltaDesc')}</p>
+                          <p className="font-mono text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
+                          <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
+                            <span className="block">{t('eval.report.winnerLabel')}: <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="whitespace-nowrap px-1.5 py-0">{t(`eval.report.winner.${report.comparison.winner}`)}</Badge></span>
+                          </div>
                         </div>
                       </div>
                     </div>

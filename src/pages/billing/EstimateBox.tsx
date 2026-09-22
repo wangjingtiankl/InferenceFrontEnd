@@ -238,7 +238,7 @@ export function EstimateBox() {
       </div>
 
       {dateError ? (
-        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -246,7 +246,7 @@ export function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+            <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>{t('common.retry')}</Button>
@@ -263,7 +263,7 @@ export function EstimateBox() {
               )}
             </div>
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('billing.estimate.rawEstimateTitle')}</div>
+              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-enterprise-text/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">
                 <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
               </div>

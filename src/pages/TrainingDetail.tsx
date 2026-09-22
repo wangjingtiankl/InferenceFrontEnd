@@ -8,30 +8,17 @@ import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { copyText, formatDateTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
-import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
-import { BlueprintShell, BlueprintGrid, BlueprintGridCell, PricingRow } from '@/components/blueprint'
+import { ChevronLeft, ChevronRight, Copy } from '@/components/ui/icon'
+import { IconButton } from '@/components/ui/icon-button'
+import { CopyableId } from '@/components/CopyableId'
+import { DetailList, type DetailItem } from '@/components/DetailList'
+import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { TrainingJob } from '@/types/api'
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
-
-function CopyBtn({ value, label }: { value: string; label?: string }) {
-  const { t } = useTranslation()
-  if (!value || value === '—') return null
-  return (
-    <button
-      type="button"
-      onClick={() => void navigator.clipboard.writeText(String(value))}
-      className="inline-flex h-6 shrink-0 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-1.5 text-[12px] font-medium leading-none text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-      title={label ? `${label}: ${value}` : value}
-      aria-label={`${t('common.copy')} ${label ?? value}`}
-    >
-      {t('common.copy')}
-    </button>
-  )
-}
 
 export function TrainingDetail() {
   const { t } = useTranslation()
@@ -80,7 +67,7 @@ export function TrainingDetail() {
             <span aria-current="page" className="max-w-[28ch] truncate font-medium text-enterprise-text" title={id}>{id ?? '—'}</span>
           </nav>
           <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+            <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
             <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
@@ -215,15 +202,55 @@ export function TrainingDetail() {
   if (hyper && (typeof hyper !== 'object' || Array.isArray(hyper) || Object.keys(hyper).length === 0)) hyper = null
 
   const idStr = String(job.id)
-  const baseModelIdStr = String(job.baseModelId ?? '—')
-  const baseVersionIdStr = String(job.baseVersionId ?? '—')
-  const datasetIdStr = String(job.datasetId ?? '—')
-  const sourceJobIdStr = sourceJobId ? String(sourceJobId) : '—'
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const isPolling = isTrainingActive(job.state)
 
+  const metaItems: DetailItem[] = [
+    { key: 'baseModelId', label: t('trainingDetail.label.baseModelId'), value: <CopyableId id={job.baseModelId} len={12} /> },
+    { key: 'baseVersionId', label: t('trainingDetail.label.baseVersionId'), value: <CopyableId id={job.baseVersionId} len={12} /> },
+    { key: 'datasetId', label: t('trainingDetail.label.datasetId'), value: <CopyableId id={job.datasetId} len={12} /> },
+    { key: 'method', label: t('trainingDetail.label.method'), value: String(job.method) },
+    { key: 'gpu', label: t('trainingDetail.label.gpuType_x_count'), value: `${job.gpuType} × ${job.gpuCount}` },
+    { key: 'sourceJobId', label: t('trainingDetail.label.sourceJobId'), value: <CopyableId id={sourceJobId ?? ''} len={12} /> },
+    {
+      key: 'outputVersionId',
+      label: t('trainingDetail.label.outputVersionId'),
+      value: job.outputVersionId ? (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <CopyableId id={outputVersionIdStr} len={12} />
+          {job.state === 'completed' && (
+            <Link to={`/models/${job.baseModelId}`} className="rounded-full border border-enterprise-border bg-enterprise-surface px-2 py-0.5 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.viewModelLineage')}</Link>
+          )}
+        </span>
+      ) : (
+        <span className="text-enterprise-muted">{t('trainingDetail.nullUntilCompleted')}</span>
+      ),
+    },
+    { key: 'resumeCount', label: t('trainingDetail.label.resumeCount'), value: <span className="tabular-nums">{resumeCount != null ? `${resumeCountNum}/${maxResume}` : '—'}</span> },
+    {
+      key: 'timestamps',
+      label: t('trainingDetail.label.created___updated'),
+      value: (
+        <span className="tabular-nums">
+          <span title={String(job.createdAt)}>{formatDateTimeLocale(job.createdAt, locale)}</span>
+          {' / '}
+          <span title={String(job.updatedAt)}>{formatDateTimeLocale(job.updatedAt, locale)}</span>
+        </span>
+      ),
+    },
+  ]
+  if (job.error) {
+    metaItems.push({
+      key: 'error',
+      label: t('trainingDetail.label.error'),
+      value: <span className="break-all text-enterprise-danger">{String(job.error)}</span>,
+    })
+  }
+
+  // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
+  // shell at 2xl so the content column doesn't leave a dead band on the right.
   return (
-    <BlueprintShell>
+    <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
         <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-xs text-enterprise-muted">
           <Link to="/training" className="rounded-full px-1 py-0.5 hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('trainingDetail.breadcrumbTraining')}</Link>
@@ -232,122 +259,39 @@ export function TrainingDetail() {
         </nav>
 
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
-          <h1 className="font-mono text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted break-all" title={idStr}>{idStr}</span>
-            <CopyBtn value={idStr} label="job id" />
-          </span>
+          <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
+            <div className="flex items-center gap-1">
+              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{idStr}</h1>
+              <IconButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-label={t('trainingDetail.copyJobId')}
+                title={idStr}
+                className="shrink-0"
+                onClick={() => void copyText(idStr)}
+              >
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </div>
+          </div>
           {(() => {
             const h = humanStateLabel(job.state, { t, domain: 'training' })
             return (
-              <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums" title={job.state}>{h.label}</Badge>
+              <Badge variant={stateBadge(job.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={job.state}>{h.label}</Badge>
             )
           })()}
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
-            <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
+            <span className="text-center">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
           </span>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
         </div>
 
-        {/* meta — blueprint grid with PricingRow density */}
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="space-y-1">
-              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.metaTitle')}</h2>
-              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.metaDesc', { ms: TRAINING_POLL_MS })}</p>
-            </div>
-          </BlueprintGridCell>
-          <PricingRow title={t('trainingDetail.label.baseModelId')} description={baseModelIdStr} badge="ULID" />
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.baseModelId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{baseModelIdStr}</span><CopyBtn value={String(job.baseModelId ?? '')} label="baseModelId" /></span>
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.baseVersionId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{baseVersionIdStr}</span><CopyBtn value={String(job.baseVersionId ?? '')} label="baseVersionId" /></span>
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.datasetId')}</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{datasetIdStr}</span><CopyBtn value={String(job.datasetId ?? '')} label="datasetId" /></span>
-            </div>
-          </BlueprintGridCell>
-          <PricingRow title={t('trainingDetail.label.method')} description={String(job.method)} badge={String(job.method)} />
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.gpuType_x_count')}</span>
-              <span className="font-mono text-xs tabular-nums text-enterprise-text">{job.gpuType} × {job.gpuCount}</span>
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.sourceJobId')}</span>
-              {sourceJobId ? (<span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums break-all text-enterprise-text"><span>{sourceJobIdStr}</span><CopyBtn value={String(sourceJobId)} label="sourceJobId" /></span>) : (<span className="font-mono text-xs text-enterprise-muted">—</span>)}
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.outputVersionId')}</span>
-              {job.outputVersionId ? (
-                <span className="inline-flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums break-all text-enterprise-text">
-                  <span>{outputVersionIdStr}</span><CopyBtn value={outputVersionIdStr} label="outputVersionId" />
-                  {job.state === 'completed' && (<Link to={`/models/${job.baseModelId}`} className="rounded-full border border-enterprise-border bg-enterprise-surface px-2 py-0.5 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.viewModelLineage')}</Link>)}
-                </span>
-              ) : (<span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.nullUntilCompleted')}</span>)}
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.resumeCount')}</span>
-              <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-enterprise-text"><span>{resumeCount ?? '—'}{resumeCount != null ? `  ${resumeCountNum}/${maxResume}` : ''}</span><Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge></span>
-            </div>
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.created___updated')}</span>
-              <span className="font-mono text-xs tabular-nums text-enterprise-text"><span title={String(job.createdAt)}>{formatDateTimeLocale(job.createdAt, locale)}</span>{' / '}<span title={String(job.updatedAt)}>{formatDateTimeLocale(job.updatedAt, locale)}</span></span>
-            </div>
-          </BlueprintGridCell>
-          {job.error && (
-            <BlueprintGridCell className="bg-enterprise-surface px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs text-enterprise-muted">{t('trainingDetail.label.error')}</span>
-                <span className="max-w-[60ch] break-all font-mono text-xs text-enterprise-danger">{job.error}</span>
-              </div>
-            </BlueprintGridCell>
-          )}
-          {hyper && (
-            <BlueprintGridCell className="bg-enterprise-surface p-4">
-              <h3 className="mb-2 font-mono text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
-              <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-                {Object.entries(hyper).map(([k, v]) => (
-                  <PricingRow key={k} title={k} description={String(v)} />
-                ))}
-              </BlueprintGrid>
-            </BlueprintGridCell>
-          )}
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => void q.refetch()} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.refresh')}</button>
-              <button onClick={() => void navigator.clipboard.writeText(idStr)} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.copyJobId')}</button>
-              {job.state === 'failed' && (
-                <span className="inline-flex items-center gap-2">
-                  <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-full focus-visible:ring-enterprise-indigo">{t('trainingDetail.resume')}</Button>
-                  <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
-                </span>
-              )}
-            </div>
-            {resumeMut.isError ? (<p className="mt-2 font-mono text-xs break-all text-enterprise-danger">{resumeMut.error instanceof Error ? resumeMut.error.message : t('training.toast.resumeFailed')}</p>) : null}
-          </BlueprintGridCell>
-        </BlueprintGrid>
-
-        {/* stage — blueprint grid */}
+        {/* stage — lifecycle first: for an active job the progress/stage area is the
+            headline, so it renders ahead of the ID metadata card */}
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
@@ -382,6 +326,38 @@ export function TrainingDetail() {
               <p className="text-xs text-enterprise-muted">{t('trainingDetail.currentStatus')} <span className="font-semibold text-enterprise-indigo">{t(`training.states.${job.state}`, { defaultValue: job.state })}</span></p>
               <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs leading-relaxed text-enterprise-muted">{t('trainingDetail.statusUpdates')} {job.state === 'failed' ? t('trainingDetail.canResume') : job.state === 'completed' ? t('trainingDetail.completedOk') : t('trainingDetail.inProgress')}</div>
             </div>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+
+        {/* meta — unified DetailList field table (label/value rows, IDs via CopyableId) */}
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('trainingDetail.metaTitle')}</h2>
+              <p className="text-xs leading-4 text-enterprise-muted">{t('trainingDetail.metaDesc', { ms: TRAINING_POLL_MS })}</p>
+            </div>
+          </BlueprintGridCell>
+          <BlueprintGridCell className="bg-enterprise-surface px-4 py-1">
+            <DetailList items={metaItems} />
+          </BlueprintGridCell>
+          {hyper && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <h3 className="mb-2 font-mono text-sm font-semibold text-enterprise-text">{t('trainingDetail.hyperparameters')}</h3>
+              <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
+            </BlueprintGridCell>
+          )}
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => void q.refetch()} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.refresh')}</button>
+              <button onClick={() => void navigator.clipboard.writeText(idStr)} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.copyJobId')}</button>
+              {job.state === 'failed' && (
+                <span className="inline-flex items-center gap-2">
+                  <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-full focus-visible:ring-enterprise-indigo">{t('trainingDetail.resume')}</Button>
+                  <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
+                </span>
+              )}
+            </div>
+            {resumeMut.isError ? (<p className="mt-2 font-mono text-xs break-all text-enterprise-danger">{resumeMut.error instanceof Error ? resumeMut.error.message : t('training.toast.resumeFailed')}</p>) : null}
           </BlueprintGridCell>
         </BlueprintGrid>
 

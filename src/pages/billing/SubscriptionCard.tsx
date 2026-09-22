@@ -107,7 +107,7 @@ export function SubscriptionCard() {
                   className="bg-enterprise-surface hover:bg-enterprise-raised"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-raised px-3 py-2">
-                  <span className="font-mono text-sm tabular-nums text-enterprise-subtle">
+                  <span className="font-mono text-sm tabular-nums text-enterprise-muted">
                     {t('billing.subscription.cashierNote')}
                   </span>
                   <Button
@@ -123,7 +123,7 @@ export function SubscriptionCard() {
               </div>
             ))}
             {!canCheckout ? (
-              <p className="border-t border-enterprise-border px-4 py-2 font-mono text-xs tabular-nums text-enterprise-subtle">
+              <p className="border-t border-enterprise-border px-4 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
                 {t('billing.subscription.checkoutUnavailable')}
               </p>
             ) : null}

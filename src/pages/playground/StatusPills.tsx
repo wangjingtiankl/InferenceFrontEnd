@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { Badge } from '@/components/ui/badge'
@@ -37,7 +38,7 @@ export function StatusPills({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 px-3 py-2"
+          className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-3 py-2"
         >
           <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.coldStartWarming')}>
             {t('playground.coldStartWarming')}
@@ -72,7 +73,7 @@ export function StatusPills({
         <div
           role="alert"
           aria-live="assertive"
-          className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
+          className="rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
         >
           {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
           {err}
@@ -92,7 +93,7 @@ export function StatusPills({
                     ? t('playground.retryAfter', { sec: retryAfter })
                     : t('playground.retry')}
               </Button>
-              <a href="/billing" className="text-xs underline hover:text-enterprise-danger">{t('playground.viewUsageBilling')}</a>
+              <Link to="/billing" className="text-xs underline hover:text-enterprise-danger">{t('playground.viewUsageBilling')}</Link>
               {retryCountdown !== null && retryCountdown > 0 && (
                 <span className="text-xs text-enterprise-danger">{t('playground.retryingIn', { sec: retryCountdown })}</span>
               )}
@@ -106,11 +107,11 @@ export function StatusPills({
               <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.aria.coldStart')}>
                 {t('playground.coldStartRetry', { sec: retryAfter !== null ? retryAfter : 5 })}
               </AnnouncementPill>
-              <a href={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
+              <Link to={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">
                 <Button size="sm" variant="outline" type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
                   {t('playground.viewDeployment', { name: deployment.trim() || '…' })}
                 </Button>
-              </a>
+              </Link>
               <Button size="sm" variant="outline" onClick={onRun} type="button" className="focus-visible:ring-enterprise-indigo">{t('playground.retry')}</Button>
               <span className="text-xs text-enterprise-danger">{t('playground.scalingFromZero')}</span>
             </div>

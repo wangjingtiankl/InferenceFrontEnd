@@ -37,34 +37,34 @@ export function UsageBlock({
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
           <div className="bg-enterprise-surface p-3">
-            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">
+            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-muted">
               {unit === 'cny' ? t('billing.cost') : t('common.labels.gpuSeconds')}
             </div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(usage.value)}>
               {valueMain}
             </div>
-            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">
+            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-muted">
               {unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'}
             </div>
           </div>
           <div className="bg-enterprise-surface p-3">
-            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-subtle">{t('observability.labels.aggregation')}</div>
+            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-muted">{t('observability.labels.aggregation')}</div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">
               {usage.aggregation} · {usage.source}
             </div>
-            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-subtle">
+            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-muted">
               {formatDateLocale(usage.periodStart, locale)} – {formatDateLocale(usage.periodEnd, locale)}
             </div>
           </div>
         </div>
         <Link
           to="/observability"
-          className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
         >
           {t('billing.viewByDeployment')}
         </Link>
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-enterprise-text/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>

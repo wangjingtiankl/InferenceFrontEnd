@@ -15,6 +15,7 @@ import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
+import type { BadgeVariant } from '@/components/ui/badge'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
@@ -49,6 +50,23 @@ function localToIso(raw: string): string | null {
 function reservationChargeCny(r: PoolReservation): number {
   const hours = (new Date(r.endsAt).getTime() - new Date(r.startsAt).getTime()) / 3_600_000
   return r.priceCnyPerGpuHour * r.nodeCount * hours
+}
+
+// State pills: semantic color on the TEXT inside an outline badge — keeps the
+// stateBadge() meaning but drops the saturated fill. Nested span (not a
+// className override) so the color wins regardless of CSS order.
+const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
+  default: 'text-enterprise-indigo',
+  secondary: '',
+  success: 'text-enterprise-success',
+  warning: 'text-enterprise-warning',
+  danger: 'text-enterprise-danger',
+  info: 'text-enterprise-indigo',
+  outline: '',
+}
+
+function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge>[1]): string {
+  return STATE_PILL_TEXT[stateBadge(state, domain)]
 }
 
 /**
@@ -157,7 +175,7 @@ export function Reservations() {
         id: 'price',
         header: t('reservations.table.price'),
         cell: (r) => (
-          <span className="tabular-nums text-enterprise-muted">
+          <span className="whitespace-nowrap tabular-nums text-enterprise-muted">
             {formatPrice(r.priceCnyPerGpuHour, { locale })}
             {t('reservations.perGpuHour')}
           </span>
@@ -166,20 +184,21 @@ export function Reservations() {
       {
         id: 'charge',
         header: t('reservations.table.charge'),
-        cell: (r) => <span className="tabular-nums text-enterprise-text">{formatPrice(reservationChargeCny(r), { locale })}</span>,
+        cell: (r) => <span className="whitespace-nowrap tabular-nums text-enterprise-text">{formatPrice(reservationChargeCny(r), { locale })}</span>,
       },
       {
         id: 'state',
         header: t('reservations.table.state'),
         cell: (r) => (
+          // 分工:徽标=生命周期状态,纯文字=窗口信息(不再叠第二枚徽标)
           <div className="flex items-center gap-1.5">
-            <Badge variant={stateBadge(r.state, 'reservation')} className="px-1.5 py-0">
-              {humanStateLabel(r.state, { t: tr, domain: 'reservation' }).label}
+            <Badge variant="outline" className="px-1.5 py-0">
+              <span className={statePillTextClass(r.state, 'reservation')}>
+                {humanStateLabel(r.state, { t: tr, domain: 'reservation' }).label}
+              </span>
             </Badge>
             {r.windowActive ? (
-              <Badge variant="info" className="px-1.5 py-0">
-                {t('reservations.inWindow')}
-              </Badge>
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.inWindow')}</span>
             ) : null}
           </div>
         ),
@@ -193,7 +212,7 @@ export function Reservations() {
         id: 'actions',
         header: t('reservations.table.actions'),
         headerClassName: 'text-right',
-        cellClassName: 'text-right',
+        cellClassName: 'text-right whitespace-nowrap',
         cell: (r) =>
           RESERVATION_CANCELLABLE_STATES.has(r.state) ? (
             <Button variant="outline" size="sm" onClick={() => setConfirmCancel(r)} className="font-mono text-xs tabular-nums">
@@ -250,6 +269,7 @@ export function Reservations() {
                 step="1"
                 value={nodeCount}
                 onChange={(e) => setNodeCount(e.target.value)}
+                placeholder={t('reservations.form.nodeCountPlaceholder')}
                 className="font-mono text-xs tabular-nums"
               />
             </div>
@@ -283,6 +303,9 @@ export function Reservations() {
             <Button type="submit" loading={create.isPending} disabled={!createReady}>
               {t('reservations.purchase')}
             </Button>
+            {!createReady ? (
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.fillRequiredHint')}</span>
+            ) : null}
           </div>
           {createErr && <ListError message={createErr} className="mt-3" />}
         </form>

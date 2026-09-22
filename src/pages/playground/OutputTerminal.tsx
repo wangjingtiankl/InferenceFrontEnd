@@ -57,11 +57,14 @@ export function OutputTerminal({
   onAbort,
 }: OutputTerminalProps) {
   const { t } = useTranslation()
+  // empty answer pane reads as a light placeholder; the dark terminal surface
+  // appears only once tokens (or a live stream) give it something to show.
+  const outputActive = output.length > 0 || isStreaming
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <TerminalCard
-        title={t('playground.terminalTitle', { model: deployment.trim() || 'no model' })}
+        title={t('playground.terminalTitle', { model: deployment.trim() || t('playground.noDeployment') })}
         subtitle={t('playground.terminalSubtitle', { path: ROUTE_PATH[modelRoute] })}
         headerAction={
           <div className="flex items-center gap-2">
@@ -107,7 +110,7 @@ export function OutputTerminal({
               tabIndex={0}
               aria-label={t('playground.aria.modelOutput')}
               aria-live="polite"
-              className="max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-sm leading-6 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              className={`max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${outputActive ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
             >
               {output}
               {isStreaming && <span className="landing-cursor" aria-hidden="true">▌</span>}
@@ -148,24 +151,24 @@ export function OutputTerminal({
       <Card>
         <CardHeader>
           <CardTitle>{t('playground.eventsTitle')}</CardTitle>
-          <CardDescription aria-live="polite">{t('playground.eventsTitle')} ({rawEvents.length})</CardDescription>
+          <CardDescription aria-live="polite">
+            {rawEvents.length ? t('playground.eventsCount', { count: rawEvents.length }) : t('playground.streamingAppear')}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <details open={rawEvents.length > 0} className="group">
             <summary className="cursor-pointer list-none text-xs font-medium text-enterprise-muted group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo rounded-none">
               <span className="inline-flex items-center gap-1">{t('playground.showEvents')}</span>
-              <span className="ml-2 font-mono text-xs">({rawEvents.length})</span>
             </summary>
             <pre
               ref={eventsRef}
-              className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border bg-enterprise-terminal p-4 font-mono text-xs leading-5 text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              className={`max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-xs leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${rawEvents.length ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
               tabIndex={0}
               aria-label={t('playground.rawSseAria')}
             >
               {rawEvents.length ? rawEvents.join('\n') : t('playground.noEvents')}
             </pre>
           </details>
-          {!rawEvents.length && <p className="mt-2 text-xs text-enterprise-muted">{t('playground.streamingAppear')}</p>}
         </CardContent>
       </Card>
     </div>

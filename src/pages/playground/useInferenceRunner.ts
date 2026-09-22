@@ -18,7 +18,7 @@ export type InferenceRunParams = {
 }
 
 export type InferenceRunnerOptions = {
-  deploymentRef: RefObject<HTMLInputElement | null>
+  deploymentRef: RefObject<HTMLSelectElement | null>
   apiKeyRef: RefObject<HTMLInputElement | null>
   restoreDemoKey: () => void
   resetFollow: () => void

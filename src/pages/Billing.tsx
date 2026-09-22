@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
-import { Calendar } from 'lucide-react'
 import { Loader2 } from '@/components/ui/icon'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
@@ -91,7 +90,7 @@ export function Billing() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         titleKey="billing.title"
         descriptionKey="billing.headerDescription"
@@ -107,33 +106,27 @@ export function Billing() {
             <legend className="sr-only">{t('billing.dateRangeLegend')}</legend>
             <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="billing-from" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.fromDate')}</Label>
-              <div className="relative">
-                <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-enterprise-muted" aria-hidden="true" />
-                <Input
-                  id="billing-from"
-                  type="date"
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-sm tabular-nums"
-                  aria-invalid={isRangeInvalid || !!dateError}
-                />
-              </div>
+              <Input
+                id="billing-from"
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-sm tabular-nums"
+                aria-invalid={isRangeInvalid || !!dateError}
+              />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="billing-to" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.toDate')}</Label>
-              <div className="relative">
-                <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-enterprise-muted" aria-hidden="true" />
-                <Input
-                  id="billing-to"
-                  type="date"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="w-full min-w-[10rem] max-w-[10rem] flex-1 pl-8 font-mono text-sm tabular-nums"
-                  aria-invalid={isRangeInvalid || !!dateError}
-                />
-              </div>
+              <Input
+                id="billing-to"
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-sm tabular-nums"
+                aria-invalid={isRangeInvalid || !!dateError}
+              />
             </div>
-            <div className="bg-enterprise-raised rounded-full p-1 flex gap-1">
+            <div className="bg-enterprise-raised rounded-full p-1 flex gap-1 border border-enterprise-border">
               <button
                 type="button"
                 aria-pressed={isSevenActive}
@@ -171,7 +164,7 @@ export function Billing() {
         }
       />
       {dateError ? (
-        <div className="border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -185,19 +178,27 @@ export function Billing() {
       {/* Usage strip — the real aggregates: inference/training GPU-seconds + storage CNY */}
       <BlueprintGrid>
         <BlueprintGridCell>
-          <div className="flex flex-wrap items-baseline gap-4">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div className="flex flex-col gap-1">
-              <AnimatedCny className="font-mono text-xl font-semibold tabular-nums text-enterprise-text" value={usageReady ? (storageUsage?.value ?? 0) : 0} />
+              <AnimatedCny className="font-mono text-3xl font-semibold tabular-nums leading-none text-enterprise-text" value={usageReady ? (storageUsage?.value ?? 0) : 0} />
               <span className="font-mono text-sm tabular-nums text-enterprise-muted">
-                {t('billing.storageLabel')} {t('billing.currencyCny')} <span aria-hidden="true">·</span> {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+                {t('billing.storageCostLabel')}
                 {!hasAnyData && usageReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
               </span>
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+                {t('billing.billingPeriodLabel')} {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+              </span>
             </div>
-            <div className="flex flex-wrap items-baseline gap-2 font-mono text-sm tabular-nums text-enterprise-muted">
-              <span>{t('billing.inferenceLabel')} {formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s</span>
-              <span aria-hidden="true">·</span>
-              <span>{t('billing.trainingLabel')} {formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s</span>
-            </div>
+            <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 font-mono text-sm tabular-nums">
+              <div className="flex items-baseline gap-1.5">
+                <dt className="text-enterprise-muted">{t('billing.inferenceUsageTitle')}</dt>
+                <dd className="text-enterprise-text">{formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s</dd>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <dt className="text-enterprise-muted">{t('billing.trainingUsageTitle')}</dt>
+                <dd className="text-enterprise-text">{formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s</dd>
+              </div>
+            </dl>
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {lastFetchedAt ? (
                 <span className="font-mono text-sm tabular-nums text-enterprise-muted">
@@ -209,13 +210,13 @@ export function Billing() {
               </Button>
             </div>
           </div>
-          <p className="mt-3 font-mono text-sm tabular-nums text-enterprise-subtle">
+          <p className="mt-3 font-mono text-sm tabular-nums text-enterprise-muted">
             {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
           </p>
           {hasAnyData ? (
             <Link
               to="/observability"
-              className="mt-2 inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:text-[#818cf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="mt-2 inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.viewByDeployment')}
             </Link>
@@ -322,9 +323,9 @@ export function Billing() {
             {t('billing.quickRefsTitle')}
           </div>
           {[
-            { n: '01', t: t('billing.inferenceLabel'), d: `${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
-            { n: '02', t: t('billing.trainingLabel'), d: `${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
-            { n: '03', t: t('billing.storageLabel'), d: `${cnyFmt.format(storageUsage?.value ?? 0)} ${t('billing.inRangeSuffix')}` },
+            { n: '01', t: t('billing.inferenceUsageTitle'), d: `${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
+            { n: '02', t: t('billing.trainingUsageTitle'), d: `${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
+            { n: '03', t: t('billing.storageUsageTitle'), d: `${cnyFmt.format(storageUsage?.value ?? 0)} ${t('billing.inRangeSuffix')}` },
           ].map((r) => (
             <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-enterprise-surface hover:bg-enterprise-raised" />
           ))}

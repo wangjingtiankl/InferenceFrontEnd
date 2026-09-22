@@ -54,7 +54,7 @@ function PlaygroundInner() {
     next.set('tab', tab)
     setSearchParams(next, { replace: true })
   }
-  const deploymentRef = useRef<HTMLInputElement>(null)
+  const deploymentRef = useRef<HTMLSelectElement>(null)
   const keyField = useApiKeyField(activeOrgId)
   // run()/clear() reset auto-follow synchronously; the follow hook exists only
   // after this render commits, so its reset arrives via this ref indirection.
@@ -82,6 +82,7 @@ function PlaygroundInner() {
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
+  const canClear = runner.output.length > 0 || runner.rawEvents.length > 0 || runner.err !== null || runner.coldStart !== null
 
   const isModelMissing = runner.errCode?.includes('MODEL_FIELD_MISSING') || runner.errCode === 'api-gateway.MODEL_FIELD_MISSING'
   const isAuthMissing = runner.errCode?.includes('AUTH_MISSING') || runner.errCode === 'api-gateway.AUTH_MISSING'
@@ -99,11 +100,11 @@ function PlaygroundInner() {
   const onRun = () => void runner.run(runParams)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <PageHeader
         titleKey="playground.title"
         actions={
-          <Badge variant="outline" className="font-mono text-xs" aria-label={t('playground.secureInference')}>
+          <Badge variant="secondary" className="cursor-default font-mono text-xs" aria-label={t('playground.secureInference')}>
             {t('playground.secureInference')}
           </Badge>
         }
@@ -115,7 +116,7 @@ function PlaygroundInner() {
           role="tab"
           aria-selected={activeTab === 'experience'}
           onClick={() => setActiveTab('experience')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
+          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.experience', { defaultValue: '体验' })}
         </button>
@@ -124,7 +125,7 @@ function PlaygroundInner() {
           role="tab"
           aria-selected={activeTab === 'keys'}
           onClick={() => setActiveTab('keys')}
-          className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
+          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.keys', { defaultValue: '密钥' })}
         </button>
@@ -139,6 +140,7 @@ function PlaygroundInner() {
             deploymentRef={deploymentRef}
             allDeployments={allDeployments}
             streamableDeployments={streamableDeployments}
+            deploymentsLoaded={deps.data !== undefined}
             isDeploymentInvalid={isDeploymentInvalid}
             isModelMissing={isModelMissing}
             isAuthMissing={isAuthMissing}
@@ -158,6 +160,7 @@ function PlaygroundInner() {
             loading={runner.loading}
             isStreaming={runner.isStreaming}
             showUndo={runner.showUndo}
+            canClear={canClear}
             onRun={onRun}
             onAbort={runner.abort}
             onClear={runner.clear}

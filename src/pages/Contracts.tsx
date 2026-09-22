@@ -22,6 +22,8 @@ import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
+import type { BadgeVariant } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
@@ -49,6 +51,23 @@ function yuanToCents(raw: string): number | null {
   const n = Number(raw)
   if (!raw.trim() || !Number.isFinite(n) || n <= 0) return null
   return Math.round(n * 100)
+}
+
+// State pills: semantic color on the TEXT inside an outline badge — keeps the
+// stateBadge() meaning but drops the saturated fill (audit: 描边变体优先).
+// Nested span (not a className override) so the color wins regardless of CSS order.
+const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
+  default: 'text-enterprise-indigo',
+  secondary: '',
+  success: 'text-enterprise-success',
+  warning: 'text-enterprise-warning',
+  danger: 'text-enterprise-danger',
+  info: 'text-enterprise-indigo',
+  outline: '',
+}
+
+function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge>[1]): string {
+  return STATE_PILL_TEXT[stateBadge(state, domain)]
 }
 
 /**
@@ -236,15 +255,20 @@ export function Contracts() {
       id: 'state',
       header: t('contracts.table.state'),
       cell: (o) => (
+        // Single true status: overdue wins over the order state (a confirmed
+        // order past its close date reads as 逾期, not 有效+逾期 both).
         <div className="flex items-center gap-1.5">
-          <Badge variant={stateBadge(o.state)} className="px-1.5 py-0">
-            {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
-          </Badge>
           {o.overdue ? (
-            <Badge variant="warning" className="px-1.5 py-0">
-              {t('contracts.overdue')}
+            <Badge variant="outline" className="px-1.5 py-0">
+              <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
             </Badge>
-          ) : null}
+          ) : (
+            <Badge variant="outline" className="px-1.5 py-0">
+              <span className={statePillTextClass(o.state, 'contract')}>
+                {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
+              </span>
+            </Badge>
+          )}
         </div>
       ),
     },
@@ -322,21 +346,24 @@ export function Contracts() {
           <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-baseline gap-4">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-2xl font-semibold tabular-nums text-enterprise-text">
                 {formatPrice(bal.balanceCents / 100, { locale })}
               </span>
-              <Badge variant={stateBadge(bal.state)} className="px-1.5 py-0">
-                {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
-              </Badge>
               {bal.overdue ? (
-                <Badge variant="warning" className="px-1.5 py-0">
-                  {t('contracts.overdue')}
+                <Badge variant="outline" className="px-1.5 py-0">
+                  <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
                 </Badge>
-              ) : null}
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+              ) : (
+                <Badge variant="outline" className="px-1.5 py-0">
+                  <span className={statePillTextClass(bal.state, 'balance')}>
+                    {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
+                  </span>
+                </Badge>
+              )}
+              <Badge variant="outline" className="px-1.5 py-0">
                 {bal.expiresAt ? t('contracts.balanceExpires', { date: formatDateLocale(bal.expiresAt, locale) }) : t('contracts.balanceNoExpiry')}
-              </span>
+              </Badge>
               <CopyableId id={bal.id} />
             </div>
             {entries.isLoading ? (
@@ -345,9 +372,9 @@ export function Contracts() {
               <div className="overflow-x-auto">
                 <table className="w-full font-mono text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-enterprise-border text-left text-enterprise-subtle">
+                    <tr className="border-b border-enterprise-border text-left text-enterprise-muted">
                       <th className="py-2 pr-4 font-medium">{t('contracts.entries.direction')}</th>
-                      <th className="py-2 pr-4 font-medium">{t('contracts.entries.amount')}</th>
+                      <th className="py-2 pr-4 text-right font-medium">{t('contracts.entries.amount')}</th>
                       <th className="py-2 pr-4 font-medium">{t('contracts.entries.meterKey')}</th>
                       <th className="py-2 font-medium">{t('contracts.entries.at')}</th>
                     </tr>
@@ -356,11 +383,11 @@ export function Contracts() {
                     {(entries.data ?? []).map((en) => (
                       <tr key={en.id} className="border-b border-enterprise-border/50 text-enterprise-muted">
                         <td className="py-1.5 pr-4">
-                          <Badge variant={en.direction === 'credit' ? 'success' : 'warning'} className="px-1.5 py-0">
-                            {t(`contracts.entries.${en.direction}`)}
-                          </Badge>
+                          {t(`contracts.entries.${en.direction}`)}
                         </td>
-                        <td className="py-1.5 pr-4 text-enterprise-text">{formatPrice(en.amountCents / 100, { locale })}</td>
+                        <td className={cn('py-1.5 pr-4 text-right', en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text')}>
+                          {en.direction === 'credit' ? '+' : '−'}{formatPrice(en.amountCents / 100, { locale })}
+                        </td>
                         <td className="py-1.5 pr-4">{en.meterKey ?? '—'}</td>
                         <td className="py-1.5">{formatDateLocale(en.createdAt, locale)}</td>
                       </tr>
@@ -462,8 +489,8 @@ export function Contracts() {
               />
             </div>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex-1 space-y-1.5 sm:max-w-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
               <Label htmlFor="order-reservation" className="font-mono text-xs tabular-nums tracking-wide">
                 {t('contracts.reservationId')}
               </Label>
@@ -475,6 +502,11 @@ export function Contracts() {
                 className="font-mono text-xs tabular-nums"
               />
             </div>
+          </div>
+          <div className="flex items-center justify-end gap-3">
+            {!createReady ? (
+              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.createRequiredHint')}</span>
+            ) : null}
             <Button type="submit" loading={create.isPending} disabled={!createReady}>
               {t('contracts.createOrder')}
             </Button>
