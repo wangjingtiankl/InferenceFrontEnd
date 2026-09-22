@@ -252,6 +252,14 @@
     "noOrgHint": "Each organization keeps its own models and deployments.",
     "noOrgHint2": "Use the switcher at the top to create or pick one.",
     "selectOrgAtTop": "Select organization at top",
+    "glance": {
+      "deployments": "Deployments",
+      "usage": "Usage this month",
+      "viewAll": "View all",
+      "inference": "Inference",
+      "training": "Training",
+      "noDeployments": "No deployments yet"
+    },
     "checklist": {
       "upload": {
         "title": "Upload model",
@@ -740,7 +748,16 @@
       "viewLogs": "View logs →",
       "polling": "updating",
       "newDeploy": "New deployment",
-      "open": "Open"
+      "open": "Open",
+      "filterAria": "Filter deployments by state group",
+      "noMatch": "No deployments match"
+    },
+    "filter": {
+      "all": "All",
+      "servable": "Servable",
+      "working": "Working",
+      "dormant": "Dormant",
+      "failed": "Failed"
     },
     "toast": {
       "sizingReadyTitle": "Estimate ready",

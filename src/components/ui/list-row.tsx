@@ -32,6 +32,8 @@ type ListRowProps = {
   defaultExpanded?: boolean
   className?: string
   titleHref?: string
+  /** 标题用等宽 — 部署名这类 API 标识符按 mono 渲染（与 CopyableId 同一约定） */
+  titleMono?: boolean
 }
 
 export function ListRow({
@@ -50,6 +52,7 @@ export function ListRow({
   ariaLabel,
   defaultExpanded = false,
   className,
+  titleMono = false,
 }: ListRowProps) {
   const { t } = useTranslation()
   const locale = useLocale((s) => s.locale)
@@ -120,7 +123,7 @@ export function ListRow({
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-semibold tracking-tight text-enterprise-text">{title}</span>
+          <span className={cn('truncate text-sm font-semibold tracking-tight text-enterprise-text', titleMono && 'font-mono')}>{title}</span>
           {badgeNode}
           {primarySpec != null && primarySpec !== '' ? (
             <span className="font-mono text-xs text-enterprise-muted">{primarySpec}</span>

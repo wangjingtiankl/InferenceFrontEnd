@@ -252,6 +252,14 @@
     "noOrgHint": "每个组织有自己的模型与部署，互不干扰。",
     "noOrgHint2": "用顶部切换器创建或选一个。",
     "selectOrgAtTop": "在顶部选择组织",
+    "glance": {
+      "deployments": "部署状态",
+      "usage": "本月用量",
+      "viewAll": "查看全部",
+      "inference": "推理",
+      "training": "训练",
+      "noDeployments": "暂无部署"
+    },
     "checklist": {
       "upload": {
         "title": "上传模型",
@@ -740,7 +748,16 @@
       "viewLogs": "查看日志 →",
       "polling": "更新中",
       "newDeploy": "新建部署",
-      "open": "打开"
+      "open": "打开",
+      "filterAria": "按状态分组筛选部署",
+      "noMatch": "没有匹配的部署"
+    },
+    "filter": {
+      "all": "全部",
+      "servable": "可调用",
+      "working": "进行中",
+      "dormant": "已休眠",
+      "failed": "失败"
     },
     "toast": {
       "sizingReadyTitle": "预估完成",

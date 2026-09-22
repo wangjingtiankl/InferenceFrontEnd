@@ -166,6 +166,8 @@
     --radius-row: 12px;
     --radius-card: 16px;
     --radius-container: 24px;
+    /* 控件统一高度 — button/input/select 同一个数，整页对齐（对齐纪律参考 Vercel 36px） */
+    --control-h: 2.5rem;
     /* 02 semantic aliases — Paper×Clay×Sage (additive; zero visual change) */
     --ink: var(--foreground);
     --ink-muted: var(--muted-foreground);

@@ -84,7 +84,6 @@ export function Deployments() {
             {/* 首位动作：新建部署 — 展开/收起向导面板 */}
             <Button
               size="sm"
-              variant="secondary"
               onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
               aria-expanded={wizardOpen}
               aria-controls="deploy-wizard-panel"

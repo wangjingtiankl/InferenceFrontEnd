@@ -8,12 +8,13 @@ import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
-import { fetchInferenceUsage, billingKeys } from '@/lib/resources/billing'
-import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/resources/billing'
+import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { formatCount } from '@/lib/format'
+import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -191,6 +192,12 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
+  const trainingBilling = useOrgQuery(
+    billingKeys.training(month.start, month.end),
+    (orgId) => fetchTrainingUsage(orgId, month.start, month.end),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
+
   if (!activeOrgId) {
     return (
       <BlueprintShell>
@@ -358,6 +365,7 @@ export function Dashboard() {
   )
 
   const monthlyGpuSeconds = billing.data?.usage.value
+  const monthlyTrainingSeconds = trainingBilling.data?.usage.value
 
   const completedJob = jobs.find((j) => String((j as unknown as Record<string, unknown>).state) === 'completed') as unknown as Record<string, unknown> | undefined
   const incrementVisible = !!completedJob
@@ -381,6 +389,92 @@ export function Dashboard() {
     <div className="space-y-4">
       {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
       <PageHeader titleKey="dashboard.title" />
+
+      {/* 一览 — org 一旦有活动数据就置顶：左=部署实时状态，右=本月用量（参照 Vercel overview 的 Usage+Projects 双栏） */}
+      {hasDeps || hasJobs ? (
+        <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
+                {t('dashboard.glance.deployments', { defaultValue: '部署状态' })}
+              </h3>
+              <Link
+                to="/deployments"
+                className="inline-flex min-h-7 items-center text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+              >
+                {t('dashboard.glance.viewAll', { defaultValue: '查看全部' })} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            {hasDeps ? (
+              <ul className="mt-1 divide-y divide-enterprise-border">
+                {deploymentsList.slice(0, 5).map((d) => {
+                  const dr = d as unknown as Record<string, unknown>
+                  const s = String(dr.state ?? 'unknown')
+                  const h = humanStateLabel(s, { t, domain: 'deployment' })
+                  const rel = formatRelativeTimeLocale(dr.createdAt, locale)
+                  return (
+                    <li key={String(dr.id)}>
+                      <Link
+                        to={`/deployments/${String(dr.id)}`}
+                        className="group flex items-center gap-2.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      >
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: stateColorHex(s) }} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate font-mono text-sm text-enterprise-text group-hover:text-enterprise-indigo">
+                          {String(dr.name ?? shortId(String(dr.id ?? '')))}
+                        </span>
+                        <span className="shrink-0 text-xs text-enterprise-muted">{h.label}</span>
+                        <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">
+                          {String(dr.gpuType ?? '—')}×{String(dr.gpuCount ?? '—')}
+                        </span>
+                        <span className="shrink-0 font-mono text-xs text-enterprise-subtle" title={rel.title}>{rel.label}</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="mt-3 text-xs leading-5 text-enterprise-muted">
+                {t('dashboard.glance.noDeployments', { defaultValue: '暂无部署' })}
+              </p>
+            )}
+          </BlueprintGridCell>
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
+                {t('dashboard.glance.usage', { defaultValue: '本月用量' })}
+              </h3>
+              <Link
+                to="/billing"
+                className="inline-flex min-h-7 items-center text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+              >
+                {t('dashboard.billing.viewBilling', { defaultValue: '查看账单' })} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <div className="mt-2 space-y-2">
+              {billing.isError ? (
+                <p className="font-mono text-xs text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</p>
+              ) : (
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-xs text-enterprise-muted">{t('dashboard.glance.inference', { defaultValue: '推理' })}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
+                    {billing.isLoading ? '…' : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} GPU·s`}
+                  </span>
+                </div>
+              )}
+              {trainingBilling.isError ? (
+                <p className="font-mono text-xs text-enterprise-danger">{formatApiError(trainingBilling.error, String(trainingBilling.error))}</p>
+              ) : (
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-xs text-enterprise-muted">{t('dashboard.glance.training', { defaultValue: '训练' })}</span>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
+                    {trainingBilling.isLoading ? '…' : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} GPU·s`}
+                  </span>
+                </div>
+              )}
+            </div>
+          </BlueprintGridCell>
+        </BlueprintGrid>
+      ) : null}
 
       <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
