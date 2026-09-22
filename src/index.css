@@ -188,8 +188,8 @@
     --shadow-clay-glow: 0 2px 8px oklch(0.58 0.14 35 / 0.25);
     /* Enterprise Black — Landing philosophy single source (hardcode mirror) */
     --enterprise-bg: #000000;
-    --enterprise-surface: #111113;
-    --enterprise-surface-raised: #0a0a0a;
+    --enterprise-surface: #16161a;
+    --enterprise-surface-raised: #1e1e23;
     --enterprise-terminal: #11112b;
     --enterprise-border: #222225;
     --enterprise-border-strong: #2a2a2e;
@@ -211,9 +211,9 @@
   /* 浅色主题重映射 — 控制台、Landing 与登录/注册页均跟随 .light（卡片含在内）。
      终端面板 --enterprise-terminal 在浅色下保持深色（与 index.css「代码块暗色基底」先例一致）。 */
   .light {
-    --enterprise-bg: #ffffff;
-    --enterprise-surface: #f4f4f5;
-    --enterprise-surface-raised: #ebebee;
+    --enterprise-bg: #fafafa;
+    --enterprise-surface: #ffffff;
+    --enterprise-surface-raised: #f4f4f5;
     --enterprise-border: #e2e2e6;
     --enterprise-border-strong: #cfcfd6;
     --enterprise-border-subtle: #ececef;
@@ -235,8 +235,8 @@
      作用域覆盖后代全部 enterprise token，:root 深色值原样钉住。 */
   .light .landing-keep-dark {
     --enterprise-bg: #000000;
-    --enterprise-surface: #111113;
-    --enterprise-surface-raised: #0a0a0a;
+    --enterprise-surface: #16161a;
+    --enterprise-surface-raised: #1e1e23;
     --enterprise-terminal: #11112b;
     --enterprise-border: #222225;
     --enterprise-border-strong: #2a2a2e;

@@ -359,7 +359,7 @@ export function Datasets() {
               <button
                 type="button"
                 onClick={() => setFormatFilter('all')}
-                className={`inline-flex h-7 items-center rounded-full border px-3 font-mono text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === 'all' ? 'border-[#FAFAFA] bg-enterprise-inverse text-enterprise-on-inverse' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text hover:bg-enterprise-raised'}`}
+                className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
                 aria-pressed={formatFilter === 'all'}
               >{t('datasets.filter.all')}</button>
               {formats.map((f) => (
@@ -367,7 +367,7 @@ export function Datasets() {
                   key={f}
                   type="button"
                   onClick={() => setFormatFilter(f)}
-                  className={`inline-flex h-7 items-center rounded-full border px-3 font-mono text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === f ? 'border-[#FAFAFA] bg-enterprise-inverse text-enterprise-on-inverse' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text hover:bg-enterprise-raised'}`}
+                  className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
                   aria-pressed={formatFilter === f}
                 >
                   {f}
@@ -430,7 +430,7 @@ export function Datasets() {
                   el?.focus()
                 }, 60)
               }}
-              className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+              className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-indigo-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
             >
               {t('datasets.empty.createFirst')}
             </button>

@@ -134,7 +134,7 @@ export function EmptyState({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex min-h-[188px] flex-col items-center justify-center gap-3 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-6 py-8 text-center font-mono shadow-none',
+        'flex min-h-[188px] flex-col items-center justify-center gap-3 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-6 py-8 text-center shadow-none',
         className,
       )}
     >
@@ -148,21 +148,21 @@ export function EmptyState({
             <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-enterprise-text text-balance" style={{ fontSize: '17px' }}>
               {valueLine}
             </h3>
-            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
+            {hint ? <p className="mx-auto max-w-[60ch] text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
             {description ? (
-              <p className="mx-auto max-w-[60ch] font-mono text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
+              <p className="mx-auto max-w-[60ch] text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
             ) : null}
           </>
         ) : (
           <>
-            {title ? <h3 className="font-mono text-sm font-semibold leading-none tracking-tight text-enterprise-text text-balance">{title}</h3> : null}
-            {hint ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
+            {title ? <h3 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text text-balance">{title}</h3> : null}
+            {hint ? <p className="mx-auto max-w-[60ch] text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
             {description ? (
-              <p className="mx-auto max-w-[60ch] font-mono text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
+              <p className="mx-auto max-w-[60ch] text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
             ) : null}
           </>
         )}
-        {example ? <p className="mx-auto max-w-[60ch] font-mono text-sm leading-4 text-enterprise-subtle text-balance">{example}</p> : null}
+        {example ? <p className="mx-auto max-w-[60ch] text-sm leading-4 text-enterprise-subtle text-balance">{example}</p> : null}
       </div>
 
       <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
@@ -174,7 +174,7 @@ export function EmptyState({
             variant="outline"
             size="default"
             onClick={onClearFilters}
-            className="min-h-11 rounded-full border-enterprise-border bg-enterprise-surface px-4 font-mono text-sm font-medium text-enterprise-text hover:bg-enterprise-raised hover:text-enterprise-text"
+            className="min-h-11 rounded-full border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised hover:text-enterprise-text"
           >
             {resolvedClearLabel}
           </Button>
@@ -183,7 +183,7 @@ export function EmptyState({
       </div>
 
       {isFiltered && !onClearFilters && !secondaryAction && !action ? (
-        <p className="font-mono text-sm text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
+        <p className="text-sm text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
       ) : null}
     </div>
   )

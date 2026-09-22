@@ -47,5 +47,5 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 Select.displayName = 'Select'
 
 export const Label = ({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
-  <label className={cn('font-mono text-xs font-medium tracking-tight text-enterprise-muted', className)} {...props} />
+  <label className={cn('text-xs font-medium tracking-tight text-enterprise-muted', className)} {...props} />
 )

@@ -22,9 +22,9 @@ const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n
 
 // enterprise sharp nav — 0 radius, hairline #222225, indigo focus
 const pillLinkBase =
-  'inline-flex h-10 items-center border border-transparent px-3 font-mono text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
-  'flex h-10 items-center justify-between border border-transparent px-3 font-mono text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+  'flex h-10 items-center justify-between border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
 export function Layout() {
   const { t } = useTranslation()
@@ -177,7 +177,7 @@ export function Layout() {
                     type="submit"
                     size="sm"
                     disabled={!newOrg.trim() || creating}
-                    className="h-10 shrink-0 whitespace-nowrap border border-transparent bg-enterprise-inverse px-3 font-mono text-xs text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                    className="h-10 shrink-0 whitespace-nowrap border border-transparent bg-enterprise-indigo px-3 text-xs font-medium text-white hover:bg-enterprise-indigo-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                   >
                     {t('layout.create')}
                   </Button>
@@ -187,7 +187,7 @@ export function Layout() {
                     variant="ghost"
                     onClick={() => setShowCreate(false)}
                     aria-label={t('layout.close')}
-                    className="h-10 w-10 shrink-0 border border-transparent p-0 font-mono text-xs text-enterprise-subtle hover:text-enterprise-text"
+                    className="h-10 w-10 shrink-0 border border-transparent p-0 text-xs text-enterprise-subtle hover:text-enterprise-text"
                   >
                     ✕
                   </Button>
@@ -344,7 +344,7 @@ export function Layout() {
               {mobileMoreOpen && (
                 <div className="absolute bottom-full right-0 mb-2 flex max-h-[50vh] min-w-[160px] flex-col gap-1 overflow-auto border border-enterprise-border bg-enterprise-bg p-1 shadow-none">
                   <div className="flex items-center justify-between px-2 py-1">
-                    <span className="font-mono text-xs tracking-wide text-enterprise-muted">{t('layout.more')}</span>
+                    <span className="text-xs tracking-wide text-enterprise-muted">{t('layout.more')}</span>
                     <IconButton
                       aria-label={t('layout.closeMoreNav')}
                       onClick={() => setMobileMoreOpen(false)}
@@ -367,7 +367,7 @@ export function Layout() {
                             onClick={() => setMobileMoreOpen(false)}
                             className={({ isActive }) =>
                               cn(
-                                'flex h-10 items-center border px-3 font-mono text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                                'flex h-10 items-center border px-3 text-xs font-medium tracking-wide motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
                                 isActive ? 'border-enterprise-indigo bg-enterprise-raised text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-bg text-enterprise-text hover:border-enterprise-dim',
                               )
                             }
@@ -381,7 +381,7 @@ export function Layout() {
                   {/* 主题切换在手机上进“更多”菜单 — 头部放不下，但不能整个移动端都切不了主题。 */}
                   <div className="h-px bg-enterprise-border" aria-hidden="true" />
                   <div className="flex items-center justify-between px-2 py-1.5">
-                    <span className="font-mono text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
+                    <span className="text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
                     <ThemeToggle />
                   </div>
                 </div>

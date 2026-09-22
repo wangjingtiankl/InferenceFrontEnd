@@ -111,7 +111,7 @@ export function ListRow({
       onClick={isClickable ? handleSelect : undefined}
       onKeyDown={isClickable ? handleKeyDown : undefined}
       className={cn(
-        'group flex items-center gap-4 rounded-none border border-enterprise-border bg-enterprise-surface p-4 text-left font-mono motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none',
+        'group flex items-center gap-4 rounded-none border border-enterprise-border bg-enterprise-surface p-4 text-left motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none',
         isClickable
           ? 'cursor-pointer hover:bg-enterprise-raised hover:border-enterprise-border-strong'
           : 'cursor-default',
@@ -120,7 +120,7 @@ export function ListRow({
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-mono text-sm font-semibold tracking-tight text-enterprise-text">{title}</span>
+          <span className="truncate text-sm font-semibold tracking-tight text-enterprise-text">{title}</span>
           {badgeNode}
           {primarySpec != null && primarySpec !== '' ? (
             <span className="font-mono text-xs text-enterprise-muted">{primarySpec}</span>
@@ -146,7 +146,7 @@ export function ListRow({
             {copied ? <Check className="motion-status h-3 w-3 text-enterprise-success" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
           </IconButton>
         </div>
-        {description ? <p className="line-clamp-2 font-mono text-xs leading-5 text-enterprise-muted">{description}</p> : null}
+        {description ? <p className="line-clamp-2 text-xs leading-5 text-enterprise-muted">{description}</p> : null}
         {expandContent && expanded ? (
           <div className="mt-2 border-t border-enterprise-border pt-2 font-mono text-xs leading-5 text-enterprise-muted" onClick={(e) => e.stopPropagation()}>
             {expandContent}
@@ -240,18 +240,18 @@ export function ListError({
       role="alert"
       aria-live="polite"
       className={cn(
-        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-3 font-mono text-sm shadow-none motion-reduce:transition-none',
+        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-3 text-sm shadow-none motion-reduce:transition-none',
         className,
       )}
     >
-      <span className="max-w-[60ch] break-words font-mono text-xs leading-5 text-enterprise-danger">{message}</span>
+      <span className="max-w-[60ch] break-words text-xs leading-5 text-enterprise-danger">{message}</span>
       {onRetry ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="min-h-9 shrink-0 rounded-full font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+          className="min-h-9 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
         >
           {t('common.retry')}
         </Button>

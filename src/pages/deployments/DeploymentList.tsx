@@ -78,7 +78,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   action={
                     <Link
                       to={`/deployments/${String(dr.id ?? '')}`}
-                      className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full bg-enterprise-inverse px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-border px-3 py-1 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       {t('deployments.list.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                     </Link>
