@@ -252,10 +252,6 @@
     "noOrgHint": "每个组织有自己的模型与部署，互不干扰。",
     "noOrgHint2": "用顶部切换器创建或选一个。",
     "selectOrgAtTop": "在顶部选择组织",
-    "detecting": "检测中…",
-    "apiUnavailable": "API 不可用",
-    "operational": "运行正常",
-    "unknown": "未知",
     "checklist": {
       "upload": {
         "title": "上传模型",
@@ -363,7 +359,7 @@
       "deployDesc": "2分钟给你一个可调用的 API",
       "integrationTitle": "应用集成",
       "integrationDesc": "在线试试效果，满意再拿 Key 去生产",
-      "datasetsSummary": "共 {{count}} 个数据集已就绪",
+      "datasetsSummary": "共 {{count}} 个数据集",
       "jobsSummary": "共 {{count}} 个任务",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
@@ -388,7 +384,9 @@
     "playground": {
       "readyLabel": "可用",
       "tryHint": "去演练场体验",
-      "waitingHint": "等待部署就绪"
+      "waitingHint": "等待部署就绪",
+      "blockedLabel": "等待部署恢复",
+      "blockedHint": "上游部署失败，恢复后即可体验"
     }
   },
   "empty": {

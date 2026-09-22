@@ -1,12 +1,10 @@
 import * as React from 'react'
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
-import { fetchReady, systemKeys } from '@/lib/resources/system'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
@@ -21,6 +19,10 @@ import { PageHeader } from '@/components/PageHeader'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useCountUp } from '@/lib/use-count-up'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
+
+// 四步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
+const stepCtaClass =
+  'inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
 function monthRangeIso(now: Date): { start: string; end: string; label: string } {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)).toISOString()
@@ -58,7 +60,8 @@ function CapabilityCard({
         </span>
         <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{title}</h3>
       </div>
-      <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{desc}</p>
+      {/* desc 归一化为两行槽位 —— 各卡描述行数不同不再带歪徽章/统计行落点 */}
+      <p className="mt-1 min-h-10 font-mono text-xs leading-5 text-enterprise-muted">{desc}</p>
       {hint ? <p className="mt-1 font-mono text-xs leading-4 text-enterprise-subtle">{hint}</p> : null}
       {/* 固定行槽：标题/描述/状态区/按钮四行对齐 — 状态区占位避免卡片间参差 */}
       <div className="mt-4 flex-1 space-y-3">
@@ -100,13 +103,22 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
   return (
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
-            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })} {String(jobId ?? '').slice(0, 8)}</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
           <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
         </div>
+        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
+          {t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })}{' '}
+          {jobId != null && String(jobId) !== '' ? (
+            <Link
+              to={`/training/${String(jobId)}`}
+              title={String(jobId)}
+              className="break-all font-medium text-enterprise-text underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {String(jobId)}
+            </Link>
+          ) : null}
+        </p>
         {metrics?.hasAcc ? (
           <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
             <span className="inline-flex items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1.5">
@@ -153,16 +165,6 @@ export function Dashboard() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
-
-  // Non-org health probe — fixed 30s cadence regardless of org, stays on raw
-  // useQuery (useOrgQuery would org-gate it and change the shared cache key).
-  const ready = useQuery({
-    queryKey: systemKeys.health,
-    queryFn: () => fetchReady(),
-    refetchInterval: 30000,
-    retry: 1,
-    refetchOnWindowFocus: false,
-  })
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
@@ -218,25 +220,6 @@ export function Dashboard() {
   const jobs = (jobsQ.data ?? []) as TrainingJob[]
   const deploymentsList = (deployments.data ?? []) as Deployment[]
 
-  let healthBadge: React.ReactNode
-  if (ready.isLoading) {
-    healthBadge = (
-      <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none">
-        {t('dashboard.detecting')}
-      </Badge>
-    )
-  } else if (ready.isError) {
-    healthBadge = (
-      <Badge variant="danger" title={formatApiError(ready.error, String(ready.error))}>
-        {t('dashboard.apiUnavailable')}
-      </Badge>
-    )
-  } else if (ready.data?.status === 'ok') {
-    healthBadge = <Badge variant="success">{t('dashboard.operational')}</Badge>
-  } else {
-    healthBadge = <Badge variant="warning">{(ready.data?.status as string) ?? t('dashboard.unknown')}</Badge>
-  }
-
   // ① datasets
   const hasDatasets = datasets.length > 0
   const datasetsStatus = datasetsQ.isLoading ? (
@@ -244,19 +227,12 @@ export function Dashboard() {
   ) : datasetsQ.isError ? (
     <span className="font-mono text-xs text-enterprise-danger">{formatApiError(datasetsQ.error, String(datasetsQ.error))}</span>
   ) : hasDatasets ? (
-    <>
-      <Badge variant="success" className="font-mono text-xs">
-        {formatCount(datasets.length, locale)} {t('datasets.title', { defaultValue: 'datasets' })}
-      </Badge>
-      <span className="font-mono text-xs text-enterprise-muted">{t('dashboard.datasets.ready', { defaultValue: '已就绪' })}</span>
-    </>
+    // 状态徽固定位 —— 计数并入下方 meta 行，不再一枚徽同时扛计数+状态
+    <Badge variant="success" className="font-mono text-xs">{t('dashboard.datasets.ready', { defaultValue: '已就绪' })}</Badge>
   ) : null
 
   const datasetsAction = (
-    <Link
-      to="/datasets"
-      className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-    >
+    <Link to="/datasets" className={stepCtaClass}>
       {t('empty.datasets.action', { defaultValue: '去上传' })}
     </Link>
   )
@@ -280,7 +256,7 @@ export function Dashboard() {
           {h.hint ? (
             <Link
               to="/training"
-              className="font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
+              className="inline-flex min-h-[28px] items-center font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
             >
               {h.hint}
             </Link>
@@ -292,15 +268,13 @@ export function Dashboard() {
 
   const tuningAction = (
     <div className="flex flex-wrap items-center gap-2">
-      <Link
-        to="/training"
-        className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-surface border border-enterprise-border px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-      >
+      <Link to="/training" className={stepCtaClass}>
         {t('empty.training.action', { defaultValue: '去调优' })}
       </Link>
+      {/* 次级入口归一为文字链接 —— 不再引入第三种按钮 variant */}
       <Link
         to="/training?tab=quantize"
-        className="inline-flex min-h-9 items-center justify-center rounded-full border border-dashed border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text"
+        className="inline-flex min-h-9 items-center px-2 font-mono text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {t('training.tabs.quantize', { defaultValue: '模型瘦身' })}
       </Link>
@@ -326,7 +300,7 @@ export function Dashboard() {
           {h.hint && latestDep?.id ? (
             <Link
               to={`/deployments/${String(latestDep.id)}`}
-              className="font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
+              className="inline-flex min-h-[28px] items-center font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
             >
               {h.hint}
             </Link>
@@ -337,19 +311,17 @@ export function Dashboard() {
   ) : null
 
   const deployAction = (
-    <Link
-      to="/deployments"
-      className="inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-    >
+    <Link to="/deployments" className={stepCtaClass}>
       {t('empty.deployments.action', { defaultValue: '去上线' })}
     </Link>
   )
 
-  // ④ playground
+  // ④ playground —— 依赖上游部署：失败时本步是被阻塞（③已报警），不再渲染第二个红色失败徽
   const hasReady = deploymentsList.some((d) => {
     const s = String((d as unknown as Record<string, unknown>).state ?? '')
     return s === 'ready' || s === 'idle'
   })
+  const playgroundBlocked = hasDeps && !hasReady && latestDepState === 'failed'
   const playgroundStatus = deployments.isLoading ? (
     <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
   ) : deployments.isError ? (
@@ -359,6 +331,10 @@ export function Dashboard() {
       <span className="h-2 w-2 rounded-full bg-enterprise-success motion-safe:animate-pulse" aria-hidden="true" />
       <span className="font-mono text-xs font-medium text-enterprise-success">{t('dashboard.playground.readyLabel', { defaultValue: '可用 · 可调用' })}</span>
     </>
+  ) : playgroundBlocked ? (
+    <Badge variant="secondary" className="font-mono text-xs">
+      {t('dashboard.playground.blockedLabel', { defaultValue: '等待部署恢复' })}
+    </Badge>
   ) : hasDeps ? (
     (() => {
       const s = latestDepState ?? 'unknown'
@@ -371,11 +347,12 @@ export function Dashboard() {
     })()
   ) : null
 
-  const playgroundAction = (
-    <Link
-      to="/playground"
-      className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-4 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-    >
+  const playgroundAction = playgroundBlocked ? (
+    <Link to="/deployments" className={stepCtaClass}>
+      {t('dashboard.actions.goDeploy', { defaultValue: '去部署' })}
+    </Link>
+  ) : (
+    <Link to="/playground" className={stepCtaClass}>
       {t('empty.playground.action', { defaultValue: '去体验' })}
     </Link>
   )
@@ -402,11 +379,12 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <PageHeader titleKey="dashboard.title" actions={<span className="motion-status inline-flex motion-reduce:transition-none">{healthBadge}</span>} />
+      {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
+      <PageHeader titleKey="dashboard.title" />
 
       <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
-        <span className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
+        <span className="shrink-0 text-center font-mono text-xs tracking-wide text-enterprise-muted">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
@@ -416,6 +394,7 @@ export function Dashboard() {
           title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
           desc={t('dashboard.cards.dataPrepDesc', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
           status={datasetsStatus}
+          action={datasetsAction}
           dashedAfter
         >
           {!datasetsQ.isLoading && !datasetsQ.isError && !hasDatasets ? (
@@ -428,10 +407,8 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasDatasets ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集已就绪', count: formatCount(datasets.length, locale) })}</p>
+            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
           ) : null}
-          {(!hasDatasets || datasetsQ.isError) && <div className="pt-1">{datasetsAction}</div>}
-          {hasDatasets && <div className="pt-1">{datasetsAction}</div>}
         </CapabilityCard>
 
         <CapabilityCard
@@ -439,6 +416,7 @@ export function Dashboard() {
           title={t('dashboard.cards.tuningTitle', { defaultValue: '模型调优' })}
           desc={t('dashboard.cards.tuningDesc', { defaultValue: '用你的数据让模型变聪明' })}
           status={tuningStatus}
+          action={tuningAction}
           dashedAfter
         >
           {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
@@ -453,7 +431,6 @@ export function Dashboard() {
           ) : hasJobs ? (
             <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
           ) : null}
-          <div className="pt-1">{tuningAction}</div>
         </CapabilityCard>
 
         <CapabilityCard
@@ -461,6 +438,7 @@ export function Dashboard() {
           title={t('dashboard.cards.deployTitle', { defaultValue: '模型上线' })}
           desc={t('dashboard.cards.deployDesc', { defaultValue: '2分钟给你一个可调用的 API' })}
           status={deployStatus}
+          action={deployAction}
           dashedAfter
         >
           {!deployments.isLoading && !deployments.isError && !hasDeps ? (
@@ -475,7 +453,6 @@ export function Dashboard() {
           ) : hasDeps ? (
             <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
           ) : null}
-          <div className="pt-1">{deployAction}</div>
         </CapabilityCard>
 
         <CapabilityCard
@@ -483,8 +460,9 @@ export function Dashboard() {
           title={t('dashboard.cards.integrationTitle', { defaultValue: '应用集成' })}
           desc={t('dashboard.cards.integrationDesc', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
           status={playgroundStatus}
+          action={playgroundAction}
         >
-          {!deployments.isLoading && !hasDeps ? (
+          {!deployments.isLoading && !deployments.isError && !hasDeps ? (
             <div className="space-y-2">
               <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
                 {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
@@ -495,10 +473,11 @@ export function Dashboard() {
             </div>
           ) : hasReady ? (
             <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '就绪可调用 · 去演练场体验' })}</p>
-          ) : (
+          ) : playgroundBlocked ? (
+            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
+          ) : hasDeps ? (
             <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.waitingHint', { defaultValue: '等待部署就绪' })}</p>
-          )}
-          <div className="pt-1">{playgroundAction}</div>
+          ) : null}
         </CapabilityCard>
       </BlueprintGrid>
 

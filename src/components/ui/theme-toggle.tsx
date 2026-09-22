@@ -39,7 +39,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             className={cn(
               'inline-flex h-7 items-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
               active
-                ? `bg-enterprise-inverse text-enterprise-on-inverse shadow-sm ${isAuto ? 'ring-1 ring-enterprise-indigo' : ''}`
+                ? `bg-enterprise-bg text-enterprise-text shadow-sm ${isAuto ? 'ring-1 ring-enterprise-indigo' : ''}`
                 : 'text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text',
             )}
           >

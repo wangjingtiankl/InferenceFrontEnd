@@ -53,7 +53,7 @@ export function NumberedRow({
   const content = (
     <>
       <span
-        className="shrink-0 font-mono text-xs tabular-nums tracking-wide text-enterprise-muted"
+        className="shrink-0 font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle"
         aria-hidden="true"
       >
         {typeof num === 'number' ? String(num).padStart(2, '0') : num}
@@ -78,7 +78,7 @@ export function NumberedRow({
           aria-hidden="true"
           className="hidden shrink-0 font-mono text-xs text-enterprise-subtle group-hover:text-enterprise-text sm:block motion-safe:transition-colors motion-reduce:transition-none"
         >
-          →
+          ›
         </span>
       ) : null}
     </>

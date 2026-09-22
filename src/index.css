@@ -793,3 +793,55 @@ pre { overflow-x: auto; max-width: 100%; }
 .landing-terminal pre { overflow-x: auto; }
 /* 表格横溢兜底 — 横滑不截断，触摸顺滑 */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* 横滑渐隐提示 — 窄屏两端 mask 渐隐暗示内容可滑动（table/表格容器用 .scroll-hint-x，
+   .table-wrap 同为表格横溢兜底类一并生效）；仅 <sm 生效，桌面不动 */
+@media (max-width: 639.98px) {
+  .scroll-hint-x,
+  .table-wrap {
+    mask-image: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
+  }
+}
+
+/* 原生 select 统一箭头 — 浅色主题下黑色系统 V 形与定制控件断裂；
+   appearance:none + conic-gradient 三角（颜色走 token，深浅主题自动跟随） */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem;
+  background-image: conic-gradient(from -30deg at 50% 100%, var(--enterprise-muted) 60deg, transparent 0deg);
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 0.625rem 0.5rem;
+}
+select::-ms-expand { display: none; }
+
+/* 原生 file input 主题化 — 「选择文件/未选择任何文件」原生灰白控件在深浅主题都突兀；
+   ::file-selector-button 按 enterprise token 上 surface/hairline/control 圆角 */
+input[type="file"] {
+  color: var(--enterprise-muted);
+}
+input[type="file"]::file-selector-button,
+input[type="file"]::-webkit-file-upload-button {
+  margin-right: 0.75rem;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--enterprise-border);
+  border-radius: var(--radius-control);
+  background: var(--enterprise-surface);
+  color: var(--enterprise-text);
+  font: inherit;
+  line-height: 1.25; /* 压住行高 — 适配 Input h-10/py-2 的 ~22px 内容盒，防原生按钮被裁切 */
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover,
+input[type="file"]::-webkit-file-upload-button:hover {
+  background: var(--enterprise-surface-raised);
+  border-color: var(--enterprise-border-strong);
+}
+input[type="file"]:disabled::file-selector-button,
+input[type="file"]:disabled::-webkit-file-upload-button {
+  color: var(--enterprise-subtle);
+  background: var(--enterprise-surface-raised);
+  cursor: not-allowed;
+}

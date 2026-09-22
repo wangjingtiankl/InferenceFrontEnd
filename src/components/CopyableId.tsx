@@ -21,7 +21,9 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
   const raw = (value ?? id) as unknown
   const full = String(raw ?? '')
   if (!full) return <span className={cn('font-mono text-xs text-enterprise-muted', monoClassName)}>—</span>
-  const short = middle ? shortIdMiddle(full) : shortId(full, len)
+  // 截断统一规则：head 截断补「…」明示（避免 dep_llam/evr_judg 式词中硬截读作完整词），
+  // middle 模式自带 head…tail；title 始终全量
+  const short = middle ? shortIdMiddle(full) : shortId(full, len) + (full.length > len ? '…' : '')
   const { title } = idDisplayProps(full, { len, middle })
 
   const handleCopy = async () => {
@@ -46,7 +48,7 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
         title={full}
         size="sm"
         variant="ghost"
-        className="h-6 w-6 shrink-0"
+        className="-m-1.5 shrink-0"
         onClick={(e) => {
           e.stopPropagation()
           void handleCopy()

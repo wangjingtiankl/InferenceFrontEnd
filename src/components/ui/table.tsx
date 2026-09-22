@@ -14,7 +14,7 @@ export type TableProps<T> = {
 export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onSort, density = 'comfortable', onDensityChange, emptyText = 'No data.', ariaLabel, getRowId, onRowClick, selectedId, className }: TableProps<T>) {
   const pad = density === 'compact' ? 'px-3 py-1.5' : 'px-3 py-2.5'
   return (
-    <div className={cn('overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none motion-reduce:transition-none', className)}>
+    <div className={cn('overflow-hidden rounded-none bg-enterprise-surface shadow-none motion-reduce:transition-none', className)}>
       {onDensityChange ? (
         <div className="flex items-center justify-end gap-1 border-b border-enterprise-border bg-enterprise-raised px-2 py-1.5 motion-reduce:transition-none">
           <span className="mr-1 font-mono text-xs text-enterprise-muted">Density</span>
@@ -26,7 +26,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
           ))}
         </div>
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scroll-hint-x">
         <table className="w-full text-left font-mono text-xs" aria-label={ariaLabel}>
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-enterprise-raised font-mono text-enterprise-text">
@@ -38,7 +38,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
                   <th key={col.id} scope="col" aria-sort={ariaSort} className={cn('whitespace-nowrap font-mono text-xs font-semibold tracking-wide text-enterprise-text', pad, col.headerClassName)}>
                     {col.sortable && onSort ? (
                       <button type="button" onClick={() => onSort(col.id)} aria-label={`Sort by ${col.header}${active ? `, currently ${sortDir === 'asc' ? 'ascending' : 'descending'}` : ''}`}
-                        className="inline-flex items-center gap-1 rounded-none px-1 py-0.5 font-mono text-xs font-medium tracking-wide text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none">
+                        className="inline-flex items-center gap-1 rounded-none px-1 py-0.5 font-mono text-xs font-medium tracking-wide text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none">
                         {col.header}
                         {active ? (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" aria-hidden="true" /> : <ChevronDown className="h-3 w-3" aria-hidden="true" />) : <ChevronsUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}
                       </button>

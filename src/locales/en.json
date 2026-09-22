@@ -252,10 +252,6 @@
     "noOrgHint": "Each organization keeps its own models and deployments.",
     "noOrgHint2": "Use the switcher at the top to create or pick one.",
     "selectOrgAtTop": "Select organization at top",
-    "detecting": "Detecting…",
-    "apiUnavailable": "API unavailable",
-    "operational": "Operational",
-    "unknown": "Unknown",
     "checklist": {
       "upload": {
         "title": "Upload model",
@@ -363,7 +359,7 @@
       "deployDesc": "Live API in 2 minutes",
       "integrationTitle": "Integration",
       "integrationDesc": "Try online, then ship",
-      "datasetsSummary": "{{count}} datasets ready",
+      "datasetsSummary": "{{count}} datasets",
       "jobsSummary": "{{count}} jobs total",
       "deploymentsSummary": "{{count}} deployments total"
     },
@@ -388,7 +384,9 @@
     "playground": {
       "readyLabel": "Ready",
       "tryHint": "Ready to call — try it in the Playground",
-      "waitingHint": "Waiting for deployment to be ready"
+      "waitingHint": "Waiting for deployment to be ready",
+      "blockedLabel": "Awaiting deployment",
+      "blockedHint": "Deployment failed — restore it to try this step"
     }
   },
   "empty": {
