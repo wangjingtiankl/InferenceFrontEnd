@@ -37,18 +37,18 @@ export function UsageBlock({
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
           <div className="bg-enterprise-surface p-3">
-            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-muted">
+            <div className="text-sm tracking-wide text-enterprise-muted">
               {unit === 'cny' ? t('billing.cost') : t('common.labels.gpuSeconds')}
             </div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(usage.value)}>
               {valueMain}
             </div>
-            <div className="mt-1 font-mono text-sm tabular-nums text-enterprise-muted">
+            <div className="mt-1 text-sm text-enterprise-muted">
               {unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'}
             </div>
           </div>
           <div className="bg-enterprise-surface p-3">
-            <div className="font-mono text-sm tabular-nums tracking-wide text-enterprise-muted">{t('observability.labels.aggregation')}</div>
+            <div className="text-sm tracking-wide text-enterprise-muted">{t('observability.labels.aggregation')}</div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text">
               {usage.aggregation} · {usage.source}
             </div>
@@ -59,12 +59,12 @@ export function UsageBlock({
         </div>
         <Link
           to="/observability"
-          className="inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          className="inline-flex text-sm text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
         >
           {t('billing.viewByDeployment')}
         </Link>
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-enterprise-text/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 text-sm text-enterprise-text/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -75,8 +75,8 @@ export function UsageBlock({
   return (
     <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
       <BarChart3 className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
-      <p className="font-mono text-sm tabular-nums text-enterprise-muted">{emptyLabel}</p>
-      <p className="font-mono text-sm text-enterprise-subtle">{t('billing.tryWiderDateRange')}</p>
+      <p className="text-sm text-enterprise-muted">{emptyLabel}</p>
+      <p className="text-sm text-enterprise-subtle">{t('billing.tryWiderDateRange')}</p>
     </div>
   )
 }

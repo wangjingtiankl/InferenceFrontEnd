@@ -147,8 +147,8 @@ export function ConfigCard({
             <CardTitle>{t('playground.controlsTitle')}</CardTitle>
             <CardDescription>{t('playground.controlsDesc')}</CardDescription>
             {!mobileControlsOpen && trimmedDeployment ? (
-              <p className="truncate font-mono text-xs text-enterprise-muted md:hidden">
-                {t('playground.deploymentLabel')} · {trimmedDeployment}
+              <p className="truncate text-xs text-enterprise-muted md:hidden">
+                {t('playground.deploymentLabel')} · <span className="font-mono">{trimmedDeployment}</span>
               </p>
             ) : null}
           </div>
@@ -177,7 +177,7 @@ export function ConfigCard({
           className={cn('space-y-3', mobileControlsOpen ? 'block' : 'hidden md:block')}
         >
           {!apiKey.trim() && (
-            <div className="border border-enterprise-border-strong bg-enterprise-raised rounded-control p-3 font-mono text-xs">
+            <div className="border border-enterprise-border-strong bg-enterprise-raised rounded-control p-3 text-xs">
               {t('playground.noApiKey')}{' '}
               <Link to="/api-keys?return=/playground" className="underline decoration-enterprise-indigo underline-offset-4">
                 {t('playground.goCreate')} <ArrowRight className="h-3 w-3 inline" aria-hidden="true" />
@@ -247,7 +247,7 @@ export function ConfigCard({
                 </div>
               )}
               {deploymentInvalidForA11y ? (
-                <p id="deployment-help" className="font-mono text-xs leading-4 text-enterprise-danger" role="alert">
+                <p id="deployment-help" className="text-xs leading-4 text-enterprise-danger" role="alert">
                   {t('playground.notStreamable')}
                   <span className="mx-1" aria-hidden="true">
                     ·
@@ -276,7 +276,7 @@ export function ConfigCard({
               <div className="flex min-h-6 items-center justify-between gap-2">
                 <Label htmlFor="pg-apikey">{t('playground.apiKeyLabel')}</Label>
                 <span
-                  className="flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-xs text-enterprise-muted"
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-enterprise-muted"
                   aria-label={t('playground.aria.activeOrgContext')}
                 >
                   {t('playground.org')}
@@ -324,7 +324,7 @@ export function ConfigCard({
                   className="mt-0.5 shrink-0"
                 >{t('playground.save')}</Button>
                 {saved && (
-                  <Badge variant="success" className="font-mono text-xs mt-1 shrink-0" aria-label={t('playground.savedForOrg')}>{t('playground.saved')}</Badge>
+                  <Badge variant="success" className="text-xs mt-1 shrink-0" aria-label={t('playground.savedForOrg')}>{t('playground.saved')}</Badge>
                 )}
               </div>
               <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -363,7 +363,7 @@ export function ConfigCard({
             </summary>
             <div className="mt-3 grid gap-3 md:grid-cols-4">
               <div className="space-y-1.5">
-                <span id="pg-route-label" className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('playground.routeLabel')}</span>
+                <span id="pg-route-label" className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('playground.routeLabel')}</span>
                 <div role="radiogroup" aria-labelledby="pg-route-label" aria-describedby="pg-route-help" className="flex flex-wrap gap-1.5">
                   {(['chat', 'completions', 'embeddings', 'messages'] as const).map((r) => (
                     <button

@@ -143,8 +143,8 @@ export function Datasets() {
           />
         </div>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('datasets.noOrgTitle')}</p>
-          <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t('datasets.noOrgDesc')}</p>
+          <p className="text-sm font-medium text-enterprise-text">{t('datasets.noOrgTitle')}</p>
+          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('datasets.noOrgDesc')}</p>
           <a
             href="/"
             className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
@@ -217,7 +217,7 @@ export function Datasets() {
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-3">
               <div>
-                <h2 className="font-mono text-sm font-bold leading-none tracking-tight text-enterprise-text">{t('datasets.create.title')}</h2>
+                <h2 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text">{t('datasets.create.title')}</h2>
                 <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('datasets.form.desc')}</p>
               </div>
               <form onSubmit={handleSubmit} noValidate className="space-y-3">
@@ -238,7 +238,7 @@ export function Datasets() {
                       className={nameErr ? 'border-enterprise-danger focus-visible:ring-enterprise-danger' : 'focus-visible:ring-enterprise-indigo'}
                     />
                     {nameErr && (
-                      <p id="ds-name-err" role="alert" className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-danger">
+                      <p id="ds-name-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
                         <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                         {nameErr}
                       </p>
@@ -259,7 +259,7 @@ export function Datasets() {
                       }}
                       className="font-mono text-xs"
                     />
-                    <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="font-mono text-[12px] leading-4 text-enterprise-muted">
+                    <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="text-[12px] leading-4 text-enterprise-muted">
                       {t('datasets.form.uploadHelp')}
                     </p>
                   </div>
@@ -287,12 +287,12 @@ export function Datasets() {
                       aria-describedby={sourceErr ? 'ds-source-err' : 'ds-source-help'}
                     />
                     {sourceErr ? (
-                      <p id="ds-source-err" role="alert" className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-danger">
+                      <p id="ds-source-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
                         <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                         {sourceErr}
                       </p>
                     ) : (
-                      <p id="ds-source-help" className="font-mono text-[12px] leading-4 text-enterprise-muted">
+                      <p id="ds-source-help" className="text-[12px] leading-4 text-enterprise-muted">
                         {t('datasets.form.sourceHelp')}
                       </p>
                     )}
@@ -308,16 +308,16 @@ export function Datasets() {
                   </div>
                 </div>
                 {/* 固定字段说明 — 单行 muted 陈述，避免被误认为可输入框 */}
-                <p className="font-mono text-xs leading-5 text-enterprise-muted">
+                <p className="text-xs leading-5 text-enterprise-muted">
                   {t('datasets.form.fixedFields')}
                 </p>
                 <div className="flex items-center gap-3">
                   <Button type="submit" loading={create.isPending} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
                   {create.isPending ? (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-muted" aria-live="polite">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-enterprise-muted" aria-live="polite">
                       <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
                       {uploadPct != null
-                        ? `${t(uploadPhase === 'hashing' ? 'datasets.form.hashing' : 'datasets.form.uploading')} ${uploadPct}%`
+                        ? <>{t(uploadPhase === 'hashing' ? 'datasets.form.hashing' : 'datasets.form.uploading')} <span className="font-mono">{uploadPct}%</span></>
                         : t('datasets.form.creating')}
                     </span>
                   ) : null}
@@ -326,7 +326,7 @@ export function Datasets() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 rounded-full px-3 font-mono text-xs"
+                      className="h-7 rounded-full px-3 text-xs"
                       onClick={() => uploadAbortRef.current?.abort()}
                     >
                       {t('common.cancel')}
@@ -335,8 +335,8 @@ export function Datasets() {
                 </div>
               </form>
               {err && (
-                <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
-                  <span className="font-mono text-xs break-all">{err}</span>
+                <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs text-enterprise-danger">
+                  <span className="text-xs break-all">{err}</span>
                 </div>
               )}
               {ok && <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">{ok}</div>}
@@ -352,7 +352,7 @@ export function Datasets() {
               placeholder={t('datasets.search.placeholder')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="h-8 w-48 font-mono text-xs focus-visible:ring-enterprise-indigo"
+              className="h-8 w-48 text-xs focus-visible:ring-enterprise-indigo"
               aria-label={t('datasets.search.ariaLabel')}
             />
             <div className="flex flex-wrap items-center gap-1">
@@ -401,11 +401,11 @@ export function Datasets() {
           </BlueprintGrid>
         ) : list.isError ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('datasets.loadFailed.title')}</p>
-            <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
+            <p className="text-sm font-medium text-enterprise-text">{t('datasets.loadFailed.title')}</p>
+            <p className="mt-1 text-xs leading-5 text-enterprise-muted">
               {t('datasets.loadFailed.desc')}
             </p>
-            <p className="mt-1 font-mono text-xs break-all text-enterprise-muted">
+            <p className="mt-1 text-xs break-all text-enterprise-muted">
               {formatApiError(list.error, t('datasets.loadFailed.title'))}
             </p>
             <button
@@ -416,7 +416,7 @@ export function Datasets() {
           </div>
         ) : datasets.length === 0 ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('datasets.empty.noDatasets')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('datasets.empty.noDatasets')}</p>
             <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-enterprise-muted">
               {t('datasets.empty.desc')}
             </p>
@@ -437,7 +437,7 @@ export function Datasets() {
           </div>
         ) : filteredDatasets.length === 0 ? (
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="font-mono text-sm font-medium text-enterprise-text">{t('datasets.empty.noMatches')}</p>
+            <p className="text-sm font-medium text-enterprise-text">{t('datasets.empty.noMatches')}</p>
             <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('datasets.noMatchDesc')}</p>
             <button
               type="button"
@@ -469,11 +469,11 @@ export function Datasets() {
                   href={`/training?datasetId=${encodeURIComponent(idStr)}`}
                 >
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-muted">
+                    <span className="inline-flex items-center gap-1 text-xs text-enterprise-muted">
                       <span className="shrink-0">{t('datasets.manifest')}</span>
                       <CopyableId value={manifestStr} len={60} monoClassName="max-w-[28ch] truncate" className="max-w-[28ch] truncate" />
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1 font-mono text-xs text-enterprise-muted group-hover:border-enterprise-dim group-hover:text-enterprise-text" aria-hidden="true">
+                    <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1 text-xs text-enterprise-muted group-hover:border-enterprise-dim group-hover:text-enterprise-text" aria-hidden="true">
                       {t('datasets.useInTraining')}
                     </span>
                   </span>

@@ -165,18 +165,18 @@ export function Observability() {
       <div className="space-y-6">
         <PageHeader titleKey="observability.title" descriptionKey="observability.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm font-medium text-enterprise-text">{t('observability.noOrgTitle')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums leading-5 text-enterprise-muted">
+          <p className="text-sm font-medium text-enterprise-text">{t('observability.noOrgTitle')}</p>
+          <p className="mt-1 text-xs tabular-nums leading-5 text-enterprise-muted">
             {t('observability.noOrgDesc')}
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link
               to="/dashboard"
-              className="inline-flex h-9 items-center justify-center bg-enterprise-indigo px-4 font-mono text-xs tabular-nums font-medium text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-9 items-center justify-center bg-enterprise-indigo px-4 text-xs tabular-nums font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >{t('observability.goToDashboard')}</Link>
             <Link
               to="/deployments"
-              className="inline-flex h-9 items-center justify-center border border-enterprise-border bg-enterprise-surface px-4 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-9 items-center justify-center border border-enterprise-border bg-enterprise-surface px-4 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >{t('observability.viewDeployments')}</Link>
           </div>
         </div>
@@ -191,8 +191,8 @@ export function Observability() {
     if (!u || (u.inference.value === 0 && u.training.value === 0 && u.storage.value === 0))
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.noUsageInRange')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.tryWiderDateRange')}</p>
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noUsageInRange')}</p>
+          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">{t('observability.tryWiderDateRange')}</p>
         </div>
       )
     const breakdowns: { label: string; bd: UsageBreakdown }[] = [
@@ -205,7 +205,7 @@ export function Observability() {
         <div className="grid grid-cols-3 gap-px bg-enterprise-border border border-enterprise-border">
           {breakdowns.map(({ label, bd }) => (
             <div key={label} className="bg-enterprise-surface p-3">
-              <div className="font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle">{label}</div>
+              <div className="text-xs tabular-nums tracking-wide text-enterprise-subtle">{label}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(bd.value)}>
                 {bd.unit === 'cny' ? fmtCny(bd.value, locale) : `${formatCount(Math.round(bd.value), locale)}s`}
               </div>
@@ -232,8 +232,8 @@ export function Observability() {
     if (committedDeploymentId === '') {
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.enterDeploymentAndFetch')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.enterDeploymentAndFetch')}</p>
+          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
             {t('observability.findItOn')}{' '}
             <Link to="/deployments" className="font-medium underline hover:text-enterprise-text">
               {t('observability.deploymentsLink')}
@@ -248,8 +248,8 @@ export function Observability() {
     if (!d)
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForDeployment')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForDeployment')}</p>
+          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
             <Link to="/deployments" className="font-medium underline hover:text-enterprise-text">
               {t('observability.checkDeploymentsList')}
             </Link>
@@ -268,13 +268,13 @@ export function Observability() {
         </div>
         <DetailList
           items={[
-            { key: 'gpu', label: t('observability.fields.gpuTypeCount'), value: `${d.gpuType} ×${d.gpuCount}` },
-            { key: 'endpoint', label: t('observability.fields.endpointUrl'), value: d.endpointUrl ?? '—' },
-            { key: 'modelId', label: t('observability.fields.modelId'), value: <CopyableId id={d.modelId} len={12} /> },
-            { key: 'versionId', label: t('observability.fields.versionId'), value: <CopyableId id={d.versionId} len={12} /> },
-            { key: 'parallel', label: t('observability.fields.parallel'), value: `TP:${d.tensorParallelSize} PP:${d.pipelineParallelSize}` },
-            { key: 'idle', label: t('observability.fields.idleTimeout'), value: `${d.idleTimeoutSeconds}s` },
-            { key: 'createdAt', label: t('observability.fields.createdAt'), value: formatDateTimeLocale(d.createdAt, locale) },
+            { key: 'gpu', label: <span className="font-sans">{t('observability.fields.gpuTypeCount')}</span>, value: `${d.gpuType} ×${d.gpuCount}` },
+            { key: 'endpoint', label: <span className="font-sans">{t('observability.fields.endpointUrl')}</span>, value: d.endpointUrl ?? '—' },
+            { key: 'modelId', label: <span className="font-sans">{t('observability.fields.modelId')}</span>, value: <CopyableId id={d.modelId} len={12} /> },
+            { key: 'versionId', label: <span className="font-sans">{t('observability.fields.versionId')}</span>, value: <CopyableId id={d.versionId} len={12} /> },
+            { key: 'parallel', label: <span className="font-sans">{t('observability.fields.parallel')}</span>, value: `TP:${d.tensorParallelSize} PP:${d.pipelineParallelSize}` },
+            { key: 'idle', label: <span className="font-sans">{t('observability.fields.idleTimeout')}</span>, value: `${d.idleTimeoutSeconds}s` },
+            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateTimeLocale(d.createdAt, locale) },
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
@@ -291,8 +291,8 @@ export function Observability() {
     if (committedJobId === '') {
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.enterJobAndFetch')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.enterJobAndFetch')}</p>
+          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
             {t('observability.findItOn')}{' '}
             <Link to="/training" className="font-medium underline hover:text-enterprise-text">
               {t('observability.trainingLink')}
@@ -307,8 +307,8 @@ export function Observability() {
     if (!j)
       return (
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForJob')}</p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">
+          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForJob')}</p>
+          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
             <Link to="/training" className="font-medium underline hover:text-enterprise-text">
               {t('observability.checkTrainingList')}
             </Link>
@@ -325,13 +325,13 @@ export function Observability() {
         </div>
         <DetailList
           items={[
-            { key: 'method', label: t('observability.fields.method'), value: j.method },
-            { key: 'gpu', label: t('observability.fields.gpuTypeCount'), value: `${j.gpuType} ×${j.gpuCount}` },
-            { key: 'datasetId', label: t('observability.fields.datasetId'), value: <CopyableId id={j.datasetId} len={12} /> },
-            { key: 'outputVersionId', label: t('observability.fields.outputVersionId'), value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
-            { key: 'elapsed', label: t('observability.fields.elapsed'), value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },
-            { key: 'error', label: t('observability.fields.error'), value: j.error ?? '—' },
-            { key: 'createdAt', label: t('observability.fields.createdAt'), value: formatDateTimeLocale(j.createdAt, locale) },
+            { key: 'method', label: <span className="font-sans">{t('observability.fields.method')}</span>, value: j.method },
+            { key: 'gpu', label: <span className="font-sans">{t('observability.fields.gpuTypeCount')}</span>, value: `${j.gpuType} ×${j.gpuCount}` },
+            { key: 'datasetId', label: <span className="font-sans">{t('observability.fields.datasetId')}</span>, value: <CopyableId id={j.datasetId} len={12} /> },
+            { key: 'outputVersionId', label: <span className="font-sans">{t('observability.fields.outputVersionId')}</span>, value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
+            { key: 'elapsed', label: <span className="font-sans">{t('observability.fields.elapsed')}</span>, value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },
+            { key: 'error', label: <span className="font-sans">{t('observability.fields.error')}</span>, value: j.error ?? '—' },
+            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateTimeLocale(j.createdAt, locale) },
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
@@ -357,8 +357,8 @@ export function Observability() {
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 flex items-center gap-2">
             <PieChart className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('observability.statusDistribution')}</h2>
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.groupedSubtitle')}</span>
+            <h2 className="text-sm font-semibold text-enterprise-text">{t('observability.statusDistribution')}</h2>
+            <span className="text-xs tabular-nums text-enterprise-muted">{t('observability.groupedSubtitle')}</span>
           </div>
           <div className="p-4">
             {recentDeployments.isLoading || recentJobs.isLoading ? (
@@ -387,7 +387,7 @@ export function Observability() {
                 />
               </div>
             )}
-            <p className="mt-3 font-mono text-[13px] tabular-nums text-enterprise-muted">
+            <p className="mt-3 text-[13px] tabular-nums text-enterprise-muted">
               {t('observability.showingCounts', { deployments: deploymentOptions.length, jobs: jobOptions.length })}
             </p>
           </div>
@@ -406,23 +406,23 @@ export function Observability() {
       <BlueprintGrid>
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border pb-3 mb-3">
-            <h2 className="font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('observability.usageTitle')}</h2>
+            <h2 className="text-sm font-semibold text-enterprise-text">{t('observability.usageTitle')}</h2>
             {advancedGranted !== undefined ? (
               <Badge variant={advancedGranted ? 'success' : 'warning'}>
                 {advancedGranted ? t('observability.advancedGranted') : t('observability.advancedLimited')}
               </Badge>
             ) : null}
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.aggregatedUsage')}</span>
+            <span className="text-xs tabular-nums text-enterprise-muted">{t('observability.aggregatedUsage')}</span>
           </div>
           <details className="mb-3 border border-enterprise-border bg-enterprise-raised px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
+            <summary className="cursor-pointer text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
               <CopyableId label={t('observability.interface')} value="/observability/usage" />
             </div>
           </details>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <Label htmlFor="obs-from" className="font-mono text-xs tabular-nums font-medium">{t('observability.from')}</Label>
+              <Label htmlFor="obs-from" className="text-xs tabular-nums font-medium">{t('observability.from')}</Label>
               <Input
                 id="obs-from"
                 type="date"
@@ -435,7 +435,7 @@ export function Observability() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="obs-to" className="font-mono text-xs tabular-nums font-medium">{t('observability.to')}</Label>
+              <Label htmlFor="obs-to" className="text-xs tabular-nums font-medium">{t('observability.to')}</Label>
               <Input
                 id="obs-to"
                 type="date"
@@ -454,7 +454,7 @@ export function Observability() {
               disabled={usageRangeInvalid || usage.isFetching || usage.isPending}
               aria-busy={usage.isFetching || usage.isPending || undefined}
               onClick={handleUsageFetch}
-              className="shrink-0 font-mono text-xs tabular-nums"
+              className="shrink-0 text-xs tabular-nums"
             >
               {usage.isFetching || usage.isPending ? (
                 <>
@@ -478,7 +478,7 @@ export function Observability() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => handleObsPreset(days)}
-                  className={`rounded-full px-3 py-1 font-mono text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${active ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                  className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${active ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
                 >
                   {label}
                 </button>
@@ -486,9 +486,9 @@ export function Observability() {
             })}
           </div>
           {usageRangeInvalid ? (
-            <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-danger">{t('observability.startNotAfterEnd')}</p>
+            <p className="mt-2 text-xs tabular-nums text-enterprise-danger">{t('observability.startNotAfterEnd')}</p>
           ) : (
-            <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.dateRangeApplies')}</p>
+            <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('observability.dateRangeApplies')}</p>
           )}
           <div className="mt-3">
             {renderUsageBody()}
@@ -496,12 +496,12 @@ export function Observability() {
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+      <p className="text-xs tabular-nums text-enterprise-muted">
         {t('observability.usageIsDateScoped')} <span aria-hidden="true">·</span> {t('observability.deploymentTrainingIdScoped')}
       </p>
 
       <div className="space-y-1">
-        <Label htmlFor="obs-picker-filter" className="font-mono text-xs tabular-nums font-medium">
+        <Label htmlFor="obs-picker-filter" className="text-xs tabular-nums font-medium">
           {t('observability.filterDeploymentsJobs')}
         </Label>
         <Input
@@ -516,18 +516,18 @@ export function Observability() {
       <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="mb-3 flex items-center gap-2 border-b border-enterprise-border pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('observability.deploymentTitle')}</h3>
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.queryDeploymentById')}</span>
+            <h3 className="text-sm font-semibold text-enterprise-text">{t('observability.deploymentTitle')}</h3>
+            <span className="text-xs tabular-nums text-enterprise-muted">{t('observability.queryDeploymentById')}</span>
           </div>
           <details className="mb-3 border border-enterprise-border bg-enterprise-raised px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
+            <summary className="cursor-pointer text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
               <CopyableId label={t('observability.interface')} value="/observability/deployments/:id" />
             </div>
           </details>
           {deploymentOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
-              <Label htmlFor="obs-deployment-picker" className="font-mono text-xs tabular-nums font-medium">
+              <Label htmlFor="obs-deployment-picker" className="text-xs tabular-nums font-medium">
                 {t('observability.recentDeployments')}
               </Label>
               <Select
@@ -554,7 +554,7 @@ export function Observability() {
             </div>
           ) : null}
           <div className="space-y-1">
-            <Label htmlFor="obs-deploymentId" className="font-mono text-xs tabular-nums font-medium">{t('observability.deploymentIdLabel')}</Label>
+            <Label htmlFor="obs-deploymentId" className="text-xs tabular-nums font-medium">{t('observability.deploymentIdLabel')}</Label>
             <div className="flex gap-2">
               <Input
                 id="obs-deploymentId"
@@ -575,7 +575,7 @@ export function Observability() {
                 disabled={!deploymentDraft.trim() || deployment.isFetching || deployment.isPending}
                 aria-busy={deployment.isFetching || deployment.isPending || undefined}
                 onClick={handleDeploymentFetch}
-                className="shrink-0 font-mono text-xs tabular-nums"
+                className="shrink-0 text-xs tabular-nums"
               >
                 {deployment.isFetching || deployment.isPending ? (
                   <>
@@ -591,18 +591,18 @@ export function Observability() {
 
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="mb-3 flex items-center gap-2 border-b border-enterprise-border pb-2">
-            <h3 className="font-mono text-xs tabular-nums font-medium tracking-wide text-enterprise-text">{t('observability.trainingTitle')}</h3>
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.queryTrainingByJob')}</span>
+            <h3 className="text-sm font-semibold text-enterprise-text">{t('observability.trainingTitle')}</h3>
+            <span className="text-xs tabular-nums text-enterprise-muted">{t('observability.queryTrainingByJob')}</span>
           </div>
           <details className="mb-3 border border-enterprise-border bg-enterprise-raised px-3 py-2">
-            <summary className="cursor-pointer font-mono text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
+            <summary className="cursor-pointer text-xs tabular-nums text-enterprise-muted">{t('observability.apiDetails')}</summary>
             <div className="mt-2">
               <CopyableId label={t('observability.interface')} value="/observability/training/:id" />
             </div>
           </details>
           {jobOptions.length > 0 ? (
             <div className="space-y-1 mb-3">
-              <Label htmlFor="obs-job-picker" className="font-mono text-xs tabular-nums font-medium">
+              <Label htmlFor="obs-job-picker" className="text-xs tabular-nums font-medium">
                 {t('observability.recentJobs')}
               </Label>
               <Select
@@ -629,7 +629,7 @@ export function Observability() {
             </div>
           ) : null}
           <div className="space-y-1">
-            <Label htmlFor="obs-jobId" className="font-mono text-xs tabular-nums font-medium">{t('observability.trainingJobIdLabel')}</Label>
+            <Label htmlFor="obs-jobId" className="text-xs tabular-nums font-medium">{t('observability.trainingJobIdLabel')}</Label>
             <div className="flex gap-2">
               <Input
                 id="obs-jobId"
@@ -650,7 +650,7 @@ export function Observability() {
                 disabled={!jobDraft.trim() || training.isFetching || training.isPending}
                 aria-busy={training.isFetching || training.isPending || undefined}
                 onClick={handleTrainingFetch}
-                className="shrink-0 font-mono text-xs tabular-nums"
+                className="shrink-0 text-xs tabular-nums"
               >
                 {training.isFetching || training.isPending ? (
                   <>

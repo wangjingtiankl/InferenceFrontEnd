@@ -42,7 +42,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'billedAt',
         header: t('billing.lines.cols.billedAt'),
-        cell: (l) => <span className="whitespace-nowrap">{formatDateTimeLocale(l.billedAt, locale)}</span>,
+        cell: (l) => <span className="whitespace-nowrap font-mono">{formatDateTimeLocale(l.billedAt, locale)}</span>,
       },
       {
         id: 'kind',
@@ -71,7 +71,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
         id: 'gpu',
         header: t('billing.lines.cols.gpu'),
         cell: (l) => (
-          <span className="whitespace-nowrap">
+          <span className="whitespace-nowrap font-mono">
             {l.gpuType} ×{l.gpuCount}
           </span>
         ),
@@ -79,7 +79,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'billedGpuSeconds',
         header: t('billing.lines.cols.billedSeconds'),
-        cell: (l) => <span className="tabular-nums">{formatCount(l.billedGpuSeconds, locale)}s</span>,
+        cell: (l) => <span className="font-mono tabular-nums">{formatCount(l.billedGpuSeconds, locale)}s</span>,
       },
       {
         id: 'detail',
@@ -96,7 +96,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'costCny',
         header: t('billing.lines.cols.cost'),
-        cell: (l) => <span className="tabular-nums">{cnyFmt.format(l.costCny)}</span>,
+        cell: (l) => <span className="font-mono tabular-nums">{cnyFmt.format(l.costCny)}</span>,
       },
     ],
     [t, locale, cnyFmt],
@@ -106,7 +106,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <div className="font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.lines.title')}</div>
+          <div className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</div>
           <form
             className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
@@ -117,7 +117,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
             <Select
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value as '' | 'request' | 'occupancy_cycle')}
-              className="h-8 font-mono text-xs tabular-nums"
+              className="h-8 text-xs"
               aria-label={t('billing.lines.kindFilterLabel')}
             >
               <option value="">{t('billing.lines.kindAll')}</option>
@@ -128,16 +128,16 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
               value={depInput}
               onChange={(e) => setDepInput(e.target.value)}
               placeholder={t('billing.lines.deploymentPlaceholder')}
-              className="h-8 w-56 font-mono text-xs tabular-nums"
+              className="h-8 w-56 text-xs"
               aria-label={t('billing.lines.deploymentFilterLabel')}
             />
-            <Button type="submit" variant="outline" size="sm" className="font-mono text-xs tabular-nums">
+            <Button type="submit" variant="outline" size="sm" className="text-xs">
               {t('billing.lines.apply')}
             </Button>
           </form>
         </div>
         {partialWindow ? (
-          <p className="border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <p className="border-b border-enterprise-border bg-enterprise-raised px-4 py-2 text-xs text-enterprise-muted">
             {t('billing.lines.partialWindow', { from: formatDateLocale(walk.linesAvailableFrom ?? '', locale) })}
           </p>
         ) : null}
@@ -160,16 +160,16 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
               getRowId={(l) => l.id}
             />
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-enterprise-border bg-enterprise-raised px-4 py-2">
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+              <span className="text-xs text-enterprise-muted">
                 {t('billing.lines.shown', { count: formatCount(lines.length, locale) })}
               </span>
               {moreErr ? (
-                <span className="font-mono text-xs tabular-nums text-enterprise-danger" role="alert">
+                <span className="text-xs text-enterprise-danger" role="alert">
                   {moreErr}
                 </span>
               ) : null}
               {walk.nextCursor ? (
-                <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={moreLoading} className="font-mono text-xs tabular-nums">
+                <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={moreLoading} className="text-xs">
                   {moreLoading ? t('billing.lines.loadingMore') : t('billing.lines.loadMore')}
                 </Button>
               ) : null}

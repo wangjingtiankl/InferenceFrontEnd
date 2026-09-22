@@ -118,7 +118,7 @@ export function StatusPills({
           )}
           {(errCode?.includes('TOKEN_RATE_LIMITED') || err?.includes('TOKEN_RATE_LIMITED')) && (
             <span className="ml-2 inline-flex">
-              <Badge variant="danger" className="font-mono text-xs" aria-label={t('playground.aria.rateLimited')}>
+              <Badge variant="danger" className="text-xs" aria-label={t('playground.aria.rateLimited')}>
                 {t('playground.rateLimitedShort')}
               </Badge>
             </span>

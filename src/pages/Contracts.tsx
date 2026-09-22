@@ -178,10 +178,10 @@ export function Contracts() {
       <div className="space-y-6">
         <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
+          <div role="alert" className="text-xs text-enterprise-subtle">
             {t('contracts.selectOrg')}
           </div>
-          <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.selectOrgHint')}</p>
+          <p className="mt-2 text-xs text-enterprise-muted">{t('contracts.selectOrgHint')}</p>
         </div>
       </div>
     )
@@ -225,12 +225,12 @@ export function Contracts() {
     {
       id: 'amount',
       header: t('contracts.table.amount'),
-      cell: (o) => <span className="tabular-nums text-enterprise-text">{formatPrice(o.amountCents / 100, { locale })}</span>,
+      cell: (o) => <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(o.amountCents / 100, { locale })}</span>,
     },
     {
       id: 'plan',
       header: t('contracts.table.plan'),
-      cell: (o) => <span className="text-enterprise-muted">{o.plan}</span>,
+      cell: (o) => <span className="font-mono text-enterprise-muted">{o.plan}</span>,
     },
     {
       id: 'terms',
@@ -283,7 +283,7 @@ export function Contracts() {
             return o.createdAt
           }
         })()
-        return <span className="text-enterprise-muted">{created}</span>
+        return <span className="font-mono text-enterprise-muted">{created}</span>
       },
     },
     {
@@ -299,7 +299,7 @@ export function Contracts() {
               size="sm"
               disabled={confirm.isPending}
               onClick={() => confirm.mutate(o.id)}
-              className="font-mono text-xs tabular-nums"
+              className="text-xs"
             >
               {t('contracts.confirm')}
             </Button>
@@ -312,7 +312,7 @@ export function Contracts() {
                 setPayOrder(o)
                 setPayErr(null)
               }}
-              className="font-mono text-xs tabular-nums"
+              className="text-xs"
             >
               {t('contracts.recordPayment')}
             </Button>
@@ -322,7 +322,7 @@ export function Contracts() {
               variant="outline"
               size="sm"
               onClick={() => setConfirmCancel(o)}
-              className="font-mono text-xs tabular-nums"
+              className="text-xs"
             >
               {t('contracts.cancel')}
             </Button>
@@ -339,15 +339,15 @@ export function Contracts() {
       {/* Prepaid balance pool */}
       <TerminalCard title={t('contracts.balanceTitle')} subtitle={t('contracts.balanceSubtitle')} padded={true}>
         {balance.isLoading ? (
-          <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+          <div className="text-xs text-enterprise-muted">{t('common.loading')}</div>
         ) : balance.isError ? (
           <ListError message={`${t('common.error')}: ${formatApiError(balance.error, String(balance.error))}`} onRetry={() => void balance.refetch()} />
         ) : bal === null ? (
-          <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
+          <div className="text-xs text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-2xl font-semibold tabular-nums text-enterprise-text">
+              <span className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
                 {formatPrice(bal.balanceCents / 100, { locale })}
               </span>
               {bal.overdue ? (
@@ -367,12 +367,12 @@ export function Contracts() {
               <CopyableId id={bal.id} />
             </div>
             {entries.isLoading ? (
-              <div className="font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+              <div className="text-xs text-enterprise-muted">{t('common.loading')}</div>
             ) : (entries.data ?? []).length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full font-mono text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-enterprise-border text-left text-enterprise-muted">
+                    <tr className="border-b border-enterprise-border text-left font-sans text-enterprise-muted">
                       <th className="py-2 pr-4 font-medium">{t('contracts.entries.direction')}</th>
                       <th className="py-2 pr-4 text-right font-medium">{t('contracts.entries.amount')}</th>
                       <th className="py-2 pr-4 font-medium">{t('contracts.entries.meterKey')}</th>
@@ -382,7 +382,7 @@ export function Contracts() {
                   <tbody>
                     {(entries.data ?? []).map((en) => (
                       <tr key={en.id} className="border-b border-enterprise-border/50 text-enterprise-muted">
-                        <td className="py-1.5 pr-4">
+                        <td className="py-1.5 pr-4 font-sans">
                           {t(`contracts.entries.${en.direction}`)}
                         </td>
                         <td className={cn('py-1.5 pr-4 text-right', en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text')}>
@@ -405,7 +405,7 @@ export function Contracts() {
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="order-amount" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-amount" className="text-xs tracking-wide">
                 {t('contracts.amountYuan')}
               </Label>
               <Input
@@ -420,7 +420,7 @@ export function Contracts() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="order-plan" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-plan" className="text-xs tracking-wide">
                 {t('contracts.plan')}
               </Label>
               <Input
@@ -432,7 +432,7 @@ export function Contracts() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="order-period" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-period" className="text-xs tracking-wide">
                 {t('contracts.periodDays')}
               </Label>
               <Input
@@ -443,14 +443,14 @@ export function Contracts() {
                 value={periodDays}
                 onChange={(e) => setPeriodDays(e.target.value)}
                 placeholder={t('contracts.periodDaysPlaceholder')}
-                className="font-mono text-xs tabular-nums"
+                className="text-xs"
               />
-              <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.periodDaysHint')}</p>
+              <p className="text-xs text-enterprise-muted">{t('contracts.periodDaysHint')}</p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="order-title-type" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-title-type" className="text-xs tracking-wide">
                 {t('contracts.titleTypeLabel')}
               </Label>
               <Select
@@ -464,7 +464,7 @@ export function Contracts() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="order-title" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-title" className="text-xs tracking-wide">
                 {t('contracts.invoiceTitle')}
               </Label>
               <Input
@@ -472,11 +472,11 @@ export function Contracts() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={200}
-                className="font-mono text-xs tabular-nums"
+                className="text-xs"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="order-tax" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-tax" className="text-xs tracking-wide">
                 {t('contracts.taxId')}
               </Label>
               <Input
@@ -485,13 +485,13 @@ export function Contracts() {
                 onChange={(e) => setTaxId(e.target.value)}
                 maxLength={64}
                 placeholder={titleType === 'company' ? t('contracts.taxIdRequired') : ''}
-                className="font-mono text-xs tabular-nums"
+                className="text-xs"
               />
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="order-reservation" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="order-reservation" className="text-xs tracking-wide">
                 {t('contracts.reservationId')}
               </Label>
               <Input
@@ -505,7 +505,7 @@ export function Contracts() {
           </div>
           <div className="flex items-center justify-end gap-3">
             {!createReady ? (
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.createRequiredHint')}</span>
+              <span className="text-xs text-enterprise-muted">{t('contracts.createRequiredHint')}</span>
             ) : null}
             <Button type="submit" loading={create.isPending} disabled={!createReady}>
               {t('contracts.createOrder')}
@@ -519,14 +519,14 @@ export function Contracts() {
       {payOrder ? (
         <TerminalCard title={t('contracts.payTitle')} subtitle={t('contracts.paySubtitle')} padded={true}>
           <form onSubmit={handlePay} className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
               <span>{t('contracts.payOrderLabel')}</span>
               <CopyableId id={payOrder.id} />
-              <span className="text-enterprise-text">{formatPrice(payOrder.amountCents / 100, { locale })}</span>
+              <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(payOrder.amountCents / 100, { locale })}</span>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="pay-amount" className="font-mono text-xs tabular-nums tracking-wide">
+                <Label htmlFor="pay-amount" className="text-xs tracking-wide">
                   {t('contracts.amountYuan')}
                 </Label>
                 <Input
@@ -540,7 +540,7 @@ export function Contracts() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pay-reference" className="font-mono text-xs tabular-nums tracking-wide">
+                <Label htmlFor="pay-reference" className="text-xs tracking-wide">
                   {t('contracts.payReference')}
                 </Label>
                 <Input
@@ -549,9 +549,9 @@ export function Contracts() {
                   onChange={(e) => setPayReference(e.target.value)}
                   maxLength={255}
                   placeholder={t('contracts.payReferencePlaceholder')}
-                  className="font-mono text-xs tabular-nums"
+                  className="text-xs"
                 />
-                <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.payReferenceHint')}</p>
+                <p className="text-xs text-enterprise-muted">{t('contracts.payReferenceHint')}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -579,13 +579,13 @@ export function Contracts() {
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('contracts.listTitle')}</h2>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('contracts.orderCount', { count: orderRows.length })}</span>
+              <h2 className="text-sm font-semibold text-enterprise-text">{t('contracts.listTitle')}</h2>
+              <span className="text-xs text-enterprise-muted">{t('contracts.orderCount', { count: orderRows.length })}</span>
             </div>
           </div>
 
           {orders.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+            <div className="p-4 text-xs text-enterprise-muted">{t('common.loading')}</div>
           ) : orders.isError ? (
             <div className="p-4">
               <ListError message={`${t('common.error')}: ${formatApiError(orders.error, String(orders.error))}`} onRetry={() => void orders.refetch()} />

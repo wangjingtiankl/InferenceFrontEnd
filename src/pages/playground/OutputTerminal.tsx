@@ -132,13 +132,13 @@ export function OutputTerminal({
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-enterprise-muted" aria-live="polite" aria-atomic="true">
             {ttfbMs !== null && (
-              <span className="inline-flex items-center gap-1" aria-label={t('playground.aria.timeToFirstByte', { ms: ttfbMs })}>
+              <span className="inline-flex items-center gap-1 font-mono" aria-label={t('playground.aria.timeToFirstByte', { ms: ttfbMs })}>
                 <Timer className="h-3 w-3" aria-hidden="true" />
                 {t('playground.ttfb', { ms: ttfbMs })}
               </span>
             )}
-            {totalMs !== null && <span>{t('playground.totalMs', { ms: totalMs })}</span>}
-            {output && <span>{t('playground.chars', { count: output.length })}</span>}
+            {totalMs !== null && <span className="font-mono">{t('playground.totalMs', { ms: totalMs })}</span>}
+            {output && <span className="font-mono">{t('playground.chars', { count: output.length })}</span>}
             {!autoFollow && output.length > 300 && <span className="text-enterprise-muted">{t('playground.paused')}</span>}
             {isStreaming && ttfbMs === null && <span className="inline-flex items-center gap-1 text-enterprise-indigo">{t('playground.waitingForFirstByte')}</span>}
           </div>

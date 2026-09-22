@@ -148,10 +148,10 @@ export function OrgMembers() {
       <div className="space-y-6">
         <PageHeader titleKey="members.title" descriptionKey="members.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
+          <div role="alert" className="text-xs tabular-nums text-enterprise-subtle">
             {t('members.selectOrg')}
           </div>
-          <p className="mt-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('members.selectOrgHint')}</p>
+          <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('members.selectOrgHint')}</p>
         </div>
       </div>
     )
@@ -253,7 +253,7 @@ export function OrgMembers() {
       cell: (m) => {
         const email = m.user?.email || t('members.noEmail')
         return (
-          <span className="block max-w-[16rem] truncate text-enterprise-muted" title={m.user?.email || undefined}>
+          <span className="block max-w-[16rem] truncate font-mono text-enterprise-muted" title={m.user?.email || undefined}>
             {email}
           </span>
         )
@@ -267,7 +267,7 @@ export function OrgMembers() {
     {
       id: 'joined',
       header: t('members.table.joined'),
-      cell: (m) => <span className="text-enterprise-muted">{joinedLabel(m)}</span>,
+      cell: (m) => <span className="font-mono text-enterprise-muted">{joinedLabel(m)}</span>,
     },
   ]
   if (canManage) {
@@ -276,7 +276,7 @@ export function OrgMembers() {
       header: t('members.table.actions'),
       headerClassName: 'text-right',
       cellClassName: 'text-right',
-      cell: (m) => <div className="flex items-center justify-end gap-2">{removeButton(m, 'font-mono text-xs tabular-nums')}</div>,
+      cell: (m) => <div className="flex items-center justify-end gap-2">{removeButton(m, 'text-xs tabular-nums')}</div>,
     })
   }
 
@@ -290,7 +290,7 @@ export function OrgMembers() {
     <div className="space-y-6">
       <PageHeader titleKey="members.title" descriptionKey="members.description" />
       {!canManage ? (
-        <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('members.readOnlyHint')}</p>
+        <p className="text-xs tabular-nums text-enterprise-muted">{t('members.readOnlyHint')}</p>
       ) : null}
 
       {/* Invite — light TerminalCard (owner/admin only, UI-level gate) */}
@@ -299,7 +299,7 @@ export function OrgMembers() {
           <form onSubmit={handleInviteSubmit} className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1.5">
-                <Label htmlFor="member-user-id" className="font-mono text-xs tabular-nums tracking-wide">
+                <Label htmlFor="member-user-id" className="text-xs tabular-nums tracking-wide">
                   {t('members.userIdLabel')}
                 </Label>
                 <Input
@@ -313,7 +313,7 @@ export function OrgMembers() {
               </div>
               <div className="flex items-end gap-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="member-role" className="font-mono text-xs tabular-nums tracking-wide">
+                  <Label htmlFor="member-role" className="text-xs tabular-nums tracking-wide">
                     {t('members.roleLabel')}
                   </Label>
                   <Select
@@ -332,9 +332,9 @@ export function OrgMembers() {
                 </Button>
               </div>
             </div>
-            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
+            <p className="text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
             {user?.id ? (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
+              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-enterprise-muted">
                 <span>{t('members.myUserId')}</span>
                 <CopyableId id={user.id} />
               </div>
@@ -349,15 +349,15 @@ export function OrgMembers() {
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('members.listTitle')}</h2>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+              <h2 className="text-sm font-semibold text-enterprise-text">{t('members.listTitle')}</h2>
+              <span className="text-xs tabular-nums text-enterprise-muted">
                 {t('members.memberCount', { count: summary.data?.memberCount ?? members.length })}
               </span>
             </div>
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+            <div className="p-4 text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
           ) : list.isError ? (
             <div className="p-4">
               <ListError
@@ -382,7 +382,7 @@ export function OrgMembers() {
               {/* 移动：卡片列表 — 角色/移除纵向铺开，操作不再藏进横滑区 */}
               <div className="space-y-3 sm:hidden">
                 {members.length === 0 ? (
-                  <p className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center font-mono text-xs tabular-nums text-enterprise-muted">
+                  <p className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center text-xs tabular-nums text-enterprise-muted">
                     {t('common.noData')}
                   </p>
                 ) : (
@@ -403,7 +403,7 @@ export function OrgMembers() {
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{joinedLabel(m)}</span>
                       </div>
                       {canManage ? (
-                        <div className="mt-3 flex justify-end">{removeButton(m, 'h-9 font-mono text-xs tabular-nums')}</div>
+                        <div className="mt-3 flex justify-end">{removeButton(m, 'h-9 text-xs tabular-nums')}</div>
                       ) : null}
                     </div>
                   ))

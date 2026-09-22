@@ -70,11 +70,11 @@ export function Billing() {
       <div className="space-y-6">
         <PageHeader titleKey="billing.title" descriptionKey="billing.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noOrgDescription')}</p>
+          <p className="text-sm text-enterprise-muted">{t('billing.noOrgDescription')}</p>
           <div className="mt-4 flex justify-center">
             <Link
               to="/dashboard"
-              className="inline-flex h-8 items-center justify-center border border-enterprise-border bg-enterprise-surface px-3 font-mono text-sm tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-8 items-center justify-center border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.goToDashboard')}
             </Link>
@@ -105,7 +105,7 @@ export function Billing() {
           <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">{t('billing.dateRangeLegend')}</legend>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-from" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.fromDate')}</Label>
+              <Label htmlFor="billing-from" className="text-sm font-medium tracking-wide">{t('billing.fromDate')}</Label>
               <Input
                 id="billing-from"
                 type="date"
@@ -116,7 +116,7 @@ export function Billing() {
               />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-to" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.toDate')}</Label>
+              <Label htmlFor="billing-to" className="text-sm font-medium tracking-wide">{t('billing.toDate')}</Label>
               <Input
                 id="billing-to"
                 type="date"
@@ -131,7 +131,7 @@ export function Billing() {
                 type="button"
                 aria-pressed={isSevenActive}
                 onClick={() => handlePreset(7)}
-                className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums transition-colors ${isSevenActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 text-sm transition-colors ${isSevenActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last7Days')}
               </button>
@@ -139,12 +139,12 @@ export function Billing() {
                 type="button"
                 aria-pressed={isThirtyActive}
                 onClick={() => handlePreset(30)}
-                className={`rounded-full px-3 py-1 font-mono text-sm tabular-nums transition-colors ${isThirtyActive ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 text-sm transition-colors ${isThirtyActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last30Days')}
               </button>
             </div>
-            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="font-mono text-sm tabular-nums">
+            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="text-sm">
               {isFetching ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -156,7 +156,7 @@ export function Billing() {
             </Button>
           </fieldset>
           {isRangeInvalid ? (
-            <p role="alert" className="font-mono text-xs text-enterprise-danger">
+            <p role="alert" className="text-xs text-enterprise-danger">
               {t('billing.endAfterStart')}
             </p>
           ) : null}
@@ -164,12 +164,12 @@ export function Billing() {
         }
       />
       {dateError ? (
-        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
       {lastFetchedAt ? (
-        <div className="font-mono text-[12px] tabular-nums text-enterprise-muted">
+        <div className="text-[12px] text-enterprise-muted">
           {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
         </div>
       ) : null}
@@ -181,42 +181,42 @@ export function Billing() {
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div className="flex flex-col gap-1">
               <AnimatedCny className="font-mono text-3xl font-semibold tabular-nums leading-none text-enterprise-text" value={usageReady ? (storageUsage?.value ?? 0) : 0} />
-              <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+              <span className="text-sm text-enterprise-muted">
                 {t('billing.storageCostLabel')}
-                {!hasAnyData && usageReady ? <span className="ml-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
+                {!hasAnyData && usageReady ? <span className="ml-2 text-sm text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
               </span>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">
-                {t('billing.billingPeriodLabel')} {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+              <span className="text-xs text-enterprise-muted">
+                {t('billing.billingPeriodLabel')} <span className="font-mono tabular-nums">{formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}</span>
               </span>
             </div>
             <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 font-mono text-sm tabular-nums">
               <div className="flex items-baseline gap-1.5">
-                <dt className="text-enterprise-muted">{t('billing.inferenceUsageTitle')}</dt>
+                <dt className="font-sans text-enterprise-muted">{t('billing.inferenceUsageTitle')}</dt>
                 <dd className="text-enterprise-text">{formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s</dd>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <dt className="text-enterprise-muted">{t('billing.trainingUsageTitle')}</dt>
+                <dt className="font-sans text-enterprise-muted">{t('billing.trainingUsageTitle')}</dt>
                 <dd className="text-enterprise-text">{formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s</dd>
               </div>
             </dl>
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {lastFetchedAt ? (
-                <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+                <span className="text-sm text-enterprise-muted">
                   {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
                 </span>
               ) : null}
-              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="font-mono text-sm tabular-nums">
+              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="text-sm">
                 {t('billing.copyTotal')}
               </Button>
             </div>
           </div>
-          <p className="mt-3 font-mono text-sm tabular-nums text-enterprise-muted">
+          <p className="mt-3 text-sm text-enterprise-muted">
             {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
           </p>
           {hasAnyData ? (
             <Link
               to="/observability"
-              className="mt-2 inline-flex font-mono text-sm tabular-nums text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="mt-2 inline-flex text-sm text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {t('billing.viewByDeployment')}
             </Link>
@@ -227,7 +227,7 @@ export function Billing() {
       {/* Pricing tiers — static rate card */}
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
             {t('billing.pricingTiersTitle')}
           </div>
           <div>
@@ -243,7 +243,7 @@ export function Billing() {
               />
             ))}
           </div>
-          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-sm tabular-nums text-enterprise-muted">
+          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 text-sm text-enterprise-muted">
             {t('billing.tiersNote')}
           </div>
         </BlueprintGridCell>
@@ -258,8 +258,8 @@ export function Billing() {
       {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
-          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
+          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
+          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
           <UsageBlock
             query={{
               data: inference.data,
@@ -275,8 +275,8 @@ export function Billing() {
         </BlueprintGridCell>
 
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
-          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
+          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
+          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
           <UsageBlock
             query={{
               data: training.data,
@@ -292,8 +292,8 @@ export function Billing() {
         </BlueprintGridCell>
 
         <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">{t('billing.storageUsageTitle')}</div>
-          <p className="mb-2 font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
+          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.storageUsageTitle')}</div>
+          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
           <UsageBlock
             query={{
               data: storage.data,
@@ -319,7 +319,7 @@ export function Billing() {
       {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
       <BlueprintGrid className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="p-0">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
             {t('billing.quickRefsTitle')}
           </div>
           {[

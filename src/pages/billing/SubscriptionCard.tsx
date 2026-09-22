@@ -43,13 +43,13 @@ export function SubscriptionCard() {
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
           {t('billing.subscription.title')}
         </div>
         {checkoutFlow === 'success' && !subActive ? (
           <div
             role="status"
-            className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-sm tabular-nums text-enterprise-muted"
+            className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 text-sm text-enterprise-muted"
           >
             <span>{t('billing.subscription.checkoutPending')}</span>
             {pollExpired ? (
@@ -78,13 +78,13 @@ export function SubscriptionCard() {
             <Badge variant={sub.status === 'active' ? 'success' : stateBadge(sub.status)}>
               {t('billing.subscription.statusActive')}
             </Badge>
-            <span className="font-mono text-sm tabular-nums font-medium text-enterprise-text">
+            <span className="text-sm font-medium text-enterprise-text">
               {sub.plan === 'payg' || sub.plan === 'committed' ? t(`billing.subscription.plans.${sub.plan}`) : sub.plan}
             </span>
-            <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+            <span className="text-sm text-enterprise-muted">
               {t('billing.subscription.providerAlipay')}
             </span>
-            <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+            <span className="text-sm text-enterprise-muted">
               {t('billing.subscription.periodUntil', { date: periodUntil })}
             </span>
             <div className="ml-auto">
@@ -95,7 +95,7 @@ export function SubscriptionCard() {
           </div>
         ) : (
           <div>
-            <p className="px-4 pt-3 font-mono text-sm tabular-nums text-enterprise-muted">
+            <p className="px-4 pt-3 text-sm text-enterprise-muted">
               {t('billing.subscription.noSubscription')}
             </p>
             {(['payg', 'committed'] as const).map((plan) => (
@@ -107,7 +107,7 @@ export function SubscriptionCard() {
                   className="bg-enterprise-surface hover:bg-enterprise-raised"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border bg-enterprise-raised px-3 py-2">
-                  <span className="font-mono text-sm tabular-nums text-enterprise-muted">
+                  <span className="text-sm text-enterprise-muted">
                     {t('billing.subscription.cashierNote')}
                   </span>
                   <Button
@@ -123,7 +123,7 @@ export function SubscriptionCard() {
               </div>
             ))}
             {!canCheckout ? (
-              <p className="border-t border-enterprise-border px-4 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+              <p className="border-t border-enterprise-border px-4 py-2 text-xs text-enterprise-muted">
                 {t('billing.subscription.checkoutUnavailable')}
               </p>
             ) : null}

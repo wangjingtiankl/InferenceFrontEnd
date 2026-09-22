@@ -86,7 +86,7 @@ export function InvoicesCard() {
       id: 'amount',
       header: t('invoices.table.amount'),
       cell: (inv) => (
-        <span className="text-enterprise-muted">
+        <span className="font-mono text-enterprise-muted">
           {inv.amountCents != null ? cnyFmt.format(inv.amountCents / 100) : '—'}
         </span>
       ),
@@ -94,7 +94,7 @@ export function InvoicesCard() {
     {
       id: 'invoiceNumber',
       header: t('invoices.table.invoiceNumber'),
-      cell: (inv) => <span className="text-enterprise-muted">{inv.invoiceNumber ?? '—'}</span>,
+      cell: (inv) => <span className="font-mono text-enterprise-muted">{inv.invoiceNumber ?? '—'}</span>,
     },
     {
       id: 'createdAt',
@@ -107,7 +107,7 @@ export function InvoicesCard() {
             return inv.createdAt
           }
         })()
-        return <span className="text-enterprise-muted">{created}</span>
+        return <span className="font-mono text-enterprise-muted">{created}</span>
       },
     },
   ]
@@ -119,8 +119,8 @@ export function InvoicesCard() {
         <BlueprintGridCell className="p-0">
           <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <ReceiptText className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
-            <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('invoices.listTitle')}</h2>
-            <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+            <h2 className="text-sm font-semibold text-enterprise-text">{t('invoices.listTitle')}</h2>
+            <span className="text-xs text-enterprise-muted">
               {t('invoices.invoiceCount', { count: formatCount(invoices.length, locale) })}
             </span>
           </div>
@@ -156,7 +156,7 @@ export function InvoicesCard() {
               />
             </div>
           )}
-          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">
+          <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 text-xs text-enterprise-muted">
             {t('invoices.listDesc')}
           </div>
         </BlueprintGridCell>
@@ -166,7 +166,7 @@ export function InvoicesCard() {
       <TerminalCard title={t('invoices.formTitle')} subtitle={t('invoices.formSubtitle')} padded={true}>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="invoice-out-trade-no" className="font-mono text-xs tabular-nums tracking-wide">
+            <Label htmlFor="invoice-out-trade-no" className="text-xs tracking-wide">
               {t('invoices.outTradeNoLabel')}
             </Label>
             <Input
@@ -178,11 +178,11 @@ export function InvoicesCard() {
               required
               className="font-mono text-xs tabular-nums"
             />
-            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('invoices.outTradeNoHelp')}</p>
+            <p className="text-xs text-enterprise-muted">{t('invoices.outTradeNoHelp')}</p>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="font-mono text-xs tabular-nums tracking-wide">{t('invoices.titleTypeLabel')}</Label>
+            <Label className="text-xs tracking-wide">{t('invoices.titleTypeLabel')}</Label>
             <div className="flex items-center gap-1 border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('invoices.titleTypeLabel')}>
               {(['personal', 'company'] as const).map((tt) => (
                 <button
@@ -192,22 +192,22 @@ export function InvoicesCard() {
                   onClick={() => setTitleType(tt)}
                   className={
                     titleType === tt
-                      ? 'bg-enterprise-indigo px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-text'
-                      : 'px-3 py-1 font-mono text-sm tabular-nums font-medium text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text'
+                      ? 'bg-enterprise-indigo px-3 py-1 text-sm font-medium text-white hover:bg-enterprise-strong'
+                      : 'px-3 py-1 text-sm font-medium text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text'
                   }
                 >
                   {tt === 'personal' ? t('invoices.titleTypePersonal') : t('invoices.titleTypeCompany')}
                 </button>
               ))}
             </div>
-            <p className="font-mono text-xs tabular-nums text-enterprise-muted">
+            <p className="text-xs text-enterprise-muted">
               {titleType === 'personal' ? t('invoices.titleTypePersonalHint') : t('invoices.titleTypeCompanyHint')}
             </p>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="invoice-title" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="invoice-title" className="text-xs tracking-wide">
                 {t('invoices.titleLabel')}
               </Label>
               <Input
@@ -217,12 +217,12 @@ export function InvoicesCard() {
                 placeholder={titleType === 'company' ? t('invoices.titlePlaceholderCompany') : t('invoices.titlePlaceholderPersonal')}
                 maxLength={120}
                 required
-                className="font-mono text-xs tabular-nums"
+                className="text-xs"
               />
             </div>
             {titleType === 'company' ? (
               <div className="space-y-1.5">
-                <Label htmlFor="invoice-tax-id" className="font-mono text-xs tabular-nums tracking-wide">
+                <Label htmlFor="invoice-tax-id" className="text-xs tracking-wide">
                   {t('invoices.taxIdLabel')}
                 </Label>
                 <Input
@@ -232,7 +232,7 @@ export function InvoicesCard() {
                   placeholder={t('invoices.taxIdPlaceholder')}
                   maxLength={32}
                   required
-                  className="font-mono text-xs tabular-nums"
+                  className="text-xs"
                 />
               </div>
             ) : null}

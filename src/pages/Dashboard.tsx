@@ -61,8 +61,8 @@ function CapabilityCard({
         <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{title}</h3>
       </div>
       {/* desc 归一化为两行槽位 —— 各卡描述行数不同不再带歪徽章/统计行落点 */}
-      <p className="mt-1 min-h-10 font-mono text-xs leading-5 text-enterprise-muted">{desc}</p>
-      {hint ? <p className="mt-1 font-mono text-xs leading-4 text-enterprise-subtle">{hint}</p> : null}
+      <p className="mt-1 min-h-10 text-xs leading-5 text-enterprise-muted">{desc}</p>
+      {hint ? <p className="mt-1 text-xs leading-4 text-enterprise-subtle">{hint}</p> : null}
       {/* 固定行槽：标题/描述/状态区/按钮四行对齐 — 状态区占位避免卡片间参差 */}
       <div className="mt-4 flex-1 space-y-3">
         {status ? (
@@ -73,7 +73,7 @@ function CapabilityCard({
         {children}
       </div>
       {action ? <div className="mt-auto pt-4">{action}</div> : null}
-      {example ? <p className="mt-3 font-mono text-xs leading-4 text-enterprise-subtle">{example}</p> : null}
+      {example ? <p className="mt-3 text-xs leading-4 text-enterprise-subtle">{example}</p> : null}
       {dashedAfter ? (
         <span
           aria-hidden="true"
@@ -107,13 +107,13 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
           <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('dashboard.increment.title', { defaultValue: '调优效果增量' })}</h3>
           <Badge variant="success" className="font-mono text-xs">{t('dashboard.increment.completed', { defaultValue: '已完成' })}</Badge>
         </div>
-        <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">
+        <p className="mt-1 text-xs leading-5 text-enterprise-muted">
           {t('dashboard.increment.basedOn', { defaultValue: '基于最新已完成任务' })}{' '}
           {jobId != null && String(jobId) !== '' ? (
             <Link
               to={`/training/${String(jobId)}`}
               title={String(jobId)}
-              className="break-all font-medium text-enterprise-text underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="break-all font-mono font-medium text-enterprise-text underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               {String(jobId)}
             </Link>
@@ -123,11 +123,11 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
           <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-sm">
             <span className="inline-flex items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-bg px-3 py-1.5">
               <span className="text-enterprise-muted">
-                {t('dashboard.increment.before', { defaultValue: '调优前' })} {Math.round((metrics.before ?? 0) * 100)}%
+                <span className="font-sans">{t('dashboard.increment.before', { defaultValue: '调优前' })}</span> {Math.round((metrics.before ?? 0) * 100)}%
               </span>
               <span className="text-enterprise-subtle">→</span>
               <span className="font-semibold text-enterprise-text">
-                {t('dashboard.increment.after', { defaultValue: '调优后' })} {afterPct}%
+                <span className="font-sans">{t('dashboard.increment.after', { defaultValue: '调优后' })}</span> {afterPct}%
               </span>
               <span className="rounded-full bg-enterprise-success px-1.5 py-0.5 text-xs font-bold text-white">
                 {t('dashboard.increment.delta', { defaultValue: '+{{n}}%', n: deltaPct })}
@@ -152,7 +152,7 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
             })}
           </div>
         ) : (
-          <p className="mt-4 font-mono text-xs leading-5 text-enterprise-muted">
+          <p className="mt-4 text-xs leading-5 text-enterprise-muted">
             {t('dashboard.increment.noMetrics', { defaultValue: '暂无评测数据 · 完成后将展示准确率提升' })}
           </p>
         )}
@@ -196,8 +196,8 @@ export function Dashboard() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center motion-reduce:transition-none">
-            <h2 className="font-mono text-sm font-medium text-enterprise-text">{t('dashboard.noOrgTitle')}</h2>
-            <p className="mt-1 font-mono text-xs tabular-nums text-enterprise-muted">{t('dashboard.noOrgDesc')}</p>
+            <h2 className="text-sm font-medium text-enterprise-text">{t('dashboard.noOrgTitle')}</h2>
+            <p className="mt-1 text-xs tabular-nums text-enterprise-muted">{t('dashboard.noOrgDesc')}</p>
             <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('dashboard.noOrgHint')}</p>
             <p className="text-xs text-enterprise-muted">{t('dashboard.noOrgHint2')}</p>
             <div className="mt-4 flex justify-center">
@@ -256,7 +256,7 @@ export function Dashboard() {
           {h.hint ? (
             <Link
               to="/training"
-              className="inline-flex min-h-[28px] items-center font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
+              className="inline-flex min-h-[28px] items-center text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
             >
               {h.hint}
             </Link>
@@ -274,7 +274,7 @@ export function Dashboard() {
       {/* 次级入口归一为文字链接 —— 不再引入第三种按钮 variant */}
       <Link
         to="/training?tab=quantize"
-        className="inline-flex min-h-9 items-center px-2 font-mono text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+        className="inline-flex min-h-9 items-center px-2 text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {t('training.tabs.quantize', { defaultValue: '模型瘦身' })}
       </Link>
@@ -300,7 +300,7 @@ export function Dashboard() {
           {h.hint && latestDep?.id ? (
             <Link
               to={`/deployments/${String(latestDep.id)}`}
-              className="inline-flex min-h-[28px] items-center font-mono text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
+              className="inline-flex min-h-[28px] items-center text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
             >
               {h.hint}
             </Link>
@@ -329,7 +329,7 @@ export function Dashboard() {
   ) : hasReady ? (
     <>
       <span className="h-2 w-2 rounded-full bg-enterprise-success motion-safe:animate-pulse" aria-hidden="true" />
-      <span className="font-mono text-xs font-medium text-enterprise-success">{t('dashboard.playground.readyLabel', { defaultValue: '可用 · 可调用' })}</span>
+      <span className="text-xs font-medium text-enterprise-success">{t('dashboard.playground.readyLabel', { defaultValue: '可用 · 可调用' })}</span>
     </>
   ) : playgroundBlocked ? (
     <Badge variant="secondary" className="font-mono text-xs">
@@ -384,7 +384,7 @@ export function Dashboard() {
 
       <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
-        <span className="shrink-0 text-center font-mono text-xs tracking-wide text-enterprise-muted">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
+        <span className="shrink-0 text-center text-xs tracking-wide text-enterprise-muted">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
@@ -399,15 +399,15 @@ export function Dashboard() {
         >
           {!datasetsQ.isLoading && !datasetsQ.isError && !hasDatasets ? (
             <div className="space-y-2">
-              <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
                 {t('empty.datasets.value', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
               </p>
-              <p className="font-mono text-xs leading-4 text-enterprise-subtle">
+              <p className="text-xs leading-4 text-enterprise-subtle">
                 {t('empty.datasets.example', { defaultValue: '示例：customer-1k.jsonl · 1,000 条对话' })}
               </p>
             </div>
           ) : hasDatasets ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -421,15 +421,15 @@ export function Dashboard() {
         >
           {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
             <div className="space-y-2">
-              <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
                 {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
               </p>
-              <p className="font-mono text-xs leading-4 text-enterprise-subtle">
+              <p className="text-xs leading-4 text-enterprise-subtle">
                 {t('empty.training.example', { defaultValue: '示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31' })}
               </p>
             </div>
           ) : hasJobs ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -443,15 +443,15 @@ export function Dashboard() {
         >
           {!deployments.isLoading && !deployments.isError && !hasDeps ? (
             <div className="space-y-2">
-              <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
                 {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
               </p>
-              <p className="font-mono text-xs leading-4 text-enterprise-subtle">
+              <p className="text-xs leading-4 text-enterprise-subtle">
                 {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · A100×1 · 2分钟就绪' })}
               </p>
             </div>
           ) : hasDeps ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -464,7 +464,7 @@ export function Dashboard() {
         >
           {!deployments.isLoading && !deployments.isError && !hasDeps ? (
             <div className="space-y-2">
-              <p className="font-mono text-sm font-medium leading-5 text-enterprise-text">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
                 {t('empty.playground.value', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
               </p>
               <p className="font-mono text-xs leading-4 text-enterprise-subtle">
@@ -472,11 +472,11 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasReady ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '就绪可调用 · 去演练场体验' })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '就绪可调用 · 去演练场体验' })}</p>
           ) : playgroundBlocked ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
           ) : hasDeps ? (
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.waitingHint', { defaultValue: '等待部署就绪' })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.waitingHint', { defaultValue: '等待部署就绪' })}</p>
           ) : null}
         </CapabilityCard>
       </BlueprintGrid>
@@ -485,11 +485,11 @@ export function Dashboard() {
 
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
             {billing.isLoading ? (
               <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
             ) : billing.isError ? (
-              <span className="text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</span>
+              <span className="font-mono text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</span>
             ) : !monthlyGpuSeconds ? (
               <span className="text-enterprise-muted">{t('dashboard.billing.empty')}</span>
             ) : (

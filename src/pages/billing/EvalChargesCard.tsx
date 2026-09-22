@@ -27,7 +27,7 @@ export function EvalChargesCard() {
       {
         id: 'createdAt',
         header: t('billing.evalCharges.cols.settledAt'),
-        cell: (c) => <span className="whitespace-nowrap">{formatDateTimeLocale(c.createdAt, locale)}</span>,
+        cell: (c) => <span className="whitespace-nowrap font-mono">{formatDateTimeLocale(c.createdAt, locale)}</span>,
       },
       {
         id: 'runId',
@@ -41,17 +41,17 @@ export function EvalChargesCard() {
       {
         id: 'gpuType',
         header: t('billing.evalCharges.cols.gpu'),
-        cell: (c) => c.gpuType,
+        cell: (c) => <span className="font-mono">{c.gpuType}</span>,
       },
       {
         id: 'gpuSeconds',
         header: t('billing.evalCharges.cols.gpuSeconds'),
-        cell: (c) => <span className="tabular-nums">{formatCount(c.gpuSeconds, locale)}s</span>,
+        cell: (c) => <span className="font-mono tabular-nums">{formatCount(c.gpuSeconds, locale)}s</span>,
       },
       {
         id: 'costCny',
         header: t('billing.evalCharges.cols.cost'),
-        cell: (c) => <span className="tabular-nums">{cnyFmt.format(c.costCny)}</span>,
+        cell: (c) => <span className="font-mono tabular-nums">{cnyFmt.format(c.costCny)}</span>,
       },
     ],
     [t, locale, cnyFmt],
@@ -60,7 +60,7 @@ export function EvalChargesCard() {
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 font-mono text-sm tabular-nums font-medium tracking-wide text-enterprise-text">
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
           {t('billing.evalCharges.title')}
         </div>
         {charges.isLoading ? (

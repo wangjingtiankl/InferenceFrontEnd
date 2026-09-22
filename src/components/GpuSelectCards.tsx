@@ -40,12 +40,12 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
     const isCapacity = /NO_CAPACITY|503|PROVIDER_UNAVAILABLE/i.test(msg)
     return (
       <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-4">
-        <p className="font-mono text-sm font-medium text-enterprise-text">{t('deployments.gpuSelect.tight')}</p>
-        <p className="mt-1 font-mono text-sm leading-5 text-enterprise-muted">
+        <p className="text-sm font-medium text-enterprise-text">{t('deployments.gpuSelect.tight')}</p>
+        <p className="mt-1 text-sm leading-5 text-enterprise-muted">
           {isCapacity ? t('deployments.gpuSelect.tightCapacity') : t('deployments.gpuSelect.unavailable')}
         </p>
         {selectedGpuType ? (
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-[#6366F1]/15 px-3 py-1 font-mono text-sm text-enterprise-indigo">
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-[#6366F1]/15 px-3 py-1 text-sm text-enterprise-indigo">
             <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
             {t('deployments.gpuSelect.recommendedIn', { name: selectedGpuType })}
           </div>
@@ -57,7 +57,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
   if (!gpus.length) {
     return (
       <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
-        <p className="font-mono text-sm text-enterprise-muted">{t('deployments.gpuSelect.unavailable')}</p>
+        <p className="text-sm text-enterprise-muted">{t('deployments.gpuSelect.unavailable')}</p>
       </div>
     )
   }
@@ -107,14 +107,14 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
   return (
     <div className="space-y-3">
       <div className="rounded-none border border-enterprise-indigo bg-[#6366F1]/10 p-3">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
-          <Badge variant="success" className="font-mono text-sm">{t('deployments.gpuSelect.recommended')}</Badge>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge variant="success" className="text-sm">{t('deployments.gpuSelect.recommended')}</Badge>
           <span className="font-medium text-enterprise-text">
             {t('deployments.gpuSelect.recommendedDetail', { name: recName })}
           </span>
-          {recVram ? <span className="text-enterprise-muted">{recVram}MB</span> : null}
+          {recVram ? <span className="font-mono text-enterprise-muted">{recVram}MB</span> : null}
         </div>
-        <p className="mt-1 font-mono text-sm leading-5 text-enterprise-muted">{t('deployments.gpuSelect.kept')}</p>
+        <p className="mt-1 text-sm leading-5 text-enterprise-muted">{t('deployments.gpuSelect.kept')}</p>
       </div>
 
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
@@ -132,14 +132,14 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
             >
               <div className="flex items-center gap-2">
                 <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-[#71717a]'}`} aria-hidden="true" />
-                <span className="font-mono text-sm font-semibold text-enterprise-text">{c.label}</span>
+                <span className="text-sm font-semibold text-enterprise-text">{c.label}</span>
                 {isSelected ? <Badge variant="default" className="ml-1 px-1.5 py-0 text-xs">{t('deployments.gpuSelect.selected')}</Badge> : null}
               </div>
               <div className="mt-2 font-mono text-sm font-medium text-enterprise-text">{name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm text-enterprise-muted">
                 {vram ? <span>{vram}MB</span> : null}
               </div>
-              <div className="mt-2 font-mono text-sm leading-5 text-enterprise-subtle">
+              <div className="mt-2 text-sm leading-5 text-enterprise-subtle">
                 {c.key === 'cheap' ? t('deployments.gpuSelect.cardCheapDesc') : c.key === 'balanced' ? t('deployments.gpuSelect.cardBalancedDesc') : c.key === 'fast' ? t('deployments.gpuSelect.cardFastDesc') : t('deployments.gpuSelect.cardExtra')}
               </div>
             </button>
@@ -147,7 +147,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
         })}
       </BlueprintGrid>
 
-      <p className="font-mono text-sm leading-5 text-enterprise-subtle">{t('deployments.gpuSelect.hint')}</p>
+      <p className="text-sm leading-5 text-enterprise-subtle">{t('deployments.gpuSelect.hint')}</p>
     </div>
   )
 }

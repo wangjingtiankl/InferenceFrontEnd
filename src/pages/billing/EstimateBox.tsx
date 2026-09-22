@@ -44,9 +44,9 @@ export function EstimateBox() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.modelLegend')}</legend>
+        <legend className="px-1 text-sm font-semibold text-enterprise-text">{t('billing.estimate.modelLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-modelSizeB" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.modelSizeLabel')}</Label>
+          <Label htmlFor="est-modelSizeB" className="text-sm font-medium tracking-wide">{t('billing.estimate.modelSizeLabel')}</Label>
           <Input
             id="est-modelSizeB"
             type="number"
@@ -59,7 +59,7 @@ export function EstimateBox() {
             aria-describedby="model-help"
             autoComplete="off"
           />
-          <p id="model-help" className="font-mono text-[12px] tabular-nums text-enterprise-muted">
+          <p id="model-help" className="text-[12px] text-enterprise-muted">
             {t('billing.estimate.modelSizeHelp')}
           </p>
           <div className="flex gap-1.5">
@@ -81,9 +81,9 @@ export function EstimateBox() {
       </fieldset>
 
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.dataLegend')}</legend>
+        <legend className="px-1 text-sm font-semibold text-enterprise-text">{t('billing.estimate.dataLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-datasetRows" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.datasetRowsLabel')}</Label>
+          <Label htmlFor="est-datasetRows" className="text-sm font-medium tracking-wide">{t('billing.estimate.datasetRowsLabel')}</Label>
           <Input
             id="est-datasetRows"
             type="number"
@@ -116,23 +116,23 @@ export function EstimateBox() {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="est-method" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.methodLabel')}</Label>
+            <Label htmlFor="est-method" className="text-sm font-medium tracking-wide">{t('billing.estimate.methodLabel')}</Label>
             <Select
               id="est-method"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="font-mono text-sm tabular-nums"
+              className="text-sm"
               aria-describedby="method-help"
             >
               <option value="lora">{t('billing.estimate.lora')}</option>
               <option value="full_ft">{t('billing.estimate.full')}</option>
             </Select>
-            <p id="method-help" className="font-mono text-[12px] tabular-nums text-enterprise-muted">
+            <p id="method-help" className="text-[12px] text-enterprise-muted">
               {t('billing.estimate.methodHelp')}
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="est-epochs" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.epochsLabel')}</Label>
+            <Label htmlFor="est-epochs" className="text-sm font-medium tracking-wide">{t('billing.estimate.epochsLabel')}</Label>
             <Input
               id="est-epochs"
               type="number"
@@ -163,15 +163,15 @@ export function EstimateBox() {
       </fieldset>
 
       <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 font-mono text-sm tabular-nums font-semibold tracking-wide text-enterprise-subtle">{t('billing.estimate.computeLegend')}</legend>
+        <legend className="px-1 text-sm font-semibold text-enterprise-text">{t('billing.estimate.computeLegend')}</legend>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuType" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuTypeLabel')}</Label>
+          <Label htmlFor="est-gpuType" className="text-sm font-medium tracking-wide">{t('billing.estimate.gpuTypeLabel')}</Label>
           {gpuOptions.length > 0 ? (
             <Select
               id="est-gpuType"
               value={gpuType}
               onChange={(e) => setGpuType(e.target.value)}
-              className="font-mono text-sm tabular-nums"
+              className="text-sm"
               autoComplete="off"
               aria-describedby="gpu-help"
             >
@@ -193,7 +193,7 @@ export function EstimateBox() {
               aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="font-mono text-sm tabular-nums text-enterprise-muted">
+          <p id="gpu-help" className="text-sm text-enterprise-muted">
             {t('billing.estimate.notSure')}{' '}
             <Link to="/deployments?selectGpu=1" className="underline underline-offset-2 hover:text-enterprise-text">
               {t('billing.estimate.viewCatalog')}
@@ -201,7 +201,7 @@ export function EstimateBox() {
           </p>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="est-gpuCount" className="font-mono text-sm tabular-nums font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
+          <Label htmlFor="est-gpuCount" className="text-sm font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
           <Input
             id="est-gpuCount"
             type="number"
@@ -231,14 +231,14 @@ export function EstimateBox() {
       </fieldset>
 
       <div className="space-y-2">
-        <p className="text-center font-mono text-sm tabular-nums text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
-        <Button type="submit" variant="outline" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
+        <p className="text-center text-sm text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
+        <Button type="submit" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
           {loading ? t('billing.estimate.estimating') : t('billing.estimate.estimate')}
         </Button>
       </div>
 
       {dateError ? (
-        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
           {dateError}
         </div>
       ) : null}
@@ -246,7 +246,7 @@ export function EstimateBox() {
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? (
           <div className="space-y-2">
-            <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 font-mono text-sm tabular-nums text-enterprise-danger" role="alert">
+            <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
               {err}
             </div>
             <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>{t('common.retry')}</Button>
@@ -255,7 +255,7 @@ export function EstimateBox() {
 
         {result ? (
           <div className="space-y-2">
-            <div className="border border-enterprise-border bg-enterprise-surface p-3 font-mono text-sm tabular-nums" role="status">
+            <div className="border border-enterprise-border bg-enterprise-surface p-3 text-sm tabular-nums" role="status">
               {costText ? (
                 <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), epochs, plural: locale === 'en' && epochs > 1 ? 's' : '', gpuCount: formatCount(gpuCount, locale), gpuType })}</>
               ) : (
@@ -263,14 +263,14 @@ export function EstimateBox() {
               )}
             </div>
             <TerminalCardDark className="p-0 overflow-hidden">
-              <div className="border-b border-enterprise-border px-3 py-2 font-mono text-sm tabular-nums text-enterprise-text/70">{t('billing.estimate.rawEstimateTitle')}</div>
+              <div className="border-b border-enterprise-border px-3 py-2 text-sm text-enterprise-text/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">
                 <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
               </div>
             </TerminalCardDark>
           </div>
         ) : !err ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center font-mono text-sm tabular-nums text-enterprise-muted">
+          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center text-sm text-enterprise-muted">
             {t('billing.estimate.pickHint')}
           </div>
         ) : null}

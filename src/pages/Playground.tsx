@@ -104,7 +104,7 @@ function PlaygroundInner() {
       <PageHeader
         titleKey="playground.title"
         actions={
-          <Badge variant="secondary" className="cursor-default font-mono text-xs" aria-label={t('playground.secureInference')}>
+          <Badge variant="secondary" className="cursor-default text-xs" aria-label={t('playground.secureInference')}>
             {t('playground.secureInference')}
           </Badge>
         }

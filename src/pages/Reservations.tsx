@@ -157,7 +157,7 @@ export function Reservations() {
         id: 'gpu',
         header: t('reservations.table.gpu'),
         cell: (r) => (
-          <span className="text-enterprise-text">
+          <span className="font-mono text-enterprise-text">
             {r.gpuType} <span className="text-enterprise-muted">×{r.nodeCount}</span>
           </span>
         ),
@@ -166,7 +166,7 @@ export function Reservations() {
         id: 'window',
         header: t('reservations.table.window'),
         cell: (r) => (
-          <span className="text-enterprise-muted">
+          <span className="font-mono text-enterprise-muted">
             {formatDateTimeLocale(r.startsAt, locale)} → {formatDateTimeLocale(r.endsAt, locale)}
           </span>
         ),
@@ -176,7 +176,7 @@ export function Reservations() {
         header: t('reservations.table.price'),
         cell: (r) => (
           <span className="whitespace-nowrap tabular-nums text-enterprise-muted">
-            {formatPrice(r.priceCnyPerGpuHour, { locale })}
+            <span className="font-mono">{formatPrice(r.priceCnyPerGpuHour, { locale })}</span>
             {t('reservations.perGpuHour')}
           </span>
         ),
@@ -184,7 +184,7 @@ export function Reservations() {
       {
         id: 'charge',
         header: t('reservations.table.charge'),
-        cell: (r) => <span className="whitespace-nowrap tabular-nums text-enterprise-text">{formatPrice(reservationChargeCny(r), { locale })}</span>,
+        cell: (r) => <span className="whitespace-nowrap font-mono tabular-nums text-enterprise-text">{formatPrice(reservationChargeCny(r), { locale })}</span>,
       },
       {
         id: 'state',
@@ -198,7 +198,7 @@ export function Reservations() {
               </span>
             </Badge>
             {r.windowActive ? (
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.inWindow')}</span>
+              <span className="text-xs text-enterprise-muted">{t('reservations.inWindow')}</span>
             ) : null}
           </div>
         ),
@@ -206,7 +206,7 @@ export function Reservations() {
       {
         id: 'created',
         header: t('reservations.table.created'),
-        cell: (r) => <span className="text-enterprise-muted">{formatDateTimeLocale(r.createdAt, locale)}</span>,
+        cell: (r) => <span className="font-mono text-enterprise-muted">{formatDateTimeLocale(r.createdAt, locale)}</span>,
       },
       {
         id: 'actions',
@@ -215,7 +215,7 @@ export function Reservations() {
         cellClassName: 'text-right whitespace-nowrap',
         cell: (r) =>
           RESERVATION_CANCELLABLE_STATES.has(r.state) ? (
-            <Button variant="outline" size="sm" onClick={() => setConfirmCancel(r)} className="font-mono text-xs tabular-nums">
+            <Button variant="outline" size="sm" onClick={() => setConfirmCancel(r)} className="text-xs">
               {t('reservations.cancel')}
             </Button>
           ) : null,
@@ -229,7 +229,7 @@ export function Reservations() {
       <div className="space-y-6">
         <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
         <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="font-mono text-xs tabular-nums text-enterprise-subtle">
+          <div role="alert" className="text-xs text-enterprise-subtle">
             {t('reservations.selectOrg')}
           </div>
         </div>
@@ -246,7 +246,7 @@ export function Reservations() {
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div className="space-y-1.5">
-              <Label htmlFor="res-gpu" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="res-gpu" className="text-xs tracking-wide">
                 {t('reservations.form.gpuType')}
               </Label>
               <Select id="res-gpu" value={gpuType} onChange={(e) => setGpuType(e.target.value)} className="w-full">
@@ -259,7 +259,7 @@ export function Reservations() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="res-nodes" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="res-nodes" className="text-xs tracking-wide">
                 {t('reservations.form.nodeCount')}
               </Label>
               <Input
@@ -274,7 +274,7 @@ export function Reservations() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="res-start" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="res-start" className="text-xs tracking-wide">
                 {t('reservations.form.startsAt')}
               </Label>
               <Input
@@ -286,7 +286,7 @@ export function Reservations() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="res-end" className="font-mono text-xs tabular-nums tracking-wide">
+              <Label htmlFor="res-end" className="text-xs tracking-wide">
                 {t('reservations.form.endsAt')}
               </Label>
               <Input
@@ -298,13 +298,13 @@ export function Reservations() {
               />
             </div>
           </div>
-          <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.chargeHint')}</p>
+          <p className="text-xs text-enterprise-muted">{t('reservations.chargeHint')}</p>
           <div className="flex items-center gap-3">
             <Button type="submit" loading={create.isPending} disabled={!createReady}>
               {t('reservations.purchase')}
             </Button>
             {!createReady ? (
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('reservations.fillRequiredHint')}</span>
+              <span className="text-xs text-enterprise-muted">{t('reservations.fillRequiredHint')}</span>
             ) : null}
           </div>
           {createErr && <ListError message={createErr} className="mt-3" />}

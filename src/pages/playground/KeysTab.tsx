@@ -12,7 +12,7 @@ export function KeysTab({ keysData }: { keysData: ApiKey[] | undefined }) {
       <ApiKeys embedded />
       {keysData != null ? (
         <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
-          <summary className="min-h-10 cursor-pointer list-none px-4 py-2 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <summary className="min-h-10 cursor-pointer list-none px-4 py-2 text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             {t('playground.rawData', { defaultValue: '原始数据' })}
           </summary>
           <div className="border-t border-enterprise-border p-3">

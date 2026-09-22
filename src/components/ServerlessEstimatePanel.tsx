@@ -132,7 +132,7 @@ export function ServerlessEstimatePanel({
       <div className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="serverless-version" className="font-mono text-xs tabular-nums">
+            <Label htmlFor="serverless-version" className="text-xs tabular-nums">
               {t('serverless.versionLabel')}
             </Label>
             <select
@@ -155,10 +155,10 @@ export function ServerlessEstimatePanel({
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="serverless-ttft" className="font-mono text-xs tabular-nums">
+            <Label htmlFor="serverless-ttft" className="text-xs tabular-nums">
               {t('serverless.sloLabel')}
             </Label>
-            <label htmlFor="serverless-ttft" className="flex min-h-8 cursor-pointer items-center gap-2 font-mono text-xs tabular-nums text-enterprise-text">
+            <label htmlFor="serverless-ttft" className="flex min-h-8 cursor-pointer items-center gap-2 text-xs tabular-nums text-enterprise-text">
               <input
                 id="serverless-ttft"
                 type="checkbox"
@@ -181,7 +181,7 @@ export function ServerlessEstimatePanel({
             loading={estimateM.isPending}
             disabled={!versionId || working}
             onClick={() => estimateM.mutate()}
-            className="rounded-full font-mono text-xs"
+            className="rounded-full text-xs"
           >
             {t('serverless.estimate')}
           </Button>
@@ -190,7 +190,7 @@ export function ServerlessEstimatePanel({
             loading={deployM.isPending}
             disabled={!versionId || working || estimate?.status === 'undeployable'}
             onClick={() => deployM.mutate()}
-            className="rounded-full font-mono text-xs"
+            className="rounded-full text-xs"
           >
             {t('serverless.deploy')} <span aria-hidden="true" className="ml-1">→</span>
           </Button>
@@ -198,24 +198,24 @@ export function ServerlessEstimatePanel({
 
         <div aria-live="polite" className="space-y-2">
           {actionErr && (
-            <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 font-mono text-xs tabular-nums text-enterprise-text" role="alert">
+            <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-2 text-xs tabular-nums text-enterprise-text" role="alert">
               {actionErr}
             </div>
           )}
           {estimate && (
             <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs tabular-nums md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums md:grid-cols-4">
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.tps')}</div>
-                  <div className="text-enterprise-text">{estimate.estimatedTps}</div>
+                  <div className="font-mono text-enterprise-text">{estimate.estimatedTps}</div>
                 </div>
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.tier')}</div>
-                  <div className="text-enterprise-text">{estimate.ttftTier}</div>
+                  <div className="font-mono text-enterprise-text">{estimate.ttftTier}</div>
                 </div>
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.price')}</div>
-                  <div className="text-enterprise-text">¥{estimate.tokenPriceCnyPerMTokens}/MTok</div>
+                  <div className="font-mono text-enterprise-text">¥{estimate.tokenPriceCnyPerMTokens}/MTok</div>
                 </div>
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.status')}</div>
@@ -227,7 +227,7 @@ export function ServerlessEstimatePanel({
                 </div>
               </div>
               {estimate.warnings.length > 0 && (
-                <ul className="mt-2 space-y-0.5 border-t border-enterprise-border pt-2 font-mono text-xs tabular-nums text-enterprise-muted">
+                <ul className="mt-2 space-y-0.5 border-t border-enterprise-border pt-2 text-xs tabular-nums text-enterprise-muted">
                   {estimate.warnings.map((w) => (
                     <li key={w}>⚠ {w}</li>
                   ))}
@@ -242,11 +242,11 @@ export function ServerlessEstimatePanel({
               </Badge>
               <span className="font-mono text-xs tabular-nums text-enterprise-muted">{deployedQ.data.name}</span>
               {deployedQ.data.endpointUrl && (
-                <span className="font-mono text-xs tabular-nums text-enterprise-success">{t('serverless.endpointReady')}</span>
+                <span className="text-xs tabular-nums text-enterprise-success">{t('serverless.endpointReady')}</span>
               )}
               <Link
                 to={`/deployments/${deployedQ.data.id}`}
-                className="ml-auto font-mono text-xs tabular-nums text-enterprise-indigo underline underline-offset-4"
+                className="ml-auto text-xs tabular-nums text-enterprise-indigo underline underline-offset-4"
               >
                 {t('serverless.openDetail')}
               </Link>
