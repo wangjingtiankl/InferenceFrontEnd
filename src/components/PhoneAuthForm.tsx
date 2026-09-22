@@ -41,6 +41,8 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
 
   // normalizePhone accepts E.164 or an 11-digit mainland number (+86 prepended)
   const validPhone = /^\+?[1-9]\d{7,14}$/.test(phone.trim())
+  // mirrors the input's pattern="\d{4,8}" so the primary CTA stays disabled until valid
+  const validCode = /^\d{4,8}$/.test(code.trim())
 
   async function sendCode(e: React.MouseEvent) {
     e.preventDefault()
@@ -62,7 +64,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (loading) return
+    if (loading || !validPhone || !validCode) return
     setErr(null)
     setLoading(true)
     try {
@@ -119,14 +121,14 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             autoFocus
             aria-invalid={!!err}
             aria-describedby={err ? 'phone-error' : undefined}
-            className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
+            className="placeholder:text-enterprise-dim focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           />
           <Button
             type="button"
             variant="secondary"
             onClick={sendCode}
             disabled={!validPhone || sending || resendIn > 0}
-            className="shrink-0 whitespace-nowrap rounded-full motion-reduce:transition-none"
+            className="shrink-0 whitespace-nowrap !rounded-control motion-reduce:transition-none"
           >
             {sending
               ? t('auth.sendingCode')
@@ -187,14 +189,13 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             placeholder={t('auth.namePlaceholder')}
             className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           />
-          <p className="text-xs leading-relaxed text-enterprise-muted">{t('auth.nameHint')}</p>
         </div>
       )}
 
       <Button
         type="submit"
         className="w-full rounded-full motion-reduce:transition-none"
-        disabled={loading}
+        disabled={loading || !validPhone || !validCode}
         aria-busy={loading}
       >
         {loading ? (

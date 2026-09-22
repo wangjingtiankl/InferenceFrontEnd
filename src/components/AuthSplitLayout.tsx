@@ -65,7 +65,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
                 <br />
                 <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
               </h1>
-              <p className="mt-4 max-w-[48ch] text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+              <p className="mt-4 max-w-[48ch] text-balance text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
                 {t('landing.hero.subtitle')}
               </p>
             </div>
@@ -76,7 +76,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             <LifecycleStrip />
             <div className="flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-success" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.2')}</span>
             </div>
           </div>

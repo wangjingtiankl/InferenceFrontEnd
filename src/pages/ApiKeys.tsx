@@ -15,13 +15,18 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
-import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/PageHeader'
 import { Eye, EyeOff } from '@/components/ui/icon'
 import { useTranslation } from 'react-i18next'
 import type { ApiKey } from '@/types/api'
+
+// scope 原始值 → i18n 标签（未知名称回退原串，不在 UI 里裸出后端枚举）
+const SCOPE_LABEL_KEYS: Record<string, string> = {
+  inference: 'keys.scope.inference',
+}
 
 /**
  * 密钥管理（创建 / 列表 / 吊销）。`embedded` 时省略 PageHeader 并压缩纵向间距，
@@ -234,17 +239,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('keys.namePlaceholder')}
                 maxLength={64}
-                aria-describedby={isDuplicate ? 'apikey-name-duplicate' : undefined}
+                aria-describedby={isDuplicate ? 'apikey-name-duplicate' : 'apikey-name-hint'}
                 className="font-mono text-xs tabular-nums"
               />
-              {isDuplicate && (
-                <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-enterprise-indigo">
-                  {t('keys.nameDuplicate')}
-                </p>
-              )}
-              <p className="font-mono text-xs tabular-nums text-enterprise-muted">
-                {t('keys.nameHint')}
-              </p>
             </div>
             <div className="flex items-end">
               <Button type="submit" loading={create.isPending} disabled={isNameEmpty || isDuplicate}>
@@ -252,6 +249,14 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
               </Button>
             </div>
           </div>
+          {isDuplicate && (
+            <p id="apikey-name-duplicate" role="alert" className="font-mono text-xs tabular-nums text-enterprise-indigo">
+              {t('keys.nameDuplicate')}
+            </p>
+          )}
+          <p id="apikey-name-hint" className="font-mono text-xs tabular-nums text-enterprise-muted">
+            {t('keys.nameHint')}
+          </p>
         </form>
 
         {lastKey && (
@@ -317,7 +322,6 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
             <div className="flex items-center gap-2">
               <h2 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{t('keys.listTitle')}</h2>
               <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.maskedHint', { count: keys.length })}</span>
-              <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('keys.routePath')}</span>
             </div>
             <div className="flex gap-2">
               <Input
@@ -403,15 +407,15 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
                       <span className="flex flex-wrap gap-1">
                         {k.scopes?.length ? (
                           k.scopes.map((s) => (
-                            <Badge key={s} variant="secondary" className="font-mono text-[12px] tabular-nums">
-                              {s}
+                            <Badge key={s} variant="outline" className="font-mono text-[12px] tabular-nums">
+                              {SCOPE_LABEL_KEYS[s] ? t(SCOPE_LABEL_KEYS[s] as string) : s}
                             </Badge>
                           ))
                         ) : (
                           <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{t('keys.active')}</Badge>
                         )}
                       </span>
-                      <Button variant="outline" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
+                      <Button variant="destructive" size="sm" onClick={() => { setRevokeId(k.id); setRevokeErr(null); setConfirmRevoke(k) }} className="font-mono text-xs tabular-nums">
                         {t('keys.revoke')}
                       </Button>
                     </div>
@@ -432,14 +436,14 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
 
           {keys.length > 0 && (
-            <div className="border-t border-enterprise-border p-3 bg-enterprise-surface">
-              <TerminalCardDark className="p-0 overflow-hidden">
-                <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted">{t('common.rawPayload')}</div>
-                <div className="p-3">
-                  <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
-                </div>
-              </TerminalCardDark>
-            </div>
+            <details className="border-t border-enterprise-border bg-enterprise-surface">
+              <summary className="cursor-pointer select-none px-4 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
+                {t('keys.rawResponse')}
+              </summary>
+              <div className="px-4 pb-4">
+                <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
+              </div>
+            </details>
           )}
         </BlueprintGridCell>
       </BlueprintGrid>

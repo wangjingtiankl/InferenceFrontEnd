@@ -18,6 +18,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Copy,
 } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
@@ -119,12 +120,12 @@ function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[
           const isHit = line.includes('BlobCache')
           const isReady = line.includes('Ready') || line.includes('11s')
           const isSuccess = line.includes('✓') || line.includes('就绪') || line.includes('ready')
-          let cls = 'whitespace-pre text-enterprise-muted'
-          if (isCmd) cls = 'whitespace-pre text-enterprise-text'
-          else if (isHit) cls = 'whitespace-pre text-enterprise-muted'
-          else if (isReady) cls = 'whitespace-pre text-enterprise-success'
-          else if (isSuccess) cls = 'whitespace-pre text-enterprise-success'
-          else if (line.includes('●')) cls = 'whitespace-pre text-enterprise-muted'
+          let cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
+          if (isCmd) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-text'
+          else if (isHit) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
+          else if (isReady) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-success'
+          else if (isSuccess) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-success'
+          else if (line.includes('●')) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
           if (i < visibleCount) return <div key={i} className={cls}>{line}</div>
           if (i === visibleCount) {
             const partial = line.slice(0, charCount)
@@ -157,18 +158,7 @@ function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[
         <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
         <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
         <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 flex-1 truncate text-white/50" title="api.togence.ai/v1/chat/completions">{SSE_LINES[0]}</span>
-          {onCopyEndpoint ? (
-            <button
-              type="button"
-              onClick={onCopyEndpoint}
-              className="hidden shrink-0 whitespace-nowrap border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-white/70 hover:border-white/20 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex"
-            >
-              {String(t('landing.hero.terminal.controls.copyEndpoint'))}
-            </button>
-          ) : null}
-        </div>
+        <div className="truncate text-white/50" title="api.togence.ai/v1/chat/completions">{SSE_LINES[0]}</div>
         <div className="mt-1 space-y-0.5">
           {[SSE_LINES[1], SSE_LINES[2]].map((l, idx) => (
             <div
@@ -202,8 +192,19 @@ function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[
           <RotateCcw className="h-3 w-3" />
           <span className="hidden sm:inline">{String(t('landing.hero.terminal.controls.replay'))}</span>
         </button>
+        {onCopyEndpoint ? (
+          <button
+            type="button"
+            onClick={onCopyEndpoint}
+            aria-label={String(t('landing.hero.terminal.controls.copyEndpoint'))}
+            className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            <Copy className="h-3 w-3" />
+            <span className="hidden sm:inline">{String(t('landing.hero.terminal.controls.copyEndpoint'))}</span>
+          </button>
+        ) : null}
         <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-white/40" aria-hidden="true">
-          <span className={`h-1.5 w-1.5 rounded-full ${phaseDone ? 'bg-enterprise-success shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-enterprise-indigo landing-status-pulse'}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${phaseDone ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`} />
           {phaseDone && sseVisible >= 2 ? 'streaming' : paused ? 'paused' : 'deploying'}
         </span>
       </div>
@@ -359,7 +360,7 @@ export function Landing() {
       t('landing.hero.terminal.detect'),
       '  → vLLM + L4 x1 $0.42/h',
       t('landing.hero.terminal.hit'),
-      '  → Ready https://my-qwen-7b.togence.ai',
+      '  → Ready my-qwen-7b.togence.ai',
       t('landing.hero.terminal.ready'),
     ],
     [t],
@@ -412,7 +413,6 @@ export function Landing() {
                 Togence <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
               </span>
             </Link>
-            <LanguageSwitch className="hidden sm:inline-flex sm:ml-2" />
           </div>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             <a href="#features" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.features')}</a>
@@ -421,6 +421,7 @@ export function Landing() {
             <a href="#faq" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.faq')}</a>
             <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.apiSpec')}</a>
             <Link to={user ? '/dashboard' : '/login'} className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.console')}</Link>
+            <LanguageSwitch className="hidden sm:inline-flex" />
             <ThemeToggle className="hidden sm:inline-flex" />
             <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-inverse px-5 font-mono text-xs font-medium tracking-wide text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
             <button
@@ -459,14 +460,14 @@ export function Landing() {
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.topBadge')}
             </div>
             <h1
-              className="mt-6 font-semibold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
+              className="mt-6 bg-enterprise-bg font-semibold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
               style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(40px, 5.6vw, 76px)' }}
             >
               {t('landing.hero.title1')}
               <br />
               <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
             </h1>
-            <p className="mt-4 max-w-[60ch] text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+            <p className="mt-4 max-w-[60ch] bg-enterprise-bg text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
               {t('landing.hero.subtitle')}
             </p>
 
@@ -486,7 +487,7 @@ export function Landing() {
 
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-success" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.2')}</span>
             </div>
           </div>
@@ -498,7 +499,7 @@ export function Landing() {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
                 <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-white/40" aria-hidden="true">
-                  <span className={`h-1.5 w-1.5 rounded-full ${terminalReady ? 'bg-enterprise-success shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-enterprise-indigo landing-status-pulse'}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${terminalReady ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`} />
                   {terminalReady ? 'live' : 'deploying'}
                 </span>
               </div>
@@ -521,7 +522,7 @@ export function Landing() {
                 <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.idleDesc')}</div>
               </div>
               <div className="bg-enterprise-bg px-2 py-2 text-center">
-                <div className="font-mono text-xs font-medium tracking-wide text-enterprise-success">{t('landing.hero.metrics.noFail')}</div>
+                <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.noFail')}</div>
                 <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.withHint')}</div>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -76,7 +76,6 @@ export function OrgMembers() {
   const canManage = myRole === 'owner' || myRole === 'admin'
 
   const members = (list.data ?? []) as OrgMember[]
-  const ownerCount = useMemo(() => members.filter((m) => m.role === 'owner').length, [members])
 
   const invalidateMembers = () => {
     void qc.invalidateQueries({ queryKey: membersKeys.all(activeOrgId) })
@@ -159,8 +158,80 @@ export function OrgMembers() {
   }
 
   const trimmedInvite = inviteUserId.trim()
-  const isLastOwnerSelf = (m: OrgMember): boolean =>
-    m.userId === user?.id && m.role === 'owner' && ownerCount <= 1
+
+  const joinedLabel = (m: OrgMember): string => {
+    try {
+      return formatDateLocale(m.joinedAt, locale)
+    } catch {
+      return m.joinedAt
+    }
+  }
+
+  /**
+   * UI 层安全闸（后端暂不校验调用者角色，见文件头注释）：
+   * - 所有者行完全锁定 — 角色不可改、不可移除（含最后一位所有者自保）。
+   * - 自己不能移除自己 — 非所有者自移除同样挡住。
+   */
+  const roleEditable = (m: OrgMember): boolean => canManage && m.role !== 'owner'
+  const rolePending = (m: OrgMember): boolean =>
+    changeRole.isPending && changeRole.variables?.userId === m.userId
+  const removeBlockReason = (m: OrgMember): string | null => {
+    if (m.role === 'owner') return t('members.ownerLocked')
+    if (m.userId === user?.id) return t('members.cannotRemoveSelf')
+    return null
+  }
+
+  /** 角色值只出现一次：可编辑行渲染行内 select，锁定/只读行渲染 badge。 */
+  const roleControl = (m: OrgMember) =>
+    roleEditable(m) ? (
+      <Select
+        value={m.role}
+        disabled={rolePending(m)}
+        aria-label={t('members.table.role')}
+        className="h-8 w-28"
+        onChange={(e) => {
+          const role = e.target.value as OrgMemberRole
+          if (role !== m.role) changeRole.mutate({ userId: m.userId, role })
+        }}
+      >
+        <option value="owner">{t('members.role.owner')}</option>
+        <option value="admin">{t('members.role.admin')}</option>
+        <option value="member">{t('members.role.member')}</option>
+      </Select>
+    ) : (
+      <Badge
+        variant={ROLE_VARIANT[m.role]}
+        className="px-1.5 py-0"
+        title={canManage && m.role === 'owner' ? t('members.ownerLocked') : undefined}
+      >
+        {t(`members.role.${m.role}`)}
+      </Badge>
+    )
+
+  /** 移除是破坏性操作 — 危险样式 + ConfirmDialog 二次确认；禁用原因挂在包裹 span 的 title 上（disabled button 不触发鼠标事件）。 */
+  const removeButton = (m: OrgMember, className?: string) => {
+    const reason = removeBlockReason(m)
+    const btn = (
+      <Button
+        variant="destructive"
+        size="sm"
+        disabled={!!reason}
+        onClick={() => {
+          setConfirmRemove(m)
+        }}
+        className={className}
+      >
+        {t('members.remove')}
+      </Button>
+    )
+    return reason ? (
+      <span title={reason} className="inline-flex">
+        {btn}
+      </span>
+    ) : (
+      btn
+    )
+  }
 
   const columns: Column<OrgMember>[] = [
     {
@@ -179,30 +250,24 @@ export function OrgMembers() {
     {
       id: 'email',
       header: t('members.table.email'),
-      cell: (m) => <span className="text-enterprise-muted">{m.user?.email || t('members.noEmail')}</span>,
+      cell: (m) => {
+        const email = m.user?.email || t('members.noEmail')
+        return (
+          <span className="block max-w-[16rem] truncate text-enterprise-muted" title={m.user?.email || undefined}>
+            {email}
+          </span>
+        )
+      },
     },
     {
       id: 'role',
       header: t('members.table.role'),
-      cell: (m) => (
-        <Badge variant={ROLE_VARIANT[m.role]} className="px-1.5 py-0">
-          {t(`members.role.${m.role}`)}
-        </Badge>
-      ),
+      cell: (m) => roleControl(m),
     },
     {
       id: 'joined',
       header: t('members.table.joined'),
-      cell: (m) => {
-        const joined = (() => {
-          try {
-            return formatDateLocale(m.joinedAt, locale)
-          } catch {
-            return m.joinedAt
-          }
-        })()
-        return <span className="text-enterprise-muted">{joined}</span>
-      },
+      cell: (m) => <span className="text-enterprise-muted">{joinedLabel(m)}</span>,
     },
   ]
   if (canManage) {
@@ -211,39 +276,7 @@ export function OrgMembers() {
       header: t('members.table.actions'),
       headerClassName: 'text-right',
       cellClassName: 'text-right',
-      cell: (m) => {
-        const lockedSelf = isLastOwnerSelf(m)
-        const rowPending = changeRole.isPending && changeRole.variables?.userId === m.userId
-        return (
-          <div className="flex items-center justify-end gap-2">
-            <Select
-              value={m.role}
-              disabled={lockedSelf || rowPending}
-              aria-label={t('members.table.role')}
-              className="h-8 w-28"
-              onChange={(e) => {
-                const role = e.target.value as OrgMemberRole
-                if (role !== m.role) changeRole.mutate({ userId: m.userId, role })
-              }}
-            >
-              <option value="owner">{t('members.role.owner')}</option>
-              <option value="admin">{t('members.role.admin')}</option>
-              <option value="member">{t('members.role.member')}</option>
-            </Select>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={lockedSelf}
-              onClick={() => {
-                setConfirmRemove(m)
-              }}
-              className="font-mono text-xs tabular-nums"
-            >
-              {t('members.remove')}
-            </Button>
-          </div>
-        )
-      },
+      cell: (m) => <div className="flex items-center justify-end gap-2">{removeButton(m, 'font-mono text-xs tabular-nums')}</div>,
     })
   }
 
@@ -277,7 +310,6 @@ export function OrgMembers() {
                   maxLength={64}
                   className="font-mono text-xs tabular-nums"
                 />
-                <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
               </div>
               <div className="flex items-end gap-2">
                 <div className="space-y-1.5">
@@ -300,6 +332,7 @@ export function OrgMembers() {
                 </Button>
               </div>
             </div>
+            <p className="font-mono text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
             {user?.id ? (
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-enterprise-muted">
                 <span>{t('members.myUserId')}</span>
@@ -334,15 +367,48 @@ export function OrgMembers() {
             </div>
           ) : (
             <div className="p-4">
-              <Table<OrgMember>
-                caption={t('members.listTitle')}
-                ariaLabel={t('members.listTitle')}
-                columns={columns}
-                data={members}
-                density="compact"
-                getRowId={(row) => row.userId}
-                emptyText={t('common.noData')}
-              />
+              {/* 桌面：完整表格（横滑渐隐兜底在 Table 组件内） */}
+              <div className="hidden sm:block">
+                <Table<OrgMember>
+                  caption={t('members.listTitle')}
+                  ariaLabel={t('members.listTitle')}
+                  columns={columns}
+                  data={members}
+                  density="compact"
+                  getRowId={(row) => row.userId}
+                  emptyText={t('common.noData')}
+                />
+              </div>
+              {/* 移动：卡片列表 — 角色/移除纵向铺开，操作不再藏进横滑区 */}
+              <div className="space-y-3 sm:hidden">
+                {members.length === 0 ? (
+                  <p className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center font-mono text-xs tabular-nums text-enterprise-muted">
+                    {t('common.noData')}
+                  </p>
+                ) : (
+                  members.map((m) => (
+                    <div key={m.userId} className="border border-enterprise-border bg-enterprise-surface p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-enterprise-text">{memberName(m)}</span>
+                        {m.userId === user?.id ? (
+                          <Badge variant="outline" className="px-1.5 py-0">{t('members.you')}</Badge>
+                        ) : null}
+                        <span className="ml-auto">{roleControl(m)}</span>
+                      </div>
+                      <p className="mt-1.5 break-all font-mono text-xs tabular-nums text-enterprise-muted">
+                        {m.user?.email || t('members.noEmail')}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <CopyableId id={m.userId} />
+                        <span className="font-mono text-xs tabular-nums text-enterprise-muted">{joinedLabel(m)}</span>
+                      </div>
+                      {canManage ? (
+                        <div className="mt-3 flex justify-end">{removeButton(m, 'h-9 font-mono text-xs tabular-nums')}</div>
+                      ) : null}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           )}
         </BlueprintGridCell>
