@@ -74,7 +74,7 @@ export function Login() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
                 TG
               </div>
-              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
+              <h1 className="text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
                 {t('auth.loginTitle')}
               </h1>
             </div>
@@ -287,7 +287,7 @@ export function Login() {
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-            <h2 id="forgot-title-login" className="font-mono text-sm font-bold tracking-[-0.01em] text-enterprise-text">
+            <h2 id="forgot-title-login" className="text-sm font-bold tracking-[-0.01em] text-enterprise-text">
               {t('auth.forgotPassword')}
               {t('auth.forgotPasswordSub') !== t('auth.forgotPassword') ? (
                 <span className="font-sans font-normal text-enterprise-muted"> · {t('auth.forgotPasswordSub')}</span>

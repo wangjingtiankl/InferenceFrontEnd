@@ -25,7 +25,7 @@ export function DetailList({ items, className }: DetailListProps) {
           key={item.key ?? i}
           className="grid grid-cols-1 gap-0.5 py-3 sm:grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)] sm:gap-4 sm:py-2.5"
         >
-          <dt className="font-mono text-xs text-enterprise-muted">{item.label}</dt>
+          <dt className="text-xs text-enterprise-muted">{item.label}</dt>
           <dd className="min-w-0 break-words font-mono text-xs text-enterprise-text">{item.value}</dd>
         </div>
       ))}

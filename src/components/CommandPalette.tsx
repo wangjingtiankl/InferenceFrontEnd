@@ -21,6 +21,8 @@ type CommandItem = {
   kind: 'route' | 'model' | 'deployment' | 'training'
   keywords: string
   hint?: string
+  // label falls back to a short ID when the entity has no name — keep identity in mono
+  monoLabel?: boolean
 }
 
 function matches(query: string, hay: string): boolean {
@@ -110,6 +112,7 @@ export function CommandPalette() {
         kind: 'model',
         keywords: `${m.name} ${m.id} moxing`,
         hint: shortId(m.id),
+        monoLabel: !m.name,
       })
     }
     const deployments = (deploymentsQ.data ?? []) as Deployment[]
@@ -122,6 +125,7 @@ export function CommandPalette() {
         kind: 'deployment',
         keywords: `${d.name} ${d.id} ${d.gpuType ?? ''} bushu`,
         hint: `${d.state ?? ''} ${shortId(d.id)}`.trim(),
+        monoLabel: !d.name,
       })
     }
     const jobs = (trainingQ.data ?? []) as TrainingJob[]
@@ -134,6 +138,7 @@ export function CommandPalette() {
         kind: 'training',
         keywords: `${j.id} ${j.method ?? ''} ${j.state ?? ''} xunlian`,
         hint: `${j.method ?? ''} ${j.state ?? ''}`.trim(),
+        monoLabel: true,
       })
     }
     return out
@@ -244,7 +249,7 @@ export function CommandPalette() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Meta+K Control+K"
-        className="hidden h-9 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-mono text-enterprise-muted transition-colors hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:inline-flex lg:inline-flex"
+        className="hidden h-9 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm text-enterprise-muted transition-colors hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:inline-flex lg:inline-flex"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
         <span className="hidden 2xl:inline">{t('common.search')}</span>
@@ -259,7 +264,7 @@ export function CommandPalette() {
         aria-label={t('commandPalette.open')}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface font-mono text-enterprise-muted transition-colors hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:hidden"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-muted transition-colors hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:hidden"
       >
         <Search className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -309,17 +314,17 @@ export function CommandPalette() {
             {/* list */}
             <div ref={listRef} className="overflow-y-auto p-2" role="listbox" id="palette-listbox" aria-label={t('commandPalette.searchResults')}>
               {isLoading ? (
-                <div className="flex items-center justify-center gap-2 px-4 py-10 font-mono text-sm text-enterprise-muted" role="status" aria-live="polite" aria-busy="true">
+                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-enterprise-muted" role="status" aria-live="polite" aria-busy="true">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span>{t('commandPalette.loading')}</span>
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="px-4 py-10 text-center" role="status" aria-live="polite">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg font-mono text-enterprise-muted">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-muted">
                     <Search className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('commandPalette.noResults')}</p>
-                  <p className="mt-1 font-mono text-xs text-enterprise-muted">{t('commandPalette.noResultsHint')}</p>
+                  <p className="mt-3 text-sm font-semibold tracking-tight text-enterprise-text">{t('commandPalette.noResults')}</p>
+                  <p className="mt-1 text-xs text-enterprise-muted">{t('commandPalette.noResultsHint')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -348,16 +353,16 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                                      'flex w-full h-9 items-center justify-between rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
                                       active ? 'bg-enterprise-indigo text-white' : 'text-enterprise-text hover:bg-enterprise-raised',
                                     ].join(' ')}
                                   >
                                     <span className="flex items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border font-mono text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
+                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
                                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="font-medium tracking-tight">{it.label}</span>
-                                      <span className={['font-mono text-xs tracking-wide', active ? 'text-white/80' : 'text-enterprise-muted'].join(' ')}>{it.sub}</span>
+                                      <span className={['text-xs tracking-wide', active ? 'text-white/80' : 'text-enterprise-muted'].join(' ')}>{it.sub}</span>
                                     </span>
                                     <span className={['hidden font-mono text-xs sm:inline', active ? 'text-white/70' : 'text-enterprise-muted'].join(' ')}>{it.hint}</span>
                                   </button>
@@ -385,7 +390,7 @@ export function CommandPalette() {
                                     onMouseEnter={() => setActiveIdx(gIdx)}
                                     onClick={() => doNavigate(it)}
                                     className={[
-                                      'flex w-full h-9 items-center justify-between gap-3 rounded-full px-4 text-left font-mono text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                                      'flex w-full h-9 items-center justify-between gap-3 rounded-full px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
                                       active ? 'bg-enterprise-indigo text-white' : 'text-enterprise-text hover:bg-enterprise-raised',
                                     ].join(' ')}
                                   >
@@ -394,11 +399,11 @@ export function CommandPalette() {
                                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0">
-                                        <span className="block truncate font-medium tracking-tight">{it.label}</span>
+                                        <span className={['block truncate font-medium tracking-tight', it.monoLabel ? 'font-mono' : ''].join(' ')}>{it.label}</span>
                                         <span className={['block truncate font-mono text-xs', active ? 'text-white/80' : 'text-enterprise-muted'].join(' ')}>{it.hint || it.sub}</span>
                                       </span>
                                     </span>
-                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 font-mono text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
+                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
                                       {it.sub}
                                     </span>
                                   </button>

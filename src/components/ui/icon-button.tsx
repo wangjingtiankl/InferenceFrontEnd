@@ -6,7 +6,7 @@ type Size = 'sm' | 'default' | 'icon'
 
 const variantClasses: Record<Variant, string> = {
   default:
-    'bg-enterprise-indigo text-white hover:bg-[#6366F1]/90 shadow-none border border-transparent',
+    'bg-enterprise-indigo text-white hover:bg-enterprise-strong shadow-none border border-transparent',
   outline:
     'border border-enterprise-border bg-enterprise-bg hover:bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim',
   ghost:
@@ -40,7 +40,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         ref={ref}
         className={cn(
-          'inline-flex min-h-9 min-w-9 items-center justify-center font-mono font-medium motion-transition-fast motion-safe:active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
+          'inline-flex min-h-9 min-w-9 items-center justify-center font-medium motion-transition-fast motion-safe:active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
           variantClasses[variant],
           sizeClasses[size],
           className,

@@ -50,9 +50,10 @@ export function Breadcrumb() {
     if (segments.length !== 2) return null
   }
 
-  const crumbs: Array<{ label: string; to?: string; title?: string }> = []
+  const crumbs: Array<{ label: string; to?: string; title?: string; mono?: boolean }> = []
   // Root — NAV_ITEMS label when the first segment is a known top-level path, else the raw segment
-  crumbs.push({ label: labelMap[first] ?? first, to: `/${first}` })
+  // (mono only when that raw segment is ID-like — humanizeSegment yields '…' via shortIdMiddle)
+  crumbs.push({ label: labelMap[first] ?? first, to: `/${first}`, mono: humanizeSegment(first).includes('…') })
 
   // Remaining segments: derive label from URL pathname segments
   for (let i = 1; i < segments.length; i++) {
@@ -70,11 +71,11 @@ export function Breadcrumb() {
     const isTruncated = label !== labelSource && label.includes('…')
     const fullTitle = isTruncated ? labelSource : undefined
     const to = isLast ? undefined : `/${segments.slice(0, i + 1).join('/')}`
-    crumbs.push({ label, to, title: fullTitle })
+    crumbs.push({ label, to, title: fullTitle, mono: isTruncated })
   }
 
   return (
-    <nav aria-label={t('common.breadcrumb')} className="mb-4 flex items-center gap-1.5 font-mono text-sm tabular-nums text-enterprise-muted">
+    <nav aria-label={t('common.breadcrumb')} className="mb-4 flex items-center gap-1.5 text-sm tabular-nums text-enterprise-muted">
       <ol className="flex items-center gap-1.5">
         {crumbs.map((c, idx) => {
           const isCurrent = idx === crumbs.length - 1
@@ -87,12 +88,12 @@ export function Breadcrumb() {
                 <Link
                   to={c.to}
                   title={c.title}
-                  className="rounded-none hover:text-enterprise-text hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                  className={(c.mono ? 'font-mono ' : '') + 'rounded-none hover:text-enterprise-text hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'}
                 >
                   {c.label}
                 </Link>
               ) : (
-                <span className="text-enterprise-text" aria-current={isCurrent ? 'page' : undefined} title={c.title}>
+                <span className={(c.mono ? 'font-mono ' : '') + 'text-enterprise-text'} aria-current={isCurrent ? 'page' : undefined} title={c.title}>
                   {c.label}
                 </span>
               )}

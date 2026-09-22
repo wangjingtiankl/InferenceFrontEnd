@@ -279,7 +279,7 @@ function SectionHeader({
       </h2>
       {subtitle ? (
         <p
-          className={`mt-2 font-mono text-xs leading-6 ${centered ? 'mx-auto max-w-[56ch] text-enterprise-muted' : 'text-enterprise-subtle'}`}
+          className={`mt-2 text-xs leading-6 ${centered ? 'mx-auto max-w-[56ch] text-enterprise-muted' : 'text-enterprise-subtle'}`}
         >
           {subtitle}
         </p>
@@ -423,7 +423,7 @@ export function Landing() {
             <Link to={user ? '/dashboard' : '/login'} className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.console')}</Link>
             <LanguageSwitch className="hidden sm:inline-flex" />
             <ThemeToggle className="hidden sm:inline-flex" />
-            <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-inverse px-5 font-mono text-xs font-medium tracking-wide text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
+            <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
             <button
               type="button"
               aria-label={mobileNavOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
@@ -473,13 +473,13 @@ export function Landing() {
 
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-strong px-6 font-mono text-sm font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
+              <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
                 {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setDemoOpen(true)}
-                className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 font-mono text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('landing.hero.watchDemo')}
               </button>
@@ -585,7 +585,7 @@ export function Landing() {
               <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.priceTba')}</span>
             </div>
             <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.pricing.proDesc')}</p>
-            <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-inverse px-6 font-mono text-sm font-medium text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
+            <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
               {t('landing.pricing.subscribePro')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </Link>
             <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
@@ -620,7 +620,7 @@ export function Landing() {
               ))}
             </ul>
             {/* 币种口径说明 — 营销展示美元、平台结算人民币，明示避免混用歧义 */}
-            <p className="border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
+            <p className="border-t border-enterprise-border pt-4 text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
           </div>
           </div>
         </section>
@@ -640,11 +640,11 @@ export function Landing() {
               <div key={n} className="grid gap-4 p-6 sm:p-8 md:grid-cols-2 md:gap-0 md:p-0">
                 <div className="md:p-8">
                   <div className="font-mono text-xs tracking-wide text-enterprise-subtle"><span className="mr-1.5 inline-block h-1.5 w-1.5 bg-enterprise-danger" aria-hidden="true" />{t('landing.compare.beforeLabel')}</div>
-                  <p className="mt-1 font-mono text-xs leading-5 text-enterprise-muted">{t(`landing.compare.r${n}b`)}</p>
+                  <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t(`landing.compare.r${n}b`)}</p>
                 </div>
                 <div className="border-t border-enterprise-border pt-4 md:border-l-2 md:border-t-0 md:border-enterprise-indigo md:p-8 md:pt-8">
                   <div className="flex items-center gap-1.5 font-mono text-xs tracking-wide text-enterprise-text"><span className="h-1.5 w-1.5 bg-enterprise-indigo" aria-hidden="true" />{t('landing.compare.nowLabel')}</div>
-                  <p className="mt-1 font-mono text-xs leading-5 text-enterprise-text">{t(`landing.compare.r${n}a`)}</p>
+                  <p className="mt-1 text-xs leading-5 text-enterprise-text">{t(`landing.compare.r${n}a`)}</p>
                 </div>
               </div>
             ))}
@@ -674,10 +674,10 @@ export function Landing() {
                     onClick={() => setOpenFaq(open ? null : i)}
                     className="mx-auto flex w-full max-w-[800px] items-center justify-between gap-4 px-4 py-4 text-left sm:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset"
                   >
-                    <span className="font-mono text-sm font-medium leading-6 text-enterprise-text">{f.q}</span>
+                    <span className="text-sm font-medium leading-6 text-enterprise-text">{f.q}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-enterprise-subtle transition-transform duration-150 ${open ? 'rotate-180 text-enterprise-text' : ''}`} />
                   </button>
-                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in mx-auto max-w-[800px] px-4 pb-4 font-mono text-xs leading-6 text-enterprise-muted sm:px-6' : 'hidden'}>
+                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in mx-auto max-w-[800px] px-4 pb-4 text-xs leading-6 text-enterprise-muted sm:px-6' : 'hidden'}>
                     {f.a}
                   </div>
                 </div>
@@ -703,11 +703,11 @@ export function Landing() {
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> $ </span>
               <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx togence deploy ./my-model --gpu auto</code>
-              <Link to="/register" className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-strong px-5 py-1.5 font-mono text-xs font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
+              <Link to="/register" className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/register" className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-strong px-8 font-mono text-sm font-medium text-white hover:bg-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
-              <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-6 font-mono text-xs font-medium text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.cta.viewSpec')}</a>
+              <Link to="/register" className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-indigo px-8 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
+              <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-6 text-xs font-medium text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.cta.viewSpec')}</a>
               <span className="font-mono text-xs text-enterprise-subtle">{t('landing.cta.giftNote')}</span>
             </div>
           </div>

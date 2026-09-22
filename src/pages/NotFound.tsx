@@ -15,7 +15,7 @@ export function NotFound() {
         404
       </p>
       <h1 className="sr-only">{t('notFound.title')}</h1>
-      <p className="max-w-[48ch] font-mono text-sm leading-6 text-enterprise-muted">{t('notFound.desc')}</p>
+      <p className="max-w-[48ch] text-sm leading-6 text-enterprise-muted">{t('notFound.desc')}</p>
       <div className="flex gap-2">
         <Button
           type="button"

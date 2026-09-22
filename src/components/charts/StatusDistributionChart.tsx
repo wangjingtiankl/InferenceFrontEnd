@@ -79,7 +79,7 @@ export function StatusDistributionChart({
       {title ? (
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
-          <h4 className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{title}</h4>
+          <h4 className="text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{title}</h4>
           <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">{t('common.total', { count: total })}</span>
         </div>
       ) : null}
@@ -91,7 +91,7 @@ export function StatusDistributionChart({
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{labelFor(item.label)}</span>
+                <span className="text-xs font-medium tabular-nums tracking-wide text-enterprise-text">{labelFor(item.label)}</span>
                 <span className="font-mono text-xs tabular-nums tracking-wide text-enterprise-muted">
                   {item.count} · {pct.toFixed(pct >= 10 ? 0 : 1)}%
                 </span>

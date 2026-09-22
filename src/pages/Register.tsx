@@ -53,7 +53,7 @@ export function Register() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
                 TG
               </div>
-              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
+              <h1 className="text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
                 {t('auth.registerTitle')}
               </h1>
             </div>

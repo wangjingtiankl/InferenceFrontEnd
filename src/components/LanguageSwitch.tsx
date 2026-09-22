@@ -37,7 +37,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
         tabIndex={activeLocale === 'zh' ? 0 : -1}
         onClick={() => setLocale('zh')}
         className={cn(
-          'inline-flex h-9 items-center rounded-full px-2 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
+          'inline-flex h-9 items-center rounded-full px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
           activeLocale === 'zh' ? 'bg-enterprise-bg text-enterprise-text shadow-sm' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >
@@ -51,7 +51,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
         tabIndex={activeLocale === 'en' ? 0 : -1}
         onClick={() => setLocale('en')}
         className={cn(
-          'inline-flex h-9 items-center rounded-full px-2 font-mono text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
+          'inline-flex h-9 items-center rounded-full px-2 text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:px-3',
           activeLocale === 'en' ? 'bg-enterprise-bg text-enterprise-text shadow-sm' : 'text-enterprise-muted hover:text-enterprise-text',
         )}
       >

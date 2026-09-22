@@ -119,9 +119,9 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         <IconFor variant={item.variant} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-mono font-medium leading-5 text-enterprise-text">{item.title}</p>
+        <p className="font-medium leading-5 text-enterprise-text">{item.title}</p>
         {item.description ? (
-          <p className="mt-0.5 break-words font-mono text-xs leading-4 text-enterprise-muted">{item.description}</p>
+          <p className="mt-0.5 break-words text-xs leading-4 text-enterprise-muted">{item.description}</p>
         ) : null}
       </div>
       <button

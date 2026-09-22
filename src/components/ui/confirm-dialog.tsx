@@ -116,10 +116,10 @@ export function ConfirmDialog({
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="confirm-title" className="font-mono text-base font-semibold leading-5 tracking-tight text-enterprise-text">
+            <h2 id="confirm-title" className="text-base font-semibold leading-5 tracking-tight text-enterprise-text">
               {title}
             </h2>
-            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-5 text-enterprise-muted">
+            <p id="confirm-desc" className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-enterprise-muted">
               {description}
             </p>
           </div>

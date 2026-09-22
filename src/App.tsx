@@ -65,7 +65,7 @@ function Protected({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   if (loading)
     return (
-      <div className="flex min-h-screen items-center justify-center font-mono text-sm text-enterprise-muted">
+      <div className="flex min-h-screen items-center justify-center text-sm text-enterprise-muted">
         {t('common.loading')}
       </div>
     )
@@ -101,7 +101,7 @@ function RouteFallback() {
       aria-busy="true"
       className="flex min-h-[max(40vh,200px)] items-center justify-center p-8"
     >
-      <div className="flex flex-col items-center gap-3 font-mono text-sm text-enterprise-muted">
+      <div className="flex flex-col items-center gap-3 text-sm text-enterprise-muted">
         <div
           className="h-8 w-8 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-enterprise-border border-t-enterprise-indigo"
           aria-hidden="true"
