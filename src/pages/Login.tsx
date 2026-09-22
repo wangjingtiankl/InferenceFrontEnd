@@ -8,6 +8,7 @@ import { X } from 'lucide-react'
 import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
 
@@ -65,15 +66,15 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#000] p-4">
+    <AuthSplitLayout>
       <BlueprintShell className="w-full max-w-sm overflow-hidden">
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] border border-[#222225] rounded-none p-8 motion-reduce:transition-none">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface border border-enterprise-border rounded-none p-8 motion-reduce:transition-none">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
                 TG
               </div>
-              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-[#FAFAFA] text-balance">
+              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
                 {t('auth.loginTitle')}
               </h1>
             </div>
@@ -82,9 +83,9 @@ export function Login() {
             <PhoneAuthForm mode="login" onDone={navigateAfterAuth} />
 
             {ENABLE_EMAIL_LOGIN && (
-              <form onSubmit={submitEmail} className="mt-6 space-y-4 border-t border-[#222225] pt-6">
+              <form onSubmit={submitEmail} className="mt-6 space-y-4 border-t border-enterprise-border pt-6">
                 {isDemo ? (
-                  <div className="rounded-none border border-dashed border-[#222225] bg-[#000] px-3 py-2 font-mono text-xs tabular-nums text-[#A1A1AA] motion-reduce:transition-none">
+                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs tabular-nums text-enterprise-muted motion-reduce:transition-none">
                     {t('auth.demoAccounts')}
                   </div>
                 ) : null}
@@ -97,11 +98,11 @@ export function Login() {
                     id="login-error"
                     className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
                   >
-                    <p className="text-sm text-[#ef4444]">{err.message}</p>
+                    <p className="text-sm text-enterprise-danger">{err.message}</p>
                     {err.debug && (
                       <details className="mt-2">
-                        <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
-                        <p className="mt-1 font-mono text-xs text-[#ef4444]/80 break-all">{err.debug}</p>
+                        <summary className="cursor-pointer font-mono text-xs text-enterprise-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
+                        <p className="mt-1 font-mono text-xs text-enterprise-danger break-all">{err.debug}</p>
                       </details>
                     )}
                   </div>
@@ -111,7 +112,7 @@ export function Login() {
                   <Label htmlFor="email">
                     {t('auth.email')}
                     {t('auth.emailSub') !== t('auth.email') ? (
-                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.emailSub')}</span>
+                      <span className="font-normal text-enterprise-muted"> · {t('auth.emailSub')}</span>
                     ) : null}
                   </Label>
                   <Input
@@ -124,7 +125,7 @@ export function Login() {
                     placeholder={t('auth.emailPlaceholder', { defaultValue: 'you@example.com' }) as string}
                     aria-invalid={!!err}
                     aria-describedby={err ? 'login-error' : undefined}
-                    className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                    className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
                     onInvalid={(e) => {
                       const el = e.target as HTMLInputElement
                       if (el.validity.valueMissing || el.validity.typeMismatch) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
@@ -138,7 +139,7 @@ export function Login() {
                   <Label htmlFor="password">
                     {t('auth.password')}
                     {t('auth.passwordSub') !== t('auth.password') ? (
-                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.passwordSub')}</span>
+                      <span className="font-normal text-enterprise-muted"> · {t('auth.passwordSub')}</span>
                     ) : null}
                   </Label>
                   <div className="relative">
@@ -149,7 +150,7 @@ export function Login() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       autoComplete="current-password"
-                      className="pr-10 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                      className="pr-10 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
                       aria-invalid={!!err}
                       aria-describedby={err ? 'login-error' : undefined}
                       onKeyUp={(e) => setCapsOn((e as React.KeyboardEvent<HTMLInputElement>).getModifierState('CapsLock'))}
@@ -166,7 +167,7 @@ export function Login() {
                       aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
                       aria-pressed={showPw}
                       onClick={() => setShowPw((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1.5 text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
                     >
                       {showPw ? (
                         <svg
@@ -206,8 +207,8 @@ export function Login() {
                     </button>
                   </div>
                   {capsOn && (
-                    <p className="flex items-center gap-1.5 text-xs text-[#A1A1AA] motion-reduce:transition-none">
-                      <span className="inline-flex items-center rounded-none border border-[#222225] bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
+                    <p className="flex items-center gap-1.5 text-xs text-enterprise-muted motion-reduce:transition-none">
+                      <span className="inline-flex items-center rounded-none border border-enterprise-border bg-enterprise-raised px-1.5 py-0.5 font-mono text-[12px] leading-none tracking-wide">
                         CAPS
                       </span>
                       {t('auth.capsLockOn')}
@@ -237,22 +238,22 @@ export function Login() {
             )}
 
             <div className="mt-6 space-y-3 text-center">
-              <p className="text-sm text-[#A1A1AA]">
+              <p className="text-sm text-enterprise-muted">
                 {t('auth.noAccount')}{' '}
                 <Link
                   to="/register"
-                  className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
+                  className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                 >
                   {t('auth.goRegister')}
                 </Link>
               </p>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-enterprise-muted">
                 {ENABLE_EMAIL_LOGIN && (
                   <>
                     <button
                       type="button"
                       onClick={() => setShowForgot(true)}
-                      className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
+                      className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                     >
                       {t('auth.forgotPassword')}
                     </button>
@@ -275,29 +276,29 @@ export function Login() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="forgot-title-login"
-            className="relative w-full max-w-sm rounded-none border border-[#222225] bg-[#111113] p-6 shadow-none motion-safe:transition-colors motion-reduce:transition-none"
+            className="relative w-full max-w-sm rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-none motion-safe:transition-colors motion-reduce:transition-none"
             onClick={(e) => e.stopPropagation()}
           >
             <IconButton
               type="button"
               onClick={() => setShowForgot(false)}
               aria-label={t('common.dismiss')}
-              className="absolute right-3 top-3 rounded-none p-1.5 text-[#A1A1AA] hover:bg-[#0a0a0a] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] motion-reduce:transition-none"
+              className="absolute right-3 top-3 rounded-none p-1.5 text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-            <h2 id="forgot-title-login" className="font-mono text-sm font-bold tracking-[-0.01em] text-[#FAFAFA]">
+            <h2 id="forgot-title-login" className="font-mono text-sm font-bold tracking-[-0.01em] text-enterprise-text">
               {t('auth.forgotPassword')}
               {t('auth.forgotPasswordSub') !== t('auth.forgotPassword') ? (
-                <span className="font-sans font-normal text-[#A1A1AA]"> · {t('auth.forgotPasswordSub')}</span>
+                <span className="font-sans font-normal text-enterprise-muted"> · {t('auth.forgotPasswordSub')}</span>
               ) : null}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
+            <p className="mt-2 text-sm leading-relaxed text-enterprise-muted">
               {t('auth.forgotHint')}
             </p>
           </div>
         </div>
       )}
-    </div>
+    </AuthSplitLayout>
   )
 }

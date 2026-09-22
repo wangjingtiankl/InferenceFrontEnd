@@ -89,11 +89,11 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
           id="phone-error"
           className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
         >
-          <p className="text-sm text-[#ef4444]">{err.message}</p>
+          <p className="text-sm text-enterprise-danger">{err.message}</p>
           {err.debug && (
             <details className="mt-2">
-              <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
-              <p className="mt-1 font-mono text-xs text-[#ef4444]/80 break-all">{err.debug}</p>
+              <summary className="cursor-pointer font-mono text-xs text-enterprise-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
+              <p className="mt-1 font-mono text-xs text-enterprise-danger break-all">{err.debug}</p>
             </details>
           )}
         </div>
@@ -103,7 +103,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
         <Label htmlFor="phone">
           {t('auth.phone')}
           {t('auth.phoneSub') !== t('auth.phone') ? (
-            <span className="font-normal text-[#A1A1AA]"> · {t('auth.phoneSub')}</span>
+            <span className="font-normal text-enterprise-muted"> · {t('auth.phoneSub')}</span>
           ) : null}
         </Label>
         <div className="flex gap-2">
@@ -119,7 +119,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             autoFocus
             aria-invalid={!!err}
             aria-describedby={err ? 'phone-error' : undefined}
-            className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+            className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           />
           <Button
             type="button"
@@ -136,7 +136,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
           </Button>
         </div>
         {sent && (
-          <p className="text-xs leading-relaxed text-[#A1A1AA]">
+          <p className="text-xs leading-relaxed text-enterprise-muted">
             {t('auth.codeSentTo', { phone: sent.phone })}
             {sent.devCode ? ` — ${t('auth.mockCodeHint', { code: sent.devCode })}` : ''}
           </p>
@@ -160,7 +160,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
           placeholder={t('auth.codePlaceholder') as string}
           aria-invalid={!!err}
           aria-describedby={err ? 'phone-error' : undefined}
-          className="font-mono tabular-nums focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+          className="font-mono tabular-nums focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           onInvalid={(e) => {
             const el = e.target as HTMLInputElement
             if (el.validity.valueMissing || el.validity.patternMismatch) el.setCustomValidity(t('auth.errors.invalidCode'))
@@ -175,7 +175,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
           <Label htmlFor="phone-name">
             {t('auth.name')}
             {t('auth.nameSub') !== t('auth.name') ? (
-              <span className="font-normal text-[#A1A1AA]"> · {t('auth.nameSub')}</span>
+              <span className="font-normal text-enterprise-muted"> · {t('auth.nameSub')}</span>
             ) : null}
           </Label>
           <Input
@@ -185,9 +185,9 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             onChange={(e) => setName(e.target.value)}
             autoComplete="nickname"
             placeholder={t('auth.namePlaceholder')}
-            className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+            className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           />
-          <p className="text-xs leading-relaxed text-[#A1A1AA]">{t('auth.nameHint')}</p>
+          <p className="text-xs leading-relaxed text-enterprise-muted">{t('auth.nameHint')}</p>
         </div>
       )}
 

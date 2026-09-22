@@ -208,7 +208,7 @@
     color-scheme: light;
   }
 
-  /* 浅色主题重映射 — 控制台与 Landing 跟随 .light；登录/注册为固定黑（独立品牌面，不使用企业变量）。
+  /* 浅色主题重映射 — 控制台、Landing 与登录/注册页均跟随 .light（卡片含在内）。
      终端面板 --enterprise-terminal 在浅色下保持深色（与 index.css「代码块暗色基底」先例一致）。 */
   .light {
     --enterprise-bg: #ffffff;

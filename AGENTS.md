@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-20
-verified-against: 3c585b2bb827e6dedb10a4080542627cb8ff8e32
+last-verified: 2026-09-22
+verified-against: bf02c0b5d8a264b33fe923243cdedca67bc21cc4
 agent-audience: context
 ---
 
@@ -40,7 +40,7 @@ npx vitest run                   # tests (no "test" script — run via npx)
 
 ## Design Constraints
 
-Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). Live surfaces use the `enterprise-*` ramp (`.light` remaps it; login/register fixed black); the Paper×Clay×Sage aliases stay registered but have no `src/` consumers — see `DESIGN.md`.
+Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). Live surfaces use the `enterprise-*` ramp (`.light` remaps it — login/register follow theme too); the Paper×Clay×Sage aliases stay registered but have no `src/` consumers — see `DESIGN.md`.
 
 - **No bare `rounded`** — forbidden (=4px). Use `rounded-control` (0.5rem), `rounded-card` (1rem), `rounded-row` (0.75rem), `rounded-pill`/`rounded-full` (9999px), or `rounded-md/lg/xl/2xl`. Guard: `bareRounded`.
 - **No hard-coded `oklch(`** — never outside `src/index.css`. Use `bg-enterprise-*`/`text-enterprise-*`/`border-enterprise-*`. Guard: `oklch`.

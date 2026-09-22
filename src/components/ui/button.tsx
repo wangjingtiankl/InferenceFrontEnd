@@ -12,11 +12,11 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
     'bg-enterprise-indigo text-white hover:bg-[#6366F1]/90 border border-transparent shadow-none disabled:bg-[#6366F1]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
   secondary:
-    'bg-enterprise-surface text-enterprise-text border border-enterprise-border hover:bg-enterprise-raised hover:border-enterprise-border-strong disabled:bg-[#111113]/60 disabled:text-enterprise-muted disabled:border-enterprise-border motion-reduce:transition-none',
+    'bg-enterprise-surface text-enterprise-text border border-enterprise-border hover:bg-enterprise-raised hover:border-enterprise-border-strong disabled:bg-enterprise-raised disabled:text-enterprise-muted disabled:border-enterprise-border motion-reduce:transition-none',
   outline:
-    'border border-enterprise-border bg-enterprise-bg hover:bg-enterprise-surface hover:border-enterprise-dim text-enterprise-text disabled:bg-[#000]/50 disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
+    'border border-enterprise-border bg-enterprise-bg hover:bg-enterprise-surface hover:border-enterprise-dim text-enterprise-text disabled:bg-enterprise-surface disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
   ghost:
-    'border border-transparent hover:bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text disabled:text-[#71717a]/60 disabled:bg-transparent motion-reduce:transition-none',
+    'border border-transparent hover:bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text disabled:text-enterprise-subtle disabled:bg-transparent motion-reduce:transition-none',
   destructive:
     'bg-enterprise-danger text-white hover:bg-[#ef4444]/90 border border-transparent shadow-none disabled:bg-[#ef4444]/60 disabled:text-white/90 disabled:border-transparent motion-reduce:transition-none',
 }

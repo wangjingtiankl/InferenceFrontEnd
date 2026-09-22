@@ -6,3 +6,5 @@ dist
 .tmp/
 .DS_Store
 .impeccable/critique/screens/
+.scratch/
+.codegraph/

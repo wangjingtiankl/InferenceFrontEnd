@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-20
-verified-against: 3c585b2bb827e6dedb10a4080542627cb8ff8e32
+last-verified: 2026-09-22
+verified-against: bf02c0b5d8a264b33fe923243cdedca67bc21cc4
 agent-audience: constraint
 ---
 
@@ -137,7 +137,7 @@ components:
 
 **Creative North Star: "The Blueprint Drafting Table with a Terminal Live on Top"**
 
-This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — `#000 / #111113` surfaces, `#222225` hairlines, indigo `#6366F1` as sole saturated signal, terminal blocks `#11112b` — with `.light` remapping the same token names to a light ramp (`enterprise-bg: #fff`, `surface: #f4f4f5`); login/register stay fixed black. The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
+This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — `#000 / #111113` surfaces, `#222225` hairlines, indigo `#6366F1` as sole saturated signal, terminal blocks `#11112b` — with `.light` remapping the same token names to a light ramp (`enterprise-bg: #fff`, `surface: #f4f4f5`); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
 
 Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome. Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
 

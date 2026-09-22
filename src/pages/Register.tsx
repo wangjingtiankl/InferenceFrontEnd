@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
 
@@ -44,15 +45,15 @@ export function Register() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#000] p-4">
+    <AuthSplitLayout>
       <BlueprintShell className="w-full max-w-sm overflow-hidden">
-        <BlueprintGrid cols={1} className="gap-px bg-[#222225]">
-          <BlueprintGridCell className="bg-[#111113] border border-[#222225] rounded-none p-8 motion-reduce:transition-none">
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          <BlueprintGridCell className="bg-enterprise-surface border border-enterprise-border rounded-none p-8 motion-reduce:transition-none">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-[#6366F1] font-mono text-xs font-bold tracking-widest text-[#FAFAFA]">
-                IA
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
+                TG
               </div>
-              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-[#FAFAFA] text-balance">
+              <h1 className="font-mono text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
                 {t('auth.registerTitle')}
               </h1>
             </div>
@@ -61,7 +62,7 @@ export function Register() {
             <PhoneAuthForm mode="register" onDone={navigateAfterRegister} />
 
             {ENABLE_EMAIL_REGISTER && (
-              <form onSubmit={submitEmail} className="mt-6 space-y-4 border-t border-[#222225] pt-6">
+              <form onSubmit={submitEmail} className="mt-6 space-y-4 border-t border-enterprise-border pt-6">
                 {err && !err.field && (
                   <div
                     role="alert"
@@ -69,11 +70,11 @@ export function Register() {
                     id="form-error"
                     className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
                   >
-                    <p className="text-sm text-[#ef4444]">{err.message}</p>
+                    <p className="text-sm text-enterprise-danger">{err.message}</p>
                     {err.debug && (
                       <details className="mt-2">
-                        <summary className="cursor-pointer font-mono text-xs text-[#ef4444]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
-                        <p className="mt-1 font-mono text-xs break-all text-[#ef4444]/80">{err.debug}</p>
+                        <summary className="cursor-pointer font-mono text-xs text-enterprise-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 rounded-full">{t('common.details')}</summary>
+                        <p className="mt-1 font-mono text-xs break-all text-enterprise-danger">{err.debug}</p>
                       </details>
                     )}
                   </div>
@@ -83,7 +84,7 @@ export function Register() {
                   <Label htmlFor="email">
                     {t('auth.email')}
                     {t('auth.emailSub') !== t('auth.email') ? (
-                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.emailSub')}</span>
+                      <span className="font-normal text-enterprise-muted"> · {t('auth.emailSub')}</span>
                     ) : null}
                   </Label>
                   <Input
@@ -96,7 +97,7 @@ export function Register() {
                     placeholder={t('auth.emailPlaceholder', { defaultValue: 'you@example.com' }) as string}
                     aria-invalid={err?.field === 'email'}
                     aria-describedby={err?.field === 'email' ? 'email-error' : err ? 'form-error' : undefined}
-                    className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                    className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
                     onInvalid={(e) => {
                       const el = e.target as HTMLInputElement
                       if (el.validity.valueMissing || el.validity.typeMismatch) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
@@ -105,12 +106,12 @@ export function Register() {
                     onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                   />
                   {err?.field === 'email' && (
-                    <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-[#ef4444]">
+                    <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-enterprise-danger">
                       {t('auth.emailRegistered')}{' '}
                       <Link
                         to="/login"
                         state={{ email: email.trim() }}
-                        className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
+                        className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                       >
                         {t('auth.goLogin')}
                       </Link>
@@ -122,7 +123,7 @@ export function Register() {
                   <Label htmlFor="name">
                     {t('auth.name')}
                     {t('auth.nameSub') !== t('auth.name') ? (
-                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.nameSub')}</span>
+                      <span className="font-normal text-enterprise-muted"> · {t('auth.nameSub')}</span>
                     ) : null}
                   </Label>
                   <Input
@@ -132,16 +133,16 @@ export function Register() {
                     onChange={(e) => setName(e.target.value)}
                     autoComplete="name"
                     placeholder={t('auth.namePlaceholder')}
-                    className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                    className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
                   />
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">{t('auth.nameHint')}</p>
+                  <p className="text-xs leading-relaxed text-enterprise-muted">{t('auth.nameHint')}</p>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="password">
                     {t('auth.password')}
                     {t('auth.passwordSub') !== t('auth.password') ? (
-                      <span className="font-normal text-[#A1A1AA]"> · {t('auth.passwordSub')}</span>
+                      <span className="font-normal text-enterprise-muted"> · {t('auth.passwordSub')}</span>
                     ) : null}
                   </Label>
                   <Input
@@ -153,7 +154,7 @@ export function Register() {
                     minLength={8}
                     autoComplete="new-password"
                     placeholder={t('auth.passwordPlaceholder')}
-                    className="focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000]"
+                    className="focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
                     onInvalid={(e) => {
                       const el = e.target as HTMLInputElement
                       if (el.validity.valueMissing) el.setCustomValidity(t('auth.errors.checkEmailPassword'))
@@ -162,7 +163,7 @@ export function Register() {
                     }}
                     onInput={(e) => (e.target as HTMLInputElement).setCustomValidity('')}
                   />
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                  <p className="text-xs leading-relaxed text-enterprise-muted">
                     {t('auth.passwordHint')}
                   </p>
                 </div>
@@ -189,22 +190,22 @@ export function Register() {
             )}
 
             <div className="mt-6 space-y-3 text-center">
-              <p className="text-sm text-[#A1A1AA]">
+              <p className="text-sm text-enterprise-muted">
                 {t('auth.hasAccount')}{' '}
                 <Link
                   to="/login"
-                  className="underline decoration-[#3f3f46] underline-offset-4 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-1 focus-visible:ring-offset-[#000] rounded-full motion-reduce:transition-none"
+                  className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                 >
                   {t('auth.goLogin')}
                 </Link>
               </p>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-enterprise-muted">
                 <span>{t('auth.needHelp')}</span>
               </p>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>
-    </div>
+    </AuthSplitLayout>
   )
 }
