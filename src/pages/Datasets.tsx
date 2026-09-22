@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
@@ -8,10 +8,9 @@ import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CopyableId } from '@/components/CopyableId'
-import { AlertCircle } from '@/components/ui/icon'
+import { AlertCircle, ChevronDown } from '@/components/ui/icon'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
@@ -41,8 +40,14 @@ export function Datasets() {
   const [sourceErr, setSourceErr] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
+  const [formOpen, setFormOpen] = useState(false)
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
+
+  // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
+  useEffect(() => {
+    if (list.isSuccess && (list.data?.length ?? 0) === 0) setFormOpen(true)
+  }, [list.isSuccess, list.data])
 
   const create = useOrgMutation(
     async (orgId) => {
@@ -82,6 +87,7 @@ export function Datasets() {
         const createdName = name.trim()
         setErr(null)
         setOk(t('datasets.form.createSuccess'))
+        setFormOpen(false)
         setName('')
         setSource('')
         setFile(null)
@@ -182,16 +188,21 @@ export function Datasets() {
             descriptionKey="datasets.headerDescLong"
             actions={
               <>
-                <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">
-                  {formatCount(count, locale)}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 font-mono text-xs tabular-nums text-enterprise-muted">
-                  <span
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFormOpen((v) => !v)}
+                  aria-expanded={formOpen}
+                  aria-controls="datasets-create-panel"
+                  className="shrink-0 gap-1.5"
+                >
+                  {formOpen ? t('datasets.create.collapse') : t('datasets.create.title')}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
-                    className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`}
                   />
-                  <span className="min-w-[3ch] text-center">{isFetching ? t('datasets.live') : t('datasets.idle')}</span>
-                </span>
+                </Button>
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isFetching ? t('datasets.refreshing') : t('datasets.datasetsIdle')}
                 </span>
@@ -200,8 +211,9 @@ export function Datasets() {
           />
         </div>
 
-        {/* create form — blueprint cell */}
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+        {/* create form — collapsible panel，列表为主区 */}
+        {formOpen ? (
+        <BlueprintGrid id="datasets-create-panel" cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-3">
               <div>
@@ -247,15 +259,12 @@ export function Datasets() {
                       }}
                       className="font-mono text-xs"
                     />
-                    <p id="ds-file-help" className="font-mono text-[12px] leading-4 text-enterprise-muted">
+                    <p id="ds-file-help" title={t('datasets.form.uploadHelpDetail')} className="font-mono text-[12px] leading-4 text-enterprise-muted">
                       {t('datasets.form.uploadHelp')}
                     </p>
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
-                    <Label htmlFor="ds-source">
-                      {t('datasets.form.sourceLabel')}
-                      <span className="ml-1 font-normal text-enterprise-subtle">· {t('common.optional')}</span>
-                    </Label>
+                    <Label htmlFor="ds-source">{t('datasets.form.sourceLabel')}</Label>
                     <Input
                       id="ds-source"
                       value={source}
@@ -298,12 +307,9 @@ export function Datasets() {
                     </Select>
                   </div>
                 </div>
-                {/* 固定字段说明 — 无边框普通说明文字，避免被误认为可输入框 */}
-                <p className="flex flex-wrap items-center gap-1.5 font-mono text-xs leading-5 text-enterprise-subtle">
-                  <span>{t('datasets.form.schema')}</span>
-                  <span aria-hidden="true" className="text-enterprise-dim">·</span>
-                  <span>{t('datasets.form.rowCount')}</span>
-                  <Badge variant="outline" className="font-mono text-xs tabular-nums">{t('datasets.form.defaultBadge')}</Badge>
+                {/* 固定字段说明 — 单行 muted 陈述，避免被误认为可输入框 */}
+                <p className="font-mono text-xs leading-5 text-enterprise-muted">
+                  {t('datasets.form.fixedFields')}
                 </p>
                 <div className="flex items-center gap-3">
                   <Button type="submit" loading={create.isPending} className="rounded-full focus-visible:ring-enterprise-indigo">{t('datasets.form.createButton')}</Button>
@@ -337,6 +343,7 @@ export function Datasets() {
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
+        ) : null}
 
         {/* search / filter — blueprint cell with hairline */}
         <div className="border-y border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -368,7 +375,10 @@ export function Datasets() {
               ))}
             </div>
             <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-enterprise-muted">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-enterprise-border" aria-hidden="true" />
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isFetching ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`}
+                aria-hidden="true"
+              />
               {formatCount(filteredDatasets.length, locale)} / {formatCount(count, locale)}
             </span>
           </div>
@@ -413,9 +423,12 @@ export function Datasets() {
             <button
               type="button"
               onClick={() => {
-                const el = document.getElementById('ds-name') as HTMLInputElement | null
-                el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-                window.setTimeout(() => el?.focus(), 250)
+                setFormOpen(true)
+                window.setTimeout(() => {
+                  const el = document.getElementById('ds-name') as HTMLInputElement | null
+                  el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+                  el?.focus()
+                }, 60)
               }}
               className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
             >
@@ -456,13 +469,6 @@ export function Datasets() {
                   href={`/training?datasetId=${encodeURIComponent(idStr)}`}
                 >
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" className="font-mono text-xs tabular-nums">
-                      {formatStr}
-                    </Badge>
-                    <span className="font-mono text-xs tabular-nums text-enterprise-muted">{rowsLabel}</span>
-                    <span aria-hidden="true" className="text-enterprise-muted">
-                      ·
-                    </span>
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-enterprise-muted">
                       <span className="shrink-0">{t('datasets.manifest')}</span>
                       <CopyableId value={manifestStr} len={60} monoClassName="max-w-[28ch] truncate" className="max-w-[28ch] truncate" />

@@ -36,6 +36,12 @@ export function Training() {
   }
 
   const [groupFilter, setGroupFilter] = useState<'all' | 'active' | 'terminal'>('all')
+  // 提交表单收进可折叠面板 — 列表上移为主区；空态 CTA / 页头按钮展开；深链预选时默认展开
+  const [formOpen, setFormOpen] = useState(() => !!searchParams.get('datasetId'))
+  const openForm = () => {
+    setFormOpen(true)
+    requestAnimationFrame(() => document.getElementById('training-model-select')?.focus())
+  }
 
   const form = useJobForm()
   const actions = useJobActions({
@@ -84,6 +90,18 @@ export function Training() {
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}
                 </span>
+                {tab !== 'quantize' ? (
+                  <button
+                    type="button"
+                    onClick={() => (formOpen ? setFormOpen(false) : openForm())}
+                    aria-expanded={formOpen}
+                    aria-controls="training-form-panel"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-inverse px-4 font-mono text-xs font-medium tabular-nums text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  >
+                    <span aria-hidden="true">{formOpen ? '−' : '+'}</span>
+                    {t('training.submit.title')}
+                  </button>
+                ) : null}
               </>
             }
           />
@@ -116,8 +134,12 @@ export function Training() {
             <QuantizePanel />
           </div>
         ) : (
-          <JobList jobsQ={jobsQ} filterState={filterState} setFilterState={setFilterState} groupFilter={groupFilter} setGroupFilter={setGroupFilter} actions={actions}>
-            <JobForm form={form} actions={actions} stateCounts={jobsQ.stateCounts} filterState={filterState} setFilterState={setFilterState} />
+          <JobList jobsQ={jobsQ} filterState={filterState} setFilterState={setFilterState} groupFilter={groupFilter} setGroupFilter={setGroupFilter} actions={actions} onOpenForm={openForm}>
+            {formOpen ? (
+              <div id="training-form-panel">
+                <JobForm form={form} actions={actions} stateCounts={jobsQ.stateCounts} filterState={filterState} setFilterState={setFilterState} />
+              </div>
+            ) : null}
           </JobList>
         )}
       </div>

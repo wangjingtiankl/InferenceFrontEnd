@@ -19,10 +19,11 @@ type JobListProps = {
   groupFilter: 'all' | 'active' | 'terminal'
   setGroupFilter: (v: 'all' | 'active' | 'terminal') => void
   actions: ReturnType<typeof useJobActions>
+  onOpenForm: () => void
   children?: ReactNode
 }
 
-export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGroupFilter, actions, children }: JobListProps) {
+export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGroupFilter, actions, onOpenForm, children }: JobListProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { list, jobs, count, activeCount, terminalCount } = jobsQ
@@ -46,7 +47,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             aria-pressed={groupFilter === 'all'}
             className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
           >
-            {t('training.filter.all')} {count > 0 ? `(${formatCount(count, locale)})` : ''}
+            {t('training.filter.all')} ({formatCount(count, locale)})
           </button>
           <button
             type="button"
@@ -54,7 +55,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             aria-pressed={groupFilter === 'active'}
             className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'active' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
           >
-            {t('training.filter.active')}({formatCount(activeCount, locale)})
+            {t('training.filter.active')} ({formatCount(activeCount, locale)})
           </button>
           <button
             type="button"
@@ -62,7 +63,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             aria-pressed={groupFilter === 'terminal'}
             className={`inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${groupFilter === 'terminal' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-[#6366F1]/90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
           >
-            {t('training.filter.terminal')}({formatCount(terminalCount, locale)})
+            {t('training.filter.terminal')} ({formatCount(terminalCount, locale)})
           </button>
         </div>
       </div>
@@ -105,7 +106,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
           <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
             <p className="font-mono text-sm font-medium text-enterprise-text">{t('training.empty.noJobsYet')}</p>
             <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-enterprise-muted">{t('training.list.noJobsDesc')}</p>
-            <button type="button" onClick={() => document.getElementById('training-model-select')?.focus()} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:bg-[#FAFAFA]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.submitFirst')}</button>
+            <button type="button" onClick={onOpenForm} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-inverse px-5 text-xs font-medium tabular-nums text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.submitFirst')}</button>
           </div>
         )
       ) : filteredJobs.length === 0 ? (

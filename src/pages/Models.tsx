@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -11,6 +11,7 @@ import { Input, Label } from '@/components/ui/input'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CopyableId } from '@/components/CopyableId'
+import { ChevronDown } from '@/components/ui/icon'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
@@ -35,6 +36,7 @@ export function Models() {
   const [hubName, setHubName] = useState('')
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
@@ -51,6 +53,7 @@ export function Models() {
         setName('')
         setDesc('')
         setErr(null)
+        setFormOpen(false)
         void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
       },
@@ -92,6 +95,11 @@ export function Models() {
   const models = list.data ?? []
   const count = models.length
 
+  // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
+  useEffect(() => {
+    if (list.isSuccess && count === 0) setFormOpen(true)
+  }, [list.isSuccess, count])
+
   if (!activeOrgId) {
     return (
       <div className="space-y-4">
@@ -128,14 +136,28 @@ export function Models() {
         titleKey="models.title"
         description={t('models.registryDescription')}
         actions={
-          <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
-            {t('models.count', { count: formatCount(count, locale) })}
-          </Badge>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setFormOpen((v) => !v)}
+            aria-expanded={formOpen}
+            aria-controls="models-create-panel"
+            className="shrink-0 gap-1.5"
+          >
+            {formOpen ? t('models.create.collapse') : t('models.createModel')}
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </Button>
         }
       />
 
       <BlueprintShell className="overflow-hidden rounded-none sm:rounded-none">
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+          {formOpen ? (
+            <div id="models-create-panel" className="contents">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="space-y-1">
               <h2 className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t('models.create.title')}</h2>
@@ -175,13 +197,26 @@ export function Models() {
                 />
                 <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
               </div>
-              <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="h-9 self-end rounded-full">
-                {t('models.create.submit')}
-              </Button>
+              {/* 隐形占位使按钮与输入框顶/底对齐（label 16px + hint 12px） */}
+              <div className="space-y-1.5">
+                <span className="hidden h-4 sm:block" aria-hidden="true" />
+                <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="h-10 w-full rounded-full sm:w-auto">
+                  {t('models.create.submit')}
+                </Button>
+                <span className="hidden h-3 sm:block" aria-hidden="true" />
+              </div>
             </form>
             {errorMessage && (
               <div className="mt-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{errorMessage}</div>
             )}
+          </BlueprintGridCell>
+
+          <BlueprintGridCell className="bg-enterprise-bg px-4 py-2">
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-enterprise-border" />
+              <span className="font-mono text-xs text-enterprise-muted">{t('models.create.orDivider')}</span>
+              <span className="h-px flex-1 bg-enterprise-border" />
+            </div>
           </BlueprintGridCell>
 
           <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -207,6 +242,9 @@ export function Models() {
                   required
                   className="rounded-none"
                 />
+                <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">
+                  {t('models.hubImport.sourceHint')}
+                </span>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="hub-name">{t('models.hubImport.nameLabel')}</Label>
@@ -219,9 +257,13 @@ export function Models() {
                 />
                 <span className="block font-mono text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
               </div>
-              <Button type="submit" loading={hubImport.isPending} disabled={!hubSource.trim()} className="h-9 self-end rounded-full">
-                {t('models.hubImport.submit')}
-              </Button>
+              <div className="space-y-1.5">
+                <span className="hidden h-4 sm:block" aria-hidden="true" />
+                <Button type="submit" loading={hubImport.isPending} disabled={!hubSource.trim()} className="h-10 w-full rounded-full sm:w-auto">
+                  {t('models.hubImport.submit')}
+                </Button>
+                <span className="hidden h-3 sm:block" aria-hidden="true" />
+              </div>
             </form>
             {hubResult && (
               <div className="mt-3 space-y-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs tabular-nums text-enterprise-text">
@@ -245,6 +287,8 @@ export function Models() {
               <p className="mt-3 font-mono text-xs text-enterprise-danger">{hubErr}</p>
             )}
           </BlueprintGridCell>
+            </div>
+          ) : null}
 
           <BlueprintGridCell className="bg-enterprise-surface p-0">
             <div className="flex items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -295,9 +339,12 @@ export function Models() {
                     variant="default"
                     className="min-h-11 rounded-full px-5 text-sm font-medium"
                     onClick={() => {
-                      const el = document.getElementById('model-name') as HTMLInputElement | null
-                      el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-                      window.setTimeout(() => el?.focus(), 250)
+                      setFormOpen(true)
+                      window.setTimeout(() => {
+                        const el = document.getElementById('model-name') as HTMLInputElement | null
+                        el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+                        el?.focus()
+                      }, 60)
                     }}
                   >
                     {t('models.createFirst')}
@@ -336,11 +383,17 @@ export function Models() {
                         <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">
                           <CopyableId id={m.id} len={8} monoClassName="tabular-nums" />
                         </td>
-                        <td className="max-w-[22ch] truncate px-3 py-2.5 text-sm font-medium text-enterprise-text" title={m.name}>
-                          {m.name || '—'}
+                        <td className="max-w-[22ch] px-3 py-2.5">
+                          <Link
+                            to={detailHref(m.id)}
+                            title={m.name}
+                            className="block truncate text-sm font-medium text-enterprise-text underline-offset-4 hover:text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                          >
+                            {m.name || '—'}
+                          </Link>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
-                          <Badge variant={stateBadge(m.lifecycleState)} className="font-mono text-xs tabular-nums">
+                          <Badge variant={m.lifecycleState === 'active' ? 'success' : stateBadge(m.lifecycleState)} className="font-mono text-xs tabular-nums">
                             {m.lifecycleState ? (t(`quantization.state.${m.lifecycleState}`, { defaultValue: m.lifecycleState }) as string) : '—'}
                           </Badge>
                         </td>
@@ -350,7 +403,7 @@ export function Models() {
                         <td className="whitespace-nowrap px-3 py-2.5">
                           <Link
                             to={detailHref(m.id)}
-                            className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                            className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full bg-enterprise-inverse px-3 py-1 font-mono text-xs tabular-nums font-medium text-enterprise-on-inverse hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                           >
                             {t('models.action.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                           </Link>

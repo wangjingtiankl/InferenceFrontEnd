@@ -427,6 +427,8 @@
       "descPlaceholder": "Optional description",
       "optionalHint": "Optional",
       "submit": "Create",
+      "collapse": "Collapse",
+      "orDivider": "or",
       "successTitle": "Model created",
       "failed": "Failed to create model",
       "failedTitle": "Create failed"
@@ -441,7 +443,8 @@
       "title": "Import from ModelScope",
       "desc": "Paste a ModelScope URL or repo id — metadata is staged and detected; weights stay on the hub until pinned.",
       "sourceLabel": "ModelScope URL or repo id",
-      "sourcePlaceholder": "https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sourceHint": "Full URL or repo id both work",
       "nameLabel": "Model name",
       "namePlaceholder": "Defaults to the hub repo name",
       "submit": "Import",
@@ -482,8 +485,6 @@
     "title": "Models",
     "modelsBreadcrumb": "Models",
     "version": "Version",
-    "backToModels": "Back to models",
-    "backToModelsAria": "Back to model list",
     "noOrg": {
       "text": "Select an organization to view model details.",
       "goToModels": "Go to models"
@@ -495,13 +496,16 @@
     "fields": {
       "id": "ID",
       "defaultVersionId": "Default version",
+      "created": "Created",
       "updated": "Updated"
     },
     "createVersion": {
       "title": "Create version",
       "subtitle": "Upload files to create a new version",
+      "expand": "Create version",
+      "collapse": "Collapse",
       "weightLabel": "Model file",
-      "weightHelp": "Checked automatically on upload",
+      "weightHelp": "Files are automatically detected and validated on upload",
       "manifestLabel": "Manifest path",
       "manifestPlaceholder": "e.g. my-model/v1/manifest.json",
       "manifestHelp": "Optional — we generate it if empty",
@@ -523,13 +527,12 @@
       "validatingToAvailable": "Auto-detecting",
       "usuallyUnder": "usually under 30s",
       "deployThis": "Deploy this version →",
-      "noRecent": "No recent upload — select a file above to create a version.",
       "validating": "Validating",
       "available": "available"
     },
     "versions": {
       "title": "Versions",
-      "subtitle": "What's checked and ready, per version",
+      "subtitle": "Detection results and readiness for each version",
       "total": "{{count}} total",
       "filterPlaceholder": "Filter by tag",
       "filterClear": "Clear filter",
@@ -822,14 +825,10 @@
     "polling": "updating · {{seconds}}s",
     "pollingAria": "Updating every {{seconds}} seconds",
     "idle": "Idle",
-    "deploymentName": "Deployment name",
-    "modelFieldHint": "The name your code calls",
+    "modelFieldHint": "The deployment name is the model field for inference requests",
     "details": {
       "title": "Details",
       "desc": "Deployment status and configuration.",
-      "caption": "Deployment configuration",
-      "field": "Field",
-      "value": "Value",
       "modelId": "Model",
       "versionId": "Version",
       "gpuTypeCount": "GPU type × count",
@@ -837,7 +836,8 @@
       "idleTimeout": "Idle timeout",
       "endpointUrl": "Endpoint",
       "createdAt": "Created",
-      "availableWhenReady": "Available when ready"
+      "availableWhenReady": "Available when ready",
+      "unavailable": "Unavailable"
     },
     "failed": {
       "title": "Deployment failed",
@@ -889,19 +889,20 @@
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to manage datasets.",
     "selectOrg": "Select org",
-    "headerDesc": "Data that teaches your model",
-    "headerDescLong": "Data that teaches your model — pick one when you train",
+    "headerDesc": "Data for training and eval",
+    "headerDescLong": "Manage datasets for training and eval — pick one when you train",
     "live": "Live",
     "idle": "Idle",
     "refreshing": "Refreshing…",
     "datasetsIdle": "Idle",
     "create": {
       "title": "Create dataset",
+      "collapse": "Collapse",
       "desc": "New data for future training"
     },
     "form": {
       "nameLabel": "Name *",
-      "sourceLabel": "Source",
+      "sourceLabel": "Source (optional)",
       "formatLabel": "Format",
       "namePlaceholder": "my-dataset",
       "sourcePlaceholder": "s3://bucket/datasets/my-ds/manifest.json",
@@ -909,15 +910,14 @@
       "sourceMustS3": "Source must start with s3://",
       "sourceHelp": "File list address — blank auto-generates",
       "uploadLabel": "Local file (optional)",
-      "uploadHelp": "Picked file uploads to platform object storage on create via presigned URL (manifest recorded as blobs/{sha256}); jsonl is directly readable by eval",
+      "uploadHelp": "Picked file uploads to platform storage on create; jsonl is directly readable by eval",
+      "uploadHelpDetail": "manifest is recorded as blobs/{sha256}",
       "uploading": "Uploading",
       "hashing": "Hashing",
       "uploadPutFailed": "Storage upload failed ({{status}}): {{message}}",
       "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
       "uploadCancelled": "Upload cancelled.",
-      "schema": "Two columns: question and answer",
-      "rowCount": "Counted automatically if blank",
-      "defaultBadge": "Default",
+      "fixedFields": "Defaults: text input/output columns; row count auto-filled",
       "createButton": "Create",
       "creating": "Creating…",
       "createSuccess": "Dataset created",
@@ -946,7 +946,7 @@
     "noMatchDesc": "Nothing matches — try another keyword or clear filters.",
     "rows": "{{count}} rows",
     "manifest": "manifest",
-    "useInTraining": "Train on this →"
+    "useInTraining": "Train on this"
   },
   "training": {
     "title": "Training",
@@ -986,7 +986,7 @@
     "methodAndGpu": "Method + GPU",
     "recommendedNotBlock": "Tips only — never block submit",
     "selectMethod": "Pick a tuning method — it changes the GPU tip",
-    "recommended": "· Suggested",
+    "recommended": "{{base}} · Suggested",
     "recommendedBadge": "Suggested",
     "quickSubmitHint": "⌘+Enter submits · tips never block, the server re-checks quota",
     "advanced": "Advanced",
@@ -1044,7 +1044,7 @@
       "lora": "LoRA adapter",
       "qlora": "Quantized LoRA",
       "full_ft": "Full fine-tune",
-      "ppo": "PPO RLHF"
+      "ppo": "RLHF"
     },
     "list": {
       "failedTitle": "Couldn't load jobs",
@@ -1073,7 +1073,9 @@
     "customGpuType": "Custom GPU",
     "gpuTypeLabel": "GPU type",
     "gpuCountLabel": "GPU count",
+    "gpuCountHint": "Quick pick · enter 1–32 under Advanced",
     "methodLabel": "Method",
+    "modelLabel": "Model",
     "form": {
       "baseModel": "Base model",
       "baseVersion": "Base version — ready ones only",
@@ -1117,7 +1119,7 @@
     "noDatasetCreate": "No datasets — create one in Datasets first",
     "noMatchSearch": "No match “{{q}}”",
     "clearSelection": "Clear",
-    "recommendBadge": "Tips never block submit",
+    "recommendBadge": "Suggestion only — won't block submit",
     "recommendTag": "Suggested",
     "advancedCollapse": "— Collapse",
     "advancedExpand": "— Manual input, custom GPU, more filters",
@@ -1232,7 +1234,7 @@
   "eval": {
     "title": "Eval",
     "runsCount": "{{count}} runs",
-    "polling": "Auto-refresh ({{ms}}ms)",
+    "polling": "Auto-refresh every {{s}}s",
     "pollingPaused": "No runs in progress",
     "selectedVersion": "Selected {{id}}",
     "loadingVersions": "Loading versions…",
@@ -1244,6 +1246,7 @@
     "rows": "{{count}} rows",
     "examplesCount": "{{count}} examples",
     "scorerTypeLabel": "Scorer",
+    "modelLabel": "Model",
     "scorers": {
       "exact_match": "Exact match",
       "contains": "Contains",
@@ -1253,7 +1256,7 @@
     "rubricLabel": "Rubric",
     "submit": {
       "title": "Start an evaluation",
-      "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{ms}}ms until done.",
+      "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{s}}s until done.",
       "candidate": "Candidate (new version)",
       "candidateVersion": "Candidate version · available only",
       "base": "Base (reference)",

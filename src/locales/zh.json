@@ -427,6 +427,8 @@
       "descPlaceholder": "可选描述",
       "optionalHint": "可选",
       "submit": "创建",
+      "collapse": "收起",
+      "orDivider": "或",
       "successTitle": "模型已创建",
       "failed": "创建模型失败",
       "failedTitle": "创建失败"
@@ -441,7 +443,8 @@
       "title": "从 ModelScope 导入",
       "desc": "粘贴 ModelScope 链接或仓库 id — 元数据入库并自动识别；权重保留在 hub，Pin 后才进入存储。",
       "sourceLabel": "ModelScope 链接或仓库 id",
-      "sourcePlaceholder": "https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sourceHint": "支持完整链接或仓库 id",
       "nameLabel": "模型名称",
       "namePlaceholder": "默认使用 hub 仓库名",
       "submit": "导入",
@@ -482,8 +485,6 @@
     "title": "模型",
     "modelsBreadcrumb": "模型",
     "version": "版本",
-    "backToModels": "返回模型",
-    "backToModelsAria": "返回模型列表",
     "noOrg": {
       "text": "请选择组织以查看模型详情。",
       "goToModels": "去模型列表"
@@ -495,13 +496,16 @@
     "fields": {
       "id": "ID",
       "defaultVersionId": "默认版本",
+      "created": "创建时间",
       "updated": "更新时间"
     },
     "createVersion": {
       "title": "创建版本",
       "subtitle": "上传文件以创建新版本",
+      "expand": "创建版本",
+      "collapse": "收起",
       "weightLabel": "模型文件",
-      "weightHelp": "上传时自动检查",
+      "weightHelp": "上传时自动检测并校验兼容性",
       "manifestLabel": "清单路径",
       "manifestPlaceholder": "例如：my-model/v1/manifest.json",
       "manifestHelp": "可选，留空会自动生成",
@@ -523,13 +527,12 @@
       "validatingToAvailable": "自动检测中",
       "usuallyUnder": "通常 30 秒内",
       "deployThis": "部署此版本 →",
-      "noRecent": "暂无最近上传 — 在上方选择文件以创建版本。",
       "validating": "校验中",
       "available": "可用"
     },
     "versions": {
       "title": "版本",
-      "subtitle": "每个版本查了什么、就绪没",
+      "subtitle": "各版本的检测结果与就绪状态",
       "total": "{{count}} 个",
       "filterPlaceholder": "按标签筛选",
       "filterClear": "清除筛选",
@@ -822,14 +825,10 @@
     "polling": "更新中 · {{seconds}}秒",
     "pollingAria": "每 {{seconds}} 秒更新",
     "idle": "空闲",
-    "deploymentName": "部署名称",
-    "modelFieldHint": "用于推理请求的模型名称",
+    "modelFieldHint": "部署名称即推理请求中的 model 字段",
     "details": {
       "title": "详情",
       "desc": "部署状态与配置。",
-      "caption": "部署配置",
-      "field": "字段",
-      "value": "值",
       "modelId": "模型",
       "versionId": "版本",
       "gpuTypeCount": "GPU 类型×数量",
@@ -837,7 +836,8 @@
       "idleTimeout": "空闲超时",
       "endpointUrl": "访问地址",
       "createdAt": "创建时间",
-      "availableWhenReady": "就绪后可用"
+      "availableWhenReady": "就绪后可用",
+      "unavailable": "不可用"
     },
     "failed": {
       "title": "部署失败",
@@ -889,19 +889,20 @@
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以管理数据集。",
     "selectOrg": "选择组织",
-    "headerDesc": "教模型的数据",
-    "headerDescLong": "教模型的数据 — 训练时直接选用",
+    "headerDesc": "训练与评测所用的数据",
+    "headerDescLong": "管理训练与评测所用的数据集，训练任务可直接选用",
     "live": "实时",
     "idle": "空闲",
     "refreshing": "刷新中…",
     "datasetsIdle": "空闲",
     "create": {
       "title": "创建数据集",
+      "collapse": "收起",
       "desc": "为以后的训练准备新数据"
     },
     "form": {
       "nameLabel": "名称 *",
-      "sourceLabel": "源",
+      "sourceLabel": "源（可选）",
       "formatLabel": "格式",
       "namePlaceholder": "my-dataset",
       "sourcePlaceholder": "s3://bucket/datasets/my-ds/manifest.json",
@@ -909,15 +910,14 @@
       "sourceMustS3": "源必须以 s3:// 开头",
       "sourceHelp": "文件清单地址，留空自动生成",
       "uploadLabel": "本地文件（可选）",
-      "uploadHelp": "选择文件后，创建时经预签名直传平台对象存储（manifest 记为 blobs/{sha256}）；jsonl 可被评测直接读取",
+      "uploadHelp": "选择文件后，创建时直传平台存储；jsonl 可直接用于评测",
+      "uploadHelpDetail": "manifest 记为 blobs/{sha256}",
       "uploading": "上传中",
       "hashing": "计算哈希中",
       "uploadPutFailed": "存储上传失败（{{status}}）：{{message}}",
       "fileTooLarge": "文件超过 {{limit}} GiB 上传上限",
       "uploadCancelled": "已取消上传。",
-      "schema": "两列：问题和答案",
-      "rowCount": "留空会自动计数",
-      "defaultBadge": "默认",
+      "fixedFields": "默认字段：输入、输出为文本列；行数自动计数",
       "createButton": "创建",
       "creating": "创建中…",
       "createSuccess": "数据集已创建",
@@ -946,7 +946,7 @@
     "noMatchDesc": "没有匹配的 — 换个关键词或清除筛选。",
     "rows": "{{count}} 行",
     "manifest": "manifest",
-    "useInTraining": "用它训练 →"
+    "useInTraining": "用它训练"
   },
   "training": {
     "title": "训练",
@@ -986,7 +986,7 @@
     "methodAndGpu": "方法与算力",
     "recommendedNotBlock": "只是建议 — 从不拦提交",
     "selectMethod": "选个调优方法 — 会改变配卡建议",
-    "recommended": "· 建议",
+    "recommended": "{{base}} · 建议",
     "recommendedBadge": "建议",
     "quickSubmitHint": "⌘+Enter 直接提交 · 建议不拦，服务端会再查配额",
     "advanced": "高级",
@@ -1044,7 +1044,7 @@
       "lora": "LoRA 适配器",
       "qlora": "量化 LoRA",
       "full_ft": "全参微调",
-      "ppo": "PPO RLHF"
+      "ppo": "人类反馈强化学习"
     },
     "list": {
       "failedTitle": "任务加载失败",
@@ -1073,7 +1073,9 @@
     "customGpuType": "自定义显卡",
     "gpuTypeLabel": "GPU 类型",
     "gpuCountLabel": "GPU 数量",
+    "gpuCountHint": "快捷数量 · 1–32 可在高级中输入",
     "methodLabel": "方法",
+    "modelLabel": "模型",
     "form": {
       "baseModel": "基础模型",
       "baseVersion": "基础版本 · 只要就绪的",
@@ -1117,7 +1119,7 @@
     "noDatasetCreate": "暂无数据集 — 先去数据集里创建一个",
     "noMatchSearch": "无匹配 “{{q}}”",
     "clearSelection": "清除",
-    "recommendBadge": "建议从不拦提交",
+    "recommendBadge": "仅为建议，不影响提交",
     "recommendTag": "建议",
     "advancedCollapse": "— 收起",
     "advancedExpand": "— 手动输入、自定义显卡、更多筛选",
@@ -1232,7 +1234,7 @@
   "eval": {
     "title": "评测",
     "runsCount": "{{count}} 次评测",
-    "polling": "自动刷新（{{ms}}ms）",
+    "polling": "每 {{s}} 秒自动刷新",
     "pollingPaused": "暂无进行中的评测",
     "selectedVersion": "已选 {{id}}",
     "loadingVersions": "版本加载中…",
@@ -1244,6 +1246,7 @@
     "rows": "{{count}} 条",
     "examplesCount": "{{count}} 条样本",
     "scorerTypeLabel": "打分器",
+    "modelLabel": "模型",
     "scorers": {
       "exact_match": "精确匹配",
       "contains": "包含匹配",
@@ -1253,7 +1256,7 @@
     "rubricLabel": "评分准则",
     "submit": {
       "title": "发起评测",
-      "desc": "候选与基座两个版本跑同一份 jsonl 数据集，逐例打分后对比 — 完成前每 {{ms}}ms 自动刷新。",
+      "desc": "候选与基座两个版本跑同一份 jsonl 数据集，逐例打分后对比 — 完成前每 {{s}} 秒自动刷新。",
       "candidate": "候选版本（新版本）",
       "candidateVersion": "候选版本 · 只要就绪的",
       "base": "基座版本（对照组）",

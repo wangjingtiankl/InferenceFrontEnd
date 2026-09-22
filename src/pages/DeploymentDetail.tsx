@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
+import { DetailList } from '@/components/DetailList'
 import { idDisplayProps, formatDateTimeLocale } from '@/lib/unwrap'
 import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
@@ -126,6 +127,14 @@ export function DeploymentDetail() {
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
 
+  // formatApiError-style "code: message" from the timeline failure record, when present.
+  const failure = timelineQ.data?.failure
+  const failureText = failure ? [failure.code, failure.cause].filter(Boolean).join(': ') : ''
+  const parallelValue =
+    d.tensorParallelSize == null && d.pipelineParallelSize == null
+      ? '—'
+      : `TP:${d.tensorParallelSize ?? '—'} PP:${d.pipelineParallelSize ?? '—'}`
+
   return (
     <div className="space-y-6">
       <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
@@ -149,7 +158,7 @@ export function DeploymentDetail() {
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('deploymentDetail.backToDeployments')}
         </Link>
-        <h1 className="font-serif text-2xl font-bold tracking-tight text-enterprise-text text-balance">{d.name}</h1>
+        <h1 className="min-w-0 break-all font-serif text-2xl font-bold tracking-tight text-enterprise-text text-balance">{d.name}</h1>
         <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' ? 'landing-stamp' : ''}`}>
           {(() => {
             const h = humanStateLabel(d.state, { t, domain: 'deployment' })
@@ -171,17 +180,8 @@ export function DeploymentDetail() {
         </div>
         <span className="flex items-center gap-2 font-mono text-xs text-enterprise-muted break-all">
           <CopyableId id={d.id} len={8} />
-          <span className="hidden sm:inline" title={idDisplayProps(d.name).title}>
-            <CopyableId id={d.name} len={12} />
-          </span>
         </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs">
-        <span className="text-enterprise-muted">{t('deploymentDetail.deploymentName')}</span>
-        <span className="font-medium text-enterprise-text break-all" title={idDisplayProps(d.name).title}>{d.name}</span>
-        <CopyableId id={d.name} len={16} />
-        <span className="ml-auto text-enterprise-muted hidden sm:inline">{t('deploymentDetail.modelFieldHint')}</span>
+        <p className="w-full font-mono text-xs text-enterprise-muted">{t('deploymentDetail.modelFieldHint')}</p>
       </div>
 
       <Card variant="result">
@@ -190,79 +190,47 @@ export function DeploymentDetail() {
           <CardDescription>{t('deploymentDetail.details.desc')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-none border border-enterprise-border">
-            <table className="min-w-[720px] w-full text-left text-sm">
-              <caption className="sr-only">{t('deploymentDetail.details.caption')}</caption>
-              <thead className="bg-enterprise-raised text-xs text-enterprise-text font-mono">
-                <tr>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{t('deploymentDetail.details.field')}</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{t('deploymentDetail.details.value')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.modelId')}</th>
-                  <td className="px-3 py-2 font-mono text-xs break-all">{d.modelId}</td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.versionId')}</th>
-                  <td className="px-3 py-2 font-mono text-xs break-all">{d.versionId}</td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.gpuTypeCount')}</th>
-                  <td className="px-3 py-2 font-mono text-xs">
-                    {d.gpuType} × {d.gpuCount}
-                  </td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.tensorPipeline')}</th>
-                  <td className="px-3 py-2 font-mono text-xs">
-                    TP:{d.tensorParallelSize ?? '—'} PP:{d.pipelineParallelSize ?? '—'}
-                  </td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.idleTimeout')}</th>
-                  <td className="px-3 py-2 font-mono text-xs">{d.idleTimeoutSeconds}s</td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.endpointUrl')}</th>
-                  <td className="px-3 py-2 font-mono text-xs break-all">
-                    {d.endpointUrl ? (
-                      <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="underline decoration-[#222225] underline-offset-4 hover:text-enterprise-text">
-                        {d.endpointUrl}
-                      </a>
-                    ) : (
-                      <span className="text-enterprise-muted">{t('deploymentDetail.details.availableWhenReady')}</span>
-                    )}
-                  </td>
-                </tr>
-                <tr className="border-b border-enterprise-border last:border-0">
-                  <th scope="row" className="px-3 py-2 text-left font-normal text-enterprise-muted">{t('deploymentDetail.details.createdAt')}</th>
-                  <td className="px-3 py-2 font-mono text-xs">{formatDateTimeLocale(d.createdAt, locale)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <DetailList
+            items={[
+              { key: 'modelId', label: t('deploymentDetail.details.modelId'), value: <CopyableId id={d.modelId} len={12} /> },
+              { key: 'versionId', label: t('deploymentDetail.details.versionId'), value: <CopyableId id={d.versionId} len={12} /> },
+              { key: 'gpu', label: t('deploymentDetail.details.gpuTypeCount'), value: d.gpuType ? `${d.gpuType} × ${d.gpuCount}` : '—' },
+              { key: 'parallel', label: t('deploymentDetail.details.tensorPipeline'), value: parallelValue },
+              { key: 'idleTimeout', label: t('deploymentDetail.details.idleTimeout'), value: typeof d.idleTimeoutSeconds === 'number' ? `${d.idleTimeoutSeconds}s` : '—' },
+              {
+                key: 'endpointUrl',
+                label: t('deploymentDetail.details.endpointUrl'),
+                value: d.endpointUrl ? (
+                  <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
+                    {d.endpointUrl}
+                  </a>
+                ) : (
+                  <span className="text-enterprise-muted">
+                    {d.state === 'failed'
+                      ? t('deploymentDetail.details.unavailable')
+                      : isDeploymentPollable(d.state)
+                        ? t('deploymentDetail.details.availableWhenReady')
+                        : '—'}
+                  </span>
+                ),
+              },
+              { key: 'createdAt', label: t('deploymentDetail.details.createdAt'), value: formatDateTimeLocale(d.createdAt, locale) },
+            ]}
+          />
           {d.state === 'failed' && (
             <div className="mt-3">
               <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-4" role="alert">
                 <p className="font-serif text-sm font-bold text-enterprise-danger">{t('deploymentDetail.failed.title')}</p>
-                <p className="mt-1 text-xs leading-relaxed text-enterprise-danger">
-                  {t('deploymentDetail.failed.desc')}{' '}
-                  <span className="font-mono">failed</span>.
-                </p>
+                <p className="mt-1 text-xs leading-relaxed text-enterprise-danger">{t('deploymentDetail.failed.desc')}</p>
+                {failureText ? (
+                  <p className="mt-1 break-all font-mono text-xs text-enterprise-danger">{failureText}</p>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     to={`/deployments?modelId=${encodeURIComponent(d.modelId)}&versionId=${encodeURIComponent(d.versionId)}`}
-                    className="inline-flex h-8 items-center rounded-none bg-enterprise-indigo px-3 text-xs font-medium text-white shadow-none hover:bg-[#6366F1]/90"
+                    className="inline-flex min-h-10 items-center rounded-none bg-enterprise-indigo px-3 text-xs font-medium text-white shadow-none hover:bg-[#6366F1]/90"
                   >
                     {t('deploymentDetail.failed.createReplacement')}
-                  </Link>
-                  <Link
-                    to="/deployments"
-                    className="inline-flex h-8 items-center rounded-none border border-[#ef4444]/20 bg-enterprise-surface px-3 text-xs font-medium text-enterprise-danger hover:bg-[#ef4444]/10"
-                  >
-                    {t('deploymentDetail.backToDeploymentsBtn')}
                   </Link>
                 </div>
               </div>
@@ -284,13 +252,13 @@ export function DeploymentDetail() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-              className={`inline-flex h-8 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-[#6366F1]/90' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
+              className={`inline-flex min-h-10 items-center rounded-none px-3 text-xs font-medium ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-[#6366F1]/90' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
             >
               {t('deploymentDetail.playground')}
             </Link>
             <button
               onClick={() => void q.refetch()}
-              className="inline-flex h-8 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium hover:bg-enterprise-raised"
+              className="inline-flex min-h-10 items-center rounded-none border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium hover:bg-enterprise-raised"
             >
               {t('deploymentDetail.refresh')}
             </button>
@@ -448,7 +416,7 @@ export function DeploymentDetail() {
         </CardContent>
       </Card>
 
-      <JsonViewer data={d} title={t('common.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} />
+      <JsonViewer data={d} title={t('common.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} className="bg-enterprise-bg" />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { shortId } from '@/lib/unwrap'
 import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
+import { Search } from '@/components/ui/icon'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import { TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES } from '@/lib/states'
@@ -80,10 +81,11 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">1</span>
               <Label className="text-enterprise-text">{t('training.form.baseModel')}</Label>
               {baseModelId ? <span className="font-mono text-xs text-enterprise-muted hidden md:inline">{t('training.selectedWithVersions', { id: shortId(baseModelId), count: formatCount(versionOptions.length, locale) })}</span> : null}
+              <span className="ml-auto font-mono text-xs text-enterprise-subtle">{modelsQ.isLoading ? t('training.loading') : t('training.modelsAndVersions', { count: modelOptions.length })}</span>
             </div>
             <div className="grid gap-3 md:grid-cols-[280px_1fr]">
               <div className="space-y-1.5">
-                <Label htmlFor="training-model-select" className="sr-only">baseModelId</Label>
+                <Label htmlFor="training-model-select" className="block">{t('training.modelLabel')}</Label>
                 <Select
                   id="training-model-select"
                   value={baseModelId}
@@ -105,12 +107,11 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     )
                   })}
                 </Select>
-                <span className="block font-mono text-xs leading-none text-enterprise-muted">{modelsQ.isLoading ? t('training.loading') : t('training.modelsAndVersions', { count: modelOptions.length })}</span>
               </div>
               <div className="space-y-1.5">
                 <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.baseVersion')}</span>
                 {!baseModelId ? (
-                  <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 font-mono text-xs text-enterprise-subtle">{t('training.selectModelFirst')}</div>
+                  <div className="flex min-h-9 items-center rounded-none border border-enterprise-border bg-enterprise-raised px-3 py-2 font-mono text-xs text-enterprise-muted">{t('training.selectModelFirst')}</div>
                 ) : versionsQ.isLoading ? (
                   <div className="flex min-h-9 items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
                     <span className="h-3 w-3 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
@@ -165,7 +166,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     aria-label={t('training.aria.searchDatasets')}
                     className="h-8 rounded-none border-enterprise-border bg-enterprise-bg pl-8 font-mono text-xs focus-visible:ring-enterprise-indigo"
                   />
-                  <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-enterprise-subtle">⌕</span>
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-enterprise-subtle" />
                 </div>
                 {datasetSearch ? (
                   <button
@@ -213,8 +214,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                           <span className={`block truncate font-mono text-xs font-medium ${selected ? 'text-enterprise-text' : 'text-enterprise-text group-hover:text-enterprise-text'}`}>{name}</span>
                           <span className="mt-0.5 block truncate font-mono text-xs text-enterprise-muted">{shortId(id)} · {fmt} · {t('training.rows', { count: formatCount(Number(rowCount), locale) })}</span>
                         </span>
-                        <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle group-hover:border-enterprise-dim'}`} aria-hidden="true">
-                          {selected ? '✓' : '·'}
+                        <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs ${selected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-dim bg-enterprise-surface'}`} aria-hidden="true">
+                          {selected ? '✓' : ''}
                         </span>
                       </button>
                     )
@@ -292,21 +293,24 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="gpuCount">{t('training.gpuCountLabel')}</Label>
-                  <Select
-                    id="gpuCount"
-                    value={String(gpuCount === '' ? 1 : gpuCount)}
-                    onChange={(e) => setGpuCount(Number(e.target.value))}
-                    aria-label={t('training.aria.gpuCount')}
-                    className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
-                  >
-                    {[1, 2, 4, 8].map((n) => (
-                      <option key={n} value={String(n)}>
-                        {n}
-                      </option>
-                    ))}
-                  </Select>
-                  <span className="block font-mono text-xs leading-none text-enterprise-muted">1 · 2 · 4 · 8</span>
+                  <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.gpuCountLabel')}</span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.gpuCount')}>
+                    {[1, 2, 4, 8].map((n) => {
+                      const isSelected = gpuCount === n
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setGpuCount(n)}
+                          aria-pressed={isSelected}
+                          className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight tabular-nums motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:opacity-90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                        >
+                          {n}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span className="block font-mono text-xs leading-none text-enterprise-muted">{t('training.gpuCountHint')}</span>
                 </div>
               </div>
             </div>
@@ -411,7 +415,11 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <div className="space-y-1.5">
                     <span className="block font-mono text-xs font-medium tracking-tight text-enterprise-muted">{t('training.form.availableGpuFallback')}</span>
                     <details className="group rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2">
-                      <summary className="cursor-pointer list-none font-mono text-xs text-enterprise-muted underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.form.expandFallback')}</summary>
+                      <summary className="cursor-pointer list-none font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                        <span aria-hidden="true" className="mr-1.5 inline-block w-3 text-center group-open:hidden">+</span>
+                        <span aria-hidden="true" className="mr-1.5 hidden w-3 text-center group-open:inline-block">−</span>
+                        {t('training.form.expandFallback')}
+                      </summary>
                       <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('training.aria.fallbackGpuTypes')}>
                         {FALLBACK_GPU_TYPES.map((n) => (
                           <span key={n} className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-bg px-2 py-0.5 font-mono text-xs text-enterprise-muted">

@@ -10,7 +10,7 @@ import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Loader2, X, ChevronLeft, ChevronRight } from '@/components/ui/icon'
+import { Loader2, X, ChevronDown, ChevronRight } from '@/components/ui/icon'
 import { Input, Label } from '@/components/ui/input'
 import { Badge, stateBadge, type BadgeVariant } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
@@ -46,6 +46,7 @@ export function ModelDetail() {
   const [copied, setCopied] = useState<string | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [hubHintDismissed, setHubHintDismissed] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
   const uploadAbortRef = useRef<AbortController | null>(null)
 
   const modelQ = useOrgQuery(
@@ -128,6 +129,8 @@ export function ModelDetail() {
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
 
   const totalFileBytes = files.reduce((sum, f) => sum + f.size, 0)
+  // Upload progress / validation status stays visible even when the form is collapsed.
+  const hasUploadActivity = busy || progress !== null || uploadPct !== null || msg !== null || err !== null || createdVersionId !== null
 
   function handleCopy(text: string, key: string) {
     navigator.clipboard.writeText(text).then(
@@ -256,6 +259,8 @@ export function ModelDetail() {
 
   const model = modelQ.data
   const modelName = model?.name ?? modelId ?? ''
+  // Seeded mock rows carry a "(seeded)" description suffix — never surface it.
+  const modelDesc = (model?.description ?? '').replace(/\s*\(seeded\)\s*$/, '').trim()
 
   return (
     <div className="space-y-4">
@@ -279,22 +284,14 @@ export function ModelDetail() {
       </nav>
 
       <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <Link
-          to={modelsHref}
-          aria-label={t('modelDetail.backToModelsAria')}
-          className="inline-flex min-h-10 h-10 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo shrink-0"
-        >
-          <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {t('modelDetail.backToModels')}
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate break-words font-mono text-2xl font-bold tracking-tight text-enterprise-text" title={modelName}>
+        <h1 className="min-w-0 flex-1 break-all font-mono text-xl font-bold tracking-tight text-enterprise-text sm:text-2xl" title={modelName}>
           {modelName}
+          {model?.lifecycleState && (
+            <Badge variant={stateBadge(model.lifecycleState)} className="ml-2 align-middle font-mono text-xs tabular-nums">
+              {t(`quantization.state.${model.lifecycleState}`, { defaultValue: model.lifecycleState }) as string}
+            </Badge>
+          )}
         </h1>
-        {model?.lifecycleState && (
-          <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 font-mono text-xs tabular-nums">
-            {t(`quantization.state.${model.lifecycleState}`, { defaultValue: model.lifecycleState }) as string}
-          </Badge>
-        )}
       </div>
 
       <BlueprintShell className="overflow-hidden">
@@ -315,14 +312,14 @@ export function ModelDetail() {
                       <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
                     )}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.createdAt ?? ''}>
-                    {formatDateTimeLocale(model?.createdAt, locale)}
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.createdAt ?? ''}>
+                    <span className="text-enterprise-muted">{t('modelDetail.fields.created')}</span> {formatDateTimeLocale(model?.createdAt, locale)}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.updatedAt ?? ''}>
                     <span className="text-enterprise-muted">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
                   </span>
                 </div>
-                {model?.description ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-enterprise-muted">{model.description}</p> : <p className="font-mono text-xs tabular-nums text-enterprise-muted">—</p>}
+                {modelDesc ? <p className="max-w-prose font-mono text-xs tabular-nums leading-5 text-enterprise-muted">{modelDesc}</p> : <p className="font-mono text-xs tabular-nums text-enterprise-muted">—</p>}
               </div>
             </TerminalCard>
           </BlueprintGridCell>
@@ -331,9 +328,27 @@ export function ModelDetail() {
             <TerminalCard
               title={t('modelDetail.createVersion.title')}
               subtitle={t('modelDetail.createVersion.subtitle')}
+              headerAction={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-8 rounded-full font-mono text-xs"
+                  onClick={() => setCreateOpen((v) => !v)}
+                  aria-expanded={createOpen}
+                  aria-controls="model-version-create"
+                >
+                  {createOpen ? t('modelDetail.createVersion.collapse') : t('modelDetail.createVersion.expand')}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </Button>
+              }
               className="rounded-none border-0 shadow-none"
+              padded={false}
             >
-              <div className="space-y-4">
+              {createOpen || hasUploadActivity ? (
+              <div id="model-version-create" className="space-y-4 p-4">
+                {createOpen ? (
+                <>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="weight-file" className="font-mono text-xs tabular-nums">
@@ -407,6 +422,8 @@ export function ModelDetail() {
                   </Button>
                   <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
                 </div>
+                </>
+                ) : null}
 
                 <div aria-live="polite" className="space-y-2">
                   {progress && (
@@ -477,12 +494,8 @@ export function ModelDetail() {
                   </div>
                 )}
 
-                {!polledVersion && !createdVersionId && (
-                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 font-mono text-xs tabular-nums text-enterprise-muted">
-                    {t('modelDetail.validation.noRecent')}
-                  </div>
-                )}
               </div>
+              ) : null}
             </TerminalCard>
           </BlueprintGridCell>
 
@@ -546,7 +559,10 @@ export function ModelDetail() {
                     </p>
                     {versions.length === 0 ? (
                       <div className="mt-3 flex justify-center">
-                        <AnnouncementPill variant="outline" onClick={() => document.getElementById('weight-file')?.focus()}>
+                        <AnnouncementPill variant="outline" onClick={() => {
+                          setCreateOpen(true)
+                          window.setTimeout(() => document.getElementById('weight-file')?.focus(), 50)
+                        }}>
                           {t('modelDetail.versions.uploadFirst')}
                         </AnnouncementPill>
                       </div>
