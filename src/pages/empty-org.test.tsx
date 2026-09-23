@@ -1,0 +1,143 @@
+// Empty-org smoke — a brand-new org has zero deployments, jobs, and usage.
+// Pages must render their designed empty states, not a crash boundary or a
+// blank screen. Resource fetchers are mocked to empty payloads the way
+// useDeployWizard.test.tsx does (vi.mock + importOriginal spread); i18n
+// echoes keys so assertions target i18n keys, not locale strings.
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { ReactElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { makeQueryClient, seedOrg, resetOrg, flush } from './testkit'
+import { Observability } from './Observability'
+import { Deployments } from './Deployments'
+
+// Partial mock — stores/locale pulls the real initReactI18next, so the i18n
+// instance still initializes; only the hook is stubbed to echo keys.
+vi.mock('react-i18next', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-i18next')>()
+  return { ...actual, useTranslation: () => ({ t: (k: string) => k }) }
+})
+
+const mocks = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
+
+const ZERO_BREAKDOWN = {
+  value: 0,
+  unit: 'cny',
+  periodStart: '2026-01-01T00:00:00Z',
+  periodEnd: '2026-01-02T00:00:00Z',
+  aggregation: 'sum',
+  source: 'rollup',
+  rollupLag: null,
+} as const
+
+vi.mock('@/lib/resources/observability', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/observability')>()
+  return {
+    ...actual,
+    fetchObservabilityUsage: vi.fn(async () => ({
+      usage: { inference: ZERO_BREAKDOWN, training: ZERO_BREAKDOWN, storage: ZERO_BREAKDOWN },
+      advancedAccess: { granted: false },
+    })),
+    fetchObservabilityDeployment: vi.fn(),
+    fetchObservabilityTraining: vi.fn(),
+  }
+})
+vi.mock('@/lib/resources/deployments', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
+  return {
+    ...actual,
+    fetchDeployments: vi.fn(async () => []),
+    createDeployment: vi.fn(),
+    startDeployment: vi.fn(),
+  }
+})
+vi.mock('@/lib/resources/training', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/training')>()
+  return { ...actual, fetchTrainingJobs: vi.fn(async () => []) }
+})
+vi.mock('@/lib/resources/models', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/models')>()
+  return { ...actual, fetchModels: vi.fn(async () => []), fetchModelVersions: vi.fn(async () => []) }
+})
+vi.mock('@/lib/resources/gpu', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/gpu')>()
+  return { ...actual, fetchGpuCatalogEntries: vi.fn(async () => []), fetchGpuCatalogObject: vi.fn(async () => null) }
+})
+
+// Mounted roots stay subscribed to the org store — track and unmount every
+// mount between tests (same discipline as OrgRouteGate.test.tsx).
+const mounted: Array<() => void> = []
+
+function mountPage(entry: string, ui: ReactElement) {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>
+      </QueryClientProvider>,
+    )
+  })
+  const unmount = () =>
+    act(() => {
+      root.unmount()
+      container.remove()
+    })
+  mounted.push(unmount)
+  return { container, unmount }
+}
+
+// flush() covers microtasks; one macrotask round inside act lets TanStack's
+// deferred observer notifications commit the post-resolution render.
+async function settle() {
+  await flush()
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0))
+  })
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  resetOrg()
+  seedOrg() // an org exists — it just has no data
+})
+
+afterEach(() => {
+  while (mounted.length) mounted.pop()!()
+  localStorage.clear()
+})
+
+describe('Observability — org with zero data', () => {
+  it('renders the empty states, not a crash', async () => {
+    const { container } = mountPage('/observability', <Observability />)
+    await settle()
+
+    const text = container.textContent ?? ''
+    expect(text).toContain('observability.title')
+    expect(text).toContain('observability.noDeploymentsOrJobs')
+    expect(text).toContain('observability.noUsageInRange')
+    expect(text).toContain('observability.enterDeploymentAndFetch')
+    expect(text).toContain('observability.enterJobAndFetch')
+    // The route error boundary fallback must not be what rendered.
+    expect(text).not.toContain('common.errorTitle')
+  })
+})
+
+describe('Deployments — org with zero data', () => {
+  it('renders the empty list state and auto-opens the wizard', async () => {
+    const { container } = mountPage('/deployments', <Deployments />)
+    await settle()
+
+    const text = container.textContent ?? ''
+    expect(text).toContain('deployments.title')
+    expect(text).toContain('deployments.noDeployments')
+    // Empty list auto-expands the wizard — step-1 card is in the DOM.
+    expect(container.querySelector('#deploy-step-1')).not.toBeNull()
+    expect(text).not.toContain('common.errorTitle')
+  })
+})
