@@ -1831,6 +1831,7 @@
       "title": "Usage Wallet",
       "description": "Prepaid PAYG balance — inference, training and storage draw down from it. Separate from the monthly subscription (platform fee): at zero, a small overdraft grace applies, then new consumption stops.",
       "balanceLabel": "Available balance",
+      "outstanding": "Outstanding {{amount}} — your next top-up settles it first",
       "lowBalance": "Low balance — top up soon",
       "topupTier": "Top up ¥{{amount}}",
       "customPlaceholder": "Custom amount",
@@ -2143,7 +2144,7 @@
     "features": {
       "01": {
         "title": "It recognizes your model",
-        "desc": "Drop in weights and go — no config files to write."
+        "desc": "Drop in a model and go — no config files to write."
       },
       "02": {
         "title": "Always the right size",
@@ -2164,10 +2165,6 @@
       "06": {
         "title": "Automatic, but overridable",
         "desc": "Defaults just work; experts can pin GPU or precision."
-      },
-      "07": {
-        "title": "Pay only for answers",
-        "desc": "Per-use billing. Loading and idle are free."
       },
       "eyebrow": "features · end to end",
       "title": "Upload in, API out — not just deploy.",
@@ -2193,11 +2190,11 @@
       "enterprise": "· Enterprise"
     },
     "hero": {
-      "title1": "Your weights,",
+      "title1": "Your model,",
       "title2": "one curl to API.",
       "subtitle": "Upload your model, get an API. We pick the right GPU and handle scaling — you only pay when it answers.",
       "topBadge": "No GPU setup · No idle fee · Works with your code",
-      "terminalHint": "live demo · terminal",
+      "demoHint": "demo · console",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
       "startUsing": "Get started",
@@ -2209,22 +2206,28 @@
       ],
       "metrics": {
         "deploy10x": "~11s ready",
-        "deployDesc": "from upload to API",
         "idleZero": "Idle $0",
-        "idleDesc": "no calls, no bill",
-        "noFail": "No code changes",
-        "withHint": "works with your stack"
+        "noFail": "No code changes"
       },
-      "terminal": {
-        "detect": "  ● Detect LlamaForCausalLM 7B",
-        "hit": "  → BlobCache hit 4.2 GB → 1.1s",
-        "ready": "  ✓ 11s ready · learned 12 preferences",
+      "demo": {
+        "specsDeploy": "Llama · 7B · L4 ×1",
+        "specsTrain": "Qwen2-0.5B · LoRA · 1k samples",
+        "specsEval": "my-qwen-7b · MMLU",
+        "deployLine1": "POST /v1/chat/completions",
+        "deployLine2": "model: \"my-qwen-7b\"",
+        "deployLine3": "→ 200 · streamed",
+        "trainLine1": "final loss",
+        "trainLine2": "0.82 → 0.31",
+        "trainLine3": "→ new model version v2",
+        "evalLine1": "MMLU",
+        "evalLine2": "score 0.71",
+        "evalLine3": "→ report generated",
         "controls": {
           "replay": "Replay",
           "pause": "Pause",
           "play": "Play",
           "copyEndpoint": "Copy",
-          "live": "Live demo"
+          "live": "Deploy demo"
         }
       }
     },
@@ -2274,7 +2277,7 @@
       "giftNote": "Plans from ¥300/mo · no credit card needed"
     },
     "footer": {
-      "copy": "© 2026 Togence · From weights to API",
+      "copy": "© 2026 Togence · From model to API",
       "goDashboard": "Go to console / Dashboard →",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"

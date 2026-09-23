@@ -42,7 +42,7 @@ export function useWallet() {
   }, [topupFlow, toast, setSearchParams, t])
 
   // When a top-up credit lands mid-poll, close the flow with a toast.
-  const seenBalance = balance.data?.balanceCents
+  const seenBalance = balance.data?.balance?.balanceCents
   useEffect(() => {
     if (topupFlow === 'success' && seenBalance != null && seenBalance > 0) {
       toast({ variant: 'success', title: t('billing.wallet.topupSuccess') })
@@ -84,7 +84,8 @@ export function useWallet() {
     activeOrgId,
     topupFlow,
     balance,
-    balanceCents: balance.data?.balanceCents ?? null,
+    balanceCents: balance.data?.balance?.balanceCents ?? null,
+    receivableCents: balance.data?.receivableCents ?? 0,
     topup,
     customYuan,
     setCustomYuan,

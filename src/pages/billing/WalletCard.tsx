@@ -27,7 +27,7 @@ export function WalletCard() {
       currency: 'CNY',
       currencyDisplay: 'narrowSymbol',
     }).format(cents / 100)
-  const { activeOrgId, topupFlow, balance, balanceCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
+  const { activeOrgId, topupFlow, balance, balanceCents, receivableCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
     useWallet()
 
   if (!activeOrgId) return null
@@ -73,6 +73,11 @@ export function WalletCard() {
               <span className="text-sm text-enterprise-muted">{t('billing.wallet.balanceLabel')}</span>
               {low ? (
                 <span className="text-sm text-enterprise-warning">{t('billing.wallet.lowBalance')}</span>
+              ) : null}
+              {receivableCents > 0 ? (
+                <span className="text-sm text-enterprise-danger">
+                  {t('billing.wallet.outstanding', { amount: cny(receivableCents) })}
+                </span>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-enterprise-muted">{t('billing.wallet.description')}</p>

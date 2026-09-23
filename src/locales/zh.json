@@ -1831,6 +1831,7 @@
       "title": "用量钱包",
       "description": "按量计费余额：推理/训练/存储消费从这里扣。与月度订阅（平台费）分开 — 余额耗尽后仅保留小额透支宽限，随后停止新消费。",
       "balanceLabel": "可用余额",
+      "outstanding": "欠费 {{amount}} — 下次充值将优先抵扣",
       "lowBalance": "余额不足 — 建议充值",
       "topupTier": "充 ¥{{amount}}",
       "customPlaceholder": "自定义金额",
@@ -2143,7 +2144,7 @@
     "features": {
       "01": {
         "title": "模型丢进来就能认",
-        "desc": "丢进权重就能跑，不用写配置。"
+        "desc": "丢进模型就能跑，不用写配置。"
       },
       "02": {
         "title": "永远选对配置",
@@ -2164,10 +2165,6 @@
       "06": {
         "title": "自动，也可手动",
         "desc": "默认即用，高手可指定显卡与精度。"
-      },
-      "07": {
-        "title": "只为回答付费",
-        "desc": "按调用计费，加载和闲置免费。"
       },
       "eyebrow": "功能 · 全流程",
       "title": "上传即接口，不止是部署。",
@@ -2193,11 +2190,11 @@
       "enterprise": "· 企业版"
     },
     "hero": {
-      "title1": "你的权重，",
+      "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
       "subtitle": "上传模型，得到接口。选卡、扩缩容都自动完成，有调用才计费。",
       "topBadge": "免配显卡 · 闲时不花钱 · 不用改代码",
-      "terminalHint": "真机演示 · 终端",
+      "demoHint": "演示 · 控制台",
       "copyCommand": "复制命令",
       "copied": "✓ 已复制",
       "startUsing": "开始使用",
@@ -2209,22 +2206,28 @@
       ],
       "metrics": {
         "deploy10x": "约 11 秒就绪",
-        "deployDesc": "从上传到可用接口",
         "idleZero": "闲时 $0",
-        "idleDesc": "没调用就不计费",
-        "noFail": "不用改代码",
-        "withHint": "沿用现有工具链"
+        "noFail": "不用改代码"
       },
-      "terminal": {
-        "detect": "  ● 检测 LlamaForCausalLM 7B",
-        "hit": "  → BlobCache 命中 4.2 GB → 1.1s",
-        "ready": "  ✓ 11s 就绪 · 已学习 12 条偏好",
+      "demo": {
+        "specsDeploy": "Llama · 7B · L4 ×1",
+        "specsTrain": "Qwen2-0.5B · LoRA · 1k 样本",
+        "specsEval": "my-qwen-7b · MMLU",
+        "deployLine1": "POST /v1/chat/completions",
+        "deployLine2": "model: \"my-qwen-7b\"",
+        "deployLine3": "→ 200 · 流式输出",
+        "trainLine1": "final loss",
+        "trainLine2": "0.82 → 0.31",
+        "trainLine3": "→ 生成模型版本 v2",
+        "evalLine1": "MMLU",
+        "evalLine2": "score 0.71",
+        "evalLine3": "→ 报告已生成",
         "controls": {
           "replay": "重放",
           "pause": "暂停",
           "play": "播放",
           "copyEndpoint": "复制地址",
-          "live": "实时演示"
+          "live": "部署演示"
         }
       }
     },
@@ -2274,7 +2277,7 @@
       "giftNote": "订阅 ¥300/月起 · 无需信用卡"
     },
     "footer": {
-      "copy": "© 2026 Togence · 权重即接口",
+      "copy": "© 2026 Togence · 模型即接口",
       "goDashboard": "前往控制台 / Dashboard →",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"

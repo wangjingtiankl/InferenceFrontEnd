@@ -164,8 +164,11 @@ export interface WalletBalance {
   overdue: boolean
 }
 
-export async function fetchWalletBalance(orgId: string): Promise<WalletBalance | null> {
-  return (await apiFetch<{ balance: WalletBalance | null }>('/balances', { orgId })).balance
+export async function fetchWalletBalance(
+  orgId: string,
+): Promise<{ balance: WalletBalance | null; receivableCents: number }> {
+  const res = await apiFetch<{ balance: WalletBalance | null; receivableCents?: number }>('/balances', { orgId })
+  return { balance: res.balance, receivableCents: res.receivableCents ?? 0 }
 }
 
 export function createWalletTopup(

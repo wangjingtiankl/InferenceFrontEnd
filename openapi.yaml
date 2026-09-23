@@ -1351,9 +1351,9 @@ paths:
   /balances:
     get:
       tags: [ContractSettlement]
-      summary: "The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404)"
+      summary: "The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404). receivableCents = what the org still owes (grace-class debt included; the next credit settles it)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [balance], properties: { balance: { $ref: "#/components/schemas/ContractBalance", nullable: true } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [balance, receivableCents], properties: { balance: { $ref: "#/components/schemas/ContractBalance", nullable: true }, receivableCents: { type: integer, description: "Σ charge_cents − Σ credit amount_cents, floored at 0 — the wallet '欠费' figure" } } } } } } }
   /balances/{balanceId}/entries:
     get:
       tags: [ContractSettlement]
@@ -1389,6 +1389,16 @@ paths:
       responses:
         "201": { content: { application/json: { schema: { $ref: "#/components/schemas/CheckoutSession" } } } }
         "400": { description: "billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /billing/topup:
+    post:
+      tags: [Billing]
+      summary: "PAYG wallet top-up — Alipay checkout for a prepaid usage credit; the confirmed trade credits the org's pooled balance (GET /balances), never a subscription"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amountCents, successUrl, cancelUrl], properties: { amountCents: { type: integer, minimum: 1000, maximum: 5000000, description: "Top-up amount in integer CNY cents (¥10 – ¥50,000); encoded internally as price_topup_c<amountCents>" }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
+        "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /billing/cancel:
     post:
       tags: [Billing]

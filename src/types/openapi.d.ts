@@ -3447,7 +3447,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404) */
+        /** The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404). receivableCents = what the org still owes (grace-class debt included; the next credit settles it) */
         get: {
             parameters: {
                 query: {
@@ -3467,6 +3467,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             balance: components["schemas"]["ContractBalance"];
+                            /** @description Σ charge_cents − Σ credit amount_cents, floored at 0 — the wallet '欠费' figure */
+                            receivableCents: number;
                         };
                     };
                 };
@@ -3657,6 +3659,75 @@ export interface paths {
                 };
                 /** @description billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices) */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/topup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PAYG wallet top-up — Alipay checkout for a prepaid usage credit; the confirmed trade credits the org's pooled balance (GET /balances), never a subscription */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Top-up amount in integer CNY cents (¥10 – ¥50,000); encoded internally as price_topup_c<amountCents> */
+                        amountCents: number;
+                        /** Format: uri */
+                        successUrl: string;
+                        /** Format: uri */
+                        cancelUrl: string;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            checkout: components["schemas"]["CheckoutSession"];
+                        };
+                    };
+                };
+                /** @description Zod validation — amountCents out of bounds or non-integer */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description billing.TOPUP_UNAVAILABLE — no Alipay provider wired */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
