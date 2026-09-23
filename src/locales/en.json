@@ -2279,6 +2279,8 @@
     "footer": {
       "copy": "© 2026 Togence · From model to API",
       "goDashboard": "Go to console / Dashboard →",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"
     },

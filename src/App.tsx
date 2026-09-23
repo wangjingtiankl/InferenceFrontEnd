@@ -13,6 +13,8 @@ import type { NavPath } from '@/lib/nav'
 const Landing = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.Landing })))
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m.Register })))
+const PrivacyPage = lazy(() => import('@/pages/legal').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('@/pages/legal').then((m) => ({ default: m.TermsPage })))
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })))
 const Models = lazy(() => import('@/pages/Models').then((m) => ({ default: m.Models })))
 const ModelDetail = lazy(() => import('@/pages/ModelDetail').then((m) => ({ default: m.ModelDetail })))
@@ -73,7 +75,7 @@ function Protected({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-const PUBLIC_PATHS = ['/', '/login', '/register']
+const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms']
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useAuth()
@@ -130,6 +132,8 @@ export function App() {
           <Route path="/" element={withSuspense(<Landing />)} />
           <Route path="/login" element={withSuspense(<Login />)} />
           <Route path="/register" element={withSuspense(<Register />)} />
+          <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
+          <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route
             element={
               <Protected>

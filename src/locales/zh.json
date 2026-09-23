@@ -2279,6 +2279,8 @@
     "footer": {
       "copy": "© 2026 Togence · 模型即接口",
       "goDashboard": "前往控制台 / Dashboard →",
+      "terms": "服务条款",
+      "privacy": "隐私政策",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"
     },
