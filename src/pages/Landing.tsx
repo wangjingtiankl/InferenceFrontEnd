@@ -723,6 +723,8 @@ export function Landing() {
             <a href="#faq" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.faq')}</a>
             <a href="/openapi.yaml" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.nav.apiSpec')}</a>
             <Link to="/dashboard" className="shrink-0 text-enterprise-muted underline decoration-enterprise-dim underline-offset-2 hover:text-enterprise-text hover:decoration-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.goDashboard')}</Link>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="shrink-0 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.icp')}</a>
+            <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className="shrink-0 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.gongan')}</a>
           </nav>
         </footer>
       </div>
