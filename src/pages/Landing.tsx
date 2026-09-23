@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -21,6 +21,8 @@ import {
   Copy,
 } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { DEPLOYMENT_MAIN_FLOW, EVAL_MAIN_FLOW, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { StreamAmbience } from '@/components/StreamAmbience'
@@ -31,182 +33,183 @@ import { DemoVideoModal } from '@/components/DemoVideoModal'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
-const SSE_LINES = [
-  '→ curl /v1/chat/completions  -H "Authorization: Bearer sk-..."',
-  'data: {"choices":[{"delta":{"content":"Hello"}}]}',
-  'data: [DONE]',
-] as const
+// Hero 右栏：控制台生命周期切片 —— 不是终端（真实用户不进终端），复刻详情页的
+// 真实状态机：部署 creating→ready / 训练 queued→completed / 评测 queued→completed，
+// 三轮循环。状态徽章与点线步进全部来自 states.ts + badge.tsx 的真实词汇。
+type DemoDomain = 'deployment' | 'training' | 'eval'
 
-function HeroTerminal({ lines, onCopyEndpoint, onPhaseChange }: { lines: string[]; onCopyEndpoint?: () => void; onPhaseChange?: (ready: boolean) => void }) {
+const DEMO_CYCLES: ReadonlyArray<{
+  crumbKey: string
+  name: string
+  domain: DemoDomain
+  flow: readonly string[]
+  specsKey: string
+  pendingKey: string
+  result: ReadonlyArray<{ key: string; cls: string }>
+}> = [
+  {
+    crumbKey: 'deployments.title',
+    name: 'my-qwen-7b',
+    domain: 'deployment',
+    flow: DEPLOYMENT_MAIN_FLOW,
+    specsKey: 'specsDeploy',
+    pendingKey: 'deploymentDetail.details.availableWhenReady',
+    result: [
+      { key: 'deployLine1', cls: 'text-enterprise-text' },
+      { key: 'deployLine2', cls: 'text-enterprise-muted' },
+      { key: 'deployLine3', cls: 'text-enterprise-success' },
+    ],
+  },
+  {
+    crumbKey: 'training.title',
+    name: 'ft-qwen-lora',
+    domain: 'training',
+    flow: TRAINING_STEPPER_FLOW,
+    specsKey: 'specsTrain',
+    pendingKey: 'trainingDetail.nullUntilCompleted',
+    result: [
+      { key: 'trainLine1', cls: 'text-enterprise-text' },
+      { key: 'trainLine2', cls: 'text-enterprise-muted' },
+      { key: 'trainLine3', cls: 'text-enterprise-success' },
+    ],
+  },
+  {
+    crumbKey: 'eval.title',
+    name: 'mmlu-qwen-7b',
+    domain: 'eval',
+    flow: EVAL_MAIN_FLOW,
+    specsKey: 'specsEval',
+    pendingKey: 'trainingDetail.nullUntilCompleted',
+    result: [
+      { key: 'evalLine1', cls: 'text-enterprise-text' },
+      { key: 'evalLine2', cls: 'text-enterprise-muted' },
+      { key: 'evalLine3', cls: 'text-enterprise-success' },
+    ],
+  },
+]
+
+const DEMO_STEP_MS = 1100
+const DEMO_HOLD_MS = 2400
+
+function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
   const { t } = useTranslation()
-  const [visibleCount, setVisibleCount] = useState(0)
-  const [charCount, setCharCount] = useState(0)
-  const [phaseDone, setPhaseDone] = useState(false)
+  const [cycleIdx, setCycleIdx] = useState(0)
+  const [step, setStep] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [replayKey, setReplayKey] = useState(0)
-  const [sseVisible, setSseVisible] = useState(0)
-  const prefersReduced = useRef(false)
+  const [prefersReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  const cycle = DEMO_CYCLES[cycleIdx % DEMO_CYCLES.length]!
+  const state = cycle.flow[Math.min(step, cycle.flow.length - 1)] ?? cycle.flow[0]!
+  const done = step >= cycle.flow.length - 1
+  const stateLabel = humanStateLabel(state, { t, domain: cycle.domain }).label
 
   useEffect(() => {
-    prefersReduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReduced.current) {
-      setVisibleCount(lines.length)
-      setCharCount(lines[lines.length - 1]?.length ?? 0)
-      setPhaseDone(true)
-      setSseVisible(SSE_LINES.length)
+    if (prefersReduced) {
+      setCycleIdx(0)
+      setStep(DEMO_CYCLES[0]!.flow.length - 1)
       return
     }
-  }, [lines])
+    setCycleIdx(0)
+    setStep(0)
+    setPaused(false)
+  }, [prefersReduced])
 
   useEffect(() => {
-    if (prefersReduced.current) return
-    if (paused) return
-    if (phaseDone) {
-      const t1 = window.setTimeout(() => setSseVisible((v) => Math.min(v + 1, SSE_LINES.length)), 280)
-      if (sseVisible < SSE_LINES.length) return () => window.clearTimeout(t1)
-      const t2 = window.setTimeout(() => {
-        setVisibleCount(0)
-        setCharCount(0)
-        setPhaseDone(false)
-        setSseVisible(0)
-        setReplayKey((k) => k + 1)
-      }, 3800)
-      return () => window.clearTimeout(t2)
-    }
-    let idx = visibleCount
-    let c = charCount
-    const cur = lines[idx] ?? ''
-    const isCmd = idx === 0
-    const speed = isCmd ? 18 : 22
-    const linePause = isCmd ? 260 : 180
+    if (prefersReduced || paused) return
     const id = window.setTimeout(() => {
-      if (c < cur.length) {
-        setCharCount(c + 1)
-      } else if (idx < lines.length - 1) {
-        setVisibleCount(idx + 1)
-        setCharCount(0)
+      if (step < cycle.flow.length - 1) {
+        setStep(step + 1)
       } else {
-        setPhaseDone(true)
-        setSseVisible(0)
+        setStep(0)
+        setCycleIdx((c) => c + 1)
       }
-    }, c < cur.length ? speed : linePause)
+    }, done ? DEMO_HOLD_MS : DEMO_STEP_MS)
     return () => window.clearTimeout(id)
-  }, [lines, visibleCount, charCount, phaseDone, paused, sseVisible])
-
-  useEffect(() => {
-    onPhaseChange?.(phaseDone)
-  }, [phaseDone, onPhaseChange])
+  }, [step, cycle.flow.length, done, paused, prefersReduced])
 
   const handleReplay = () => {
-    setVisibleCount(0)
-    setCharCount(0)
-    setPhaseDone(false)
-    setSseVisible(0)
+    setCycleIdx(0)
+    setStep(0)
     setPaused(false)
-    setReplayKey((k) => k + 1)
   }
 
+  const ghostBtn = 'inline-flex h-7 w-7 items-center justify-center text-enterprise-subtle transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+
   return (
-    <div className="flex flex-col gap-3" role="region" aria-label={String(t('landing.hero.terminalHint'))}>
-      <div
-        className="h-[132px] overflow-hidden font-mono text-xs leading-5"
-        role="log"
-        aria-live="polite"
-        aria-atomic="false"
-        key={replayKey}
-      >
-        {lines.map((line, i) => {
-          const isCmd = i === 0
-          const isHit = line.includes('BlobCache')
-          const isReady = line.includes('Ready') || line.includes('11s')
-          const isSuccess = line.includes('✓') || line.includes('就绪') || line.includes('ready')
-          let cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
-          if (isCmd) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-text'
-          else if (isHit) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
-          else if (isReady) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-success'
-          else if (isSuccess) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-success'
-          else if (line.includes('●')) cls = 'whitespace-pre overflow-hidden text-ellipsis text-enterprise-muted'
-          if (i < visibleCount) return <div key={i} className={cls}>{line}</div>
-          if (i === visibleCount) {
-            const partial = line.slice(0, charCount)
-            const showCursor = !phaseDone && sseVisible === 0
-            return (
-              <div key={i} className={cls}>
-                {partial}
-                {showCursor ? (
-                  <span
-                    className="ml-0.5 inline-block h-3 w-1.5 translate-y-px bg-enterprise-indigo motion-reduce:animate-none"
-                    style={{ animation: 'cursor-blink 1s step-end infinite' }}
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </div>
-            )
-          }
-          return null
-        })}
-        {prefersReduced.current ? null : (
-          <span className="sr-only">{phaseDone ? String(t('landing.hero.terminal.controls.live')) : ''}</span>
-        )}
-      </div>
-
-      <div
-        className={`relative border bg-white/[0.04] p-3 font-mono text-xs leading-5 transition-all duration-500 ${phaseDone ? 'border-white/10 opacity-100 translate-y-0' : 'border-white/5 opacity-60 translate-y-1'}`}
-        aria-live="polite"
-      >
-        <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-        <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-        <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-        <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
-        <div className="truncate text-white/50" title="api.togence.ai/v1/chat/completions">{SSE_LINES[0]}</div>
-        <div className="mt-1 space-y-0.5">
-          {[SSE_LINES[1], SSE_LINES[2]].map((l, idx) => (
-            <div
-              key={l}
-              className={`transition-all duration-500 ${idx < sseVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1' } ${idx === 0 ? 'text-enterprise-text' : 'text-white/60'}`}
-              style={{ transitionDelay: `${idx * 120}ms` }}
-            >
-              {l}
-            </div>
-          ))}
+    <div className="flex flex-col gap-3" role="region" aria-label={String(t('landing.hero.demoHint'))}>
+      <div key={cycleIdx} aria-hidden="true" className="landing-fade-in">
+        {/* 面包屑 + 实时状态徽章 —— 同详情页头部 */}
+        <div className="flex items-center gap-1.5 font-mono text-xs">
+          <span className="text-enterprise-muted">{t(cycle.crumbKey)}</span>
+          <span className="text-enterprise-subtle">/</span>
+          <span className="font-medium text-enterprise-text">{cycle.name}</span>
+          <span key={state} className={`ml-auto inline-flex items-center ${done ? 'landing-stamp' : ''}`}>
+            <Badge variant={stateBadge(state, cycle.domain)} className="font-mono text-xs">{stateLabel}</Badge>
+          </span>
         </div>
-        <div className={`landing-data-bar mt-3 ${phaseDone && sseVisible >= 2 ? 'opacity-100' : 'opacity-40'}`} aria-hidden="true" />
-      </div>
 
-      <div className="flex items-center gap-1.5">
+        {/* 极简步进：圆点 + 连接线 —— 点数即步骤数，当前状态由徽章表达 */}
+        <div className="mt-4 flex items-center gap-1.5">
+          {cycle.flow.map((s, i) => {
+            const reached = i <= step
+            const isLast = i === cycle.flow.length - 1
+            const active = i === step && !done
+            return (
+              <Fragment key={s}>
+                {i > 0 ? <span className={`h-px min-w-2 flex-1 transition-colors duration-500 ${reached ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} /> : null}
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${reached ? (isLast ? 'bg-enterprise-success' : 'bg-enterprise-indigo') : 'bg-enterprise-border'} ${active ? 'landing-status-pulse' : ''}`} />
+              </Fragment>
+            )
+          })}
+        </div>
+
+        <p className="mt-4 font-mono text-xs text-enterprise-muted">{t(`landing.hero.demo.${cycle.specsKey}`)}</p>
+
+        {/* 结果块 —— 终态揭示；固定高避免布局跳动 */}
+        <div className="mt-3 flex h-[76px] flex-col justify-center border-t border-enterprise-border pt-3 font-mono text-xs">
+          {done ? (
+            <div className="landing-fade-in">
+              {cycle.result.map((row, i) => (
+                <div key={row.key} className={`${row.cls} ${i > 0 ? 'mt-1' : ''}`}>{t(`landing.hero.demo.${row.key}`)}</div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-enterprise-subtle">{t(cycle.pendingKey)}</div>
+          )}
+        </div>
+      </div>
+      <span className="sr-only">{String(t('landing.hero.demo.controls.live'))}</span>
+
+      <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={() => setPaused((v) => !v)}
-          aria-label={paused ? String(t('landing.hero.terminal.controls.play')) : String(t('landing.hero.terminal.controls.pause'))}
-          className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          aria-label={paused ? String(t('landing.hero.demo.controls.play')) : String(t('landing.hero.demo.controls.pause'))}
+          title={paused ? String(t('landing.hero.demo.controls.play')) : String(t('landing.hero.demo.controls.pause'))}
+          className={ghostBtn}
         >
-          {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-          <span className="hidden sm:inline">{paused ? String(t('landing.hero.terminal.controls.play')) : String(t('landing.hero.terminal.controls.pause'))}</span>
+          {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
         </button>
         <button
           type="button"
           onClick={handleReplay}
-          aria-label={String(t('landing.hero.terminal.controls.replay'))}
-          className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          aria-label={String(t('landing.hero.demo.controls.replay'))}
+          title={String(t('landing.hero.demo.controls.replay'))}
+          className={ghostBtn}
         >
-          <RotateCcw className="h-3 w-3" />
-          <span className="hidden sm:inline">{String(t('landing.hero.terminal.controls.replay'))}</span>
+          <RotateCcw className="h-3.5 w-3.5" />
         </button>
         {onCopyEndpoint ? (
           <button
             type="button"
             onClick={onCopyEndpoint}
-            aria-label={String(t('landing.hero.terminal.controls.copyEndpoint'))}
-            className="inline-flex h-7 items-center gap-1 border border-white/10 bg-white/[0.06] px-2.5 font-mono text-xs text-white/80 hover:border-white/20 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            aria-label={String(t('landing.hero.demo.controls.copyEndpoint'))}
+            title={String(t('landing.hero.demo.controls.copyEndpoint'))}
+            className={ghostBtn}
           >
-            <Copy className="h-3 w-3" />
-            <span className="hidden sm:inline">{String(t('landing.hero.terminal.controls.copyEndpoint'))}</span>
+            <Copy className="h-3.5 w-3.5" />
           </button>
         ) : null}
-        <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-white/40" aria-hidden="true">
-          <span className={`h-1.5 w-1.5 rounded-full ${phaseDone ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`} />
-          {phaseDone && sseVisible >= 2 ? 'streaming' : paused ? 'paused' : 'deploying'}
-        </span>
       </div>
     </div>
   )
@@ -293,7 +296,6 @@ export function Landing() {
   const { user, refresh } = useAuth()
   const [terminalCopied, setTerminalCopied] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
-  const [terminalReady, setTerminalReady] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [announcementClosed, setAnnouncementClosed] = useState(() => {
@@ -327,7 +329,7 @@ export function Landing() {
     t('landing.supportedModels'),
     t('landing.features.05.title'),
     t('landing.hero.metrics.noFail'),
-    t('landing.features.07.title'),
+    t('landing.features.06.title'),
     t('landing.newUserGift'),
   ]
 
@@ -339,7 +341,6 @@ export function Landing() {
       { n: '04', title: t('landing.features.04.title'), desc: t('landing.features.04.desc') },
       { n: '05', title: t('landing.features.05.title'), desc: t('landing.features.05.desc') },
       { n: '06', title: t('landing.features.06.title'), desc: t('landing.features.06.desc') },
-      { n: '07', title: t('landing.features.07.title'), desc: t('landing.features.07.desc') },
     ],
     [t],
   )
@@ -359,22 +360,9 @@ export function Landing() {
   )
 
 
-  const heroTerminalLines = useMemo(
-    () => [
-      '› togence deploy ./my-qwen-7b',
-      t('landing.hero.terminal.detect'),
-      '  → vLLM + L4 x1 $0.42/h',
-      t('landing.hero.terminal.hit'),
-      '  → Ready my-qwen-7b.togence.ai',
-      t('landing.hero.terminal.ready'),
-    ],
-    [t],
-  )
-
-
   const handleTerminalCopy = async () => {
     try {
-      await navigator.clipboard.writeText('https://my-qwen-7b.togence.ai')
+      await navigator.clipboard.writeText('curl /v1/chat/completions -H "Authorization: Bearer sk-***"')
       setTerminalCopied(true)
       window.setTimeout(() => setTerminalCopied(false), 2000)
     } catch {
@@ -466,7 +454,7 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <section className="relative isolate grid items-center gap-8 border-b border-enterprise-border px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:py-20">
+        <section className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:py-20">
           <StreamAmbience />
           <div className="min-w-0 max-w-[720px]">
             <div className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs text-enterprise-muted">
@@ -506,39 +494,23 @@ export function Landing() {
           </div>
 
           <div className="min-w-0 lg:block">
-            <div className="landing-keep-dark relative overflow-hidden border border-enterprise-border bg-enterprise-raised shadow-[0_0_90px_-24px_rgba(99,102,241,0.45)] landing-grid-reveal">
+            <div className="relative overflow-hidden rounded-card border border-enterprise-border bg-enterprise-surface shadow-hairline landing-grid-reveal">
               <div className="relative flex h-8 items-center gap-1.5 border-b border-enterprise-border px-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
-                <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-white/40" aria-hidden="true">
-                  <span className={`h-1.5 w-1.5 rounded-full ${terminalReady ? 'bg-enterprise-success' : 'bg-enterprise-indigo landing-status-pulse'}`} />
-                  {terminalReady ? 'live' : 'deploying'}
-                </span>
+                <span className="ml-auto font-mono text-xs text-enterprise-subtle" aria-hidden="true">console</span>
               </div>
               <div className="relative p-4">
-                <HeroTerminal lines={heroTerminalLines} onCopyEndpoint={handleTerminalCopy} onPhaseChange={setTerminalReady} />
+                <HeroDeployment onCopyEndpoint={handleTerminalCopy} />
               </div>
             </div>
             {terminalCopied ? (
               <p className="mt-2 font-mono text-xs text-enterprise-success landing-fade-in" role="status">{t('landing.hero.copied')}</p>
             ) : (
-              <p className="mt-2 font-mono text-xs tracking-wide text-enterprise-muted" aria-hidden="true">{t('landing.hero.terminalHint')}</p>
+              <p className="mt-2 font-mono text-xs tracking-wide text-enterprise-muted" aria-hidden="true">{t('landing.hero.demoHint')}</p>
             )}
-            <div className="mt-3 grid grid-cols-3 gap-px border border-enterprise-border bg-enterprise-border">
-              <div className="bg-enterprise-bg px-2 py-2 text-center">
-                <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.deploy10x')}</div>
-                <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.deployDesc')}</div>
-              </div>
-              <div className="bg-enterprise-bg px-2 py-2 text-center">
-                <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.idleZero')}</div>
-                <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.idleDesc')}</div>
-              </div>
-              <div className="bg-enterprise-bg px-2 py-2 text-center">
-                <div className="font-mono text-xs font-medium tracking-wide text-enterprise-text">{t('landing.hero.metrics.noFail')}</div>
-                <div className="font-mono text-xs text-enterprise-muted">{t('landing.hero.metrics.withHint')}</div>
-              </div>
-            </div>
+
           </div>
         </section>
 
@@ -557,12 +529,11 @@ export function Landing() {
             />
           </div>
           <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border md:grid-cols-2 landing-stagger">
-            {FEATURES.map((f, idx) => {
-              const isLastOdd = FEATURES.length % 2 === 1 && idx === FEATURES.length - 1
+            {FEATURES.map((f) => {
               return (
                 <div
                   key={f.n}
-                  className={`group min-w-0 bg-enterprise-bg p-6 transition-colors duration-150 hover:bg-enterprise-raised focus-within:bg-enterprise-raised sm:p-8 ${isLastOdd ? 'md:col-span-2' : ''}`}
+                  className="group min-w-0 bg-enterprise-bg p-6 transition-colors duration-150 hover:bg-enterprise-raised focus-within:bg-enterprise-raised sm:p-8"
                 >
                 <div className="font-mono text-xs tracking-wide text-enterprise-indigo">{f.n}</div>
                 <h3
@@ -715,7 +686,7 @@ export function Landing() {
             />
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> $ </span>
-              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx togence deploy ./my-model --gpu auto</code>
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">{'curl /v1/chat/completions -d \'{"model":"my-model"}\''}</code>
               <Link to={user ? '/dashboard' : '/register'} className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
