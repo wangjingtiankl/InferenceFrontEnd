@@ -259,7 +259,20 @@
       "viewAll": "View all",
       "inference": "Inference",
       "training": "Training",
-      "noDeployments": "No deployments yet"
+      "noDeployments": "No deployments yet",
+      "gpuGated": "GPU consumption not enabled",
+      "plans": {
+        "free": "Free",
+        "trial": "Trial",
+        "payg": "Pay-as-you-go",
+        "committed": "Committed"
+      },
+      "meters": {
+        "concurrency": "Training concurrency",
+        "concurrencyHint": "Concurrent training job cap (per plan)",
+        "balance": "Contract balance",
+        "balanceHint": "Prepaid pool consumed / total credited"
+      }
     },
     "checklist": {
       "upload": {

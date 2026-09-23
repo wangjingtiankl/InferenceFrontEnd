@@ -259,7 +259,20 @@
       "viewAll": "查看全部",
       "inference": "推理",
       "training": "训练",
-      "noDeployments": "暂无部署"
+      "noDeployments": "暂无部署",
+      "gpuGated": "GPU 消耗未开通",
+      "plans": {
+        "free": "免费版",
+        "trial": "试用版",
+        "payg": "按量付费",
+        "committed": "承诺容量"
+      },
+      "meters": {
+        "concurrency": "训练并发",
+        "concurrencyHint": "同时在跑的训练任务数上限（按套餐）",
+        "balance": "合约余额",
+        "balanceHint": "预付池已消耗 / 累计充值"
+      }
     },
     "checklist": {
       "upload": {

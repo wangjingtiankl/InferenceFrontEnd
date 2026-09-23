@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-22
-verified-against: 2bfbce9c24157ac8ca62b41d5cd1d293ab178d8b
+verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
 agent-audience: context
 ---
 
@@ -54,6 +54,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 
 1. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 2. **OTP `Retry-After`** — `send-code` 429 carries `Retry-After: <remaining s>` so the console can show the resend countdown; `@saaskit/module-auth`'s real `OTP_RATE_LIMITED` throws with no retry hint, so production degrades to the static "try again later" copy.
+3. **`GET /training/limits` fixed plan** — always `{plan:'trial', concurrency:{limit:5}, features:{gpuConsumption:true}}`; the mock keeps no subscription/entitlement rows, so real plan resolution (`resolveEffectivePlan`) isn't simulated. `running` is computed live from active-state jobs.
 
 Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), and `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body.
 

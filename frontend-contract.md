@@ -306,9 +306,10 @@ POST /training/jobs/:id/checkpoint? (frontend doesn't call — framework adapter
 GET /models/:m/versions/:v?orgId= (derived version)
 POST /training/jobs/:id/cancel {orgId} // queued→cancelled or cancelling→cancelled (30s)
 POST /training/jobs/:id/resume {orgId} // failed→initializing (OOM=non-recoverable)
+GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, features:{gpuConsumption}}} // usage-meter read surface — same resolveEffectivePlan/resolveConcurrencyLimit path as launch
 ```
 
-* Concurrency limited by `queue-policy` + `entitlements` plan (`FifoQueuePolicy` default); `QUOTA_EXCEEDED` / `NO_CAPACITY` on submit.
+* Concurrency limited by `queue-policy` + `entitlements` plan (`FifoQueuePolicy` default); `QUOTA_EXCEEDED` / `NO_CAPACITY` on submit. The resolved cap is readable via `GET /training/limits` (plan→tier map: free→free, trial/payg→paid, committed→enterprise).
 
 ### 7.5 Quantization
 

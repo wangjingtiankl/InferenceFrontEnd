@@ -3,7 +3,10 @@
 // (multi-part payload — the fetcher returns it whole so the page's raw viewer
 // keeps every sibling); cancel/resume → { job }.
 import { apiFetch } from '@/lib/api'
+import type { components } from '@/types/openapi'
 import type { TrainingJob, TrainingState } from '@/types/api'
+
+export type TrainingLimits = components['schemas']['TrainingLimits']
 
 /** GET /training/jobs/:id data payload — the job row plus its live siblings
  *  (frontend-contract §7.4 "GET job returns progress+status"). The mock also
@@ -27,6 +30,8 @@ export const trainingKeys = {
   recent: (orgId: string | null) => ['training', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['training', orgId, 'palette'] as const,
   job: (jobId: string) => (orgId: string | null) => ['training', orgId, 'job', jobId] as const,
+  /** Org plan + concurrency limit (GET /training/limits) — usage-meter read surface. */
+  limits: (orgId: string | null) => ['training', orgId, 'limits'] as const,
 }
 
 export async function fetchTrainingJobs(
@@ -51,4 +56,9 @@ export function cancelTrainingJob(orgId: string, jobId: string): Promise<unknown
 
 export function resumeTrainingJob(orgId: string, jobId: string): Promise<unknown> {
   return apiFetch(`/training/jobs/${jobId}/resume`, { method: 'POST', orgId, body: JSON.stringify({ orgId }) })
+}
+
+// GET /training/limits — {limits: TrainingLimits} keyed payload, dug explicitly.
+export async function fetchTrainingLimits(orgId: string): Promise<TrainingLimits> {
+  return (await apiFetch<{ limits: TrainingLimits }>('/training/limits', { orgId })).limits
 }

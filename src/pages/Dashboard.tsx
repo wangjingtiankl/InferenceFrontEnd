@@ -7,13 +7,15 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
-import { fetchTrainingJobs, trainingKeys } from '@/lib/resources/training'
+import { fetchTrainingJobs, fetchTrainingLimits, trainingKeys } from '@/lib/resources/training'
 import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/resources/billing'
+import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { UsageMeter } from '@/components/ui/usage-meter'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
@@ -198,6 +200,25 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
+  // 计量条数据源：plan+并发上限（后端 /training/limits 与 launch 同一解析路径）
+  const limitsQ = useOrgQuery(
+    trainingKeys.limits,
+    (orgId) => fetchTrainingLimits(orgId),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
+
+  // 合约余额条 — 仅 committed org 有余额行；总额=信用分录之和（Contracts.tsx 同款两段查询）
+  const balanceQ = useOrgQuery(
+    contractsKeys.balance,
+    (orgId) => fetchBalance(orgId),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
+  const balanceEntriesQ = useOrgQuery(
+    contractsKeys.entries(balanceQ.data?.id ?? 'none'),
+    (orgId) => fetchBalanceEntries(orgId, balanceQ.data!.id),
+    { enabled: !!balanceQ.data, retry: 1, refetchOnWindowFocus: false },
+  )
+
   if (!activeOrgId) {
     return (
       <BlueprintShell>
@@ -367,6 +388,12 @@ export function Dashboard() {
   const monthlyGpuSeconds = billing.data?.usage.value
   const monthlyTrainingSeconds = trainingBilling.data?.usage.value
 
+  // 合约余额条：总额 = credit 分录之和，used = 总额 − 剩余
+  const balanceTotalCredit = (balanceEntriesQ.data ?? [])
+    .filter((e) => e.direction === 'credit')
+    .reduce((s, e) => s + e.amountCents, 0)
+  const balanceUsedCents = Math.max(0, balanceTotalCredit - (balanceQ.data?.balanceCents ?? 0))
+
   const completedJob = jobs.find((j) => String((j as unknown as Record<string, unknown>).state) === 'completed') as unknown as Record<string, unknown> | undefined
   const incrementVisible = !!completedJob
   // derive metrics if present (TrainingJob may carry metrics/evaluation; fallback to no fake data)
@@ -390,8 +417,8 @@ export function Dashboard() {
       {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
       <PageHeader titleKey="dashboard.title" />
 
-      {/* 一览 — org 一旦有活动数据就置顶：左=部署实时状态，右=本月用量（参照 Vercel overview 的 Usage+Projects 双栏） */}
-      {hasDeps || hasJobs ? (
+      {/* 一览 — org 一旦有活动数据或套餐信息就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏） */}
+      {hasDeps || hasJobs || limitsQ.data ? (
         <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="flex items-center justify-between gap-3">
@@ -471,6 +498,36 @@ export function Dashboard() {
                   </span>
                 </div>
               )}
+              {limitsQ.data ? (
+                <>
+                  <div className="!mt-3 h-px bg-enterprise-border" aria-hidden="true" />
+                  <div className="flex items-center gap-2 pt-1">
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {t(`dashboard.glance.plans.${limitsQ.data.plan}`, { defaultValue: limitsQ.data.plan })}
+                    </Badge>
+                    {!limitsQ.data.features.gpuConsumption ? (
+                      <span className="text-xs text-enterprise-subtle">
+                        {t('dashboard.glance.gpuGated', { defaultValue: 'GPU 消耗未开通' })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <UsageMeter
+                    label={t('dashboard.glance.meters.concurrency', { defaultValue: '训练并发' })}
+                    used={limitsQ.data.concurrency.running}
+                    limit={limitsQ.data.concurrency.limit}
+                    hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '同时在跑的训综任务数上限（按套餐）' })}
+                  />
+                  {balanceQ.data && balanceTotalCredit > 0 ? (
+                    <UsageMeter
+                      label={t('dashboard.glance.meters.balance', { defaultValue: '合约余额' })}
+                      used={balanceUsedCents}
+                      limit={balanceTotalCredit}
+                      format={(cents) => formatPrice(cents / 100, { locale })}
+                      hint={t('dashboard.glance.meters.balanceHint', { defaultValue: '预付池已消耗 / 累计充值' })}
+                    />
+                  ) : null}
+                </>
+              ) : null}
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>

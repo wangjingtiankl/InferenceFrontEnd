@@ -302,6 +302,26 @@ export const mlopsRoutes: Route[] = [
     },
   },
   {
+    // GET /training/limits — mirrors backend: effective plan (mock has no
+    // subscription rows → 'trial'), concurrency cap from the paid tier (5),
+    // running = active-state jobs (same set as mappers.ts ACTIVE_JOB_STATES).
+    method: 'GET',
+    pattern: '/training/limits',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const ACTIVE = ['provisioning', 'initializing', 'running', 'checkpointing', 'finalizing']
+      const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE.includes(j.state)).length
+      ok(ctx, 200, {
+        limits: {
+          plan: 'trial',
+          concurrency: { limit: 5, running },
+          features: { gpuConsumption: true },
+        },
+      })
+    },
+  },
+  {
     method: 'GET',
     pattern: '/training/jobs/:jobId',
     handler: (ctx) => {

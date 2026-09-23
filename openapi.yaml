@@ -271,6 +271,24 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
+    TrainingLimits:
+      type: object
+      description: "Org's effective plan, resolved training concurrency limit vs current running count, and the gpu_consumption grant flag — same resolution path startJob uses (GET /training/limits)"
+      required: [plan, concurrency, features]
+      properties:
+        plan: { type: string, enum: [free, trial, payg, committed] }
+        concurrency:
+          type: object
+          required: [limit, running]
+          properties:
+            limit: { type: integer, description: "Per-plan concurrent-job cap (free/trial/payg/committed → free/paid/enterprise tiers)" }
+            running: { type: integer, description: "Org's current active (non-terminal) job count" }
+        features:
+          type: object
+          required: [gpuConsumption]
+          properties:
+            gpuConsumption: { type: boolean, description: "gpu_consumption entitlement — false means GPU-consuming surfaces refuse" }
+
     QuantizationOption:
       type: object
       properties:
@@ -1134,6 +1152,13 @@ paths:
       parameters: [{ $ref: "#/components/parameters/JobIdPath" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
+
+  /training/limits:
+    get:
+      tags: [Training]
+      summary: Org's effective plan + training concurrency limit/running count + gpu_consumption grant — read surface for usage meters
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { limits: { $ref: "#/components/schemas/TrainingLimits" } } } } } } }
 
   # ── Eval ──
   /eval/runs:

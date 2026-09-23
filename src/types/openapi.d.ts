@@ -2245,6 +2245,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/training/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org's effective plan + training concurrency limit/running count + gpu_consumption grant — read surface for usage meters */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            limits?: components["schemas"]["TrainingLimits"];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/eval/runs": {
         parameters: {
             query?: never;
@@ -4829,6 +4869,21 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description Org's effective plan, resolved training concurrency limit vs current running count, and the gpu_consumption grant flag — same resolution path startJob uses (GET /training/limits) */
+        TrainingLimits: {
+            /** @enum {string} */
+            plan: "free" | "trial" | "payg" | "committed";
+            concurrency: {
+                /** @description Per-plan concurrent-job cap (free/trial/payg/committed → free/paid/enterprise tiers) */
+                limit: number;
+                /** @description Org's current active (non-terminal) job count */
+                running: number;
+            };
+            features: {
+                /** @description gpu_consumption entitlement — false means GPU-consuming surfaces refuse */
+                gpuConsumption: boolean;
+            };
         };
         QuantizationOption: {
             /** @enum {string} */
