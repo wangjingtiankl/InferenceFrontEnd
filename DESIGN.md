@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-22
-verified-against: bf02c0b5d8a264b33fe923243cdedca67bc21cc4
+verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
 agent-audience: constraint
 ---
 
@@ -193,12 +193,14 @@ Restrained: the enterprise neutral ramp carries ~all surface; indigo `#6366F1` i
 ### Named Rules
 **The Serif-on-Title Rule.** Serif appears on `h1–h3` and emphatic quotes only; every button, input, nav pill, table head, and badge is sans or mono. No display font in UI labels.
 **The Mono-Means-Machine Rule.** If the string is machine-produced or copy-pasted (id, curl, sha256, error code, `model` field, SSE `data:`), it is `font-mono`. Human prose is never mono.
+**The Integer-Pixel Baseline.** `html { font-size: 16px }` — every rem utility resolves to whole pixels (h-10=40, text-sm=14); fractional roots blur hairlines on low-DPI screens. `--control-h: 2.25rem` (36px) is the single interactive height for `Button`/`Input`/`Select`/nav triggers — one number, whole-page alignment.
 
 ## 4. Elevation
 
-System is flat by default with hairline + luminance, not shadow depth. Elevation is `border-enterprise-border` + one luminance step (`#000 → #111113 → #0a0a0a`), intensifying to `border-enterprise-border-strong` on hover; floating popovers/dropdowns may use a rare `shadow-lg`. The `shadow-paper`/`shadow-paper-lg`/`clay-glow` tokens remain registered in `tailwind.config.js` but have no `src/` consumers.
+System is flat by default with hairline + luminance, not shadow depth. Elevation is `border-enterprise-border` + one luminance step (`#000 → #111113 → #0a0a0a`), intensifying to `border-enterprise-border-strong` on hover; floating popovers/dropdowns use `shadow-hairline` (`var(--shadow-hairline)` — 1px 半透明描边 + 2px 微影, Vercel `--ds-shadow-border-small` 同款; dark variant swaps the ring to white-alpha). The `shadow-paper`/`shadow-paper-lg`/`clay-glow` tokens remain registered in `tailwind.config.js` but have no `src/` consumers.
 
-### Shadow Vocabulary (registered, unused)
+### Shadow Vocabulary
+- **Hairline** (`var(--shadow-hairline)`): floating surfaces — `DropdownMenuContent`, `CommandPalette`, create-org popover. The ONLY shadow with `src/` consumers.
 - **Paper** (`0 4px 16px oklch(0 0 0 / 0.04)` / `var(--shadow-paper)`): registered, unused.
 - **Paper Large** (`0 8px 24px oklch(0 0 0 / 0.04)` / `var(--shadow-paper-lg)`): registered, unused.
 - **Clay Glow** (`0 2px 8px oklch(0.58 0.14 35 / 0.25)` / `var(--shadow-clay-glow)`): registered, unused.
@@ -213,7 +215,7 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 
 ### Buttons
 - **Shape:** `rounded-full` on `button.tsx` (`rounded-control 8px` on inputs; `rounded-none` on shells/cells; `DEFAULT 10px` is the Tailwind default but components prefer `control/pill/none`). Never bare `rounded` (4px).
-- **Primary:** `bg-enterprise-indigo text-white`; sizes `h-8 px-4 sm / h-10 px-5 default / h-11 px-6 lg`, `text-sm font-medium`, `motion-reduce:transition-none` respected. Destructive variant `bg-enterprise-danger`.
+- **Primary:** `bg-enterprise-indigo text-white`; sizes `h-8 px-4 sm / h-[var(--control-h)] px-5 default (36px) / h-11 px-6 lg`, `text-sm font-medium`, `motion-reduce:transition-none` respected. Destructive variant `bg-enterprise-danger`. Split buttons join a primary `Button` (`rounded-r-none`) to a `DropdownMenuTrigger` (`rounded-l-none rounded-r-full`) — the ⌄ half keeps the indigo fill with a `border-l-white/20` seam.
 - **Hover / Focus:** Hover steps to `bg-[#6366F1]/90`; secondary/outline hover is tonal (`bg-enterprise-raised`/`bg-enterprise-surface`); **focus-visible is always `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg` — never a shadow-only focus.**
 - **Secondary / Ghost:** `secondary` = `bg-enterprise-surface border-enterprise-border`; `outline` = `border-enterprise-border bg-enterprise-bg`; `ghost` = borderless `text-enterprise-muted` + `hover:bg-enterprise-surface`. Disabled uses `opacity`/`muted` steps, never a heavy color.
 - **IconButton:** `h-10 w-10 rounded-full` (`size="icon"`), `hover:bg-enterprise-surface`, `focus-visible:ring-2`.
@@ -230,14 +232,16 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 - **Internal Padding:** `p-4`/`p-6` card, `px-3 py-2` row, `p-4` terminal. Never tighter than `8px`.
 
 ### Inputs / Fields
-- **Style:** `Input`/`Textarea`/`Select`/`Label` (`ui/input.tsx`) — `h-10 rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs text-enterprise-text`, placeholder `text-enterprise-subtle`; `Label` is `font-mono text-xs text-enterprise-muted`.
+- **Style:** `Input`/`Textarea`/`Select`/`Label` (`ui/input.tsx`) — `h-[var(--control-h)]` (36px) `rounded-control border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs text-enterprise-text`, placeholder `text-enterprise-subtle`; `Label` is `font-mono text-xs text-enterprise-muted`.
 - **Focus:** `focus-visible:ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg` + `border-enterprise-indigo` shift; no glow, no shadow-only focus.
 - **Error / Disabled:** Error shows per-page `code:message` + Retry CTA beneath field (`InlineError` pattern, not an exported component); disabled `opacity-50` + muted. Raw JSON never in JSX — use `JsonViewer` + `unwrap` helpers.
 
 ### Navigation
 - **Shell:** `Layout.tsx` — `min-h-screen bg-enterprise-bg text-enterprise-text`, sticky header `min-h-[55px] border-b border-enterprise-border`, rail `w-[220px] border-r border-enterprise-border` (desktop `lg:`), bottom `fixed border-t` (mobile: first 5 primary + More drawer). No floating nav, no glass.
 - **Style:** `pillLinkBase` / `pillRailBase` — `inline-flex h-10 border border-transparent px-3 font-mono text-sm font-medium tracking-tight`, zero radius. Default `text-enterprise-muted`; hover `border-enterprise-border text-enterprise-text`; **active** `border-enterprise-indigo bg-enterprise-indigo text-white` (the one indigo fill). Focus ring `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg`.
-- **Mobile:** Primary 5 + `MoreHorizontal` overflow drawer; org switcher in header with `CopyableId`; `HealthProbe` dot (30s `GET /ready`) in header; `ThemeToggle` (system/dark/light) and `CommandPalette` (`Cmd+K`) as header affordances.
+- **Header affordances:** `HealthProbe` dot (30s `GET /ready`), `CommandPalette` (`Cmd+K`), org `<select>`, create-org `+` popover, then the user `DropdownMenu` (avatar initial + name ⌄) — theme/language pills and logout live inside it, keeping one visual weight per control cluster. Sidebar `NAV_GROUPS` headings are collapsible chevron buttons, state persisted in `localStorage.nav:collapsed`.
+- **Floating menus:** `DropdownMenu`/`DropdownMenuContent`/`DropdownMenuItem` (`ui/dropdown-menu.tsx`) — anchored panel (no portal), `role=menu`/`menuitem`, Esc + outside-pointer close, `shadow-hairline`. `UsageMeter` (`ui/usage-meter.tsx`) is the quota-row recipe: label + `used / limit` mono pair + `h-1` track, neutral fill until `warnAt` (0.8) → warning, ≥1 → danger.
+- **Mobile:** Primary 5 + `MoreHorizontal` overflow drawer; org switcher in header with `CopyableId`.
 
 ### Signature Components
 - **BlueprintShell / BlueprintGrid:** Console page framing — `max-w-[1280px] rounded-none border-enterprise-border bg-enterprise-bg` shell, `gap-px` grid cells on `bg-enterprise-border` hairlines, hover `border-enterprise-border-strong`. Cells carry numbered mono labels.

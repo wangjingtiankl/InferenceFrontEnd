@@ -4,7 +4,9 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ChevronDown } from '@/components/ui/icon'
+import { Check, ChevronDown } from '@/components/ui/icon'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { PageHeader } from '@/components/PageHeader'
 import { useTranslation } from 'react-i18next'
@@ -68,30 +70,41 @@ export function Deployments() {
         actions={
           <>
             <Badge variant="outline" className="shrink-0 font-mono text-xs">{t('deployments.count', { count })}</Badge>
-            {/* 专家模式 — 开关态用 switch，与全站布尔开关一致 */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={expertMode}
-              onClick={() => setExpertMode((v) => !v)}
-              className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tracking-tight text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-            >
-              <span aria-hidden="true" className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none ${expertMode ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`}>
-                <span className={`absolute left-0.5 h-3 w-3 rounded-full bg-white transition-transform motion-reduce:transition-none ${expertMode ? 'translate-x-3' : 'translate-x-0'}`} />
-              </span>
-              {t('deployments.expertMode')}
-            </button>
-            {/* 首位动作：新建部署 — 展开/收起向导面板 */}
-            <Button
-              size="sm"
-              onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
-              aria-expanded={wizardOpen}
-              aria-controls="deploy-wizard-panel"
-              className="shrink-0 gap-1.5 text-xs"
-            >
-              {t('deployments.list.newDeploy')}
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${wizardOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </Button>
+            {/* 首位动作 split button — 主区展开向导；⌄ 菜单收纳次要动作（专家模式），Vercel Add New 同款 */}
+            <div className="inline-flex shrink-0">
+              <Button
+                size="sm"
+                onClick={() => (wizardOpen ? setWizardOpen(false) : openWizard())}
+                aria-expanded={wizardOpen}
+                aria-controls="deploy-wizard-panel"
+                className="shrink-0 gap-1.5 rounded-r-none text-xs"
+              >
+                {t('deployments.list.newDeploy')}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label={t('deployments.list.moreActions')}
+                  className="h-8 rounded-l-none rounded-r-full border border-transparent border-l-white/20 bg-enterprise-indigo px-2 text-white hover:bg-[#6366F1]/90"
+                >
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {/* 专家模式 — menuitemcheckbox 形态，勾选态可视化 */}
+                  <DropdownMenuItem role="menuitemcheckbox" aria-checked={expertMode} onClick={() => setExpertMode((v) => !v)}>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-enterprise-border',
+                        expertMode && 'border-enterprise-indigo bg-enterprise-indigo text-white',
+                      )}
+                    >
+                      {expertMode ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : null}
+                    </span>
+                    {t('deployments.expertMode')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </>
         }
       />

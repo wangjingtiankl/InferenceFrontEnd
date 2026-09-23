@@ -67,7 +67,10 @@
     "closeMoreNav": "Close more navigation",
     "mainContent": "Main content",
     "orgIsolated": "Isolated · Secure",
-    "modelsDeploymentsTraining": "Models · Deployments · Training"
+    "modelsDeploymentsTraining": "Models · Deployments · Training",
+    "userMenu": {
+      "label": "Account menu"
+    }
   },
   "notFound": {
     "title": "Page not found",
@@ -764,7 +767,8 @@
       "newDeploy": "New deployment",
       "open": "Open",
       "filterAria": "Filter deployments by state group",
-      "noMatch": "No deployments match"
+      "noMatch": "No deployments match",
+      "moreActions": "More actions"
     },
     "filter": {
       "all": "All",
@@ -1793,8 +1797,14 @@
     },
     "subscription": {
       "title": "Subscription",
-      "plans": { "payg": "Pay-as-you-go Monthly", "committed": "Committed Monthly" },
-      "prices": { "payg": "¥300/mo", "committed": "¥3,000/mo" },
+      "plans": {
+        "payg": "Pay-as-you-go Monthly",
+        "committed": "Committed Monthly"
+      },
+      "prices": {
+        "payg": "¥300/mo",
+        "committed": "¥3,000/mo"
+      },
       "checkoutUnavailable": "No payment provider is configured on this backend — checkout is unavailable",
       "cta": "Subscribe",
       "statusActive": "Active",

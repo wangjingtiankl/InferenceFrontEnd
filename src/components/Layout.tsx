@@ -11,9 +11,10 @@ import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRow, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { cn } from '@/lib/utils'
-import { LogOut, MoreHorizontal, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
 
 const nav = NAV_ITEMS
 
@@ -35,6 +36,24 @@ export function Layout() {
   const [creating, setCreating] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  // 侧栏分组折叠 — localStorage 持久化，默认全部展开
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('nav:collapsed') ?? '{}')
+    } catch {
+      return {}
+    }
+  })
+  const toggleGroup = (key: string) =>
+    setCollapsed((c) => {
+      const next = { ...c, [key]: !c[key] }
+      try {
+        localStorage.setItem('nav:collapsed', JSON.stringify(next))
+      } catch {
+        // 隐私模式等写失败 — 折叠仅存活于本会话，可接受
+      }
+      return next
+    })
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -111,12 +130,6 @@ export function Layout() {
           </span>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <span className="flex shrink-0 items-center">
-              <LanguageSwitch />
-            </span>
-            <span className="hidden shrink-0 sm:block">
-              <ThemeToggle />
-            </span>
             <span className="shrink-0">
               <CommandPalette />
             </span>
@@ -194,23 +207,47 @@ export function Layout() {
                 </form>
               )}
             </div>
-            <div className="hidden max-w-[180px] shrink-0 truncate whitespace-nowrap font-mono text-xs text-enterprise-muted 2xl:block" title={user?.email}>
-              {userLabel}
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={async () => {
-                await logout()
-                navigate('/login')
-              }}
-              aria-label={t('layout.logout')}
-              title={t('layout.logout')}
-              className="shrink-0 gap-1.5 whitespace-nowrap text-xs hover:border-enterprise-border sm:w-auto sm:px-4"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{t('layout.logout')}</span>
-            </Button>
+            {/* 用户菜单 — 偏好(主题/语言)与退出收进 Vercel 式头像菜单，顶栏只留身份+动作 */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t('layout.userMenu.label')}
+                title={user?.email ?? undefined}
+                className="shrink-0 gap-2 px-2 font-mono text-xs"
+              >
+                <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center bg-enterprise-indigo font-mono text-[10px] font-bold text-white">
+                  {(userLabel ?? '?').slice(0, 1).toUpperCase()}
+                </span>
+                <span className="hidden max-w-[120px] truncate text-enterprise-text sm:inline">{userLabel}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-enterprise-subtle" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="min-w-[240px]">
+                <DropdownMenuRow className="flex-col items-start gap-0.5 px-3 py-2">
+                  <span className="text-sm font-medium tracking-tight text-enterprise-text">{userLabel}</span>
+                  {user?.email && user.name ? (
+                    <span className="max-w-[200px] truncate font-mono text-xs text-enterprise-subtle">{user.email}</span>
+                  ) : null}
+                </DropdownMenuRow>
+                <DropdownMenuSeparator />
+                <DropdownMenuRow className="justify-between">
+                  <span className="text-xs text-enterprise-muted">{t('common.theme.label', { defaultValue: '主题' })}</span>
+                  <ThemeToggle />
+                </DropdownMenuRow>
+                <DropdownMenuRow className="justify-between">
+                  <span className="text-xs text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
+                  <LanguageSwitch />
+                </DropdownMenuRow>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={async () => {
+                    await logout()
+                    navigate('/login')
+                  }}
+                >
+                  <LogOut className="h-4 w-4 text-enterprise-subtle" aria-hidden="true" />
+                  {t('layout.logout')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
@@ -244,33 +281,49 @@ export function Layout() {
 
               <div className="h-px bg-enterprise-border" aria-hidden="true" />
 
-              {NAV_GROUPS.map((group) => (
-                <div key={group.headingKey} className="space-y-2">
-                  <p className="select-none px-3 pb-1 pt-1.5 font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{tr(group.headingKey)}</p>
-                  <div className="space-y-1">
-                    {group.items.map((n) => (
-                      <NavLink
-                        key={n.to}
-                        to={n.to}
-                        end={n.to === '/'}
-                        className={({ isActive }) =>
-                          cn(
-                            pillRailBase,
-                            isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
-                          )
-                        }
-                      >
-                        {({ isActive }) => (
-                          <span className="flex min-w-0 items-center">
-                            <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
-                            <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
-                          </span>
-                        )}
-                      </NavLink>
-                    ))}
+              {NAV_GROUPS.map((group) => {
+                const isCollapsed = !!collapsed[group.headingKey]
+                return (
+                  <div key={group.headingKey} className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.headingKey)}
+                      aria-expanded={!isCollapsed}
+                      className="flex w-full select-none items-center justify-between px-3 pb-1 pt-1.5 font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle hover:text-enterprise-muted motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {tr(group.headingKey)}
+                      <ChevronRight
+                        className={cn('h-3 w-3 transition-transform motion-reduce:transition-none', !isCollapsed && 'rotate-90')}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isCollapsed ? null : (
+                      <div className="space-y-1">
+                        {group.items.map((n) => (
+                          <NavLink
+                            key={n.to}
+                            to={n.to}
+                            end={n.to === '/'}
+                            className={({ isActive }) =>
+                              cn(
+                                pillRailBase,
+                                isActive ? 'border-enterprise-border bg-enterprise-raised text-enterprise-indigo' : 'text-enterprise-muted hover:border-enterprise-border hover:text-enterprise-text',
+                              )
+                            }
+                          >
+                            {({ isActive }) => (
+                              <span className="flex min-w-0 items-center">
+                                <span aria-hidden="true" className={cn('mr-2 h-4 w-0.5 shrink-0', isActive ? 'bg-enterprise-indigo' : 'bg-transparent')} />
+                                <span className="truncate font-medium tracking-tight">{tr(n.labelKey)}</span>
+                              </span>
+                            )}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </nav>
         </aside>

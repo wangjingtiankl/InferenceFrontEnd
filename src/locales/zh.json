@@ -67,7 +67,10 @@
     "closeMoreNav": "关闭更多导航",
     "mainContent": "主内容",
     "orgIsolated": "组织隔离 · 安全",
-    "modelsDeploymentsTraining": "模型 · 部署 · 训练"
+    "modelsDeploymentsTraining": "模型 · 部署 · 训练",
+    "userMenu": {
+      "label": "账户菜单"
+    }
   },
   "notFound": {
     "title": "页面不存在",
@@ -764,7 +767,8 @@
       "newDeploy": "新建部署",
       "open": "打开",
       "filterAria": "按状态分组筛选部署",
-      "noMatch": "没有匹配的部署"
+      "noMatch": "没有匹配的部署",
+      "moreActions": "更多操作"
     },
     "filter": {
       "all": "全部",
@@ -1793,8 +1797,14 @@
     },
     "subscription": {
       "title": "订阅",
-      "plans": { "payg": "按量付费（月付）", "committed": "承诺容量（月付）" },
-      "prices": { "payg": "¥300/月", "committed": "¥3,000/月" },
+      "plans": {
+        "payg": "按量付费（月付）",
+        "committed": "承诺容量（月付）"
+      },
+      "prices": {
+        "payg": "¥300/月",
+        "committed": "¥3,000/月"
+      },
       "checkoutUnavailable": "当前后端未配置支付渠道，无法发起订阅",
       "cta": "订阅",
       "statusActive": "已生效",

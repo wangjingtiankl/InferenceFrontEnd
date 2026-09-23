@@ -145,7 +145,7 @@ export function EmptyState({
       <div className="space-y-1.5">
         {hasTriple ? (
           <>
-            <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-enterprise-text text-balance" style={{ fontSize: '17px' }}>
+            <h3 className="mx-auto max-w-[60ch] text-base font-semibold leading-6 tracking-tight text-enterprise-text text-balance">
               {valueLine}
             </h3>
             {hint ? <p className="mx-auto max-w-[60ch] text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}

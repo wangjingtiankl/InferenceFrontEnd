@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-22
-verified-against: bf02c0b5d8a264b33fe923243cdedca67bc21cc4
+verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
 agent-audience: context
 ---
 
@@ -37,6 +37,8 @@ npx vitest run                   # tests (no "test" script — run via npx)
 **Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
 
 **Verify (CI gate):** `pnpm typecheck && pnpm build && npx vitest run` + `curl http://localhost:5173/ready` (or `:3000/ready`).
+
+**Browser verification:** use `agent-browser` (CLI) for visual checks of the running console — `agent-browser connect ws://127.0.0.1:9222/devtools/browser/<id>` attaches to the user's Chrome (id = `DevToolsActivePort` line 2; user enables it once via `chrome://inspect/#remote-debugging`, Chrome ≥144, no restart) — `--cdp`/`connect 9222` alone fail since `/json/*` is disabled; `agent-browser --session mock --open http://localhost:5199` spins an isolated headless instance for `VITE_MOCK` runs (login `test@example.com`/`Test1234!`, inject the returned `session` cookie via `cookies set --curl`).
 
 ## Design Constraints
 

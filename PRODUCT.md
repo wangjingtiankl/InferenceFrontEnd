@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-19
-verified-against: 7b3dec6dfd3fced4aaa8fa2e3f5ff503a90e8b1d
+last-verified: 2026-09-22
+verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
 agent-audience: context
 ---
 
@@ -46,7 +46,7 @@ Extracted from committed tokens — no interview claim, only what ships:
 
 - **Precise · restrained · engineered.** Pure white paper (`--background oklch(1 0 0)`), ink neutrals (`--ink` / `--foreground oklch(0.17 0.005 250)`), hairline grids (`--border-blueprint oklch(0.86 0.005 250)`), monospace as system label (`JetBrains Mono`), serif only for titles (`Source Serif 4 + Noto Serif SC`). Enterprise black (`#000` / `#111113` / `#11112b`) on landing with indigo `#6366F1` as the single saturated signal — not a palette, a status layer.
 - **Blueprint / terminal confidence.** Vitreous command-code blocks, corner markers, marquee rhythm bands (`landing-rhythm`), scan-dot, data-bar, `grid-reveal`/`stamp` keyframes — language borrowed from chip bring-up and observability, not marketing ornament.
-- **Quiet until state matters.** Restraint is the default (tinted neutrals, `shadow-paper` 4→16px, `rounded-card 16px`/`row 12px`/`control 8px`); saturation is reserved for state: `stateBadge()` / `badge.tsx` sole owner of terminal colors, `Retry-After:5s` on `503 cold_start` (see frontend-contract §4.3), surfaces honest load knobs.
+- **Quiet until state matters.** Restraint is the default (tinted neutrals, `shadow-hairline` on floating surfaces only, `rounded-card 16px`/`row 12px`/`control 8px`); saturation is reserved for state: `stateBadge()` / `badge.tsx` sole owner of terminal colors, `Retry-After:5s` on `503 cold_start` (see frontend-contract §4.3), surfaces honest load knobs.
 
 Voice: terse, monospace-annotated, envelope-peeled. Errors show `code:message` (`domain.CODE`, e.g. `model-registry.MODEL_NOT_FOUND`, `api-gateway.TOKEN_RATE_LIMITED`) + Retry, not euphemisms. `JsonViewer`/`CopyableId` + `unwrap` helpers instead of `JSON.stringify` in JSX — legibility over cleverness.
 

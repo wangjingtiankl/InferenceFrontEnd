@@ -71,6 +71,7 @@ export default {
         paper: '0 4px 16px oklch(0 0 0 / 0.04)',
         'paper-lg': '0 8px 24px oklch(0 0 0 / 0.04)',
         'clay-glow': '0 2px 8px oklch(0.58 0.14 35 / 0.25)',
+        hairline: 'var(--shadow-hairline)',
       },
       fontSize: {
         h1: ['clamp(1.875rem, 4vw, 2.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
