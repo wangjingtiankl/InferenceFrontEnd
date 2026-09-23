@@ -19,6 +19,7 @@ import type { Dataset } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
+import { countFileRows } from '@/lib/dataset-rows'
 
 export function Datasets() {
   const { t } = useTranslation()
@@ -78,7 +79,7 @@ export function Datasets() {
         name,
         format,
         schema: { fields: { input: 'text', output: 'text' } },
-        rowCount: 100,
+        rowCount: file ? await countFileRows(file, format) : 0,
         manifestUri,
       })
     },
