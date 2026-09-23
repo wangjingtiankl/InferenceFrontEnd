@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-19
-verified-against: 721f74cc6e20fdce1d8375f2c96290b43897ede9
+last-verified: 2026-09-22
+verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
 agent-audience: contract
 paths-scope: backend
 ---
@@ -68,6 +68,10 @@ fetch("/v1/chat/completions", {
 })
 ```
 
+### 2.2.1 The one unauthenticated non-auth endpoint
+
+`POST /observability/client-events` — the error beacon (`src/lib/report.ts`) deliberately bypasses `apiFetch`: bare `fetch`/`sendBeacon`, `credentials:'omit'`, no cookie, no `?orgId=` (self-reported `orgId` field is attribution only, never authorization). Login-page crashes must still land. Server bounds: 120/min per IP, 32 KiB body cap, per-field truncation → `202`; `4xx/429/413` responses are ignored client-side.
+
 ### 2.3 Phone OTP auth (SMS code — the primary login surface)
 
 ```
@@ -114,9 +118,9 @@ Control plane + products (SaasKit `err()` envelope — the global `onError` wrap
 
 Gateway `POST /v1/*`:
 ```json
-{ "error": { "type":"rate_limit_error", "message":"…", "code":"api-gateway.TOKEN_RATE_LIMITED", "param":null, "retry_after": 12 } }
+{ "error": { "type":"rate_limit_error", "message":"…", "code":"api-gateway.TOKEN_RATE_LIMITED", "param":null, "retry_after": 12, "request_id":"01J…" } }
 ```
-`type` is OpenAI-compatible (`invalid_request_error|authentication_error|not_found_error|overloaded_error|rate_limit_error|api_error`).
+`type` is OpenAI-compatible (`invalid_request_error|authentication_error|not_found_error|overloaded_error|rate_limit_error|api_error`). **Correlation:** every gateway response carries `x-request-id` (ULID — join key into `analytics_inference_requests`); error envelopes additionally carry `error.request_id`; every CP response (gateway included) carries `x-trace-id`. `apiFetch`/`gatewayFetch` lift these onto `ApiError.requestId`/`traceId`.
 
 ### 4.2 Full code catalog (products — framework adds `auth.*`/`billing.*`/`core.*`)
 

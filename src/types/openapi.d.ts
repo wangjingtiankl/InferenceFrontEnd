@@ -2901,7 +2901,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** OpenAI chat completions (SSE if stream:true) */
+        /** OpenAI chat completions (SSE if stream:true). Every response carries x-request-id (the gateway-issued ULID — join key into analytics/billing); error envelopes additionally carry error.request_id */
         post: {
             parameters: {
                 query?: never;
@@ -4550,6 +4550,78 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/observability/client-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Console error beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Client-minted uuid — the dedup key */
+                        eventId: string;
+                        /**
+                         * Format: uuid
+                         * @description Self-reported org id — attribution only
+                         */
+                        orgId?: string;
+                        /** @enum {string} */
+                        eventKind: "window_error" | "unhandled_rejection" | "error_boundary" | "api_error";
+                        message?: string;
+                        stack?: string;
+                        path?: string;
+                        /** @description x-request-id off the failing response */
+                        requestId?: string;
+                        /** @description x-trace-id off the failing response */
+                        traceId?: string;
+                        httpStatus?: number;
+                        userAgent?: string;
+                        appVersion?: string;
+                        /** @description Client-observed event time (ms epoch) */
+                        occurredAtMs?: number;
+                        extra?: {
+                            [key: string]: string | number | boolean;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description accepted (queued) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description payload too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["RateLimited"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

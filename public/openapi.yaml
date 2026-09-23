@@ -1241,7 +1241,7 @@ paths:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
-      summary: OpenAI chat completions (SSE if stream:true)
+      summary: "OpenAI chat completions (SSE if stream:true). Every response carries x-request-id (the gateway-issued ULID — join key into analytics/billing); error envelopes additionally carry error.request_id"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string, description: "Deployment name, routes to pinned version" }, messages: { type: array, items: { type: object } }, stream: { type: boolean, default: false }, max_tokens: { type: integer }, temperature: { type: number } } } } } }
       responses: { "200": { description: "JSON or text/event-stream", content: { "application/json": { schema: { type: object } }, "text/event-stream": { schema: { type: string } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "429": { $ref: "#/components/responses/RateLimited" }, "503": { description: cold start, headers: { Retry-After: { schema: { type: integer } } } } }
   /v1/completions:
@@ -1492,3 +1492,33 @@ paths:
     get: { tags: [Observability], summary: Per-deployment cold-start SLA report (committed plan, US-60), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report }, "403": { description: plan feature required } } }
   /observability/capabilities:
     get: { tags: [Observability], summary: "Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential", responses: { "200": { content: { application/json: { schema: { type: object, required: [capabilities], properties: { capabilities: { type: object, required: [storage, gpu, serving, training, payment], properties: { storage: { $ref: "#/components/schemas/CapabilitySlot" }, gpu: { type: object, required: [providerCount, mock], properties: { providerCount: { type: integer }, mock: { type: boolean } } }, serving: { $ref: "#/components/schemas/CapabilitySlot" }, training: { $ref: "#/components/schemas/CapabilitySlot" }, payment: { $ref: "#/components/schemas/CapabilitySlot" } } } } } } } }, "503": { description: capability report not injected } } }
+  /observability/client-events:
+    post:
+      tags: [Observability]
+      summary: "Console error beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, eventKind]
+              properties:
+                eventId: { type: string, maxLength: 64, description: "Client-minted uuid — the dedup key" }
+                orgId: { type: string, format: uuid, description: "Self-reported org id — attribution only" }
+                eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error] }
+                message: { type: string, maxLength: 2000 }
+                stack: { type: string, maxLength: 8000 }
+                path: { type: string, maxLength: 500 }
+                requestId: { type: string, maxLength: 64, description: "x-request-id off the failing response" }
+                traceId: { type: string, maxLength: 64, description: "x-trace-id off the failing response" }
+                httpStatus: { type: integer }
+                userAgent: { type: string, maxLength: 300 }
+                appVersion: { type: string, maxLength: 100 }
+                occurredAtMs: { type: integer, description: "Client-observed event time (ms epoch)" }
+                extra: { type: object, additionalProperties: { type: [string, number, boolean] } }
+      responses:
+        "202": { description: accepted (queued) }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { description: payload too large }
+        "429": { $ref: "#/components/responses/RateLimited" }

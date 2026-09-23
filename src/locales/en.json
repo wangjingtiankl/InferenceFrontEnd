@@ -81,6 +81,7 @@
     "tryAdjustFilters": "Try adjusting filters or clear them and retry.",
     "retry": "Retry",
     "errorTitle": "Something went wrong",
+    "errorReportId": "Error ID: {{id}}",
     "reload": "Reload",
     "search": "Search",
     "loading": "Loading…",

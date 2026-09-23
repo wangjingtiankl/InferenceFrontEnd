@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { reportError } from '@/lib/report'
 
 type State = { hasError: boolean; error: unknown }
 
@@ -11,12 +12,23 @@ type State = { hasError: boolean; error: unknown }
 function ErrorFallback({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation()
   const msg = error instanceof Error ? error.message : String(error)
+  // ApiError/GatewayApiError carry the gateway's request id — surfacing it
+  // lets a dogfood report join straight to analytics_inference_requests.
+  const requestId =
+    typeof error === 'object' && error !== null && 'requestId' in error
+      ? String((error as { requestId?: unknown }).requestId ?? '')
+      : ''
   return (
     <div className="mx-auto max-w-2xl p-6">
       <Card>
         <CardHeader>
           <CardTitle>{t('common.errorTitle')}</CardTitle>
           <CardDescription className="break-all">{msg}</CardDescription>
+          {requestId ? (
+            <CardDescription className="break-all font-mono text-xs">
+              {t('common.errorReportId', { id: requestId })}
+            </CardDescription>
+          ) : null}
         </CardHeader>
         <CardContent className="flex gap-2">
           <Button onClick={onRetry}>{t('common.retry')}</Button>
@@ -36,6 +48,15 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
   componentDidCatch(error: unknown, info: unknown) {
     console.error('ErrorBoundary', error, info)
+    // Dogfood beacon: a render crash the route boundary catches is exactly
+    // the failure class the CP can't see — report it (fire-and-forget).
+    const componentStack =
+      typeof info === 'object' && info !== null && 'componentStack' in info
+        ? String((info as { componentStack?: unknown }).componentStack ?? '')
+        : ''
+    reportError(error, 'error_boundary', {
+      extra: { componentStack: componentStack.slice(0, 1000) },
+    })
   }
   render() {
     if (!this.state.hasError) return this.props.children

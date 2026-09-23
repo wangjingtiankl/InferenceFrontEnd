@@ -1,5 +1,6 @@
 import type { ErrorEnvelope, GatewayError } from '@/types/api'
 import { peelEnvelope } from '@/lib/transport'
+import { reportError } from '@/lib/report'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 
@@ -8,14 +9,21 @@ export class ApiError extends Error {
   status: number
   details?: unknown
   retryAfter?: number | null
+  /** Correlation ids echoed off the failing response — `x-request-id` on
+   *  gateway calls, `x-trace-id` everywhere. A bug report quoting them
+   *  joins the backend fact row directly. */
+  requestId?: string
+  traceId?: string
 
-  constructor(envelope: ErrorEnvelope & { retryAfter?: number | null }) {
+  constructor(envelope: ErrorEnvelope & { retryAfter?: number | null }, corr?: { requestId?: string | null; traceId?: string | null }) {
     super(envelope.message)
     this.name = 'ApiError'
     this.code = envelope.code
     this.status = envelope.status
     this.details = envelope.details
     this.retryAfter = envelope.retryAfter ?? null
+    if (corr?.requestId) this.requestId = corr.requestId
+    if (corr?.traceId) this.traceId = corr.traceId
   }
 }
 
@@ -24,14 +32,20 @@ export class GatewayApiError extends Error {
   type: string
   status: number
   retryAfter?: number | null
+  /** Same correlation contract as ApiError — the gateway stamps
+   *  x-request-id on every response and mirrors it into error.request_id. */
+  requestId?: string
+  traceId?: string
 
-  constructor(g: GatewayError['error'], status: number, retryAfter?: number | null) {
+  constructor(g: GatewayError['error'], status: number, retryAfter?: number | null, corr?: { requestId?: string | null; traceId?: string | null }) {
     super(g.message)
     this.name = 'GatewayApiError'
     this.code = g.code
     this.type = g.type
     this.status = status
     this.retryAfter = retryAfter ?? g.retry_after ?? null
+    if (corr?.requestId) this.requestId = corr.requestId
+    if (corr?.traceId) this.traceId = corr.traceId
   }
 }
 
@@ -104,19 +118,42 @@ function refreshSessionCookie(): Promise<boolean> {
 }
 
 async function parseError(res: Response): Promise<never> {
+  const err: unknown = await parseErrorInner(res).catch((e: unknown) => e)
+  // Server-side failures get one client-side report — the user's view of
+  // a 5xx (which page, which request id) is the half the CP access log
+  // can't see. 4xx/401/429/503-cold-start are handled flow, not defects.
+  if (res.status >= 500 && (err instanceof ApiError || err instanceof GatewayApiError)) {
+    reportError(err, 'api_error')
+  }
+  throw err
+}
+
+async function parseErrorInner(res: Response): Promise<never> {
   const retryAfter = parseRetryAfter(res)
+  // Correlation ids ride every response — x-request-id is gateway-issued,
+  // x-trace-id is core-mounted; the error envelope's error.request_id is
+  // the same gateway id (body first, header as fallback for envelopes
+  // minted before the handler ran).
+  const bodyRef = { requestId: undefined as string | undefined }
+  const corr = {
+    get requestId() {
+      return bodyRef.requestId ?? res.headers.get('x-request-id')
+    },
+    traceId: res.headers.get('x-trace-id'),
+  }
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) {
     const body = (await res.json().catch(() => null)) as unknown
     if (body && typeof body === 'object' && 'error' in body) {
       const inner = (body as { error?: unknown }).error
       if (inner && typeof inner === 'object') {
-        const e = inner as { type?: unknown; code?: unknown; message?: unknown; details?: unknown }
+        const e = inner as { type?: unknown; code?: unknown; message?: unknown; details?: unknown; request_id?: unknown }
+        if (typeof e.request_id === 'string') bodyRef.requestId = e.request_id
         // `error.type` exists only in the OpenAI-shaped gateway envelope; the
         // SaasKit control-plane envelope {success:false,error:{code,message,details?}}
         // carries no type and maps to ApiError.
         if (typeof e.type === 'string' && typeof e.code === 'string') {
-          throw new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter)
+          throw new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter, corr)
         }
         if (typeof e.code === 'string') {
           throw new ApiError({
@@ -125,17 +162,17 @@ async function parseError(res: Response): Promise<never> {
             status: res.status,
             details: e.details,
             retryAfter,
-          })
+          }, corr)
         }
       }
     }
     if (body && typeof body === 'object' && 'code' in body) {
       const e = body as ErrorEnvelope
-      throw new ApiError({ ...e, status: e.status ?? res.status, retryAfter })
+      throw new ApiError({ ...e, status: e.status ?? res.status, retryAfter }, corr)
     }
   }
   const text = await res.text().catch(() => res.statusText)
-  throw new ApiError({ code: `http.${res.status}`, message: text || res.statusText, status: res.status, retryAfter })
+  throw new ApiError({ code: `http.${res.status}`, message: text || res.statusText, status: res.status, retryAfter }, corr)
 }
 
 /**
@@ -159,7 +196,15 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
     headers.set('Content-Type', 'application/json')
   }
 
-  let res = await fetch(url, { ...rest, headers, credentials: 'include' })
+  let res: Response
+  try {
+    res = await fetch(url, { ...rest, headers, credentials: 'include' })
+  } catch (err) {
+    // Network-level failure (CP unreachable / CORS / aborted DNS) — no
+    // response, no status; this is the report the backend never sees.
+    reportError(err, 'api_error', { extra: { endpoint: path } })
+    throw err
+  }
   // Reactive session renewal (frontend-contract §2.1): a 401 on a guarded
   // resource gets ONE /auth/refresh attempt, then the original request is
   // replayed with the rotated cookie. If refresh fails the original 401 is
@@ -169,7 +214,12 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
   if (res.status === 401 && !REACTIVE_REFRESH_EXEMPT.has(path)) {
     const refreshed = await refreshSessionCookie()
     if (refreshed && (rest.body === undefined || typeof rest.body === 'string')) {
-      res = await fetch(url, { ...rest, headers, credentials: 'include' })
+      try {
+        res = await fetch(url, { ...rest, headers, credentials: 'include' })
+      } catch (err) {
+        reportError(err, 'api_error', { extra: { endpoint: path, replay: true } })
+        throw err
+      }
     }
   }
   if (!res.ok) await parseError(res)
@@ -188,16 +238,22 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
  */
 export async function gatewayFetch(path: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const url = buildUrl(path)
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(body),
-    signal,
-    credentials: 'omit', // dual-auth isolation: cookie ignored on /v1/* per contract §2.2
-  })
+  let res: Response
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal,
+      credentials: 'omit', // dual-auth isolation: cookie ignored on /v1/* per contract §2.2
+    })
+  } catch (err) {
+    reportError(err, 'api_error', { extra: { endpoint: path } })
+    throw err
+  }
   if (!res.ok && res.headers.get('content-type')?.includes('application/json')) {
     // Let caller read SSE vs error. For non-SSE, throw parsed.
     // SSE 200 responses are not thrown; caller branches on content-type text/event-stream.
@@ -206,7 +262,12 @@ export async function gatewayFetch(path: string, apiKey: string, body: unknown, 
     const j = (await clone.json().catch(() => null)) as unknown
     if (j && typeof j === 'object' && 'error' in j) {
       const g = j as GatewayError
-      throw new GatewayApiError(g.error, res.status, parseRetryAfter(res))
+      const err = new GatewayApiError(g.error, res.status, parseRetryAfter(res), {
+        requestId: res.headers.get('x-request-id'),
+        traceId: res.headers.get('x-trace-id'),
+      })
+      if (res.status >= 500) reportError(err, 'api_error', { extra: { endpoint: path } })
+      throw err
     }
   }
   return res

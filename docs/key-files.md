@@ -10,9 +10,10 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 
 | Path | Purpose |
 |------|---------|
-| `src/main.tsx` | Entry — `QueryClientProvider` (client in `src/lib/queryClient.ts`) + `ErrorBoundary` + `ToastProvider` → `App` |
+| `src/main.tsx` | Entry — `installGlobalErrorReporters()` (window.onerror + unhandledrejection → beacon) + `QueryClientProvider` (client in `src/lib/queryClient.ts`) + `ErrorBoundary` + `ToastProvider` → `App` |
 | `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, index routes generated from `ROUTE_MANIFEST` (`PAGES: Record<NavPath>` enforces wiring), `PUBLIC_PATHS` + `withSuspense` (wraps every page in `RouteErrorBoundary` + `Suspense`) |
-| `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError`, `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` (spec-level event frames → `SSEEvent {event,data,id?}`) |
+| `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError` (carry `requestId`/`traceId` off `error.request_id` + `x-request-id`/`x-trace-id` response headers; 5xx/network failures auto-report via `lib/report`), `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` (spec-level event frames → `SSEEvent {event,data,id?}`) |
+| `src/lib/report.ts` | Error beacon → `POST /observability/client-events` (unauthenticated by design — never `apiFetch`): `sendBeacon`→fetch-keepalive fallback, 60s window 20-cap + session 50-cap + (kind,message,path) dedup, field truncation, `VITE_MOCK` no-op, `crypto.randomUUID` event ids; `installGlobalErrorReporters` wires window handlers once |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` only (standard `{data}`/`{success,data}` layers; no key-name guessing — keyed shapes are dug in `src/lib/resources/*`) |
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`observability`/`quantization`/`system`); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
