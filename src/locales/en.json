@@ -1819,11 +1819,13 @@
       "redirecting": "Redirecting to the Alipay cashier…",
       "cancelSubscription": "Cancel subscription",
       "cancelConfirmTitle": "Cancel subscription?",
-      "cancelConfirmBody": "Your subscription stays active until the end of the current billing period. Cancel it?",
+      "cancelConfirmBody": "Your subscription stays active until the end of the current billing period. Paid amounts are not refunded. Cancel it?",
       "cancelSuccess": "Subscription canceled",
       "cancelFailed": "Failed to cancel",
       "refresh": "Refresh",
-      "pendingHint": "Payment may arrive with a delay — refresh again later"
+      "pendingHint": "Payment may arrive with a delay — refresh again later",
+      "daysLeft": "{{days}}d left",
+      "renew": "Renew"
     }
   },
   "invoices": {
@@ -2210,23 +2212,23 @@
     },
     "pricing": {
       "priceTba": "¥300/mo",
-      "proDesc": "Pay-as-you-go · idle $0 · team-ready",
+      "proDesc": "Pay-as-you-go · scaled-to-zero ¥0 · team-ready",
       "subscribePro": "Subscribe PRO",
-      "idleZero": "Idle $0",
+      "idleZero": "Scaled-to-zero ¥0",
       "inference": "Inference",
       "training": "Training",
       "storage": "Storage",
-      "inferencePrice": "¥0.02",
-      "trainingPrice": "¥12.00",
-      "storagePrice": "¥0.15",
-      "inferencePeriod": "/1K tokens",
+      "inferencePrice": "¥0.77–33.26",
+      "trainingPrice": "¥0.77–33.26",
+      "storagePrice": "¥0.12",
+      "inferencePeriod": "/GPU·hr",
       "trainingPeriod": "/GPU·hr",
       "storagePeriod": "/GB·mo",
       "pricingTitle": "Pricing · Pay as you go",
       "title": "Know the cost before you pay.",
       "subtitle": "One subscription, pay-as-you-go after that. Preview every cost first.",
       "orgScoped": "Team workspaces",
-      "currencyNote": "Usage is billed in CNY (¥)"
+      "currencyNote": "Usage is billed in CNY (¥) per GPU-second while a deployment holds nodes — cold start and idle time included; each request bills a 10 GPU-second minimum."
     },
     "faq": {
       "eyebrow": "faq · read before installing",

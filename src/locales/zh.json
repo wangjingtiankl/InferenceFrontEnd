@@ -1819,11 +1819,13 @@
       "redirecting": "正在跳转支付宝收银台…",
       "cancelSubscription": "取消订阅",
       "cancelConfirmTitle": "取消订阅？",
-      "cancelConfirmBody": "取消后订阅将在当前计费周期结束时失效。确定要取消订阅吗？",
+      "cancelConfirmBody": "取消后订阅将在当前计费周期结束时失效，已支付款项不予退还。确定要取消订阅吗？",
       "cancelSuccess": "订阅已取消",
       "cancelFailed": "取消失败",
       "refresh": "刷新",
-      "pendingHint": "支付到账有延迟，可稍后手动刷新"
+      "pendingHint": "支付到账有延迟，可稍后手动刷新",
+      "daysLeft": "剩余 {{days}} 天",
+      "renew": "续费"
     }
   },
   "invoices": {
@@ -2210,23 +2212,23 @@
     },
     "pricing": {
       "priceTba": "¥300/月",
-      "proDesc": "按量付费 · 闲时 $0 · 团队即用",
+      "proDesc": "按量付费 · 缩容到零 ¥0 · 团队即用",
       "subscribePro": "订阅 PRO",
-      "idleZero": "闲时 $0",
+      "idleZero": "缩容到零 ¥0",
       "inference": "回答",
       "training": "训练",
       "storage": "存储",
-      "inferencePrice": "¥0.02",
-      "trainingPrice": "¥12.00",
-      "storagePrice": "¥0.15",
-      "inferencePeriod": "/千 Tokens",
+      "inferencePrice": "¥0.77–33.26",
+      "trainingPrice": "¥0.77–33.26",
+      "storagePrice": "¥0.12",
+      "inferencePeriod": "/GPU·小时",
       "trainingPeriod": "/GPU·小时",
       "storagePeriod": "/GB·月",
       "pricingTitle": "价格 · 按量计费",
       "title": "花之前，先看到价格。",
       "subtitle": "一份订阅 + 按量付费，所有花费下单前可见。",
       "orgScoped": "按团队隔离",
-      "currencyNote": "平台结算以人民币（¥）计价"
+      "currencyNote": "平台结算以人民币（¥）计价：部署持有节点期间按 GPU·秒计费（含冷启动与空闲），每次推理请求最低计 10 GPU·秒。"
     },
     "faq": {
       "eyebrow": "faq · 安装前必读",

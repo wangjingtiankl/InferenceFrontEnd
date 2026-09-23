@@ -38,7 +38,15 @@ export function SubscriptionCard() {
 
   if (!activeOrgId) return null
 
-  const periodUntil = sub?.currentPeriodEnd ? formatDateLocale(sub.currentPeriodEnd, locale) : '—'
+  const periodEndMs = sub?.currentPeriodEnd ? new Date(sub.currentPeriodEnd).getTime() : null
+  const periodUntil =
+    sub?.currentPeriodEnd && periodEndMs ? formatDateLocale(sub.currentPeriodEnd, locale) : '—'
+  // The subscription row keeps status 'active' until the lapse sweep flips
+  // it — an expired periodEnd is dead weight now, so render the picker
+  // (renewal path) immediately rather than waiting for the sweep.
+  const expired = periodEndMs != null && periodEndMs <= Date.now()
+  const daysLeft = periodEndMs && !expired ? Math.ceil((periodEndMs - Date.now()) / 86_400_000) : null
+  const renewablePlan = sub?.plan === 'payg' || sub?.plan === 'committed' ? sub.plan : null
 
   return (
     <BlueprintGrid>
@@ -73,7 +81,7 @@ export function SubscriptionCard() {
               onRetry={subscription.refetch}
             />
           </div>
-        ) : subActive && sub ? (
+        ) : subActive && sub && !expired ? (
           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
             <Badge variant={sub.status === 'active' ? 'success' : stateBadge(sub.status)}>
               {t('billing.subscription.statusActive')}
@@ -87,7 +95,22 @@ export function SubscriptionCard() {
             <span className="text-sm text-enterprise-muted">
               {t('billing.subscription.periodUntil', { date: periodUntil })}
             </span>
-            <div className="ml-auto">
+            {daysLeft !== null ? (
+              <span className="text-sm text-enterprise-muted">
+                {t('billing.subscription.daysLeft', { days: daysLeft })}
+              </span>
+            ) : null}
+            <div className="ml-auto flex items-center gap-2">
+              {renewablePlan && canCheckout ? (
+                <Button
+                  size="sm"
+                  loading={checkout.isPending && checkout.variables === renewablePlan}
+                  disabled={checkout.isPending}
+                  onClick={() => checkout.mutate(renewablePlan)}
+                >
+                  {t('billing.subscription.renew')}
+                </Button>
+              ) : null}
               <Button variant="outline" size="sm" onClick={() => setConfirmCancel(true)}>
                 {t('billing.subscription.cancelSubscription')}
               </Button>
