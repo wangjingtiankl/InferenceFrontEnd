@@ -2102,6 +2102,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap, overdue terms, receivables cap, or exhausted pool) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -2347,6 +2356,24 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description Plan lacks gpu_consumption (eval.PLAN_FEATURE_REQUIRED) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Balance gate refused (overdue terms / receivables cap / exhausted pool — eval.QUOTA_EXCEEDED) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -2565,8 +2592,17 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Window not fillable or insufficient balance */
+                /** @description Window not fillable (capacity) or idempotency-key conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Balance gate refused (overdue terms / receivables cap / exhausted pool) */
+                429: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4989,7 +5025,7 @@ export interface components {
             taxId?: string | null;
             /** @enum {string} */
             state: "draft" | "confirmed" | "settled" | "cancelled";
-            /** @description Computed: confirmed order on terms past its settlement interval. Read-surface only, never persisted */
+            /** @description Computed: confirmed order on terms past its settlement interval. Never persisted; also enforced — the consumption gate refuses while true */
             overdue: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -5020,7 +5056,7 @@ export interface components {
             expiresAt: string | null;
             /** @enum {string} */
             state: "active" | "expired" | "breakage";
-            /** @description Computed: org has a confirmed terms order past its settlement interval. Read-surface only */
+            /** @description Computed: org has a confirmed terms order past its settlement interval. Never persisted; also enforced by the consumption gate */
             overdue: boolean;
             /** Format: date-time */
             createdAt: string;

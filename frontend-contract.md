@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-22
-verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
+last-verified: 2026-09-23
+verified-against: db3d0c9bcfd727160f29e2caefce860477471eaa
 agent-audience: contract
 paths-scope: backend
 ---
@@ -137,6 +137,7 @@ Gateway `POST /v1/*`:
 | `training-lifecycle.JOB_NOT_FOUND` / `DATASET_NOT_FOUND` | 404 | wrong `?orgId=` | 404 |
 | `training-lifecycle.INVALID_STATE_TRANSITION` / `RESUME_LIMIT_EXCEEDED` / `NON_RECOVERABLE_FAILURE` | 409 | cancel/completed→resume, OOM | disable resume |
 | `api-gateway.MODEL_FIELD_MISSING` / `DEPLOYMENT_NOT_FOUND` / `COLD_START_IN_PROGRESS` / `QUOTA_EXCEEDED` / `TOKEN_RATE_LIMITED` | 400/404/503/429/429 | missing `model`, cold start, buckets | show `Retry-After` |
+| `api-gateway.QUOTA_EXCEEDED` / `training-lifecycle.QUOTA_EXCEEDED` / `eval.QUOTA_EXCEEDED` (balance refusal) / `pool-management.RESERVATION_BALANCE_REFUSED` | 429 | consumption gate: overdue terms / receivables ≥ ¥500 / exhausted pool — refusal reason `balance` | "top up or settle outstanding invoice" copy; honor `Retry-After` |
 | `storage-billing.*` / `inference-billing.PRICING_NOT_FOUND` | 404 | priced catalog missing | contact ops |
 
 ### 4.3 Rate limits & cold start
@@ -420,3 +421,5 @@ There is **no priceId discovery API** (`GET /billing/plans` reads the admin-seed
 | `committed` | `price_mock_committed` | `price_committed_monthly` |
 
 **Rule:** changing a planMap value on the backend (rotating a provider price object, repricing) REQUIRES updating `PLAN_PRICE` in the same release — a stale id fails checkout with 400 `billing.INVALID_PRICE`. `price_pro_monthly` is retired (was acceptance-only; removed in ADR-0028) and must never be sent.
+
+**Renewal & lapse semantics (2026-09-23, backend `billing-reconcile`):** Alipay `page.pay` is one-shot — no auto-renew. Renewal is just another `POST /billing/checkout`; the backend extends `currentPeriodEnd` from the previous period end (paid days are not truncated). Grants carry `expiresAt = currentPeriodEnd`; an expired subscription stops resolving its plan (`GET /billing/subscription` may still return the stale `status:'active'` row until the 60s lapse sweep cancels it — the console treats a past `currentPeriodEnd` as expired and shows the plan picker). Cancellation is end-of-period only — **paid amounts are not refunded**; ops refunds run via `scripts/refund-trade.ts` on the backend, there is no API.

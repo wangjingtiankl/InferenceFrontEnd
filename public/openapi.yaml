@@ -399,7 +399,7 @@ components:
         title: { type: string }
         taxId: { type: string, nullable: true }
         state: { type: string, enum: [draft, confirmed, settled, cancelled] }
-        overdue: { type: boolean, description: "Computed: confirmed order on terms past its settlement interval. Read-surface only, never persisted" }
+        overdue: { type: boolean, description: "Computed: confirmed order on terms past its settlement interval. Never persisted; also enforced — the consumption gate refuses while true" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ContractPayment:
@@ -423,7 +423,7 @@ components:
         remainderMillicents: { type: integer, description: "Sub-cent remainder carried across drawdowns (1/1000 cent, 0..999)" }
         expiresAt: { type: string, format: date-time, nullable: true }
         state: { type: string, enum: [active, expired, breakage] }
-        overdue: { type: boolean, description: "Computed: org has a confirmed terms order past its settlement interval. Read-surface only" }
+        overdue: { type: boolean, description: "Computed: org has a confirmed terms order past its settlement interval. Never persisted; also enforced by the consumption gate" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ContractBalanceEntry:
@@ -1128,7 +1128,9 @@ paths:
       tags: [Training]
       summary: Submit training job (queued → provisioning...)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }
-      responses: { "201": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
+        "429": { description: "Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap, overdue terms, receivables cap, or exhausted pool)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /training/jobs/{jobId}:
     get:
@@ -1170,6 +1172,8 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { run: { $ref: "#/components/schemas/EvalRun" } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { description: "Plan lacks gpu_consumption (eval.PLAN_FEATURE_REQUIRED)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "Balance gate refused (overdue terms / receivables cap / exhausted pool — eval.QUOTA_EXCEEDED)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
       tags: [Eval]
       summary: List the org's eval runs, newest first
@@ -1215,7 +1219,8 @@ paths:
       responses:
         "201": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: "Window not fillable or insufficient balance", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "Window not fillable (capacity) or idempotency-key conflict", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: "Balance gate refused (overdue terms / receivables cap / exhausted pool)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
       tags: [Pool]
       summary: List the org's reservations, newest first (tenant view — no upstream cost)

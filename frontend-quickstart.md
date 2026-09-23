@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-19
-verified-against: bc3074504a31c7d5deaa11fdbb2092fefead16a5
+last-verified: 2026-09-23
+verified-against: db3d0c9bcfd727160f29e2caefce860477471eaa
 agent-audience: context
 ---
 
@@ -14,7 +14,7 @@ agent-audience: context
 
 ### A. Staging (recommended, zero setup)
 ```
-API/WEB: https://staging.togence.com
+API/WEB: https://staging.togence.com   (alias of production app.togence.com — real providers, real billing)
 Login:   phone OTP — ask the owner for the current seeded-org handoff
 Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 ```
