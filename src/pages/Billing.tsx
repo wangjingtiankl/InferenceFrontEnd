@@ -19,6 +19,7 @@ import { InferenceLinesCard } from './billing/InferenceLinesCard'
 import { EvalChargesCard } from './billing/EvalChargesCard'
 import { EstimateBox } from './billing/EstimateBox'
 import { SubscriptionCard } from './billing/SubscriptionCard'
+import { WalletCard } from './billing/WalletCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 
@@ -251,6 +252,9 @@ export function Billing() {
 
       {/* Subscription — Alipay checkout (Pro 月付); return flow handled in-section */}
       <SubscriptionCard />
+
+      {/* Wallet — PAYG prepaid usage balance + top-up (Alipay, same cashier) */}
+      <WalletCard />
 
       {/* Invoices (发票) — product invoicing module /billing/invoice-requests */}
       <InvoicesCard />

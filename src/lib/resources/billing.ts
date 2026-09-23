@@ -31,6 +31,8 @@ export const billingKeys = {
     ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
   /** Eval charges list (GET /billing/eval/charges). */
   evalCharges: (orgId: string | null) => ['billing', orgId, 'eval-charges'] as const,
+  /** Pooled prepaid wallet balance (GET /balances). */
+  wallet: (orgId: string | null) => ['billing', orgId, 'wallet'] as const,
 }
 
 /** Date-only (YYYY-MM-DD) page inputs → ISO usage window (Billing's committed range). */
@@ -144,4 +146,35 @@ export function createCheckoutSession(
  *  already closed; surface via toast at the call site. */
 export async function cancelSubscription(orgId: string): Promise<void> {
   await apiFetch('/billing/cancel', { orgId, method: 'POST' })
+}
+
+// ── Wallet top-up (PAYG prepaid usage balance) ─────────────────────────────
+// POST /billing/topup → 201 {checkout: {sessionId, url, customerId}} — same
+// Alipay cashier redirect as subscription checkout; the confirmed trade
+// credits the org's pooled balance (GET /balances) instead of activating a
+// plan. Amount bounds enforced server-side (¥10..¥50,000).
+
+/** Peeled shape of GET /balances — null until the first top-up lands. */
+export interface WalletBalance {
+  id: string
+  orgId: string
+  balanceCents: number
+  remainderMillicents: number
+  state: 'active' | 'expired' | 'breakage'
+  overdue: boolean
+}
+
+export async function fetchWalletBalance(orgId: string): Promise<WalletBalance | null> {
+  return (await apiFetch<{ balance: WalletBalance | null }>('/balances', { orgId })).balance
+}
+
+export function createWalletTopup(
+  orgId: string,
+  input: { amountCents: number; successUrl: string; cancelUrl: string },
+): Promise<{ checkout: CheckoutSession }> {
+  return apiFetch<{ checkout: CheckoutSession }>('/billing/topup', {
+    method: 'POST',
+    orgId,
+    body: JSON.stringify(input),
+  })
 }

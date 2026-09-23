@@ -1826,6 +1826,24 @@
       "pendingHint": "支付到账有延迟，可稍后手动刷新",
       "daysLeft": "剩余 {{days}} 天",
       "renew": "续费"
+    },
+    "wallet": {
+      "title": "用量钱包",
+      "description": "按量计费余额：推理/训练/存储消费从这里扣。与月度订阅（平台费）分开 — 余额耗尽后仅保留小额透支宽限，随后停止新消费。",
+      "balanceLabel": "可用余额",
+      "lowBalance": "余额不足 — 建议充值",
+      "topupTier": "充 ¥{{amount}}",
+      "customPlaceholder": "自定义金额",
+      "customAriaLabel": "自定义充值金额（元）",
+      "topupCustom": "充值",
+      "customRange": "金额需在 ¥10 – ¥50,000 之间",
+      "redirecting": "正在跳转支付宝收银台…",
+      "topupSuccess": "充值已到账",
+      "topupCanceled": "充值已取消",
+      "topupFailed": "充值发起失败",
+      "crediting": "支付完成，余额入账中（约 1 分钟）…",
+      "creditingHint": "长时间未到账请刷新或联系支持",
+      "refresh": "刷新"
     }
   },
   "invoices": {

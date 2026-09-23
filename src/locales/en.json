@@ -1826,6 +1826,24 @@
       "pendingHint": "Payment may arrive with a delay — refresh again later",
       "daysLeft": "{{days}}d left",
       "renew": "Renew"
+    },
+    "wallet": {
+      "title": "Usage Wallet",
+      "description": "Prepaid PAYG balance — inference, training and storage draw down from it. Separate from the monthly subscription (platform fee): at zero, a small overdraft grace applies, then new consumption stops.",
+      "balanceLabel": "Available balance",
+      "lowBalance": "Low balance — top up soon",
+      "topupTier": "Top up ¥{{amount}}",
+      "customPlaceholder": "Custom amount",
+      "customAriaLabel": "Custom top-up amount (yuan)",
+      "topupCustom": "Top up",
+      "customRange": "Amount must be between ¥10 and ¥50,000",
+      "redirecting": "Redirecting to Alipay cashier…",
+      "topupSuccess": "Top-up credited",
+      "topupCanceled": "Top-up canceled",
+      "topupFailed": "Failed to start top-up",
+      "crediting": "Payment received — crediting balance (~1 min)…",
+      "creditingHint": "If it does not arrive, refresh or contact support",
+      "refresh": "Refresh"
     }
   },
   "invoices": {
