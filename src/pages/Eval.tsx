@@ -20,6 +20,7 @@ import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
+import { StepShell } from '@/components/StepShell'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import type { EvalRun, Dataset, Model, ModelVersion } from '@/types/api'
 
@@ -81,9 +82,25 @@ export function Eval() {
   const [formOpen, setFormOpen] = useState(
     () => !!(searchParams.get('candidateVersionId') || searchParams.get('baseVersionId') || searchParams.get('datasetId')),
   )
+  // 步骤手风琴（与部署页 StepShell 同一模式）— 深链预选时落在第一个未完成步
+  const [step, setStep] = useState<number>(() => {
+    const cv = searchParams.get('candidateVersionId')
+    const bv = searchParams.get('baseVersionId')
+    const ds = searchParams.get('datasetId')
+    if (cv && bv && ds) return 4
+    if (cv && bv) return 3
+    if (cv) return 2
+    return 1
+  })
   const openForm = () => {
     setFormOpen(true)
-    requestAnimationFrame(() => document.getElementById('eval-candidate-model')?.focus())
+    // 展开时落在第一个未完成步，而不是总回第 1 步
+    const next = !candidateVersionId ? 1 : !baseVersionId ? 2 : !datasetId ? 3 : 4
+    setStep(next)
+    requestAnimationFrame(() => {
+      const target = next === 1 ? 'eval-candidate-model' : next === 2 ? 'eval-base-model' : `eval-step-${next}`
+      document.getElementById(target)?.focus()
+    })
   }
 
   // 数据集行/模型详情深链：/eval?candidateVersionId=…&baseVersionId=…&datasetId=… 预选
@@ -94,6 +111,10 @@ export function Eval() {
     if (cv) setCandidateVersionId(cv)
     if (bv) setBaseVersionId(bv)
     if (ds) setDatasetId(ds)
+    // 深链预选同步步进 — 只向前挪，不抢用户已走到的更后面步骤
+    if (cv && bv && ds) setStep((s) => (s < 4 ? 4 : s))
+    else if (cv && bv) setStep((s) => (s < 3 ? 3 : s))
+    else if (cv) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
   const runsQ = useOrgQuery(
@@ -202,6 +223,40 @@ export function Eval() {
   const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
   const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
 
+  // 步骤解锁链 — 每步的 done 谓词即下一步的解锁条件（与部署向导 canShow* 一致）
+  const canShowStep2 = !!candidateVersionId
+  const canShowStep3 = canShowStep2 && !!baseVersionId
+  const canShowStep4 = canShowStep3 && !!datasetId
+
+  // 折叠行摘要（mono，行尾可截断）— 模型名 · 版本短 id；深链只带版本 id 时退化为短 id
+  const candidateModel = modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === candidateModelId)
+  const baseModel = modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === baseModelId)
+  const selectedDataset = datasetOptions.find((d) => String((d as unknown as Record<string, unknown>).id ?? '') === datasetId)
+  const candidateSummary = candidateVersionId
+    ? `${candidateModel ? `${String((candidateModel as unknown as Record<string, unknown>).name ?? shortId(candidateModelId))} · ` : ''}${shortId(candidateVersionId)}`
+    : undefined
+  const baseSummary = baseVersionId
+    ? `${baseModel ? `${String((baseModel as unknown as Record<string, unknown>).name ?? shortId(baseModelId))} · ` : ''}${shortId(baseVersionId)}`
+    : undefined
+  const datasetSummary = datasetId
+    ? `${selectedDataset ? `${String((selectedDataset as unknown as Record<string, unknown>).name ?? shortId(datasetId))} · ` : ''}${shortId(datasetId)}`
+    : undefined
+
+  // 选完版本/数据集即前进；改模型只清版本（沿用原 onChange 逻辑），后续步因解锁谓词失效自动重锁 —
+  // 模型 Select 只在自己的当前步渲染，用户不会停在刚被重锁的步上
+  const pickCandidateVersion = (id: string) => {
+    setCandidateVersionId(id)
+    if (id) setStep(2)
+  }
+  const pickBaseVersion = (id: string) => {
+    setBaseVersionId(id)
+    if (id) setStep(3)
+  }
+  const pickDataset = (id: string) => {
+    setDatasetId(id)
+    if (id) setStep(4)
+  }
+
   const hasActive = runs.some((r) => isEvalActive(r.state))
   const isPolling = hasActive && !runsQ.isError
 
@@ -253,13 +308,19 @@ export function Eval() {
                 <p className="mt-1 text-xs leading-4 text-enterprise-muted">{t('eval.submit.desc', { s: EVAL_POLL_MS / 1000 })}</p>
               </div>
 
-              {/* Row 1: candidate leg */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">1</span>
-                  <Label className="text-enterprise-text">{t('eval.submit.candidate')}</Label>
-                  {candidateVersionId ? <span className="hidden font-mono text-xs text-enterprise-muted md:inline">{t('eval.selectedVersion', { id: shortId(candidateVersionId) })}</span> : null}
-                </div>
+              {/* 步骤手风琴 — 与部署页同一套 StepShell：当前步展开、完成步折叠摘要、未到步锁定占位 */}
+              <StepShell
+                n={1}
+                title={t('eval.submit.candidate')}
+                desc={t('eval.submit.step1Desc')}
+                current={step === 1}
+                done={!!candidateVersionId}
+                unlocked
+                summary={candidateSummary}
+                lockedHint={t('eval.submit.locked')}
+                onOpen={() => setStep(1)}
+                idPrefix="eval-step"
+              >
                 <div className="grid gap-3 md:grid-cols-[280px_1fr]">
                   <div className="space-y-1.5">
                     <Label htmlFor="eval-candidate-model" className="block">{t('eval.modelLabel')}</Label>
@@ -297,19 +358,24 @@ export function Eval() {
                     ) : candidateVersionOptions.length === 0 ? (
                       <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
                     ) : (
-                      versionChips(candidateVersionOptions, candidateVersionId, baseVersionId, setCandidateVersionId, t('eval.aria.selectCandidateVersion'))
+                      versionChips(candidateVersionOptions, candidateVersionId, baseVersionId, pickCandidateVersion, t('eval.aria.selectCandidateVersion'))
                     )}
                   </div>
                 </div>
-              </div>
+              </StepShell>
 
-              {/* Row 2: base leg */}
-              <div className="space-y-2 border-t border-enterprise-border pt-4">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">2</span>
-                  <Label className="text-enterprise-text">{t('eval.submit.base')}</Label>
-                  {baseVersionId ? <span className="hidden font-mono text-xs text-enterprise-muted md:inline">{t('eval.selectedVersion', { id: shortId(baseVersionId) })}</span> : null}
-                </div>
+              <StepShell
+                n={2}
+                title={t('eval.submit.base')}
+                desc={t('eval.submit.step2Desc')}
+                current={step === 2}
+                done={!!baseVersionId}
+                unlocked={canShowStep2}
+                summary={baseSummary}
+                lockedHint={t('eval.submit.locked')}
+                onOpen={() => setStep(2)}
+                idPrefix="eval-step"
+              >
                 <div className="grid gap-3 md:grid-cols-[280px_1fr]">
                   <div className="space-y-1.5">
                     <Label htmlFor="eval-base-model" className="block">{t('eval.modelLabel')}</Label>
@@ -347,7 +413,7 @@ export function Eval() {
                     ) : baseVersionOptions.length === 0 ? (
                       <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('eval.submit.noAvailableVersion')}</div>
                     ) : (
-                      versionChips(baseVersionOptions, baseVersionId, candidateVersionId, setBaseVersionId, t('eval.aria.selectBaseVersion'))
+                      versionChips(baseVersionOptions, baseVersionId, candidateVersionId, pickBaseVersion, t('eval.aria.selectBaseVersion'))
                     )}
                     {sameVersion ? (
                       <span className="block text-xs leading-4 text-enterprise-danger" role="alert">{t('eval.submit.sameVersionHint')}</span>
@@ -356,17 +422,24 @@ export function Eval() {
                     )}
                   </div>
                 </div>
-              </div>
+              </StepShell>
 
-              {/* Row 3: dataset — jsonl only */}
-              <div className="space-y-2 border-t border-enterprise-border pt-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">3</span>
-                  <Label className="text-enterprise-text">{t('eval.submit.dataset')}</Label>
-                  {datasetId ? <span className="hidden font-mono text-xs text-enterprise-muted md:inline">{shortId(datasetId)}</span> : null}
-                  <span className="ml-auto font-mono text-xs text-enterprise-subtle">{datasetsQ.isLoading ? t('common.loading') : t('eval.datasetsCount', { count: formatCount(jsonlDatasets.length, locale) })}</span>
-                </div>
+              <StepShell
+                n={3}
+                title={t('eval.submit.dataset')}
+                desc={t('eval.submit.step3Desc')}
+                current={step === 3}
+                done={!!datasetId}
+                unlocked={canShowStep3}
+                summary={datasetSummary}
+                lockedHint={t('eval.submit.locked')}
+                onOpen={() => setStep(3)}
+                idPrefix="eval-step"
+              >
                 <div className="space-y-2">
+                  <div className="flex justify-end">
+                    <span className="font-mono text-xs text-enterprise-subtle">{datasetsQ.isLoading ? t('common.loading') : t('eval.datasetsCount', { count: formatCount(jsonlDatasets.length, locale) })}</span>
+                  </div>
                   <div className="relative">
                     <Input
                       value={datasetSearch}
@@ -397,7 +470,7 @@ export function Eval() {
                           <button
                             key={id}
                             type="button"
-                            onClick={() => setDatasetId(id)}
+                            onClick={() => pickDataset(id)}
                             aria-pressed={selected}
                             className={`flex w-full items-center justify-between gap-3 rounded-none border p-3 text-left motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${selected ? 'border-enterprise-indigo bg-enterprise-raised' : 'border-enterprise-border bg-enterprise-bg hover:bg-enterprise-raised hover:border-enterprise-border-strong'}`}
                           >
@@ -414,16 +487,38 @@ export function Eval() {
                     </div>
                   )}
                   <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.datasetHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                  {/* 样本上限 — 可选，留空取后端默认；从打分区挪入数据集步（仍是 #eval-limit） */}
+                  <div className="space-y-1.5 md:w-[150px]">
+                    <Label htmlFor="eval-limit">{t('eval.submit.limit')}</Label>
+                    <Input
+                      id="eval-limit"
+                      type="number"
+                      min={1}
+                      max={EVAL_MAX_EXAMPLES}
+                      value={limit}
+                      onChange={(e) => setLimit(e.target.value)}
+                      placeholder={String(EVAL_MAX_EXAMPLES)}
+                      aria-invalid={limitInvalid}
+                      className={`h-8 font-mono text-xs focus-visible:ring-enterprise-indigo ${limitInvalid ? 'border-enterprise-danger' : 'border-enterprise-border'}`}
+                    />
+                    <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                  </div>
                 </div>
-              </div>
+              </StepShell>
 
-              {/* Row 4: scorer config */}
-              <div className="space-y-3 border-t border-enterprise-border pt-4">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-raised font-mono text-xs font-semibold text-enterprise-muted">4</span>
-                  <Label className="text-enterprise-text">{t('eval.submit.scorer')}</Label>
-                </div>
-                <div className={`grid gap-3 ${scorerType === 'judge' ? 'md:grid-cols-[1fr_150px]' : 'md:grid-cols-[1fr_150px_150px_150px]'}`}>
+              <StepShell
+                n={4}
+                title={t('eval.submit.scorer')}
+                desc={t('eval.submit.step4Desc')}
+                current={step === 4}
+                done={submit.isSuccess}
+                unlocked={canShowStep4}
+                summary={t(`eval.scorers.${scorerType}`)}
+                lockedHint={t('eval.submit.locked')}
+                onOpen={() => setStep(4)}
+                idPrefix="eval-step"
+              >
+                <div className={`grid gap-3 ${scorerType === 'judge' ? 'md:grid-cols-1' : 'md:grid-cols-[1fr_150px_150px]'}`}>
                   <div className="space-y-1.5">
                     <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.scorerTypeLabel')}</span>
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('eval.aria.scorerType')}>
@@ -478,26 +573,11 @@ export function Eval() {
                       </div>
                     </>
                   ) : null}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="eval-limit">{t('eval.submit.limit')}</Label>
-                    <Input
-                      id="eval-limit"
-                      type="number"
-                      min={1}
-                      max={EVAL_MAX_EXAMPLES}
-                      value={limit}
-                      onChange={(e) => setLimit(e.target.value)}
-                      placeholder={String(EVAL_MAX_EXAMPLES)}
-                      aria-invalid={limitInvalid}
-                      className={`h-8 font-mono text-xs focus-visible:ring-enterprise-indigo ${limitInvalid ? 'border-enterprise-danger' : 'border-enterprise-border'}`}
-                    />
-                    <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
-                  </div>
                 </div>
 
                 {/* judge scorer — an org version grades each output PASS/FAIL (§7.6) */}
                 {scorerType === 'judge' ? (
-                  <div className="space-y-3">
+                  <div className="mt-3 space-y-3">
                     <div className="grid gap-3 md:grid-cols-[280px_1fr]">
                       <div className="space-y-1.5">
                         <Label htmlFor="eval-judge-model" className="block">{t('eval.modelLabel')}</Label>
@@ -554,27 +634,27 @@ export function Eval() {
                     </div>
                   </div>
                 ) : null}
-              </div>
 
-              {/* submit */}
-              <div className="space-y-1.5 border-t border-enterprise-border pt-4">
-                <Button
-                  onClick={() => submit.mutate()}
-                  loading={submit.isPending}
-                  disabled={!canSubmit}
-                  className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
-                >
-                  {t('eval.submit.submitButton')} <span aria-hidden="true" className="ml-1">→</span>
-                </Button>
-                <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
-              </div>
-
-              {err && (
-                <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3">
-                  <span className="break-all font-mono text-xs text-enterprise-danger">{err}</span>
-                  <button type="button" onClick={() => submit.mutate()} disabled={!canSubmit} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo disabled:opacity-40">{t('common.retry')}</button>
+                {/* submit */}
+                <div className="mt-4 space-y-1.5 border-t border-enterprise-border pt-4">
+                  <Button
+                    onClick={() => submit.mutate()}
+                    loading={submit.isPending}
+                    disabled={!canSubmit}
+                    className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
+                  >
+                    {t('eval.submit.submitButton')} <span aria-hidden="true" className="ml-1">→</span>
+                  </Button>
+                  <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
                 </div>
-              )}
+
+                {err && (
+                  <div className="mt-4 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3">
+                    <span className="break-all font-mono text-xs text-enterprise-danger">{err}</span>
+                    <button type="button" onClick={() => submit.mutate()} disabled={!canSubmit} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo disabled:opacity-40">{t('common.retry')}</button>
+                  </div>
+                )}
+              </StepShell>
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>

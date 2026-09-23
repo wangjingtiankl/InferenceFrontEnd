@@ -6,6 +6,7 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { StepShell } from '@/components/StepShell'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { GpuSelectCards } from '@/components/GpuSelectCards'
 import { useTranslation } from 'react-i18next'
@@ -330,7 +331,6 @@ function ExpertForms({ w, list }: { w: DeployWizard; list: DeploymentsList['list
 function StepPickModel({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const {
-    step,
     setStep,
     modelId,
     setModelId,
@@ -344,111 +344,100 @@ function StepPickModel({ w }: { w: DeployWizard }) {
   } = w
 
   return (
-    <Card id="deploy-step-1" className={step === 1 ? 'border-[#6366F1]/30' : undefined}>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          {/* 步骤序号由上方进度条承担 — 卡内只留标题，避免「① 选择模型」重复 */}
-          <CardTitle>{t('deployments.pickModel.title')}</CardTitle>
-          {modelId ? <Badge variant="secondary" className="font-mono text-xs">{shortId(modelId)}</Badge> : null}
+    <div className="space-y-3">
+      {modelsQ.isLoading ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[0,1,2,3].map((i) => <div key={i} className="h-20 rounded-none border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse" aria-hidden="true" />)}
         </div>
-        <CardDescription>{t('deployments.pickModel.desc')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {modelsQ.isLoading ? (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {[0,1,2,3].map((i) => <div key={i} className="h-20 rounded-none border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse" aria-hidden="true" />)}
-          </div>
-        ) : models.length === 0 ? (
-          <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-xs text-enterprise-muted">{t('deployments.pickModel.empty')}</p>
-            <Link to="/models" className="mt-2 inline-flex text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.goToModels')}</Link>
-          </div>
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('deployments.aria.selectModel')}>
-            {models.map((m, idx) => {
-              const mr = m as unknown as Record<string, unknown>
-              const id = String(mr.id ?? '')
-              const isSelected = modelId === id
-              const selectedIdx = models.findIndex((mm) => String((mm as unknown as Record<string, unknown>).id ?? '') === modelId)
-              const rovingTabIndex = isSelected ? 0 : selectedIdx === -1 ? (idx === 0 ? 0 : -1) : -1
-              return (
-                <div
-                  key={id}
-                  role="radio"
-                  aria-checked={isSelected}
-                  aria-label={`${String(mr.name ?? id)} ${shortId(id)} ${String(mr.lifecycleState ?? '')}`}
-                  onClick={() => handleModelSelect(id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      handleModelSelect(id)
-                      return
-                    }
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
-                      e.preventDefault()
-                      const group = (e.currentTarget as HTMLElement).closest('[role="radiogroup"]')
-                      if (!group) return
-                      const items = Array.from(group.querySelectorAll('[role="radio"]')) as HTMLElement[]
-                      const curIdx = items.indexOf(e.currentTarget as HTMLElement)
-                      let nextIdx = curIdx
-                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (curIdx + 1) % items.length
-                      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (curIdx - 1 + items.length) % items.length
-                      else if (e.key === 'Home') nextIdx = 0
-                      else if (e.key === 'End') nextIdx = items.length - 1
-                      const next = items[nextIdx]
-                      if (next) next.focus()
-                    }
-                  }}
-                  tabIndex={rovingTabIndex}
-                  className={`flex flex-col rounded-none border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg cursor-pointer motion-reduce:transition-none ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-mono text-sm font-medium leading-none text-enterprise-text truncate">{String(mr.name ?? id)}</span>
-                    <Badge variant={stateBadge(String(mr.lifecycleState ?? 'secondary'))} className="shrink-0 font-mono text-xs">{String(mr.lifecycleState ?? '—')}</Badge>
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 font-mono text-xs text-enterprise-muted">
-                    <span>{shortId(id)}</span>
-                    <span aria-hidden="true">·</span>
-                    <CopyableId id={mr.id} />
-                  </div>
-                  {selectedModel && isSelected ? <span className="mt-2 inline-flex rounded-full bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.pickModel.selected')}</span> : null}
-                  <span className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-4 py-1.5 text-xs font-medium text-enterprise-text group-hover:border-enterprise-dim group-hover:bg-enterprise-raised" aria-hidden="true">
-                    {t('deployments.selectModel')}
-                  </span>
+      ) : models.length === 0 ? (
+        <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
+          <p className="text-xs text-enterprise-muted">{t('deployments.pickModel.empty')}</p>
+          <Link to="/models" className="mt-2 inline-flex text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.goToModels')}</Link>
+        </div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('deployments.aria.selectModel')}>
+          {models.map((m, idx) => {
+            const mr = m as unknown as Record<string, unknown>
+            const id = String(mr.id ?? '')
+            const isSelected = modelId === id
+            const selectedIdx = models.findIndex((mm) => String((mm as unknown as Record<string, unknown>).id ?? '') === modelId)
+            const rovingTabIndex = isSelected ? 0 : selectedIdx === -1 ? (idx === 0 ? 0 : -1) : -1
+            return (
+              <div
+                key={id}
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={`${String(mr.name ?? id)} ${shortId(id)} ${String(mr.lifecycleState ?? '')}`}
+                onClick={() => handleModelSelect(id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    handleModelSelect(id)
+                    return
+                  }
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault()
+                    const group = (e.currentTarget as HTMLElement).closest('[role="radiogroup"]')
+                    if (!group) return
+                    const items = Array.from(group.querySelectorAll('[role="radio"]')) as HTMLElement[]
+                    const curIdx = items.indexOf(e.currentTarget as HTMLElement)
+                    let nextIdx = curIdx
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (curIdx + 1) % items.length
+                    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (curIdx - 1 + items.length) % items.length
+                    else if (e.key === 'Home') nextIdx = 0
+                    else if (e.key === 'End') nextIdx = items.length - 1
+                    const next = items[nextIdx]
+                    if (next) next.focus()
+                  }
+                }}
+                tabIndex={rovingTabIndex}
+                className={`flex flex-col rounded-none border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg cursor-pointer motion-reduce:transition-none ${isSelected ? 'border-enterprise-indigo bg-enterprise-surface ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg' : 'border-enterprise-border bg-enterprise-surface hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-mono text-sm font-medium leading-none text-enterprise-text truncate">{String(mr.name ?? id)}</span>
+                  <Badge variant={stateBadge(String(mr.lifecycleState ?? 'secondary'))} className="shrink-0 font-mono text-xs">{String(mr.lifecycleState ?? '—')}</Badge>
                 </div>
-              )
+                <div className="mt-1 flex items-center gap-2 font-mono text-xs text-enterprise-muted">
+                  <span>{shortId(id)}</span>
+                  <span aria-hidden="true">·</span>
+                  <CopyableId id={mr.id} />
+                </div>
+                {selectedModel && isSelected ? <span className="mt-2 inline-flex rounded-full bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.pickModel.selected')}</span> : null}
+                <span className="mt-3 inline-flex w-full items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-4 py-1.5 text-xs font-medium text-enterprise-text group-hover:border-enterprise-dim group-hover:bg-enterprise-raised" aria-hidden="true">
+                  {t('deployments.selectModel')}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {modelsQ.isError ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{modelsQ.error instanceof Error ? modelsQ.error.message : t('deployments.error.loadModelsFailed')}</div> : null}
+      {/* Expert hidden original controls */}
+      <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
+        <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
+        <div className="mt-3 flex gap-2">
+          <Input value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); setPlan(null); if (e.target.value) setStep(2); else setStep(1); }} placeholder={t('deployments.placeholders.selectOrPaste')} className="flex-1 font-mono text-xs" aria-label={t('deployments.aria.expertModelId')} />
+          <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); setPlan(null); if (e.target.value) setStep(2); else setStep(1); }} className="w-36 shrink-0 font-mono text-xs" aria-label={t('deployments.aria.selectModel')}>
+            <option value="">{modelsQ.isLoading ? t('common.loading') : t('deployments.sizing.selectPlaceholder')}</option>
+            {models.map((m) => {
+              const mr = m as unknown as Record<string, unknown>
+              return <option key={String(mr.id ?? mr.name ?? '')} value={String(mr.id ?? '')}>{String(mr.name ?? String(mr.id ?? '—'))} <span aria-hidden="true">·</span> {shortId(mr.id)}</option>
             })}
-          </div>
-        )}
-        {modelsQ.isError ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{modelsQ.error instanceof Error ? modelsQ.error.message : t('deployments.error.loadModelsFailed')}</div> : null}
-        {/* Expert hidden original controls */}
-        <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
-          <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
-          <div className="mt-3 flex gap-2">
-            <Input value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); setPlan(null); if (e.target.value) setStep(2); else setStep(1); }} placeholder={t('deployments.placeholders.selectOrPaste')} className="flex-1 font-mono text-xs" aria-label={t('deployments.aria.expertModelId')} />
-            <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); setPlan(null); if (e.target.value) setStep(2); else setStep(1); }} className="w-36 shrink-0 font-mono text-xs" aria-label={t('deployments.aria.selectModel')}>
-              <option value="">{modelsQ.isLoading ? t('common.loading') : t('deployments.sizing.selectPlaceholder')}</option>
-              {models.map((m) => {
-                const mr = m as unknown as Record<string, unknown>
-                return <option key={String(mr.id ?? mr.name ?? '')} value={String(mr.id ?? '')}>{String(mr.name ?? String(mr.id ?? '—'))} <span aria-hidden="true">·</span> {shortId(mr.id)}</option>
-              })}
-            </Select>
-          </div>
-        </details>
-        {modelId && canShowStep2 ? (
-          <div className="flex justify-end">
-            <Button size="sm" variant="ghost" onClick={() => setStep(2)} className="text-xs">{t('deployments.pickModel.next')}</Button>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+          </Select>
+        </div>
+      </details>
+      {modelId && canShowStep2 ? (
+        <div className="flex justify-end">
+          <Button size="sm" variant="ghost" onClick={() => setStep(2)} className="text-xs">{t('deployments.pickModel.next')}</Button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
 function StepPickVersion({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const {
-    step,
     setStep,
     modelId,
     versionId,
@@ -464,79 +453,70 @@ function StepPickVersion({ w }: { w: DeployWizard }) {
   } = w
 
   return (
-    <Card id="deploy-step-2" className={!canShowStep2 ? 'opacity-60' : step === 2 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep2}>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>{t('deployments.pickVersion.title')}</CardTitle>
-          {versionId ? <Badge variant="secondary" className="font-mono text-xs">{shortId(versionId)}</Badge> : null}
+    <div className="space-y-3">
+      {!modelId.trim() ? (
+        <p className="text-xs text-enterprise-subtle">{t('deployments.pickVersion.selectModelFirst')}</p>
+      ) : versionsQ.isLoading ? (
+        <div className="flex flex-wrap gap-2">
+          {[0,1,2].map((i) => <span key={i} className="h-7 w-20 rounded-full border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse" aria-hidden="true" />)}
         </div>
-        <CardDescription>{t('deployments.pickVersion.desc')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {!canShowStep2 ? (
-          <p className="text-xs text-enterprise-subtle">{t('deployments.pickVersion.selectModelFirst')}</p>
-        ) : versionsQ.isLoading ? (
-          <div className="flex flex-wrap gap-2">
-            {[0,1,2].map((i) => <span key={i} className="h-7 w-20 rounded-full border border-enterprise-border bg-enterprise-surface motion-safe:animate-pulse" aria-hidden="true" />)}
+      ) : availableVersions.length === 0 ? (
+        <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
+          <p className="text-xs text-enterprise-muted">{t('deployments.pickVersion.noAvailable')}</p>
+        </div>
+      ) : (
+        <>
+          <div className="flex gap-2">
+            <Input value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} placeholder={t('deployments.pickVersion.filterPlaceholder')} className="max-w-sm font-mono text-xs" aria-label={t('deployments.aria.filterVersions')} disabled={!canShowStep2} />
+            {versionFilter ? <Button size="sm" variant="ghost" onClick={() => setVersionFilter('')} className="text-xs">{t('deployments.pickVersion.clear')}</Button> : null}
           </div>
-        ) : availableVersions.length === 0 ? (
-          <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center">
-            <p className="text-xs text-enterprise-muted">{t('deployments.pickVersion.noAvailable')}</p>
+          <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={t('deployments.aria.selectVersion')}>
+            {filteredAvailableVersions.map((v) => {
+              const vr = v as unknown as Record<string, unknown>
+              const id = String(vr.id ?? '')
+              const isSelected = versionId === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  aria-label={`${shortId(id)} ${String(vr.lifecycleState ?? '')}`}
+                  onClick={() => handleVersionSelect(id)}
+                  disabled={!canShowStep2}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 disabled:pointer-events-none motion-reduce:transition-none ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text'}`}
+                >
+                  <span>{shortId(id)}</span>
+                  {vr.tag ? <span className={`rounded-full px-1.5 py-0.5 text-xs ${isSelected ? 'bg-[#FAFAFA]/20 text-white' : 'bg-enterprise-border text-enterprise-muted'}`}>{String(vr.tag)}</span> : null}
+                  <span className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-enterprise-inverse' : 'bg-enterprise-success'}`} aria-hidden="true" />
+                </button>
+              )
+            })}
           </div>
-        ) : (
-          <>
-            <div className="flex gap-2">
-              <Input value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} placeholder={t('deployments.pickVersion.filterPlaceholder')} className="max-w-sm font-mono text-xs" aria-label={t('deployments.aria.filterVersions')} disabled={!canShowStep2} />
-              {versionFilter ? <Button size="sm" variant="ghost" onClick={() => setVersionFilter('')} className="text-xs">{t('deployments.pickVersion.clear')}</Button> : null}
-            </div>
-            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={t('deployments.aria.selectVersion')}>
-              {filteredAvailableVersions.map((v) => {
-                const vr = v as unknown as Record<string, unknown>
-                const id = String(vr.id ?? '')
-                const isSelected = versionId === id
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    aria-label={`${shortId(id)} ${String(vr.lifecycleState ?? '')}`}
-                    onClick={() => handleVersionSelect(id)}
-                    disabled={!canShowStep2}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg disabled:opacity-50 disabled:pointer-events-none motion-reduce:transition-none ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text'}`}
-                  >
-                    <span>{shortId(id)}</span>
-                    {vr.tag ? <span className={`rounded-full px-1.5 py-0.5 text-xs ${isSelected ? 'bg-[#FAFAFA]/20 text-white' : 'bg-enterprise-border text-enterprise-muted'}`}>{String(vr.tag)}</span> : null}
-                    <span className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-enterprise-inverse' : 'bg-enterprise-success'}`} aria-hidden="true" />
-                  </button>
-                )
-              })}
-            </div>
-            {filteredAvailableVersions.length === 0 ? <p className="text-xs text-enterprise-muted">{t('deployments.pickVersion.noMatch', { query: versionFilter })}</p> : null}
-            <p className="text-xs leading-none text-enterprise-muted">{t('deployments.pickVersion.availableOnly')}</p>
-          </>
-        )}
-        {versionsQ.isError ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{versionsQ.error instanceof Error ? versionsQ.error.message : t('deployments.error.loadVersionsFailed')}</div> : null}
-        <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
-          <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickVersion.expert')}</summary>
-          <div className="mt-3 flex gap-2">
-            <Input value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder={t('deployments.placeholders.availableVersion')} className="flex-1 font-mono text-xs" disabled={!modelId} aria-label={t('deployments.aria.expertVersionId')} />
-            <Select value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 font-mono text-xs" disabled={!modelId || versionsQ.isLoading} aria-label={t('deployments.aria.selectVersion')}>
-              <option value="">{!modelId ? t('deployments.sizing.pickModelFirst') : versionsQ.isLoading ? t('common.loading') : availableVersions.length ? t('deployments.placeholders.availableOption') : t('deployments.sizing.noAvailableVersions')}</option>
-              {availableVersions.map((v) => {
-                const vr = v as unknown as Record<string, unknown>
-                return <option key={String(vr.id ?? '')} value={String(vr.id ?? '')}>{shortId(vr.id)} <span aria-hidden="true">·</span> {String(vr.lifecycleState ?? '—')}</option>
-              })}
-            </Select>
-          </div>
-        </details>
-        {versionId && canShowStep3 ? (
-          <div className="flex justify-end">
-            <Button size="sm" variant="ghost" onClick={() => setStep(3)} className="text-xs">{t('deployments.pickVersion.next')}</Button>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+          {filteredAvailableVersions.length === 0 ? <p className="text-xs text-enterprise-muted">{t('deployments.pickVersion.noMatch', { query: versionFilter })}</p> : null}
+          <p className="text-xs leading-none text-enterprise-muted">{t('deployments.pickVersion.availableOnly')}</p>
+        </>
+      )}
+      {versionsQ.isError ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{versionsQ.error instanceof Error ? versionsQ.error.message : t('deployments.error.loadVersionsFailed')}</div> : null}
+      <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
+        <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickVersion.expert')}</summary>
+        <div className="mt-3 flex gap-2">
+          <Input value={versionId} onChange={(e) => setVersionId(e.target.value)} placeholder={t('deployments.placeholders.availableVersion')} className="flex-1 font-mono text-xs" disabled={!modelId} aria-label={t('deployments.aria.expertVersionId')} />
+          <Select value={versionId} onChange={(e) => setVersionId(e.target.value)} className="w-36 shrink-0 font-mono text-xs" disabled={!modelId || versionsQ.isLoading} aria-label={t('deployments.aria.selectVersion')}>
+            <option value="">{!modelId ? t('deployments.sizing.pickModelFirst') : versionsQ.isLoading ? t('common.loading') : availableVersions.length ? t('deployments.placeholders.availableOption') : t('deployments.sizing.noAvailableVersions')}</option>
+            {availableVersions.map((v) => {
+              const vr = v as unknown as Record<string, unknown>
+              return <option key={String(vr.id ?? '')} value={String(vr.id ?? '')}>{shortId(vr.id)} <span aria-hidden="true">·</span> {String(vr.lifecycleState ?? '—')}</option>
+            })}
+          </Select>
+        </div>
+      </details>
+      {versionId && canShowStep3 ? (
+        <div className="flex justify-end">
+          <Button size="sm" variant="ghost" onClick={() => setStep(3)} className="text-xs">{t('deployments.pickVersion.next')}</Button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -544,7 +524,6 @@ function StepSizing({ w }: { w: DeployWizard }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const {
-    step,
     setStep,
     modelId,
     versionId,
@@ -564,105 +543,96 @@ function StepSizing({ w }: { w: DeployWizard }) {
   } = w
 
   return (
-    <Card id="deploy-step-3" className={!canShowStep3 ? 'opacity-60' : step === 3 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep3}>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>{t('deployments.sizingPreview.title')}</CardTitle>
-          {plan ? <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span> : null}
-        </div>
-        <CardDescription>{t('deployments.sizingPreview.desc')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!canShowStep3 ? (
-          <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.pickFirst')}</p>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant={plan ? 'outline' : 'default'}
-                onClick={handlePlan}
-                loading={planLoading}
-                disabled={planLoading || !modelId.trim() || !versionId.trim()}
-                aria-busy={planLoading || undefined}
-                id="sizing-preview-btn"
-              >
-                {planLoading ? t('deployments.sizing.fetching') : t('deployments.sizing.preview')}
+    <div className="space-y-4">
+      {!canShowStep3 ? (
+        <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.pickFirst')}</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={plan ? 'outline' : 'default'}
+              onClick={handlePlan}
+              loading={planLoading}
+              disabled={planLoading || !modelId.trim() || !versionId.trim()}
+              aria-busy={planLoading || undefined}
+              id="sizing-preview-btn"
+            >
+              {planLoading ? t('deployments.sizing.fetching') : t('deployments.sizing.preview')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>{t('common.refresh')}</Button>
+            {!plan ? <span className="inline-flex items-center text-xs text-enterprise-muted">{t('deployments.sizing.previewHint')}</span> : <span className="inline-flex items-center text-xs text-enterprise-success">{t('deployments.sizingPreview.hintValidated')}</span>}
+          </div>
+
+          {plan ? (
+            <div className="space-y-2 rounded-none border border-enterprise-border bg-enterprise-surface p-4">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-text">
+                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />{plan.gpuType}×{plan.gpuCount}</span>
+                <span className="text-enterprise-muted">tp:{plan.tensorParallelSize}</span>
+                <span className="text-enterprise-muted">pp:{plan.pipelineParallelSize}</span>
+                <span className="text-enterprise-muted" aria-hidden="true">·</span>
+                <span>{plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}</span>
+                <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span>
+              </div>
+              <div className="text-xs leading-5 text-enterprise-muted">{t('deployments.sizing.deploymentWillUse')}</div>
+
+              <QuoteForm w={w} />
+            </div>
+          ) : null}
+
+          {/* Keep gpu selectors visible for transparency but not primary - hidden unless plan or expert? Show read-only after plan, else selectors enabled */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="sizing-gpuType">{t('deployments.fields.gpuType')}</Label>
+              <Select id="sizing-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)} disabled={!canShowStep3}>
+                {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? t('deployments.fields.loadingCatalog') : t('deployments.fields.noGpuCatalog')}</option> : null}
+                {gpus.map((g) => {
+                  const gr = g as unknown as Record<string, unknown>
+                  return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB</option>
+                })}
+              </Select>
+              <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sizing-gpuCount">{t('deployments.fields.gpuCount')}</Label>
+              <Select id="sizing-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))} disabled={!canShowStep3}>
+                {[1, 2, 4, 8].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </Select>
+              <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuCountHint')}</span>
+            </div>
+          </div>
+
+          {plan && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" onClick={() => setStep(4)} className="text-xs">{t('deployments.sizingPreview.continue')}</Button>
+            </div>
+          )}
+
+          {/* Skip preview as ghost under Expert only */}
+          {expertMode && !plan && modelId.trim() && versionId.trim() && effectiveGpuType ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-enterprise-border pt-3">
+              <span className="text-xs text-enterprise-muted">{t('deployments.sizing.advanced')}</span>
+              <Button size="sm" variant="ghost" onClick={() => create.mutate()} loading={create.isPending} className="text-xs border border-enterprise-border">
+                {t('deployments.sizing.skipPreview')}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => catalogQ.refetch()}>{t('common.refresh')}</Button>
-              {!plan ? <span className="inline-flex items-center text-xs text-enterprise-muted">{t('deployments.sizing.previewHint')}</span> : <span className="inline-flex items-center text-xs text-enterprise-success">{t('deployments.sizingPreview.hintValidated')}</span>}
+              <span className="text-xs text-enterprise-muted max-w-[50ch]">{t('deployments.sizing.skipPreviewHint')}</span>
             </div>
+          ) : null}
+          {!expertMode && !plan && modelId.trim() && versionId.trim() ? (
+            <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.expertSkip')}</p>
+          ) : null}
 
-            {plan ? (
-              <div className="space-y-2 rounded-none border border-enterprise-border bg-enterprise-surface p-4">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-text">
-                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />{plan.gpuType}×{plan.gpuCount}</span>
-                  <span className="text-enterprise-muted">tp:{plan.tensorParallelSize}</span>
-                  <span className="text-enterprise-muted">pp:{plan.pipelineParallelSize}</span>
-                  <span className="text-enterprise-muted" aria-hidden="true">·</span>
-                  <span>{plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}</span>
-                  <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span>
-                </div>
-                <div className="text-xs leading-5 text-enterprise-muted">{t('deployments.sizing.deploymentWillUse')}</div>
-
-                <QuoteForm w={w} />
-              </div>
-            ) : null}
-
-            {/* Keep gpu selectors visible for transparency but not primary - hidden unless plan or expert? Show read-only after plan, else selectors enabled */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="sizing-gpuType">{t('deployments.fields.gpuType')}</Label>
-                <Select id="sizing-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)} disabled={!canShowStep3}>
-                  {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? t('deployments.fields.loadingCatalog') : t('deployments.fields.noGpuCatalog')}</option> : null}
-                  {gpus.map((g) => {
-                    const gr = g as unknown as Record<string, unknown>
-                    return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB</option>
-                  })}
-                </Select>
-                <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="sizing-gpuCount">{t('deployments.fields.gpuCount')}</Label>
-                <Select id="sizing-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))} disabled={!canShowStep3}>
-                  {[1, 2, 4, 8].map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </Select>
-                <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuCountHint')}</span>
-              </div>
+          {planErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{planErr}</div>}
+          {catalogQ.isError && (
+            <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
+              {catalogQ.error instanceof Error ? catalogQ.error.message : t('deployments.error.gpuCatalogFailed')}
             </div>
-
-            {plan && (
-              <div className="flex justify-end">
-                <Button size="sm" variant="outline" onClick={() => setStep(4)} className="text-xs">{t('deployments.sizingPreview.continue')}</Button>
-              </div>
-            )}
-
-            {/* Skip preview as ghost under Expert only */}
-            {expertMode && !plan && modelId.trim() && versionId.trim() && effectiveGpuType ? (
-              <div className="flex flex-wrap items-center gap-2 border-t border-enterprise-border pt-3">
-                <span className="text-xs text-enterprise-muted">{t('deployments.sizing.advanced')}</span>
-                <Button size="sm" variant="ghost" onClick={() => create.mutate()} loading={create.isPending} className="text-xs border border-enterprise-border">
-                  {t('deployments.sizing.skipPreview')}
-                </Button>
-                <span className="text-xs text-enterprise-muted max-w-[50ch]">{t('deployments.sizing.skipPreviewHint')}</span>
-              </div>
-            ) : null}
-            {!expertMode && !plan && modelId.trim() && versionId.trim() ? (
-              <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.expertSkip')}</p>
-            ) : null}
-
-            {planErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{planErr}</div>}
-            {catalogQ.isError && (
-              <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">
-                {catalogQ.error instanceof Error ? catalogQ.error.message : t('deployments.error.gpuCatalogFailed')}
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -670,7 +640,7 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
   const { t } = useTranslation()
   const { locale } = useLocale()
   const {
-    step,
+    setStep,
     modelId,
     versionId,
     gpuCount,
@@ -688,101 +658,176 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
   } = w
 
   return (
-    <Card id="deploy-step-4" className={!canShowStep4 ? 'opacity-60' : step === 4 ? 'border-[#6366F1]/30' : undefined} aria-disabled={!canShowStep4}>
-      <CardHeader>
-        <CardTitle>{t('deployments.deployConfig.title')}</CardTitle>
-        <CardDescription>{t('deployments.deployConfig.desc')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!canShowStep4 ? (
-          <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
-            <p className="text-xs text-enterprise-muted">{t('deployments.deployConfig.validatedRequired')}</p>
-          </div>
-        ) : null}
-        <div className={`grid gap-3 md:grid-cols-3 ${!canShowStep4 ? 'pointer-events-none opacity-50' : ''}`}>
-          <div className="space-y-1.5">
-            <Label htmlFor="dep-name">{t('deployments.deployConfig.nameLabel')}</Label>
-            <Input id="dep-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('deployments.deployConfig.namePlaceholder')} disabled={!canShowStep4} />
-            <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.deployConfig.nameHint')}</span>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="dep-idle">{t('deployments.deploy.idleLabel')}</Label>
-            <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} disabled={!canShowStep4} />
-            <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.idleHint', { seconds: idleTimeout })}</span>
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t('deployments.deploy.plannedResources')}</Label>
-            <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
-              <span className="inline-flex items-center gap-1.5 truncate">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-                <span className="truncate">{plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                className="ml-auto h-6 shrink-0 px-2 text-xs"
-                onClick={() => {
+    <div className="space-y-4">
+      {!canShowStep4 ? (
+        <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
+          <p className="text-xs text-enterprise-muted">{t('deployments.deployConfig.validatedRequired')}</p>
+        </div>
+      ) : null}
+      <div className={`grid gap-3 md:grid-cols-3 ${!canShowStep4 ? 'pointer-events-none opacity-50' : ''}`}>
+        <div className="space-y-1.5">
+          <Label htmlFor="dep-name">{t('deployments.deployConfig.nameLabel')}</Label>
+          <Input id="dep-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('deployments.deployConfig.namePlaceholder')} disabled={!canShowStep4} />
+          <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.deployConfig.nameHint')}</span>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="dep-idle">{t('deployments.deploy.idleLabel')}</Label>
+          <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} disabled={!canShowStep4} />
+          <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.idleHint', { seconds: idleTimeout })}</span>
+        </div>
+        <div className="space-y-1.5">
+          <Label>{t('deployments.deploy.plannedResources')}</Label>
+          <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+              <span className="truncate">{plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto h-6 shrink-0 px-2 text-xs"
+              onClick={() => {
+                setStep(3)
+                requestAnimationFrame(() => {
                   document.getElementById('deploy-step-3')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                   document.getElementById('sizing-gpuType')?.focus()
-                }}
-                disabled={!canShowStep3}
-              >{t('deployments.deploy.edit')}</Button>
-            </div>
-            <span className="block text-xs leading-none text-enterprise-muted">{plan ? t('deployments.deploy.planned', { gpuType: plan.gpuType, gpuCount: plan.gpuCount }) : t('deployments.deploy.previewRequired')}</span>
+                })
+              }}
+              disabled={!canShowStep3}
+            >{t('deployments.deploy.edit')}</Button>
           </div>
+          <span className="block text-xs leading-none text-enterprise-muted">{plan ? t('deployments.deploy.planned', { gpuType: plan.gpuType, gpuCount: plan.gpuCount }) : t('deployments.deploy.previewRequired')}</span>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant={plan ? 'default' : 'outline'}
-            onClick={() => create.mutate()}
-            loading={create.isPending}
-            disabled={!modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
-            title={!plan ? t('deployments.deploy.needsPreviewTitle') : undefined}
-            aria-describedby={!plan ? 'deploy-help' : undefined}
-          >
-            {plan ? t('deployments.deploy.deploy') : t('deployments.deploy.deployNeedsPreview')}
-          </Button>
-          {!plan ? <span id="deploy-help" className="sr-only">{t('deployments.deploy.validatedRequiredHint')}</span> : null}
-          {!plan ? <span className="text-xs text-enterprise-muted">{t('deployments.deploy.validatedRequired')}</span> : null}
-          <Button size="sm" variant="ghost" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={plan ? 'default' : 'outline'}
+          onClick={() => create.mutate()}
+          loading={create.isPending}
+          disabled={!modelId.trim() || !versionId.trim() || !effectiveGpuType || !plan}
+          title={!plan ? t('deployments.deploy.needsPreviewTitle') : undefined}
+          aria-describedby={!plan ? 'deploy-help' : undefined}
+        >
+          {plan ? t('deployments.deploy.deploy') : t('deployments.deploy.deployNeedsPreview')}
+        </Button>
+        {!plan ? <span id="deploy-help" className="sr-only">{t('deployments.deploy.validatedRequiredHint')}</span> : null}
+        {!plan ? <span className="text-xs text-enterprise-muted">{t('deployments.deploy.validatedRequired')}</span> : null}
+        <Button size="sm" variant="ghost" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
+      </div>
 
-        {deployErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{deployErr}</div>}
-        {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-xs text-enterprise-text">{t('deployments.deploy.deployed')}</div>}
-        {planErr && !plan ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{planErr}</div> : null}
-      </CardContent>
-    </Card>
+      {deployErr && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{deployErr}</div>}
+      {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-xs text-enterprise-text">{t('deployments.deploy.deployed')}</div>}
+      {planErr && !plan ? <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 font-mono text-xs text-enterprise-danger">{planErr}</div> : null}
+    </div>
   )
 }
 
 export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: DeploymentsList['list'] }) {
-  const { expertMode } = w
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const {
+    expertMode,
+    step,
+    setStep,
+    modelId,
+    versionId,
+    name,
+    plan,
+    versions,
+    selectedModel,
+    canShowStep2,
+    canShowStep3,
+    canShowStep4,
+    create,
+  } = w
+
+  // 折叠摘要行的内容 — 每步完成后带在 row 右侧（mono，可截断）
+  const modelSummary = modelId.trim()
+    ? `${String((selectedModel as unknown as Record<string, unknown> | null)?.name ?? shortId(modelId))} · ${shortId(modelId)}`
+    : undefined
+  const selectedVersion = versionId
+    ? versions.find((v) => String((v as unknown as Record<string, unknown>).id ?? '') === versionId)
+    : undefined
+  const versionTag = selectedVersion ? String((selectedVersion as unknown as Record<string, unknown>).tag ?? '') : ''
+  const versionSummary = versionId.trim() ? `${shortId(versionId)}${versionTag ? ` · ${versionTag}` : ''}` : undefined
+  const planSummary = plan
+    ? `${plan.gpuType}×${plan.gpuCount} · tp:${plan.tensorParallelSize} pp:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}`
+    : undefined
+  const createdName = create.isSuccess
+    ? String((create.data as unknown as Record<string, unknown> | undefined)?.name ?? '')
+    : ''
+  const deploySummary = name.trim() || createdName || undefined
 
   return (
     <>
-      {/* Wizard progress — 4 steps */}
-      <WizardProgress w={w} />
+      {/* 专家模式保留平铺表单 + 顶部进度条；向导模式用 StepShell 手风琴 */}
+      {expertMode ? <WizardProgress w={w} /> : null}
 
       <GpuSelectCard w={w} />
 
       {expertMode ? (
         <ExpertForms w={w} list={list} />
       ) : (
-        <>
-          {/* Wizard step 1: Pick model */}
-          <StepPickModel w={w} />
-
-          {/* Wizard step 2: Pick version */}
-          <StepPickVersion w={w} />
-
-          {/* Wizard step 3: Sizing preview */}
-          <StepSizing w={w} />
-
-          {/* Wizard step 4: Deploy config */}
-          <StepDeployConfig w={w} list={list} />
-        </>
+        <div className="space-y-3">
+          <StepShell
+            n={1}
+            title={t('deployments.wizard.pickModel')}
+            desc={t('deployments.pickModel.desc')}
+            current={step === 1}
+            done={!!modelId.trim()}
+            unlocked
+            summary={modelSummary}
+            lockedHint={t('deployments.wizard.locked')}
+            onOpen={() => setStep(1)}
+            idPrefix="deploy-step"
+          >
+            <StepPickModel w={w} />
+          </StepShell>
+          <StepShell
+            n={2}
+            title={t('deployments.wizard.pickVersion')}
+            desc={t('deployments.pickVersion.desc')}
+            current={step === 2}
+            done={!!versionId.trim()}
+            unlocked={canShowStep2}
+            summary={versionSummary}
+            lockedHint={t('deployments.wizard.locked')}
+            onOpen={() => setStep(2)}
+            idPrefix="deploy-step"
+          >
+            <StepPickVersion w={w} />
+          </StepShell>
+          <StepShell
+            n={3}
+            title={t('deployments.wizard.sizing')}
+            desc={t('deployments.sizingPreview.desc')}
+            current={step === 3}
+            done={!!plan}
+            unlocked={canShowStep3}
+            summary={planSummary}
+            lockedHint={t('deployments.wizard.locked')}
+            onOpen={() => setStep(3)}
+            idPrefix="deploy-step"
+          >
+            <StepSizing w={w} />
+          </StepShell>
+          <StepShell
+            n={4}
+            title={t('deployments.wizard.deploy')}
+            desc={t('deployments.deployConfig.desc')}
+            current={step === 4}
+            done={create.isSuccess}
+            unlocked={canShowStep4}
+            summary={deploySummary}
+            lockedHint={t('deployments.wizard.locked')}
+            onOpen={() => setStep(4)}
+            idPrefix="deploy-step"
+          >
+            <StepDeployConfig w={w} list={list} />
+          </StepShell>
+        </div>
       )}
     </>
   )

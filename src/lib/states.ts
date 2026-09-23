@@ -136,6 +136,9 @@ export const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunStat
  *  `!isEvalTerminal(s)` for every wire state. */
 export const EVAL_TERMINAL_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['completed', 'failed'])
 
+/** Eval run UI flow order — queued → running → completed (failed excluded). */
+export const EVAL_MAIN_FLOW = ['queued', 'running', 'completed'] as const satisfies readonly EvalRunState[]
+
 export function isEvalActive(state: EvalRunState): boolean {
   return EVAL_ACTIVE_STATES.has(state)
 }

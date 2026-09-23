@@ -39,7 +39,8 @@
       "run": "运行",
       "manage": "管理",
       "workflow": "工作流",
-      "resources": "资源与运维"
+      "resources": "资源",
+      "ops": "运维"
     },
     "contracts": "合同结算",
     "contractsSub": "合同结算",
@@ -626,6 +627,7 @@
       "sizing": "预估",
       "deploy": "部署",
       "validated": "✓ 已预估",
+      "locked": "先完成前面的步骤",
       "progressAria": "部署进度"
     },
     "stateMachine": {
@@ -1131,7 +1133,11 @@
       "catalogFallbackHint": "实时列表为空时才用它",
       "serverStateFilter": "状态筛选",
       "allStatesServer": "全部状态",
-      "serverStateHint": "和上面的快捷筛选叠加"
+      "serverStateHint": "和上面的快捷筛选叠加",
+      "locked": "先完成前面的步骤",
+      "stepModelDesc": "选个模型，再选一个就绪版本",
+      "stepDatasetDesc": "搜索并选中一份数据集",
+      "stepMethodDesc": "选调优方法和算力，然后提交"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",
@@ -1293,6 +1299,11 @@
     "submit": {
       "title": "发起评测",
       "desc": "候选与基座两个版本跑同一份 jsonl 数据集，逐例打分后对比 — 完成前每 {{s}} 秒自动刷新。",
+      "locked": "先完成上面的步骤",
+      "step1Desc": "选择要评测的候选模型，再选一个就绪版本 — 选完自动进入下一步。",
+      "step2Desc": "选择作为对照的基座模型与版本 — 与候选不能是同一个版本。",
+      "step3Desc": "两条腿跑同一份 jsonl 数据集；样本上限可选，留空取上限。",
+      "step4Desc": "选择打分方式 — judge 需要评审版本与评分准则；就绪后即可发起。",
       "candidate": "候选版本（新版本）",
       "candidateVersion": "候选版本 · 只要就绪的",
       "base": "基座版本（对照组）",

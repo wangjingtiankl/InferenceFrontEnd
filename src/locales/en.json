@@ -39,7 +39,8 @@
       "run": "Run",
       "manage": "Manage",
       "workflow": "Workflow",
-      "resources": "Resources & Ops"
+      "resources": "Resources",
+      "ops": "Ops"
     },
     "contracts": "Contracts",
     "contractsSub": "Contracts",
@@ -626,6 +627,7 @@
       "sizing": "Estimate",
       "deploy": "Deploy",
       "validated": "✓ estimated",
+      "locked": "Finish the previous steps first",
       "progressAria": "Deployment progress"
     },
     "stateMachine": {
@@ -1131,7 +1133,11 @@
       "catalogFallbackHint": "Used when the live list is empty",
       "serverStateFilter": "Status filter",
       "allStatesServer": "All states",
-      "serverStateHint": "Combines with the quick filters above"
+      "serverStateHint": "Combines with the quick filters above",
+      "locked": "Finish the previous steps first",
+      "stepModelDesc": "Pick a model, then a ready version",
+      "stepDatasetDesc": "Search and pick a dataset",
+      "stepMethodDesc": "Pick a method and GPU, then submit"
     },
     "empty": {
       "noMatchingJobs": "No matching jobs",
@@ -1293,6 +1299,11 @@
     "submit": {
       "title": "Start an evaluation",
       "desc": "Run candidate and base versions over the same jsonl dataset, score per example, then compare — auto-refresh every {{s}}s until done.",
+      "locked": "Finish the previous step first",
+      "step1Desc": "Pick the candidate model, then one of its ready versions — the next step opens automatically.",
+      "step2Desc": "Pick the base model and version to compare against — it must differ from the candidate.",
+      "step3Desc": "Both legs run the same jsonl dataset; the example cap is optional.",
+      "step4Desc": "Choose how outputs are scored — judge needs a grader version and rubric — then submit.",
       "candidate": "Candidate (new version)",
       "candidateVersion": "Candidate version · available only",
       "base": "Base (reference)",

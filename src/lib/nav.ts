@@ -4,8 +4,8 @@
 // labelMap/deep-roots. Add a route by adding one entry —
 // nav.test.ts fails if a visible entry is unreachable from mobile chrome.
 //
-// Array order IS display order: solo first, then workflow, then resources
-// (palette page order follows the same grouping).
+// Array order IS display order: solo first, then workflow, then resources,
+// then ops (palette page order follows the same grouping).
 export type NavItem = {
   to: string
   labelKey: string
@@ -15,7 +15,7 @@ export type NavItem = {
 
 export type RouteMeta = NavItem & {
   /** 'solo' renders ungrouped above the groups (dashboard). */
-  group: 'solo' | 'workflow' | 'resources'
+  group: 'solo' | 'workflow' | 'resources' | 'ops'
   /** Mobile bottom-bar placement. */
   mobile: 'primary' | 'overflow'
   /** Breadcrumb: allow >2-segment paths under this root (datasets kept for parity — no detail route today). */
@@ -24,18 +24,18 @@ export type RouteMeta = NavItem & {
 
 export const ROUTE_MANIFEST = [
   { to: '/dashboard', labelKey: 'nav.dashboard', subKey: 'nav.dashboardSub', keywords: 'zonglan dashboard zl 总览', group: 'solo', mobile: 'primary' },
-  { to: '/datasets', labelKey: 'nav.dataPrep', subKey: 'nav.dataPrepSub', keywords: 'shujuzhunbei datasets sjzb 数据准备 数据集', group: 'workflow', mobile: 'primary', deep: true },
   { to: '/training', labelKey: 'nav.tuning', subKey: 'nav.tuningSub', keywords: 'moxing tiaoyou training tiaoyou lora 微调 训练', group: 'workflow', mobile: 'primary', deep: true },
   { to: '/eval', labelKey: 'nav.eval', subKey: 'nav.evalSub', keywords: 'pinggu eval evaluation benchmark dabi 评测 基准 对比', group: 'workflow', mobile: 'overflow' },
   { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署', group: 'workflow', mobile: 'primary', deep: true },
-  { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'workflow', mobile: 'primary' },
   { to: '/models', labelKey: 'nav.models', subKey: 'nav.modelsSub', keywords: 'moxing models mx 模型', group: 'resources', mobile: 'overflow', deep: true },
-  { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'resources', mobile: 'overflow' },
-  { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队', group: 'resources', mobile: 'overflow' },
-  { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量', group: 'resources', mobile: 'overflow' },
-  { to: '/contracts', labelKey: 'nav.contracts', subKey: 'nav.contractsSub', keywords: 'hetong jiesuan contracts orders ht 合同 结算 订单 余额', group: 'resources', mobile: 'overflow' },
-  { to: '/reservations', labelKey: 'nav.reservations', subKey: 'nav.reservationsSub', keywords: 'yuliurongliang reservations pool reserved capacity yl 预留容量 预留实例', group: 'resources', mobile: 'overflow' },
-  { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控', group: 'resources', mobile: 'overflow' },
+  { to: '/datasets', labelKey: 'nav.dataPrep', subKey: 'nav.dataPrepSub', keywords: 'shujuzhunbei datasets sjzb 数据准备 数据集', group: 'resources', mobile: 'primary', deep: true },
+  { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'ops', mobile: 'primary' },
+  { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'ops', mobile: 'overflow' },
+  { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队', group: 'ops', mobile: 'overflow' },
+  { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量', group: 'ops', mobile: 'overflow' },
+  { to: '/contracts', labelKey: 'nav.contracts', subKey: 'nav.contractsSub', keywords: 'hetong jiesuan contracts orders ht 合同 结算 订单 余额', group: 'ops', mobile: 'overflow' },
+  { to: '/reservations', labelKey: 'nav.reservations', subKey: 'nav.reservationsSub', keywords: 'yuliurongliang reservations pool reserved capacity yl 预留容量 预留实例', group: 'ops', mobile: 'overflow' },
+  { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控', group: 'ops', mobile: 'overflow' },
 ] as const satisfies readonly RouteMeta[]
 
 /** Absolute paths of manifest entries — App.tsx keys its component map by this. */
@@ -48,7 +48,7 @@ const manifest: readonly RouteMeta[] = ROUTE_MANIFEST
 export const NAV_ITEMS: NavItem[] = manifest.map(toNavItem)
 
 export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = (
-  ['workflow', 'resources'] as const
+  ['workflow', 'resources', 'ops'] as const
 ).map((g) => ({
   headingKey: `nav.groups.${g}`,
   items: manifest.filter((e) => e.group === g).map(toNavItem),
