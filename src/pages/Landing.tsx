@@ -290,7 +290,7 @@ function SectionHeader({
 
 export function Landing() {
   const { t, i18n } = useTranslation()
-  const { user } = useAuth()
+  const { user, refresh } = useAuth()
   const [terminalCopied, setTerminalCopied] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
   const [terminalReady, setTerminalReady] = useState(false)
@@ -303,6 +303,11 @@ export function Landing() {
       return false
     }
   })
+
+  // AuthGate 跳过公开路径 — landing 自己验一次会话，导航才能按登录态切换
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   const closeAnnouncement = () => {
     setAnnouncementClosed(true)
@@ -420,10 +425,16 @@ export function Landing() {
             <a href="#compare" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.compare')}</a>
             <a href="#faq" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.faq')}</a>
             <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.apiSpec')}</a>
-            <Link to={user ? '/dashboard' : '/login'} className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.console')}</Link>
-            <LanguageSwitch className="hidden sm:inline-flex" />
-            <ThemeToggle className="hidden sm:inline-flex" />
-            <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
+            <LanguageSwitch compact className="hidden sm:inline-flex" />
+            <ThemeToggle compact className="hidden sm:inline-flex" />
+            {user ? (
+              <Link to="/dashboard" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.console')}</Link>
+            ) : (
+              <>
+                <Link to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</Link>
+                <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
+              </>
+            )}
             <button
               type="button"
               aria-label={mobileNavOpen ? t('landing.nav.closeNav') : t('landing.nav.openNav')}
@@ -444,7 +455,9 @@ export function Landing() {
               <a href="#compare" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.compare')}</a>
               <a href="#faq" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.faq')}</a>
               <a href="/openapi.yaml" target="_blank" rel="noreferrer" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.apiSpec')}</a>
-              <Link to={user ? '/dashboard' : '/login'} onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.console')}</Link>
+              {user ? null : (
+                <Link to="/login" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('auth.login')}</Link>
+              )}
             </div>
             <div className="flex items-center px-4 py-3 border-t border-enterprise-border">
               <LanguageSwitch />
@@ -473,7 +486,7 @@ export function Landing() {
 
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/register" className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
+              <Link to={user ? '/dashboard' : '/register'} className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
                 {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
               <button
@@ -585,7 +598,7 @@ export function Landing() {
               <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.priceTba')}</span>
             </div>
             <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.pricing.proDesc')}</p>
-            <Link to="/register" className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
+            <Link to={user ? '/dashboard' : '/register'} className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
               {t('landing.pricing.subscribePro')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </Link>
             <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
@@ -703,10 +716,10 @@ export function Landing() {
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> $ </span>
               <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">npx togence deploy ./my-model --gpu auto</code>
-              <Link to="/register" className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
+              <Link to={user ? '/dashboard' : '/register'} className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/register" className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-indigo px-8 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
+              <Link to={user ? '/dashboard' : '/register'} className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-indigo px-8 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
               <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-6 text-xs font-medium text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.cta.viewSpec')}</a>
               <span className="font-mono text-xs text-enterprise-subtle">{t('landing.cta.giftNote')}</span>
             </div>

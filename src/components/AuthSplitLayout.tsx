@@ -86,8 +86,8 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       {/* 表单栏 — 顶部控件条 + 原有居中卡片；pane 用 surface 让卡片在浅色下浮起 */}
       <main className="flex min-h-screen flex-1 flex-col bg-enterprise-surface">
         <div className="flex items-center justify-end gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
-          <LanguageSwitch />
-          <ThemeToggle />
+          <LanguageSwitch compact />
+          <ThemeToggle compact />
         </div>
         <div className="flex flex-1 items-center justify-center p-4">
           {children}

@@ -4,7 +4,7 @@ import { useTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
 
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className, compact }: { className?: string; compact?: boolean }) {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const OPTIONS = useMemo<{ value: Theme; label: string }[]>(
@@ -15,6 +15,32 @@ export function ThemeToggle({ className }: { className?: string }) {
     ],
     [t],
   )
+
+  if (compact) {
+    const idx = Math.max(0, OPTIONS.findIndex((o) => o.value === theme))
+    const current = OPTIONS[idx]!
+    const next = OPTIONS[(idx + 1) % OPTIONS.length]!
+    return (
+      <button
+        type="button"
+        onClick={() => setTheme(next.value)}
+        aria-label={`${t('common.theme.label', { defaultValue: 'Theme' })}: ${current.label}`}
+        title={current.label}
+        className={cn(
+          'inline-flex h-9 w-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          className,
+        )}
+      >
+        {theme === 'light' ? (
+          <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : theme === 'dark' ? (
+          <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+      </button>
+    )
+  }
 
   return (
     <div

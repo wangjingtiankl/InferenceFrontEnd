@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
+import { Globe } from '@/components/ui/icon'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
 import type { Locale } from '@/i18n/config'
 
-export function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({ className, compact }: { className?: string; compact?: boolean }) {
   const { t, i18n } = useTranslation()
   const { locale, setLocale } = useLocale()
 
@@ -14,6 +15,24 @@ export function LanguageSwitch({ className }: { className?: string }) {
   useEffect(() => {
     if (locale !== activeLocale) setLocale(activeLocale)
   }, [activeLocale, locale, setLocale])
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => setLocale(activeLocale === 'zh' ? 'en' : 'zh')}
+        aria-label={t('common.language', { defaultValue: 'Language' })}
+        title={t('common.language', { defaultValue: 'Language' })}
+        className={cn(
+          'inline-flex h-9 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+          className,
+        )}
+      >
+        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+        {activeLocale === 'zh' ? '中' : 'EN'}
+      </button>
+    )
+  }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
