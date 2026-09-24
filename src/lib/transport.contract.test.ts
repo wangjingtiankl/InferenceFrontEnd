@@ -208,6 +208,11 @@ describe('transport contract — parseError envelope discrimination', () => {
   })
 
   function mockFetchError(json: unknown, status: number, headers: Record<string, string> = {}, contentType = 'application/json') {
+    // `body:` holds the serialized wire form — text() replays it (same idiom as
+    // report.test.ts's mockErrorFetch). parseErrorInner reads the body once via
+    // text() and probes JSON from that text, so text()/json() must agree like a
+    // real single-use Response body.
+    const wire = { body: typeof json === 'string' ? json : JSON.stringify(json) }
     return vi.fn().mockResolvedValue({
       ok: false,
       status,
@@ -220,9 +225,7 @@ describe('transport contract — parseError envelope discrimination', () => {
         },
       },
       json: async () => json,
-      // parseError reaches text() only on the non-JSON / no-envelope fallthrough;
-      // a plain marker is enough (serializing here would trip check:tokens).
-      text: async () => (typeof json === 'string' ? json : 'error body'),
+      text: async () => wire.body,
     } as unknown as Response)
   }
 
