@@ -38,6 +38,11 @@ function OrgCreateAction() {
   const { toast } = useToast()
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
+  // Contract: showing the create surface notifies Layout's picker listener
+  // (ships via PR #5); the inline form stays the standalone fallback.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+  }, [])
   return (
     <form
       className="flex w-full max-w-sm items-center gap-2"
@@ -79,7 +84,7 @@ export function ModelDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
-  const { activeOrgId, orgs, loading: orgsLoading, switchOrg } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -241,6 +246,9 @@ export function ModelDetail() {
   if (!activeOrgId)
     return (
       <BlueprintShell>
+        {orgsError ? (
+          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+        ) : (
         <EmptyState
           illustration="models"
           title={t('common.noOrgTitle')}
@@ -270,6 +278,7 @@ export function ModelDetail() {
             )
           }
         />
+        )}
       </BlueprintShell>
     )
   if (modelQ.isLoading) {
@@ -727,15 +736,17 @@ export function ModelDetail() {
                     onClearFilters={() => setTagFilter('')}
                   />
                 ) : (
-                  <Table<ModelVersion>
-                    caption={t('modelDetail.versions.table.caption')}
-                    ariaLabel={t('modelDetail.versions.table.caption')}
-                    columns={versionColumns}
-                    data={filteredVersions}
-                    getRowId={(v) => v.id}
-                    emptyText={t('modelDetail.versions.emptyNoMatch')}
-                    className="border border-enterprise-border"
-                  />
+                  <div className="overflow-x-auto">
+                    <Table<ModelVersion>
+                      caption={t('modelDetail.versions.table.caption')}
+                      ariaLabel={t('modelDetail.versions.table.caption')}
+                      columns={versionColumns}
+                      data={filteredVersions}
+                      getRowId={(v) => v.id}
+                      emptyText={t('modelDetail.versions.emptyNoMatch')}
+                      className="min-w-[720px] border border-enterprise-border"
+                    />
+                  </div>
                 )}
               </div>
             </TerminalCard>

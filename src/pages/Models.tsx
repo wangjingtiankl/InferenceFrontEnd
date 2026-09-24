@@ -32,6 +32,11 @@ function OrgCreateAction() {
   const { toast } = useToast()
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
+  // Contract: showing the create surface notifies Layout's picker listener
+  // (ships via PR #5); the inline form stays the standalone fallback.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+  }, [])
   return (
     <form
       className="flex w-full max-w-sm items-center gap-2"
@@ -72,7 +77,7 @@ function OrgCreateAction() {
 export function Models() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, loading: orgsLoading, switchOrg } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -160,6 +165,9 @@ export function Models() {
               }
             />
           </div>
+          {orgsError ? (
+            <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+          ) : (
           <EmptyState
             illustration="models"
             title={t('models.noOrg.title')}
@@ -189,6 +197,7 @@ export function Models() {
               )
             }
           />
+          )}
         </div>
       </BlueprintShell>
     )
