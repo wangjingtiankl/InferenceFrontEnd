@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-22
-verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
+last-verified: 2026-09-24
+verified-against: b449e9d8ceaf38b040f5dd6fdf63421ee8758c34
 agent-audience: context
 ---
 
@@ -98,6 +98,14 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - Never hand-write query-key arrays — keys are `[domain, orgId, ...leaf/params]` tuples built by `*Keys` factories in `src/lib/resources/*` (contract: `OrgQueryKey` in `src/lib/queries.ts`; orgId always at index 1). Invalidate via the same factories: `qc.invalidateQueries({ queryKey: xxxKeys.all(activeOrgId) })` covers the whole domain for that org; leaf factories give narrower prefixes. Non-org keys (e.g. `systemKeys.health`) stay plain `as const` tuples on raw `useQuery`.
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
+
+## UX Conventions
+
+- **List pages:** `BlueprintShell` + `PageHeader` (`titleKey`/`descriptionKey`, count `Badge` + primary `Button` in `actions`); collapsible create panel between header and list (auto-opens on empty list).
+- **Async trio:** `ListSkeleton` while loading; `ListError` + `formatApiError(e, t('…'))` + `onRetry={refetch}` on failure; `EmptyState`/`ListEmpty` for confirmed-empty (filtered-empty uses `variant="filtered"` + `onClearFilters`).
+- **No-org branch** (`!activeOrgId`): gate `useOrg().error` first → `ListError` + `refresh()` retry; else `EmptyState`/`NoOrgState` whose action dispatches `window.dispatchEvent(new CustomEvent('togence:open-org-picker'))` — Layout's listener opens the header picker, or the create-org form when `orgs` is empty. Never link select-org or back-nav to `/` (public landing); back-nav goes to the entity list (`/training`, `/eval`, …).
+- **Detail pages:** breadcrumb + back link to the entity list, `DetailList` for metadata, `CopyableId` for ids, `stateBadge()`/`humanStateLabel` for state pills.
+- **Actions:** `ConfirmDialog` for irreversible/billing/permission actions; `Field` for form rows; always `Button` (never raw `<button>`), `loading` prop for submits.
 
 ## Git Workflow & Boundaries
 

@@ -9,9 +9,8 @@ import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, NumberedRow } from '@/components/blueprint'
-import { isTrainingActive, isTrainingTerminal, type TrainingState } from '@/lib/states'
+import { isTrainingActive, isTrainingTerminal, TRAINING_CANCELLABLE_STATES, type TrainingState } from '@/lib/states'
 import { useTranslation } from 'react-i18next'
-import { METHOD_TITLES, TRAINING_CANCELLABLE_STATES } from './constants'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
 
@@ -117,7 +116,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const jId = String(jr.id ?? `job-${idx}`)
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
-            const title = METHOD_TITLES[jMethod] ?? jMethod
+            const title = t(`training.methods.${jMethod}`, { defaultValue: jMethod })
             const canCancel = TRAINING_CANCELLABLE_STATES.has(jState as TrainingState)
             const canResume = jState === 'failed'
             const num = String(idx + 1).padStart(2, '0')

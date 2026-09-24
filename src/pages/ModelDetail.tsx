@@ -243,7 +243,9 @@ export function ModelDetail() {
     }
   }
 
-  if (!activeOrgId)
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0))
     return (
       <BlueprintShell>
         {orgsError ? (

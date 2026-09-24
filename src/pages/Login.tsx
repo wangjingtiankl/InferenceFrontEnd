@@ -219,20 +219,9 @@ export function Login() {
                 <Button
                   type="submit"
                   className="w-full rounded-full motion-reduce:transition-none"
-                  disabled={loading}
-                  aria-busy={loading}
+                  loading={loading}
                 >
-                  {loading ? (
-                    <>
-                      <span
-                        className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
-                        aria-hidden
-                      />
-                      {t('auth.loggingIn')}
-                    </>
-                  ) : (
-                    t('auth.login')
-                  )}
+                  {t('auth.login')}
                 </Button>
               </form>
             )}

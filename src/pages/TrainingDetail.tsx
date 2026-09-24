@@ -9,7 +9,7 @@ import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ListSkeleton } from '@/components/ui/list-row'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
@@ -20,8 +20,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { TrainingJob } from '@/types/api'
-import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
-import { TRAINING_CANCELLABLE_STATES } from './training/constants'
+import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 
@@ -29,7 +28,7 @@ export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -77,7 +76,9 @@ export function TrainingDetail() {
     },
   )
 
-  if (!activeOrgId)
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0))
     return (
       <BlueprintShell>
         <div className="space-y-0">
@@ -90,16 +91,25 @@ export function TrainingDetail() {
             <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
             <h1 className="text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
+          {orgsError ? (
+            <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+          ) : (
           <EmptyState
             illustration="training"
             title={t('trainingDetail.noOrgTitle')}
             description={t('trainingDetail.noOrgDesc')}
             action={
-              <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-9 rounded-full px-4 text-xs font-medium"
+                onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
+              >
                 {t('common.selectOrg')}
-              </Link>
+              </Button>
             }
           />
+          )}
         </div>
       </BlueprintShell>
     )

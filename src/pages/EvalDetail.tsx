@@ -42,7 +42,7 @@ function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, un
 export function EvalDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const { runId } = useParams<{ runId: string }>()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -104,14 +104,40 @@ export function EvalDetail() {
     }
   }
 
-  if (!runId || !activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
+        {orgsError ? (
+          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+        ) : (
         <EmptyState
           title={t('common.noOrgTitle')}
           action={
-            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-9 rounded-full px-4 text-xs font-medium"
+              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
+            >
               {t('common.selectOrg')}
+            </Button>
+          }
+        />
+        )}
+      </BlueprintShell>
+    )
+  }
+  // Route guarantees :runId — kept as a not-found guard rather than an org state.
+  if (!runId) {
+    return (
+      <BlueprintShell>
+        <EmptyState
+          title={t('eval.detail.notFoundTitle')}
+          action={
+            <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('eval.detail.backToList')}
             </Link>
           }
         />

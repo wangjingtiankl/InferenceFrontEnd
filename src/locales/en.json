@@ -58,6 +58,7 @@
     "newOrgPlaceholder": "New organization",
     "newOrgNameAria": "New organization name",
     "create": "Create",
+    "createOrgFailed": "Couldn't create organization",
     "close": "Close",
     "logout": "Sign out",
     "sidebar": "Sidebar",
