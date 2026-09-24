@@ -23,7 +23,7 @@ import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
 export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
+  const { orgs, activeOrgId } = useOrg()
   const [searchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()
@@ -71,7 +71,11 @@ export function Deployments() {
               variant="outline"
               className="min-h-9 rounded-full px-4 text-xs font-medium"
               onClick={() => {
-                // 指向页头的组织选择器（header 内唯一 select），不要跳回落地页把用户带出 console
+                // 广播给 Layout：membership 为空时它会直接展开创建组织表单（select 只有
+                // disabled placeholder 不可选）。监听者缺席时退回 focus-select 兜底，
+                // 但只在确实有可选组织时才聚焦——空 select 聚焦无意义。
+                window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+                if (orgs.length === 0) return
                 const sel = document.querySelector('header select')
                 if (sel instanceof HTMLSelectElement) {
                   sel.focus()

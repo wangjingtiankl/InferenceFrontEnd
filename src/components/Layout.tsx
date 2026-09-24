@@ -86,6 +86,29 @@ export function Layout() {
     }
   }, [showCreate])
 
+  // 页面内 CTA（如 deployments 无组织空态）广播此事件请求打开组织入口：
+  // membership 为空时 select 只有 disabled placeholder —— 直接展开创建组织表单；
+  // 否则聚焦 header 的 org select。
+  useEffect(() => {
+    function onOpenOrgPicker() {
+      if (orgs.length === 0) {
+        setShowCreate(true)
+        return
+      }
+      const sel = document.querySelector('header select')
+      if (sel instanceof HTMLSelectElement) {
+        sel.focus()
+        try {
+          sel.showPicker()
+        } catch {
+          // picker unavailable — focus still applied
+        }
+      }
+    }
+    window.addEventListener('togence:open-org-picker', onOpenOrgPicker)
+    return () => window.removeEventListener('togence:open-org-picker', onOpenOrgPicker)
+  }, [orgs.length])
+
   // 底部栏放不下的入口收进“更多” — 集合由 nav.ts manifest 派生，nav.test.ts 断言全覆盖。
   const mobilePrimary = MOBILE_PRIMARY
   const mobileOverflow = MOBILE_OVERFLOW
@@ -147,7 +170,8 @@ export function Layout() {
                 </option>
               ))}
             </select>
-            <div data-create-popover className="relative hidden shrink-0 sm:flex">
+            {/* membership 为空时移动端也露出创建入口 —— 否则手机端新用户无途径建组织 */}
+            <div data-create-popover className={cn('relative shrink-0', orgs.length === 0 ? 'flex' : 'hidden sm:flex')}>
               <Button
                 type="button"
                 size="sm"
