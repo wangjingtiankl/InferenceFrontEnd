@@ -1,23 +1,32 @@
 // useJobActions — submit/cancel/resume mutations behind one interface.
-// Asserts the error contract the form views depend on: err/errCode set on
-// failure, OOM suffix only on ApiError resume failures, quota/base-not-staged
-// classifiers, and gpuCount coercion.
+// Asserts the error contract the form and detail views depend on: submit takes
+// the form values as its mutate payload while cancel/resume take just the job
+// id (the detail-page call shape), err/errCode set on failure and cleared on
+// success, OOM suffix only on ApiError resume failures, and quota/base-not-staged
+// classifiers reading raw error code/message — never the rendered display string.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { ApiError } from '@/lib/api'
-import { trainingKeys, createTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
+import type * as TrainingResource from '@/lib/resources/training'
+import { trainingKeys, createTrainingJob, cancelTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
 import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg } from '../testkit'
-import { useJobActions } from './useJobActions'
+import { useJobActions, type JobSubmitPayload } from './useJobActions'
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => k }),
+const mocks = vi.hoisted(() => ({
+  toast: vi.fn(),
+  // Rendered OOM hint is deliberately QUOTA-laden: the classifiers must read
+  // the raw error fields, so a display-string match would false-positive here.
+  oomDesc: 'QUOTA_EXCEEDED (translated hint)',
 }))
 
-const mocks = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k: string) => (k === 'training.toast.oomDesc' ? mocks.oomDesc : k) }),
+}))
+
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 
 vi.mock('@/lib/resources/training', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/resources/training')>()
+  const actual = await importOriginal<typeof TrainingResource>()
   return {
     ...actual,
     createTrainingJob: vi.fn(),
@@ -26,15 +35,12 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
-const INPUT = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'sft' as const, gpuType: 'A100-80G', gpuCount: 2 }
+const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'sft', gpuType: 'A100-80G', gpuCount: 2 }
 
-type JobActionsInput = Parameters<typeof useJobActions>[0]
-
-function setup(input: Partial<JobActionsInput> = {}) {
-  const merged: JobActionsInput = { ...INPUT, ...input }
+function setup() {
   const qc = makeQueryClient()
   const inv = vi.spyOn(qc, 'invalidateQueries')
-  const hook = renderHook(() => useJobActions(merged), withQueryClient(qc))
+  const hook = renderHook(() => useJobActions(), withQueryClient(qc))
   return { qc, inv, ...hook }
 }
 
@@ -45,12 +51,12 @@ describe('useJobActions', () => {
     seedOrg()
   })
 
-  it('submit coerces gpuCount and invalidates the training domain on success', async () => {
+  it('submit takes form values as arguments, coerces gpuCount and invalidates the training domain on success', async () => {
     vi.mocked(createTrainingJob).mockResolvedValue({ id: 'j1' } as never)
-    const { result, inv } = setup({ ...INPUT, gpuCount: '' })
+    const { result, inv } = setup()
 
     await act(async () => {
-      await result.current.submit.mutateAsync()
+      await result.current.submit.mutateAsync({ ...PAYLOAD, gpuCount: '' })
     })
 
     expect(createTrainingJob).toHaveBeenCalledWith('org-1', expect.objectContaining({ gpuCount: 1 }))
@@ -61,10 +67,10 @@ describe('useJobActions', () => {
 
   it('submit clamps gpuCount above the 32 ceiling', async () => {
     vi.mocked(createTrainingJob).mockResolvedValue({ id: 'j1' } as never)
-    const { result } = setup({ ...INPUT, gpuCount: 999 })
+    const { result } = setup()
 
     await act(async () => {
-      await result.current.submit.mutateAsync()
+      await result.current.submit.mutateAsync({ ...PAYLOAD, gpuCount: 999 })
     })
 
     expect(createTrainingJob).toHaveBeenCalledWith('org-1', expect.objectContaining({ gpuCount: 32 }))
@@ -75,7 +81,7 @@ describe('useJobActions', () => {
     const { result } = setup()
 
     await act(async () => {
-      await result.current.submit.mutateAsync().catch(() => {})
+      await result.current.submit.mutateAsync(PAYLOAD).catch(() => {})
     })
 
     expect(result.current.err).toBe('QUOTA_EXCEEDED: over cap')
@@ -85,7 +91,21 @@ describe('useJobActions', () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.submitFailed' }))
   })
 
-  it('resume ApiError appends the OOM hint and trips the base-not-staged classifier', async () => {
+  it('submit quota wording in the raw message trips the classifier with no code', async () => {
+    vi.mocked(createTrainingJob).mockRejectedValue(new Error('NO_CAPACITY for this gpuType'))
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.submit.mutateAsync(PAYLOAD).catch(() => {})
+    })
+
+    expect(result.current.err).toBe('NO_CAPACITY for this gpuType')
+    expect(result.current.errCode).toBeNull()
+    expect(result.current.isQuotaError).toBe(true)
+    expect(result.current.isBaseNotStaged).toBe(false)
+  })
+
+  it('resume ApiError appends the OOM hint and classifies base-not-staged from raw fields', async () => {
     vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'training-lifecycle.BASE_VERSION_NOT_STAGED', message: 'pin first', status: 409 }))
     const { result } = setup()
 
@@ -93,9 +113,13 @@ describe('useJobActions', () => {
       await result.current.resume.mutateAsync('j1').catch(() => {})
     })
 
-    expect(result.current.err).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED: pin first — training.toast.oomDesc')
+    expect(resumeTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
+    expect(result.current.err).toBe(`training-lifecycle.BASE_VERSION_NOT_STAGED: pin first — ${mocks.oomDesc}`)
     expect(result.current.errCode).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
     expect(result.current.isBaseNotStaged).toBe(true)
+    // The rendered display carries the QUOTA-laden sentinel — classification
+    // must ignore it and stay on the raw code/message fields.
+    expect(result.current.isQuotaError).toBe(false)
   })
 
   it('resume non-ApiError gets the generic message without the OOM suffix', async () => {
@@ -108,5 +132,58 @@ describe('useJobActions', () => {
 
     expect(result.current.err).toBe('network down')
     expect(result.current.errCode).toBeNull()
+  })
+
+  describe('detail-page call shape (TrainingDetail)', () => {
+    it('cancel failure surfaces code:message and the cancel toast', async () => {
+      vi.mocked(cancelTrainingJob).mockRejectedValue(new ApiError({ code: 'training-lifecycle.CANCEL_REJECTED', message: 'already terminal', status: 409 }))
+      const { result } = setup()
+
+      await act(async () => {
+        await result.current.cancel.mutateAsync('j1').catch(() => {})
+      })
+
+      expect(cancelTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
+      expect(result.current.err).toBe('training-lifecycle.CANCEL_REJECTED: already terminal')
+      expect(result.current.errCode).toBe('training-lifecycle.CANCEL_REJECTED')
+      expect(result.current.isQuotaError).toBe(false)
+      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.cancelFailed', description: 'training-lifecycle.CANCEL_REJECTED: already terminal' }))
+    })
+
+    it('resume quota failure shows the OOM hint and trips the quota classifier', async () => {
+      vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'QUOTA_EXCEEDED', message: 'over cap', status: 403 }))
+      const { result } = setup()
+
+      await act(async () => {
+        await result.current.resume.mutateAsync('j2').catch(() => {})
+      })
+
+      expect(result.current.err).toBe(`QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}`)
+      expect(result.current.isQuotaError).toBe(true)
+      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.resumeFailed', description: `QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}` }))
+    })
+
+    it('a later action success clears the failure state', async () => {
+      vi.mocked(resumeTrainingJob).mockRejectedValue(new Error('network down'))
+      vi.mocked(cancelTrainingJob).mockResolvedValue(undefined)
+      const { result, inv } = setup()
+
+      await act(async () => {
+        await result.current.resume.mutateAsync('j1').catch(() => {})
+      })
+      expect(result.current.err).toBe('network down')
+
+      await act(async () => {
+        await result.current.cancel.mutateAsync('j2')
+      })
+
+      expect(result.current.err).toBeNull()
+      expect(result.current.errCode).toBeNull()
+      expect(result.current.isQuotaError).toBe(false)
+      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
+    })
   })
 })

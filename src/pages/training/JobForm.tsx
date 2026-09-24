@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
 import { formatApiError } from '@/lib/api'
 import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
-import { ListError } from '@/components/ui/list-row'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Search } from '@/components/ui/icon'
 import { CopyableId } from '@/components/CopyableId'
@@ -17,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { METHOD_ORDER, FALLBACK_GPU_TYPES, clampGpuCount } from './constants'
 import type { useJobForm } from './useJobForm'
 import type { useJobActions } from './useJobActions'
+import { JobErrorHint } from './JobErrorHint'
 
 type JobFormProps = {
   form: ReturnType<typeof useJobForm>
@@ -111,10 +110,14 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
 
+  // submit — the form values ride the mutate call as the payload; the actions
+  // module never holds form state.
+  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount })
+
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
       e.preventDefault()
-      submit.mutate()
+      handleSubmit()
     }
   }
 
@@ -401,7 +404,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                 {/* 提交 — 步内通栏，算力行保持纯选择 */}
                 <div className="space-y-1.5 border-t border-enterprise-border pt-4">
                   <Button
-                    onClick={() => submit.mutate()}
+                    onClick={handleSubmit}
                     loading={submit.isPending}
                     disabled={!canSubmit}
                     className="w-full rounded-full focus-visible:ring-enterprise-indigo focus-visible:ring-offset-enterprise-bg"
@@ -411,30 +414,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
                 </div>
 
-                {err && (isQuotaError || isBaseNotStaged ? (
-                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-sm text-enterprise-text">
-                    {isBaseNotStaged ? (
-                      <>
-                        <span className="block text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
-                        <Link
-                          to={baseModelId ? `/models/${baseModelId}` : '/models'}
-                          className="mt-1.5 inline-flex items-center gap-1 rounded-none border border-enterprise-border bg-enterprise-surface px-2.5 py-1.5 text-xs font-medium text-enterprise-indigo hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                        >
-                          {t('training.toast.goPin')} <span aria-hidden="true">→</span>
-                        </Link>
-                      </>
-                    ) : (
-                      <span className="font-mono text-xs break-all">{err}</span>
-                    )}
-                    {isQuotaError && (
-                      <div className="mt-1.5 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-2.5 py-2 text-xs leading-5 text-enterprise-muted">
-                        {t('training.quotaHint')}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <ListError message={err} />
-                ))}
+                {err && <JobErrorHint err={err} isQuotaError={isQuotaError} isBaseNotStaged={isBaseNotStaged} baseModelId={baseModelId} />}
                 {!err && (
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
                 )}

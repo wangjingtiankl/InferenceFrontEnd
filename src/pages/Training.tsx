@@ -49,14 +49,7 @@ export function Training() {
   }
 
   const form = useJobForm()
-  const actions = useJobActions({
-    baseModelId: form.baseModelId,
-    baseVersionId: form.baseVersionId,
-    datasetId: form.datasetId,
-    method: form.method,
-    gpuType: form.gpuType,
-    gpuCount: form.gpuCount,
-  })
+  const actions = useJobActions()
   const jobsQ = useJobsList(filterState)
   const { count, isPolling } = jobsQ
 
