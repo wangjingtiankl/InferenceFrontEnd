@@ -94,6 +94,7 @@ export function Layout() {
   useEffect(() => {
     function onOpenOrgPicker() {
       if (orgs.length === 0) {
+        setCreateErr(null)
         setShowCreate(true)
         return
       }
@@ -200,7 +201,10 @@ export function Layout() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => setShowCreate((v) => !v)}
+                onClick={() => {
+                  if (!showCreate) setCreateErr(null)
+                  setShowCreate((v) => !v)
+                }}
                 aria-expanded={showCreate}
                 aria-label={t('layout.newOrg')}
                 title={t('layout.newOrg')}
