@@ -9,11 +9,8 @@ import {
   NAV_GROUPS,
   MOBILE_PRIMARY,
   MOBILE_OVERFLOW,
-  DEEP_ROOTS,
 } from '@/lib/nav'
-import type { RouteMeta } from '@/lib/nav'
 
-const manifest: readonly RouteMeta[] = ROUTE_MANIFEST
 const tos = (items: readonly { to: string }[]) => items.map((i) => i.to)
 
 describe('route manifest invariants', () => {
@@ -40,10 +37,5 @@ describe('route manifest invariants', () => {
 
   it('manifest paths are unique', () => {
     expect(new Set(tos(ROUTE_MANIFEST)).size).toBe(ROUTE_MANIFEST.length)
-  })
-
-  it('DEEP_ROOTS matches manifest deep flags', () => {
-    const expected = manifest.filter((e) => e.deep).map((e) => e.to.slice(1))
-    expect([...DEEP_ROOTS].sort()).toEqual(expected.sort())
   })
 })

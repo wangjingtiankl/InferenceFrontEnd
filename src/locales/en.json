@@ -82,7 +82,6 @@
   },
   "common": {
     "breadcrumb": "Breadcrumb",
-    "back": "Back",
     "clearFilters": "Clear filters",
     "tryAdjustFilters": "Try adjusting filters or clear them and retry.",
     "retry": "Retry",

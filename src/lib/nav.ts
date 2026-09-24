@@ -1,7 +1,6 @@
 // Route manifest — the ONE hand-maintained list of console top-level paths.
 // Everything else derives from it: App.tsx index routes, desktop rail groups,
-// mobile primary/overflow, command palette entries, breadcrumb
-// labelMap/deep-roots. Add a route by adding one entry —
+// mobile primary/overflow, command palette entries. Add a route by adding one entry —
 // nav.test.ts fails if a visible entry is unreachable from mobile chrome.
 //
 // Array order IS display order: solo first, then workflow, then resources,
@@ -18,17 +17,15 @@ export type RouteMeta = NavItem & {
   group: 'solo' | 'workflow' | 'resources' | 'ops'
   /** Mobile bottom-bar placement. */
   mobile: 'primary' | 'overflow'
-  /** Breadcrumb: allow >2-segment paths under this root (datasets kept for parity — no detail route today). */
-  deep?: boolean
 }
 
 export const ROUTE_MANIFEST = [
   { to: '/dashboard', labelKey: 'nav.dashboard', subKey: 'nav.dashboardSub', keywords: 'zonglan dashboard zl 总览', group: 'solo', mobile: 'primary' },
-  { to: '/training', labelKey: 'nav.tuning', subKey: 'nav.tuningSub', keywords: 'moxing tiaoyou training tiaoyou lora 微调 训练', group: 'workflow', mobile: 'primary', deep: true },
+  { to: '/training', labelKey: 'nav.tuning', subKey: 'nav.tuningSub', keywords: 'moxing tiaoyou training tiaoyou lora 微调 训练', group: 'workflow', mobile: 'primary' },
   { to: '/eval', labelKey: 'nav.eval', subKey: 'nav.evalSub', keywords: 'pinggu eval evaluation benchmark dabi 评测 基准 对比', group: 'workflow', mobile: 'overflow' },
-  { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署', group: 'workflow', mobile: 'primary', deep: true },
-  { to: '/models', labelKey: 'nav.models', subKey: 'nav.modelsSub', keywords: 'moxing models mx 模型', group: 'resources', mobile: 'overflow', deep: true },
-  { to: '/datasets', labelKey: 'nav.dataPrep', subKey: 'nav.dataPrepSub', keywords: 'shujuzhunbei datasets sjzb 数据准备 数据集', group: 'resources', mobile: 'primary', deep: true },
+  { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署', group: 'workflow', mobile: 'primary' },
+  { to: '/models', labelKey: 'nav.models', subKey: 'nav.modelsSub', keywords: 'moxing models mx 模型', group: 'resources', mobile: 'overflow' },
+  { to: '/datasets', labelKey: 'nav.dataPrep', subKey: 'nav.dataPrepSub', keywords: 'shujuzhunbei datasets sjzb 数据准备 数据集', group: 'resources', mobile: 'primary' },
   { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'ops', mobile: 'primary' },
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'ops', mobile: 'overflow' },
   { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队', group: 'ops', mobile: 'overflow' },
@@ -57,6 +54,3 @@ export const NAV_GROUPS: { headingKey: string; items: NavItem[] }[] = (
 /** Mobile bottom bar — coverage of every NAV_ITEMS entry is asserted in nav.test.ts. */
 export const MOBILE_PRIMARY: NavItem[] = manifest.filter((e) => e.mobile === 'primary').map(toNavItem)
 export const MOBILE_OVERFLOW: NavItem[] = manifest.filter((e) => e.mobile === 'overflow').map(toNavItem)
-
-/** Breadcrumb: roots allowed to have >2-segment paths (replaces the hand-kept secondaryRoots). */
-export const DEEP_ROOTS: ReadonlySet<string> = new Set(manifest.filter((e) => e.deep).map((e) => e.to.slice(1)))
