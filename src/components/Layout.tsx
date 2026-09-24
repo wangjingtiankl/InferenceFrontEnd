@@ -86,6 +86,24 @@ export function Layout() {
     }
   }, [showCreate])
 
+  // 移动端「更多」导航 — Escape / 外部点击关闭，与 dropdown-menu 同一机制
+  useEffect(() => {
+    if (!mobileMoreOpen) return
+    function onDown(e: MouseEvent) {
+      const t2 = e.target as HTMLElement | null
+      if (!t2?.closest('[data-mobile-more]')) setMobileMoreOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMobileMoreOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [mobileMoreOpen])
+
   // 底部栏放不下的入口收进“更多” — 集合由 nav.ts manifest 派生，nav.test.ts 断言全覆盖。
   const mobilePrimary = MOBILE_PRIMARY
   const mobileOverflow = MOBILE_OVERFLOW
@@ -375,7 +393,7 @@ export function Layout() {
           </div>
 
           {mobileOverflow.length > 0 && (
-            <div className="relative flex shrink-0 items-center">
+            <div data-mobile-more className="relative flex shrink-0 items-center">
               <button
                 type="button"
                 aria-label={t('layout.moreNav')}
