@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
-import { ListRow, ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
+import { BlueprintGrid, NumberedRow } from '@/components/blueprint'
+import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { formatCount } from '@/lib/format'
@@ -36,60 +38,64 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
   )
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>{t('deployments.list.title')}</CardTitle>
-            <CardDescription>{t('deployments.list.desc')}</CardDescription>
-          </div>
-          {/* 轮询指示器 — 保留布局避免跳动，实现细节不再写成文案 */}
-          <div className="flex min-h-[20px] items-center gap-2 text-xs" aria-live="polite" aria-atomic="true">
-            <span
-              className={`inline-flex items-center gap-1.5 ${isPolling ? 'text-enterprise-indigo' : 'invisible'} motion-safe:transition-opacity motion-reduce:transition-none`}
-              role="status"
-              aria-hidden={!isPolling}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-              {t('deployments.stateMachine.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 })}
-            </span>
-            <span className="sr-only">{isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}</span>
+    <>
+      {/* section header — title + count + visible live/idle poll pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('deployments.list.title')}</h2>
+          <p className="text-xs text-enterprise-muted">{t('deployments.list.desc')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs tabular-nums text-enterprise-muted sm:inline">{t('deployments.count', { count: formatCount(deployments.length, locale) })}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted" role="status">
+            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
+            <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
+          </span>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}
+          </span>
+        </div>
+      </div>
+
+      {/* group filter pills */}
+      {deployments.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+          <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('deployments.list.filterAria')}>
+            {GROUP_PILLS.map((p) => {
+              const n = deployments.filter((d) => p.pred(d.state)).length
+              const active = groupFilter === p.key
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setGroupFilter(p.key)}
+                  aria-pressed={active}
+                  className={cn(
+                    'inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                    active
+                      ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong'
+                      : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim',
+                  )}
+                >
+                  {t(`deployments.filter.${p.key}`)} ({formatCount(n, locale)})
+                </button>
+              )
+            })}
           </div>
         </div>
-      </CardHeader>
-      <CardContent>
-        {deployments.length > 0 ? (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-enterprise-muted">{t('common.filter')}</span>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('deployments.list.filterAria')}>
-              {GROUP_PILLS.map((p) => {
-                const n = deployments.filter((d) => p.pred(d.state)).length
-                const active = groupFilter === p.key
-                return (
-                  <button
-                    key={p.key}
-                    type="button"
-                    onClick={() => setGroupFilter(p.key)}
-                    aria-pressed={active}
-                    className={cn(
-                      'inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
-                      active
-                        ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong'
-                        : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim',
-                    )}
-                  >
-                    {t(`deployments.filter.${p.key}`)} ({formatCount(n, locale)})
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ) : null}
-        {list.isLoading ? (
+      ) : null}
+
+      {list.isLoading ? (
+        <div className="p-4">
           <ListSkeleton count={3} />
-        ) : list.isError ? (
-          <ListError message={list.error instanceof Error ? list.error.message : t('deployments.error.loadDeployments')} onRetry={() => list.refetch()} />
-        ) : deployments.length === 0 ? (
+        </div>
+      ) : list.isError ? (
+        <div className="p-4">
+          <ListError message={formatApiError(list.error, t('deployments.error.loadDeployments'))} onRetry={() => list.refetch()} />
+        </div>
+      ) : deployments.length === 0 ? (
+        <div className="p-4">
           <ListEmpty
             variant="empty"
             illustration="deployments"
@@ -106,62 +112,64 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
               </Button>
             }
           />
-        ) : filtered.length === 0 ? (
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="p-4">
           <ListEmpty
             variant="filtered"
             illustration="search"
             title={t('deployments.list.noMatch')}
             onClearFilters={() => setGroupFilter('all')}
           />
-        ) : (
-          <div className="space-y-2 motion-list">
-            {filtered.map((d) => {
-              const dr = d as unknown as Record<string, unknown>
-              const dState = String(dr.state ?? 'unknown')
-              const polling = isDeploymentPollable(d.state)
-              const nameStr = String(dr.name ?? String(dr.id ?? '—'))
-              const idStr = String(dr.id ?? '')
-              return (
-                <ListRow
-                  key={String(dr.id ?? dr.name ?? '')}
-                  id={String(dr.id ?? '')}
-                  title={nameStr}
-                  titleMono
-                  badgeLabel={dState}
-                  stateDomain="deployment"
-                  primarySpec={`${String(dr.gpuType ?? '—')}×${String(dr.gpuCount ?? '—')}${polling ? ` · ${t('deployments.list.polling')}` : ''}`}
-                  createdAt={dr.createdAt}
-                  href={`/deployments/${String(dr.id ?? '')}`}
-                  ariaLabel={`${nameStr} ${dState} ${String(dr.gpuType ?? '')}×${String(dr.gpuCount ?? '')}`}
-                  action={
-                    <Link
-                      to={`/deployments/${String(dr.id ?? '')}`}
-                      className="inline-flex min-h-8 items-center justify-center whitespace-nowrap rounded-full border border-enterprise-border px-3 py-1 text-xs font-medium text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                    >
-                      {t('deployments.list.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                    </Link>
-                  }
-                  expandContent={
-                    <div className="space-y-2 font-mono text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-sans">{t('deployments.list.version')}</span>
-                        <CopyableId id={dr.versionId} />
-                        <span aria-hidden="true">·</span>
-                        <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
-                      </div>
-                      {dr.endpointUrl ? <div className="truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</div> : <div className="font-sans text-enterprise-muted">{t('deployments.list.noEndpoint')}</div>}
-                      <div className="flex flex-wrap gap-3 border-t border-enterprise-border pt-2">
-                        <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-sans text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
-                        <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-xs text-enterprise-indigo hover:text-[#6366F1]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
-                      </div>
-                    </div>
-                  }
-                />
-              )
-            })}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ) : (
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
+          {filtered.map((d, idx) => {
+            const dr = d as unknown as Record<string, unknown>
+            const dState = String(dr.state ?? 'unknown')
+            const polling = isDeploymentPollable(d.state)
+            const nameStr = String(dr.name ?? String(dr.id ?? '—'))
+            const idStr = String(dr.id ?? '')
+            const num = String(idx + 1).padStart(2, '0')
+            const h = humanStateLabel(dState, { t, domain: 'deployment' })
+            return (
+              <NumberedRow
+                key={idStr || nameStr}
+                num={num}
+                title={nameStr}
+                description={`${String(dr.gpuType ?? '—')}×${String(dr.gpuCount ?? '—')}${polling ? ` · ${t('deployments.list.polling')}` : ''}`}
+                href={`/deployments/${idStr}`}
+              >
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
+                  <CopyableId id={idStr} len={8} />
+                  <Link
+                    to={`/deployments/${idStr}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  >
+                    {t('deployments.list.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                  </Link>
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-enterprise-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="font-sans">{t('deployments.list.version')}</span>
+                    <CopyableId id={dr.versionId} />
+                  </span>
+                  <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
+                  {dr.endpointUrl ? (
+                    <span className="max-w-[40ch] truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</span>
+                  ) : (
+                    <span className="font-sans">{t('deployments.list.noEndpoint')}</span>
+                  )}
+                  <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
+                  <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
+                </span>
+              </NumberedRow>
+            )
+          })}
+        </BlueprintGrid>
+      )}
+    </>
   )
 }

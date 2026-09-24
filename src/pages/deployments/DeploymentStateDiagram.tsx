@@ -18,7 +18,7 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
   return (
     <>
       {/* 部署状态说明 — 折叠文档：状态机图/辅助状态/词汇表收进 details，不再占据首屏；原始枚举仅在此展示 */}
-      <details className="rounded-none border border-enterprise-border bg-enterprise-bg">
+      <details className="border-t border-enterprise-border bg-enterprise-bg">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
         <span>{t('deployments.stateMachine.detailsSummary')}</span>
         <span className="ml-auto text-enterprise-subtle" aria-hidden="true">?</span>
@@ -35,7 +35,7 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
             return (
               <div
                 key={s}
-                className={`relative p-3 ${present ? 'bg-[#6366F1]/15 ring-1 ring-inset ring-[#6366F1]/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}
+                className={`relative p-3 ${present ? 'bg-enterprise-indigo/15 ring-1 ring-inset ring-enterprise-indigo/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}
                 aria-label={`${s} ${cnt} deployments`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -65,7 +65,7 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
               const present = cnt > 0
               const h = humanStateLabel(s, { t, domain: 'deployment' })
               return (
-                <div key={s} className={`px-3 py-2 ${present ? 'bg-[#6366F1]/15 ring-1 ring-inset ring-[#6366F1]/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}>
+                <div key={s} className={`px-3 py-2 ${present ? 'bg-enterprise-indigo/15 ring-1 ring-inset ring-enterprise-indigo/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}>
                   <div className="flex items-center justify-between gap-1">
                     <span className={`text-xs font-medium tracking-tight ${present ? 'text-white font-bold' : 'text-enterprise-subtle'}`}>{h.label}</span>
                     <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-enterprise-indigo text-white font-bold' : 'bg-enterprise-border text-enterprise-subtle'}`}>{cnt}</span>
@@ -88,7 +88,7 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
             const present = cnt > 0
             const h = humanStateLabel(s, { t, domain: 'deployment' })
             return (
-              <span key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs ${present ? 'border-enterprise-indigo bg-[#6366F1]/15 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted opacity-70'}`}>
+              <span key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs ${present ? 'border-enterprise-indigo bg-enterprise-indigo/15 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted opacity-70'}`}>
                 <Badge variant={stateBadge(s)} className="font-mono text-xs scale-90" title={s}>{s}</Badge>
                 <span className="tabular-nums">{cnt}</span>
                 <span className="hidden font-sans sm:inline text-enterprise-subtle">{h.label}</span>
