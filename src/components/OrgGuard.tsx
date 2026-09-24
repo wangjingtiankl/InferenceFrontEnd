@@ -95,7 +95,7 @@ export function useOrgGuard({ titleKey, descKey, illustration, className, second
                 type="button"
                 variant="outline"
                 className="min-h-9 rounded-full px-4 text-xs font-medium"
-                onClick={() => openOrgPicker()}
+                onClick={openOrgPicker}
               >
                 {t('common.selectOrg')}
               </Button>

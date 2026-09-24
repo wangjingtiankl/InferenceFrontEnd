@@ -12,6 +12,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { makeQueryClient, seedOrg, resetOrg, flush } from './testkit'
 import { Observability } from './Observability'
 import { Deployments } from './Deployments'
+import { useOrg } from '@/stores/org'
+import { ORG_PICKER_EVENT, useOrgGuard, type OrgGuardFlavor, type OrgGuardResult } from '@/components/OrgGuard'
 
 // Partial mock — stores/locale pulls the real initReactI18next, so the i18n
 // instance still initializes; only the hook is stubbed to echo keys.
@@ -139,5 +141,78 @@ describe('Deployments — org with zero data', () => {
     // Empty list auto-expands the wizard — step-1 card is in the DOM.
     expect(container.querySelector('#deploy-step-1')).not.toBeNull()
     expect(text).not.toContain('common.errorTitle')
+  })
+})
+
+// —— Unified no-org states, exercised through OrgGuard's own interface. ——
+const GUARD_FLAVOR: OrgGuardFlavor = {
+  titleKey: 'training.noOrgTitle',
+  descKey: 'training.noOrgDesc',
+  illustration: 'training',
+}
+
+let guard: OrgGuardResult | null = null
+function GuardProbe() {
+  guard = useOrgGuard(GUARD_FLAVOR)
+  return <>{guard.node}</>
+}
+
+describe('OrgGuard — unified no-org states', () => {
+  it('missing org: per-page flavor + picker handoff button', async () => {
+    act(() => {
+      useOrg.setState({ orgs: [], activeOrgId: null, loading: false, error: null })
+    })
+    const onOpen = vi.fn()
+    window.addEventListener(ORG_PICKER_EVENT, onOpen)
+    const { container } = mountPage('/training', <GuardProbe />)
+
+    expect(guard?.state).toBe('missing')
+    const text = container.textContent ?? ''
+    expect(text).toContain('training.noOrgTitle')
+    expect(text).toContain('training.noOrgDesc')
+    expect(text).toContain('common.selectOrg')
+    // The select-org button hands off through the one ritual — event first.
+    act(() => {
+      container.querySelector('button')?.click()
+    })
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    window.removeEventListener(ORG_PICKER_EVENT, onOpen)
+  })
+
+  it('orgs fetch failed with empty cache: retry is visible', async () => {
+    act(() => {
+      useOrg.setState({ orgs: [], activeOrgId: null, loading: false, error: 'orgs.loadFailed: boom' })
+    })
+    const { container } = mountPage('/training', <GuardProbe />)
+
+    expect(guard?.state).toBe('error')
+    const text = container.textContent ?? ''
+    expect(text).toContain('orgs.loadFailed: boom')
+    expect(text).toContain('common.retry')
+    expect(text).not.toContain('common.selectOrg')
+  })
+
+  it('stale-but-usable orgs list: NOT blocked', async () => {
+    seedOrg()
+    act(() => {
+      useOrg.setState({ error: 'orgs.loadFailed: stale' })
+    })
+    const { container } = mountPage('/training', <GuardProbe />)
+
+    expect(guard?.state).toBe('ready')
+    expect(guard?.node).toBeNull()
+    expect(container.textContent ?? '').toBe('')
+  })
+
+  it('loading: skeleton action — no picker button yet', async () => {
+    act(() => {
+      useOrg.setState({ orgs: [], activeOrgId: null, loading: true, error: null })
+    })
+    const { container } = mountPage('/training', <GuardProbe />)
+
+    expect(guard?.state).toBe('loading')
+    const text = container.textContent ?? ''
+    expect(text).toContain('training.noOrgTitle')
+    expect(text).not.toContain('common.selectOrg')
   })
 })
