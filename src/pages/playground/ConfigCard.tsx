@@ -103,6 +103,12 @@ export function ConfigCard({
   // terminal stays in the first viewport; md+ always shows the full form.
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
 
+  // a failed deployments fetch must be visible on mobile — auto-open the
+  // collapsed controls once instead of hiding the only Retry behind them.
+  useEffect(() => {
+    if (deploymentsError) setMobileControlsOpen(true)
+  }, [deploymentsError])
+
   // persist advanced disclosure
   useEffect(() => {
     try {
@@ -222,9 +228,11 @@ export function ConfigCard({
                     ? t('playground.selectDeploymentPlaceholder')
                     : deploymentsLoaded
                       ? t('playground.noDeploymentsYet')
-                      : deploymentsPending
-                        ? t('playground.loadingDeployments')
-                        : t('playground.loadDeploymentsFailed')}
+                      : !activeOrgId
+                        ? t('playground.noOrg')
+                        : deploymentsPending
+                          ? t('playground.loadingDeployments')
+                          : t('playground.loadDeploymentsFailed')}
                 </option>
                 {streamableDeployments.length > 0 && (
                   <optgroup label={t('playground.readyGroup', { count: streamableDeployments.length })}>

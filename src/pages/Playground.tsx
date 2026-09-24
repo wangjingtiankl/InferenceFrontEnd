@@ -132,13 +132,7 @@ function PlaygroundInner() {
         </button>
       </div>
 
-      {activeTab === 'keys' && (
-        <KeysTab
-          keysData={keysQ.data}
-          keysError={keysQ.isError ? formatApiError(keysQ.error, t('playground.loadKeysFailed')) : null}
-          onKeysRetry={() => void keysQ.refetch()}
-        />
-      )}
+      {activeTab === 'keys' && <KeysTab keysData={keysQ.data} />}
       {activeTab === 'experience' && (
         <>
           <ConfigCard
