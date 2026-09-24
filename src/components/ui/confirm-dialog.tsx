@@ -45,10 +45,18 @@ export function ConfirmDialog({
       describedBy="confirm-desc"
       initialFocusRef={cancelRef}
       onKeyDown={(e, dialog) => {
-        // Enter confirms when focus is inside the dialog (Tab trap lives in Modal)
+        // Enter confirms when focus is inside the dialog (Tab trap lives in Modal) —
+        // but elements that activate on Enter natively (buttons, links, summary,
+        // submit-type inputs) keep their own click, so a focused Cancel still cancels.
         if (e.key === 'Enter' && !loading && dialog?.contains(document.activeElement)) {
-          e.preventDefault()
-          onConfirm()
+          const active = document.activeElement
+          const activatesOnEnter =
+            active instanceof HTMLElement &&
+            active.matches('button, a[href], summary, input[type="submit"], input[type="button"], input[type="image"], input[type="reset"]')
+          if (!activatesOnEnter) {
+            e.preventDefault()
+            onConfirm()
+          }
         }
       }}
       className="w-full max-w-md rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
