@@ -22,16 +22,62 @@ import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { countFileRows } from '@/lib/dataset-rows'
 
-// No-org CTA: Layout listens for 'togence:open-org-picker' and opens the
-// console org picker (incl. mobile org creation when no orgs exist).
+// No-org CTA with orgs to pick: Layout listens for 'togence:open-org-picker'
+// and opens the console org picker in the header.
 function openOrgSelector() {
   window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+}
+
+// No-org CTA with zero orgs: create one inline — the header's creation
+// control is hidden on mobile (hidden sm:flex), so the picker alone can't
+// start setup there.
+function OrgCreateAction() {
+  const { t } = useTranslation()
+  const { createOrg } = useOrg()
+  const { toast } = useToast()
+  const [name, setName] = useState('')
+  const [creating, setCreating] = useState(false)
+  return (
+    <form
+      className="flex w-full max-w-sm items-center gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const trimmed = name.trim()
+        if (!trimmed) return
+        setCreating(true)
+        try {
+          await createOrg(trimmed)
+        } catch (err) {
+          toast({ variant: 'error', title: t('common.failed'), description: formatApiError(err, t('common.failed')) })
+        } finally {
+          setCreating(false)
+        }
+      }}
+    >
+      <Input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder={t('layout.newOrgPlaceholder')}
+        aria-label={t('layout.newOrgNameAria')}
+        autoFocus
+        className="h-11 min-w-0 flex-1"
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={!name.trim() || creating}
+        className="min-h-11 shrink-0 rounded-full px-5 text-sm font-medium"
+      >
+        {t('layout.create')}
+      </Button>
+    </form>
+  )
 }
 
 export function Datasets() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -156,14 +202,18 @@ export function Datasets() {
           description={t('datasets.noOrgDesc')}
           className="m-4"
           action={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 rounded-full px-5 text-sm font-medium"
-              onClick={openOrgSelector}
-            >
-              {t('common.selectOrg')}
-            </Button>
+            orgsLoading ? null : orgs.length === 0 ? (
+              <OrgCreateAction />
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-full px-5 text-sm font-medium"
+                onClick={openOrgSelector}
+              >
+                {t('common.selectOrg')}
+              </Button>
+            )
           }
         />
       </BlueprintShell>
