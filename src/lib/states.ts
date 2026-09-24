@@ -112,6 +112,17 @@ export const TRAINING_STEPPER_FLOW = [
   'completed',
 ] as const satisfies readonly TrainingState[]
 
+/** Cancel-able window — TRAINING_ACTIVE_STATES minus the no-return tail
+ *  (finalizing is already committing output; cancelling is the request itself).
+ *  Shared by the job list rows and the job detail actions. */
+export const TRAINING_CANCELLABLE_STATES: ReadonlySet<TrainingState> = new Set<TrainingState>([
+  'queued',
+  'provisioning',
+  'initializing',
+  'running',
+  'checkpointing',
+])
+
 const TRAINING_ACTIVE: ReadonlySet<TrainingState> = new Set<TrainingState>(TRAINING_ACTIVE_STATES)
 
 const TRAINING_TERMINAL: ReadonlySet<TrainingState> = new Set<TrainingState>(TRAINING_TERMINAL_STATES)
