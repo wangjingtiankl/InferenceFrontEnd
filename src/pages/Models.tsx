@@ -151,7 +151,9 @@ export function Models() {
     if (list.isSuccess && count === 0) setFormOpen(true)
   }, [list.isSuccess, count])
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
         <div className="space-y-0">

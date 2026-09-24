@@ -42,7 +42,7 @@ function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, un
 export function EvalDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const { runId } = useParams<{ runId: string }>()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -104,7 +104,9 @@ export function EvalDetail() {
     }
   }
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
         {orgsError ? (

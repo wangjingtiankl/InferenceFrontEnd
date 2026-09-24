@@ -79,7 +79,7 @@ export function Reservations() {
   const { t } = useTranslation()
   const tr = t as unknown as TranslateFn
   const { locale } = useLocale()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -237,7 +237,9 @@ export function Reservations() {
 
   const reservationRows = reservations.data ?? []
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
         <div className="space-y-0">

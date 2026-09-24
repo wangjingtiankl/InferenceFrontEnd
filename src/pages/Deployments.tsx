@@ -24,7 +24,7 @@ import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
 export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const [searchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()
@@ -52,7 +52,9 @@ export function Deployments() {
     if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('selectGpu')) setWizardOpen(true)
   }, [searchParams])
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">

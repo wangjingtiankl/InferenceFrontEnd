@@ -35,7 +35,7 @@ const SCOPE_LABEL_KEYS: Record<string, string> = {
 export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
   const [searchParams] = useSearchParams()
@@ -159,7 +159,9 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     },
   )
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     const empty = orgsError ? (
       <ListError message={orgsError} onRetry={refreshOrgs} />
     ) : (

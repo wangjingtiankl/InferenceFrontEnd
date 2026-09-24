@@ -28,7 +28,7 @@ export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -76,7 +76,9 @@ export function TrainingDetail() {
     },
   )
 
-  if (!activeOrgId)
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0))
     return (
       <BlueprintShell>
         <div className="space-y-0">

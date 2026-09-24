@@ -22,7 +22,7 @@ import { JobList } from './training/JobList'
 export function Training() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
   const [searchParams, setSearchParams] = useSearchParams()
   const filterState = searchParams.get('state') ?? ''
   const setFilterState = (v: string) => {
@@ -60,7 +60,9 @@ export function Training() {
   const jobsQ = useJobsList(filterState)
   const { count, isPolling } = jobsQ
 
-  if (!activeOrgId) {
+  // Org list fetch failed with nothing usable cached — retry before any
+  // org-scoped content; a stale-but-usable orgs list is not blocked.
+  if (!activeOrgId || (orgsError && orgs.length === 0)) {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
