@@ -23,10 +23,9 @@ import { formatCount } from '@/lib/format'
 import { countFileRows } from '@/lib/dataset-rows'
 
 // No-org CTA: Layout listens for 'togence:open-org-picker' and opens the
-// console org picker (incl. mobile creation); header focus is the fallback.
+// console org picker (incl. mobile org creation when no orgs exist).
 function openOrgSelector() {
   window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-  document.querySelector<HTMLSelectElement>('header select')?.focus()
 }
 
 export function Datasets() {
