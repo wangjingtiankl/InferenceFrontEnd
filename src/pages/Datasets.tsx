@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
@@ -8,7 +9,8 @@ import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/badge'
+import { ListSkeleton, ListError, EmptyState } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { AlertCircle, ChevronDown } from '@/components/ui/icon'
 import { useToast } from '@/components/ui/toast'
@@ -143,14 +145,20 @@ export function Datasets() {
             descriptionKey="datasets.headerDesc"
           />
         </div>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('datasets.noOrgTitle')}</p>
-          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('datasets.noOrgDesc')}</p>
-          <a
-            href="/"
-            className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-          >{t('datasets.selectOrg')}</a>
-        </div>
+        <EmptyState
+          illustration="datasets"
+          title={t('datasets.noOrgTitle')}
+          description={t('datasets.noOrgDesc')}
+          className="m-4"
+          action={
+            <Link
+              to="/"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('common.selectOrg')}
+            </Link>
+          }
+        />
       </BlueprintShell>
     )
   }
@@ -189,6 +197,9 @@ export function Datasets() {
             descriptionKey="datasets.headerDescLong"
             actions={
               <>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                  {t('datasets.count', { count: formatCount(count, locale) })}
+                </Badge>
                 <Button
                   type="button"
                   variant="secondary"
@@ -335,11 +346,7 @@ export function Datasets() {
                   ) : null}
                 </div>
               </form>
-              {err && (
-                <div role="alert" className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs text-enterprise-danger">
-                  <span className="text-xs break-all">{err}</span>
-                </div>
-              )}
+              {err && <ListError message={err} />}
               {ok && <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text">{ok}</div>}
             </div>
           </BlueprintGridCell>
@@ -360,7 +367,7 @@ export function Datasets() {
               <button
                 type="button"
                 onClick={() => setFormatFilter('all')}
-                className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
+                className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === 'all' ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
                 aria-pressed={formatFilter === 'all'}
               >{t('datasets.filter.all')}</button>
               {formats.map((f) => (
@@ -368,7 +375,7 @@ export function Datasets() {
                   key={f}
                   type="button"
                   onClick={() => setFormatFilter(f)}
-                  className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
+                  className={`inline-flex h-7 items-center rounded-full border px-3 text-xs tabular-nums transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${formatFilter === f ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text'}`}
                   aria-pressed={formatFilter === f}
                 >
                   {f}
@@ -387,70 +394,44 @@ export function Datasets() {
 
         {/* list — blueprint grid with PricingRow/NumberedRow density */}
         {list.isLoading ? (
-          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-            {[0, 1, 2].map((i) => (
-              <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
-                <div className="flex items-center gap-4">
-                  <Skeleton variant="shimmer" className="h-4 w-8 shrink-0 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton variant="shimmer" className="h-3 w-32" />
-                    <Skeleton variant="shimmer" className="h-3 w-48" />
-                  </div>
-                </div>
-              </BlueprintGridCell>
-            ))}
-          </BlueprintGrid>
+          <ListSkeleton count={3} className="m-4" />
         ) : list.isError ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('datasets.loadFailed.title')}</p>
-            <p className="mt-1 text-xs leading-5 text-enterprise-muted">
-              {t('datasets.loadFailed.desc')}
-            </p>
-            <p className="mt-1 text-xs break-all text-enterprise-muted">
-              {formatApiError(list.error, t('datasets.loadFailed.title'))}
-            </p>
-            <button
-              type="button"
-              onClick={() => list.refetch()}
-              className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-            >{t('common.retry')}</button>
-          </div>
+          <ListError message={formatApiError(list.error, t('datasets.loadFailed.title'))} onRetry={() => list.refetch()} className="m-4" />
         ) : datasets.length === 0 ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('datasets.empty.noDatasets')}</p>
-            <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-enterprise-muted">
-              {t('datasets.empty.desc')}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setFormOpen(true)
-                window.setTimeout(() => {
-                  const el = document.getElementById('ds-name') as HTMLInputElement | null
-                  el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-                  el?.focus()
-                }, 60)
-              }}
-              className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-            >
-              {t('datasets.empty.createFirst')}
-            </button>
-          </div>
+          <EmptyState
+            illustration="datasets"
+            title={t('datasets.empty.noDatasets')}
+            description={t('datasets.empty.desc')}
+            className="m-4"
+            action={
+              <Button
+                type="button"
+                className="min-h-11 rounded-full px-5 text-sm font-medium"
+                onClick={() => {
+                  setFormOpen(true)
+                  window.setTimeout(() => {
+                    const el = document.getElementById('ds-name') as HTMLInputElement | null
+                    el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+                    el?.focus()
+                  }, 60)
+                }}
+              >
+                {t('datasets.empty.createFirst')}
+              </Button>
+            }
+          />
         ) : filteredDatasets.length === 0 ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('datasets.empty.noMatches')}</p>
-            <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('datasets.noMatchDesc')}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setQ('')
-                setFormatFilter('all')
-              }}
-              className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
-            >
-              {t('datasets.empty.clearFilters')}
-            </button>
-          </div>
+          <EmptyState
+            variant="filtered"
+            illustration="search"
+            title={t('datasets.empty.noMatches')}
+            description={t('datasets.noMatchDesc')}
+            className="m-4"
+            onClearFilters={() => {
+              setQ('')
+              setFormatFilter('all')
+            }}
+          />
         ) : (
           <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
             {filteredDatasets.map((d, idx) => {
