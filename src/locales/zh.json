@@ -82,7 +82,6 @@
   },
   "common": {
     "breadcrumb": "面包屑",
-    "back": "返回",
     "clearFilters": "清除筛选",
     "tryAdjustFilters": "尝试调整筛选条件或清除筛选后重试。",
     "retry": "重试",
