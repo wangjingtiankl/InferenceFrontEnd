@@ -72,7 +72,13 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
   return q ? `${url}${url.includes('?') ? '&' : '?'}${q}` : url
 }
 
-function parseRetryAfter(res: Response): number | null {
+/**
+ * THE single Retry-After parse path — header seconds to a number, null when
+ * absent or non-numeric. Consumed by the error parser, gatewayFetch, and the
+ * caller-layer request policy (src/lib/request-policy.ts); nothing else reads
+ * the header.
+ */
+export function parseRetryAfter(res: Response): number | null {
   const v = res.headers.get('Retry-After')
   if (!v) return null
   const n = Number(v)
@@ -128,51 +134,78 @@ async function parseError(res: Response): Promise<never> {
   throw err
 }
 
-async function parseErrorInner(res: Response): Promise<never> {
-  const retryAfter = parseRetryAfter(res)
+/**
+ * THE single wire-error classifier — parseErrorInner and gatewayFetch both
+ * build their typed errors here, so every dialect maps to exactly one class on
+ * either path (the caller-layer policy inherits the same table):
+ *   {error:{type,code,…}}  gateway       → GatewayApiError
+ *   {error:{code,…}}       SaasKit, no type → ApiError
+ *   {code,message,…}       SaasKit flat  → ApiError
+ *   unrecognized / malformed JSON, raw text → ApiError `http.${status}`
+ * `text` is the response body read exactly once by the caller — JSON is probed
+ * from that text in place, so an unrecognized or malformed body keeps its raw
+ * message on the fallback instead of degrading to the status text.
+ */
+function classifyErrorBody(res: Response, text: string, retryAfter: number | null): ApiError | GatewayApiError {
   // Correlation ids ride every response — x-request-id is gateway-issued,
-  // x-trace-id is core-mounted; the error envelope's error.request_id is
-  // the same gateway id (body first, header as fallback for envelopes
-  // minted before the handler ran).
-  const bodyRef = { requestId: undefined as string | undefined }
-  const corr = {
-    get requestId() {
-      return bodyRef.requestId ?? res.headers.get('x-request-id')
-    },
-    traceId: res.headers.get('x-trace-id'),
-  }
+  // x-trace-id is core-mounted; the error envelope's error.request_id is the
+  // same gateway id and wins over the header (envelopes minted before the
+  // handler ran carry only the body copy).
+  const traceId = res.headers.get('x-trace-id')
+  let requestId = res.headers.get('x-request-id')
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) {
-    const body = (await res.json().catch(() => null)) as unknown
+    let body: unknown = null
+    try {
+      body = JSON.parse(text)
+    } catch {
+      // malformed JSON — the raw text is the message (text fallback below)
+    }
     if (body && typeof body === 'object' && 'error' in body) {
-      const inner = (body as { error?: unknown }).error
+      const inner: unknown = body.error
       if (inner && typeof inner === 'object') {
+        // wire fields of the two nested dialects — probed by type below
         const e = inner as { type?: unknown; code?: unknown; message?: unknown; details?: unknown; request_id?: unknown }
-        if (typeof e.request_id === 'string') bodyRef.requestId = e.request_id
+        if (typeof e.request_id === 'string') requestId = e.request_id
         // `error.type` exists only in the OpenAI-shaped gateway envelope; the
         // SaasKit control-plane envelope {success:false,error:{code,message,details?}}
         // carries no type and maps to ApiError.
         if (typeof e.type === 'string' && typeof e.code === 'string') {
-          throw new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter, corr)
+          return new GatewayApiError(inner as GatewayError['error'], res.status, retryAfter, { requestId, traceId })
         }
         if (typeof e.code === 'string') {
-          throw new ApiError({
+          return new ApiError({
             code: e.code,
             message: typeof e.message === 'string' ? e.message : res.statusText,
             status: res.status,
             details: e.details,
             retryAfter,
-          }, corr)
+          }, { requestId, traceId })
         }
       }
     }
     if (body && typeof body === 'object' && 'code' in body) {
+      // flat SaasKit dialect — spread into the ErrorEnvelope constructor arg
       const e = body as ErrorEnvelope
-      throw new ApiError({ ...e, status: e.status ?? res.status, retryAfter }, corr)
+      return new ApiError({ ...e, status: e.status ?? res.status, retryAfter }, { requestId, traceId })
     }
   }
+  return new ApiError({ code: `http.${res.status}`, message: text || res.statusText, status: res.status, retryAfter }, { requestId, traceId })
+}
+
+/**
+ * Shared error-shape normalizer for a non-OK response: the gateway dialect
+ * ({error:{type,code,…}}), the SaasKit dialects ({error:{code,…}} and flat
+ * {code,message,…}), unrecognized JSON, and raw text bodies all become
+ * GatewayApiError / ApiError here. Exported for the caller-layer request
+ * policy (src/lib/request-policy.ts) so pages never probe envelopes
+ * themselves; parseError wraps this with the 5xx client report for apiFetch.
+ */
+export async function parseErrorInner(res: Response): Promise<never> {
+  // ONE body read — the classifier probes JSON from this text, so an
+  // unrecognized or malformed JSON body keeps its raw message on the fallback.
   const text = await res.text().catch(() => res.statusText)
-  throw new ApiError({ code: `http.${res.status}`, message: text || res.statusText, status: res.status, retryAfter }, corr)
+  throw classifyErrorBody(res, text, parseRetryAfter(res))
 }
 
 /**
@@ -235,6 +268,15 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
 /**
  * Gateway fetch — Bearer sk-* auth (cookie is ignored on /v1/*).
  * `model` field = deployment `name` (not id), see frontend-contract.md §7.3.
+ *
+ * Non-OK contract: every non-OK response is consumed here and thrown as a
+ * typed ApiError / GatewayApiError from `classifyErrorBody` (same dialect
+ * table as parseErrorInner — unrecognized bodies keep their raw text as
+ * `message`), with the 5xx client report. Callers only ever receive `ok`
+ * responses (2xx JSON or `text/event-stream` pass through untouched). Still
+ * retry-free: 503 cold_start + 429 arrive as typed errors like any other
+ * non-OK and are the caller-layer policy's (src/lib/request-policy.ts)
+ * business per frontend-contract §4.3.
  */
 export async function gatewayFetch(path: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const url = buildUrl(path)
@@ -254,21 +296,19 @@ export async function gatewayFetch(path: string, apiKey: string, body: unknown, 
     reportError(err, 'api_error', { extra: { endpoint: path } })
     throw err
   }
-  if (!res.ok && res.headers.get('content-type')?.includes('application/json')) {
-    // Let caller read SSE vs error. For non-SSE, throw parsed.
-    // SSE 200 responses are not thrown; caller branches on content-type text/event-stream.
-    // 503 cold_start + 429 rate-limit are handled by caller via res.status + Retry-After per §4.3.
-    const clone = res.clone()
-    const j = (await clone.json().catch(() => null)) as unknown
-    if (j && typeof j === 'object' && 'error' in j) {
-      const g = j as GatewayError
-      const err = new GatewayApiError(g.error, res.status, parseRetryAfter(res), {
-        requestId: res.headers.get('x-request-id'),
-        traceId: res.headers.get('x-trace-id'),
-      })
-      if (res.status >= 500) reportError(err, 'api_error', { extra: { endpoint: path } })
-      throw err
-    }
+  // Non-OK is an error either way: classify through THE shared error parser —
+  // the same dialect table as parseErrorInner — so a SaasKit {error:{code}}
+  // envelope throws ApiError here exactly as on the parseError path (one class
+  // per dialect; the runner's ApiError handling — validation-field focus — is
+  // reached for both). 200 responses pass through untouched, SSE included —
+  // the caller branches on content-type text/event-stream. 503 cold_start +
+  // 429 rate-limit remain the caller-layer policy's (src/lib/request-policy.ts)
+  // business per §4.3 — they arrive as typed errors like any other non-OK.
+  if (!res.ok) {
+    const text = await res.text().catch(() => res.statusText)
+    const err = classifyErrorBody(res, text, parseRetryAfter(res))
+    if (res.status >= 500) reportError(err, 'api_error', { extra: { endpoint: path } })
+    throw err
   }
   return res
 }
@@ -355,8 +395,9 @@ export function sseParseStream(): (chunk: string, flush?: boolean) => SSEEvent[]
 // readSSE yields one SSEEvent per dispatched frame — `event` is the wire event
 // type ('message' for anonymous data:-only frames), `data` the joined payload.
 // 503 cold_start / 429 retryAfter are transport-level: gatewayFetch throws
-// GatewayApiError (JSON) or caller checks res.status + Retry-After before
-// entering this generator (see Playground run()). Mid-stream error events
+// typed ApiError / GatewayApiError for every non-OK response, and the
+// caller-layer policy (src/lib/request-policy.ts) holds/retries and arms
+// countdowns before this generator runs. Mid-stream error events
 // (data: {"error":…}) surface as frame.data for the caller to parse.
 export async function* readSSE(res: Response): AsyncGenerator<SSEEvent, void, unknown> {
   if (!res.body) return

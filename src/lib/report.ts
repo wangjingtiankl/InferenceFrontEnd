@@ -16,7 +16,10 @@
  * - Content discipline: message/stack are error text only, capped here AND
  *   at ingest; `path` is the SPA pathname only (never query — orgId and
  *   worse can ride it); no request bodies, response bodies, cookies,
- *   headers, or storage values are ever sent.
+ *   headers, or storage values are ever sent. Wire errors
+ *   (ApiError/GatewayApiError) are message/stack-suppressed entirely — their
+ *   message IS response text (envelope message or raw body) and their stack
+ *   repeats it — they beacon the fixed `name: code (HTTP status)` label only.
  * - Client-side throttle + dedup: a crash loop cannot beacon-storm the
  *   endpoint — MAX_PER_SESSION total, MAX_PER_WINDOW per WINDOW_MS, and the
  *   same (kind + message + path) dedups inside a window.
@@ -149,6 +152,16 @@ export function reportClientEvent(input: ClientEventInput): void {
  * Normalize an unknown thrown value into a client event. Correlation ids
  * are picked up duck-typed — ApiError/GatewayApiError carry `requestId`,
  * `traceId`, `status` captured off the failing response.
+ *
+ * Wire errors (duck-typed `code: string` + `status: number` — the shape both
+ * transport classes carry by construction; this module cannot import api.ts,
+ * which imports it) never contribute text: their `message` is server response
+ * text (envelope message, or the raw body for unrecognized payloads) and V8
+ * `stack` repeats that message on its first line. They beacon the fixed
+ * `name: code (HTTP status)` label instead — code + status + correlation ids,
+ * zero response text, on every reporting path. Display is untouched: the
+ * thrown error keeps its message; only this reporter substitutes. Non-wire
+ * errors (client-side exceptions) keep message + stack.
  */
 export function reportError(
   err: unknown,
@@ -156,14 +169,18 @@ export function reportError(
   fields: Omit<ClientEventInput, 'eventKind' | 'message' | 'stack'> = {},
 ): void {
   const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : 'non-error thrown')
-  const corr = err as { requestId?: string; traceId?: string; status?: number }
+  const corr = err as { requestId?: string; traceId?: string; code?: unknown; status?: unknown }
+  const wireCode = typeof corr.code === 'string' ? corr.code : null
+  const wireStatus = typeof corr.status === 'number' ? corr.status : null
+  const wireLabel =
+    wireCode !== null && wireStatus !== null ? `${e.name}: ${wireCode} (HTTP ${wireStatus})` : null
   reportClientEvent({
     eventKind,
-    message: `${e.name}: ${e.message}`.slice(0, MAX_MESSAGE),
-    stack: e.stack,
+    message: (wireLabel ?? `${e.name}: ${e.message}`).slice(0, MAX_MESSAGE),
+    stack: wireLabel === null ? e.stack : undefined,
     requestId: fields.requestId ?? corr.requestId,
     traceId: fields.traceId ?? corr.traceId,
-    httpStatus: fields.httpStatus ?? (typeof corr.status === 'number' ? corr.status : undefined),
+    httpStatus: fields.httpStatus ?? (wireStatus ?? undefined),
     extra: fields.extra,
   })
 }

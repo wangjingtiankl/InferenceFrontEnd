@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { gatewayFetch, readSSE, GatewayApiError, ApiError } from '@/lib/api'
+import { requestWithPolicy } from '@/lib/request-policy'
 import { useOrg } from '@/stores/org'
-import type { GatewayError } from '@/types/api'
 import { MOCK_DEMO_KEY, clamp, errText } from './shared'
 import type { ModelRoute } from './shared'
 
@@ -121,6 +121,16 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     }
   }
 
+  // Cold + retry display state — reset at run start, on success, and on clear.
+  // Clearing a cold hold mid-run is policy-owned (request-policy onColdStartEnd).
+  function resetTransientStates() {
+    setColdStart(null)
+    clearColdCountdown()
+    clearRetryCountdown()
+    setRetryAfter(null)
+    setRetryCountdown(null)
+  }
+
   function handleClear() {
     undoRef.current = { output, rawEvents: [...rawEvents], err, errCode, errStatus, ttfbMs, totalMs }
     setOutput('')
@@ -132,11 +142,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     setTotalMs(null)
     setIsStreaming(false)
     resetFollow()
-    setColdStart(null)
-    clearColdCountdown()
-    clearRetryCountdown()
-    setRetryAfter(null)
-    setRetryCountdown(null)
+    resetTransientStates()
     setShowUndo(true)
     if (undoTimeoutRef.current !== null) window.clearTimeout(undoTimeoutRef.current)
     undoTimeoutRef.current = window.setTimeout(() => setShowUndo(false), 5000)
@@ -185,11 +191,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     setErr(null)
     setErrCode(null)
     setErrStatus(null)
-    setColdStart(null)
-    clearColdCountdown()
-    clearRetryCountdown()
-    setRetryAfter(null)
-    setRetryCountdown(null)
+    resetTransientStates()
     setOutput('')
     setRawEvents([])
     // streaming feedback timing init
@@ -227,97 +229,28 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     const doFetch = (signal: AbortSignal) => gatewayFetch(path, apiKey.trim(), body, signal)
 
     try {
-      let res: Response
-      try {
-        res = await doFetch(ac.signal)
-      } catch (e) {
-        if (e instanceof GatewayApiError && e.status === 503) {
-          const ra = Number.isFinite(e.retryAfter as number) && (e.retryAfter as number) > 0 ? (e.retryAfter as number) : 5
-          const holdMs = ra * 1000
+      // Request policy (src/lib/request-policy.ts) owns the §4.3 caller-layer
+      // contract: 503 cold-start hold + single abortable retry, 429 countdown
+      // arming, and typed errors for non-OK responses. The hooks below are the
+      // display side of that contract.
+      const res = await requestWithPolicy(doFetch, {
+        signal: ac.signal,
+        onColdStartHold: (seconds) => {
           setColdStart(t('playground.errors.coldStart'))
-          startColdCountdown(ra)
-          await new Promise<void>((resolve, reject) => {
-            const timeoutId = setTimeout(resolve, holdMs)
-            ac.signal.addEventListener(
-              'abort',
-              () => {
-                clearTimeout(timeoutId)
-                reject(new DOMException('Aborted', 'AbortError'))
-              },
-              { once: true },
-            )
-          })
-          if (ac.signal.aborted) throw new DOMException('Aborted', 'AbortError')
-          // retry once
-          res = await doFetch(ac.signal)
+          startColdCountdown(seconds)
+        },
+        onColdStartEnd: () => {
           setColdStart(null)
           clearColdCountdown()
-        } else {
-          throw e
-        }
-      }
-
-      // non-thrown 503/429 (non-JSON body) — handle status directly
-      if (res.status === 503) {
-        const raRaw = Number(res.headers.get('Retry-After') ?? '5')
-        const retryAfterVal = Number.isFinite(raRaw) && raRaw > 0 ? raRaw : 5
-        const holdMs = retryAfterVal * 1000
-        setColdStart(t('playground.errors.coldStart'))
-        startColdCountdown(retryAfterVal)
-        await new Promise<void>((resolve, reject) => {
-          const timeoutId = setTimeout(resolve, holdMs)
-          ac.signal.addEventListener(
-            'abort',
-            () => {
-              clearTimeout(timeoutId)
-              reject(new DOMException('Aborted', 'AbortError'))
-            },
-            { once: true },
-          )
-        })
-        if (ac.signal.aborted) throw new DOMException('Aborted', 'AbortError')
-        res = await doFetch(ac.signal)
-        setColdStart(null)
-        clearColdCountdown()
-      }
-
-      if (res.status === 429) {
-        const raHeader = res.headers.get('Retry-After')
-        const ra = raHeader ? Number(raHeader) : null
-        const parsedRa = ra !== null && Number.isFinite(ra) && ra > 0 ? ra : null
-        let code = 'api-gateway.TOKEN_RATE_LIMITED'
-        try {
-          const j = (await res.clone().json()) as { error?: { code?: string } }
-          if (j?.error?.code) code = j.error.code
-        } catch {
-          // ignore
-        }
-        throw new GatewayApiError(
-          { type: 'rate_limit_error', message: t('playground.errors.rateLimited', { sec: parsedRa ?? '?' }), code, param: null, retry_after: parsedRa },
-          429,
-          parsedRa,
-        )
-      }
-
-      if (!res.ok) {
-        const ct = res.headers.get('content-type') ?? ''
-        if (ct.includes('application/json')) {
-          const j = (await res.clone().json().catch(() => null)) as unknown
-          if (j && typeof j === 'object' && j !== null && 'error' in j) {
-            const maybe = j as { error: unknown }
-            if (maybe.error && typeof maybe.error === 'object' && 'code' in maybe.error && 'message' in maybe.error) {
-              const g = maybe.error as GatewayError['error']
-              throw new GatewayApiError(g, res.status, Number(res.headers.get('Retry-After') ?? 0) || null)
-            }
+        },
+        onRateLimited: (seconds) => {
+          if (seconds !== null && Number.isFinite(seconds) && seconds > 0) startRetryCountdown(seconds)
+          else {
+            setRetryAfter(seconds)
+            setRetryCountdown(seconds)
           }
-          if (j && typeof j === 'object' && j !== null && 'code' in j && 'message' in j) {
-            const env = j as { code: string; message: string; status?: number; details?: unknown }
-            throw new ApiError({ code: env.code, message: env.message, status: env.status ?? res.status, details: env.details, retryAfter: Number(res.headers.get('Retry-After') ?? 0) || null })
-          }
-        }
-        const bodyText = await res.text().catch(() => res.statusText)
-        throw new ApiError({ code: `http.${res.status}`, message: bodyText.slice(0, 800) || res.statusText, status: res.status, retryAfter: Number(res.headers.get('Retry-After') ?? 0) || null })
-      }
+        },
+      })
 
       const ct = res.headers.get('content-type') ?? ''
       const wantsSSE = stream && ct.includes('text/event-stream')
@@ -331,8 +264,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
           const elapsedEmpty = Math.round(performance.now() - startTimeRef.current)
           setTtfbMs(elapsedEmpty)
           setTotalMs(elapsedEmpty)
-          setColdStart(null)
-          clearColdCountdown()
           return
         }
         try {
@@ -348,38 +279,22 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setTotalMs(elapsed)
       }
       // success clears transient states
-      setColdStart(null)
-      clearColdCountdown()
-      clearRetryCountdown()
-      setRetryAfter(null)
-      setRetryCountdown(null)
+      resetTransientStates()
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
         setErr(t('playground.errors.aborted'))
         setErrCode('aborted')
         setErrStatus(null)
-        clearColdCountdown()
-        setColdStart(null)
         return
       }
       if (e instanceof GatewayApiError) {
         // textual before color — err string always carries code:message
         if (e.status === 429 || e.code.includes('TOKEN_RATE_LIMITED') || e.code.includes('RATE_LIMIT')) {
-          const ra = e.retryAfter ?? null
-          if (ra !== null && Number.isFinite(ra) && ra > 0) startRetryCountdown(ra)
-          else {
-            setRetryAfter(ra)
-            setRetryCountdown(ra)
-          }
           setErr(errText(e.code, e.message))
           setErrCode(e.code)
           setErrStatus(e.status)
-          clearColdCountdown()
-          setColdStart(null)
         } else if (e.status === 503 || e.code.includes('COLD_START') || e.code.toLowerCase().includes('cold_start')) {
           // if retry already attempted and still 503, surface without second retry
-          clearColdCountdown()
-          setColdStart(null)
           setErr(`${errText(e.code, e.message)} ${t('playground.retryAfter', { sec: e.retryAfter ?? 5 })}`)
           setErrCode(e.code)
           setErrStatus(e.status)
@@ -387,8 +302,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
           setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
           setErrCode(e.code)
           setErrStatus(e.status)
-          clearColdCountdown()
-          setColdStart(null)
           // Mock 模式下 401 基本是 localStorage 里的历史密钥已随 mock 重启失效 —
           // 直接换上演示密钥，避免 dogfood 首跑卡死在 AUTH_MISSING。
           if (e.status === 401 && MOCK_DEMO_KEY && apiKey.trim() !== MOCK_DEMO_KEY) {
@@ -402,9 +315,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
         setErrCode(e.code)
         setErrStatus(e.status)
-        if (e.status === 429 && e.retryAfter) startRetryCountdown(e.retryAfter)
-        clearColdCountdown()
-        setColdStart(null)
         // focus validation fields if applicable
         if (e.code.includes('MODEL_FIELD_MISSING')) window.setTimeout(() => deploymentRef.current?.focus(), 0)
         if (e.code.includes('AUTH_MISSING')) window.setTimeout(() => apiKeyRef.current?.focus(), 0)
@@ -414,8 +324,6 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       setErr(msg)
       setErrCode(null)
       setErrStatus(null)
-      clearColdCountdown()
-      setColdStart(null)
     } finally {
       setLoading(false)
       setIsStreaming(false)

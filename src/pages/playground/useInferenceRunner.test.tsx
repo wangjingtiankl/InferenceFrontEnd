@@ -38,7 +38,7 @@ function jsonResponse(text: string, status = 200, headers: Record<string, string
     ok: status >= 200 && status < 300,
     headers: fakeHeaders({ 'content-type': 'application/json', ...headers }),
     text: async () => text,
-    clone: () => ({ json: async () => JSON.parse(text) }),
+    json: async () => JSON.parse(text),
   } as unknown as Response
 }
 
