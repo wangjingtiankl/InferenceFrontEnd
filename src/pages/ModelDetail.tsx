@@ -565,8 +565,8 @@ export function ModelDetail() {
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
                   <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
-                    <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums">
-                      {polledVersion.lifecycleState}
+                    <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums" title={polledVersion.lifecycleState}>
+                      {humanStateLabel(polledVersion.lifecycleState, { t }).label}
                     </Badge>
                     <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
                     {polledVersion.lifecycleState === 'available' ? (
