@@ -199,20 +199,10 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
       <Button
         type="submit"
         className="w-full rounded-full motion-reduce:transition-none"
-        disabled={loading || !validPhone || !validCode}
-        aria-busy={loading}
+        loading={loading}
+        disabled={!validPhone || !validCode}
       >
-        {loading ? (
-          <>
-            <span
-              className="mr-2 inline-block h-3 w-3 motion-safe:animate-spin motion-reduce:animate-none rounded-full border-2 border-white/30 border-t-white"
-              aria-hidden
-            />
-            {mode === 'register' ? t('auth.creating') : t('auth.loggingIn')}
-          </>
-        ) : (
-          mode === 'register' ? t('auth.register') : t('auth.login')
-        )}
+        {mode === 'register' ? t('auth.register') : t('auth.login')}
       </Button>
     </form>
   )
