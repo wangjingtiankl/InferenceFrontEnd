@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { apiKeysKeys, fetchApiKeys, createApiKey, revokeApiKey } from '@/lib/resources/apiKeys'
@@ -35,7 +36,8 @@ const SCOPE_LABEL_KEYS: Record<string, string> = {
 export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'keys.selectOrgToManage', descKey: 'keys.chooseOrg' })
   const qc = useQueryClient()
   const { toast } = useToast()
   const [searchParams] = useSearchParams()
@@ -159,28 +161,8 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     },
   )
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
-    const empty = orgsError ? (
-      <ListError message={orgsError} onRetry={refreshOrgs} />
-    ) : (
-      <EmptyState
-        illustration="generic"
-        title={t('keys.selectOrgToManage')}
-        description={t('keys.chooseOrg')}
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-9 rounded-full px-4 text-xs font-medium"
-            onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-          >
-            {t('common.selectOrg')}
-          </Button>
-        }
-      />
-    )
+  if (orgGuard.state !== 'ready') {
+    const empty = orgGuard.node
     if (embedded) return <div className="space-y-4">{empty}</div>
     return (
       <BlueprintShell>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
@@ -42,7 +43,8 @@ function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, un
 export function EvalDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', className: 'm-4' })
   const { runId } = useParams<{ runId: string }>()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -104,28 +106,10 @@ export function EvalDetail() {
     }
   }
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
-        {orgsError ? (
-          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-        ) : (
-        <EmptyState
-          title={t('common.noOrgTitle')}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-9 rounded-full px-4 text-xs font-medium"
-              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-            >
-              {t('common.selectOrg')}
-            </Button>
-          }
-        />
-        )}
+        {orgGuard.node}
       </BlueprintShell>
     )
   }

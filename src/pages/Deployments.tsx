@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { EmptyState } from '@/components/ui/empty-state'
-import { ListError } from '@/components/ui/list-row'
 import { Check, ChevronDown } from '@/components/ui/icon'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -24,7 +22,7 @@ import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
 export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'deployments.noOrg.title', descKey: 'deployments.noOrg.desc', illustration: 'deployments', className: 'm-4' })
   const [searchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()
@@ -52,9 +50,7 @@ export function Deployments() {
     if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('selectGpu')) setWizardOpen(true)
   }, [searchParams])
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
@@ -64,25 +60,7 @@ export function Deployments() {
             actions={<Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('deployments.count', { count: formatCount(0, locale) })}</Badge>}
           />
         </div>
-        {orgsError ? (
-          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-        ) : (
-        <EmptyState
-          illustration="deployments"
-          title={t('deployments.noOrg.title')}
-          description={t('deployments.noOrg.desc')}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-9 rounded-full px-4 text-xs font-medium"
-              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-            >
-              {t('common.selectOrg')}
-            </Button>
-          }
-        />
-        )}
+        {orgGuard.node}
       </BlueprintShell>
     )
   }

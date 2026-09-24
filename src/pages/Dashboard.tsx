@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
@@ -12,18 +12,13 @@ import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/reso
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { UsageMeter } from '@/components/ui/usage-meter'
-import { EmptyState } from '@/components/ui/empty-state'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListError } from '@/components/ui/list-row'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
-import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useCountUp } from '@/lib/use-count-up'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
 
@@ -171,10 +166,7 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
 export function Dashboard() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, createOrg } = useOrg()
-  const [newOrgName, setNewOrgName] = useState('')
-  const [creatingOrg, setCreatingOrg] = useState(false)
-  const [createOrgErr, setCreateOrgErr] = useState<string | null>(null)
+  const orgGuard = useOrgGuard({ titleKey: 'dashboard.noOrgTitle', descKey: 'dashboard.noOrgDesc' })
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
@@ -226,75 +218,13 @@ export function Dashboard() {
     { enabled: !!balanceQ.data, retry: 1, refetchOnWindowFocus: false },
   )
 
-  if (!activeOrgId) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader titleKey="dashboard.title" />
         </div>
-        <EmptyState
-          illustration="generic"
-          title={t('dashboard.noOrgTitle')}
-          description={t('dashboard.noOrgDesc')}
-          action={
-            orgsLoading ? (
-              <Skeleton className="h-9 w-40" />
-            ) : orgsError ? (
-              <ListError message={orgsError} onRetry={() => void refreshOrgs()} className="w-full max-w-md" />
-            ) : orgs.length ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  // 与 Deployments/Models 同一约定：广播给 Layout 展开创建组织表单；
-                  // 监听者缺席时退回 focus + showPicker 兜底（仅当确有可选组织）
-                  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-                  window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
-                  const sel = document.querySelector('header select')
-                  if (sel instanceof HTMLSelectElement) {
-                    sel.focus()
-                    try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
-                  }
-                }}
-                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
-              >
-                {t('common.selectOrg')}
-              </Button>
-            ) : (
-              <form
-                className="flex flex-wrap items-center justify-center gap-2"
-                onSubmit={async (e) => {
-                  e.preventDefault()
-                  const name = newOrgName.trim()
-                  if (!name) return
-                  setCreateOrgErr(null)
-                  setCreatingOrg(true)
-                  try {
-                    await createOrg(name)
-                  } catch (err) {
-                    setCreateOrgErr(formatApiError(err, t('common.createOrgFailed')))
-                  } finally {
-                    setCreatingOrg(false)
-                  }
-                }}
-              >
-                <Input
-                  value={newOrgName}
-                  onChange={(e) => setNewOrgName(e.target.value)}
-                  placeholder={t('layout.newOrgPlaceholder')}
-                  aria-label={t('layout.newOrgNameAria')}
-                  className="h-9 w-48 text-xs"
-                />
-                <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
-                  {t('layout.newOrg')}
-                </Button>
-                {createOrgErr ? (
-                  <p role="alert" className="w-full text-xs text-enterprise-danger">{createOrgErr}</p>
-                ) : null}
-              </form>
-            )
-          }
-        />
+        {orgGuard.node}
       </BlueprintShell>
     )
   }

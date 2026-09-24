@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -40,6 +41,10 @@ export type OrgGuardFlavor = {
   descKey?: string
   illustration?: EmptyStateIllustrationKind
   className?: string
+  /** optional secondary link target (in-console) — paired with secondaryLabelKey */
+  secondaryTo?: string
+  /** i18n key for the secondary link label — paired with secondaryTo */
+  secondaryLabelKey?: string
 }
 
 export type OrgGuardResult = {
@@ -54,7 +59,7 @@ export type OrgGuardResult = {
  * `error` (orgs fetch failed with an empty cache — retry via refresh),
  * `loading` (orgs still loading), `missing` (no active org — picker handoff).
  */
-export function useOrgGuard({ titleKey, descKey, illustration, className }: OrgGuardFlavor): OrgGuardResult {
+export function useOrgGuard({ titleKey, descKey, illustration, className, secondaryTo, secondaryLabelKey }: OrgGuardFlavor): OrgGuardResult {
   const { t } = useTranslation()
   const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs } = useOrg()
 
@@ -72,6 +77,16 @@ export function useOrgGuard({ titleKey, descKey, illustration, className }: OrgG
           title={t(titleKey)}
           description={descKey ? t(descKey) : undefined}
           className={className}
+          secondaryAction={
+            secondaryTo && secondaryLabelKey ? (
+              <Link
+                to={secondaryTo}
+                className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              >
+                {t(secondaryLabelKey)}
+              </Link>
+            ) : undefined
+          }
           action={
             orgsLoading ? (
               <Skeleton className="h-9 w-40" />

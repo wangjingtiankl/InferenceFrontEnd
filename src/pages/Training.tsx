@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/empty-state'
-import { ListError } from '@/components/ui/list-row'
 import { ChevronDown } from '@/components/ui/icon'
 import { BlueprintShell } from '@/components/blueprint'
 import { QuantizePanel } from '@/components/QuantizePanel'
@@ -22,7 +20,7 @@ import { JobList } from './training/JobList'
 export function Training() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'training.noOrgTitle', descKey: 'training.noOrgDesc', illustration: 'training', className: 'm-4' })
   const [searchParams, setSearchParams] = useSearchParams()
   const filterState = searchParams.get('state') ?? ''
   const setFilterState = (v: string) => {
@@ -53,9 +51,7 @@ export function Training() {
   const jobsQ = useJobsList(filterState)
   const { count, isPolling } = jobsQ
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
@@ -64,25 +60,7 @@ export function Training() {
             actions={<Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('training.jobsCount', { count: formatCount(0, locale) })}</Badge>}
           />
         </div>
-        {orgsError ? (
-          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-        ) : (
-        <EmptyState
-          illustration="training"
-          title={t('training.noOrgTitle')}
-          description={t('training.noOrgDesc')}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-9 rounded-full px-4 text-xs font-medium"
-              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-            >
-              {t('common.selectOrg')}
-            </Button>
-          }
-        />
-        )}
+        {orgGuard.node}
       </BlueprintShell>
     )
   }
