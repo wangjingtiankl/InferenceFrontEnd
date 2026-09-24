@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -25,6 +25,12 @@ const GROUP_PILLS: { key: GroupFilter; pred: (s: DeploymentState) => boolean }[]
   { key: 'dormant', pred: (s) => s === 'scaled_to_zero' },
   { key: 'failed', pred: (s) => s === 'failed' },
 ]
+
+// NumberedRow href 渲染裸 <a>：CopyableId 的 stopPropagation 拦不住默认导航。
+// 只在点击落在复制按钮内时 capture 阶段 preventDefault；点在 ID 文本/标签上照常行导航。
+function cancelRowNavOnCopyClick(e: ReactMouseEvent<HTMLElement>) {
+  if ((e.target as HTMLElement).closest('button')) e.preventDefault()
+}
 
 export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOpenWizard: () => void }) {
   const { t } = useTranslation()
@@ -142,9 +148,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
               >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
-                  {/* CopyableId stops propagation but not the anchor's default nav — capture-phase
-                      preventDefault cancels it while the copy handler still runs */}
-                  <span onClickCapture={(e) => e.preventDefault()}>
+                  <span onClickCapture={cancelRowNavOnCopyClick}>
                     <CopyableId id={idStr} len={8} />
                   </span>
                   <Link
@@ -156,7 +160,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   </Link>
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-enterprise-muted">
-                  <span className="inline-flex items-center gap-1" onClickCapture={(e) => e.preventDefault()}>
+                  <span className="inline-flex items-center gap-1" onClickCapture={cancelRowNavOnCopyClick}>
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={dr.versionId} />
                   </span>
