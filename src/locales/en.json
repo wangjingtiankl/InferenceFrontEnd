@@ -2181,7 +2181,7 @@
       },
       "03": {
         "title": "Training becomes a new version",
-        "desc": "Fine-tune, get v2 automatically — redeploy in one click."
+        "desc": "Fine-tune, get v2 automatically — redeploy in one click; the eval report ships as acceptance evidence."
       },
       "04": {
         "title": "Works with the code you have",
@@ -2189,7 +2189,7 @@
       },
       "05": {
         "title": "Second time is instant",
-        "desc": "Repeat deploys reuse cache — seconds, near-zero cost."
+        "desc": "Repeat deploys reuse cache — usually tens of seconds; first cold start is shown upfront."
       },
       "06": {
         "title": "Automatic, but overridable",
@@ -2199,17 +2199,19 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "Free to sign up — plans from ¥300/mo",
-    "coldStart": "Ready in about 11 seconds",
+    "newUserGift": "Plans from ¥300/mo · invoicing supported",
+    "coldStart": "Idle sleeps at ¥0 · wake in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
       "features": "Features",
+      "delivery": "For delivery teams",
       "pricing": "Pricing",
       "compare": "Compare",
       "faq": "FAQ",
       "console": "Console",
       "register": "Sign up",
       "apiSpec": "API Spec",
+      "contact": "Contact",
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
@@ -2221,21 +2223,21 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Upload your model, get an API. We pick the right GPU and handle scaling — you only pay when it answers.",
-      "topBadge": "No GPU setup · No idle fee · Works with your code",
+      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — your data stays in your domain, your weights leave whenever you want.",
+      "topBadge": "Train-to-serve in one loop · No idle fee · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
       "startUsing": "Get started",
       "watchDemo": "Watch demo",
       "authBadges": [
-        "Private by default",
-        "Your files stay yours",
+        "Data stays in-domain",
+        "Weights portable anytime",
         "Private to your team"
       ],
       "metrics": {
-        "deploy10x": "~11s ready",
-        "idleZero": "Idle $0",
+        "deploy10x": "Repeat deploys in seconds",
+        "idleZero": "Idle ¥0",
         "noFail": "No code changes"
       },
       "demo": {
@@ -2260,10 +2262,30 @@
         }
       }
     },
+    "trust": {
+      "line": "Your weights are yours — download them anytime and run them on your own cards.",
+      "sub": "no lock-in · we don't keep customers by holding weights hostage"
+    },
+    "delivery": {
+      "eyebrow": "For delivery teams",
+      "title": "Delivering projects? Price per project here.",
+      "subtitle": "For delivery studios and independent consultants: copy the same recipe to the next client, hand over the report as acceptance, get a proper invoice.",
+      "b1": "Billed per training job / per project — preview the cost before you quote",
+      "b2": "The eval report is deliverable acceptance evidence for your client",
+      "b3": "Contract orders + prepaid balance + VAT invoice (发票)",
+      "cardTitle": "Bring your project",
+      "cardDesc": "Talk to us on WeChat — evaluation licences are issued same day.",
+      "cta": "Chat on WeChat"
+    },
     "pricing": {
-      "priceTba": "¥300/mo",
-      "proDesc": "Pay-as-you-go · scaled-to-zero ¥0 · team-ready",
-      "subscribePro": "Subscribe PRO",
+      "payg": "PAYG",
+      "paygPrice": "¥300/mo",
+      "paygDesc": "List-price GPU · pay per use · scaled-to-zero ¥0 · team-ready",
+      "paygCta": "Subscribe PAYG",
+      "committed": "COMMITTED",
+      "committedPrice": "¥3,000/mo",
+      "committedDesc": "Near-source-cost GPU · SLA · SSO · named support",
+      "committedCta": "Chat on WeChat",
       "idleZero": "Scaled-to-zero ¥0",
       "inference": "Inference",
       "training": "Training",
@@ -2274,36 +2296,46 @@
       "inferencePeriod": "/GPU·hr",
       "trainingPeriod": "/GPU·hr",
       "storagePeriod": "/GB·mo",
-      "pricingTitle": "Pricing · Pay as you go",
+      "pricingTitle": "Pricing · subscription + usage",
       "title": "Know the cost before you pay.",
       "subtitle": "One subscription, pay-as-you-go after that. Preview every cost first.",
       "orgScoped": "Team workspaces",
+      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + VAT invoice — chat on WeChat.",
       "currencyNote": "Usage is billed in CNY (¥) per GPU-second while a deployment holds nodes — cold start and idle time included; each request bills a 10 GPU-second minimum."
     },
     "faq": {
-      "eyebrow": "faq · read before installing",
+      "eyebrow": "faq · read before onboarding",
       "title": "Questions, answered.",
-      "subtitle": "Everything teams usually ask before installing.",
-      "q1": "How is it different from hosting it myself?",
-      "a1": "Self-hosting means picking GPUs, writing configs, and building autoscale yourself. Here you upload and get an API — the right GPU and scaling are handled, and you preview the cost first.",
-      "q2": "What does “learn” mean?",
-      "a2": "Good setups are remembered. The “learned 12 preferences” count in the demo is real — repeat uploads skip straight to the setup that worked last time.",
+      "subtitle": "Everything teams usually ask before onboarding.",
+      "q1": "How is it different from renting a GPU myself?",
+      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilisation it's usually cheaper than keeping a card; idle it is always cheaper.",
+      "q2": "Is my data and model safe?",
+      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models. Teams are isolated and your data stays in your domain.",
       "q3": "Which models are supported?",
       "a3": "Llama 3.1, Qwen 2.5, DeepSeek-V3, GLM-4, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
-      "q4": "Will my files be used for training?",
-      "a4": "No. Your uploads are only used to run your own endpoints — never to train shared models. Each team is isolated.",
-      "q5": "How do teams share?",
-      "a5": "Everyone on a team uses the same endpoint with their own key. Switch tools by changing a URL — usage is grouped by team, by day.",
+      "q4": "Can I take my weights with me?",
+      "a4": "Download anytime — run them on a rented card with vLLM if you like. We don't keep customers by lock-in.",
+      "q5": "Can you issue invoices?",
+      "a5": "Yes — contract orders, prepaid balance, and VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "Subscription from ¥300/mo, then pay per use — idle is free. Every cost is previewed before you confirm."
+      "a6": "PAYG from ¥300/mo plus usage — idle is ¥0. Committed ¥3,000/mo includes SLA, SSO, and near-source-cost GPU. Every cost is previewed before you confirm."
     },
     "cta": {
-      "hosted": "+104k versions hosted",
-      "title": "Ready to put your model online? Join 29K builders.",
-      "subtitle": "From upload to API in one command.",
+      "hosted": "OpenAI / Anthropic compatible",
+      "title": "Ready to ship your model?",
+      "subtitle": "Self-serve signup works today; project-based needs — chat with us on WeChat.",
       "startUsing": "Get started",
+      "bookDemo": "Book a demo",
       "viewSpec": "View API Spec",
-      "giftNote": "Plans from ¥300/mo · no credit card needed"
+      "giftNote": "Plans from ¥300/mo · invoicing supported"
+    },
+    "contact": {
+      "title": "Project inquiry / Book a demo",
+      "wechatLabel": "WeChat",
+      "wechatId": "togence-sales",
+      "copy": "Copy",
+      "copied": "✓ Copied",
+      "hint": "Tell us about your project or team — we usually reply the same day."
     },
     "footer": {
       "copy": "© 2026 Togence · From model to API",
@@ -2320,12 +2352,12 @@
       "subtitle": "Every row is verifiable in the console.",
       "beforeLabel": "Before",
       "nowLabel": "Now",
-      "r1b": "Zip by hand, upload by hand, track versions in a spreadsheet",
-      "r1a": "One command to upload, auto-verified and saved as a version",
-      "r2b": "Read configs by hand; one wrong pick OOMs and you start over",
-      "r2a": "Auto-detected on upload; mismatches flagged before they fail",
-      "r3b": "Cold starts bill too, so instances stay on forever",
-      "r3a": "Idle sleeps at $0 — pay only while serving"
+      "r1b": "Public MaaS is cheapest — but your data has to leave your domain",
+      "r1a": "Data stays in your domain; compliance isn't bolted on",
+      "r2b": "Renting a card yourself: ops to run, idle hours still billing",
+      "r2a": "Idle ¥0 — below sustained utilisation, cheaper than keeping a card",
+      "r3b": "Outsourced or appliance delivery is one-shot; acceptance is verbal",
+      "r3a": "Train–deploy–evaluate in one loop; the report is the acceptance"
     }
   },
   "state": {
