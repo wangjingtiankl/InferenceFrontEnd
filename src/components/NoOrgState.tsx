@@ -15,7 +15,8 @@ type NoOrgStateProps = {
 
 /**
  * Unified empty state for org-scoped pages rendered without an active org.
- * Default action links back to the org picker entry point ('/').
+ * Default action links to '/dashboard' — keeps the user inside the console
+ * shell where the header org picker lives ('/' is the public landing page).
  */
 export function NoOrgState({ titleKey, descKey, action, className }: NoOrgStateProps) {
   const { t } = useTranslation()
@@ -24,7 +25,7 @@ export function NoOrgState({ titleKey, descKey, action, className }: NoOrgStateP
       action
     ) : (
       <Link
-        to="/"
+        to="/dashboard"
         className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {t('common.selectOrg')}

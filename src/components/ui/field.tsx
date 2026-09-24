@@ -39,7 +39,7 @@ export function Field({ label, htmlFor, required = false, hint, error, children,
   const hintId = hint ? `field-${uid}-hint` : undefined
   const errorId = error ? `field-${uid}-error` : undefined
   const a11y: FieldA11y = {
-    describedBy: [hintId, errorId].filter(Boolean).join(' ') || undefined,
+    describedBy: [error ? undefined : hintId, errorId].filter(Boolean).join(' ') || undefined,
     invalid: !!error,
     errorId,
     hintId,

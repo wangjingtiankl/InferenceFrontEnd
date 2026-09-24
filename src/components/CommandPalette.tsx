@@ -59,6 +59,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState('')
   const [activeIdx, setActiveIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { activeOrgId } = useOrg()
@@ -219,6 +220,7 @@ export function CommandPalette() {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={openPalette}
         aria-label={t('commandPalette.open')}
@@ -253,6 +255,7 @@ export function CommandPalette() {
         overlayClassName="items-start justify-center p-4 pt-[10vh] sm:pt-[14vh]"
         backdropClassName="backdrop-blur-sm"
         initialFocusRef={inputRef}
+        restoreFocusRef={triggerRef}
         className="palette-panel flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none"
       >
             {/* search input row */}

@@ -27,6 +27,8 @@ export type ModalProps = {
   backdropLabel?: string
   /** element focused when the dialog opens — defaults to first focusable inside */
   initialFocusRef?: RefObject<HTMLElement | null>
+  /** element focus returns to on close — defaults to the element focused at open */
+  restoreFocusRef?: RefObject<HTMLElement | null>
   /**
    * Extra key handling while open (e.g. Enter-to-confirm). Runs before the
    * built-in Escape/Tab handling; call e.preventDefault() to suppress those.
@@ -44,6 +46,7 @@ export function Modal({
   backdropClassName,
   backdropLabel,
   initialFocusRef,
+  restoreFocusRef,
   onKeyDown,
   labelledBy,
   label,
@@ -56,9 +59,11 @@ export function Modal({
   const onCloseRef = useRef(onClose)
   const onKeyDownRef = useRef(onKeyDown)
   const initialFocusRefRef = useRef(initialFocusRef)
+  const restoreFocusRefRef = useRef(restoreFocusRef)
   onCloseRef.current = onClose
   onKeyDownRef.current = onKeyDown
   initialFocusRefRef.current = initialFocusRef
+  restoreFocusRefRef.current = restoreFocusRef
 
   useEffect(() => {
     if (!open) return
@@ -110,7 +115,7 @@ export function Modal({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevBodyOverflow
       document.documentElement.style.overflow = prevDocOverflow
-      const prev = prevFocusRef.current
+      const prev = restoreFocusRefRef.current?.current ?? prevFocusRef.current
       if (prev && typeof prev.focus === 'function') {
         window.setTimeout(() => prev.focus(), 0)
       }
