@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -14,7 +15,7 @@ import {
   cancelOrder,
   recordPayment,
 } from '@/lib/resources/contracts'
-import type { ContractOrder, CreateOrderInput, RecordPaymentInput } from '@/lib/resources/contracts'
+import type { ContractOrder, ContractBalanceEntry, CreateOrderInput, RecordPaymentInput } from '@/lib/resources/contracts'
 import { ORDER_ACTIONABLE_STATES, ORDER_PAYABLE_STATES } from '@/lib/states'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
@@ -23,16 +24,16 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
 import type { BadgeVariant } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
-import { TerminalCard } from '@/components/blueprint/TerminalCard'
-import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError } from '@/components/ui/list-row'
+import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ChevronDown } from '@/components/ui/icon'
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
 
@@ -93,8 +94,11 @@ export function Contracts() {
   const [title, setTitle] = useState('')
   const [taxId, setTaxId] = useState('')
   const [createErr, setCreateErr] = useState<string | null>(null)
+  // 创建表单默认收起 — 空订单列表时自动展开
+  const [formOpen, setFormOpen] = useState(false)
 
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
+  const [confirmSign, setConfirmSign] = useState<ContractOrder | null>(null)
   const [payOrder, setPayOrder] = useState<ContractOrder | null>(null)
   const [payAmountYuan, setPayAmountYuan] = useState('')
   const [payReference, setPayReference] = useState('')
@@ -108,6 +112,11 @@ export function Contracts() {
     { enabled: !!balance.data },
   )
 
+  // 空订单列表自动展开创建面板，给出明显入口（canonical 列表为主区）
+  useEffect(() => {
+    if (orders.isSuccess && (orders.data ?? []).length === 0) setFormOpen(true)
+  }, [orders.isSuccess, orders.data])
+
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: contractsKeys.all(activeOrgId) })
   }
@@ -120,6 +129,7 @@ export function Contracts() {
       setTitle('')
       setTaxId('')
       setCreateErr(null)
+      setFormOpen(false)
       invalidateAll()
       toast({ variant: 'success', title: t('contracts.toasts.createdTitle'), description: t('contracts.toasts.createdDesc') })
     },
@@ -132,10 +142,12 @@ export function Contracts() {
 
   const confirm = useOrgMutation((orgId, orderId: string) => confirmOrder(orgId, orderId), {
     onSuccess: () => {
+      setConfirmSign(null)
       invalidateAll()
       toast({ variant: 'success', title: t('contracts.toasts.confirmedTitle'), description: t('contracts.toasts.confirmedDesc') })
     },
     onError: (e) => {
+      setConfirmSign(null)
       const msg = humanizeContractError(e, tr, t('contracts.errors.failedToConfirm'))
       toast({ variant: 'error', title: t('contracts.errors.failedToConfirm'), description: msg })
     },
@@ -175,15 +187,28 @@ export function Contracts() {
 
   if (!activeOrgId) {
     return (
-      <div className="space-y-6">
-        <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
-        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="text-xs text-enterprise-subtle">
-            {t('contracts.selectOrg')}
+      <BlueprintShell>
+        <div className="space-y-0">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+            <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
           </div>
-          <p className="mt-2 text-xs text-enterprise-muted">{t('contracts.selectOrgHint')}</p>
+          <div className="p-4">
+            <EmptyState
+              illustration="generic"
+              title={t('contracts.selectOrg')}
+              description={t('contracts.selectOrgHint')}
+              action={
+                <Link
+                  to="/"
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('common.selectOrg')}
+                </Link>
+              }
+            />
+          </div>
         </div>
-      </div>
+      </BlueprintShell>
     )
   }
 
@@ -298,7 +323,7 @@ export function Contracts() {
               variant="outline"
               size="sm"
               disabled={confirm.isPending}
-              onClick={() => confirm.mutate(o.id)}
+              onClick={() => setConfirmSign(o)}
               className="text-xs"
             >
               {t('contracts.confirm')}
@@ -332,251 +357,312 @@ export function Contracts() {
     },
   ]
 
+  const entryColumns: Column<ContractBalanceEntry>[] = [
+    {
+      id: 'direction',
+      header: t('contracts.entries.direction'),
+      cell: (en) => <span className="text-enterprise-text">{t(`contracts.entries.${en.direction}`)}</span>,
+    },
+    {
+      id: 'amount',
+      header: t('contracts.entries.amount'),
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
+      cell: (en) => (
+        <span className={`font-mono ${en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text'}`}>
+          {en.direction === 'credit' ? '+' : '−'}{formatPrice(en.amountCents / 100, { locale })}
+        </span>
+      ),
+    },
+    {
+      id: 'meterKey',
+      header: t('contracts.entries.meterKey'),
+      cell: (en) => <span className="font-mono text-enterprise-muted">{en.meterKey ?? '—'}</span>,
+    },
+    {
+      id: 'at',
+      header: t('contracts.entries.at'),
+      cell: (en) => <span className="font-mono text-enterprise-muted">{formatDateLocale(en.createdAt, locale)}</span>,
+    },
+  ]
+
   return (
-    <div className="space-y-6">
-      <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
-
-      {/* Prepaid balance pool */}
-      <TerminalCard title={t('contracts.balanceTitle')} subtitle={t('contracts.balanceSubtitle')} padded={true}>
-        {balance.isLoading ? (
-          <div className="text-xs text-enterprise-muted">{t('common.loading')}</div>
-        ) : balance.isError ? (
-          <ListError message={`${t('common.error')}: ${formatApiError(balance.error, String(balance.error))}`} onRetry={() => void balance.refetch()} />
-        ) : bal === null ? (
-          <div className="text-xs text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
-                {formatPrice(bal.balanceCents / 100, { locale })}
-              </span>
-              {bal.overdue ? (
-                <Badge variant="outline" className="px-1.5 py-0">
-                  <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
+    <BlueprintShell>
+      <div className="space-y-0">
+        {/* header — title + order count + create CTA */}
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader
+            titleKey="contracts.title"
+            descriptionKey="contracts.description"
+            actions={
+              <>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                  {t('contracts.orderCount', { count: orderRows.length })}
                 </Badge>
-              ) : (
-                <Badge variant="outline" className="px-1.5 py-0">
-                  <span className={statePillTextClass(bal.state, 'balance')}>
-                    {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFormOpen((v) => !v)}
+                  aria-expanded={formOpen}
+                  aria-controls="contracts-create-panel"
+                  className="shrink-0 gap-1.5"
+                >
+                  {formOpen ? t('contracts.createCollapse') : t('contracts.createTitle')}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </Button>
+              </>
+            }
+          />
+        </div>
+
+        {/* create order — collapsible panel；空订单列表时自动展开 */}
+        {formOpen ? (
+          <div id="contracts-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.createTitle')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.createSubtitle')}</p>
+            </div>
+            <form onSubmit={handleCreate} className="mt-4 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-amount" className="text-xs tracking-wide">
+                    {t('contracts.amountYuan')}
+                  </Label>
+                  <Input
+                    id="order-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={amountYuan}
+                    onChange={(e) => setAmountYuan(e.target.value)}
+                    placeholder="50000.00"
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-plan" className="text-xs tracking-wide">
+                    {t('contracts.plan')}
+                  </Label>
+                  <Input
+                    id="order-plan"
+                    value={plan}
+                    onChange={(e) => setPlan(e.target.value)}
+                    maxLength={64}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-period" className="text-xs tracking-wide">
+                    {t('contracts.periodDays')}
+                  </Label>
+                  <Input
+                    id="order-period"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={periodDays}
+                    onChange={(e) => setPeriodDays(e.target.value)}
+                    placeholder={t('contracts.periodDaysPlaceholder')}
+                    className="text-xs"
+                  />
+                  <p className="text-xs text-enterprise-muted">{t('contracts.periodDaysHint')}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-title-type" className="text-xs tracking-wide">
+                    {t('contracts.titleTypeLabel')}
+                  </Label>
+                  <Select
+                    id="order-title-type"
+                    value={titleType}
+                    onChange={(e) => setTitleType(e.target.value as 'personal' | 'company')}
+                    className="w-full"
+                  >
+                    <option value="company">{t('contracts.titleType.company')}</option>
+                    <option value="personal">{t('contracts.titleType.personal')}</option>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-title" className="text-xs tracking-wide">
+                    {t('contracts.invoiceTitle')}
+                  </Label>
+                  <Input
+                    id="order-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    maxLength={200}
+                    className="text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-tax" className="text-xs tracking-wide">
+                    {t('contracts.taxId')}
+                  </Label>
+                  <Input
+                    id="order-tax"
+                    value={taxId}
+                    onChange={(e) => setTaxId(e.target.value)}
+                    maxLength={64}
+                    placeholder={titleType === 'company' ? t('contracts.taxIdRequired') : ''}
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="order-reservation" className="text-xs tracking-wide">
+                    {t('contracts.reservationId')}
+                  </Label>
+                  <Input
+                    id="order-reservation"
+                    value={reservationId}
+                    onChange={(e) => setReservationId(e.target.value)}
+                    maxLength={64}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-3">
+                {!createReady ? (
+                  <span className="text-xs text-enterprise-muted">{t('contracts.createRequiredHint')}</span>
+                ) : null}
+                <Button type="submit" loading={create.isPending} disabled={!createReady}>
+                  {t('contracts.createOrder')}
+                </Button>
+              </div>
+              {createErr && <ListError message={createErr} className="mt-3" />}
+            </form>
+          </div>
+        ) : null}
+
+        {/* record payment — shown when a confirmed order is selected */}
+        {payOrder ? (
+          <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.payTitle')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.paySubtitle')}</p>
+            </div>
+            <form onSubmit={handlePay} className="mt-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
+                <span>{t('contracts.payOrderLabel')}</span>
+                <CopyableId id={payOrder.id} />
+                <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(payOrder.amountCents / 100, { locale })}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pay-amount" className="text-xs tracking-wide">
+                    {t('contracts.amountYuan')}
+                  </Label>
+                  <Input
+                    id="pay-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={payAmountYuan}
+                    onChange={(e) => setPayAmountYuan(e.target.value)}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pay-reference" className="text-xs tracking-wide">
+                    {t('contracts.payReference')}
+                  </Label>
+                  <Input
+                    id="pay-reference"
+                    value={payReference}
+                    onChange={(e) => setPayReference(e.target.value)}
+                    maxLength={255}
+                    placeholder={t('contracts.payReferencePlaceholder')}
+                    className="text-xs"
+                  />
+                  <p className="text-xs text-enterprise-muted">{t('contracts.payReferenceHint')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button type="submit" loading={pay.isPending} disabled={payCents === null || !payReference.trim()}>
+                  {t('contracts.paySubmit')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setPayOrder(null)
+                    setPayErr(null)
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+              </div>
+              {payErr && <ListError message={payErr} className="mt-3" />}
+            </form>
+          </div>
+        ) : null}
+
+        {/* prepaid balance pool */}
+        <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.balanceTitle')}</h2>
+            <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.balanceSubtitle')}</p>
+          </div>
+          <div className="mt-4">
+            {balance.isLoading ? (
+              <div className="space-y-2" aria-busy="true" aria-label={t('common.loading')}>
+                <Skeleton variant="shimmer" className="h-7 w-48" />
+                <Skeleton variant="shimmer" className="h-4 w-64" />
+              </div>
+            ) : balance.isError ? (
+              <ListError message={formatApiError(balance.error, t('contracts.errors.failedToLoad'))} onRetry={() => void balance.refetch()} />
+            ) : bal === null ? (
+              <div className="text-xs text-enterprise-muted">{t('contracts.balanceEmpty')}</div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
+                    {formatPrice(bal.balanceCents / 100, { locale })}
                   </span>
-                </Badge>
-              )}
-              <Badge variant="outline" className="px-1.5 py-0">
-                {bal.expiresAt ? t('contracts.balanceExpires', { date: formatDateLocale(bal.expiresAt, locale) }) : t('contracts.balanceNoExpiry')}
-              </Badge>
-              <CopyableId id={bal.id} />
-            </div>
-            {entries.isLoading ? (
-              <div className="text-xs text-enterprise-muted">{t('common.loading')}</div>
-            ) : (entries.data ?? []).length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full font-mono text-xs tabular-nums">
-                  <thead>
-                    <tr className="border-b border-enterprise-border text-left font-sans text-enterprise-muted">
-                      <th className="py-2 pr-4 font-medium">{t('contracts.entries.direction')}</th>
-                      <th className="py-2 pr-4 text-right font-medium">{t('contracts.entries.amount')}</th>
-                      <th className="py-2 pr-4 font-medium">{t('contracts.entries.meterKey')}</th>
-                      <th className="py-2 font-medium">{t('contracts.entries.at')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(entries.data ?? []).map((en) => (
-                      <tr key={en.id} className="border-b border-enterprise-border/50 text-enterprise-muted">
-                        <td className="py-1.5 pr-4 font-sans">
-                          {t(`contracts.entries.${en.direction}`)}
-                        </td>
-                        <td className={cn('py-1.5 pr-4 text-right', en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text')}>
-                          {en.direction === 'credit' ? '+' : '−'}{formatPrice(en.amountCents / 100, { locale })}
-                        </td>
-                        <td className="py-1.5 pr-4">{en.meterKey ?? '—'}</td>
-                        <td className="py-1.5">{formatDateLocale(en.createdAt, locale)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  {bal.overdue ? (
+                    <Badge variant="outline" className="px-1.5 py-0">
+                      <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="px-1.5 py-0">
+                      <span className={statePillTextClass(bal.state, 'balance')}>
+                        {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
+                      </span>
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className="px-1.5 py-0">
+                    {bal.expiresAt ? t('contracts.balanceExpires', { date: formatDateLocale(bal.expiresAt, locale) }) : t('contracts.balanceNoExpiry')}
+                  </Badge>
+                  <CopyableId id={bal.id} />
+                </div>
+                {entries.isLoading ? (
+                  <div className="space-y-2" aria-busy="true" aria-label={t('common.loading')}>
+                    <Skeleton variant="shimmer" className="h-4 w-full" />
+                    <Skeleton variant="shimmer" className="h-4 w-3/4" />
+                  </div>
+                ) : (entries.data ?? []).length > 0 ? (
+                  <Table<ContractBalanceEntry>
+                    caption={t('contracts.entries.caption')}
+                    ariaLabel={t('contracts.entries.caption')}
+                    columns={entryColumns}
+                    data={entries.data ?? []}
+                    density="compact"
+                    getRowId={(row) => row.id}
+                  />
+                ) : null}
               </div>
-            ) : null}
+            )}
           </div>
-        )}
-      </TerminalCard>
+        </div>
 
-      {/* Create order */}
-      <TerminalCard title={t('contracts.createTitle')} subtitle={t('contracts.createSubtitle')} padded={true}>
-        <form onSubmit={handleCreate} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="order-amount" className="text-xs tracking-wide">
-                {t('contracts.amountYuan')}
-              </Label>
-              <Input
-                id="order-amount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                value={amountYuan}
-                onChange={(e) => setAmountYuan(e.target.value)}
-                placeholder="50000.00"
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-plan" className="text-xs tracking-wide">
-                {t('contracts.plan')}
-              </Label>
-              <Input
-                id="order-plan"
-                value={plan}
-                onChange={(e) => setPlan(e.target.value)}
-                maxLength={64}
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-period" className="text-xs tracking-wide">
-                {t('contracts.periodDays')}
-              </Label>
-              <Input
-                id="order-period"
-                type="number"
-                min="1"
-                step="1"
-                value={periodDays}
-                onChange={(e) => setPeriodDays(e.target.value)}
-                placeholder={t('contracts.periodDaysPlaceholder')}
-                className="text-xs"
-              />
-              <p className="text-xs text-enterprise-muted">{t('contracts.periodDaysHint')}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="order-title-type" className="text-xs tracking-wide">
-                {t('contracts.titleTypeLabel')}
-              </Label>
-              <Select
-                id="order-title-type"
-                value={titleType}
-                onChange={(e) => setTitleType(e.target.value as 'personal' | 'company')}
-                className="w-full"
-              >
-                <option value="company">{t('contracts.titleType.company')}</option>
-                <option value="personal">{t('contracts.titleType.personal')}</option>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-title" className="text-xs tracking-wide">
-                {t('contracts.invoiceTitle')}
-              </Label>
-              <Input
-                id="order-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={200}
-                className="text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-tax" className="text-xs tracking-wide">
-                {t('contracts.taxId')}
-              </Label>
-              <Input
-                id="order-tax"
-                value={taxId}
-                onChange={(e) => setTaxId(e.target.value)}
-                maxLength={64}
-                placeholder={titleType === 'company' ? t('contracts.taxIdRequired') : ''}
-                className="text-xs"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="order-reservation" className="text-xs tracking-wide">
-                {t('contracts.reservationId')}
-              </Label>
-              <Input
-                id="order-reservation"
-                value={reservationId}
-                onChange={(e) => setReservationId(e.target.value)}
-                maxLength={64}
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-3">
-            {!createReady ? (
-              <span className="text-xs text-enterprise-muted">{t('contracts.createRequiredHint')}</span>
-            ) : null}
-            <Button type="submit" loading={create.isPending} disabled={!createReady}>
-              {t('contracts.createOrder')}
-            </Button>
-          </div>
-          {createErr && <ListError message={createErr} className="mt-3" />}
-        </form>
-      </TerminalCard>
-
-      {/* Record payment — shown when a confirmed order is selected */}
-      {payOrder ? (
-        <TerminalCard title={t('contracts.payTitle')} subtitle={t('contracts.paySubtitle')} padded={true}>
-          <form onSubmit={handlePay} className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
-              <span>{t('contracts.payOrderLabel')}</span>
-              <CopyableId id={payOrder.id} />
-              <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(payOrder.amountCents / 100, { locale })}</span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="pay-amount" className="text-xs tracking-wide">
-                  {t('contracts.amountYuan')}
-                </Label>
-                <Input
-                  id="pay-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={payAmountYuan}
-                  onChange={(e) => setPayAmountYuan(e.target.value)}
-                  className="font-mono text-xs tabular-nums"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pay-reference" className="text-xs tracking-wide">
-                  {t('contracts.payReference')}
-                </Label>
-                <Input
-                  id="pay-reference"
-                  value={payReference}
-                  onChange={(e) => setPayReference(e.target.value)}
-                  maxLength={255}
-                  placeholder={t('contracts.payReferencePlaceholder')}
-                  className="text-xs"
-                />
-                <p className="text-xs text-enterprise-muted">{t('contracts.payReferenceHint')}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button type="submit" loading={pay.isPending} disabled={payCents === null || !payReference.trim()}>
-                {t('contracts.paySubmit')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setPayOrder(null)
-                  setPayErr(null)
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-            </div>
-            {payErr && <ListError message={payErr} className="mt-3" />}
-          </form>
-        </TerminalCard>
-      ) : null}
-
-      {/* Orders table */}
-      <BlueprintGrid className="gap-px bg-enterprise-border">
-        <BlueprintGridCell className="p-0">
+        {/* orders list */}
+        <div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('contracts.listTitle')}</h2>
@@ -585,10 +671,24 @@ export function Contracts() {
           </div>
 
           {orders.isLoading ? (
-            <div className="p-4 text-xs text-enterprise-muted">{t('common.loading')}</div>
+            <div className="p-4">
+              <ListSkeleton count={3} />
+            </div>
           ) : orders.isError ? (
             <div className="p-4">
-              <ListError message={`${t('common.error')}: ${formatApiError(orders.error, String(orders.error))}`} onRetry={() => void orders.refetch()} />
+              <ListError message={formatApiError(orders.error, t('contracts.errors.failedToLoad'))} onRetry={() => void orders.refetch()} />
+            </div>
+          ) : orderRows.length === 0 ? (
+            <div className="p-4">
+              <ListEmpty
+                illustration="generic"
+                title={t('contracts.ordersEmpty')}
+                action={
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setFormOpen(true)}>
+                    {t('contracts.createOrder')}
+                  </Button>
+                }
+              />
             </div>
           ) : (
             <div className="p-4">
@@ -603,8 +703,26 @@ export function Contracts() {
               />
             </div>
           )}
-        </BlueprintGridCell>
-      </BlueprintGrid>
+        </div>
+      </div>
+
+      {/* confirm sign — binding action, non-destructive variant */}
+      <ConfirmDialog
+        open={!!confirmSign}
+        onOpenChange={(open) => {
+          if (!open) setConfirmSign(null)
+        }}
+        title={t('contracts.confirmTitle')}
+        description={t('contracts.confirmDesc', { id: confirmSign ? shortId(confirmSign.id, 8) : '' })}
+        confirmText={t('contracts.confirm')}
+        cancelText={t('common.cancel')}
+        variant="default"
+        loading={confirm.isPending}
+        onConfirm={() => {
+          if (confirmSign) confirm.mutate(confirmSign.id)
+        }}
+        onCancel={() => setConfirmSign(null)}
+      />
 
       <ConfirmDialog
         open={!!confirmCancel}
@@ -622,6 +740,6 @@ export function Contracts() {
         }}
         onCancel={() => setConfirmCancel(null)}
       />
-    </div>
+    </BlueprintShell>
   )
 }

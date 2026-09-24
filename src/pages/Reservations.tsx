@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -21,9 +22,10 @@ import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
-import { TerminalCard } from '@/components/blueprint/TerminalCard'
+import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { ChevronDown } from '@/components/ui/icon'
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
 
@@ -87,10 +89,18 @@ export function Reservations() {
   const [startsAt, setStartsAt] = useState('')
   const [endsAt, setEndsAt] = useState('')
   const [createErr, setCreateErr] = useState<string | null>(null)
+  const [cancelErr, setCancelErr] = useState<string | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<PoolReservation | null>(null)
+  // 购买表单默认收起 — 空预留列表时自动展开
+  const [formOpen, setFormOpen] = useState(false)
 
   const reservations = useOrgQuery(reservationKeys.list, (orgId) => fetchReservations(orgId))
   const catalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
+
+  // 空预留列表自动展开购买面板，给出明显入口（canonical 列表为主区）
+  useEffect(() => {
+    if (reservations.isSuccess && (reservations.data ?? []).length === 0) setFormOpen(true)
+  }, [reservations.isSuccess, reservations.data])
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: reservationKeys.all(activeOrgId) })
@@ -104,6 +114,7 @@ export function Reservations() {
       setStartsAt('')
       setEndsAt('')
       setCreateErr(null)
+      setFormOpen(false)
       invalidate()
       toast({ variant: 'success', title: t('reservations.toasts.createdTitle'), description: t('reservations.toasts.createdDesc') })
     },
@@ -123,6 +134,7 @@ export function Reservations() {
     onError: (e) => {
       setConfirmCancel(null)
       const msg = humanizeReservationError(e, tr, t('reservations.errors.failedToCancel'))
+      setCancelErr(msg)
       toast({ variant: 'error', title: t('reservations.errors.failedToCancel'), description: msg })
     },
   })
@@ -215,7 +227,7 @@ export function Reservations() {
         cellClassName: 'text-right whitespace-nowrap',
         cell: (r) =>
           RESERVATION_CANCELLABLE_STATES.has(r.state) ? (
-            <Button variant="outline" size="sm" onClick={() => setConfirmCancel(r)} className="text-xs">
+            <Button variant="outline" size="sm" onClick={() => { setCancelErr(null); setConfirmCancel(r) }} className="text-xs">
               {t('reservations.cancel')}
             </Button>
           ) : null,
@@ -224,117 +236,196 @@ export function Reservations() {
     [t, tr, locale],
   )
 
+  const reservationRows = reservations.data ?? []
+
   if (!activeOrgId) {
     return (
-      <div className="space-y-6">
-        <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
-        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="text-xs text-enterprise-subtle">
-            {t('reservations.selectOrg')}
+      <BlueprintShell>
+        <div className="space-y-0">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+            <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
+          </div>
+          <div className="p-4">
+            <EmptyState
+              illustration="generic"
+              title={t('reservations.selectOrg')}
+              action={
+                <Link
+                  to="/"
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('common.selectOrg')}
+                </Link>
+              }
+            />
           </div>
         </div>
-      </div>
+      </BlueprintShell>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
-
-      {/* Purchase — charged in full for the whole window at submit time */}
-      <TerminalCard title={t('reservations.createTitle')} subtitle={t('reservations.createSubtitle')} padded={true}>
-        <form onSubmit={handleCreate} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="res-gpu" className="text-xs tracking-wide">
-                {t('reservations.form.gpuType')}
-              </Label>
-              <Select id="res-gpu" value={gpuType} onChange={(e) => setGpuType(e.target.value)} className="w-full">
-                <option value="">{t('reservations.form.gpuTypePlaceholder')}</option>
-                {(catalog.data ?? []).map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="res-nodes" className="text-xs tracking-wide">
-                {t('reservations.form.nodeCount')}
-              </Label>
-              <Input
-                id="res-nodes"
-                type="number"
-                min="1"
-                step="1"
-                value={nodeCount}
-                onChange={(e) => setNodeCount(e.target.value)}
-                placeholder={t('reservations.form.nodeCountPlaceholder')}
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="res-start" className="text-xs tracking-wide">
-                {t('reservations.form.startsAt')}
-              </Label>
-              <Input
-                id="res-start"
-                type="datetime-local"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="res-end" className="text-xs tracking-wide">
-                {t('reservations.form.endsAt')}
-              </Label>
-              <Input
-                id="res-end"
-                type="datetime-local"
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-                className="font-mono text-xs tabular-nums"
-              />
-            </div>
-          </div>
-          <p className="text-xs text-enterprise-muted">{t('reservations.chargeHint')}</p>
-          <div className="flex items-center gap-3">
-            <Button type="submit" loading={create.isPending} disabled={!createReady}>
-              {t('reservations.purchase')}
-            </Button>
-            {!createReady ? (
-              <span className="text-xs text-enterprise-muted">{t('reservations.fillRequiredHint')}</span>
-            ) : null}
-          </div>
-          {createErr && <ListError message={createErr} className="mt-3" />}
-        </form>
-      </TerminalCard>
-
-      {/* Reservation list */}
-      <TerminalCard title={t('reservations.listTitle')} subtitle={t('reservations.listSubtitle')} padded={false}>
-        {reservations.isLoading ? (
-          <div className="p-4">
-            <ListSkeleton count={3} />
-          </div>
-        ) : reservations.isError ? (
-          <div className="p-4">
-            <ListError
-              message={formatApiError(reservations.error, t('reservations.errors.failedToLoad'))}
-              onRetry={() => void reservations.refetch()}
-            />
-          </div>
-        ) : (
-          <Table
-            caption={t('reservations.tableCaption')}
-            columns={columns}
-            data={reservations.data ?? []}
-            density="compact"
-            emptyText={t('reservations.empty')}
-            getRowId={(r) => r.id}
+    <BlueprintShell>
+      <div className="space-y-0">
+        {/* header — title + count + purchase CTA */}
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader
+            titleKey="reservations.title"
+            descriptionKey="reservations.description"
+            actions={
+              <>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                  {t('reservations.count', { count: reservationRows.length })}
+                </Badge>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFormOpen((v) => !v)}
+                  aria-expanded={formOpen}
+                  aria-controls="reservations-create-panel"
+                  className="shrink-0 gap-1.5"
+                >
+                  {formOpen ? t('reservations.createCollapse') : t('reservations.createTitle')}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </Button>
+              </>
+            }
           />
-        )}
-      </TerminalCard>
+        </div>
+
+        {/* purchase — collapsible panel；空预留列表时自动展开。购买即按整个窗口全额扣款 */}
+        {formOpen ? (
+          <div id="reservations-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('reservations.createTitle')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('reservations.createSubtitle')}</p>
+            </div>
+            <form onSubmit={handleCreate} className="mt-4 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="res-gpu" className="text-xs tracking-wide">
+                    {t('reservations.form.gpuType')}
+                  </Label>
+                  <Select id="res-gpu" value={gpuType} onChange={(e) => setGpuType(e.target.value)} className="w-full">
+                    <option value="">{t('reservations.form.gpuTypePlaceholder')}</option>
+                    {(catalog.data ?? []).map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="res-nodes" className="text-xs tracking-wide">
+                    {t('reservations.form.nodeCount')}
+                  </Label>
+                  <Input
+                    id="res-nodes"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={nodeCount}
+                    onChange={(e) => setNodeCount(e.target.value)}
+                    placeholder={t('reservations.form.nodeCountPlaceholder')}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="res-start" className="text-xs tracking-wide">
+                    {t('reservations.form.startsAt')}
+                  </Label>
+                  <Input
+                    id="res-start"
+                    type="datetime-local"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="res-end" className="text-xs tracking-wide">
+                    {t('reservations.form.endsAt')}
+                  </Label>
+                  <Input
+                    id="res-end"
+                    type="datetime-local"
+                    value={endsAt}
+                    onChange={(e) => setEndsAt(e.target.value)}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-enterprise-muted">{t('reservations.chargeHint')}</p>
+              <div className="flex items-center gap-3">
+                <Button type="submit" loading={create.isPending} disabled={!createReady}>
+                  {t('reservations.purchase')}
+                </Button>
+                {!createReady ? (
+                  <span className="text-xs text-enterprise-muted">{t('reservations.fillRequiredHint')}</span>
+                ) : null}
+              </div>
+              {createErr && <ListError message={createErr} className="mt-3" />}
+            </form>
+          </div>
+        ) : null}
+
+        {/* reservation list */}
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-enterprise-text">{t('reservations.listTitle')}</h2>
+              <span className="text-xs text-enterprise-muted">{t('reservations.listSubtitle')}</span>
+            </div>
+            <span className="text-xs tabular-nums text-enterprise-muted">{t('reservations.count', { count: reservationRows.length })}</span>
+          </div>
+
+          {cancelErr ? (
+            <div className="border-b border-enterprise-border p-4">
+              <ListError message={cancelErr} />
+            </div>
+          ) : null}
+
+          {reservations.isLoading ? (
+            <div className="p-4">
+              <ListSkeleton count={3} />
+            </div>
+          ) : reservations.isError ? (
+            <div className="p-4">
+              <ListError
+                message={formatApiError(reservations.error, t('reservations.errors.failedToLoad'))}
+                onRetry={() => void reservations.refetch()}
+              />
+            </div>
+          ) : reservationRows.length === 0 ? (
+            <div className="p-4">
+              <ListEmpty
+                illustration="generic"
+                title={t('reservations.empty')}
+                action={
+                  <Button size="sm" variant="outline" className="rounded-full" onClick={() => setFormOpen(true)}>
+                    {t('reservations.purchase')}
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="p-4">
+              <Table
+                caption={t('reservations.tableCaption')}
+                columns={columns}
+                data={reservationRows}
+                density="compact"
+                emptyText={t('reservations.empty')}
+                getRowId={(r) => r.id}
+              />
+            </div>
+          )}
+        </div>
+      </div>
 
       <ConfirmDialog
         open={confirmCancel !== null}
@@ -351,6 +442,6 @@ export function Reservations() {
           if (confirmCancel) cancel.mutate(confirmCancel.id)
         }}
       />
-    </div>
+    </BlueprintShell>
   )
 }
