@@ -2,13 +2,16 @@ import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
+import { formatApiError } from '@/lib/api'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
-import { isTrainingActive, isTrainingTerminal } from '@/lib/states'
+import { BlueprintGrid, NumberedRow } from '@/components/blueprint'
+import { isTrainingActive, isTrainingTerminal, type TrainingState } from '@/lib/states'
 import { useTranslation } from 'react-i18next'
-import { METHOD_TITLES } from './constants'
+import { METHOD_TITLES, TRAINING_CANCELLABLE_STATES } from './constants'
 import type { useJobsList } from './useJobsList'
 import type { useJobActions } from './useJobActions'
 
@@ -72,49 +75,41 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
 
       {/* list states */}
       {list.isLoading ? (
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          {[0, 1, 2].map((i) => (
-            <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
-              <div className="flex items-center gap-4">
-                <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3 w-40 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                  <div className="h-3 w-56 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                </div>
-              </div>
-            </BlueprintGridCell>
-          ))}
-        </BlueprintGrid>
+        <ListSkeleton count={3} />
       ) : list.isError ? (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('training.list.failedTitle')}</p>
-          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('training.list.failedDesc')}</p>
-          <p className="mt-1 font-mono text-xs break-all text-enterprise-muted">{list.error instanceof Error ? list.error.message : t('common.failed')}</p>
-          <button type="button" onClick={() => list.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.retry')}</button>
-        </div>
+        <ListError message={formatApiError(list.error, t('training.list.failedTitle'))} onRetry={() => list.refetch()} />
       ) : jobs.length === 0 ? (
         filterState || groupFilter !== 'all' ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('training.empty.noMatchingJobs')}</p>
-            <p className="mt-1 text-xs leading-5 text-enterprise-muted">{filterState ? t('training.list.noMatchingDesc', { state: filterState }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: groupFilter }) : t('training.noMatchingJobs')}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => setFilterState('')} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.clearServerFilter')}</button>
-              <button type="button" onClick={() => setGroupFilter('all')} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.clearClientFilter')}</button>
-            </div>
-          </div>
+          <ListEmpty
+            variant="filtered"
+            illustration="search"
+            title={t('training.empty.noMatchingJobs')}
+            description={filterState ? t('training.list.noMatchingDesc', { state: filterState }) : groupFilter !== 'all' ? t('training.list.groupNoMatching', { group: groupFilter }) : t('training.noMatchingJobs')}
+            onClearFilters={() => {
+              setFilterState('')
+              setGroupFilter('all')
+            }}
+          />
         ) : (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('training.empty.noJobsYet')}</p>
-            <p className="mt-1 max-w-[60ch] mx-auto text-xs leading-5 text-enterprise-muted">{t('training.list.noJobsDesc')}</p>
-            <button type="button" onClick={onOpenForm} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.submitFirst')}</button>
-          </div>
+          <ListEmpty
+            illustration="training"
+            title={t('training.empty.noJobsYet')}
+            description={t('training.list.noJobsDesc')}
+            action={
+              <Button type="button" onClick={onOpenForm} className="rounded-full">
+                {t('training.empty.submitFirst')}
+              </Button>
+            }
+          />
         )
       ) : filteredJobs.length === 0 ? (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('training.empty.noMatchingJobs')}</p>
-          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('training.clientFilterNoResult', { filter: groupFilter, count: formatCount(count, locale) })}</p>
-          <button type="button" onClick={() => setGroupFilter('all')} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.empty.clearFilter')}</button>
-        </div>
+        <ListEmpty
+          variant="filtered"
+          illustration="search"
+          title={t('training.empty.noMatchingJobs')}
+          description={t('training.clientFilterNoResult', { filter: groupFilter, count: formatCount(count, locale) })}
+          onClearFilters={() => setGroupFilter('all')}
+        />
       ) : (
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
           {filteredJobs.map((j, idx) => {
@@ -123,7 +118,7 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
             const title = METHOD_TITLES[jMethod] ?? jMethod
-            const canCancel = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing'].includes(jState)
+            const canCancel = TRAINING_CANCELLABLE_STATES.has(jState as TrainingState)
             const canResume = jState === 'failed'
             const num = String(idx + 1).padStart(2, '0')
             return (

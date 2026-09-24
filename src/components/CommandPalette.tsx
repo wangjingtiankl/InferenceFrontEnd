@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import type { RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
@@ -11,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { NAV_ITEMS } from '@/lib/nav'
 import type { NavItem } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
+import { Modal } from '@/components/ui/modal'
 import type { Model, Deployment, TrainingJob } from '@/types/api'
 
 type CommandItem = {
@@ -59,7 +61,7 @@ export function CommandPalette() {
   const [activeIdx, setActiveIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const prevFocusRef = useRef<HTMLElement | null>(null)
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { activeOrgId } = useOrg()
@@ -163,12 +165,29 @@ export function CommandPalette() {
     el?.scrollIntoView({ block: 'nearest' })
   }, [activeIdx])
 
+  // Modal restores focus to the element focused at open; this ref is only its
+  // fallback when that element is gone. It must resolve to whichever trigger is
+  // actually visible at close time (sm+ pill vs <sm icon), so it's a getter
+  // over both refs — Modal only ever reads `.current`, once, at cleanup.
+  const visibleTriggerRef = useMemo<RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        for (const el of [triggerRef.current, mobileTriggerRef.current]) {
+          if (el?.isConnected && (typeof el.checkVisibility !== 'function' || el.checkVisibility())) {
+            return el
+          }
+        }
+        return null
+      },
+    }),
+    [],
+  )
+
   const close = useCallback(() => {
     setOpen(false)
   }, [])
 
   const openPalette = useCallback(() => {
-    prevFocusRef.current = document.activeElement as HTMLElement | null
     setQuery('')
     setActiveIdx(0)
     setOpen(true)
@@ -191,28 +210,7 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close, openPalette])
 
-  // focus + scroll lock
-  useEffect(() => {
-    if (open) {
-      const t = window.setTimeout(() => inputRef.current?.focus(), 20)
-      const prevOverflow = document.documentElement.style.overflow
-      const prevBodyOverflow = document.body.style.overflow
-      document.documentElement.style.overflow = 'hidden'
-      document.body.style.overflow = 'hidden'
-      return () => {
-        window.clearTimeout(t)
-        document.documentElement.style.overflow = prevOverflow
-        document.body.style.overflow = prevBodyOverflow
-      }
-    } else {
-      // restore focus to trigger or previous focus
-      const toFocus = triggerRef.current ?? prevFocusRef.current
-      if (toFocus && typeof toFocus.focus === 'function') {
-        // defer so overlay unmounts first
-        window.setTimeout(() => toFocus.focus(), 0)
-      }
-    }
-  }, [open])
+  // focus (initialFocusRef → input) + scroll lock + focus restore all live in ui/Modal
 
   const doNavigate = useCallback(
     (item: CommandItem) => {
@@ -259,6 +257,7 @@ export function CommandPalette() {
       </button>
       {/* mobile icon trigger — keeps palette reachable without keyboard */}
       <button
+        ref={mobileTriggerRef}
         type="button"
         onClick={openPalette}
         aria-label={t('commandPalette.open')}
@@ -269,23 +268,17 @@ export function CommandPalette() {
         <Search className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      {open ? (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh] sm:pt-[14vh]">
-          {/* overlay */}
-          <button
-            type="button"
-            aria-label={t('commandPalette.close')}
-            onClick={close}
-            className="absolute inset-0 bg-[#000]/60 backdrop-blur-sm"
-            tabIndex={-1}
-          />
-          {/* dialog */}
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('commandPalette.title')}
-            className="palette-panel relative flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none"
-          >
+      <Modal
+        open={open}
+        onClose={close}
+        label={t('commandPalette.title')}
+        backdropLabel={t('commandPalette.close')}
+        overlayClassName="items-start justify-center p-4 pt-[10vh] sm:pt-[14vh]"
+        backdropClassName="backdrop-blur-sm"
+        initialFocusRef={inputRef}
+        restoreFocusRef={visibleTriggerRef}
+        className="palette-panel flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none"
+      >
             {/* search input row */}
             <div className="flex items-center gap-3 border-b border-enterprise-border px-4 py-3">
               <Search className="h-5 w-5 shrink-0 text-enterprise-muted" aria-hidden="true" />
@@ -298,6 +291,10 @@ export function CommandPalette() {
                 }}
                 onKeyDown={onInputKeyDown}
                 placeholder={t('commandPalette.placeholder')}
+                role="combobox"
+                aria-expanded={true}
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
                 aria-label={t('commandPalette.searchLabel')}
                 aria-controls="palette-listbox"
                 aria-activedescendant={filtered[activeIdx] ? `palette-opt-${filtered[activeIdx]!.id}` : undefined}
@@ -425,9 +422,8 @@ export function CommandPalette() {
               <span className="sm:hidden">{t('commandPalette.footerMobile')}</span>
               <span className="hidden sm:inline">{t('commandPalette.shortcutHint')}</span>
             </div>
-          </div>
-        </div>
-      ) : null}
+      </Modal>
+
 
       <style>{`@media (prefers-reduced-motion: no-preference) {
   .palette-panel { animation: paletteIn 140ms ease-out; }

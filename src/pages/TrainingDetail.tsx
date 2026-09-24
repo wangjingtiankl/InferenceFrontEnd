@@ -1,22 +1,27 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { trainingKeys, fetchTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
+import { trainingKeys, fetchTrainingJob, resumeTrainingJob, cancelTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ListSkeleton } from '@/components/ui/list-row'
+import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
-import { copyText, formatDateTimeLocale } from '@/lib/unwrap'
+import { copyText, formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
-import { ChevronLeft, ChevronRight, Copy } from '@/components/ui/icon'
-import { IconButton } from '@/components/ui/icon-button'
+import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { TrainingJob } from '@/types/api'
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
+import { TRAINING_CANCELLABLE_STATES } from './training/constants'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 
@@ -57,6 +62,21 @@ export function TrainingDetail() {
     },
   )
 
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const cancelMut = useOrgMutation(
+    (orgId) => cancelTrainingJob(orgId, id ?? ''),
+    {
+      onSuccess: () => {
+        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
+        toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
+      },
+      onError: (e) => {
+        const msg = formatApiError(e, t('training.toast.cancelFailed'))
+        toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
+      },
+    },
+  )
+
   if (!activeOrgId)
     return (
       <BlueprintShell>
@@ -70,11 +90,16 @@ export function TrainingDetail() {
             <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
             <h1 className="text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.noOrgTitle')}</p>
-            <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('trainingDetail.noOrgDesc')}</p>
-            <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.selectOrg')}</a>
-          </div>
+          <EmptyState
+            illustration="training"
+            title={t('trainingDetail.noOrgTitle')}
+            description={t('trainingDetail.noOrgDesc')}
+            action={
+              <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                {t('common.selectOrg')}
+              </Link>
+            }
+          />
         </div>
       </BlueprintShell>
     )
@@ -82,17 +107,15 @@ export function TrainingDetail() {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <div className="flex items-center gap-2 text-xs text-enterprise-muted"><span className="h-3 w-3 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />{t('trainingDetail.loadingJob')}</div>
+          <div className="flex items-center gap-2 text-xs text-enterprise-muted"><Skeleton className="h-3 w-3 rounded-full" />{t('trainingDetail.loadingJob')}</div>
         </div>
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          {[0, 1, 2].map((i) => (
-            <BlueprintGridCell key={i} className="bg-enterprise-surface p-4"><div className="h-6 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" /></BlueprintGridCell>
-          ))}
-        </BlueprintGrid>
+        <div className="p-4">
+          <ListSkeleton count={3} />
+        </div>
       </BlueprintShell>
     )
   if (q.isError) {
-    const msg = q.error instanceof Error ? q.error.message : t('common.failed')
+    const msg = formatApiError(q.error, t('trainingDetail.failedTitle'))
     return (
       <BlueprintShell>
         <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
@@ -204,6 +227,7 @@ export function TrainingDetail() {
   const idStr = String(job.id)
   const outputVersionIdStr = job.outputVersionId ? String(job.outputVersionId) : ''
   const isPolling = isTrainingActive(job.state)
+  const canCancel = TRAINING_CANCELLABLE_STATES.has(job.state)
 
   const metaItems: DetailItem[] = [
     { key: 'baseModelId', label: t('trainingDetail.label.baseModelId'), value: <CopyableId id={job.baseModelId} len={12} /> },
@@ -263,18 +287,8 @@ export function TrainingDetail() {
           <div className="min-w-0">
             <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('trainingDetail.trainingJob')}</p>
             <div className="flex items-center gap-1">
-              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{idStr}</h1>
-              <IconButton
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label={t('trainingDetail.copyJobId')}
-                title={idStr}
-                className="shrink-0"
-                onClick={() => void copyText(idStr)}
-              >
-                <Copy className="h-4 w-4" aria-hidden="true" />
-              </IconButton>
+              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{shortId(idStr)}</h1>
+              <CopyableId id={idStr} len={12} />
             </div>
           </div>
           {(() => {
@@ -288,6 +302,20 @@ export function TrainingDetail() {
             <span className="text-center">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
           </span>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}</span>
+          {/* actions — 取消是危险动作，只走 ConfirmDialog；可取消窗口与列表行一致 */}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('trainingDetail.refresh')}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => void copyText(idStr)}>{t('trainingDetail.copyJobId')}</Button>
+            {canCancel && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancel(true)}>{t('training.list.cancel')}</Button>
+            )}
+            {job.state === 'failed' && (
+              <>
+                <Button type="button" size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()}>{t('trainingDetail.resume')}</Button>
+                <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeCountNum}/{maxResume}</Badge>
+              </>
+            )}
+          </span>
         </div>
 
         {/* stage — lifecycle first: for an active job the progress/stage area is the
@@ -346,24 +374,34 @@ export function TrainingDetail() {
               <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
             </BlueprintGridCell>
           )}
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="flex flex-wrap gap-2">
-              <button onClick={() => void q.refetch()} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.refresh')}</button>
-              <button onClick={() => void navigator.clipboard.writeText(idStr)} className="inline-flex h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.copyJobId')}</button>
-              {job.state === 'failed' && (
-                <span className="inline-flex items-center gap-2">
-                  <Button size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()} className="rounded-full focus-visible:ring-enterprise-indigo">{t('trainingDetail.resume')}</Button>
-                  <Badge variant="outline" className="font-mono text-[12px] tabular-nums">{resumeCountNum}/{maxResume}</Badge>
-                </span>
-              )}
-            </div>
-            {resumeMut.isError ? (<p className="mt-2 font-mono text-xs break-all text-enterprise-danger">{resumeMut.error instanceof Error ? resumeMut.error.message : t('training.toast.resumeFailed')}</p>) : null}
-          </BlueprintGridCell>
+          {(resumeMut.isError || cancelMut.isError) && (
+            <BlueprintGridCell className="bg-enterprise-surface p-4">
+              <p className="font-mono text-xs break-all text-enterprise-danger">
+                {resumeMut.isError ? formatApiError(resumeMut.error, t('training.toast.resumeFailed')) : formatApiError(cancelMut.error, t('training.toast.cancelFailed'))}
+              </p>
+            </BlueprintGridCell>
+          )}
         </BlueprintGrid>
 
         <div className="px-0 py-2">
           <JsonViewer data={detailsPayload} title={t('trainingDetail.rawTitle')} defaultCollapsed variant="reference" collapsedLabel={t('trainingDetail.rawCollapsedLabel')} />
         </div>
+
+        <ConfirmDialog
+          open={confirmCancel}
+          onOpenChange={setConfirmCancel}
+          title={t('training.confirm.cancelTitle')}
+          description={t('training.confirm.cancelDesc', { id: idStr })}
+          confirmText={t('training.confirm.confirmText')}
+          cancelText={t('training.confirm.cancelText')}
+          variant="destructive"
+          loading={cancelMut.isPending}
+          onConfirm={() => {
+            cancelMut.mutate()
+            setConfirmCancel(false)
+          }}
+          onCancel={() => setConfirmCancel(false)}
+        />
       </div>
     </BlueprintShell>
   )
