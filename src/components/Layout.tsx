@@ -14,6 +14,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRow, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
+import { formatApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
 
@@ -35,6 +36,7 @@ export function Layout() {
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
   const [newOrg, setNewOrg] = useState('')
   const [creating, setCreating] = useState(false)
+  const [createErr, setCreateErr] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   // 侧栏分组折叠 — localStorage 持久化，默认全部展开
@@ -211,43 +213,53 @@ export function Layout() {
                   onSubmit={async (e) => {
                     e.preventDefault()
                     if (!newOrg.trim()) return
+                    setCreateErr(null)
                     setCreating(true)
                     try {
                       await createOrg(newOrg.trim())
                       setNewOrg('')
                       setShowCreate(false)
+                    } catch (err) {
+                      setCreateErr(formatApiError(err, t('layout.createOrgFailed')))
                     } finally {
                       setCreating(false)
                     }
                   }}
-                  className="absolute right-0 top-full z-50 mt-2 flex items-center gap-2 border border-enterprise-border bg-enterprise-bg p-2 shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-2 border border-enterprise-border bg-enterprise-bg p-2 shadow-lg"
                 >
-                  <Input
-                    placeholder={t('layout.newOrgPlaceholder')}
-                    value={newOrg}
-                    onChange={(e) => setNewOrg(e.target.value)}
-                    className="h-10 w-40 shrink-0 border-enterprise-border bg-enterprise-surface font-mono text-xs placeholder:text-enterprise-subtle hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg focus-visible:border-enterprise-indigo"
-                    aria-label={t('layout.newOrgNameAria')}
-                    autoFocus
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={!newOrg.trim() || creating}
-                    className="h-10 shrink-0 whitespace-nowrap border border-transparent bg-enterprise-indigo px-3 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-                  >
-                    {t('layout.create')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setShowCreate(false)}
-                    aria-label={t('layout.close')}
-                    className="h-10 w-10 shrink-0 border border-transparent p-0 text-xs text-enterprise-subtle hover:text-enterprise-text"
-                  >
-                    ✕
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder={t('layout.newOrgPlaceholder')}
+                      value={newOrg}
+                      onChange={(e) => setNewOrg(e.target.value)}
+                      className="h-10 w-40 shrink-0 border-enterprise-border bg-enterprise-surface font-mono text-xs placeholder:text-enterprise-subtle hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg focus-visible:border-enterprise-indigo"
+                      aria-label={t('layout.newOrgNameAria')}
+                      autoFocus
+                    />
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={!newOrg.trim() || creating}
+                      className="h-10 shrink-0 whitespace-nowrap border border-transparent bg-enterprise-indigo px-3 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                    >
+                      {t('layout.create')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setShowCreate(false)}
+                      aria-label={t('layout.close')}
+                      className="h-10 w-10 shrink-0 border border-transparent p-0 text-xs text-enterprise-subtle hover:text-enterprise-text"
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                  {createErr ? (
+                    <p role="alert" className="mt-1.5 max-w-56 text-xs text-enterprise-danger">
+                      {createErr}
+                    </p>
+                  ) : null}
                 </form>
               )}
             </div>

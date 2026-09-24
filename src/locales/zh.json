@@ -58,6 +58,7 @@
     "newOrgPlaceholder": "新建组织",
     "newOrgNameAria": "新建组织名",
     "create": "创建",
+    "createOrgFailed": "创建组织失败",
     "close": "关闭",
     "logout": "退出",
     "sidebar": "侧边栏",
