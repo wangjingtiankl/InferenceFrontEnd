@@ -1062,7 +1062,8 @@
     "submit": {
       "title": "提交任务",
       "desc": "开始训练，看着它跑完",
-      "button": "提交"
+      "button": "提交",
+      "collapse": "收起"
     },
     "toast": {
       "submittedTitle": "训练开始了",
@@ -1326,7 +1327,11 @@
       "limit": "样本上限",
       "limitHint": "1–{{max}} 条，留空取上限",
       "submitButton": "发起评测",
-      "quickSubmit": "⌘/Ctrl + Enter 快速提交"
+      "quickSubmit": "⌘/Ctrl + Enter 快速提交",
+      "collapse": "收起",
+      "limitInvalid": "请输入 1–{{max}} 的整数",
+      "requiredHint": "先选好候选版本、基座版本和数据集 — 三项齐了才能发起",
+      "judgeRequiredHint": "judge 需要选好评审版本并填写评分准则"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1350,7 +1355,10 @@
       "evaluatingDesc": "两条腿（候选/基座）在 GPU 上批量推理并打分 — 每 {{ms}}ms 自动刷新，完成后生成报告。",
       "examplesLabel": "样本数",
       "gpuLabel": "GPU",
-      "createdLabel": "创建时间"
+      "createdLabel": "创建时间",
+      "eyebrow": "评测",
+      "notFoundTitle": "未找到评测 run",
+      "notFoundDesc": "无法解析该评测 run — 请检查地址或返回列表。"
     },
     "verdict": {
       "label": "评测结论",
