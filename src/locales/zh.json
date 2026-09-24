@@ -504,6 +504,7 @@
       "action": "操作"
     },
     "loadFailed": "加载模型失败",
+    "stateActive": "已激活",
     "action": {
       "open": "打开"
     },
@@ -565,6 +566,7 @@
       "filterPlaceholder": "按标签筛选",
       "filterClear": "清除筛选",
       "shown": "显示 {{count}} 项",
+      "stateFailed": "失败",
       "emptyNoVersions": "暂无版本。在上方上传以创建一个。",
       "emptyNoMatch": "没有匹配的版本。",
       "uploadFirst": "上传首个版本",
@@ -612,6 +614,7 @@
   "deployments": {
     "title": "部署",
     "enTitle": "Deployments",
+    "desc": "把模型版本发布为接口 — 闲时休眠，调用自动唤醒。",
     "idleHint": "闲时免费 — {{seconds}} 秒无调用休眠，下次调用唤醒",
     "selectModel": "选择此模型 →",
     "noDeployments": "暂无部署",
@@ -769,6 +772,7 @@
       "viewLogs": "查看日志 →",
       "polling": "更新中",
       "newDeploy": "新建部署",
+      "collapse": "收起",
       "open": "打开",
       "filterAria": "按状态分组筛选部署",
       "noMatch": "没有匹配的部署",
@@ -851,6 +855,7 @@
   },
   "deploymentDetail": {
     "title": "部署",
+    "eyebrow": "部署",
     "breadcrumbDeployments": "部署",
     "backToDeployments": "返回部署",
     "backAria": "返回部署列表",
@@ -935,6 +940,7 @@
     "idle": "空闲",
     "refreshing": "刷新中…",
     "datasetsIdle": "空闲",
+    "count": "{{count}} 个数据集",
     "create": {
       "title": "创建数据集",
       "collapse": "收起",
@@ -1541,8 +1547,10 @@
     "chooseOrg": "选个组织，查看和创建密钥。",
     "copyNow": "立即复制 — 只显示一次。",
     "copyStored": "复制存下的密钥",
+    "count": "{{count}} 个密钥",
     "create": "创建",
     "createApiKey": "创建密钥",
+    "createCollapse": "收起",
     "createSubtitle": "只显示一次 — 存到安全的地方。",
     "createTitle": "创建密钥",
     "description": "有了密钥，你的代码才能调用你的部署。",
@@ -1560,7 +1568,7 @@
     "keyRevokedDesc": "{{name}} 已撤销 — 立即失效。",
     "keyRevokedTitle": "密钥已撤销",
     "listTitle": "密钥",
-    "maskedHint": "· 已隐藏 · 完整密钥永不再显示 · 共 {{count}} 个",
+    "maskedHint": "已隐藏 · 完整密钥永不再显示",
     "nameDuplicate": "名字被占了 — 换一个",
     "nameHint": "只是给你看的备注 — 不是密钥本身。",
     "nameLabel": "名称",
@@ -1598,6 +1606,7 @@
     "readOnlyHint": "仅所有者和管理员可以管理成员 — 下方表格为只读",
     "inviteTitle": "邀请成员",
     "inviteSubtitle": "粘贴目标用户的 ID — 不支持按邮箱/手机号查找",
+    "inviteCollapse": "收起",
     "userIdLabel": "用户 ID",
     "userIdPlaceholder": "usr_…",
     "roleLabel": "角色",
@@ -1625,6 +1634,8 @@
     "remove": "移除",
     "removeTitle": "移除成员",
     "removeDesc": "确定将 {{name}} 移出本组织？其访问权限将立即失效。",
+    "roleChangeTitle": "变更角色",
+    "roleChangeDesc": "将 {{name}} 的角色改为 {{role}}？权限立即更新。",
     "toasts": {
       "invitedTitle": "成员已加入",
       "invitedDesc": "{{name}} 已以 {{role}} 身份加入",
@@ -1634,6 +1645,7 @@
       "removedDesc": "{{name}} 已无访问权限"
     },
     "errors": {
+      "failedToLoad": "加载成员失败",
       "failedToInvite": "邀请成员失败",
       "failedToUpdateRole": "更新角色失败",
       "failedToRemove": "移除成员失败",
@@ -2422,6 +2434,7 @@
     "balanceNoExpiry": "无到期日",
     "overdue": "逾期",
     "entries": {
+      "caption": "余额台账明细",
       "direction": "方向",
       "amount": "金额",
       "meterKey": "计量项",
@@ -2431,6 +2444,7 @@
     },
     "createTitle": "录入合同订单",
     "createSubtitle": "已谈妥的合同先落为草稿订单；确认即执行。",
+    "createCollapse": "收起",
     "amountYuan": "金额（元）",
     "plan": "套餐",
     "periodDays": "结算周期（天）",
@@ -2474,6 +2488,8 @@
     "termsPeriod": "{{days}} 天账期",
     "cancelTitle": "取消订单",
     "cancelDesc": "取消订单 {{id}}？已入账的收款回执保留在余额池中。",
+    "confirmTitle": "确认订单",
+    "confirmDesc": "确认订单 {{id}}？确认即执行合同 — 预付订单将立即结算。",
     "toasts": {
       "createdTitle": "订单已创建",
       "createdDesc": "草稿订单已录入。",
@@ -2485,6 +2501,7 @@
       "paidDesc": "回执已计入共享余额池。"
     },
     "errors": {
+      "failedToLoad": "加载合同数据失败",
       "invalidState": "订单状态不允许该操作",
       "overpays": "回款将超出合同金额",
       "orderNotFound": "该组织下未找到订单",
@@ -2500,6 +2517,8 @@
     "selectOrg": "请选择组织以管理预留容量",
     "createTitle": "购买预留容量",
     "createSubtitle": "购买时按整个窗口全额扣款；取消不退款",
+    "createCollapse": "收起",
+    "count": "{{count}} 个预留",
     "listTitle": "我的预留",
     "listSubtitle": "按购买时间倒序 · 生效中的预留会在窗口内持有节点",
     "purchase": "购买",
