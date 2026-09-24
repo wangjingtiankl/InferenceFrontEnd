@@ -74,6 +74,11 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
     if (list.isSuccess && keys.length === 0) setFormOpen(true)
   }, [list.isSuccess, keys.length])
 
+  // ?return= 深链在已挂载页面上变化时也要展开（组件随 searchParams 复用）
+  useEffect(() => {
+    if (searchParams.get('return')) setFormOpen(true)
+  }, [searchParams])
+
   const create = useOrgMutation(
     (orgId) => createApiKey(orgId, trimmed),
     {
