@@ -1,9 +1,11 @@
 // useJobActions — submit/cancel/resume mutations behind one interface.
 // Asserts the error contract the form and detail views depend on: submit takes
 // the form values as its mutate payload while cancel/resume take just the job
-// id (the detail-page call shape), err/errCode set on failure and cleared on
-// success, OOM suffix only on ApiError resume failures, and quota/base-not-staged
-// classifiers reading raw error code/message — never the rendered display string.
+// id (the detail-page call shape), failures scoped per surface (submit* for
+// the form, err/errCode for the job actions) and set/cleared only by their own
+// surface's actions, OOM suffix only on ApiError resume failures, and
+// quota/base-not-staged classifiers reading raw error code/message — never the
+// rendered display string.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { ApiError } from '@/lib/api'
@@ -61,7 +63,7 @@ describe('useJobActions', () => {
 
     expect(createTrainingJob).toHaveBeenCalledWith('org-1', expect.objectContaining({ gpuCount: 1 }))
     expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
-    expect(result.current.err).toBeNull()
+    expect(result.current.submitErr).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'training.toast.submittedTitle' }))
   })
 
@@ -84,10 +86,10 @@ describe('useJobActions', () => {
       await result.current.submit.mutateAsync(PAYLOAD).catch(() => {})
     })
 
-    expect(result.current.err).toBe('QUOTA_EXCEEDED: over cap')
-    expect(result.current.errCode).toBe('QUOTA_EXCEEDED')
-    expect(result.current.isQuotaError).toBe(true)
-    expect(result.current.isBaseNotStaged).toBe(false)
+    expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
+    expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
+    expect(result.current.submitIsQuotaError).toBe(true)
+    expect(result.current.submitIsBaseNotStaged).toBe(false)
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.submitFailed' }))
   })
 
@@ -99,10 +101,33 @@ describe('useJobActions', () => {
       await result.current.submit.mutateAsync(PAYLOAD).catch(() => {})
     })
 
-    expect(result.current.err).toBe('NO_CAPACITY for this gpuType')
-    expect(result.current.errCode).toBeNull()
-    expect(result.current.isQuotaError).toBe(true)
-    expect(result.current.isBaseNotStaged).toBe(false)
+    expect(result.current.submitErr).toBe('NO_CAPACITY for this gpuType')
+    expect(result.current.submitErrCode).toBeNull()
+    expect(result.current.submitIsQuotaError).toBe(true)
+    expect(result.current.submitIsBaseNotStaged).toBe(false)
+  })
+
+  it('an unrelated cancel leaves a failed submission and its hint in place', async () => {
+    vi.mocked(createTrainingJob).mockRejectedValue(new ApiError({ code: 'QUOTA_EXCEEDED', message: 'over cap', status: 403 }))
+    vi.mocked(cancelTrainingJob).mockResolvedValue(undefined)
+    const { result } = setup()
+
+    await act(async () => {
+      await result.current.submit.mutateAsync(PAYLOAD).catch(() => {})
+    })
+
+    await act(async () => {
+      await result.current.cancel.mutateAsync('j2')
+    })
+
+    // Review round 1: cancelling another job must not wipe the open form's
+    // submission error and recovery hint — only a successful submit retry may.
+    expect(cancelTrainingJob).toHaveBeenCalledWith('org-1', 'j2')
+    expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
+    expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
+    expect(result.current.submitIsQuotaError).toBe(true)
+    expect(result.current.submitIsBaseNotStaged).toBe(false)
+    expect(result.current.err).toBeNull()
   })
 
   it('resume ApiError appends the OOM hint and classifies base-not-staged from raw fields', async () => {

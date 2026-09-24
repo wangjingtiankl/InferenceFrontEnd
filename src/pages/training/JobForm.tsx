@@ -57,7 +57,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     isRecommendedGpu,
     gpuHint,
   } = form
-  const { submit, err, isQuotaError, isBaseNotStaged } = actions
+  const { submit, submitErr, submitIsQuotaError, submitIsBaseNotStaged } = actions
 
   // 分步手风琴 — 同部署向导：1 基础模型+版本 → 2 数据集 → 3 方法与算力+提交
   const step1Done = !!baseModelId && !!baseVersionId
@@ -414,8 +414,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
                 </div>
 
-                {err && <JobErrorHint err={err} isQuotaError={isQuotaError} isBaseNotStaged={isBaseNotStaged} baseModelId={baseModelId} />}
-                {!err && (
+                {submitErr && <JobErrorHint err={submitErr} isQuotaError={submitIsQuotaError} isBaseNotStaged={submitIsBaseNotStaged} baseModelId={baseModelId} />}
+                {!submitErr && (
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
                 )}
               </div>

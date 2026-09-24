@@ -2,9 +2,11 @@
 // Actions take only what they need: submit receives the create-job form values
 // as its mutate payload (form state stays in useJobForm/JobForm), cancel and
 // resume take the job id — so the detail page drives the same mutations as the
-// list. Error contract the views depend on: err/errCode set on failure and
-// cleared on success, OOM suffix only on ApiError resume failures, and
-// quota/base-not-staged hint classifiers.
+// list. Error contract the views depend on: failures are scoped per surface —
+// submit failures surface as the submit* fields (the open form), cancel/resume
+// failures as err/errCode (the job-action surface), each set and cleared only
+// by its own surface's actions; OOM suffix only on ApiError resume failures,
+// and quota/base-not-staged hint classifiers.
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -26,8 +28,11 @@ export type JobSubmitPayload = {
   gpuCount: number | ''
 }
 
-// Last action failure — the formatted display string the hint UI renders, plus
-// the raw error kept for errCode and hint classification.
+// Action failure — the formatted display string the hint UI renders, plus the
+// raw error kept for errCode and hint classification. One slot per surface:
+// submission (the form) and job actions (cancel/resume). Scoped writes — an
+// unrelated action can neither wipe nor replace the other surface's error and
+// recovery hint (review round 1: cancellation hid a failed submission).
 type JobFailure = { display: string; raw: unknown }
 
 // Raw error fields as the ApiError shape carries them — read before any
@@ -43,12 +48,33 @@ function rawErrorFields(e: unknown): { code: string; message: string } {
 const QUOTA_ERROR = /QUOTA|NO_CAPACITY/
 const BASE_NOT_STAGED = /BASE_VERSION_NOT_STAGED/
 
+// One surface's failure → the fields its hint UI renders. Hint classifiers
+// match on the raw error's code/message fields only — the display string is
+// translated and (for resume) carries the OOM suffix, so rendered text must
+// never drive classification.
+function useFailureHints(failure: JobFailure | null) {
+  const err = failure?.display ?? null
+  const errCode = failure?.raw instanceof ApiError ? failure.raw.code : null
+  const isQuotaError = useMemo(() => {
+    const { code, message } = rawErrorFields(failure?.raw)
+    return QUOTA_ERROR.test(code) || QUOTA_ERROR.test(message)
+  }, [failure])
+  // Hub-sourced base versions must be pinned to storage before training — the
+  // backend's documented 409 swaps the generic error for the pin-first hint.
+  const isBaseNotStaged = useMemo(() => {
+    const { code, message } = rawErrorFields(failure?.raw)
+    return BASE_NOT_STAGED.test(code) || BASE_NOT_STAGED.test(message)
+  }, [failure])
+  return { err, errCode, isQuotaError, isBaseNotStaged }
+}
+
 export function useJobActions() {
   const { t } = useTranslation()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
-  const [failure, setFailure] = useState<JobFailure | null>(null)
+  const [submitFailure, setSubmitFailure] = useState<JobFailure | null>(null)
+  const [jobFailure, setJobFailure] = useState<JobFailure | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
 
   const submit = useOrgMutation<JobSubmitPayload, TrainingJob>(
@@ -63,7 +89,7 @@ export function useJobActions() {
       }),
     {
       onSuccess: (_job, { method, gpuType, gpuCount }) => {
-        setFailure(null)
+        setSubmitFailure(null)
         // Domain prefix: covers every filtered-jobs variant plus Dashboard's
         // copy, the detail key and Observability's recent list.
         void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
@@ -71,7 +97,7 @@ export function useJobActions() {
       },
       onError: (e) => {
         const msg = formatApiError(e, t('training.toast.submitFailed'))
-        setFailure({ display: msg, raw: e })
+        setSubmitFailure({ display: msg, raw: e })
         toast({ variant: 'error', title: t('training.toast.submitFailed'), description: msg })
       },
     },
@@ -81,13 +107,13 @@ export function useJobActions() {
     (orgId, jobId: string) => cancelTrainingJob(orgId, jobId),
     {
       onSuccess: () => {
-        setFailure(null)
+        setJobFailure(null)
         void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
       },
       onError: (e) => {
         const msg = formatApiError(e, t('training.toast.cancelFailed'))
-        setFailure({ display: msg, raw: e })
+        setJobFailure({ display: msg, raw: e })
         toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
       },
     },
@@ -97,7 +123,7 @@ export function useJobActions() {
     (orgId, jobId: string) => resumeTrainingJob(orgId, jobId),
     {
       onSuccess: () => {
-        setFailure(null)
+        setJobFailure(null)
         void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('training.toast.resumedTitle') })
       },
@@ -107,29 +133,28 @@ export function useJobActions() {
         const msg = e instanceof ApiError
           ? `${formatApiError(e)} — ${t('training.toast.oomDesc')}`
           : formatApiError(e, t('training.toast.resumeFailed'))
-        setFailure({ display: msg, raw: e })
+        setJobFailure({ display: msg, raw: e })
         toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
       },
     },
   )
 
-  const err = failure?.display ?? null
-  const errCode = failure?.raw instanceof ApiError ? failure.raw.code : null
+  // Cancel/resume share the job-action surface — TrainingDetail renders one
+  // hint panel from these top-level fields and a later job-action success
+  // clears the stale error there. The form reads the submit* fields instead.
+  const jobHints = useFailureHints(jobFailure)
+  const submitHints = useFailureHints(submitFailure)
 
-  // Hint classifiers match on the raw error's code/message fields only — the
-  // display string is translated and (for resume) carries the OOM suffix, so
-  // rendered text must never drive classification.
-  const isQuotaError = useMemo(() => {
-    const { code, message } = rawErrorFields(failure?.raw)
-    return QUOTA_ERROR.test(code) || QUOTA_ERROR.test(message)
-  }, [failure])
-
-  // Hub-sourced base versions must be pinned to storage before training — the
-  // backend's documented 409 swaps the generic error for the pin-first hint.
-  const isBaseNotStaged = useMemo(() => {
-    const { code, message } = rawErrorFields(failure?.raw)
-    return BASE_NOT_STAGED.test(code) || BASE_NOT_STAGED.test(message)
-  }, [failure])
-
-  return { submit, cancel, resume, err, errCode, isQuotaError, isBaseNotStaged, confirmCancelId, setConfirmCancelId }
+  return {
+    submit,
+    cancel,
+    resume,
+    ...jobHints,
+    submitErr: submitHints.err,
+    submitErrCode: submitHints.errCode,
+    submitIsQuotaError: submitHints.isQuotaError,
+    submitIsBaseNotStaged: submitHints.isBaseNotStaged,
+    confirmCancelId,
+    setConfirmCancelId,
+  }
 }
