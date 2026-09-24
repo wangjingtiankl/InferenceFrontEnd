@@ -1,10 +1,8 @@
-import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
-import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { trainingKeys, fetchTrainingJob, resumeTrainingJob, cancelTrainingJob } from '@/lib/resources/training'
+import { useOrgQuery } from '@/lib/queries'
+import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -12,7 +10,6 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
-import { useToast } from '@/components/ui/toast'
 import { copyText, formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { ChevronLeft, ChevronRight } from '@/components/ui/icon'
@@ -23,14 +20,14 @@ import type { TrainingJob } from '@/types/api'
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_CANCELLABLE_STATES, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
+import { useJobActions } from './training/useJobActions'
+import { JobErrorHint } from './training/JobErrorHint'
 
 export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
   const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
-  const qc = useQueryClient()
-  const { toast } = useToast()
 
   // GET /training/jobs/:id → { job, progress, status } — the fetcher returns the
   // whole multi-part payload; job fields render below and the raw viewer keeps
@@ -47,34 +44,10 @@ export function TrainingDetail() {
     },
   )
 
-  const resumeMut = useOrgMutation(
-    (orgId) => resumeTrainingJob(orgId, id ?? ''),
-    {
-      onSuccess: () => {
-        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
-        toast({ variant: 'success', title: t('training.toast.resumedTitle') })
-      },
-      onError: (e) => {
-        const msg = formatApiError(e, t('training.toast.resumeFailed'))
-        toast({ variant: 'error', title: t('training.toast.resumeFailed'), description: msg })
-      },
-    },
-  )
-
-  const [confirmCancel, setConfirmCancel] = useState(false)
-  const cancelMut = useOrgMutation(
-    (orgId) => cancelTrainingJob(orgId, id ?? ''),
-    {
-      onSuccess: () => {
-        void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
-        toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
-      },
-      onError: (e) => {
-        const msg = formatApiError(e, t('training.toast.cancelFailed'))
-        toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
-      },
-    },
-  )
+  // cancel/resume run through the shared actions module — same mutations, OOM
+  // hint and hint classification as the training list. The cancel confirm
+  // dialog follows JobList's confirmCancelId flow.
+  const { cancel, resume, err, isQuotaError, isBaseNotStaged, confirmCancelId, setConfirmCancelId } = useJobActions()
 
   // Org list fetch failed with nothing usable cached — retry before any
   // org-scoped content; a stale-but-usable orgs list is not blocked.
@@ -317,11 +290,11 @@ export function TrainingDetail() {
             <Button type="button" variant="outline" size="sm" onClick={() => void q.refetch()}>{t('trainingDetail.refresh')}</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => void copyText(idStr)}>{t('trainingDetail.copyJobId')}</Button>
             {canCancel && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancel(true)}>{t('training.list.cancel')}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmCancelId(idStr)}>{t('training.list.cancel')}</Button>
             )}
             {job.state === 'failed' && (
               <>
-                <Button type="button" size="sm" loading={resumeMut.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => void resumeMut.mutateAsync()}>{t('trainingDetail.resume')}</Button>
+                <Button type="button" size="sm" loading={resume.isPending} disabled={!canResumeNow} title={resumeTitle} onClick={() => resume.mutate(idStr)}>{t('trainingDetail.resume')}</Button>
                 <Badge variant="outline" className="font-mono text-xs tabular-nums">{resumeCountNum}/{maxResume}</Badge>
               </>
             )}
@@ -384,11 +357,9 @@ export function TrainingDetail() {
               <DetailList items={Object.entries(hyper).map(([k, v]) => ({ key: k, label: k, value: String(v) }))} />
             </BlueprintGridCell>
           )}
-          {(resumeMut.isError || cancelMut.isError) && (
+          {err && (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
-              <p className="font-mono text-xs break-all text-enterprise-danger">
-                {resumeMut.isError ? formatApiError(resumeMut.error, t('training.toast.resumeFailed')) : formatApiError(cancelMut.error, t('training.toast.cancelFailed'))}
-              </p>
+              <JobErrorHint err={err} isQuotaError={isQuotaError} isBaseNotStaged={isBaseNotStaged} baseModelId={job.baseModelId} />
             </BlueprintGridCell>
           )}
         </BlueprintGrid>
@@ -398,19 +369,21 @@ export function TrainingDetail() {
         </div>
 
         <ConfirmDialog
-          open={confirmCancel}
-          onOpenChange={setConfirmCancel}
+          open={!!confirmCancelId}
+          onOpenChange={(open) => {
+            if (!open) setConfirmCancelId(null)
+          }}
           title={t('training.confirm.cancelTitle')}
-          description={t('training.confirm.cancelDesc', { id: idStr })}
+          description={t('training.confirm.cancelDesc', { id: confirmCancelId ?? '' })}
           confirmText={t('training.confirm.confirmText')}
           cancelText={t('training.confirm.cancelText')}
           variant="destructive"
-          loading={cancelMut.isPending}
+          loading={cancel.isPending}
           onConfirm={() => {
-            cancelMut.mutate()
-            setConfirmCancel(false)
+            if (confirmCancelId) cancel.mutate(confirmCancelId)
+            setConfirmCancelId(null)
           }}
-          onCancel={() => setConfirmCancel(false)}
+          onCancel={() => setConfirmCancelId(null)}
         />
       </div>
     </BlueprintShell>
