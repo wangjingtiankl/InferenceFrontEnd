@@ -10,27 +10,81 @@ import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Loader2, X, ChevronDown, ChevronRight } from '@/components/ui/icon'
-import { Input, Label } from '@/components/ui/input'
-import { Badge, stateBadge, type BadgeVariant } from '@/components/ui/badge'
+import { Loader2, X, ChevronDown, ChevronLeft } from '@/components/ui/icon'
+import { Input, Label, Select } from '@/components/ui/input'
+import { Badge, humanStateLabel, stateBadge, type BadgeVariant } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
-import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ServerlessEstimatePanel } from '@/components/ServerlessEstimatePanel'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, type Column } from '@/components/ui/table'
+import { ListError, EmptyState } from '@/components/ui/list-row'
+import { DetailList, type DetailItem } from '@/components/DetailList'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/toast'
 import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { TFunction } from 'i18next'
-import type { Model, ModelVersion, DetectionResult } from '@/types/api'
+import type { ModelVersion, DetectionResult } from '@/types/api'
+
+// No-org CTA with zero orgs: create one inline — the header's creation
+// control is hidden on mobile (hidden sm:flex), so the picker alone can't
+// start setup there.
+function OrgCreateAction() {
+  const { t } = useTranslation()
+  const { createOrg } = useOrg()
+  const { toast } = useToast()
+  const [name, setName] = useState('')
+  const [creating, setCreating] = useState(false)
+  // Contract: showing the create surface notifies Layout's picker listener
+  // (ships via PR #5); the inline form stays the standalone fallback.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+  }, [])
+  return (
+    <form
+      className="flex w-full max-w-sm items-center gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const trimmed = name.trim()
+        if (!trimmed) return
+        setCreating(true)
+        try {
+          await createOrg(trimmed)
+        } catch (err) {
+          toast({ variant: 'error', title: t('common.failed'), description: formatApiError(err, t('common.failed')) })
+        } finally {
+          setCreating(false)
+        }
+      }}
+    >
+      <Input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder={t('layout.newOrgPlaceholder')}
+        aria-label={t('layout.newOrgNameAria')}
+        autoFocus
+        className="h-11 min-w-0 flex-1"
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={!name.trim() || creating}
+        className="min-h-11 shrink-0 rounded-full px-5 text-sm font-medium"
+      >
+        {t('layout.create')}
+      </Button>
+    </form>
+  )
+}
 
 export function ModelDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -43,7 +97,6 @@ export function ModelDetail() {
   const [err, setErr] = useState<string | null>(null)
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [tagFilter, setTagFilter] = useState('')
-  const [copied, setCopied] = useState<string | null>(null)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [hubHintDismissed, setHubHintDismissed] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -132,16 +185,6 @@ export function ModelDetail() {
   // Upload progress / validation status stays visible even when the form is collapsed.
   const hasUploadActivity = busy || progress !== null || uploadPct !== null || msg !== null || err !== null || createdVersionId !== null
 
-  function handleCopy(text: string, key: string) {
-    navigator.clipboard.writeText(text).then(
-      () => {
-        setCopied(key)
-        window.setTimeout(() => setCopied((prev) => (prev === key ? null : prev)), 1500)
-      },
-      () => {},
-    )
-  }
-
   async function handleUploadAndCreate() {
     if (!files.length || !modelId || !activeOrgId) return
     setBusy(true)
@@ -200,21 +243,42 @@ export function ModelDetail() {
     }
   }
 
-  const modelsHref = '/models'
-
   if (!activeOrgId)
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.noOrg.text')}</p>
-            <div className="mt-3 flex justify-center">
-              <AnnouncementPill variant="outline" onClick={() => window.location.assign('/models')}>
-                {t('modelDetail.noOrg.goToModels')}
-              </AnnouncementPill>
-            </div>
-          </BlueprintGridCell>
-        </BlueprintGrid>
+        {orgsError ? (
+          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+        ) : (
+        <EmptyState
+          illustration="models"
+          title={t('common.noOrgTitle')}
+          description={t('modelDetail.noOrg.text')}
+          className="m-4"
+          action={
+            orgsLoading ? null : orgs.length === 0 ? (
+              <OrgCreateAction />
+            ) : (
+              <Select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) switchOrg(e.target.value)
+                }}
+                aria-label={t('layout.selectOrg')}
+                className="h-11 w-full max-w-sm"
+              >
+                <option value="" disabled>
+                  {t('layout.selectOrgPlaceholder')}
+                </option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
+            )
+          }
+        />
+        )}
       </BlueprintShell>
     )
   if (modelQ.isLoading) {
@@ -222,16 +286,16 @@ export function ModelDetail() {
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="h-5 w-32 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-            <div className="mt-3 h-4 w-full animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-            <div className="mt-2 h-3 w-2/3 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="mt-3 h-4 w-full" />
+            <Skeleton className="mt-2 h-3 w-2/3" />
           </BlueprintGridCell>
           <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <div className="h-4 w-28 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+            <Skeleton className="h-4 w-28" />
             <div className="mt-3 grid gap-4 md:grid-cols-3">
-              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-              <div className="h-9 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+              <Skeleton className="h-9" />
+              <Skeleton className="h-9" />
+              <Skeleton className="h-9" />
             </div>
           </BlueprintGridCell>
         </BlueprintGrid>
@@ -239,18 +303,11 @@ export function ModelDetail() {
     )
   }
   if (modelQ.isError) {
-    const e = modelQ.error
-    const text = formatApiError(e, t('common.error'))
     return (
       <BlueprintShell>
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-xs tabular-nums text-enterprise-muted">{text}</p>
-            <div className="mt-3 flex justify-center gap-2">
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => modelQ.refetch()}>
-                {t('modelDetail.retry')}
-              </Button>
-            </div>
+          <BlueprintGridCell className="bg-enterprise-surface p-4">
+            <ListError message={formatApiError(modelQ.error, t('common.error'))} onRetry={() => modelQ.refetch()} />
           </BlueprintGridCell>
         </BlueprintGrid>
       </BlueprintShell>
@@ -262,65 +319,189 @@ export function ModelDetail() {
   // Seeded mock rows carry a "(seeded)" description suffix — never surface it.
   const modelDesc = (model?.description ?? '').replace(/\s*\(seeded\)\s*$/, '').trim()
 
-  return (
-    <div className="space-y-4">
-      <nav aria-label={t('common.breadcrumb')} className="flex flex-wrap items-center gap-1 text-xs tabular-nums text-enterprise-muted">
-        <Link
-          to={modelsHref}
-          className="rounded-none px-1 py-0.5 hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-        >
-          {t('modelDetail.modelsBreadcrumb')}
-        </Link>
-        <span aria-hidden="true" className="text-enterprise-muted">
-          <ChevronRight className="h-3 w-3" aria-hidden="true" />
-        </span>
-        <span aria-current="page" className="max-w-[32ch] truncate font-medium text-enterprise-text" title={modelName}>
-          {modelName}
-        </span>
-        <span aria-hidden="true" className="text-enterprise-muted">
-          <ChevronRight className="h-3 w-3" aria-hidden="true" />
-        </span>
-        <span className="text-enterprise-muted">{t('modelDetail.version')}</span>
-      </nav>
+  const metaItems: DetailItem[] = [
+    { key: 'id', label: t('modelDetail.fields.id'), value: <CopyableId id={model?.id ?? modelId} len={8} /> },
+    {
+      key: 'defaultVersionId',
+      label: t('modelDetail.fields.defaultVersionId'),
+      value: model?.defaultVersionId ? (
+        <CopyableId id={model.defaultVersionId} len={8} />
+      ) : (
+        <span className="text-enterprise-muted">—</span>
+      ),
+    },
+    {
+      key: 'created',
+      label: t('modelDetail.fields.created'),
+      value: <span title={model?.createdAt ?? ''}>{formatDateTimeLocale(model?.createdAt, locale)}</span>,
+    },
+    {
+      key: 'updated',
+      label: t('modelDetail.fields.updated'),
+      value: <span title={model?.updatedAt ?? ''}>{formatDateTimeLocale(model?.updatedAt, locale)}</span>,
+    },
+  ]
 
-      <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <h1 className="min-w-0 flex-1 break-all text-xl font-bold tracking-tight text-enterprise-text sm:text-2xl" title={modelName}>
-          {modelName}
-          {model?.lifecycleState && (
-            <Badge variant={stateBadge(model.lifecycleState)} className="ml-2 align-middle font-mono text-xs tabular-nums">
-              {t(`quantization.state.${model.lifecycleState}`, { defaultValue: model.lifecycleState }) as string}
-            </Badge>
+  // 'failed' has no version-domain mapping — humanStateLabel would fall back to
+  // the deployment-domain wording ('Deploy failed'), so label it explicitly.
+  const versionStateLabel = (s: string) =>
+    s === 'failed' ? t('modelDetail.versions.stateFailed') : humanStateLabel(s, { t }).label
+
+  const versionColumns: Array<Column<ModelVersion>> = [
+    {
+      id: 'number',
+      header: t('modelDetail.versions.table.number'),
+      cellClassName: 'whitespace-nowrap',
+      cell: (v) => <span className="font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</span>,
+    },
+    {
+      id: 'tag',
+      header: t('modelDetail.versions.table.tag'),
+      cellClassName: 'min-w-[9rem]',
+      cell: (v) => (
+        <div className="font-mono text-xs tabular-nums">
+          <div>{v.tag ?? '—'}</div>
+          {v.source === 'hub' && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <Badge variant="info" className="font-mono text-xs tabular-nums">
+                {t('modelDetail.versions.hub.badge')}
+              </Badge>
+              {v.hubRef ? <CopyableId value={v.hubRef} len={16} /> : null}
+              {v.stagedAt ? (
+                <Badge variant="success" className="font-mono text-xs tabular-nums">
+                  {t('modelDetail.versions.hub.pinned')}
+                </Badge>
+              ) : null}
+            </div>
           )}
-        </h1>
-      </div>
+        </div>
+      ),
+    },
+    {
+      id: 'state',
+      header: t('modelDetail.versions.table.state'),
+      cellClassName: 'whitespace-nowrap',
+      cell: (v) => (
+        <Badge variant={stateBadge(v.lifecycleState)} className="font-mono text-xs tabular-nums" title={v.lifecycleState}>
+          {versionStateLabel(v.lifecycleState)}
+        </Badge>
+      ),
+    },
+    {
+      id: 'detection',
+      header: t('modelDetail.versions.table.detection'),
+      cellClassName: 'min-w-[11rem]',
+      cell: (v) => <DetectionCell dr={v.detectionResult} t={t} />,
+    },
+    {
+      id: 'lineage',
+      header: t('modelDetail.versions.table.lineage'),
+      headerClassName: 'hidden lg:table-cell',
+      cellClassName: 'hidden whitespace-nowrap font-mono lg:table-cell',
+      cell: (v) => v.lineageType ?? '—',
+    },
+    {
+      id: 'created',
+      header: t('modelDetail.versions.table.created'),
+      cellClassName: 'whitespace-nowrap text-enterprise-muted',
+      cell: (v) => (
+        <span className="font-mono" title={v.createdAt ?? ''}>
+          {formatDateLocale(v.createdAt, locale)}
+        </span>
+      ),
+    },
+    {
+      id: 'action',
+      header: t('modelDetail.versions.table.action'),
+      cellClassName: 'whitespace-nowrap',
+      cell: (v) =>
+        v.source === 'hub' && !v.stagedAt ? (
+          <Button
+            size="sm"
+            variant="outline"
+            loading={pin.isPending && pin.variables === v.id}
+            disabled={pin.isPending && pin.variables === v.id}
+            className="h-8 rounded-full px-3 text-xs tabular-nums"
+            onClick={() => pin.mutate(v.id)}
+          >
+            {pin.isPending && pin.variables === v.id
+              ? t('modelDetail.versions.hub.pinPending')
+              : t('modelDetail.versions.hub.pin')}
+          </Button>
+        ) : v.lifecycleState === 'available' ? (
+          <Link
+            to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
+            className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+          >
+            {t('modelDetail.versions.deploy')}
+          </Link>
+        ) : v.lifecycleState === 'validating' ? (
+          <span className="inline-flex items-center gap-1 text-xs tabular-nums text-enterprise-text">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-success motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
+          </span>
+        ) : (
+          <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
+        ),
+    },
+  ]
 
-      <BlueprintShell className="overflow-hidden">
+  return (
+    <BlueprintShell>
+      <div className="space-y-0">
+        {/* detail header — single back link + eyebrow + serif h1 + state + id + actions */}
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/models"
+              aria-label={t('modelDetail.modelsBreadcrumb')}
+              className="inline-flex h-11 min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+            >
+              <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('modelDetail.modelsBreadcrumb')}
+            </Link>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-mono text-enterprise-muted">{t('modelDetail.overview.title')}</p>
+              <h1
+                className="mt-1 min-w-0 break-all font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance"
+                title={modelName}
+              >
+                {modelName}
+              </h1>
+            </div>
+            {model?.lifecycleState ? (
+              <Badge
+                variant={model.lifecycleState === 'active' ? 'success' : stateBadge(model.lifecycleState)}
+                className="shrink-0 font-mono text-xs tabular-nums"
+                title={model.lifecycleState}
+              >
+                {model.lifecycleState === 'active' ? t('models.stateActive') : humanStateLabel(model.lifecycleState, { t }).label}
+              </Badge>
+            ) : null}
+            <CopyableId id={model?.id ?? modelId} len={8} className="shrink-0" />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="shrink-0 gap-1.5"
+              onClick={() => setCreateOpen((v) => !v)}
+              aria-expanded={createOpen}
+              aria-controls="model-version-create"
+            >
+              {createOpen ? t('modelDetail.createVersion.collapse') : t('modelDetail.createVersion.expand')}
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard title={t('modelDetail.overview.title')} subtitle={t('modelDetail.overview.subtitle')} className="rounded-none border-0 shadow-none">
-              <div className="space-y-3">
-                <div className="flex flex-wrap gap-x-6 gap-y-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-enterprise-muted">
-                    <span className="text-enterprise-muted">{t('modelDetail.fields.id')}</span>
-                    <CopyableId id={model?.id ?? modelId} len={8} monoClassName="tabular-nums" />
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-enterprise-muted">
-                    <span className="text-enterprise-muted">{t('modelDetail.fields.defaultVersionId')}</span>
-                    {model?.defaultVersionId ? (
-                      <CopyableId id={model.defaultVersionId} len={8} monoClassName="tabular-nums" />
-                    ) : (
-                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
-                    )}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.createdAt ?? ''}>
-                    <span className="text-enterprise-muted">{t('modelDetail.fields.created')}</span> {formatDateTimeLocale(model?.createdAt, locale)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-enterprise-muted" title={model?.updatedAt ?? ''}>
-                    <span className="text-enterprise-muted">{t('modelDetail.fields.updated')}</span> {formatDateTimeLocale(model?.updatedAt, locale)}
-                  </span>
-                </div>
-                {modelDesc ? <p className="max-w-prose text-xs tabular-nums leading-5 text-enterprise-muted">{modelDesc}</p> : <p className="text-xs tabular-nums text-enterprise-muted">—</p>}
-              </div>
+              <DetailList items={metaItems} />
+              {modelDesc ? (
+                <p className="mt-2 max-w-prose text-xs tabular-nums leading-5 text-enterprise-muted">{modelDesc}</p>
+              ) : (
+                <p className="mt-2 text-xs tabular-nums text-enterprise-muted">—</p>
+              )}
             </TerminalCard>
           </BlueprintGridCell>
 
@@ -328,20 +509,6 @@ export function ModelDetail() {
             <TerminalCard
               title={t('modelDetail.createVersion.title')}
               subtitle={t('modelDetail.createVersion.subtitle')}
-              headerAction={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-8 rounded-full text-xs"
-                  onClick={() => setCreateOpen((v) => !v)}
-                  aria-expanded={createOpen}
-                  aria-controls="model-version-create"
-                >
-                  {createOpen ? t('modelDetail.createVersion.collapse') : t('modelDetail.createVersion.expand')}
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </Button>
-              }
               className="rounded-none border-0 shadow-none"
               padded={false}
             >
@@ -454,7 +621,7 @@ export function ModelDetail() {
                     </div>
                   )}
                   {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 text-xs tabular-nums text-enterprise-text">{msg}</div>}
-                  {err && <div className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 text-xs tabular-nums text-enterprise-text">{err}</div>}
+                  {err && <ListError message={err} />}
                 </div>
 
                 {polledVersion && polledVersion.lifecycleState === 'validating' && (
@@ -479,8 +646,8 @@ export function ModelDetail() {
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
                   <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
-                    <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums">
-                      {polledVersion.lifecycleState}
+                    <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums" title={polledVersion.lifecycleState}>
+                      {versionStateLabel(polledVersion.lifecycleState)}
                     </Badge>
                     <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
                     {polledVersion.lifecycleState === 'available' ? (
@@ -536,141 +703,49 @@ export function ModelDetail() {
 
                 {versionsListQ.isLoading ? (
                   <div className="space-y-2">
-                    <div className="h-8 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
-                    <div className="h-10 animate-pulse rounded-none bg-enterprise-surface motion-reduce:animate-none" />
+                    <Skeleton className="h-8" />
+                    <Skeleton className="h-10" />
+                    <Skeleton className="h-10" />
+                    <Skeleton className="h-10" />
                   </div>
                 ) : versionsListQ.isError ? (
-                  <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-                    <p className="text-xs tabular-nums text-enterprise-muted">
-                      {formatApiError(versionsListQ.error, t('common.error'))}
-                    </p>
-                    <div className="mt-3 flex justify-center gap-2">
-                      <Button variant="outline" size="sm" className="rounded-full" onClick={() => versionsListQ.refetch()}>
-                        {t('modelDetail.retry')}
-                      </Button>
-                    </div>
-                  </div>
-                ) : filteredVersions.length === 0 ? (
-                  <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-                    <p className="text-xs tabular-nums text-enterprise-muted">
-                      {versions.length === 0 ? t('modelDetail.versions.emptyNoVersions') : t('modelDetail.versions.emptyNoMatch')}
-                    </p>
-                    {versions.length === 0 ? (
-                      <div className="mt-3 flex justify-center">
-                        <AnnouncementPill variant="outline" onClick={() => {
+                  <ListError message={formatApiError(versionsListQ.error, t('common.error'))} onRetry={() => versionsListQ.refetch()} />
+                ) : versions.length === 0 ? (
+                  <EmptyState
+                    illustration="models"
+                    title={t('modelDetail.versions.emptyNoVersions')}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 rounded-full px-5 text-sm font-medium"
+                        onClick={() => {
                           setCreateOpen(true)
                           window.setTimeout(() => document.getElementById('weight-file')?.focus(), 50)
-                        }}>
-                          {t('modelDetail.versions.uploadFirst')}
-                        </AnnouncementPill>
-                      </div>
-                    ) : (
-                      <div className="mt-3 flex justify-center">
-                        <AnnouncementPill variant="outline" onClick={() => setTagFilter('')}>
-                          {t('modelDetail.versions.filterClear')}
-                        </AnnouncementPill>
-                      </div>
-                    )}
-                  </div>
+                        }}
+                      >
+                        {t('modelDetail.versions.uploadFirst')}
+                      </Button>
+                    }
+                  />
+                ) : filteredVersions.length === 0 ? (
+                  <EmptyState
+                    variant="filtered"
+                    illustration="search"
+                    title={t('modelDetail.versions.emptyNoMatch')}
+                    onClearFilters={() => setTagFilter('')}
+                  />
                 ) : (
-                  <div className="overflow-x-auto rounded-none border border-enterprise-border">
-                    <table className="min-w-[720px] w-full text-left">
-                      <caption className="sr-only">{t('modelDetail.versions.table.caption')}</caption>
-                      <thead className="bg-enterprise-surface text-enterprise-muted">
-                        <tr className="border-b border-enterprise-border">
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.number')}
-                          </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.tag')}
-                          </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.state')}
-                          </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.detection')}
-                          </th>
-                          <th scope="col" className="hidden whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide lg:table-cell">
-                            {t('modelDetail.versions.table.lineage')}
-                          </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.created')}
-                          </th>
-                          <th scope="col" className="whitespace-nowrap bg-enterprise-surface px-3 py-2 text-xs tabular-nums font-medium tracking-wide">
-                            {t('modelDetail.versions.table.action')}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-enterprise-border bg-enterprise-surface">
-                        {filteredVersions.map((v) => (
-                          <tr
-                            key={v.id}
-                            className="bg-enterprise-surface transition-colors hover:bg-enterprise-raised motion-reduce:transition-none"
-                          >
-                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</td>
-                            <td className="px-3 py-2.5 font-mono text-xs tabular-nums">
-                              <div>{v.tag ?? '—'}</div>
-                              {v.source === 'hub' && (
-                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                  <Badge variant="info" className="font-mono text-xs tabular-nums">
-                                    {t('modelDetail.versions.hub.badge')}
-                                  </Badge>
-                                  {v.hubRef ? <CopyableId value={v.hubRef} len={16} /> : null}
-                                  {v.stagedAt ? (
-                                    <Badge variant="success" className="font-mono text-xs tabular-nums">
-                                      {t('modelDetail.versions.hub.pinned')}
-                                    </Badge>
-                                  ) : null}
-                                </div>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2.5">
-                              <Badge variant={stateBadge(v.lifecycleState)} className="font-mono text-xs tabular-nums">
-                                {t(`quantization.state.${v.lifecycleState}`, { defaultValue: v.lifecycleState }) as string}
-                              </Badge>
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <DetectionCell dr={v.detectionResult} t={t} />
-                            </td>
-                            <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums lg:table-cell">{v.lineageType ?? '—'}</td>
-                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-enterprise-muted" title={v.createdAt ?? ''}>
-                              {formatDateLocale(v.createdAt, locale)}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2.5">
-                              {v.source === 'hub' && !v.stagedAt ? (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  loading={pin.isPending && pin.variables === v.id}
-                                  disabled={pin.isPending && pin.variables === v.id}
-                                  className="h-8 rounded-full px-3 text-xs tabular-nums"
-                                  onClick={() => pin.mutate(v.id)}
-                                >
-                                  {pin.isPending && pin.variables === v.id
-                                    ? t('modelDetail.versions.hub.pinPending')
-                                    : t('modelDetail.versions.hub.pin')}
-                                </Button>
-                              ) : v.lifecycleState === 'available' ? (
-                                <Link
-                                  to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
-                                  className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                                >
-                                  {t('modelDetail.versions.deploy')}
-                                </Link>
-                              ) : v.lifecycleState === 'validating' ? (
-                                <span className="inline-flex items-center gap-1 text-xs tabular-nums text-enterprise-text">
-                                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-success motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
-                                </span>
-                              ) : (
-                                <span className="font-mono text-xs tabular-nums text-enterprise-muted">—</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="overflow-x-auto">
+                    <Table<ModelVersion>
+                      caption={t('modelDetail.versions.table.caption')}
+                      ariaLabel={t('modelDetail.versions.table.caption')}
+                      columns={versionColumns}
+                      data={filteredVersions}
+                      getRowId={(v) => v.id}
+                      emptyText={t('modelDetail.versions.emptyNoMatch')}
+                      className="min-w-[720px] border border-enterprise-border"
+                    />
                   </div>
                 )}
               </div>
@@ -681,10 +756,12 @@ export function ModelDetail() {
             <ServerlessEstimatePanel orgId={activeOrgId} modelId={modelId ?? ''} versions={versions} />
           </BlueprintGridCell>
         </BlueprintGrid>
-      </BlueprintShell>
 
-      <JsonViewer data={modelQ.data} title={t('common.rawJson')} defaultCollapsed variant="reference" collapsedLabel={t('common.rawJson')} />
-    </div>
+        <div className="px-0 py-2">
+          <JsonViewer data={modelQ.data} title={t('common.rawJson')} defaultCollapsed variant="reference" collapsedLabel={t('common.rawJson')} />
+        </div>
+      </div>
+    </BlueprintShell>
   )
 }
 

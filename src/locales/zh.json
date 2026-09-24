@@ -503,6 +503,7 @@
       "action": "操作"
     },
     "loadFailed": "加载模型失败",
+    "stateActive": "已激活",
     "action": {
       "open": "打开"
     },
@@ -564,6 +565,7 @@
       "filterPlaceholder": "按标签筛选",
       "filterClear": "清除筛选",
       "shown": "显示 {{count}} 项",
+      "stateFailed": "失败",
       "emptyNoVersions": "暂无版本。在上方上传以创建一个。",
       "emptyNoMatch": "没有匹配的版本。",
       "uploadFirst": "上传首个版本",
@@ -937,6 +939,7 @@
     "idle": "空闲",
     "refreshing": "刷新中…",
     "datasetsIdle": "空闲",
+    "count": "{{count}} 个数据集",
     "create": {
       "title": "创建数据集",
       "collapse": "收起",

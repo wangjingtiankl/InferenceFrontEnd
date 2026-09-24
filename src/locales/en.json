@@ -503,6 +503,7 @@
       "action": "Action"
     },
     "loadFailed": "Failed to load models",
+    "stateActive": "Active",
     "action": {
       "open": "Open"
     },
@@ -564,6 +565,7 @@
       "filterPlaceholder": "Filter by tag",
       "filterClear": "Clear filter",
       "shown": "{{count}} shown",
+      "stateFailed": "Failed",
       "emptyNoVersions": "No versions yet. Upload above to create one.",
       "emptyNoMatch": "No versions match.",
       "uploadFirst": "Upload first version",
@@ -937,6 +939,7 @@
     "idle": "Idle",
     "refreshing": "Refreshing…",
     "datasetsIdle": "Idle",
+    "count": "{{count}} datasets",
     "create": {
       "title": "Create dataset",
       "collapse": "Collapse",
