@@ -142,7 +142,11 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
               >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
-                  <CopyableId id={idStr} len={8} />
+                  {/* CopyableId stops propagation but not the anchor's default nav — capture-phase
+                      preventDefault cancels it while the copy handler still runs */}
+                  <span onClickCapture={(e) => e.preventDefault()}>
+                    <CopyableId id={idStr} len={8} />
+                  </span>
                   <Link
                     to={`/deployments/${idStr}`}
                     onClick={(e) => e.stopPropagation()}
@@ -152,7 +156,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                   </Link>
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-enterprise-muted">
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1" onClickCapture={(e) => e.preventDefault()}>
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={dr.versionId} />
                   </span>

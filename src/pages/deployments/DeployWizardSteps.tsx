@@ -425,7 +425,9 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
         <Button size="sm" variant="ghost" onClick={() => list.refetch()}>{t('common.refresh')}</Button>
       </div>
 
-      {deployErr && <ListError message={deployErr} onRetry={() => create.mutate()} />}
+      {/* no retry on deployErr — create.mutate() is create+start in one shot; a retry after a
+          partial success would create a duplicate deployment. planErr stays retryable (idempotent). */}
+      {deployErr && <ListError message={deployErr} />}
       {create.isSuccess && <div role="status" aria-live="polite" className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-xs text-enterprise-text">{t('deployments.deploy.deployed')}</div>}
       {planErr && !plan ? <ListError message={planErr} onRetry={handlePlan} /> : null}
     </div>

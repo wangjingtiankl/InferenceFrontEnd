@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
@@ -66,12 +66,21 @@ export function Deployments() {
           title={t('deployments.noOrg.title')}
           description={t('deployments.noOrg.desc')}
           action={
-            <Link
-              to="/"
-              className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-9 rounded-full px-4 text-xs font-medium"
+              onClick={() => {
+                // 指向页头的组织选择器（header 内唯一 select），不要跳回落地页把用户带出 console
+                const sel = document.querySelector('header select')
+                if (sel instanceof HTMLSelectElement) {
+                  sel.focus()
+                  try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
+                }
+              }}
             >
               {t('common.selectOrg')}
-            </Link>
+            </Button>
           }
         />
       </BlueprintShell>
