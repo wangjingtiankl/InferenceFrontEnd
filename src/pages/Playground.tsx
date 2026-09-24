@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery } from '@/lib/queries'
+import { formatApiError } from '@/lib/api'
 import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
 import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
 import { useSearchParams } from 'react-router-dom'
@@ -131,7 +132,13 @@ function PlaygroundInner() {
         </button>
       </div>
 
-      {activeTab === 'keys' && <KeysTab keysData={keysQ.data} />}
+      {activeTab === 'keys' && (
+        <KeysTab
+          keysData={keysQ.data}
+          keysError={keysQ.isError ? formatApiError(keysQ.error, t('playground.loadKeysFailed')) : null}
+          onKeysRetry={() => void keysQ.refetch()}
+        />
+      )}
       {activeTab === 'experience' && (
         <>
           <ConfigCard
@@ -141,6 +148,9 @@ function PlaygroundInner() {
             allDeployments={allDeployments}
             streamableDeployments={streamableDeployments}
             deploymentsLoaded={deps.data !== undefined}
+            deploymentsPending={deps.isPending}
+            deploymentsError={deps.isError ? formatApiError(deps.error, t('playground.loadDeploymentsFailed')) : null}
+            onRetryDeployments={() => void deps.refetch()}
             isDeploymentInvalid={isDeploymentInvalid}
             isModelMissing={isModelMissing}
             isAuthMissing={isAuthMissing}

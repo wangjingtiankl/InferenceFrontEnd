@@ -9,6 +9,7 @@ import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge, humanStateLabel } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
+import { ListError } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
 import type { Deployment } from '@/types/api'
 import type { ApiKeyField } from './useApiKeyField'
@@ -22,6 +23,9 @@ export type ConfigCardProps = {
   allDeployments: Deployment[]
   streamableDeployments: Deployment[]
   deploymentsLoaded: boolean
+  deploymentsPending: boolean
+  deploymentsError: string | null
+  onRetryDeployments: () => void
   isDeploymentInvalid: boolean
   isModelMissing: boolean
   isAuthMissing: boolean
@@ -56,6 +60,9 @@ export function ConfigCard({
   allDeployments,
   streamableDeployments,
   deploymentsLoaded,
+  deploymentsPending,
+  deploymentsError,
+  onRetryDeployments,
   isDeploymentInvalid,
   isModelMissing,
   isAuthMissing,
@@ -215,7 +222,9 @@ export function ConfigCard({
                     ? t('playground.selectDeploymentPlaceholder')
                     : deploymentsLoaded
                       ? t('playground.noDeploymentsYet')
-                      : t('playground.loadingDeployments')}
+                      : deploymentsPending
+                        ? t('playground.loadingDeployments')
+                        : t('playground.loadDeploymentsFailed')}
                 </option>
                 {streamableDeployments.length > 0 && (
                   <optgroup label={t('playground.readyGroup', { count: streamableDeployments.length })}>
@@ -269,6 +278,9 @@ export function ConfigCard({
               )}
               {isOrgMissing && (
                 <p className="text-xs leading-4 text-enterprise-danger" role="alert">{t('playground.noOrg')}</p>
+              )}
+              {deploymentsError && (
+                <ListError message={deploymentsError} onRetry={onRetryDeployments} />
               )}
             </div>
 

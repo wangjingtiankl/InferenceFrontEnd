@@ -2036,6 +2036,8 @@
     "noOrg": "No organization selected — choose one in the header.",
     "selectDeploymentPlaceholder": "Select a deployment…",
     "loadingDeployments": "Loading deployments…",
+    "loadDeploymentsFailed": "Failed to load deployments",
+    "loadKeysFailed": "Failed to load API keys",
     "noDeploymentsYet": "No deployments yet — create one first",
     "noReadyDeployments": "No ready deployments",
     "selectDeploymentFirst": "Pick a deployment first",

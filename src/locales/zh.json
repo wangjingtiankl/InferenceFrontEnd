@@ -2036,6 +2036,8 @@
     "noOrg": "未选择组织 — 请在顶部选择。",
     "selectDeploymentPlaceholder": "选择部署…",
     "loadingDeployments": "正在加载部署…",
+    "loadDeploymentsFailed": "部署加载失败",
+    "loadKeysFailed": "密钥加载失败",
     "noDeploymentsYet": "还没有部署 — 先去部署页创建",
     "noReadyDeployments": "暂无就绪部署",
     "selectDeploymentFirst": "先选部署",
