@@ -13,13 +13,13 @@ import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resource
 import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UsageMeter } from '@/components/ui/usage-meter'
+import { EmptyState } from '@/components/ui/empty-state'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
-import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useCountUp } from '@/lib/use-count-up'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
 
@@ -222,27 +222,35 @@ export function Dashboard() {
   if (!activeOrgId) {
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center motion-reduce:transition-none">
-            <h2 className="text-sm font-medium text-enterprise-text">{t('dashboard.noOrgTitle')}</h2>
-            <p className="mt-1 text-xs tabular-nums text-enterprise-muted">{t('dashboard.noOrgDesc')}</p>
-            <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('dashboard.noOrgHint')}</p>
-            <p className="text-xs text-enterprise-muted">{t('dashboard.noOrgHint2')}</p>
-            <div className="mt-4 flex justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })}
-                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
-              >
-                {t('dashboard.selectOrgAtTop')}
-              </Button>
-            </div>
-          </BlueprintGridCell>
-        </BlueprintGrid>
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader titleKey="dashboard.title" />
+        </div>
+        <EmptyState
+          illustration="generic"
+          title={t('dashboard.noOrgTitle')}
+          description={t('dashboard.noOrgDesc')}
+          action={
+            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('common.selectOrg')}
+            </Link>
+          }
+        />
       </BlueprintShell>
     )
   }
+
+  // 异步三件套之一 — 所有状态位统一 pulsing badge 占位；错误 chip 一律附 retry
+  const loadingBadge = (
+    <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
+  )
+  const errorChip = (error: unknown, refetch: () => void) => (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="font-mono text-xs text-enterprise-danger">{formatApiError(error, String(error))}</span>
+      <Button variant="outline" size="sm" className="h-7 px-3 text-xs" onClick={refetch}>
+        {t('common.retry')}
+      </Button>
+    </span>
+  )
 
   const datasets = (datasetsQ.data ?? []) as Dataset[]
   const jobs = (jobsQ.data ?? []) as TrainingJob[]
@@ -251,9 +259,9 @@ export function Dashboard() {
   // ① datasets
   const hasDatasets = datasets.length > 0
   const datasetsStatus = datasetsQ.isLoading ? (
-    <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">loading</Badge>
+    loadingBadge
   ) : datasetsQ.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(datasetsQ.error, String(datasetsQ.error))}</span>
+    errorChip(datasetsQ.error, () => void datasetsQ.refetch())
   ) : hasDatasets ? (
     // 状态徽固定位 —— 计数并入下方 meta 行，不再一枚徽同时扛计数+状态
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.datasets.ready', { defaultValue: '已就绪' })}</Badge>
@@ -270,9 +278,9 @@ export function Dashboard() {
   const latestJobState = latestJob ? String((latestJob as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasJobs = jobs.length > 0
   const tuningStatus = jobsQ.isLoading ? (
-    <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
+    loadingBadge
   ) : jobsQ.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(jobsQ.error, String(jobsQ.error))}</span>
+    errorChip(jobsQ.error, () => void jobsQ.refetch())
   ) : hasJobs && latestJobState ? (
     (() => {
       const h = humanStateLabel(latestJobState, { t, domain: 'training' })
@@ -314,9 +322,9 @@ export function Dashboard() {
   const latestDepState = latestDep ? String((latestDep as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasDeps = deploymentsList.length > 0
   const deployStatus = deployments.isLoading ? (
-    <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
+    loadingBadge
   ) : deployments.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(deployments.error, String(deployments.error))}</span>
+    errorChip(deployments.error, () => void deployments.refetch())
   ) : hasDeps && latestDepState ? (
     (() => {
       const h = humanStateLabel(latestDepState, { t, domain: 'deployment' })
@@ -351,9 +359,9 @@ export function Dashboard() {
   })
   const playgroundBlocked = hasDeps && !hasReady && latestDepState === 'failed'
   const playgroundStatus = deployments.isLoading ? (
-    <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
+    loadingBadge
   ) : deployments.isError ? (
-    <span className="font-mono text-xs text-enterprise-danger">{formatApiError(deployments.error, String(deployments.error))}</span>
+    errorChip(deployments.error, () => void deployments.refetch())
   ) : hasReady ? (
     <>
       <span className="h-2 w-2 rounded-full bg-enterprise-success motion-safe:animate-pulse" aria-hidden="true" />
@@ -413,13 +421,16 @@ export function Dashboard() {
   })()
 
   return (
-    <div className="space-y-4">
+    <BlueprintShell>
+      <div className="space-y-0">
       {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
-      <PageHeader titleKey="dashboard.title" />
+      <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <PageHeader titleKey="dashboard.title" />
+      </div>
 
       {/* 一览 — org 一旦有活动数据或套餐信息就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏） */}
       {hasDeps || hasJobs || limitsQ.data ? (
-        <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
+        <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
@@ -479,22 +490,22 @@ export function Dashboard() {
             </div>
             <div className="mt-2 space-y-2">
               {billing.isError ? (
-                <p className="font-mono text-xs text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</p>
+                errorChip(billing.error, () => void billing.refetch())
               ) : (
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-xs text-enterprise-muted">{t('dashboard.glance.inference', { defaultValue: '推理' })}</span>
                   <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                    {billing.isLoading ? '…' : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} GPU·s`}
+                    {billing.isLoading ? loadingBadge : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} GPU·s`}
                   </span>
                 </div>
               )}
               {trainingBilling.isError ? (
-                <p className="font-mono text-xs text-enterprise-danger">{formatApiError(trainingBilling.error, String(trainingBilling.error))}</p>
+                errorChip(trainingBilling.error, () => void trainingBilling.refetch())
               ) : (
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-xs text-enterprise-muted">{t('dashboard.glance.training', { defaultValue: '训练' })}</span>
                   <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                    {trainingBilling.isLoading ? '…' : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} GPU·s`}
+                    {trainingBilling.isLoading ? loadingBadge : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} GPU·s`}
                   </span>
                 </div>
               )}
@@ -533,13 +544,13 @@ export function Dashboard() {
         </BlueprintGrid>
       ) : null}
 
-      <div className="flex items-center gap-3 px-1">
+      <div className="flex items-center gap-3 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
         <span className="shrink-0 text-center text-xs tracking-wide text-enterprise-muted">{t('dashboard.workflowHint', { defaultValue: '可单独使用，串起来价值更大' })}</span>
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
-      <BlueprintGrid cols={4} className="gap-px bg-enterprise-border motion-list">
+      <BlueprintGrid cols={4} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
         <CapabilityCard
           index="①"
           title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
@@ -632,15 +643,19 @@ export function Dashboard() {
         </CapabilityCard>
       </BlueprintGrid>
 
-      {incrementVisible ? <TuningIncrementCard jobId={completedJob?.id} metrics={completedMetrics} /> : null}
+      {incrementVisible ? (
+        <div className="border-b border-enterprise-border">
+          <TuningIncrementCard jobId={completedJob?.id} metrics={completedMetrics} />
+        </div>
+      ) : null}
 
-      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
         <BlueprintGridCell className="bg-enterprise-surface p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             {billing.isLoading ? (
-              <Badge variant="outline" aria-busy="true" className="motion-safe:animate-pulse">{t('common.loading')}</Badge>
+              loadingBadge
             ) : billing.isError ? (
-              <span className="font-mono text-enterprise-danger">{formatApiError(billing.error, String(billing.error))}</span>
+              errorChip(billing.error, () => void billing.refetch())
             ) : !monthlyGpuSeconds ? (
               <span className="text-enterprise-muted">{t('dashboard.billing.empty')}</span>
             ) : (
@@ -660,6 +675,7 @@ export function Dashboard() {
           </Link>
         </BlueprintGridCell>
       </BlueprintGrid>
-    </div>
+      </div>
+    </BlueprintShell>
   )
 }

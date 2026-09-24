@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { useOrgQuery } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { fetchEvalCharges, billingKeys } from '@/lib/resources/billing'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -19,7 +19,6 @@ import type { EvalRunCharge } from '@/types/api'
 export function EvalChargesCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
   const charges = useOrgQuery(billingKeys.evalCharges, (orgId) => fetchEvalCharges(orgId, { limit: 50 }))
 
   const columns = useMemo<Column<EvalRunCharge>[]>(
@@ -51,10 +50,10 @@ export function EvalChargesCard() {
       {
         id: 'costCny',
         header: t('billing.evalCharges.cols.cost'),
-        cell: (c) => <span className="font-mono tabular-nums">{cnyFmt.format(c.costCny)}</span>,
+        cell: (c) => <span className="font-mono tabular-nums">{formatPrice(c.costCny, { locale })}</span>,
       },
     ],
-    [t, locale, cnyFmt],
+    [t, locale],
   )
 
   return (

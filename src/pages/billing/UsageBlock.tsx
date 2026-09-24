@@ -1,13 +1,12 @@
-import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatCount } from '@/lib/format'
+import { formatApiError } from '@/lib/api'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { JsonViewer } from '@/components/JsonViewer'
-import { BarChart3 } from '@/components/ui/icon'
 import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
-import { ListSkeleton, ListError } from '@/components/ui/list-row'
+import { ListSkeleton, ListError, ListEmpty } from '@/components/ui/list-row'
 import type { BillingUsageResponse } from '@/lib/resources/billing'
 
 // Usage aggregate block — GET /billing/{domain}/usage peels to {usage: MeteredUsage}
@@ -24,15 +23,13 @@ export function UsageBlock({
 }) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
   if (query.isLoading) return <ListSkeleton count={3} />
   if (query.isError) {
-    const msg = query.error instanceof Error ? query.error.message : t('billing.failedToLoad')
-    return <ListError message={msg} onRetry={query.refetch} />
+    return <ListError message={formatApiError(query.error, t('billing.failedToLoad'))} onRetry={query.refetch} />
   }
   const usage = query.data?.usage
   if (usage && usage.value > 0) {
-    const valueMain = unit === 'cny' ? cnyFmt.format(usage.value) : `${formatCount(Math.round(usage.value), locale)}s`
+    const valueMain = unit === 'cny' ? formatPrice(usage.value, { locale }) : `${formatCount(Math.round(usage.value), locale)}s`
     return (
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
@@ -72,11 +69,5 @@ export function UsageBlock({
       </div>
     )
   }
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-      <BarChart3 className="h-6 w-6 text-enterprise-muted" aria-hidden="true" />
-      <p className="text-sm text-enterprise-muted">{emptyLabel}</p>
-      <p className="text-sm text-enterprise-subtle">{t('billing.tryWiderDateRange')}</p>
-    </div>
-  )
+  return <ListEmpty title={emptyLabel} description={t('billing.tryWiderDateRange')} />
 }

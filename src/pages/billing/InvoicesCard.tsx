@@ -1,8 +1,7 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -32,7 +31,7 @@ const INVOICE_STATUS_VARIANT: Record<InvoiceStatus, 'info' | 'success' | 'second
 export function InvoicesCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
+
   const {
     list,
     invoices,
@@ -87,7 +86,7 @@ export function InvoicesCard() {
       header: t('invoices.table.amount'),
       cell: (inv) => (
         <span className="font-mono text-enterprise-muted">
-          {inv.amountCents != null ? cnyFmt.format(inv.amountCents / 100) : '—'}
+          {inv.amountCents != null ? formatPrice(inv.amountCents / 100, { locale }) : '—'}
         </span>
       ),
     },

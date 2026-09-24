@@ -16,12 +16,14 @@ import { StatusDistributionChart } from '@/components/charts/StatusDistributionC
 import { shortIdMiddle, formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
 import { CopyableId } from '@/components/CopyableId'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
-import { PieChart, Activity, Loader2 } from '@/components/ui/icon'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
+import { PieChart, Activity } from '@/components/ui/icon'
+import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
-import { fmtCny } from '@/lib/billing'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { useTranslation } from 'react-i18next'
 import type { Deployment, TrainingJob } from '@/types/api'
@@ -162,25 +164,28 @@ export function Observability() {
 
   if (!activeOrgId) {
     return (
-      <div className="space-y-6">
-        <PageHeader titleKey="observability.title" descriptionKey="observability.description" />
-        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('observability.noOrgTitle')}</p>
-          <p className="mt-1 text-xs tabular-nums leading-5 text-enterprise-muted">
-            {t('observability.noOrgDesc')}
-          </p>
-          <div className="mt-4 flex justify-center gap-2">
+      <BlueprintShell>
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader titleKey="observability.title" descriptionKey="observability.description" />
+        </div>
+        <EmptyState
+          illustration="generic"
+          title={t('observability.noOrgTitle')}
+          description={t('observability.noOrgDesc')}
+          action={
             <Link
-              to="/dashboard"
-              className="inline-flex h-9 items-center justify-center bg-enterprise-indigo px-4 text-xs tabular-nums font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >{t('observability.goToDashboard')}</Link>
+              to="/"
+              className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs tabular-nums font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >{t('common.selectOrg')}</Link>
+          }
+          secondaryAction={
             <Link
               to="/deployments"
-              className="inline-flex h-9 items-center justify-center border border-enterprise-border bg-enterprise-surface px-4 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >{t('observability.viewDeployments')}</Link>
-          </div>
-        </div>
-      </div>
+          }
+        />
+      </BlueprintShell>
     )
   }
 
@@ -190,10 +195,11 @@ export function Observability() {
     const u = usage.data?.usage
     if (!u || (u.inference.value === 0 && u.training.value === 0 && u.storage.value === 0))
       return (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noUsageInRange')}</p>
-          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">{t('observability.tryWiderDateRange')}</p>
-        </div>
+        <EmptyState
+          illustration="generic"
+          title={t('observability.noUsageInRange')}
+          description={t('observability.tryWiderDateRange')}
+        />
       )
     const breakdowns: { label: string; bd: UsageBreakdown }[] = [
       { label: t('billing.inferenceLabel'), bd: u.inference },
@@ -207,7 +213,7 @@ export function Observability() {
             <div key={label} className="bg-enterprise-surface p-3">
               <div className="text-xs tabular-nums tracking-wide text-enterprise-subtle">{label}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(bd.value)}>
-                {bd.unit === 'cny' ? fmtCny(bd.value, locale) : `${formatCount(Math.round(bd.value), locale)}s`}
+                {bd.unit === 'cny' ? formatPrice(bd.value, { locale }) : `${formatCount(Math.round(bd.value), locale)}s`}
               </div>
               <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
                 {bd.unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'} · {bd.aggregation} · {bd.source}
@@ -231,15 +237,16 @@ export function Observability() {
   const renderDeploymentBody = () => {
     if (committedDeploymentId === '') {
       return (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.enterDeploymentAndFetch')}</p>
-          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
-            {t('observability.findItOn')}{' '}
-            <Link to="/deployments" className="font-medium underline hover:text-enterprise-text">
+        <EmptyState
+          illustration="deployments"
+          title={t('observability.enterDeploymentAndFetch')}
+          description={t('observability.findItOn')}
+          action={
+            <Link to="/deployments" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('observability.deploymentsLink')}
             </Link>
-          </p>
-        </div>
+          }
+        />
       )
     }
     if (deployment.isLoading) return <ListSkeleton count={3} />
@@ -247,14 +254,15 @@ export function Observability() {
     const d = deployment.data
     if (!d)
       return (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForDeployment')}</p>
-          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
-            <Link to="/deployments" className="font-medium underline hover:text-enterprise-text">
+        <EmptyState
+          illustration="deployments"
+          title={t('observability.noDataForDeployment')}
+          action={
+            <Link to="/deployments" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('observability.checkDeploymentsList')}
             </Link>
-          </p>
-        </div>
+          }
+        />
       )
     const depState = humanStateLabel(d.state, { t, domain: 'deployment' })
     return (
@@ -290,15 +298,16 @@ export function Observability() {
   const renderTrainingBody = () => {
     if (committedJobId === '') {
       return (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.enterJobAndFetch')}</p>
-          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
-            {t('observability.findItOn')}{' '}
-            <Link to="/training" className="font-medium underline hover:text-enterprise-text">
+        <EmptyState
+          illustration="training"
+          title={t('observability.enterJobAndFetch')}
+          description={t('observability.findItOn')}
+          action={
+            <Link to="/training" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('observability.trainingLink')}
             </Link>
-          </p>
-        </div>
+          }
+        />
       )
     }
     if (training.isLoading) return <ListSkeleton count={3} />
@@ -306,14 +315,15 @@ export function Observability() {
     const j = training.data?.job
     if (!j)
       return (
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-xs tabular-nums text-enterprise-muted">{t('observability.noDataForJob')}</p>
-          <p className="mt-1 text-xs tabular-nums text-enterprise-muted">
-            <Link to="/training" className="font-medium underline hover:text-enterprise-text">
+        <EmptyState
+          illustration="training"
+          title={t('observability.noDataForJob')}
+          action={
+            <Link to="/training" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               {t('observability.checkTrainingList')}
             </Link>
-          </p>
-        </div>
+          }
+        />
       )
     const jobState = humanStateLabel(j.state, { t, domain: 'training' })
     return (
@@ -345,15 +355,87 @@ export function Observability() {
   }
 
   return (
-    <div className="space-y-6">
+    <BlueprintShell>
+      <div className="space-y-0">
       {/* 全局健康探针由 Layout 顶栏 HealthProbe 承担 —— 页内不再重复渲染 */}
-      <PageHeader
-        titleKey="observability.title"
-        descriptionKey="observability.headerDescription"
-      />
+      <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <PageHeader
+          titleKey="observability.title"
+          descriptionKey="observability.headerDescription"
+        />
+      </div>
+
+      {/* filter strip — committed usage date range + presets */}
+      <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="obs-from" className="text-xs tabular-nums font-medium">{t('observability.from')}</Label>
+            <Input
+              id="obs-from"
+              type="date"
+              value={fromDraft}
+              onChange={(e) => setFromDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleUsageFetch()
+              }}
+              className="h-8 w-40 font-mono text-xs tabular-nums"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="obs-to" className="text-xs tabular-nums font-medium">{t('observability.to')}</Label>
+            <Input
+              id="obs-to"
+              type="date"
+              value={toDraft}
+              onChange={(e) => setToDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleUsageFetch()
+              }}
+              className="h-8 w-40 font-mono text-xs tabular-nums"
+            />
+          </div>
+          <Button
+            size="sm"
+            type="button"
+            aria-label={t('observability.fetchUsageAria')}
+            loading={usage.isFetching || usage.isPending}
+            disabled={usageRangeInvalid}
+            onClick={handleUsageFetch}
+            className="shrink-0 text-xs tabular-nums"
+          >
+            {usage.isFetching || usage.isPending ? t('observability.fetching') : t('observability.fetch')}
+          </Button>
+        </div>
+        {/* 日期预设分段控件 — 与全站分段控件一致：pill 容器 + aria-pressed + 选中态 */}
+        <div className="mt-3 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('observability.datePresets')}>
+          {([
+            { days: 0, label: t('observability.today') },
+            { days: 7, label: t('observability.sevenDays') },
+            { days: 30, label: t('observability.thirtyDays') },
+          ] as const).map(({ days, label }) => {
+            const active = presetActive(days)
+            return (
+              <button
+                key={days}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleObsPreset(days)}
+                className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${active ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+        {usageRangeInvalid ? (
+          <p className="mt-2 text-xs tabular-nums text-enterprise-danger">{t('observability.startNotAfterEnd')}</p>
+        ) : (
+          <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('observability.dateRangeApplies')}</p>
+        )}
+      </div>
 
       {/* StatusDistributionChart — live aggregate from the typed deployment/job lists */}
-      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 flex items-center gap-2">
             <PieChart className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
@@ -363,7 +445,7 @@ export function Observability() {
           <div className="p-4">
             {recentDeployments.isLoading || recentJobs.isLoading ? (
               <div className="grid gap-4">
-                <div className="h-[180px] bg-enterprise-border motion-safe:animate-pulse border border-enterprise-border" />
+                <Skeleton className="h-[180px]" />
               </div>
             ) : deploymentDist.length === 0 && jobDist.length === 0 ? (
               <StatusDistributionChart data={[]} emptyText={t('observability.noDeploymentsOrJobs')} title={t('observability.statusDistribution')} />
@@ -403,7 +485,7 @@ export function Observability() {
       </TerminalCard>
 
       {/* Usage — blueprint cell */}
-      <BlueprintGrid>
+      <BlueprintGrid className="border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border pb-3 mb-3">
             <h2 className="text-sm font-semibold text-enterprise-text">{t('observability.usageTitle')}</h2>
@@ -420,100 +502,31 @@ export function Observability() {
               <CopyableId label={t('observability.interface')} value="/observability/usage" />
             </div>
           </details>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="obs-from" className="text-xs tabular-nums font-medium">{t('observability.from')}</Label>
-              <Input
-                id="obs-from"
-                type="date"
-                value={fromDraft}
-                onChange={(e) => setFromDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleUsageFetch()
-                }}
-                className="w-40 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="obs-to" className="text-xs tabular-nums font-medium">{t('observability.to')}</Label>
-              <Input
-                id="obs-to"
-                type="date"
-                value={toDraft}
-                onChange={(e) => setToDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleUsageFetch()
-                }}
-                className="w-40 font-mono text-xs tabular-nums"
-              />
-            </div>
-            <Button
-              size="default"
-              type="button"
-              aria-label={t('observability.fetchUsageAria')}
-              disabled={usageRangeInvalid || usage.isFetching || usage.isPending}
-              aria-busy={usage.isFetching || usage.isPending || undefined}
-              onClick={handleUsageFetch}
-              className="shrink-0 text-xs tabular-nums"
-            >
-              {usage.isFetching || usage.isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t('observability.fetching')}
-                </>
-              ): (t('observability.fetch'))}
-            </Button>
-          </div>
-          {/* 日期预设分段控件 — 与全站分段控件一致：pill 容器 + aria-pressed + 选中态 */}
-          <div className="mt-3 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-enterprise-border bg-enterprise-raised p-1" role="group" aria-label={t('observability.datePresets')}>
-            {([
-              { days: 0, label: t('observability.today') },
-              { days: 7, label: t('observability.sevenDays') },
-              { days: 30, label: t('observability.thirtyDays') },
-            ] as const).map(({ days, label }) => {
-              const active = presetActive(days)
-              return (
-                <button
-                  key={days}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleObsPreset(days)}
-                  className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${active ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
-          {usageRangeInvalid ? (
-            <p className="mt-2 text-xs tabular-nums text-enterprise-danger">{t('observability.startNotAfterEnd')}</p>
-          ) : (
-            <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('observability.dateRangeApplies')}</p>
-          )}
           <div className="mt-3">
             {renderUsageBody()}
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
 
-      <p className="text-xs tabular-nums text-enterprise-muted">
-        {t('observability.usageIsDateScoped')} <span aria-hidden="true">·</span> {t('observability.deploymentTrainingIdScoped')}
-      </p>
-
-      <div className="space-y-1">
-        <Label htmlFor="obs-picker-filter" className="text-xs tabular-nums font-medium">
-          {t('observability.filterDeploymentsJobs')}
-        </Label>
-        <Input
-          id="obs-picker-filter"
-          placeholder={t('observability.filterByDeployment')}
-          value={pickerFilter}
-          onChange={(e) => setPickerFilter(e.target.value)}
-          className="font-mono text-xs tabular-nums"
-        />
+      <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3 space-y-3">
+        <p className="text-xs tabular-nums text-enterprise-muted">
+          {t('observability.usageIsDateScoped')} <span aria-hidden="true">·</span> {t('observability.deploymentTrainingIdScoped')}
+        </p>
+        <div className="space-y-1">
+          <Label htmlFor="obs-picker-filter" className="text-xs tabular-nums font-medium">
+            {t('observability.filterDeploymentsJobs')}
+          </Label>
+          <Input
+            id="obs-picker-filter"
+            placeholder={t('observability.filterByDeployment')}
+            value={pickerFilter}
+            onChange={(e) => setPickerFilter(e.target.value)}
+            className="h-8 font-mono text-xs tabular-nums"
+          />
+        </div>
       </div>
 
-      <BlueprintGrid cols={2} className="gap-px bg-enterprise-border">
+      <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0">
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="mb-3 flex items-center gap-2 border-b border-enterprise-border pb-2">
             <h3 className="text-sm font-semibold text-enterprise-text">{t('observability.deploymentTitle')}</h3>
@@ -572,17 +585,12 @@ export function Observability() {
                 variant="outline"
                 type="button"
                 aria-label={t('observability.fetchDeploymentAria')}
-                disabled={!deploymentDraft.trim() || deployment.isFetching || deployment.isPending}
-                aria-busy={deployment.isFetching || deployment.isPending || undefined}
+                loading={deployment.isFetching || deployment.isPending}
+                disabled={!deploymentDraft.trim()}
                 onClick={handleDeploymentFetch}
                 className="shrink-0 text-xs tabular-nums"
               >
-                {deployment.isFetching || deployment.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    {t('observability.fetching')}
-                  </>
-                ): (t('observability.fetch'))}
+                {deployment.isFetching || deployment.isPending ? t('observability.fetching') : t('observability.fetch')}
               </Button>
             </div>
           </div>
@@ -647,23 +655,19 @@ export function Observability() {
                 variant="outline"
                 type="button"
                 aria-label={t('observability.fetchTrainingAria')}
-                disabled={!jobDraft.trim() || training.isFetching || training.isPending}
-                aria-busy={training.isFetching || training.isPending || undefined}
+                loading={training.isFetching || training.isPending}
+                disabled={!jobDraft.trim()}
                 onClick={handleTrainingFetch}
                 className="shrink-0 text-xs tabular-nums"
               >
-                {training.isFetching || training.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    {t('observability.fetching')}
-                  </>
-                ): (t('observability.fetch'))}
+                {training.isFetching || training.isPending ? t('observability.fetching') : t('observability.fetch')}
               </Button>
             </div>
           </div>
           <div className="mt-3">{renderTrainingBody()}</div>
         </BlueprintGridCell>
       </BlueprintGrid>
-    </div>
+      </div>
+    </BlueprintShell>
   )
 }
