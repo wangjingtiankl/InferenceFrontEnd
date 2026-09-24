@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import type { RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
@@ -60,6 +61,7 @@ export function CommandPalette() {
   const [activeIdx, setActiveIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { activeOrgId } = useOrg()
@@ -163,6 +165,24 @@ export function CommandPalette() {
     el?.scrollIntoView({ block: 'nearest' })
   }, [activeIdx])
 
+  // Modal restores focus to the element focused at open; this ref is only its
+  // fallback when that element is gone. It must resolve to whichever trigger is
+  // actually visible at close time (sm+ pill vs <sm icon), so it's a getter
+  // over both refs — Modal only ever reads `.current`, once, at cleanup.
+  const visibleTriggerRef = useMemo<RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        for (const el of [triggerRef.current, mobileTriggerRef.current]) {
+          if (el?.isConnected && (typeof el.checkVisibility !== 'function' || el.checkVisibility())) {
+            return el
+          }
+        }
+        return null
+      },
+    }),
+    [],
+  )
+
   const close = useCallback(() => {
     setOpen(false)
   }, [])
@@ -237,6 +257,7 @@ export function CommandPalette() {
       </button>
       {/* mobile icon trigger — keeps palette reachable without keyboard */}
       <button
+        ref={mobileTriggerRef}
         type="button"
         onClick={openPalette}
         aria-label={t('commandPalette.open')}
@@ -255,7 +276,7 @@ export function CommandPalette() {
         overlayClassName="items-start justify-center p-4 pt-[10vh] sm:pt-[14vh]"
         backdropClassName="backdrop-blur-sm"
         initialFocusRef={inputRef}
-        restoreFocusRef={triggerRef}
+        restoreFocusRef={visibleTriggerRef}
         className="palette-panel flex max-h-[min(72vh,560px)] w-full max-w-[640px] flex-col overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-none"
       >
             {/* search input row */}

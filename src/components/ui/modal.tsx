@@ -11,6 +11,14 @@ import { cn } from '@/lib/utils'
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video, audio, [tabindex]:not([tabindex="-1"])'
 
+// .focus() on a detached or display:none element silently no-ops — verify the
+// target can actually take focus before restoring to it.
+function canReceiveFocus(el: HTMLElement | null | undefined): el is HTMLElement {
+  if (!el || !el.isConnected) return false
+  if (typeof el.checkVisibility === 'function') return el.checkVisibility()
+  return el.getClientRects().length > 0 || getComputedStyle(el).display !== 'none'
+}
+
 type ModalA11y = { labelledBy: string; label?: never } | { label: string; labelledBy?: never }
 
 export type ModalProps = {
@@ -27,7 +35,10 @@ export type ModalProps = {
   backdropLabel?: string
   /** element focused when the dialog opens — defaults to first focusable inside */
   initialFocusRef?: RefObject<HTMLElement | null>
-  /** element focus returns to on close — defaults to the element focused at open */
+  /**
+   * Fallback restore target — focus returns to the element focused at open; this
+   * ref is used only when that element is detached/hidden (or never focused).
+   */
   restoreFocusRef?: RefObject<HTMLElement | null>
   /**
    * Extra key handling while open (e.g. Enter-to-confirm). Runs before the
@@ -115,10 +126,19 @@ export function Modal({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevBodyOverflow
       document.documentElement.style.overflow = prevDocOverflow
-      const prev = restoreFocusRefRef.current?.current ?? prevFocusRef.current
-      if (prev && typeof prev.focus === 'function') {
-        window.setTimeout(() => prev.focus(), 0)
-      }
+      // The element focused at open wins — it is the trigger the user actually
+      // activated. restoreFocusRef is only a fallback for when that element is
+      // gone (detached/hidden) or was never meaningful (body — e.g. the dialog
+      // was opened via keyboard shortcut with nothing focused).
+      const prev = prevFocusRef.current
+      const preferred = restoreFocusRefRef.current?.current
+      const target =
+        prev && prev !== document.body && prev !== document.documentElement && canReceiveFocus(prev)
+          ? prev
+          : canReceiveFocus(preferred)
+            ? preferred
+            : null
+      if (target) window.setTimeout(() => target.focus(), 0)
     }
   }, [open])
 
