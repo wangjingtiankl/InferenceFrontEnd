@@ -24,6 +24,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
 import { formatCount, formatPrice } from '@/lib/format'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useLocale } from '@/stores/locale'
 import { useTranslation } from 'react-i18next'
 import type { Deployment, TrainingJob } from '@/types/api'
@@ -173,10 +174,16 @@ export function Observability() {
           title={t('observability.noOrgTitle')}
           description={t('observability.noOrgDesc')}
           action={
-            <Link
-              to="/"
-              className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs tabular-nums font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >{t('common.selectOrg')}</Link>
+            <Button
+              size="sm"
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                document.querySelector<HTMLElement>('header select')?.focus()
+              }}
+              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+            >
+              {t('common.selectOrg')}
+            </Button>
           }
           secondaryAction={
             <Link

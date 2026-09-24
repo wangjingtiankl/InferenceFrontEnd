@@ -20,6 +20,7 @@ import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useCountUp } from '@/lib/use-count-up'
 import type { Deployment, Dataset, TrainingJob } from '@/types/api'
 
@@ -230,9 +231,17 @@ export function Dashboard() {
           title={t('dashboard.noOrgTitle')}
           description={t('dashboard.noOrgDesc')}
           action={
-            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                document.querySelector<HTMLElement>('header select')?.focus()
+              }}
+              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+            >
               {t('common.selectOrg')}
-            </Link>
+            </Button>
           }
         />
       </BlueprintShell>

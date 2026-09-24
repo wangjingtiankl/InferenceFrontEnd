@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
+import { motionSafeScrollBehavior } from '@/lib/motion'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -77,9 +78,17 @@ export function Billing() {
           title={t('billing.title')}
           description={t('billing.noOrgDescription')}
           action={
-            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                document.querySelector<HTMLElement>('header select')?.focus()
+              }}
+              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+            >
               {t('common.selectOrg')}
-            </Link>
+            </Button>
           }
         />
       </BlueprintShell>

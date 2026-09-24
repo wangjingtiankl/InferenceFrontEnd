@@ -166,12 +166,11 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
               {moreErr ? (
                 <span className="inline-flex items-center gap-2 text-xs text-enterprise-danger" role="alert">
                   {moreErr}
-                  <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={moreLoading} className="text-xs">
+                  <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()} className="text-xs">
                     {t('common.retry')}
                   </Button>
                 </span>
-              ) : null}
-              {walk.nextCursor ? (
+              ) : walk.nextCursor ? (
                 <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()} className="text-xs">
                   {moreLoading ? t('billing.lines.loadingMore') : t('billing.lines.loadMore')}
                 </Button>
