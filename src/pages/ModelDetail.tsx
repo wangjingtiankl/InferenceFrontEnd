@@ -29,16 +29,11 @@ import { useLocale } from '@/stores/locale'
 import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
 
-// No-org CTA targets the console's own org picker in the layout header —
-// '/' is the public landing page with no console chrome.
+// No-org CTA: Layout listens for 'togence:open-org-picker' and opens the
+// console org picker (incl. mobile creation); header focus is the fallback.
 function openOrgSelector() {
-  const sel = document.querySelector<HTMLSelectElement>('header select')
-  if (!sel) return
-  try {
-    sel.showPicker()
-  } catch {
-    sel.focus()
-  }
+  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+  document.querySelector<HTMLSelectElement>('header select')?.focus()
 }
 
 export function ModelDetail() {
