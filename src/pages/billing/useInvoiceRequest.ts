@@ -3,29 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { formatApiError, ApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useToast } from '@/components/ui/toast'
 import { invoicesKeys, fetchInvoices, requestInvoice, type InvoiceTitleType } from '@/lib/resources/invoices'
 
-type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
-
-/**
- * Map invoicing.* error codes to humanized copy — same shape as humanizeMemberError:
- * product codes arrive as ApiError carrying `code` (backend wraps them in
- * {success:false, error:{code,message}}). Unmapped codes fall through to
- * formatApiError.
- */
-function humanizeInvoiceError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError ? e.code : ''
-  if (code.includes('TRADE_NOT_FOUND')) return t('invoices.errors.tradeNotFound')
-  if (code.includes('TRADE_NOT_CONFIRMED')) return t('invoices.errors.tradeNotConfirmed')
-  if (code.includes('ALREADY_REQUESTED')) return t('invoices.errors.alreadyRequested')
-  return formatApiError(e, fallback)
-}
-
 export function useInvoiceRequest() {
-  const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
-  const tr = t as unknown as TranslateFn
+  const { t } = useTranslation()
   const { activeOrgId } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
@@ -56,7 +39,7 @@ export function useInvoiceRequest() {
         })
       },
       onError: (e) => {
-        const msg = humanizeInvoiceError(e, tr, t('invoices.errors.failedToRequest'))
+        const msg = explainError(e, { t, scope: 'invoices', fallback: t('invoices.errors.failedToRequest') }).message
         setRequestErr(msg)
         toast({ variant: 'error', title: t('invoices.errors.failedToRequest'), description: msg })
       },
