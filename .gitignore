@@ -4,6 +4,7 @@ dist
 .env.local
 *.log
 .tmp/
+.tmp-*.png
 .DS_Store
 .impeccable/critique/screens/
 .scratch/

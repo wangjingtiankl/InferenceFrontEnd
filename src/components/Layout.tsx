@@ -6,6 +6,7 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
+import { Logo } from '@/components/Logo'
 import { OrgRouteGate } from '@/components/OrgRouteGate'
 import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
@@ -117,12 +118,9 @@ export function Layout() {
             aria-label={t('layout.backToHome')}
             title={t('layout.backToHomeTitle')}
           >
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold tracking-widest text-enterprise-on-inverse">
-              TG
-            </span>
-            <span className="hidden min-w-0 leading-none lg:block">
-              <span className="block whitespace-nowrap font-mono text-xs font-bold tracking-tight text-enterprise-text">Togence</span>
-              <span className="block whitespace-nowrap font-mono text-xs tracking-wide text-enterprise-muted">Enterprise LLM Platform</span>
+            <span className="block min-w-0">
+              <Logo className="block h-9 w-auto text-enterprise-text sm:h-10" />
+              <span className="mt-1 hidden whitespace-nowrap font-mono text-xs tracking-wide text-enterprise-muted lg:block">Enterprise LLM Platform</span>
             </span>
           </Link>
           <span className="ml-2 hidden shrink-0 lg:inline-flex">
