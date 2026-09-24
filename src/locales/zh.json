@@ -257,9 +257,6 @@
     "enTitle": "Dashboard",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "创建或选择一个组织以开始。",
-    "noOrgHint": "每个组织有自己的模型与部署，互不干扰。",
-    "noOrgHint2": "用顶部切换器创建或选一个。",
-    "selectOrgAtTop": "在顶部选择组织",
     "glance": {
       "deployments": "部署状态",
       "usage": "本月用量",
@@ -1727,7 +1724,6 @@
     "fetching": "查询中…",
     "fromBeforeTo": "开始需早于结束",
     "fromDate": "开始日期",
-    "goToDashboard": "前往总览",
     "inRangeSuffix": "在范围内",
     "inRangeTotals": "范围内合计 · 花费 {{cost}} · tokens {{tokens}} · 请求 {{requests}}",
     "inferenceLabel": "回答",
@@ -1993,7 +1989,6 @@
     "filterDeploymentsJobs": "筛选部署与任务",
     "findItOn": "前往",
     "from": "开始",
-    "goToDashboard": "前往总览",
     "groupedTitle": "状态总览",
     "health": {
       "healthy": "健康",

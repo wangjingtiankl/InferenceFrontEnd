@@ -257,9 +257,6 @@
     "enTitle": "Dashboard",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Create or select an organization to get started.",
-    "noOrgHint": "Each organization keeps its own models and deployments.",
-    "noOrgHint2": "Use the switcher at the top to create or pick one.",
-    "selectOrgAtTop": "Select organization at top",
     "glance": {
       "deployments": "Deployments",
       "usage": "Usage this month",
@@ -1727,7 +1724,6 @@
     "fetching": "Fetching…",
     "fromBeforeTo": "From date must be before To date",
     "fromDate": "From date",
-    "goToDashboard": "Go to dashboard",
     "inRangeSuffix": "in range",
     "inRangeTotals": "In range totals · cost {{cost}} · tokens {{tokens}} · requests {{requests}}",
     "inferenceLabel": "Answers",
@@ -1993,7 +1989,6 @@
     "filterDeploymentsJobs": "Filter deployments & jobs",
     "findItOn": "Find it on",
     "from": "from",
-    "goToDashboard": "Go to Dashboard",
     "groupedTitle": "Status overview",
     "health": {
       "healthy": "Healthy",
