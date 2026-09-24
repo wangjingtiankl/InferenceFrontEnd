@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { UsageMeter } from '@/components/ui/usage-meter'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ListError } from '@/components/ui/list-row'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { formatCount, formatPrice } from '@/lib/format'
@@ -169,9 +171,10 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
 export function Dashboard() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, createOrg } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, createOrg } = useOrg()
   const [newOrgName, setNewOrgName] = useState('')
   const [creatingOrg, setCreatingOrg] = useState(false)
+  const [createOrgErr, setCreateOrgErr] = useState<string | null>(null)
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
@@ -234,13 +237,24 @@ export function Dashboard() {
           title={t('dashboard.noOrgTitle')}
           description={t('dashboard.noOrgDesc')}
           action={
-            orgs.length ? (
+            orgsLoading ? (
+              <Skeleton className="h-9 w-40" />
+            ) : orgsError ? (
+              <ListError message={orgsError} onRetry={() => void refreshOrgs()} className="w-full max-w-md" />
+            ) : orgs.length ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
+                  // 与 Deployments/Models 同一约定：广播给 Layout 展开创建组织表单；
+                  // 监听者缺席时退回 focus + showPicker 兜底（仅当确有可选组织）
+                  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
                   window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
-                  document.querySelector<HTMLElement>('header select')?.focus()
+                  const sel = document.querySelector('header select')
+                  if (sel instanceof HTMLSelectElement) {
+                    sel.focus()
+                    try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
+                  }
                 }}
                 className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
               >
@@ -253,9 +267,12 @@ export function Dashboard() {
                   e.preventDefault()
                   const name = newOrgName.trim()
                   if (!name) return
+                  setCreateOrgErr(null)
                   setCreatingOrg(true)
                   try {
                     await createOrg(name)
+                  } catch (err) {
+                    setCreateOrgErr(formatApiError(err, t('common.createOrgFailed')))
                   } finally {
                     setCreatingOrg(false)
                   }
@@ -271,6 +288,9 @@ export function Dashboard() {
                 <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
                   {t('layout.newOrg')}
                 </Button>
+                {createOrgErr ? (
+                  <p role="alert" className="w-full text-xs text-enterprise-danger">{createOrgErr}</p>
+                ) : null}
               </form>
             )
           }

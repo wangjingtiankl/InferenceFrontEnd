@@ -4,6 +4,7 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
+import { formatApiError } from '@/lib/api'
 import { useLocale } from '@/stores/locale'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
@@ -12,6 +13,7 @@ import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListError } from '@/components/ui/list-row'
+import { Skeleton } from '@/components/ui/skeleton'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { PricingRow } from '@/components/blueprint/PricingRow'
 import { PageHeader } from '@/components/PageHeader'
@@ -29,9 +31,10 @@ import { useUsageRange } from './billing/useUsageRange'
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const { activeOrgId, orgs, createOrg } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, createOrg } = useOrg()
   const [newOrgName, setNewOrgName] = useState('')
   const [creatingOrg, setCreatingOrg] = useState(false)
+  const [createOrgErr, setCreateOrgErr] = useState<string | null>(null)
   const {
     from,
     setFrom,
@@ -81,13 +84,24 @@ export function Billing() {
           title={t('billing.title')}
           description={t('billing.noOrgDescription')}
           action={
-            orgs.length ? (
+            orgsLoading ? (
+              <Skeleton className="h-9 w-40" />
+            ) : orgsError ? (
+              <ListError message={orgsError} onRetry={() => void refreshOrgs()} className="w-full max-w-md" />
+            ) : orgs.length ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
+                  // 与 Deployments/Models 同一约定：广播给 Layout 展开创建组织表单；
+                  // 监听者缺席时退回 focus + showPicker 兜底（仅当确有可选组织）
+                  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
                   window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
-                  document.querySelector<HTMLElement>('header select')?.focus()
+                  const sel = document.querySelector('header select')
+                  if (sel instanceof HTMLSelectElement) {
+                    sel.focus()
+                    try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
+                  }
                 }}
                 className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
               >
@@ -100,9 +114,12 @@ export function Billing() {
                   e.preventDefault()
                   const name = newOrgName.trim()
                   if (!name) return
+                  setCreateOrgErr(null)
                   setCreatingOrg(true)
                   try {
                     await createOrg(name)
+                  } catch (err) {
+                    setCreateOrgErr(formatApiError(err, t('common.createOrgFailed')))
                   } finally {
                     setCreatingOrg(false)
                   }
@@ -118,6 +135,9 @@ export function Billing() {
                 <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
                   {t('layout.newOrg')}
                 </Button>
+                {createOrgErr ? (
+                  <p role="alert" className="w-full text-xs text-enterprise-danger">{createOrgErr}</p>
+                ) : null}
               </form>
             )
           }

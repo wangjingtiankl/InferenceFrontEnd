@@ -168,7 +168,8 @@
       "tokens": "Tokens",
       "totalTokens": "Tokens"
     },
-    "rawPayload": "Raw payload"
+    "rawPayload": "Raw payload",
+    "createOrgFailed": "Failed to create organization"
   },
   "commandPalette": {
     "open": "Open command palette",
