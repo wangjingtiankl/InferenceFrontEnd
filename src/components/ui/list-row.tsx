@@ -243,7 +243,7 @@ export function ListError({
       role="alert"
       aria-live="polite"
       className={cn(
-        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 px-4 py-3 text-sm shadow-none motion-reduce:transition-none',
+        'flex min-h-[88px] flex-wrap items-center justify-between gap-3 rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 px-4 py-3 text-sm shadow-none motion-reduce:transition-none',
         className,
       )}
     >

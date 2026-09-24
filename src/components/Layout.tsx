@@ -86,6 +86,47 @@ export function Layout() {
     }
   }, [showCreate])
 
+  // 页面内 CTA（如 deployments 无组织空态）广播此事件请求打开组织入口：
+  // membership 为空时 select 只有 disabled placeholder —— 直接展开创建组织表单；
+  // 否则聚焦 header 的 org select。
+  useEffect(() => {
+    function onOpenOrgPicker() {
+      if (orgs.length === 0) {
+        setShowCreate(true)
+        return
+      }
+      const sel = document.querySelector('header select')
+      if (sel instanceof HTMLSelectElement) {
+        sel.focus()
+        try {
+          sel.showPicker()
+        } catch {
+          // picker unavailable — focus still applied
+        }
+      }
+    }
+    window.addEventListener('togence:open-org-picker', onOpenOrgPicker)
+    return () => window.removeEventListener('togence:open-org-picker', onOpenOrgPicker)
+  }, [orgs.length])
+
+  // 移动端「更多」导航 — Escape / 外部点击关闭，与 dropdown-menu 同一机制
+  useEffect(() => {
+    if (!mobileMoreOpen) return
+    function onDown(e: MouseEvent) {
+      const t2 = e.target as HTMLElement | null
+      if (!t2?.closest('[data-mobile-more]')) setMobileMoreOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMobileMoreOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [mobileMoreOpen])
+
   // 底部栏放不下的入口收进“更多” — 集合由 nav.ts manifest 派生，nav.test.ts 断言全覆盖。
   const mobilePrimary = MOBILE_PRIMARY
   const mobileOverflow = MOBILE_OVERFLOW
@@ -134,7 +175,11 @@ export function Layout() {
             <select
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
-              className="h-10 w-[104px] min-w-0 shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]"
+              className={cn(
+                'h-10 w-[104px] min-w-0 shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+                // 无 membership 时 select 只剩 disabled placeholder —— 窄屏隐藏它给创建入口腾出视口内位置
+                orgs.length === 0 && 'hidden sm:flex',
+              )}
               aria-label={t('layout.selectOrg')}
               title={activeOrgId ?? undefined}
             >
@@ -147,7 +192,8 @@ export function Layout() {
                 </option>
               ))}
             </select>
-            <div data-create-popover className="relative hidden shrink-0 sm:flex">
+            {/* membership 为空时移动端也露出创建入口 —— 否则手机端新用户无途径建组织 */}
+            <div data-create-popover className={cn('relative shrink-0', orgs.length === 0 ? 'flex' : 'hidden sm:flex')}>
               <Button
                 type="button"
                 size="sm"
@@ -375,7 +421,7 @@ export function Layout() {
           </div>
 
           {mobileOverflow.length > 0 && (
-            <div className="relative flex shrink-0 items-center">
+            <div data-mobile-more className="relative flex shrink-0 items-center">
               <button
                 type="button"
                 aria-label={t('layout.moreNav')}

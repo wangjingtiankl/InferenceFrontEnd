@@ -81,6 +81,7 @@
   },
   "common": {
     "breadcrumb": "Breadcrumb",
+    "back": "Back",
     "clearFilters": "Clear filters",
     "tryAdjustFilters": "Try adjusting filters or clear them and retry.",
     "retry": "Retry",
@@ -610,6 +611,7 @@
   "deployments": {
     "title": "Deployments",
     "enTitle": "Deployments",
+    "desc": "Serve a model version as an autoscaled API — sleeps when idle, wakes on call.",
     "idleHint": "Idle is free — sleeps after {{seconds}}s, wakes on next call",
     "selectModel": "Pick this model →",
     "noDeployments": "No deployments yet",
@@ -767,6 +769,7 @@
       "viewLogs": "View logs →",
       "polling": "updating",
       "newDeploy": "New deployment",
+      "collapse": "Collapse",
       "open": "Open",
       "filterAria": "Filter deployments by state group",
       "noMatch": "No deployments match",
@@ -849,6 +852,7 @@
   },
   "deploymentDetail": {
     "title": "Deployments",
+    "eyebrow": "Deployment",
     "breadcrumbDeployments": "Deployments",
     "backToDeployments": "Back to deployments",
     "backAria": "Back to deployment list",
@@ -1061,7 +1065,8 @@
     "submit": {
       "title": "Submit job",
       "desc": "Start training and watch it finish",
-      "button": "Submit"
+      "button": "Submit",
+      "collapse": "Collapse"
     },
     "toast": {
       "submittedTitle": "Training started",
@@ -1325,7 +1330,11 @@
       "limit": "Example cap",
       "limitHint": "1–{{max}}, empty = cap",
       "submitButton": "Start evaluation",
-      "quickSubmit": "⌘/Ctrl + Enter to submit"
+      "quickSubmit": "⌘/Ctrl + Enter to submit",
+      "collapse": "Collapse",
+      "limitInvalid": "Enter a whole number between 1 and {{max}}",
+      "requiredHint": "Pick candidate, base and a dataset first — the button unlocks when all three are set",
+      "judgeRequiredHint": "Judge needs a grader version and a rubric first"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1349,7 +1358,10 @@
       "evaluatingDesc": "Both legs (candidate/base) batch-infer and score on GPU — auto-refresh every {{ms}}ms; the report appears when done.",
       "examplesLabel": "Examples",
       "gpuLabel": "GPU",
-      "createdLabel": "Created"
+      "createdLabel": "Created",
+      "eyebrow": "Eval run",
+      "notFoundTitle": "Eval run not found",
+      "notFoundDesc": "The run could not be found — check the link or return to the list."
     },
     "verdict": {
       "label": "Verdict",
@@ -2042,6 +2054,7 @@
     "noOrg": "No organization selected — choose one in the header.",
     "selectDeploymentPlaceholder": "Select a deployment…",
     "loadingDeployments": "Loading deployments…",
+    "loadDeploymentsFailed": "Failed to load deployments",
     "noDeploymentsYet": "No deployments yet — create one first",
     "noReadyDeployments": "No ready deployments",
     "selectDeploymentFirst": "Pick a deployment first",

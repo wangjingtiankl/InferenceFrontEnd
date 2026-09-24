@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
 import { shortId } from '@/lib/unwrap'
+import { formatApiError } from '@/lib/api'
 import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { ListError } from '@/components/ui/list-row'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Search } from '@/components/ui/icon'
 import { CopyableId } from '@/components/CopyableId'
@@ -256,7 +258,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     </div>
                   ) : datasets.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('training.loadFailed')} {datasets.error instanceof Error ? datasets.error.message : t('common.failed')}
+                      {t('training.loadFailed')} {formatApiError(datasets.error, t('common.failed'))}
                       <button type="button" onClick={() => datasets.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('training.retry')}</button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
@@ -409,8 +411,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                   <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('training.form.quickSubmit')}</p>
                 </div>
 
-                {err && (
-                  <div className={`rounded-none p-3 text-sm ${isQuotaError || isBaseNotStaged ? 'border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-text' : 'border border-enterprise-danger/20 bg-enterprise-danger/10 text-enterprise-danger'}`}>
+                {err && (isQuotaError || isBaseNotStaged ? (
+                  <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-sm text-enterprise-text">
                     {isBaseNotStaged ? (
                       <>
                         <span className="block text-xs leading-5">{t('training.toast.baseNotStaged')}</span>
@@ -430,7 +432,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                       </div>
                     )}
                   </div>
-                )}
+                ) : (
+                  <ListError message={err} />
+                ))}
                 {!err && (
                   <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs leading-relaxed text-enterprise-muted">{t('training.jobStatusDesc', { ms: TRAINING_POLL_MS })}</div>
                 )}
