@@ -610,6 +610,7 @@
   "deployments": {
     "title": "Deployments",
     "enTitle": "Deployments",
+    "desc": "Serve a model version as an autoscaled API — sleeps when idle, wakes on call.",
     "idleHint": "Idle is free — sleeps after {{seconds}}s, wakes on next call",
     "selectModel": "Pick this model →",
     "noDeployments": "No deployments yet",
@@ -767,6 +768,7 @@
       "viewLogs": "View logs →",
       "polling": "updating",
       "newDeploy": "New deployment",
+      "collapse": "Collapse",
       "open": "Open",
       "filterAria": "Filter deployments by state group",
       "noMatch": "No deployments match",
@@ -849,6 +851,7 @@
   },
   "deploymentDetail": {
     "title": "Deployments",
+    "eyebrow": "Deployment",
     "breadcrumbDeployments": "Deployments",
     "backToDeployments": "Back to deployments",
     "backAria": "Back to deployment list",
