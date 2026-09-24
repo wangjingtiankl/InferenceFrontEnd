@@ -49,14 +49,18 @@ export class GatewayApiError extends Error {
   }
 }
 
+/** THE shared translator shape — one declaration for pages, hooks and the error taxonomy. */
+export type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
+
 /**
  * Canonical error rendering shared by query/mutation call sites:
  * ApiError → `${code}: ${message}`; any other Error (GatewayApiError included)
  * → message; anything else → the per-site fallback (each site passes its own
- * literal — there is no shared default wording).
+ * literal — there is no shared default wording). Backend messages may already
+ * embed the code prefix — never show "X: X: …".
  */
 export function formatApiError(e: unknown, fallback?: string): string {
-  if (e instanceof ApiError) return `${e.code}: ${e.message}`
+  if (e instanceof ApiError) return e.message.startsWith(`${e.code}: `) ? e.message : `${e.code}: ${e.message}`
   if (e instanceof Error) return e.message
   return fallback ?? ''
 }
