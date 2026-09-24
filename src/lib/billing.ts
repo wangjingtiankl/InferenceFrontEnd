@@ -23,11 +23,4 @@ export function fmtUsdPerSec(v: number, locale: Locale = 'zh'): string {
     return `$${v.toFixed(2)}/s`
   }
 }
-export function fmtCny(v: number, locale: Locale = 'zh'): string {
-  if (!Number.isFinite(v)) return '—'
-  try {
-    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }).format(v)
-  } catch {
-    return `¥${v.toFixed(2)}`
-  }
-}
+

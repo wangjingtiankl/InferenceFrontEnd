@@ -168,7 +168,8 @@
       "tokens": "Tokens",
       "totalTokens": "Tokens"
     },
-    "rawPayload": "原始负载"
+    "rawPayload": "原始负载",
+    "createOrgFailed": "创建组织失败"
   },
   "commandPalette": {
     "open": "打开命令面板",

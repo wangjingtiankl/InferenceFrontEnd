@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { ListError } from '@/components/ui/list-row'
 import { Input, Label, Select } from '@/components/ui/input'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
@@ -12,7 +12,7 @@ import { useCostEstimate } from './useCostEstimate'
 export function EstimateBox() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
+
   const {
     modelSizeB,
     setModelSizeB,
@@ -37,7 +37,7 @@ export function EstimateBox() {
     handleNumber,
   } = useCostEstimate()
 
-  const costText = result != null ? cnyFmt.format(result.estimatedCostCny) : null
+  const costText = result != null ? formatPrice(result.estimatedCostCny, { locale }) : null
 
   const chipActive = (active: boolean) => (active ? 'border-enterprise-indigo bg-enterprise-raised text-enterprise-text' : '')
 
@@ -232,26 +232,15 @@ export function EstimateBox() {
 
       <div className="space-y-2">
         <p className="text-center text-sm text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
-        <Button type="submit" size="default" className="w-full" disabled={loading || !activeOrgId} aria-busy={loading}>
+        <Button type="submit" size="default" className="w-full" loading={loading} disabled={!activeOrgId}>
           {loading ? t('billing.estimate.estimating') : t('billing.estimate.estimate')}
         </Button>
       </div>
 
-      {dateError ? (
-        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
-          {dateError}
-        </div>
-      ) : null}
+      {dateError ? <ListError message={dateError} /> : null}
 
       <div aria-live="polite" role="status" className="space-y-2">
-        {err ? (
-          <div className="space-y-2">
-            <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
-              {err}
-            </div>
-            <Button variant="outline" size="sm" type="button" onClick={() => void handleEstimate()}>{t('common.retry')}</Button>
-          </div>
-        ) : null}
+        {err ? <ListError message={err} onRetry={() => void handleEstimate()} /> : null}
 
         {result ? (
           <div className="space-y-2">

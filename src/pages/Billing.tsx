@@ -1,14 +1,19 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
+import { formatApiError } from '@/lib/api'
 import { useLocale } from '@/stores/locale'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
-import { Loader2 } from '@/components/ui/icon'
+import { motionSafeScrollBehavior } from '@/lib/motion'
+import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ListError } from '@/components/ui/list-row'
+import { Skeleton } from '@/components/ui/skeleton'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { PricingRow } from '@/components/blueprint/PricingRow'
 import { PageHeader } from '@/components/PageHeader'
@@ -26,8 +31,10 @@ import { useUsageRange } from './billing/useUsageRange'
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, createOrg } = useOrg()
+  const [newOrgName, setNewOrgName] = useState('')
+  const [creatingOrg, setCreatingOrg] = useState(false)
+  const [createOrgErr, setCreateOrgErr] = useState<string | null>(null)
   const {
     from,
     setFrom,
@@ -56,7 +63,7 @@ export function Billing() {
     const text = [
       `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s`,
       `${t('billing.trainingLabel')} ${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s`,
-      `${t('billing.storageLabel')} ${cnyFmt.format(storageUsage?.value ?? 0)}`,
+      `${t('billing.storageLabel')} ${formatPrice(storageUsage?.value ?? 0, { locale })}`,
       `${formatDateLocale(range.from, locale)} – ${formatDateLocale(range.to, locale)}`,
     ].join(' · ')
     try {
@@ -68,20 +75,74 @@ export function Billing() {
 
   if (!activeOrgId)
     return (
-      <div className="space-y-6">
-        <PageHeader titleKey="billing.title" descriptionKey="billing.description" />
-        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm text-enterprise-muted">{t('billing.noOrgDescription')}</p>
-          <div className="mt-4 flex justify-center">
-            <Link
-              to="/dashboard"
-              className="inline-flex h-8 items-center justify-center border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {t('billing.goToDashboard')}
-            </Link>
-          </div>
+      <BlueprintShell>
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader titleKey="billing.title" descriptionKey="billing.description" />
         </div>
-      </div>
+        <EmptyState
+          illustration="generic"
+          title={t('billing.title')}
+          description={t('billing.noOrgDescription')}
+          action={
+            orgsLoading ? (
+              <Skeleton className="h-9 w-40" />
+            ) : orgsError ? (
+              <ListError message={orgsError} onRetry={() => void refreshOrgs()} className="w-full max-w-md" />
+            ) : orgs.length ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  // 与 Deployments/Models 同一约定：广播给 Layout 展开创建组织表单；
+                  // 监听者缺席时退回 focus + showPicker 兜底（仅当确有可选组织）
+                  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
+                  window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                  const sel = document.querySelector('header select')
+                  if (sel instanceof HTMLSelectElement) {
+                    sel.focus()
+                    try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
+                  }
+                }}
+                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+              >
+                {t('common.selectOrg')}
+              </Button>
+            ) : (
+              <form
+                className="flex flex-wrap items-center justify-center gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const name = newOrgName.trim()
+                  if (!name) return
+                  setCreateOrgErr(null)
+                  setCreatingOrg(true)
+                  try {
+                    await createOrg(name)
+                  } catch (err) {
+                    setCreateOrgErr(formatApiError(err, t('common.createOrgFailed')))
+                  } finally {
+                    setCreatingOrg(false)
+                  }
+                }}
+              >
+                <Input
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder={t('layout.newOrgPlaceholder')}
+                  aria-label={t('layout.newOrgNameAria')}
+                  className="h-9 w-48 text-xs"
+                />
+                <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
+                  {t('layout.newOrg')}
+                </Button>
+                {createOrgErr ? (
+                  <p role="alert" className="w-full text-xs text-enterprise-danger">{createOrgErr}</p>
+                ) : null}
+              </form>
+            )
+          }
+        />
+      </BlueprintShell>
     )
 
   const pricingTiers = [
@@ -91,12 +152,19 @@ export function Billing() {
   ]
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        titleKey="billing.title"
-        descriptionKey="billing.headerDescription"
-        actions={
-<form
+    <BlueprintShell>
+      <div className="space-y-0">
+      {/* header strip */}
+      <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <PageHeader
+          titleKey="billing.title"
+          descriptionKey="billing.headerDescription"
+        />
+      </div>
+
+      {/* filter strip — committed date range + presets */}
+      <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+        <form
           onSubmit={(e) => {
             e.preventDefault()
             handleFetch()
@@ -105,25 +173,25 @@ export function Billing() {
         >
           <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-3 border-0 p-0">
             <legend className="sr-only">{t('billing.dateRangeLegend')}</legend>
-            <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-from" className="text-sm font-medium tracking-wide">{t('billing.fromDate')}</Label>
+            <div className="space-y-1">
+              <Label htmlFor="billing-from" className="text-xs font-medium tracking-wide">{t('billing.fromDate')}</Label>
               <Input
                 id="billing-from"
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-sm tabular-nums"
+                className="h-8 w-40 font-mono text-xs tabular-nums"
                 aria-invalid={isRangeInvalid || !!dateError}
               />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <Label htmlFor="billing-to" className="text-sm font-medium tracking-wide">{t('billing.toDate')}</Label>
+            <div className="space-y-1">
+              <Label htmlFor="billing-to" className="text-xs font-medium tracking-wide">{t('billing.toDate')}</Label>
               <Input
                 id="billing-to"
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="w-full min-w-[10rem] max-w-[10rem] flex-1 font-mono text-sm tabular-nums"
+                className="h-8 w-40 font-mono text-xs tabular-nums"
                 aria-invalid={isRangeInvalid || !!dateError}
               />
             </div>
@@ -132,7 +200,7 @@ export function Billing() {
                 type="button"
                 aria-pressed={isSevenActive}
                 onClick={() => handlePreset(7)}
-                className={`rounded-full px-3 py-1 text-sm transition-colors ${isSevenActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${isSevenActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last7Days')}
               </button>
@@ -140,20 +208,13 @@ export function Billing() {
                 type="button"
                 aria-pressed={isThirtyActive}
                 onClick={() => handlePreset(30)}
-                className={`rounded-full px-3 py-1 text-sm transition-colors ${isThirtyActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${isThirtyActive ? 'bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'text-enterprise-muted hover:text-enterprise-text'}`}
               >
                 {t('billing.last30Days')}
               </button>
             </div>
-            <Button type="submit" size="default" disabled={isFetching || isRangeInvalid} aria-busy={isFetching || undefined} className="text-sm">
-              {isFetching ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t('billing.fetching')}
-                </>
-              ) : (
-                t('billing.fetch')
-              )}
+            <Button type="submit" size="sm" loading={isFetching} disabled={isRangeInvalid} className="text-xs">
+              {isFetching ? t('billing.fetching') : t('billing.fetch')}
             </Button>
           </fieldset>
           {isRangeInvalid ? (
@@ -162,22 +223,17 @@ export function Billing() {
             </p>
           ) : null}
         </form>
-        }
-      />
-      {dateError ? (
-        <div className="border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm text-enterprise-danger" role="alert">
-          {dateError}
-        </div>
-      ) : null}
-      {lastFetchedAt ? (
-        <div className="text-[12px] text-enterprise-muted">
-          {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
-        </div>
-      ) : null}
+        {dateError ? <div className="mt-2"><ListError message={dateError} /></div> : null}
+        {lastFetchedAt ? (
+          <p className="mt-2 text-xs text-enterprise-muted">
+            {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
+          </p>
+        ) : null}
+      </div>
 
 
       {/* Usage strip — the real aggregates: inference/training GPU-seconds + storage CNY */}
-      <BlueprintGrid>
+      <BlueprintGrid className="border-0 border-b border-enterprise-border">
         <BlueprintGridCell>
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div className="flex flex-col gap-1">
@@ -226,7 +282,8 @@ export function Billing() {
       </BlueprintGrid>
 
       {/* Pricing tiers — static rate card */}
-      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
+      <div className="border-b border-enterprise-border">
+      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
             {t('billing.pricingTiersTitle')}
@@ -249,18 +306,25 @@ export function Billing() {
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
+      </div>
 
       {/* Subscription — Alipay checkout (Pro 月付); return flow handled in-section */}
-      <SubscriptionCard />
+      <div className="border-b border-enterprise-border">
+        <SubscriptionCard />
+      </div>
 
       {/* Wallet — PAYG prepaid usage balance + top-up (Alipay, same cashier) */}
-      <WalletCard />
+      <div className="border-b border-enterprise-border">
+        <WalletCard />
+      </div>
 
       {/* Invoices (发票) — product invoicing module /billing/invoice-requests */}
-      <InvoicesCard />
+      <div className="border-b border-enterprise-border">
+        <InvoicesCard />
+      </div>
 
       {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
-      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
+      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="bg-enterprise-surface">
           <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
           <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
@@ -315,13 +379,17 @@ export function Billing() {
 
       {/* Per-billed-unit inference lines — the reconcile surface behind the
           inference rollup (issue 11 item 2); same committed date range. */}
-      <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
+      <div className="border-b border-enterprise-border">
+        <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
+      </div>
 
       {/* Per-run eval charges — "sell eval per run" (backlog 14-S3). */}
-      <EvalChargesCard />
+      <div className="border-b border-enterprise-border">
+        <EvalChargesCard />
+      </div>
 
       {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
-      <BlueprintGrid className="gap-px bg-enterprise-border">
+      <BlueprintGrid className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
         <BlueprintGridCell className="p-0">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
             {t('billing.quickRefsTitle')}
@@ -329,7 +397,7 @@ export function Billing() {
           {[
             { n: '01', t: t('billing.inferenceUsageTitle'), d: `${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
             { n: '02', t: t('billing.trainingUsageTitle'), d: `${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
-            { n: '03', t: t('billing.storageUsageTitle'), d: `${cnyFmt.format(storageUsage?.value ?? 0)} ${t('billing.inRangeSuffix')}` },
+            { n: '03', t: t('billing.storageUsageTitle'), d: `${formatPrice(storageUsage?.value ?? 0, { locale })} ${t('billing.inRangeSuffix')}` },
           ].map((r) => (
             <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-enterprise-surface hover:bg-enterprise-raised" />
           ))}
@@ -337,9 +405,10 @@ export function Billing() {
       </BlueprintGrid>
 
       {/* Estimate — diagnostics weight (dashed, no shadow) */}
-      <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-dashed border-enterprise-border bg-enterprise-raised">
+      <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-dashed border-t border-enterprise-border bg-enterprise-raised">
         <EstimateBox />
       </TerminalCard>
-    </div>
+      </div>
+    </BlueprintShell>
   )
 }

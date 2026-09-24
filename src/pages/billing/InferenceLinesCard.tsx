@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
@@ -21,7 +21,7 @@ import { useInferenceLines } from './useInferenceLines'
 export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; rangeTo: string }) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cnyFmt = useMemo(() => new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }), [locale])
+
   const {
     kindFilter,
     setKindFilter,
@@ -96,10 +96,10 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'costCny',
         header: t('billing.lines.cols.cost'),
-        cell: (l) => <span className="font-mono tabular-nums">{cnyFmt.format(l.costCny)}</span>,
+        cell: (l) => <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>,
       },
     ],
-    [t, locale, cnyFmt],
+    [t, locale],
   )
 
   return (
@@ -164,12 +164,14 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
                 {t('billing.lines.shown', { count: formatCount(lines.length, locale) })}
               </span>
               {moreErr ? (
-                <span className="text-xs text-enterprise-danger" role="alert">
+                <span className="inline-flex items-center gap-2 text-xs text-enterprise-danger" role="alert">
                   {moreErr}
+                  <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()} className="text-xs">
+                    {t('common.retry')}
+                  </Button>
                 </span>
-              ) : null}
-              {walk.nextCursor ? (
-                <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={moreLoading} className="text-xs">
+              ) : walk.nextCursor ? (
+                <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()} className="text-xs">
                   {moreLoading ? t('billing.lines.loadingMore') : t('billing.lines.loadMore')}
                 </Button>
               ) : null}

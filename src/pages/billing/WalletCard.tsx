@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
+import { formatPrice } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -21,12 +22,7 @@ const LOW_BALANCE_CENTS = 2_000
 export function WalletCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const cny = (cents: number) =>
-    new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
-      style: 'currency',
-      currency: 'CNY',
-      currencyDisplay: 'narrowSymbol',
-    }).format(cents / 100)
+  const cny = (cents: number) => formatPrice(cents / 100, { locale })
   const { activeOrgId, topupFlow, balance, balanceCents, receivableCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
     useWallet()
 
