@@ -91,7 +91,7 @@ const DEMO_CYCLES: ReadonlyArray<{
 ]
 
 const DEMO_STEP_MS = 1100
-const DEMO_HOLD_MS = 2400
+const DEMO_HOLD_MS = 4000
 
 function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
   const { t } = useTranslation()
@@ -205,8 +205,8 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
           <button
             type="button"
             onClick={onCopyEndpoint}
-            aria-label={String(t('landing.hero.demo.controls.copyEndpoint'))}
-            title={String(t('landing.hero.demo.controls.copyEndpoint'))}
+            aria-label={String(t('landing.hero.copyCommand'))}
+            title={String(t('landing.hero.copyCommand'))}
             className={ghostBtn}
           >
             <Copy className="h-3.5 w-3.5" />
@@ -365,7 +365,7 @@ export function Landing() {
 
   const handleTerminalCopy = async () => {
     try {
-      await navigator.clipboard.writeText('curl /v1/chat/completions -H "Authorization: Bearer sk-***"')
+      await navigator.clipboard.writeText('curl /v1/chat/completions -d \'{"model":"my-model"}\'')
       setTerminalCopied(true)
       window.setTimeout(() => setTerminalCopied(false), 2000)
     } catch {
@@ -502,9 +502,9 @@ export function Landing() {
           <div className="min-w-0 lg:block">
             <div className="relative overflow-hidden rounded-card border border-enterprise-border bg-enterprise-surface shadow-hairline landing-grid-reveal">
               <div className="relative flex h-8 items-center gap-1.5 border-b border-enterprise-border px-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f56]" aria-hidden="true" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" aria-hidden="true" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#27ca3f]" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
                 <span className="ml-auto font-mono text-xs text-enterprise-subtle" aria-hidden="true">console</span>
               </div>
               <div className="relative p-4">
@@ -566,8 +566,9 @@ export function Landing() {
               eyebrow={String(t('landing.delivery.eyebrow'))}
               title={String(t('landing.delivery.title'))}
               subtitle={String(t('landing.delivery.subtitle'))}
-              align="center"
+              align="left"
               titleId="delivery-title"
+              titleClassName="text-balance text-3xl sm:text-4xl"
             />
           </div>
           <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border lg:grid-cols-2">
@@ -579,7 +580,7 @@ export function Landing() {
                 </li>
               ))}
             </ul>
-            <div className="landing-keep-dark min-w-0 bg-enterprise-strong p-6 text-white sm:p-8">
+            <div className="landing-keep-dark min-w-0 bg-enterprise-bg p-6 text-white sm:p-8">
               <h3 className="text-xl leading-tight tracking-tight" style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif' }}>{t('landing.delivery.cardTitle')}</h3>
               <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.delivery.cardDesc')}</p>
               <button
@@ -620,7 +621,7 @@ export function Landing() {
               <span className="border border-enterprise-border px-2 py-0.5">DeepSeek-V3</span>
             </div>
           </div>
-          <div className="landing-keep-dark min-w-0 bg-enterprise-strong p-6 text-white sm:p-8">
+          <div className="landing-keep-dark min-w-0 bg-enterprise-bg p-6 text-white sm:p-8">
             <p className="font-mono text-xs tracking-wide text-white/60">{t('landing.pricing.committed')}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.committedPrice')}</span>
@@ -672,8 +673,9 @@ export function Landing() {
               eyebrow={String(t('landing.compare.eyebrow'))}
               title={String(t('landing.compare.title'))}
               subtitle={String(t('landing.compare.subtitle'))}
-              align="center"
+              align="left"
               titleId="compare-title"
+              titleClassName="text-balance text-3xl sm:text-4xl"
             />
           </div>
           <div className="mt-10 divide-y divide-enterprise-border border-y border-enterprise-border bg-enterprise-bg">

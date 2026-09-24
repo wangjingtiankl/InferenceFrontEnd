@@ -2200,7 +2200,7 @@
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
     "newUserGift": "Plans from ¥300/mo · invoicing supported",
-    "coldStart": "Idle sleeps at ¥0 · wake in tens of seconds",
+    "coldStart": "Scales to zero when idle · wake in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
       "features": "Features",
@@ -2237,7 +2237,7 @@
       ],
       "metrics": {
         "deploy10x": "Repeat deploys in seconds",
-        "idleZero": "Idle ¥0",
+        "idleZero": "Scaled-to-zero ¥0",
         "noFail": "No code changes"
       },
       "demo": {
@@ -2257,7 +2257,6 @@
           "replay": "Replay",
           "pause": "Pause",
           "play": "Play",
-          "copyEndpoint": "Copy",
           "live": "Deploy demo"
         }
       }
@@ -2304,7 +2303,7 @@
       "currencyNote": "Usage is billed in CNY (¥) per GPU-second while a deployment holds nodes — cold start and idle time included; each request bills a 10 GPU-second minimum."
     },
     "faq": {
-      "eyebrow": "faq · read before onboarding",
+      "eyebrow": "FAQ · read before onboarding",
       "title": "Questions, answered.",
       "subtitle": "Everything teams usually ask before onboarding.",
       "q1": "How is it different from renting a GPU myself?",
@@ -2327,7 +2326,7 @@
       "startUsing": "Get started",
       "bookDemo": "Book a demo",
       "viewSpec": "View API Spec",
-      "giftNote": "Plans from ¥300/mo · invoicing supported"
+      "giftNote": "Weights portable anytime · invoicing supported"
     },
     "contact": {
       "title": "Project inquiry / Book a demo",
@@ -2355,7 +2354,7 @@
       "r1b": "Public MaaS is cheapest — but your data has to leave your domain",
       "r1a": "Data stays in your domain; compliance isn't bolted on",
       "r2b": "Renting a card yourself: ops to run, idle hours still billing",
-      "r2a": "Idle ¥0 — below sustained utilisation, cheaper than keeping a card",
+      "r2a": "Scaled to zero ¥0 — below sustained utilisation, cheaper than keeping a card",
       "r3b": "Outsourced or appliance delivery is one-shot; acceptance is verbal",
       "r3a": "Train–deploy–evaluate in one loop; the report is the acceptance"
     }
