@@ -225,9 +225,19 @@ export function Eval() {
 
   const sameVersion = !!candidateVersionId && candidateVersionId === baseVersionId
   const parsedLimit = Number(limit)
-  const limitInvalid = limit !== '' && (!Number.isFinite(parsedLimit) || parsedLimit <= 0 || parsedLimit > EVAL_MAX_EXAMPLES)
+  const limitInvalid = limit !== '' && (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > EVAL_MAX_EXAMPLES)
   const judgeIncomplete = scorerType === 'judge' && (!judgeVersionId || rubric.trim() === '')
   const canSubmit = !!candidateVersionId && !!baseVersionId && !!datasetId && !sameVersion && !limitInvalid && !judgeIncomplete && !submit.isPending
+  // disabled 原因 — 第一个未过的门控即提示文案，不再笼统说「三项没选齐」
+  const submitBlockReason = !candidateVersionId || !baseVersionId || !datasetId
+    ? t('eval.submit.requiredHint')
+    : sameVersion
+      ? t('eval.submit.sameVersionHint')
+      : limitInvalid
+        ? t('eval.submit.limitInvalid', { max: EVAL_MAX_EXAMPLES })
+        : judgeIncomplete
+          ? t('eval.submit.judgeRequiredHint')
+          : null
 
   // 步骤解锁链 — 每步的 done 谓词即下一步的解锁条件（与部署向导 canShow* 一致）
   const canShowStep2 = !!candidateVersionId
@@ -664,8 +674,8 @@ export function Eval() {
                   >
                     {t('eval.submit.submitButton')} <span aria-hidden="true" className="ml-1">→</span>
                   </Button>
-                  {!canSubmit && !submit.isPending ? (
-                    <p className="text-center text-xs leading-4 text-enterprise-muted">{t('eval.submit.requiredHint')}</p>
+                  {!canSubmit && !submit.isPending && submitBlockReason ? (
+                    <p className="text-center text-xs leading-4 text-enterprise-muted">{submitBlockReason}</p>
                   ) : null}
                   <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
                 </div>

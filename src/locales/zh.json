@@ -1329,7 +1329,8 @@
       "quickSubmit": "⌘/Ctrl + Enter 快速提交",
       "collapse": "收起",
       "limitInvalid": "请输入 1–{{max}} 的整数",
-      "requiredHint": "先选好候选版本、基座版本和数据集 — 三项齐了才能发起"
+      "requiredHint": "先选好候选版本、基座版本和数据集 — 三项齐了才能发起",
+      "judgeRequiredHint": "judge 需要选好评审版本并填写评分准则"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",

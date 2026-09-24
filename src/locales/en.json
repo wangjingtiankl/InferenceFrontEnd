@@ -1329,7 +1329,8 @@
       "quickSubmit": "⌘/Ctrl + Enter to submit",
       "collapse": "Collapse",
       "limitInvalid": "Enter a whole number between 1 and {{max}}",
-      "requiredHint": "Pick candidate, base and a dataset first — the button unlocks when all three are set"
+      "requiredHint": "Pick candidate, base and a dataset first — the button unlocks when all three are set",
+      "judgeRequiredHint": "Judge needs a grader version and a rubric first"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
