@@ -72,7 +72,13 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
   return q ? `${url}${url.includes('?') ? '&' : '?'}${q}` : url
 }
 
-function parseRetryAfter(res: Response): number | null {
+/**
+ * THE single Retry-After parse path — header seconds to a number, null when
+ * absent or non-numeric. Consumed by the error parser, gatewayFetch, and the
+ * caller-layer request policy (src/lib/request-policy.ts); nothing else reads
+ * the header.
+ */
+export function parseRetryAfter(res: Response): number | null {
   const v = res.headers.get('Retry-After')
   if (!v) return null
   const n = Number(v)
@@ -128,7 +134,15 @@ async function parseError(res: Response): Promise<never> {
   throw err
 }
 
-async function parseErrorInner(res: Response): Promise<never> {
+/**
+ * Shared error-shape normalizer for a non-OK response: the gateway dialect
+ * ({error:{type,code,…}}), the SaasKit dialects ({error:{code,…}} and flat
+ * {code,message,…}), and raw text bodies all become GatewayApiError / ApiError
+ * here. Exported for the caller-layer request policy
+ * (src/lib/request-policy.ts) so pages never probe envelopes themselves;
+ * parseError wraps this with the 5xx client report for apiFetch.
+ */
+export async function parseErrorInner(res: Response): Promise<never> {
   const retryAfter = parseRetryAfter(res)
   // Correlation ids ride every response — x-request-id is gateway-issued,
   // x-trace-id is core-mounted; the error envelope's error.request_id is
@@ -257,7 +271,8 @@ export async function gatewayFetch(path: string, apiKey: string, body: unknown, 
   if (!res.ok && res.headers.get('content-type')?.includes('application/json')) {
     // Let caller read SSE vs error. For non-SSE, throw parsed.
     // SSE 200 responses are not thrown; caller branches on content-type text/event-stream.
-    // 503 cold_start + 429 rate-limit are handled by caller via res.status + Retry-After per §4.3.
+    // 503 cold_start + 429 rate-limit are handled by the caller-layer policy
+    // (src/lib/request-policy.ts) via res.status + Retry-After per §4.3.
     const clone = res.clone()
     const j = (await clone.json().catch(() => null)) as unknown
     if (j && typeof j === 'object' && 'error' in j) {
@@ -355,9 +370,9 @@ export function sseParseStream(): (chunk: string, flush?: boolean) => SSEEvent[]
 // readSSE yields one SSEEvent per dispatched frame — `event` is the wire event
 // type ('message' for anonymous data:-only frames), `data` the joined payload.
 // 503 cold_start / 429 retryAfter are transport-level: gatewayFetch throws
-// GatewayApiError (JSON) or caller checks res.status + Retry-After before
-// entering this generator (see Playground run()). Mid-stream error events
-// (data: {"error":…}) surface as frame.data for the caller to parse.
+// GatewayApiError (JSON) or the caller-layer policy (src/lib/request-policy.ts)
+// holds/retries and arms countdowns before this generator runs. Mid-stream
+// error events (data: {"error":…}) surface as frame.data for the caller to parse.
 export async function* readSSE(res: Response): AsyncGenerator<SSEEvent, void, unknown> {
   if (!res.body) return
   const reader = res.body.getReader()
