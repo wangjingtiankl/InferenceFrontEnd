@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
@@ -17,7 +18,6 @@ import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { AlertCircle, ChevronDown, Search } from '@/components/ui/icon'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
@@ -60,7 +60,8 @@ function versionChips(options: ModelVersion[], selectedId: string, disabledId: s
 export function Eval() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', className: 'm-4' })
   const qc = useQueryClient()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -179,31 +180,13 @@ export function Eval() {
     },
   )
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader titleKey="eval.title" />
         </div>
-        {orgsError ? (
-          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-        ) : (
-        <EmptyState
-          title={t('common.noOrgTitle')}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-9 rounded-full px-4 text-xs font-medium"
-              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-            >
-              {t('common.selectOrg')}
-            </Button>
-          }
-        />
-        )}
+        {orgGuard.node}
       </BlueprintShell>
     )
   }

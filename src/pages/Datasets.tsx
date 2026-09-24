@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { datasetsKeys, fetchDatasets, createDataset } from '@/lib/resources/datasets'
@@ -22,61 +23,11 @@ import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { countFileRows } from '@/lib/dataset-rows'
 
-// No-org CTA with zero orgs: create one inline — the header's creation
-// control is hidden on mobile (hidden sm:flex), so the picker alone can't
-// start setup there.
-function OrgCreateAction() {
-  const { t } = useTranslation()
-  const { createOrg } = useOrg()
-  const { toast } = useToast()
-  const [name, setName] = useState('')
-  const [creating, setCreating] = useState(false)
-  // Contract: showing the create surface notifies Layout's picker listener
-  // (ships via PR #5); the inline form stays the standalone fallback.
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-  }, [])
-  return (
-    <form
-      className="flex w-full max-w-sm items-center gap-2"
-      onSubmit={async (e) => {
-        e.preventDefault()
-        const trimmed = name.trim()
-        if (!trimmed) return
-        setCreating(true)
-        try {
-          await createOrg(trimmed)
-        } catch (err) {
-          toast({ variant: 'error', title: t('common.failed'), description: formatApiError(err, t('common.failed')) })
-        } finally {
-          setCreating(false)
-        }
-      }}
-    >
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder={t('layout.newOrgPlaceholder')}
-        aria-label={t('layout.newOrgNameAria')}
-        autoFocus
-        className="h-11 min-w-0 flex-1"
-      />
-      <Button
-        type="submit"
-        variant="outline"
-        disabled={!name.trim() || creating}
-        className="min-h-11 shrink-0 rounded-full px-5 text-sm font-medium"
-      >
-        {t('layout.create')}
-      </Button>
-    </form>
-  )
-}
-
 export function Datasets() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs, switchOrg } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'datasets.noOrgTitle', descKey: 'datasets.noOrgDesc', illustration: 'datasets', className: 'm-4' })
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -186,9 +137,7 @@ export function Datasets() {
     create.mutate()
   }
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
@@ -197,39 +146,7 @@ export function Datasets() {
             descriptionKey="datasets.headerDesc"
           />
         </div>
-        {orgsError ? (
-          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-        ) : (
-        <EmptyState
-          illustration="datasets"
-          title={t('datasets.noOrgTitle')}
-          description={t('datasets.noOrgDesc')}
-          className="m-4"
-          action={
-            orgsLoading ? null : orgs.length === 0 ? (
-              <OrgCreateAction />
-            ) : (
-              <Select
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) switchOrg(e.target.value)
-                }}
-                aria-label={t('layout.selectOrg')}
-                className="h-11 w-full max-w-sm"
-              >
-                <option value="" disabled>
-                  {t('layout.selectOrgPlaceholder')}
-                </option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </Select>
-            )
-          }
-        />
-        )}
+        {orgGuard.node}
       </BlueprintShell>
     )
   }

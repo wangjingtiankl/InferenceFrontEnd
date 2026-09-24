@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import {
@@ -30,7 +31,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChevronDown } from '@/components/ui/icon'
 
@@ -80,7 +81,8 @@ export function Contracts() {
   const { t } = useTranslation()
   const tr = t as unknown as TranslateFn
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'contracts.selectOrg', descKey: 'contracts.selectOrgHint' })
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -184,36 +186,14 @@ export function Contracts() {
     },
   )
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="space-y-0">
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
           </div>
-          <div className="p-4">
-            {orgsError ? (
-              <ListError message={orgsError} onRetry={refreshOrgs} />
-            ) : (
-            <EmptyState
-              illustration="generic"
-              title={t('contracts.selectOrg')}
-              description={t('contracts.selectOrgHint')}
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-9 rounded-full px-4 text-xs font-medium"
-                  onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-                >
-                  {t('common.selectOrg')}
-                </Button>
-              }
-            />
-            )}
-          </div>
+          <div className="p-4">{orgGuard.node}</div>
         </div>
       </BlueprintShell>
     )

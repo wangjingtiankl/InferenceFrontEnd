@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 export function QuantizePanel() {
   const { t } = useTranslation()
-  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'quantization.noOrgTitle', descKey: 'quantization.noOrgDesc' })
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
@@ -150,14 +150,7 @@ export function QuantizePanel() {
     }
   }, [derived, result])
 
-  if (!activeOrgId) {
-    return (
-      <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-        <p className="text-sm font-medium text-enterprise-text">{t('quantization.noOrgTitle', { defaultValue: '未选择组织' })}</p>
-        <p className="mt-1 text-xs text-enterprise-muted">{t('quantization.noOrgDesc', { defaultValue: '请选择组织以查看量化选项' })}</p>
-      </div>
-    )
-  }
+  if (orgGuard.state !== 'ready') return <>{orgGuard.node}</>
 
   const options = opts.data ?? []
   const preOptions = options.filter(

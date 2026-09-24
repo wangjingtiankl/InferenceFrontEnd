@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { reservationKeys, fetchReservations, createReservation, cancelReservation } from '@/lib/resources/reservations'
@@ -23,7 +24,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from '@/components/ui/icon'
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
@@ -79,7 +80,8 @@ export function Reservations() {
   const { t } = useTranslation()
   const tr = t as unknown as TranslateFn
   const { locale } = useLocale()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const { activeOrgId } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'reservations.selectOrg' })
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -237,9 +239,7 @@ export function Reservations() {
 
   const reservationRows = reservations.data ?? []
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0)) {
+  if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
         <div className="space-y-0">
@@ -247,24 +247,7 @@ export function Reservations() {
             <PageHeader titleKey="reservations.title" descriptionKey="reservations.description" />
           </div>
           <div className="p-4">
-            {orgsError ? (
-              <ListError message={orgsError} onRetry={refreshOrgs} />
-            ) : (
-            <EmptyState
-              illustration="generic"
-              title={t('reservations.selectOrg')}
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-9 rounded-full px-4 text-xs font-medium"
-                  onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-                >
-                  {t('common.selectOrg')}
-                </Button>
-              }
-            />
-            )}
+            {orgGuard.node}
           </div>
         </div>
       </BlueprintShell>

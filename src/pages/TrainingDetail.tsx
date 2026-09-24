@@ -1,13 +1,12 @@
 import { useParams, Link } from 'react-router-dom'
-import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
-import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { ListSkeleton } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { copyText, formatDateTimeLocale, shortId } from '@/lib/unwrap'
@@ -27,7 +26,7 @@ export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
-  const { activeOrgId, orgs, error: orgsError, refresh: refreshOrgs } = useOrg()
+  const orgGuard = useOrgGuard({ titleKey: 'trainingDetail.noOrgTitle', descKey: 'trainingDetail.noOrgDesc', illustration: 'training', className: 'm-4' })
 
   // GET /training/jobs/:id → { job, progress, status } — the fetcher returns the
   // whole multi-part payload; job fields render below and the raw viewer keeps
@@ -49,9 +48,7 @@ export function TrainingDetail() {
   // dialog follows JobList's confirmCancelId flow.
   const { cancel, resume, err, isQuotaError, isBaseNotStaged, confirmCancelId, setConfirmCancelId } = useJobActions()
 
-  // Org list fetch failed with nothing usable cached — retry before any
-  // org-scoped content; a stale-but-usable orgs list is not blocked.
-  if (!activeOrgId || (orgsError && orgs.length === 0))
+  if (orgGuard.state !== 'ready')
     return (
       <BlueprintShell>
         <div className="space-y-0">
@@ -64,25 +61,7 @@ export function TrainingDetail() {
             <Link to="/training" aria-label={t('trainingDetail.backToTraining')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('trainingDetail.backToTraining')}</Link>
             <h1 className="text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{t('trainingDetail.trainingJob')}</h1>
           </div>
-          {orgsError ? (
-            <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
-          ) : (
-          <EmptyState
-            illustration="training"
-            title={t('trainingDetail.noOrgTitle')}
-            description={t('trainingDetail.noOrgDesc')}
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-9 rounded-full px-4 text-xs font-medium"
-                onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
-              >
-                {t('common.selectOrg')}
-              </Button>
-            }
-          />
-          )}
+          {orgGuard.node}
         </div>
       </BlueprintShell>
     )

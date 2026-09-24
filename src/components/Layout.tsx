@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
 import { Logo } from '@/components/Logo'
 import { OrgRouteGate } from '@/components/OrgRouteGate'
+import { ORG_PICKER_EVENT } from '@/components/OrgGuard'
 import { IconButton } from '@/components/ui/icon-button'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -88,28 +89,18 @@ export function Layout() {
     }
   }, [showCreate])
 
-  // 页面内 CTA（如 deployments 无组织空态）广播此事件请求打开组织入口：
+  // 页面内 CTA（OrgGuard 空态）经 OrgGuard.openOrgPicker() 广播此事件请求打开组织入口：
   // membership 为空时 select 只有 disabled placeholder —— 直接展开创建组织表单；
-  // 否则聚焦 header 的 org select。
+  // 有可选组织时聚焦/展开 header org select 的兜底动作收在 OrgGuard.openOrgPicker() 内。
   useEffect(() => {
     function onOpenOrgPicker() {
       if (orgs.length === 0) {
         setCreateErr(null)
         setShowCreate(true)
-        return
-      }
-      const sel = document.querySelector('header select')
-      if (sel instanceof HTMLSelectElement) {
-        sel.focus()
-        try {
-          sel.showPicker()
-        } catch {
-          // picker unavailable — focus still applied
-        }
       }
     }
-    window.addEventListener('togence:open-org-picker', onOpenOrgPicker)
-    return () => window.removeEventListener('togence:open-org-picker', onOpenOrgPicker)
+    window.addEventListener(ORG_PICKER_EVENT, onOpenOrgPicker)
+    return () => window.removeEventListener(ORG_PICKER_EVENT, onOpenOrgPicker)
   }, [orgs.length])
 
   // 移动端「更多」导航 — Escape / 外部点击关闭，与 dropdown-menu 同一机制
