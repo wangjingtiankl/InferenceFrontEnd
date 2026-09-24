@@ -1061,7 +1061,8 @@
     "submit": {
       "title": "Submit job",
       "desc": "Start training and watch it finish",
-      "button": "Submit"
+      "button": "Submit",
+      "collapse": "Collapse"
     },
     "toast": {
       "submittedTitle": "Training started",
@@ -1325,7 +1326,10 @@
       "limit": "Example cap",
       "limitHint": "1–{{max}}, empty = cap",
       "submitButton": "Start evaluation",
-      "quickSubmit": "⌘/Ctrl + Enter to submit"
+      "quickSubmit": "⌘/Ctrl + Enter to submit",
+      "collapse": "Collapse",
+      "limitInvalid": "Enter a whole number between 1 and {{max}}",
+      "requiredHint": "Pick candidate, base and a dataset first — the button unlocks when all three are set"
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
@@ -1349,7 +1353,10 @@
       "evaluatingDesc": "Both legs (candidate/base) batch-infer and score on GPU — auto-refresh every {{ms}}ms; the report appears when done.",
       "examplesLabel": "Examples",
       "gpuLabel": "GPU",
-      "createdLabel": "Created"
+      "createdLabel": "Created",
+      "eyebrow": "Eval run",
+      "notFoundTitle": "Eval run not found",
+      "notFoundDesc": "The run could not be found — check the link or return to the list."
     },
     "verdict": {
       "label": "Verdict",

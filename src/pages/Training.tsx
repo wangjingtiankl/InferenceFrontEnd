@@ -1,9 +1,13 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { PageHeader } from '@/components/PageHeader'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ChevronDown } from '@/components/ui/icon'
 import { BlueprintShell } from '@/components/blueprint'
 import { QuantizePanel } from '@/components/QuantizePanel'
 import { TRAINING_POLL_MS } from '@/lib/constants'
@@ -61,14 +65,19 @@ export function Training() {
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="training.title"
-            actions={<span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(0, locale) })}</span>}
+            actions={<Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('training.jobsCount', { count: formatCount(0, locale) })}</Badge>}
           />
         </div>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('training.noOrgTitle')}</p>
-          <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t('training.noOrgDesc')}</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.selectOrg')}</a>
-        </div>
+        <EmptyState
+          illustration="training"
+          title={t('training.noOrgTitle')}
+          description={t('training.noOrgDesc')}
+          action={
+            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('common.selectOrg')}
+            </Link>
+          }
+        />
       </BlueprintShell>
     )
   }
@@ -82,7 +91,7 @@ export function Training() {
             titleKey="training.title"
             actions={
               <>
-                <span className="inline-flex items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-0.5 font-mono text-xs tabular-nums text-enterprise-text">{t('training.jobsCount', { count: formatCount(count, locale) })}</span>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('training.jobsCount', { count: formatCount(count, locale) })}</Badge>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
                   <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('training.live') : t('training.idle')}</span>
@@ -91,16 +100,21 @@ export function Training() {
                   {isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}
                 </span>
                 {tab !== 'quantize' ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => (formOpen ? setFormOpen(false) : openForm())}
                     aria-expanded={formOpen}
                     aria-controls="training-form-panel"
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                    className="shrink-0 gap-1.5"
                   >
-                    <span aria-hidden="true">{formOpen ? '−' : '+'}</span>
-                    {t('training.submit.title')}
-                  </button>
+                    {formOpen ? t('training.submit.collapse') : t('training.submit.title')}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </Button>
                 ) : null}
               </>
             }

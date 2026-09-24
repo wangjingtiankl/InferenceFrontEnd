@@ -41,7 +41,7 @@ export function useJobActions(input: {
         toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method, gpuType, gpuCount: gpuCount === '' ? 1 : gpuCount }) })
       },
       onError: (e) => {
-        const msg = formatApiError(e, 'Submit failed')
+        const msg = formatApiError(e, t('training.toast.submitFailed'))
         let code: string | null = null
         if (e instanceof ApiError) code = e.code
         setErr(msg)
@@ -59,7 +59,7 @@ export function useJobActions(input: {
         toast({ variant: 'success', title: t('training.toast.cancelledTitle'), description: t('training.toast.cancelledDesc') })
       },
       onError: (e) => {
-        const msg = formatApiError(e, 'Cancel failed')
+        const msg = formatApiError(e, t('training.toast.cancelFailed'))
         setErr(msg)
         toast({ variant: 'error', title: t('training.toast.cancelFailed'), description: msg })
       },
