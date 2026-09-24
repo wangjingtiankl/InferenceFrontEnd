@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,9 @@ import { useUsageRange } from './billing/useUsageRange'
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, createOrg } = useOrg()
+  const [newOrgName, setNewOrgName] = useState('')
+  const [creatingOrg, setCreatingOrg] = useState(false)
   const {
     from,
     setFrom,
@@ -78,17 +81,45 @@ export function Billing() {
           title={t('billing.title')}
           description={t('billing.noOrgDescription')}
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
-                document.querySelector<HTMLElement>('header select')?.focus()
-              }}
-              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
-            >
-              {t('common.selectOrg')}
-            </Button>
+            orgs.length ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                  document.querySelector<HTMLElement>('header select')?.focus()
+                }}
+                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+              >
+                {t('common.selectOrg')}
+              </Button>
+            ) : (
+              <form
+                className="flex flex-wrap items-center justify-center gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const name = newOrgName.trim()
+                  if (!name) return
+                  setCreatingOrg(true)
+                  try {
+                    await createOrg(name)
+                  } finally {
+                    setCreatingOrg(false)
+                  }
+                }}
+              >
+                <Input
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder={t('layout.newOrgPlaceholder')}
+                  aria-label={t('layout.newOrgNameAria')}
+                  className="h-9 w-48 text-xs"
+                />
+                <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
+                  {t('layout.newOrg')}
+                </Button>
+              </form>
+            )
           }
         />
       </BlueprintShell>

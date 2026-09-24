@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -12,6 +12,7 @@ import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/reso
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { UsageMeter } from '@/components/ui/usage-meter'
 import { EmptyState } from '@/components/ui/empty-state'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -168,7 +169,9 @@ function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: Tun
 export function Dashboard() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
+  const { activeOrgId, orgs, createOrg } = useOrg()
+  const [newOrgName, setNewOrgName] = useState('')
+  const [creatingOrg, setCreatingOrg] = useState(false)
 
   const deployments = useOrgQuery(
     deploymentsKeys.list,
@@ -231,17 +234,45 @@ export function Dashboard() {
           title={t('dashboard.noOrgTitle')}
           description={t('dashboard.noOrgDesc')}
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
-                document.querySelector<HTMLElement>('header select')?.focus()
-              }}
-              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
-            >
-              {t('common.selectOrg')}
-            </Button>
+            orgs.length ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  window.scrollTo({ top: 0, behavior: motionSafeScrollBehavior() })
+                  document.querySelector<HTMLElement>('header select')?.focus()
+                }}
+                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
+              >
+                {t('common.selectOrg')}
+              </Button>
+            ) : (
+              <form
+                className="flex flex-wrap items-center justify-center gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const name = newOrgName.trim()
+                  if (!name) return
+                  setCreatingOrg(true)
+                  try {
+                    await createOrg(name)
+                  } finally {
+                    setCreatingOrg(false)
+                  }
+                }}
+              >
+                <Input
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder={t('layout.newOrgPlaceholder')}
+                  aria-label={t('layout.newOrgNameAria')}
+                  className="h-9 w-48 text-xs"
+                />
+                <Button type="submit" size="sm" loading={creatingOrg} disabled={!newOrgName.trim()}>
+                  {t('layout.newOrg')}
+                </Button>
+              </form>
+            )
           }
         />
       </BlueprintShell>
