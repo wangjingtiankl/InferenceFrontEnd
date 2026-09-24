@@ -1531,8 +1531,10 @@
     "chooseOrg": "Choose an organization to see and create keys.",
     "copyNow": "Copy now — shown once.",
     "copyStored": "Copy saved key",
+    "count": "{{count}} keys",
     "create": "Create",
     "createApiKey": "Create key",
+    "createCollapse": "Collapse",
     "createSubtitle": "Shown once — store it somewhere safe.",
     "createTitle": "Create key",
     "description": "Keys let your code call your deployments.",
@@ -1550,7 +1552,7 @@
     "keyRevokedDesc": "{{name}} revoked — stops working now.",
     "keyRevokedTitle": "Key revoked",
     "listTitle": "Keys",
-    "maskedHint": "· hidden · full key never shown again · {{count}} total",
+    "maskedHint": "Hidden · full key never shown again",
     "nameDuplicate": "Name taken — pick another",
     "nameHint": "Just a label for you — not the key itself.",
     "nameLabel": "Name",
@@ -1588,6 +1590,7 @@
     "readOnlyHint": "Only owners and admins can manage members — the table below is read-only",
     "inviteTitle": "Invite member",
     "inviteSubtitle": "Paste the target user's id — there is no email/phone lookup",
+    "inviteCollapse": "Collapse",
     "userIdLabel": "User id",
     "userIdPlaceholder": "usr_…",
     "roleLabel": "Role",
@@ -1615,6 +1618,8 @@
     "remove": "Remove",
     "removeTitle": "Remove member",
     "removeDesc": "Remove {{name}} from this organization? Access is revoked immediately.",
+    "roleChangeTitle": "Change role",
+    "roleChangeDesc": "Change {{name}}'s role to {{role}}? Permissions update immediately.",
     "toasts": {
       "invitedTitle": "Member invited",
       "invitedDesc": "{{name}} joined as {{role}}",
@@ -1624,6 +1629,7 @@
       "removedDesc": "{{name}} no longer has access"
     },
     "errors": {
+      "failedToLoad": "Failed to load members",
       "failedToInvite": "Failed to invite member",
       "failedToUpdateRole": "Failed to update role",
       "failedToRemove": "Failed to remove member",
@@ -2411,6 +2417,7 @@
     "balanceNoExpiry": "no expiry",
     "overdue": "overdue",
     "entries": {
+      "caption": "Balance ledger entries",
       "direction": "Direction",
       "amount": "Amount",
       "meterKey": "Meter",
@@ -2420,6 +2427,7 @@
     },
     "createTitle": "Record contract order",
     "createSubtitle": "A negotiated contract starts as a draft order; confirm executes it.",
+    "createCollapse": "Collapse",
     "amountYuan": "Amount (CNY)",
     "plan": "Plan",
     "periodDays": "Settlement period (days)",
@@ -2463,6 +2471,8 @@
     "termsPeriod": "{{days}}-day terms",
     "cancelTitle": "Cancel order",
     "cancelDesc": "Cancel order {{id}}? Confirmed receipts already recorded stay in the balance pool.",
+    "confirmTitle": "Confirm order",
+    "confirmDesc": "Confirm order {{id}}? Confirming executes the contract — prepay orders settle immediately.",
     "toasts": {
       "createdTitle": "Order created",
       "createdDesc": "Draft order recorded.",
@@ -2474,6 +2484,7 @@
       "paidDesc": "Receipt credited to the pooled balance."
     },
     "errors": {
+      "failedToLoad": "Failed to load contract data",
       "invalidState": "Invalid order state for this action",
       "overpays": "Receipts would exceed the contracted amount",
       "orderNotFound": "Order not found in this org",
@@ -2489,6 +2500,8 @@
     "selectOrg": "Select an organization to manage reserved capacity",
     "createTitle": "Purchase reserved capacity",
     "createSubtitle": "Charged in full for the whole window at purchase; cancellation does not refund",
+    "createCollapse": "Collapse",
+    "count": "{{count}} reservations",
     "listTitle": "Your reservations",
     "listSubtitle": "Newest first — active reservations hold their nodes for the window",
     "purchase": "Purchase",

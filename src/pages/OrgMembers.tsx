@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -16,10 +17,10 @@ import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
-import { TerminalCard } from '@/components/blueprint/TerminalCard'
-import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
+import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
-import { ListError } from '@/components/ui/list-row'
+import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { ChevronDown } from '@/components/ui/icon'
 import type { OrgMember, OrgMemberRole } from '@/types/api'
 
 type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
@@ -67,6 +68,9 @@ export function OrgMembers() {
   const [inviteRole, setInviteRole] = useState<OrgMemberRole>('member')
   const [inviteErr, setInviteErr] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<OrgMember | null>(null)
+  const [confirmRole, setConfirmRole] = useState<{ member: OrgMember; role: OrgMemberRole } | null>(null)
+  // 邀请表单默认收起 — 空成员列表时自动展开
+  const [formOpen, setFormOpen] = useState(false)
 
   const summary = useOrgQuery(membersKeys.summary, (orgId) => fetchOrgSummary(orgId))
   const list = useOrgQuery(membersKeys.list, (orgId) => fetchOrgMembers(orgId))
@@ -76,6 +80,11 @@ export function OrgMembers() {
   const canManage = myRole === 'owner' || myRole === 'admin'
 
   const members = (list.data ?? []) as OrgMember[]
+
+  // 空成员列表自动展开邀请面板，给出明显入口（canonical 列表为主区）
+  useEffect(() => {
+    if (canManage && list.isSuccess && members.length === 0) setFormOpen(true)
+  }, [canManage, list.isSuccess, members.length])
 
   const invalidateMembers = () => {
     void qc.invalidateQueries({ queryKey: membersKeys.all(activeOrgId) })
@@ -91,6 +100,7 @@ export function OrgMembers() {
         setInviteUserId('')
         setInviteRole('member')
         setInviteErr(null)
+        setFormOpen(false)
         invalidateMembers()
         toast({
           variant: 'success',
@@ -110,6 +120,7 @@ export function OrgMembers() {
     (orgId, vars: { userId: string; role: OrgMemberRole }) => updateMemberRole(orgId, vars.userId, vars.role),
     {
       onSuccess: (member) => {
+        setConfirmRole(null)
         invalidateMembers()
         toast({
           variant: 'success',
@@ -118,6 +129,7 @@ export function OrgMembers() {
         })
       },
       onError: (e) => {
+        setConfirmRole(null)
         const msg = humanizeMemberError(e, tr, t('members.errors.failedToUpdateRole'))
         toast({ variant: 'error', title: t('members.errors.failedToUpdateRole'), description: msg })
         invalidateMembers()
@@ -145,15 +157,28 @@ export function OrgMembers() {
 
   if (!activeOrgId) {
     return (
-      <div className="space-y-6">
-        <PageHeader titleKey="members.title" descriptionKey="members.description" />
-        <div className="overflow-hidden border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <div role="alert" className="text-xs tabular-nums text-enterprise-subtle">
-            {t('members.selectOrg')}
+      <BlueprintShell>
+        <div className="space-y-0">
+          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+            <PageHeader titleKey="members.title" descriptionKey="members.description" />
           </div>
-          <p className="mt-2 text-xs tabular-nums text-enterprise-muted">{t('members.selectOrgHint')}</p>
+          <div className="p-4">
+            <EmptyState
+              illustration="generic"
+              title={t('members.selectOrg')}
+              description={t('members.selectOrgHint')}
+              action={
+                <Link
+                  to="/"
+                  className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('common.selectOrg')}
+                </Link>
+              }
+            />
+          </div>
         </div>
-      </div>
+      </BlueprintShell>
     )
   }
 
@@ -181,7 +206,8 @@ export function OrgMembers() {
     return null
   }
 
-  /** 角色值只出现一次：可编辑行渲染行内 select，锁定/只读行渲染 badge。 */
+  /** 角色值只出现一次：可编辑行渲染行内 select，锁定/只读行渲染 badge。
+   *  改角色是权限动作 — select 变更不直接 mutate，先开 ConfirmDialog。 */
   const roleControl = (m: OrgMember) =>
     roleEditable(m) ? (
       <Select
@@ -191,7 +217,7 @@ export function OrgMembers() {
         className="h-8 w-28"
         onChange={(e) => {
           const role = e.target.value as OrgMemberRole
-          if (role !== m.role) changeRole.mutate({ userId: m.userId, role })
+          if (role !== m.role) setConfirmRole({ member: m, role })
         }}
       >
         <option value="owner">{t('members.role.owner')}</option>
@@ -286,83 +312,139 @@ export function OrgMembers() {
     invite.mutate({ userId: trimmedInvite, role: inviteRole })
   }
 
+  const memberCount = summary.data?.memberCount ?? members.length
+
   return (
-    <div className="space-y-6">
-      <PageHeader titleKey="members.title" descriptionKey="members.description" />
-      {!canManage ? (
-        <p className="text-xs tabular-nums text-enterprise-muted">{t('members.readOnlyHint')}</p>
-      ) : null}
-
-      {/* Invite — light TerminalCard (owner/admin only, UI-level gate) */}
-      {canManage ? (
-        <TerminalCard title={t('members.inviteTitle')} subtitle={t('members.inviteSubtitle')} padded={true}>
-          <form onSubmit={handleInviteSubmit} className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-1.5">
-                <Label htmlFor="member-user-id" className="text-xs tabular-nums tracking-wide">
-                  {t('members.userIdLabel')}
-                </Label>
-                <Input
-                  id="member-user-id"
-                  value={inviteUserId}
-                  onChange={(e) => setInviteUserId(e.target.value)}
-                  placeholder={t('members.userIdPlaceholder')}
-                  maxLength={64}
-                  className="font-mono text-xs tabular-nums"
-                />
-              </div>
-              <div className="flex items-end gap-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="member-role" className="text-xs tabular-nums tracking-wide">
-                    {t('members.roleLabel')}
-                  </Label>
-                  <Select
-                    id="member-role"
-                    value={inviteRole}
-                    onChange={(e) => setInviteRole(e.target.value as OrgMemberRole)}
-                    className="w-32"
+    <BlueprintShell>
+      <div className="space-y-0">
+        {/* header — title + member count + invite CTA（canManage 门控） */}
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader
+            titleKey="members.title"
+            descriptionKey="members.description"
+            actions={
+              <>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                  {t('members.memberCount', { count: memberCount })}
+                </Badge>
+                {canManage ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setFormOpen((v) => !v)}
+                    aria-expanded={formOpen}
+                    aria-controls="members-invite-panel"
+                    className="shrink-0 gap-1.5"
                   >
-                    <option value="member">{t('members.role.member')}</option>
-                    <option value="admin">{t('members.role.admin')}</option>
-                    <option value="owner">{t('members.role.owner')}</option>
-                  </Select>
-                </div>
-                <Button type="submit" loading={invite.isPending} disabled={!trimmedInvite}>
-                  {t('members.invite')}
-                </Button>
-              </div>
-            </div>
-            <p className="text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
-            {user?.id ? (
-              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-enterprise-muted">
-                <span>{t('members.myUserId')}</span>
-                <CopyableId id={user.id} />
-              </div>
-            ) : null}
-            {inviteErr && <ListError message={inviteErr} className="mt-3" />}
-          </form>
-        </TerminalCard>
-      ) : null}
+                    {formOpen ? t('members.inviteCollapse') : t('members.inviteTitle')}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
+        </div>
 
-      {/* Member table */}
-      <BlueprintGrid className="gap-px bg-enterprise-border">
-        <BlueprintGridCell className="p-0">
+        {/* read-only notice — non-manager sees the reason the CTA/panel is absent */}
+        {!canManage ? (
+          <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+            <p className="text-xs tabular-nums text-enterprise-muted">{t('members.readOnlyHint')}</p>
+          </div>
+        ) : null}
+
+        {/* invite — collapsible panel（owner/admin only, UI-level gate）；空成员列表时自动展开 */}
+        {canManage && formOpen ? (
+          <div id="members-invite-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('members.inviteTitle')}</h2>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('members.inviteSubtitle')}</p>
+            </div>
+            <form onSubmit={handleInviteSubmit} className="mt-4 space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="flex-1 space-y-1.5">
+                  <Label htmlFor="member-user-id" className="text-xs tabular-nums tracking-wide">
+                    {t('members.userIdLabel')}
+                  </Label>
+                  <Input
+                    id="member-user-id"
+                    value={inviteUserId}
+                    onChange={(e) => setInviteUserId(e.target.value)}
+                    placeholder={t('members.userIdPlaceholder')}
+                    maxLength={64}
+                    className="font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="member-role" className="text-xs tabular-nums tracking-wide">
+                      {t('members.roleLabel')}
+                    </Label>
+                    <Select
+                      id="member-role"
+                      value={inviteRole}
+                      onChange={(e) => setInviteRole(e.target.value as OrgMemberRole)}
+                      className="w-32"
+                    >
+                      <option value="member">{t('members.role.member')}</option>
+                      <option value="admin">{t('members.role.admin')}</option>
+                      <option value="owner">{t('members.role.owner')}</option>
+                    </Select>
+                  </div>
+                  <Button type="submit" loading={invite.isPending} disabled={!trimmedInvite}>
+                    {t('members.invite')}
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs tabular-nums text-enterprise-muted">{t('members.myUserIdHint')}</p>
+              {user?.id ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-enterprise-muted">
+                  <span>{t('members.myUserId')}</span>
+                  <CopyableId id={user.id} />
+                </div>
+              ) : null}
+              {inviteErr && <ListError message={inviteErr} className="mt-3" />}
+            </form>
+          </div>
+        ) : null}
+
+        {/* member list */}
+        <div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-enterprise-text">{t('members.listTitle')}</h2>
               <span className="text-xs tabular-nums text-enterprise-muted">
-                {t('members.memberCount', { count: summary.data?.memberCount ?? members.length })}
+                {t('members.memberCount', { count: memberCount })}
               </span>
             </div>
           </div>
 
           {list.isLoading ? (
-            <div className="p-4 text-xs tabular-nums text-enterprise-muted">{t('common.loading')}</div>
+            <div className="p-4">
+              <ListSkeleton count={3} />
+            </div>
           ) : list.isError ? (
             <div className="p-4">
               <ListError
-                message={`${t('common.error')}: ${formatApiError(list.error, String(list.error))}`}
+                message={formatApiError(list.error, t('members.errors.failedToLoad'))}
                 onRetry={() => void list.refetch()}
+              />
+            </div>
+          ) : members.length === 0 ? (
+            <div className="p-4">
+              <ListEmpty
+                illustration="generic"
+                title={t('common.noData')}
+                action={
+                  canManage ? (
+                    <Button size="sm" variant="outline" className="rounded-full" onClick={() => setFormOpen(true)}>
+                      {t('members.inviteTitle')}
+                    </Button>
+                  ) : undefined
+                }
               />
             </div>
           ) : (
@@ -381,38 +463,53 @@ export function OrgMembers() {
               </div>
               {/* 移动：卡片列表 — 角色/移除纵向铺开，操作不再藏进横滑区 */}
               <div className="space-y-3 sm:hidden">
-                {members.length === 0 ? (
-                  <p className="border border-dashed border-enterprise-border bg-enterprise-bg p-4 text-center text-xs tabular-nums text-enterprise-muted">
-                    {t('common.noData')}
-                  </p>
-                ) : (
-                  members.map((m) => (
-                    <div key={m.userId} className="border border-enterprise-border bg-enterprise-surface p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-enterprise-text">{memberName(m)}</span>
-                        {m.userId === user?.id ? (
-                          <Badge variant="outline" className="px-1.5 py-0">{t('members.you')}</Badge>
-                        ) : null}
-                        <span className="ml-auto">{roleControl(m)}</span>
-                      </div>
-                      <p className="mt-1.5 break-all font-mono text-xs tabular-nums text-enterprise-muted">
-                        {m.user?.email || t('members.noEmail')}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <CopyableId id={m.userId} />
-                        <span className="font-mono text-xs tabular-nums text-enterprise-muted">{joinedLabel(m)}</span>
-                      </div>
-                      {canManage ? (
-                        <div className="mt-3 flex justify-end">{removeButton(m, 'h-9 text-xs tabular-nums')}</div>
+                {members.map((m) => (
+                  <div key={m.userId} className="border border-enterprise-border bg-enterprise-surface p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-enterprise-text">{memberName(m)}</span>
+                      {m.userId === user?.id ? (
+                        <Badge variant="outline" className="px-1.5 py-0">{t('members.you')}</Badge>
                       ) : null}
+                      <span className="ml-auto">{roleControl(m)}</span>
                     </div>
-                  ))
-                )}
+                    <p className="mt-1.5 break-all font-mono text-xs tabular-nums text-enterprise-muted">
+                      {m.user?.email || t('members.noEmail')}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <CopyableId id={m.userId} />
+                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">{joinedLabel(m)}</span>
+                    </div>
+                    {canManage ? (
+                      <div className="mt-3 flex justify-end">{removeButton(m, 'h-9 text-xs tabular-nums')}</div>
+                    ) : null}
+                  </div>
+                ))}
               </div>
             </div>
           )}
-        </BlueprintGridCell>
-      </BlueprintGrid>
+        </div>
+      </div>
+
+      {/* role change — permission action, non-destructive confirm */}
+      <ConfirmDialog
+        open={!!confirmRole}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRole(null)
+        }}
+        title={t('members.roleChangeTitle')}
+        description={t('members.roleChangeDesc', {
+          name: confirmRole ? memberName(confirmRole.member) : '',
+          role: confirmRole ? t(`members.role.${confirmRole.role}`) : '',
+        })}
+        confirmText={t('common.confirm')}
+        cancelText={t('common.cancel')}
+        variant="default"
+        loading={changeRole.isPending}
+        onConfirm={() => {
+          if (confirmRole) changeRole.mutate({ userId: confirmRole.member.userId, role: confirmRole.role })
+        }}
+        onCancel={() => setConfirmRole(null)}
+      />
 
       <ConfirmDialog
         open={!!confirmRemove}
@@ -430,6 +527,6 @@ export function OrgMembers() {
         }}
         onCancel={() => setConfirmRemove(null)}
       />
-    </div>
+    </BlueprintShell>
   )
 }
