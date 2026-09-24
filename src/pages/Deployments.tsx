@@ -6,6 +6,7 @@ import { formatCount } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ListError } from '@/components/ui/list-row'
 import { Check, ChevronDown } from '@/components/ui/icon'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,7 @@ import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
 export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { orgs, activeOrgId } = useOrg()
+  const { activeOrgId, error: orgsError, refresh: refreshOrgs } = useOrg()
   const [searchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()
@@ -61,6 +62,9 @@ export function Deployments() {
             actions={<Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">{t('deployments.count', { count: formatCount(0, locale) })}</Badge>}
           />
         </div>
+        {orgsError ? (
+          <ListError message={orgsError} onRetry={refreshOrgs} className="m-4" />
+        ) : (
         <EmptyState
           illustration="deployments"
           title={t('deployments.noOrg.title')}
@@ -70,23 +74,13 @@ export function Deployments() {
               type="button"
               variant="outline"
               className="min-h-9 rounded-full px-4 text-xs font-medium"
-              onClick={() => {
-                // 广播给 Layout：membership 为空时它会直接展开创建组织表单（select 只有
-                // disabled placeholder 不可选）。监听者缺席时退回 focus-select 兜底，
-                // 但只在确实有可选组织时才聚焦——空 select 聚焦无意义。
-                window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-                if (orgs.length === 0) return
-                const sel = document.querySelector('header select')
-                if (sel instanceof HTMLSelectElement) {
-                  sel.focus()
-                  try { sel.showPicker() } catch { /* picker unavailable — focus still applied */ }
-                }
-              }}
+              onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
             >
               {t('common.selectOrg')}
             </Button>
           }
         />
+        )}
       </BlueprintShell>
     )
   }
