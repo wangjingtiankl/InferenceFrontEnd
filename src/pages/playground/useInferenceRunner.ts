@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { gatewayFetch, readSSE, GatewayApiError, ApiError } from '@/lib/api'
 import { requestWithPolicy } from '@/lib/request-policy'
 import { useOrg } from '@/stores/org'
-import { MOCK_DEMO_KEY, clamp, errText } from './shared'
+import { explainError } from '@/lib/error-taxonomy'
+import { MOCK_DEMO_KEY, clamp } from './shared'
 import type { ModelRoute } from './shared'
 
 export type InferenceRunParams = {
@@ -287,37 +288,31 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         setErrStatus(null)
         return
       }
-      if (e instanceof GatewayApiError) {
-        // textual before color — err string always carries code:message
-        if (e.status === 429 || e.code.includes('TOKEN_RATE_LIMITED') || e.code.includes('RATE_LIMIT')) {
-          setErr(errText(e.code, e.message))
-          setErrCode(e.code)
-          setErrStatus(e.status)
-        } else if (e.status === 503 || e.code.includes('COLD_START') || e.code.toLowerCase().includes('cold_start')) {
-          // if retry already attempted and still 503, surface without second retry
-          setErr(`${errText(e.code, e.message)} ${t('playground.retryAfter', { sec: e.retryAfter ?? 5 })}`)
-          setErrCode(e.code)
-          setErrStatus(e.status)
-        } else {
-          setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
-          setErrCode(e.code)
-          setErrStatus(e.status)
-          // Mock 模式下 401 基本是 localStorage 里的历史密钥已随 mock 重启失效 —
-          // 直接换上演示密钥，避免 dogfood 首跑卡死在 AUTH_MISSING。
-          if (e.status === 401 && MOCK_DEMO_KEY && apiKey.trim() !== MOCK_DEMO_KEY) {
-            restoreDemoKey()
-            setErr(t('playground.errors.demoKeyRestored'))
-          }
-        }
-        return
-      }
-      if (e instanceof ApiError) {
-        setErr(`${errText(e.code, e.message)}${e.retryAfter != null ? ` ${t('playground.retryAfter', { sec: e.retryAfter })}` : ''}`)
+      if (e instanceof GatewayApiError || e instanceof ApiError) {
+        // ONE classification (src/lib/error-taxonomy.ts) — exact/prefix on
+        // code, never on rendered strings; message renders with formatApiError
+        // semantics (code: message for ApiError, bare message for gateway).
+        const x = explainError(e)
         setErrCode(e.code)
         setErrStatus(e.status)
+        if (x.kind === 'cold-start') {
+          // if retry already attempted and still 503, surface without second retry
+          setErr(`${x.message} ${t('playground.retryAfter', { sec: x.retryAfter ?? 5 })}`)
+        } else if (x.kind === 'rate-limit' || x.kind === 'quota') {
+          // the retry countdown carries the wait (request-policy onRateLimited)
+          setErr(x.message)
+        } else {
+          setErr(`${x.message}${x.retryAfter != null ? ` ${t('playground.retryAfter', { sec: x.retryAfter })}` : ''}`)
+        }
         // focus validation fields if applicable
-        if (e.code.includes('MODEL_FIELD_MISSING')) window.setTimeout(() => deploymentRef.current?.focus(), 0)
-        if (e.code.includes('AUTH_MISSING')) window.setTimeout(() => apiKeyRef.current?.focus(), 0)
+        if (x.action === 'focus-model-field') window.setTimeout(() => deploymentRef.current?.focus(), 0)
+        if (x.action === 'focus-api-key') window.setTimeout(() => apiKeyRef.current?.focus(), 0)
+        // Mock 模式下 401 基本是 localStorage 里的历史密钥已随 mock 重启失效 —
+        // 直接换上演示密钥，避免 dogfood 首跑卡死在 AUTH_MISSING。
+        if (e instanceof GatewayApiError && e.status === 401 && MOCK_DEMO_KEY && apiKey.trim() !== MOCK_DEMO_KEY) {
+          restoreDemoKey()
+          setErr(t('playground.errors.demoKeyRestored'))
+        }
         return
       }
       const msg = e instanceof Error ? e.message : 'Failed'

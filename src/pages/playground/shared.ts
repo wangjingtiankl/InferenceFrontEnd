@@ -3,11 +3,6 @@ declare const __MOCK_DEMO_KEY__: string | undefined
 
 export const MOCK_DEMO_KEY = typeof __MOCK_DEMO_KEY__ === 'string' ? __MOCK_DEMO_KEY__ : ''
 
-/** Backend messages may already embed the code prefix — never show "X: X: …". */
-export function errText(code: string, message: string): string {
-  return message.startsWith(`${code}: `) ? message : `${code}: ${message}`
-}
-
 export type ModelRoute = 'chat' | 'completions' | 'embeddings' | 'messages'
 
 export const ROUTE_PATH: Record<string, string> = {
