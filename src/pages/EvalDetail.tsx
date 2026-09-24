@@ -6,17 +6,20 @@ import { useOrg } from '@/stores/org'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun, type RunResponse } from '@/lib/resources/evals'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
+import { formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
-import { isEvalActive, isEvalTerminal } from '@/lib/states'
+import { isEvalActive } from '@/lib/states'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ChevronLeft } from '@/components/ui/icon'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList, type DetailItem } from '@/components/DetailList'
+import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
-import { PageHeader } from '@/components/PageHeader'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
 import type { EvalExampleScore, EvalReport, EvalRun } from '@/types/api'
@@ -73,7 +76,7 @@ export function EvalDetail() {
         navigate(`/eval/${run.id}`)
       },
       onError: (e) => {
-        const msg = formatApiError(e, 'Re-run failed')
+        const msg = formatApiError(e, t('eval.toast.rerunFailed'))
         toast({ variant: 'error', title: t('eval.toast.rerunFailed'), description: msg })
       },
     },
@@ -95,7 +98,7 @@ export function EvalDetail() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e) {
-      toast({ variant: 'error', title: t('eval.toast.exportFailed'), description: formatApiError(e, 'Export failed') })
+      toast({ variant: 'error', title: t('eval.toast.exportFailed'), description: formatApiError(e, t('eval.toast.exportFailed')) })
     } finally {
       setExporting(false)
     }
@@ -104,17 +107,21 @@ export function EvalDetail() {
   if (!runId || !activeOrgId) {
     return (
       <BlueprintShell>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.selectOrg')}</a>
-        </div>
+        <EmptyState
+          title={t('common.noOrgTitle')}
+          action={
+            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('common.selectOrg')}
+            </Link>
+          }
+        />
       </BlueprintShell>
     )
   }
 
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
-  const isTerminal = run ? isEvalTerminal(run.state) : false
+  const isPolling = !!run && isEvalActive(run.state) && !runQ.isError
 
   // Meta field table — same DetailList vocabulary as other detail pages: IDs via
   // CopyableId, scorer config as label/value rows, no inline '·' separators.
@@ -161,47 +168,48 @@ export function EvalDetail() {
   return (
     <BlueprintShell className="2xl:max-w-none">
       <div className="space-y-0">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
-          <PageHeader
-            titleKey="eval.detail.title"
-            actions={
-              run ? (
-                <>
-                  <Badge variant={stateBadge(run.state)} className="font-mono text-xs tabular-nums" title={run.state}>
-                    {humanStateLabel(run.state, { t, domain: 'eval' }).label}
-                  </Badge>
-                  <CopyableId id={run.id} />
-                  {run.state === 'failed' ? (
-                    <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending} className="rounded-full">
-                      {t('eval.detail.rerun')}
-                    </Button>
-                  ) : null}
-                  {run.state === 'completed' ? (
-                    <Button type="button" size="sm" variant="outline" onClick={() => handleExport(run)} loading={exporting} className="rounded-full">
-                      {t('eval.detail.export')}
-                    </Button>
-                  ) : null}
-                </>
-              ) : null
-            }
-          />
+        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <Link to="/eval" aria-label={t('eval.detail.backToList')} className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"><ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{t('eval.detail.backToList')}</Link>
+          <div className="min-w-0">
+            <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('eval.detail.eyebrow')}</p>
+            <div className="flex items-center gap-1">
+              <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{shortId(run?.id ?? runId)}</h1>
+              <CopyableId id={run?.id ?? runId} len={12} />
+            </div>
+          </div>
+          {run ? (
+            <Badge variant={stateBadge(run.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={run.state}>
+              {humanStateLabel(run.state, { t, domain: 'eval' }).label}
+            </Badge>
+          ) : null}
+          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
+            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
+            <span className="text-center">{isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}</span>
+          </span>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}</span>
+          {run ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              {run.state === 'failed' ? (
+                <Button type="button" size="sm" onClick={() => rerun.mutate(run)} loading={rerun.isPending}>
+                  {t('eval.detail.rerun')}
+                </Button>
+              ) : null}
+              {run.state === 'completed' ? (
+                <Button type="button" size="sm" variant="outline" onClick={() => handleExport(run)} loading={exporting}>
+                  {t('eval.detail.export')}
+                </Button>
+              ) : null}
+            </span>
+          ) : null}
         </div>
 
         {runQ.isLoading ? (
-          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-            {[0, 1].map((i) => (
-              <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
-                <div className="h-3 w-56 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-              </BlueprintGridCell>
-            ))}
-          </BlueprintGrid>
+          <div className="p-4">
+            <ListSkeleton count={3} />
+          </div>
         ) : runQ.isError ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.failedTitle')}</p>
-            <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">
-              {formatApiError(runQ.error, t('common.failed'))}
-            </p>
-            <button type="button" onClick={() => runQ.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
+          <div className="p-4">
+            <ListError message={formatApiError(runQ.error, t('eval.detail.failedTitle'))} onRetry={() => runQ.refetch()} />
           </div>
         ) : run ? (
           <>
@@ -342,8 +350,23 @@ export function EvalDetail() {
                 </BlueprintGrid>
               </>
             ) : null}
+
+            <div className="px-0 py-2">
+              <JsonViewer data={runQ.data} title={t('common.rawPayload')} defaultCollapsed variant="reference" />
+            </div>
           </>
-        ) : null}
+        ) : (
+          <EmptyState
+            illustration="search"
+            title={t('eval.detail.notFoundTitle')}
+            description={t('eval.detail.notFoundDesc')}
+            action={
+              <Link to="/eval" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+                {t('eval.detail.backToList')}
+              </Link>
+            }
+          />
+        )}
       </div>
     </BlueprintShell>
   )

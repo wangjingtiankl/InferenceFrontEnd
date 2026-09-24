@@ -1,4 +1,16 @@
 import type { TrainingJob } from '@/types/api'
+import type { TrainingState } from '@/lib/states'
+
+// Cancel-able window — TRAINING_ACTIVE_STATES minus the no-return tail
+// (finalizing is already committing output; cancelling is the request itself).
+// states.ts 未暴露该角色集，列表与详情共用这份。
+export const TRAINING_CANCELLABLE_STATES: ReadonlySet<TrainingState> = new Set<TrainingState>([
+  'queued',
+  'provisioning',
+  'initializing',
+  'running',
+  'checkpointing',
+])
 
 export const METHOD_TITLES: Record<string, string> = {
   sft: 'Supervised fine-tune',
