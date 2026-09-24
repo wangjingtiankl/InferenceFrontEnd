@@ -166,12 +166,13 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         title={t('keys.selectOrgToManage')}
         description={t('keys.chooseOrg')}
         action={
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('togence:open-org-picker'))}
             className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
           >
             {t('common.selectOrg')}
-          </Link>
+          </button>
         }
       />
     )
