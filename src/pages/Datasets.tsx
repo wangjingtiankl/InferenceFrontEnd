@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
@@ -22,6 +21,18 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { countFileRows } from '@/lib/dataset-rows'
+
+// No-org CTA targets the console's own org picker in the layout header —
+// '/' is the public landing page with no console chrome.
+function openOrgSelector() {
+  const sel = document.querySelector<HTMLSelectElement>('header select')
+  if (!sel) return
+  try {
+    sel.showPicker()
+  } catch {
+    sel.focus()
+  }
+}
 
 export function Datasets() {
   const { t } = useTranslation()
@@ -151,12 +162,14 @@ export function Datasets() {
           description={t('datasets.noOrgDesc')}
           className="m-4"
           action={
-            <Link
-              to="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full px-5 text-sm font-medium"
+              onClick={openOrgSelector}
             >
               {t('common.selectOrg')}
-            </Link>
+            </Button>
           }
         />
       </BlueprintShell>

@@ -23,6 +23,18 @@ import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
 import type { HubImportResult, Model } from '@/types/api'
 
+// No-org CTA targets the console's own org picker in the layout header —
+// '/' is the public landing page with no console chrome.
+function openOrgSelector() {
+  const sel = document.querySelector<HTMLSelectElement>('header select')
+  if (!sel) return
+  try {
+    sel.showPicker()
+  } catch {
+    sel.focus()
+  }
+}
+
 export function Models() {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -120,12 +132,14 @@ export function Models() {
             description={t('models.noOrg.desc')}
             className="m-4"
             action={
-              <Link
-                to="/"
-                className="inline-flex min-h-11 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-full px-5 text-sm font-medium"
+                onClick={openOrgSelector}
               >
                 {t('common.selectOrg')}
-              </Link>
+              </Button>
             }
           />
         </div>
@@ -145,6 +159,7 @@ export function Models() {
     {
       id: 'name',
       header: t('models.table.name'),
+      cellClassName: 'min-w-[10rem]',
       cell: (m) => (
         <Link
           to={detailHref(m.id)}
@@ -160,8 +175,12 @@ export function Models() {
       header: t('models.table.state'),
       cellClassName: 'whitespace-nowrap',
       cell: (m) => (
-        <Badge variant={stateBadge(m.lifecycleState)} className="font-mono text-xs tabular-nums" title={m.lifecycleState}>
-          {humanStateLabel(m.lifecycleState, { t }).label}
+        <Badge
+          variant={m.lifecycleState === 'active' ? 'success' : stateBadge(m.lifecycleState)}
+          className="font-mono text-xs tabular-nums"
+          title={m.lifecycleState}
+        >
+          {m.lifecycleState === 'active' ? t('models.stateActive') : humanStateLabel(m.lifecycleState, { t }).label}
         </Badge>
       ),
     },

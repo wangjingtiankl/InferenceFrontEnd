@@ -502,6 +502,7 @@
       "action": "操作"
     },
     "loadFailed": "加载模型失败",
+    "stateActive": "已激活",
     "action": {
       "open": "打开"
     },
@@ -563,6 +564,7 @@
       "filterPlaceholder": "按标签筛选",
       "filterClear": "清除筛选",
       "shown": "显示 {{count}} 项",
+      "stateFailed": "失败",
       "emptyNoVersions": "暂无版本。在上方上传以创建一个。",
       "emptyNoMatch": "没有匹配的版本。",
       "uploadFirst": "上传首个版本",

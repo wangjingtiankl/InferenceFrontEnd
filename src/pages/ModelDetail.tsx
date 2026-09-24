@@ -29,6 +29,18 @@ import { useLocale } from '@/stores/locale'
 import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
 
+// No-org CTA targets the console's own org picker in the layout header —
+// '/' is the public landing page with no console chrome.
+function openOrgSelector() {
+  const sel = document.querySelector<HTMLSelectElement>('header select')
+  if (!sel) return
+  try {
+    sel.showPicker()
+  } catch {
+    sel.focus()
+  }
+}
+
 export function ModelDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -201,12 +213,14 @@ export function ModelDetail() {
           description={t('modelDetail.noOrg.text')}
           className="m-4"
           action={
-            <Link
-              to="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full px-5 text-sm font-medium"
+              onClick={openOrgSelector}
             >
               {t('common.selectOrg')}
-            </Link>
+            </Button>
           }
         />
       </BlueprintShell>
@@ -272,6 +286,11 @@ export function ModelDetail() {
     },
   ]
 
+  // 'failed' has no version-domain mapping — humanStateLabel would fall back to
+  // the deployment-domain wording ('Deploy failed'), so label it explicitly.
+  const versionStateLabel = (s: string) =>
+    s === 'failed' ? t('modelDetail.versions.stateFailed') : humanStateLabel(s, { t }).label
+
   const versionColumns: Array<Column<ModelVersion>> = [
     {
       id: 'number',
@@ -282,6 +301,7 @@ export function ModelDetail() {
     {
       id: 'tag',
       header: t('modelDetail.versions.table.tag'),
+      cellClassName: 'min-w-[9rem]',
       cell: (v) => (
         <div className="font-mono text-xs tabular-nums">
           <div>{v.tag ?? '—'}</div>
@@ -307,13 +327,14 @@ export function ModelDetail() {
       cellClassName: 'whitespace-nowrap',
       cell: (v) => (
         <Badge variant={stateBadge(v.lifecycleState)} className="font-mono text-xs tabular-nums" title={v.lifecycleState}>
-          {humanStateLabel(v.lifecycleState, { t }).label}
+          {versionStateLabel(v.lifecycleState)}
         </Badge>
       ),
     },
     {
       id: 'detection',
       header: t('modelDetail.versions.table.detection'),
+      cellClassName: 'min-w-[11rem]',
       cell: (v) => <DetectionCell dr={v.detectionResult} t={t} />,
     },
     {
@@ -392,8 +413,12 @@ export function ModelDetail() {
               </h1>
             </div>
             {model?.lifecycleState ? (
-              <Badge variant={stateBadge(model.lifecycleState)} className="shrink-0 font-mono text-xs tabular-nums" title={model.lifecycleState}>
-                {humanStateLabel(model.lifecycleState, { t }).label}
+              <Badge
+                variant={model.lifecycleState === 'active' ? 'success' : stateBadge(model.lifecycleState)}
+                className="shrink-0 font-mono text-xs tabular-nums"
+                title={model.lifecycleState}
+              >
+                {model.lifecycleState === 'active' ? t('models.stateActive') : humanStateLabel(model.lifecycleState, { t }).label}
               </Badge>
             ) : null}
             <CopyableId id={model?.id ?? modelId} len={8} className="shrink-0" />
@@ -566,7 +591,7 @@ export function ModelDetail() {
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
                   <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
                     <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums" title={polledVersion.lifecycleState}>
-                      {humanStateLabel(polledVersion.lifecycleState, { t }).label}
+                      {versionStateLabel(polledVersion.lifecycleState)}
                     </Badge>
                     <span className="hidden sm:inline">{t('modelDetail.validation.validatingToAvailable')}</span>
                     {polledVersion.lifecycleState === 'available' ? (
