@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-24
-verified-against: 8a461329ef4cc3ddc51177da80ee49fe23703108
+verified-against: 3db572a5a72a78d34ae19ff6606c9e751f736b60
 agent-audience: context
 ---
 
@@ -76,7 +76,7 @@ Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on dem
 
 **TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules` (`ES2022`/`ESNext`/`bundler`, `@/*`→`src/*`, `jsx:react-jsx`). `src/vite-env.d.ts` types `VITE_API_BASE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` (no `clsx`/`tw-merge`).
 
-**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_*`/`DEEP_ROOTS` are derived; `nav.test.ts` asserts mobile coverage).
+**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_PRIMARY`/`MOBILE_OVERFLOW`/`NavPath` are derived; `nav.test.ts` asserts mobile coverage).
 
 **Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `RouteErrorBoundary` per route (pathname-keyed, auto-resets on navigation; global `ErrorBoundary` in `main.tsx` covers Layout-level crashes) + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
 
