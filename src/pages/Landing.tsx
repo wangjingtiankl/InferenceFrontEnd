@@ -25,6 +25,7 @@ import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { DEPLOYMENT_MAIN_FLOW, EVAL_MAIN_FLOW, TRAINING_STEPPER_FLOW } from '@/lib/states'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { Logo } from '@/components/Logo'
 import { StreamAmbience } from '@/components/StreamAmbience'
 import { Starfield } from '@/components/Starfield'
 import { Aurora } from '@/components/Aurora'
@@ -398,12 +399,11 @@ export function Landing() {
           </div>
         ) : null}
 
-        <header className="flex h-[55px] min-w-0 items-center justify-between gap-4 border-b border-enterprise-border bg-enterprise-bg px-4 sm:px-6">
+        <header className="flex h-16 min-w-0 items-center justify-between gap-4 border-b border-enterprise-border bg-enterprise-bg px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-inverse font-mono text-xs font-bold leading-none text-enterprise-on-inverse">TG</span>
-              <span className="hidden min-w-0 truncate font-mono text-xs tracking-wide text-enterprise-text sm:block">
-                Togence <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
+              <span className="flex min-w-0 items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-text">
+                <Logo className="h-9 w-auto sm:h-10" /> <span className="hidden text-enterprise-muted sm:inline">{t('landing.brand.enterprise')}</span>
               </span>
             </Link>
           </div>

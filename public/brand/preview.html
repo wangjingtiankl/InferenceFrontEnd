@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Togence brand preview</title>
+<style>
+  body { font-family: monospace; margin: 0; background: #888; }
+  .row { display: flex; align-items: center; gap: 40px; padding: 32px 40px; }
+  .dark { background: #000; color: #aaa; }
+  .light { background: #fafafa; color: #666; }
+  .cell { display: flex; align-items: center; gap: 12px; }
+  img { display: block; }
+  .label { font-size: 11px; opacity: .6; }
+</style>
+</head>
+<body>
+  <div class="row dark">
+    <div class="cell"><img src="logo.svg" style="height:200px" /><span class="label">200</span></div>
+  </div>
+  <div class="row dark">
+    <div class="cell"><img src="logo.svg" style="height:56px" /><span class="label">56</span></div>
+    <div class="cell"><img src="logo.svg" style="height:28px" /><span class="label">28</span></div>
+    <div class="cell"><img src="logo.svg" style="height:14px" /><span class="label">14 (header)</span></div>
+  </div>
+  <div class="row light">
+    <div class="cell"><img src="logo-light.svg" style="height:200px" /><span class="label">200</span></div>
+  </div>
+  <div class="row light">
+    <div class="cell"><img src="logo-light.svg" style="height:56px" /><span class="label">56</span></div>
+    <div class="cell"><img src="logo-light.svg" style="height:14px" /><span class="label">14</span></div>
+    <div class="cell"><img src="logo-mono.svg" style="height:56px" /><span class="label">mono (trademark)</span></div>
+  </div>
+  <div class="row dark">
+    <div class="cell"><img src="mark.svg" style="height:160px" /><span class="label">160</span></div>
+    <div class="cell"><img src="mark.svg" style="height:64px" /><span class="label">64</span></div>
+    <div class="cell"><img src="mark.svg" style="height:32px" /><span class="label">32</span></div>
+    <div class="cell"><img src="mark.svg" style="height:16px" /><span class="label">16 (favicon)</span></div>
+    <div class="cell"><img src="../favicon.svg" style="height:64px" /><span class="label">favicon tile 64</span></div>
+    <div class="cell"><img src="../favicon.svg" style="height:32px" /><span class="label">32</span></div>
+    <div class="cell"><img src="../favicon.svg" style="height:16px" /><span class="label">16</span></div>
+  </div>
+  <div class="row light">
+    <div class="cell"><img src="mark-light.svg" style="height:160px" /><span class="label">160</span></div>
+    <div class="cell"><img src="mark-light.svg" style="height:16px" /><span class="label">16</span></div>
+  </div>
+</body>
+</html>

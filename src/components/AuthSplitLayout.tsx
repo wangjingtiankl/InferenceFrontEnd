@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
+import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 // 部署生命周期演示环 — 状态名与 src/lib/states.ts 一致（不含 failed）
@@ -46,11 +47,8 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             to="/"
             className="flex items-center gap-3 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
-              TG
-            </span>
-            <span className="font-mono text-xs tracking-wide text-enterprise-text">
-              Togence <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
+            <span className="flex items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-text">
+              <Logo className="h-10 w-auto" /> <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
             </span>
           </Link>
 
