@@ -49,9 +49,14 @@ export function ConfirmDialog({
         onCancel?.()
       }
       if (e.key === 'Enter' && !loading) {
-        // Enter confirms when focus is inside dialog
+        // Enter confirms when focus is inside dialog — but elements that
+        // activate on Enter natively (buttons, links, summary, submit-type
+        // inputs) keep their own click, so a focused Cancel still cancels.
         const active = document.activeElement
-        if (overlayRef.current?.contains(active as Node)) {
+        const activatesOnEnter =
+          active instanceof HTMLElement &&
+          active.matches('button, a[href], summary, input[type="submit"], input[type="button"], input[type="image"], input[type="reset"]')
+        if (overlayRef.current?.contains(active as Node) && !activatesOnEnter) {
           e.preventDefault()
           onConfirm()
         }
