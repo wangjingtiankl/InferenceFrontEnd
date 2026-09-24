@@ -268,6 +268,15 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { params?: 
 /**
  * Gateway fetch — Bearer sk-* auth (cookie is ignored on /v1/*).
  * `model` field = deployment `name` (not id), see frontend-contract.md §7.3.
+ *
+ * Non-OK contract: every non-OK response is consumed here and thrown as a
+ * typed ApiError / GatewayApiError from `classifyErrorBody` (same dialect
+ * table as parseErrorInner — unrecognized bodies keep their raw text as
+ * `message`), with the 5xx client report. Callers only ever receive `ok`
+ * responses (2xx JSON or `text/event-stream` pass through untouched). Still
+ * retry-free: 503 cold_start + 429 arrive as typed errors like any other
+ * non-OK and are the caller-layer policy's (src/lib/request-policy.ts)
+ * business per frontend-contract §4.3.
  */
 export async function gatewayFetch(path: string, apiKey: string, body: unknown, signal?: AbortSignal): Promise<Response> {
   const url = buildUrl(path)
