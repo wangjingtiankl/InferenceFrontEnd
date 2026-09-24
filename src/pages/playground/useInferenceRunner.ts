@@ -291,7 +291,9 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
       if (e instanceof GatewayApiError || e instanceof ApiError) {
         // ONE classification (src/lib/error-taxonomy.ts) — exact/prefix on
         // code, never on rendered strings; message renders with formatApiError
-        // semantics (code: message for ApiError, bare message for gateway).
+        // semantics (code: message for ApiError, bare message for gateway) —
+        // this is the error display's ONE code print; StatusPills renders err
+        // as-is and never prefixes errCode.
         const x = explainError(e)
         setErrCode(e.code)
         setErrStatus(e.status)
