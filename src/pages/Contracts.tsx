@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { ApiError, formatApiError } from '@/lib/api'
+import { formatApiError, type TranslateFn } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import {
   contractsKeys,
@@ -34,18 +35,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChevronDown } from '@/components/ui/icon'
-
-type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
-
-/** contract-settlement error codes → humanized copy (codes are product-owned,
- *  contractSettlement.* / invoicing.*; INVALID_ARGUMENT covers Zod failures). */
-function humanizeContractError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError ? e.code : ''
-  if (code.includes('ORDER_INVALID_STATE')) return t('contracts.errors.invalidState')
-  if (code.includes('PAYMENT_OVERPAYS_ORDER')) return t('contracts.errors.overpays')
-  if (code.includes('ORDER_NOT_FOUND')) return t('contracts.errors.orderNotFound')
-  return formatApiError(e, fallback)
-}
 
 /** Yuan string → integer cents (>=1) or null when empty/invalid. */
 function yuanToCents(raw: string): number | null {
@@ -79,7 +68,7 @@ function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge
  */
 export function Contracts() {
   const { t } = useTranslation()
-  const tr = t as unknown as TranslateFn
+  const tr: TranslateFn = t
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'contracts.selectOrg', descKey: 'contracts.selectOrgHint' })
@@ -135,7 +124,7 @@ export function Contracts() {
       toast({ variant: 'success', title: t('contracts.toasts.createdTitle'), description: t('contracts.toasts.createdDesc') })
     },
     onError: (e) => {
-      const msg = humanizeContractError(e, tr, t('contracts.errors.failedToCreate'))
+      const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToCreate') }).message
       setCreateErr(msg)
       toast({ variant: 'error', title: t('contracts.errors.failedToCreate'), description: msg })
     },
@@ -149,7 +138,7 @@ export function Contracts() {
     },
     onError: (e) => {
       setConfirmSign(null)
-      const msg = humanizeContractError(e, tr, t('contracts.errors.failedToConfirm'))
+      const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToConfirm') }).message
       toast({ variant: 'error', title: t('contracts.errors.failedToConfirm'), description: msg })
     },
   })
@@ -162,7 +151,7 @@ export function Contracts() {
     },
     onError: (e) => {
       setConfirmCancel(null)
-      const msg = humanizeContractError(e, tr, t('contracts.errors.failedToCancel'))
+      const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToCancel') }).message
       toast({ variant: 'error', title: t('contracts.errors.failedToCancel'), description: msg })
     },
   })
@@ -179,7 +168,7 @@ export function Contracts() {
         toast({ variant: 'success', title: t('contracts.toasts.paidTitle'), description: t('contracts.toasts.paidDesc') })
       },
       onError: (e) => {
-        const msg = humanizeContractError(e, tr, t('contracts.errors.failedToPay'))
+        const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToPay') }).message
         setPayErr(msg)
         toast({ variant: 'error', title: t('contracts.errors.failedToPay'), description: msg })
       },

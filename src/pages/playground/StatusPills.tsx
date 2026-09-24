@@ -75,7 +75,9 @@ export function StatusPills({
           aria-live="assertive"
           className="rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
         >
-          {errCode && <span className="font-mono text-xs font-semibold">{errCode}: </span>}
+          {/* err carries the path's ONE code print (formatApiError semantics:
+              `code: message` for ApiError, bare for gateway) — never prefix
+              errCode here again */}
           {err}
           {(errStatus === 429 ||
             errCode?.includes('TOKEN_RATE_LIMITED') ||

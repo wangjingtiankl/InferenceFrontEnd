@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { ApiError, formatApiError } from '@/lib/api'
+import { formatApiError, type TranslateFn } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { reservationKeys, fetchReservations, createReservation, cancelReservation } from '@/lib/resources/reservations'
 import { contractsKeys } from '@/lib/resources/contracts'
@@ -26,20 +27,6 @@ import { BlueprintShell } from '@/components/blueprint'
 import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from '@/components/ui/icon'
-
-type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
-
-/** pool-management error codes → humanized copy (RESERVATION_* family). */
-function humanizeReservationError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError ? e.code : ''
-  if (code.includes('RESERVATION_INVALID_WINDOW')) return t('reservations.errors.invalidWindow')
-  if (code.includes('RESERVATION_GPU_TYPE_UNPRICED')) return t('reservations.errors.unpriced')
-  if (code.includes('RESERVATION_CAPACITY_UNFILLABLE')) return t('reservations.errors.unfillable')
-  if (code.includes('RESERVATION_IDEMPOTENCY_CONFLICT')) return t('reservations.errors.idempotencyConflict')
-  if (code.includes('RESERVATION_INVALID_STATE')) return t('reservations.errors.invalidState')
-  if (code.includes('RESERVATION_NOT_FOUND')) return t('reservations.errors.notFound')
-  return formatApiError(e, fallback)
-}
 
 /** datetime-local input value → ISO string, or null when empty/invalid. */
 function localToIso(raw: string): string | null {
@@ -78,7 +65,7 @@ function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge
  */
 export function Reservations() {
   const { t } = useTranslation()
-  const tr = t as unknown as TranslateFn
+  const tr: TranslateFn = t
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'reservations.selectOrg' })
@@ -120,7 +107,7 @@ export function Reservations() {
       toast({ variant: 'success', title: t('reservations.toasts.createdTitle'), description: t('reservations.toasts.createdDesc') })
     },
     onError: (e) => {
-      const msg = humanizeReservationError(e, tr, t('reservations.errors.failedToCreate'))
+      const msg = explainError(e, { t, scope: 'reservations', fallback: t('reservations.errors.failedToCreate') }).message
       setCreateErr(msg)
       toast({ variant: 'error', title: t('reservations.errors.failedToCreate'), description: msg })
     },
@@ -134,7 +121,7 @@ export function Reservations() {
     },
     onError: (e) => {
       setConfirmCancel(null)
-      const msg = humanizeReservationError(e, tr, t('reservations.errors.failedToCancel'))
+      const msg = explainError(e, { t, scope: 'reservations', fallback: t('reservations.errors.failedToCancel') }).message
       setCancelErr(msg)
       toast({ variant: 'error', title: t('reservations.errors.failedToCancel'), description: msg })
     },

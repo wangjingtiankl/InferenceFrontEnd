@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
+import { classifyCode } from '@/lib/error-taxonomy'
 import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
 import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
 import { useSearchParams } from 'react-router-dom'
@@ -85,9 +86,12 @@ function PlaygroundInner() {
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())
   const canClear = runner.output.length > 0 || runner.rawEvents.length > 0 || runner.err !== null || runner.coldStart !== null
 
-  const isModelMissing = runner.errCode?.includes('MODEL_FIELD_MISSING') || runner.errCode === 'api-gateway.MODEL_FIELD_MISSING'
-  const isAuthMissing = runner.errCode?.includes('AUTH_MISSING') || runner.errCode === 'api-gateway.AUTH_MISSING'
-  const isOrgMissing = runner.errCode === 'org.missing'
+  // ONE code classifier (src/lib/error-taxonomy.ts) — no prefix/substring
+  // double-checks; exact/prefix on code regardless of the domain prefix.
+  const errHint = runner.errCode ? classifyCode(runner.errCode) : null
+  const isModelMissing = errHint?.action === 'focus-model-field'
+  const isAuthMissing = errHint?.action === 'focus-api-key'
+  const isOrgMissing = errHint?.action === 'select-org'
 
   const runParams: InferenceRunParams = {
     deployment,

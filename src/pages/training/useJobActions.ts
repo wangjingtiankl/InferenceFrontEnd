@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { ApiError, formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgMutation } from '@/lib/queries'
 import { trainingKeys, createTrainingJob, cancelTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
 import { useToast } from '@/components/ui/toast'
@@ -35,37 +36,22 @@ export type JobSubmitPayload = {
 // recovery hint (review round 1: cancellation hid a failed submission).
 type JobFailure = { display: string; raw: unknown }
 
-// Raw error fields as the ApiError shape carries them — read before any
-// formatting/translation touches them. Non-object rejections contribute none.
-function rawErrorFields(e: unknown): { code: string; message: string } {
-  const f = e as { code?: unknown; message?: unknown } | null | undefined
-  return {
-    code: f && typeof f.code === 'string' ? f.code : '',
-    message: f && typeof f.message === 'string' ? f.message : '',
-  }
-}
-
-const QUOTA_ERROR = /QUOTA|NO_CAPACITY/
-const BASE_NOT_STAGED = /BASE_VERSION_NOT_STAGED/
-
-// One surface's failure → the fields its hint UI renders. Hint classifiers
-// match on the raw error's code/message fields only — the display string is
-// translated and (for resume) carries the OOM suffix, so rendered text must
-// never drive classification.
+// One surface's failure → the fields its hint UI renders. Hint classification
+// is the error taxonomy's (src/lib/error-taxonomy.ts) — exact/prefix on the raw
+// error's `code` only; the display string is translated and (for resume) carries
+// the OOM suffix, so rendered text must never drive classification.
 function useFailureHints(failure: JobFailure | null) {
   const err = failure?.display ?? null
   const errCode = failure?.raw instanceof ApiError ? failure.raw.code : null
-  const isQuotaError = useMemo(() => {
-    const { code, message } = rawErrorFields(failure?.raw)
-    return QUOTA_ERROR.test(code) || QUOTA_ERROR.test(message)
-  }, [failure])
+  const hint = useMemo(() => (failure ? explainError(failure.raw) : null), [failure])
   // Hub-sourced base versions must be pinned to storage before training — the
   // backend's documented 409 swaps the generic error for the pin-first hint.
-  const isBaseNotStaged = useMemo(() => {
-    const { code, message } = rawErrorFields(failure?.raw)
-    return BASE_NOT_STAGED.test(code) || BASE_NOT_STAGED.test(message)
-  }, [failure])
-  return { err, errCode, isQuotaError, isBaseNotStaged }
+  return {
+    err,
+    errCode,
+    isQuotaError: hint?.kind === 'quota',
+    isBaseNotStaged: hint?.action === 'pin-base-version',
+  }
 }
 
 export function useJobActions() {

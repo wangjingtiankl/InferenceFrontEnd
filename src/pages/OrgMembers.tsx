@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { useAuth } from '@/stores/auth'
-import { ApiError, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { membersKeys, fetchOrgSummary, fetchOrgMembers, addMember, updateMemberRole, removeMember } from '@/lib/resources/members'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -23,29 +24,11 @@ import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { ChevronDown } from '@/components/ui/icon'
 import type { OrgMember, OrgMemberRole } from '@/types/api'
 
-type TranslateFn = (key: string, opts?: Record<string, unknown>) => string
-
 // Role badge palette — existing Badge variants only (no new state colors).
 const ROLE_VARIANT: Record<OrgMemberRole, 'default' | 'info' | 'secondary'> = {
   owner: 'default',
   admin: 'info',
   member: 'secondary',
-}
-
-/**
- * Map org-member error codes to humanized copy. The backend wraps control-plane
- * errors as {success:false, error:{code,message}} — parseError surfaces those as
- * ApiError carrying `code` (GatewayApiError is reserved for the /v1/* gateway
- * shape with error.type).
- * org.* mappings live here (authErrors.ts is strictly auth-scoped by design).
- */
-function humanizeMemberError(e: unknown, t: TranslateFn, fallback: string): string {
-  const code = e instanceof ApiError ? e.code : ''
-  if (code.includes('ALREADY_MEMBER')) return t('members.errors.alreadyMember')
-  if (code.includes('LAST_OWNER')) return t('members.errors.lastOwner')
-  if (code.includes('USER_NOT_FOUND')) return t('members.errors.userNotFound')
-  if (code.includes('NOT_A_MEMBER')) return t('members.errors.notAMember')
-  return formatApiError(e, fallback)
 }
 
 /**
@@ -57,7 +40,6 @@ function humanizeMemberError(e: unknown, t: TranslateFn, fallback: string): stri
  */
 export function OrgMembers() {
   const { t } = useTranslation()
-  const tr = t as unknown as TranslateFn
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
   const orgGuard = useOrgGuard({ titleKey: 'members.selectOrg', descKey: 'members.selectOrgHint' })
@@ -110,7 +92,7 @@ export function OrgMembers() {
         })
       },
       onError: (e) => {
-        const msg = humanizeMemberError(e, tr, t('members.errors.failedToInvite'))
+        const msg = explainError(e, { t, scope: 'members', fallback: t('members.errors.failedToInvite') }).message
         setInviteErr(msg)
         toast({ variant: 'error', title: t('members.errors.failedToInvite'), description: msg })
       },
@@ -131,7 +113,7 @@ export function OrgMembers() {
       },
       onError: (e) => {
         setConfirmRole(null)
-        const msg = humanizeMemberError(e, tr, t('members.errors.failedToUpdateRole'))
+        const msg = explainError(e, { t, scope: 'members', fallback: t('members.errors.failedToUpdateRole') }).message
         toast({ variant: 'error', title: t('members.errors.failedToUpdateRole'), description: msg })
         invalidateMembers()
       },
@@ -151,7 +133,7 @@ export function OrgMembers() {
     },
     onError: (e) => {
       setConfirmRemove(null)
-      const msg = humanizeMemberError(e, tr, t('members.errors.failedToRemove'))
+      const msg = explainError(e, { t, scope: 'members', fallback: t('members.errors.failedToRemove') }).message
       toast({ variant: 'error', title: t('members.errors.failedToRemove'), description: msg })
     },
   })

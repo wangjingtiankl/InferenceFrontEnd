@@ -1,0 +1,278 @@
+// error-taxonomy.spec — one row per known code family asserting kind/action/
+// retryAfter + message selection, the cross-family substring/namespace traps,
+// and the single rendering convention (formatApiError semantics).
+import { describe, expect, it } from 'vitest'
+import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
+import { classifyCode, explainError } from '@/lib/error-taxonomy'
+import { humanizeAuthError } from '@/lib/authErrors'
+import en from '@/locales/en.json'
+import zh from '@/locales/zh.json'
+
+// marker translator — never returns the key itself, so tr() keeps it verbatim
+const t: TranslateFn = (key) => `«${key}»`
+
+const api = (code: string, status: number, message = 'boom', retryAfter?: number) =>
+  new ApiError({ code, message, status, retryAfter: retryAfter ?? null })
+const gw = (code: string, status: number, message = 'boom', retryAfter?: number) =>
+  new GatewayApiError({ type: 'api_error', code, message, param: null, retry_after: retryAfter ?? null }, status, retryAfter ?? null)
+
+// transport-shaped response stub — exactly the surface parseErrorInner /
+// classifyErrorBody read (status, statusText, headers, one body read), so the
+// typed error is the one the wire would have produced
+const wireResponse = (body: string, status: number, contentType = '') =>
+  ({
+    status,
+    statusText: '',
+    headers: { get: (k: string) => (k.toLowerCase() === 'content-type' ? contentType || null : null) },
+    text: async () => body,
+  }) as unknown as Response
+
+// parseErrorInner only throws — capture the typed error it builds
+const transportError = (res: Response): Promise<unknown> => parseErrorInner(res).catch((e: unknown) => e)
+
+describe('error taxonomy — auth family', () => {
+  it('auth.OTP_RATE_LIMITED → rate-limit with interpolated retry copy', () => {
+    const x = explainError(api('auth.OTP_RATE_LIMITED', 429, 'OTP resend too frequent', 5.4), { scope: 'auth', fallback: 'fb', t })
+    expect(x.kind).toBe('rate-limit')
+    expect(x.retryAfter).toBe(5.4)
+    expect(x.message).toBe('«auth.errors.rateLimitedRetry»')
+    expect(x.debugCode).toBe('auth.OTP_RATE_LIMITED: OTP resend too frequent')
+    // English fallback interpolates the ceiled seconds
+    expect(explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5.4), { scope: 'auth', fallback: 'fb' }).message).toBe(
+      'Too many attempts. Try again in 6 seconds.',
+    )
+  })
+
+  it('auth.INVALID_OTP → validation copy; auth.USER_NOT_FOUND → not-found + phone field', () => {
+    const otp = explainError(api('auth.INVALID_OTP', 401), { scope: 'auth', fallback: 'fb', t })
+    expect(otp.kind).toBe('validation')
+    expect(otp.message).toBe('«auth.errors.invalidCode»')
+    const missing = explainError(api('auth.USER_NOT_FOUND', 404), { scope: 'auth', fallback: 'fb', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«auth.errors.phoneNotRegistered»')
+    expect(missing.field).toBe('phone')
+  })
+
+  it('auth.PHONE_TAKEN → phone field; auth.INVALID_CREDENTIALS → auth kind', () => {
+    expect(explainError(api('auth.PHONE_TAKEN', 409), { scope: 'auth', fallback: 'fb', t }).field).toBe('phone')
+    const creds = explainError(api('auth.INVALID_CREDENTIALS', 401), { scope: 'auth', fallback: 'fb', t })
+    expect(creds.kind).toBe('auth')
+    expect(creds.message).toBe('«auth.errors.invalidCredentials»')
+  })
+
+  it('unmapped codes keep the status copy rows and the fallback tail', () => {
+    expect(explainError(api('auth.MYSTERY', 422), { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkDetails»')
+    expect(explainError(api('auth.MYSTERY', 418), { scope: 'auth', fallback: 'fb', t }).message).toBe('fb')
+  })
+
+  it('codeless network failures are matched structurally, with debug details', () => {
+    const x = explainError(new TypeError('Failed to fetch'), { scope: 'auth', fallback: 'fb', t })
+    expect(x.message).toBe('«auth.errors.networkError»')
+    expect(x.debugCode).toBe('Failed to fetch')
+  })
+
+  it('malformed wire codes normalize — a null-code flat response displays instead of throwing', async () => {
+    const e = await transportError(wireResponse('{"code":null,"message":"Bad input"}', 400, 'application/json'))
+    expect(e).toBeInstanceOf(ApiError)
+    // the auth form path shows its validation copy via the status rows —
+    // classifyCode's toUpperCase() never sees the non-string code
+    const x = explainError(e, { scope: 'auth', fallback: 'fb', t })
+    expect(x.kind).toBe('validation')
+    expect(x.message).toBe('«auth.errors.checkEmailPassword»')
+    // plain rendering keeps the raw message — no `null: …` prefix
+    expect(explainError(e, { fallback: 'fb' }).message).toBe('Bad input')
+  })
+
+  it('synthetic http.<status> codes defer to the auth status rows (transport fallbacks)', async () => {
+    const e = await transportError(wireResponse('Bad request body', 400, 'text/plain'))
+    expect((e as ApiError).code).toBe('http.400')
+    expect(explainError(e, { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkEmailPassword»')
+  })
+
+  it('humanizeAuthError compat adapter keeps its shape', () => {
+    const h = humanizeAuthError(api('auth.INVALID_PHONE', 400), 'fb', t)
+    expect(h).toEqual({ message: '«auth.errors.invalidPhone»', debugCode: 'auth.INVALID_PHONE: boom', field: 'phone' })
+  })
+})
+
+describe('error taxonomy — members family', () => {
+  it('org.* member codes map to members copy with not-found/validation kinds', () => {
+    expect(explainError(api('org.ALREADY_MEMBER', 409), { scope: 'members', t }).message).toBe('«members.errors.alreadyMember»')
+    expect(explainError(api('org.LAST_OWNER', 400), { scope: 'members', t }).message).toBe('«members.errors.lastOwner»')
+    expect(explainError(api('org.NOT_A_MEMBER', 404), { scope: 'members', t }).message).toBe('«members.errors.notAMember»')
+    const missing = explainError(api('org.USER_NOT_FOUND', 404), { scope: 'members', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«members.errors.userNotFound»')
+    expect(explainError(api('org.ALREADY_MEMBER', 409), { scope: 'members', t }).kind).toBe('validation')
+  })
+})
+
+describe('error taxonomy — contracts family', () => {
+  it('contractSettlement.* codes map to contracts copy', () => {
+    expect(explainError(api('contractSettlement.ORDER_INVALID_STATE', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.invalidState»')
+    expect(explainError(api('contractSettlement.PAYMENT_OVERPAYS_ORDER', 409), { scope: 'contracts', t }).message).toBe('«contracts.errors.overpays»')
+    const missing = explainError(api('contractSettlement.ORDER_NOT_FOUND', 404), { scope: 'contracts', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«contracts.errors.orderNotFound»')
+  })
+})
+
+describe('error taxonomy — reservations family', () => {
+  it('pool.RESERVATION_* codes map to reservations copy', () => {
+    expect(explainError(api('pool.RESERVATION_INVALID_WINDOW', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.invalidWindow»')
+    expect(explainError(api('pool.RESERVATION_GPU_TYPE_UNPRICED', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.unpriced»')
+    expect(explainError(api('pool.RESERVATION_CAPACITY_UNFILLABLE', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.unfillable»')
+    expect(explainError(api('pool.RESERVATION_IDEMPOTENCY_CONFLICT', 409), { scope: 'reservations', t }).message).toBe('«reservations.errors.idempotencyConflict»')
+    expect(explainError(api('pool.RESERVATION_INVALID_STATE', 409), { scope: 'reservations', t }).message).toBe('«reservations.errors.invalidState»')
+    const missing = explainError(api('pool.RESERVATION_NOT_FOUND', 404), { scope: 'reservations', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«reservations.errors.notFound»')
+  })
+})
+
+describe('error taxonomy — invoices family', () => {
+  it('invoicing.* codes map to invoices copy', () => {
+    const missing = explainError(api('invoicing.TRADE_NOT_FOUND', 404), { scope: 'invoices', t })
+    expect(missing.kind).toBe('not-found')
+    expect(missing.message).toBe('«invoices.errors.tradeNotFound»')
+    expect(explainError(api('invoicing.TRADE_NOT_CONFIRMED', 400), { scope: 'invoices', t }).message).toBe('«invoices.errors.tradeNotConfirmed»')
+    const again = explainError(api('invoicing.INVOICE_ALREADY_REQUESTED', 409), { scope: 'invoices', t })
+    expect(again.kind).toBe('validation')
+    expect(again.message).toBe('«invoices.errors.alreadyRequested»')
+  })
+})
+
+describe('error taxonomy — inference family', () => {
+  it('gateway codes classify to kinds/actions with retryAfter passthrough', () => {
+    expect(explainError(api('api-gateway.MODEL_FIELD_MISSING', 400)).action).toBe('focus-model-field')
+    const authMissing = explainError(gw('api-gateway.AUTH_MISSING', 401))
+    expect(authMissing.kind).toBe('auth')
+    expect(authMissing.action).toBe('focus-api-key')
+    const cold = explainError(gw('api-gateway.COLD_START_IN_PROGRESS', 503, 'warming', 5))
+    expect(cold.kind).toBe('cold-start')
+    expect(cold.retryAfter).toBe(5)
+    expect(explainError(gw('api-gateway.COLD_START', 503)).kind).toBe('cold-start')
+    expect(explainError(gw('api-gateway.TOKEN_RATE_LIMITED', 429)).kind).toBe('rate-limit')
+    expect(explainError(gw('api-gateway.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
+    expect(explainError(new TypeError('org.missing')).action).toBeUndefined()
+    expect(classifyCode('org.missing').action).toBe('select-org')
+  })
+
+  it('unmapped codes fall back to the status classification', () => {
+    expect(explainError(gw('upstream.WARMING', 503)).kind).toBe('cold-start')
+    expect(explainError(api('mystery.SLOW', 429)).kind).toBe('rate-limit')
+    expect(explainError(api('mystery.GONE', 404)).kind).toBe('not-found')
+    expect(explainError(api('mystery.ODD', 418)).kind).toBe('unknown')
+  })
+})
+
+describe('error taxonomy — training family', () => {
+  it('quota leaves classify as quota across namespaces; BASE_VERSION_NOT_STAGED pins first', () => {
+    expect(explainError(api('training-lifecycle.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
+    expect(explainError(api('eval.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
+    expect(classifyCode('NO_CAPACITY').kind).toBe('quota')
+    const base = explainError(api('training-lifecycle.BASE_VERSION_NOT_STAGED', 409))
+    expect(base.kind).toBe('validation')
+    expect(base.action).toBe('pin-base-version')
+  })
+
+  it('codeless raw errors fall back to documented wording (useJobActions contract)', () => {
+    expect(explainError(new Error('NO_CAPACITY for this gpuType')).kind).toBe('quota')
+    expect(explainError(new Error('BASE_VERSION_NOT_STAGED — pin first')).action).toBe('pin-base-version')
+    // wording is ignored when a code is present — the code rules decide
+    expect(explainError(api('mystery.OTHER', 500, 'NO_CAPACITY mentioned')).kind).toBe('unknown')
+  })
+
+  it('transport fallback: raw-text 429 quota wording keeps the quota hint (http.429 is codeless)', async () => {
+    const e = await transportError(wireResponse('NO_CAPACITY for this gpuType', 429, 'text/plain'))
+    expect(e).toBeInstanceOf(ApiError)
+    expect((e as ApiError).code).toBe('http.429') // synthetic — the wire sent no code
+    // useFailureHints reads kind === 'quota' for JobErrorHint's quota guidance;
+    // the status rows alone would have said rate-limit
+    expect(explainError(e).kind).toBe('quota')
+    // …while a synthetic code without quota wording keeps the status fallback
+    expect(explainError(await transportError(wireResponse('slow down', 429, 'text/plain'))).kind).toBe('rate-limit')
+  })
+})
+
+describe('error taxonomy — cross-family traps', () => {
+  it('a leaf never matches inside a longer leaf of another family', () => {
+    expect(classifyCode('hub.SUBTRADE_NOT_FOUND').kind).toBe('unknown')
+    expect(classifyCode('hub.POWER_USER_NOT_FOUND').kind).toBe('unknown')
+    expect(classifyCode('pool.RESERVATION_NOT_FOUND_EXTRA').kind).toBe('unknown')
+    const sub = explainError(api('invoicing.SUBTRADE_NOT_FOUND', 404), { scope: 'invoices', fallback: 'fb', t })
+    expect(sub.message).toBe('invoicing.SUBTRADE_NOT_FOUND: boom')
+  })
+
+  it('namespaced codes cannot borrow another family’s copy', () => {
+    // auth.USER_NOT_FOUND must not resolve as the member "user not found" copy
+    const x = explainError(api('auth.USER_NOT_FOUND', 404), { scope: 'members', fallback: 'fb', t })
+    expect(x.message).toBe('auth.USER_NOT_FOUND: boom')
+    // …and a foreign namespace cannot borrow the contracts rows
+    expect(explainError(api('other.ORDER_NOT_FOUND', 404), { scope: 'contracts', fallback: 'fb', t }).message).toBe('other.ORDER_NOT_FOUND: boom')
+    // …and the auth scope guards its rows the same way: org.USER_NOT_FOUND
+    // must not become the phone-registration copy
+    expect(explainError(api('org.USER_NOT_FOUND', 404), { scope: 'auth', fallback: 'fb', t }).message).toBe('fb')
+  })
+
+  it('the same leaf resolves by scope when the code is bare', () => {
+    expect(explainError(api('USER_NOT_FOUND', 404), { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.phoneNotRegistered»')
+    expect(explainError(api('USER_NOT_FOUND', 404), { scope: 'members', fallback: 'fb', t }).message).toBe('«members.errors.userNotFound»')
+  })
+})
+
+describe('error taxonomy — one rendering convention (formatApiError semantics)', () => {
+  it('ApiError → code: message with de-dup; GatewayApiError → bare message', () => {
+    expect(explainError(api('a.B', 500, 'boom')).message).toBe('a.B: boom')
+    expect(explainError(api('a.B', 500, 'a.B: boom')).message).toBe('a.B: boom')
+    expect(explainError(gw('a.B', 500, 'boom')).message).toBe('boom')
+  })
+
+  it('plain errors render their message; non-errors render the fallback', () => {
+    expect(explainError(new Error('kaboom'), { fallback: 'fb' }).message).toBe('kaboom')
+    expect(explainError('nope', { fallback: 'fb' }).message).toBe('fb')
+  })
+})
+
+describe('error taxonomy — locale keys exist (no new keys)', () => {
+  const KEYS = [
+    'auth.errors.rateLimitedRetry',
+    'auth.errors.rateLimited',
+    'auth.errors.invalidCode',
+    'auth.errors.phoneNotRegistered',
+    'auth.errors.phoneTaken',
+    'auth.errors.invalidPhone',
+    'auth.errors.smsUnavailable',
+    'auth.errors.invalidCredentials',
+    'auth.errors.alreadyExists',
+    'auth.errors.checkEmailPassword',
+    'auth.errors.checkDetails',
+    'auth.errors.serverError',
+    'auth.errors.networkError',
+    'members.errors.alreadyMember',
+    'members.errors.lastOwner',
+    'members.errors.userNotFound',
+    'members.errors.notAMember',
+    'contracts.errors.invalidState',
+    'contracts.errors.overpays',
+    'contracts.errors.orderNotFound',
+    'reservations.errors.invalidWindow',
+    'reservations.errors.unpriced',
+    'reservations.errors.unfillable',
+    'reservations.errors.idempotencyConflict',
+    'reservations.errors.invalidState',
+    'reservations.errors.notFound',
+    'invoices.errors.tradeNotFound',
+    'invoices.errors.tradeNotConfirmed',
+    'invoices.errors.alreadyRequested',
+  ]
+
+  it('every mapped key resolves in both locales', () => {
+    const lookup = (obj: unknown, key: string): unknown =>
+      key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), obj)
+    for (const key of KEYS) {
+      expect(lookup(en, key), `en.${key}`).toBeTypeOf('string')
+      expect(lookup(zh, key), `zh.${key}`).toBeTypeOf('string')
+    }
+  })
+})
