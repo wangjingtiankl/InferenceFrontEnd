@@ -7,22 +7,38 @@
 // (x-request-id body/header + x-trace-id onto ApiError).
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import type { Mock } from 'vitest'
 import {
   reportClientEvent,
   reportError,
   installGlobalErrorReporters,
   resetClientEventThrottleForTest,
 } from '@/lib/report'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, ApiError, gatewayFetch } from '@/lib/api'
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
 
 const ORG = '11111111-2222-4333-8444-555555555555'
 const origFetch = globalThis.fetch
 
-function beaconCalls(fetchMock: ReturnType<typeof vi.fn>): unknown[] {
+function beaconCalls(fetchMock: Mock): unknown[] {
   return fetchMock.mock.calls
     .filter((c) => String(c[0]).includes('/observability/client-events'))
     .map((c) => JSON.parse(String((c[1] as RequestInit).body)) as unknown)
+}
+
+// Whole-payload string content, field by field — the token guard forbids
+// raw JSON serialization in src/, and the leak assertion must cover EVERY field
+// (message, stack, one level of `extra`, and any future one), not just the
+// fields we know carry text today.
+function payloadStrings(body: Record<string, unknown>): string {
+  const out: string[] = []
+  for (const v of Object.values(body)) {
+    if (typeof v === 'string') out.push(v)
+    else if (v !== null && typeof v === 'object') {
+      for (const w of Object.values(v)) if (typeof w === 'string') out.push(w)
+    }
+  }
+  return out.join('\n')
 }
 
 beforeEach(() => {
@@ -251,5 +267,55 @@ describe('apiFetch correlation capture', () => {
     expect(bodies).toHaveLength(1)
     expect(bodies[0]!.eventKind).toBe('api_error')
     expect((bodies[0]!.extra as Record<string, unknown>).endpoint).toBe('/deployments')
+  })
+})
+
+describe('wire errors never beacon response text', () => {
+  it('an unrecognized-JSON 5xx body shows in display but never reaches the beacon payload', async () => {
+    const BODY = '{"prompt":"TOP_SECRET_PROMPT_42"}'
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 502,
+      statusText: 'Bad Gateway',
+      headers: { get: (n: string) => (n.toLowerCase() === 'content-type' ? 'application/json' : null) },
+      text: async () => BODY,
+    } as unknown as Response)
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    const err = (await gatewayFetch('/v1/chat/completions', 'sk-x', {}).catch((e: unknown) => e)) as ApiError
+    // display contract (round-1 fix): the raw body stays the user-visible message
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.message).toBe(BODY)
+
+    const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]!.httpStatus).toBe(502)
+    expect(String(bodies[0]!.message)).toContain('http.502')
+    // code + status + label only — no body-derived text anywhere in the
+    // payload (message AND stack: V8 stacks repeat the message on line 1)
+    expect(payloadStrings(bodies[0]!)).not.toContain('TOP_SECRET_PROMPT_42')
+  })
+
+  it('a typed wire error beacons the fixed label, never its message or stack', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    reportError(
+      new ApiError({ code: 'cp.UPSTREAM', message: 'upstream echoed {"answer":"secret"}', status: 500 }),
+      'api_error',
+    )
+    const body = beaconCalls(fetchMock)[0] as Record<string, unknown>
+    expect(body.message).toBe('ApiError: cp.UPSTREAM (HTTP 500)')
+    expect(body.stack).toBeUndefined()
+    expect(body.httpStatus).toBe(500)
+    expect(payloadStrings(body)).not.toContain('secret')
+  })
+
+  it('a client-side error still beacons its message and stack', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    reportError(new Error('render blew up'), 'error_boundary')
+    const body = beaconCalls(fetchMock)[0] as Record<string, unknown>
+    expect(body.message).toBe('Error: render blew up')
+    expect(typeof body.stack).toBe('string')
   })
 })
