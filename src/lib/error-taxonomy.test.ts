@@ -2,7 +2,7 @@
 // retryAfter + message selection, the cross-family substring/namespace traps,
 // and the single rendering convention (formatApiError semantics).
 import { describe, expect, it } from 'vitest'
-import { ApiError, GatewayApiError, type TranslateFn } from '@/lib/api'
+import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
 import { classifyCode, explainError } from '@/lib/error-taxonomy'
 import { humanizeAuthError } from '@/lib/authErrors'
 import en from '@/locales/en.json'
@@ -15,6 +15,20 @@ const api = (code: string, status: number, message = 'boom', retryAfter?: number
   new ApiError({ code, message, status, retryAfter: retryAfter ?? null })
 const gw = (code: string, status: number, message = 'boom', retryAfter?: number) =>
   new GatewayApiError({ type: 'api_error', code, message, param: null, retry_after: retryAfter ?? null }, status, retryAfter ?? null)
+
+// transport-shaped response stub — exactly the surface parseErrorInner /
+// classifyErrorBody read (status, statusText, headers, one body read), so the
+// typed error is the one the wire would have produced
+const wireResponse = (body: string, status: number, contentType = '') =>
+  ({
+    status,
+    statusText: '',
+    headers: { get: (k: string) => (k.toLowerCase() === 'content-type' ? contentType || null : null) },
+    text: async () => body,
+  }) as unknown as Response
+
+// parseErrorInner only throws — capture the typed error it builds
+const transportError = (res: Response): Promise<unknown> => parseErrorInner(res).catch((e: unknown) => e)
 
 describe('error taxonomy — auth family', () => {
   it('auth.OTP_RATE_LIMITED → rate-limit with interpolated retry copy', () => {
@@ -55,6 +69,24 @@ describe('error taxonomy — auth family', () => {
     const x = explainError(new TypeError('Failed to fetch'), { scope: 'auth', fallback: 'fb', t })
     expect(x.message).toBe('«auth.errors.networkError»')
     expect(x.debugCode).toBe('Failed to fetch')
+  })
+
+  it('malformed wire codes normalize — a null-code flat response displays instead of throwing', async () => {
+    const e = await transportError(wireResponse('{"code":null,"message":"Bad input"}', 400, 'application/json'))
+    expect(e).toBeInstanceOf(ApiError)
+    // the auth form path shows its validation copy via the status rows —
+    // classifyCode's toUpperCase() never sees the non-string code
+    const x = explainError(e, { scope: 'auth', fallback: 'fb', t })
+    expect(x.kind).toBe('validation')
+    expect(x.message).toBe('«auth.errors.checkEmailPassword»')
+    // plain rendering keeps the raw message — no `null: …` prefix
+    expect(explainError(e, { fallback: 'fb' }).message).toBe('Bad input')
+  })
+
+  it('synthetic http.<status> codes defer to the auth status rows (transport fallbacks)', async () => {
+    const e = await transportError(wireResponse('Bad request body', 400, 'text/plain'))
+    expect((e as ApiError).code).toBe('http.400')
+    expect(explainError(e, { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkEmailPassword»')
   })
 
   it('humanizeAuthError compat adapter keeps its shape', () => {
@@ -150,6 +182,17 @@ describe('error taxonomy — training family', () => {
     // wording is ignored when a code is present — the code rules decide
     expect(explainError(api('mystery.OTHER', 500, 'NO_CAPACITY mentioned')).kind).toBe('unknown')
   })
+
+  it('transport fallback: raw-text 429 quota wording keeps the quota hint (http.429 is codeless)', async () => {
+    const e = await transportError(wireResponse('NO_CAPACITY for this gpuType', 429, 'text/plain'))
+    expect(e).toBeInstanceOf(ApiError)
+    expect((e as ApiError).code).toBe('http.429') // synthetic — the wire sent no code
+    // useFailureHints reads kind === 'quota' for JobErrorHint's quota guidance;
+    // the status rows alone would have said rate-limit
+    expect(explainError(e).kind).toBe('quota')
+    // …while a synthetic code without quota wording keeps the status fallback
+    expect(explainError(await transportError(wireResponse('slow down', 429, 'text/plain'))).kind).toBe('rate-limit')
+  })
 })
 
 describe('error taxonomy — cross-family traps', () => {
@@ -167,6 +210,9 @@ describe('error taxonomy — cross-family traps', () => {
     expect(x.message).toBe('auth.USER_NOT_FOUND: boom')
     // …and a foreign namespace cannot borrow the contracts rows
     expect(explainError(api('other.ORDER_NOT_FOUND', 404), { scope: 'contracts', fallback: 'fb', t }).message).toBe('other.ORDER_NOT_FOUND: boom')
+    // …and the auth scope guards its rows the same way: org.USER_NOT_FOUND
+    // must not become the phone-registration copy
+    expect(explainError(api('org.USER_NOT_FOUND', 404), { scope: 'auth', fallback: 'fb', t }).message).toBe('fb')
   })
 
   it('the same leaf resolves by scope when the code is bare', () => {

@@ -16,6 +16,10 @@
 // invoicing.*, api-gateway.*, training-lifecycle.*, core.*), so
 // `auth.USER_NOT_FOUND` and `org.USER_NOT_FOUND` each resolve to their own
 // family's copy — the scope picks the family, the namespace guards it.
+// `http.<status>` is not a wire code: it's the transport's synthetic fallback
+// for raw-text/unrecognized bodies (api.ts classifyErrorBody). Such errors
+// carry NO wire code and match codeless — raw-message wording first, then the
+// status rows — exactly like a rejection with no code at all.
 import { ApiError, GatewayApiError, formatApiError, type TranslateFn } from '@/lib/api'
 
 /** Exactly what callers branch on today: runner (rate-limit/cold-start), job hints (quota), auth copy, missing-field recovery, unknown. */
@@ -58,7 +62,9 @@ type RawFields = { code: string; status: number | null; message: string; retryAf
 function rawFields(e: unknown): RawFields {
   if (e instanceof ApiError || e instanceof GatewayApiError) {
     return {
-      code: e.code,
+      // classifyErrorBody spreads flat bodies unchecked — `code` can be any
+      // JSON value at runtime; a non-string is a codeless error, never a crash
+      code: typeof e.code === 'string' ? e.code : '',
       status: e.status,
       message: e.message,
       retryAfter: typeof e.retryAfter === 'number' ? e.retryAfter : null,
@@ -83,9 +89,16 @@ function leafMatches(code: string, leaf: string): boolean {
   return c === l || c.endsWith(`.${l}`)
 }
 
+// Transport-minted fallback code (`http.<status}`) — the wire sent NO code
+// (classifyErrorBody's raw-text/unrecognized branch). Not a wire code: never
+// matched by code rules, no namespace to guard.
+const SYNTHETIC_CODE = /^http\.\d+$/i
+
 // Namespace guard for message rules: a namespaced code must carry the family's
-// namespace; a bare leaf defers family disambiguation to the caller's scope.
+// namespace; a bare leaf defers family disambiguation to the caller's scope —
+// as does a synthetic transport code (it carries no wire namespace at all).
 function nsMatches(code: string, ns: readonly string[]): boolean {
+  if (SYNTHETIC_CODE.test(code)) return true
   const dot = code.indexOf('.')
   if (dot < 0) return true
   const head = code.slice(0, dot).toUpperCase()
@@ -159,7 +172,8 @@ export function classifyCode(code: string): { kind: ErrorKind; action?: ErrorAct
 // Codeless fallback — pinned by useJobActions.test.tsx (ife-1): upstream
 // failures can arrive as plain errors whose only signal is the raw wire
 // message wording ("NO_CAPACITY for this gpuType"). Applied ONLY when the
-// error carries no code at all — every code match stays exact/prefix, and the
+// error carries no WIRE code — none at all, or a synthetic `http.<status>`
+// transport fallback. Real wire codes stay exact/prefix-matched only, and the
 // raw wire message (never the rendered/translated display) is what's read.
 const CODELESS_WORDING: readonly { match: RegExp; kind: ErrorKind; action?: ErrorAction }[] = [
   { match: /QUOTA|NO_CAPACITY/, kind: 'quota' },
@@ -167,14 +181,18 @@ const CODELESS_WORDING: readonly { match: RegExp; kind: ErrorKind; action?: Erro
 ]
 
 function classifyFields(code: string, status: number | null, message: string): { kind: ErrorKind; action?: ErrorAction } {
-  const hit = classifyCode(code)
-  if (hit.kind !== 'unknown') return hit
-  if (!code) {
+  // No wire code (empty or synthetic `http.<status>` — the transport's
+  // fallback where the wire sent none): raw-message wording first, then the
+  // status rows. Real wire codes are decided by exact/prefix rules alone —
+  // wording never runs beside a code.
+  if (!code || SYNTHETIC_CODE.test(code)) {
     for (const w of CODELESS_WORDING) {
       if (w.match.test(message)) return { kind: w.kind, action: w.action }
     }
+    return { kind: kindFromStatus(status) }
   }
-  return { kind: kindFromStatus(status) }
+  const hit = classifyCode(code)
+  return hit.kind !== 'unknown' ? hit : { kind: kindFromStatus(status) }
 }
 
 // ── message rules (family-scoped copy; existing locale keys only) ───────────
@@ -311,7 +329,10 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
     const debugCode = typed && f.code ? `${f.code}: ${f.message}` : undefined
     const withDebug = (x: ExplainedError): ExplainedError => (debugCode ? { ...x, debugCode } : x)
     if (typed) {
-      const rule = AUTH_RULES.find((r) => ruleMatches(r, f))
+      // same namespace guard as every other scope — `org.USER_NOT_FOUND` must
+      // not resolve as the auth phone copy (bare/synthetic codes defer to the
+      // caller's scope)
+      const rule = nsMatches(f.code, SCOPE_NS.auth) ? AUTH_RULES.find((r) => ruleMatches(r, f)) : undefined
       if (!rule) return withDebug({ ...base, message: fallback })
       const copy = typeof rule.copy === 'function' ? rule.copy(f) : rule.copy
       return withDebug({
@@ -340,5 +361,8 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
       return { ...base, message: tr(t, copy.key, copy.en, copy.opts), ...(copy.field ? { field: copy.field } : {}) }
     }
   }
+  // A malformed wire code (non-string, normalized away in rawFields) leaves
+  // nothing to prefix — show the raw message, never formatApiError's `null: …`.
+  if (typed && !f.code) return { ...base, message: f.message || fallback }
   return { ...base, message: formatApiError(e, fallback) }
 }
