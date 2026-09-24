@@ -22,12 +22,6 @@ import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
 import { countFileRows } from '@/lib/dataset-rows'
 
-// No-org CTA with orgs to pick: Layout listens for 'togence:open-org-picker'
-// and opens the console org picker in the header.
-function openOrgSelector() {
-  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-}
-
 // No-org CTA with zero orgs: create one inline — the header's creation
 // control is hidden on mobile (hidden sm:flex), so the picker alone can't
 // start setup there.
@@ -77,7 +71,7 @@ function OrgCreateAction() {
 export function Datasets() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, loading: orgsLoading } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -205,14 +199,23 @@ export function Datasets() {
             orgsLoading ? null : orgs.length === 0 ? (
               <OrgCreateAction />
             ) : (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 rounded-full px-5 text-sm font-medium"
-                onClick={openOrgSelector}
+              <Select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) switchOrg(e.target.value)
+                }}
+                aria-label={t('layout.selectOrg')}
+                className="h-11 w-full max-w-sm"
               >
-                {t('common.selectOrg')}
-              </Button>
+                <option value="" disabled>
+                  {t('layout.selectOrgPlaceholder')}
+                </option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
             )
           }
         />

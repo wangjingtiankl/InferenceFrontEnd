@@ -11,7 +11,7 @@ import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Loader2, X, ChevronDown, ChevronLeft } from '@/components/ui/icon'
-import { Input, Label } from '@/components/ui/input'
+import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge, type BadgeVariant } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
@@ -28,12 +28,6 @@ import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
-
-// No-org CTA with orgs to pick: Layout listens for 'togence:open-org-picker'
-// and opens the console org picker in the header.
-function openOrgSelector() {
-  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-}
 
 // No-org CTA with zero orgs: create one inline — the header's creation
 // control is hidden on mobile (hidden sm:flex), so the picker alone can't
@@ -85,7 +79,7 @@ export function ModelDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
-  const { activeOrgId, orgs, loading: orgsLoading } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
 
@@ -256,14 +250,23 @@ export function ModelDetail() {
             orgsLoading ? null : orgs.length === 0 ? (
               <OrgCreateAction />
             ) : (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 rounded-full px-5 text-sm font-medium"
-                onClick={openOrgSelector}
+              <Select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) switchOrg(e.target.value)
+                }}
+                aria-label={t('layout.selectOrg')}
+                className="h-11 w-full max-w-sm"
               >
-                {t('common.selectOrg')}
-              </Button>
+                <option value="" disabled>
+                  {t('layout.selectOrgPlaceholder')}
+                </option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </Select>
             )
           }
         />

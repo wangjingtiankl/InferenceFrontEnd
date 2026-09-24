@@ -7,7 +7,7 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { modelsKeys, fetchModels, createModel } from '@/lib/resources/models'
 import { importFromHub } from '@/lib/resources/hubImport'
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { ChevronDown } from '@/components/ui/icon'
@@ -22,12 +22,6 @@ import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useToast } from '@/components/ui/toast'
 import type { HubImportResult, Model } from '@/types/api'
-
-// No-org CTA with orgs to pick: Layout listens for 'togence:open-org-picker'
-// and opens the console org picker in the header.
-function openOrgSelector() {
-  window.dispatchEvent(new CustomEvent('togence:open-org-picker'))
-}
 
 // No-org CTA with zero orgs: create one inline — the header's creation
 // control is hidden on mobile (hidden sm:flex), so the picker alone can't
@@ -78,7 +72,7 @@ function OrgCreateAction() {
 export function Models() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId, orgs, loading: orgsLoading } = useOrg()
+  const { activeOrgId, orgs, loading: orgsLoading, switchOrg } = useOrg()
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')
@@ -175,14 +169,23 @@ export function Models() {
               orgsLoading ? null : orgs.length === 0 ? (
                 <OrgCreateAction />
               ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 rounded-full px-5 text-sm font-medium"
-                  onClick={openOrgSelector}
+                <Select
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) switchOrg(e.target.value)
+                  }}
+                  aria-label={t('layout.selectOrg')}
+                  className="h-11 w-full max-w-sm"
                 >
-                  {t('common.selectOrg')}
-                </Button>
+                  <option value="" disabled>
+                    {t('layout.selectOrgPlaceholder')}
+                  </option>
+                  {orgs.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </Select>
               )
             }
           />
