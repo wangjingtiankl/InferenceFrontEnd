@@ -78,7 +78,6 @@ export function StepShell({ n, title, desc, current, done, unlocked, summary, lo
         <button
           type="button"
           onClick={onOpen}
-          aria-expanded="false"
           className={cn(
             rowCls,
             'cursor-pointer hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo motion-transition-fast',
