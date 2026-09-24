@@ -933,6 +933,7 @@
     "idle": "Idle",
     "refreshing": "Refreshing…",
     "datasetsIdle": "Idle",
+    "count": "{{count}} datasets",
     "create": {
       "title": "Create dataset",
       "collapse": "Collapse",

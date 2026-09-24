@@ -933,6 +933,7 @@
     "idle": "空闲",
     "refreshing": "刷新中…",
     "datasetsIdle": "空闲",
+    "count": "{{count}} 个数据集",
     "create": {
       "title": "创建数据集",
       "collapse": "收起",
