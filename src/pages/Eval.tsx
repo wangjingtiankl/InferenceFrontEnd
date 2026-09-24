@@ -15,8 +15,10 @@ import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
-import { Search } from '@/components/ui/icon'
+import { AlertCircle, ChevronDown, Search } from '@/components/ui/icon'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
@@ -170,7 +172,7 @@ export function Eval() {
         navigate(`/eval/${run.id}`)
       },
       onError: (e) => {
-        const msg = formatApiError(e, 'Submit failed')
+        const msg = formatApiError(e, t('eval.toast.submitFailed'))
         setErr(msg)
         toast({ variant: 'error', title: t('eval.toast.submitFailed'), description: msg })
       },
@@ -183,10 +185,14 @@ export function Eval() {
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader titleKey="eval.title" />
         </div>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('common.noOrgTitle')}</p>
-          <a href="/" className="mt-4 inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.selectOrg')}</a>
-        </div>
+        <EmptyState
+          title={t('common.noOrgTitle')}
+          action={
+            <Link to="/" className="inline-flex min-h-9 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">
+              {t('common.selectOrg')}
+            </Link>
+          }
+        />
       </BlueprintShell>
     )
   }
@@ -283,16 +289,21 @@ export function Eval() {
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isPolling ? t('eval.polling', { s: EVAL_POLL_MS / 1000 }) : t('eval.pollingPaused')}
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => (formOpen ? setFormOpen(false) : openForm())}
                   aria-expanded={formOpen}
                   aria-controls="eval-form-panel"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  className="shrink-0 gap-1.5"
                 >
-                  <span aria-hidden="true">{formOpen ? '−' : '+'}</span>
-                  {t('eval.submit.title')}
-                </button>
+                  {formOpen ? t('eval.submit.collapse') : t('eval.submit.title')}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </Button>
               </>
             }
           />
@@ -452,7 +463,7 @@ export function Eval() {
                   </div>
                   {datasetsQ.isError ? (
                     <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3 text-xs text-enterprise-muted">
-                      {t('eval.loadFailed')} {datasetsQ.error instanceof Error ? datasetsQ.error.message : t('common.failed')}
+                      {t('eval.loadFailed')} {formatApiError(datasetsQ.error, t('common.failed'))}
                       <button type="button" onClick={() => datasetsQ.refetch()} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('common.retry')}</button>
                     </div>
                   ) : filteredDatasets.length === 0 ? (
@@ -499,9 +510,17 @@ export function Eval() {
                       onChange={(e) => setLimit(e.target.value)}
                       placeholder={String(EVAL_MAX_EXAMPLES)}
                       aria-invalid={limitInvalid}
+                      aria-describedby={limitInvalid ? 'eval-limit-err' : 'eval-limit-help'}
                       className={`h-8 font-mono text-xs focus-visible:ring-enterprise-indigo ${limitInvalid ? 'border-enterprise-danger' : 'border-enterprise-border'}`}
                     />
-                    <span className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                    {limitInvalid ? (
+                      <p id="eval-limit-err" role="alert" className="inline-flex items-center gap-1 text-xs text-enterprise-danger">
+                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {t('eval.submit.limitInvalid', { max: EVAL_MAX_EXAMPLES })}
+                      </p>
+                    ) : (
+                      <span id="eval-limit-help" className="block text-xs leading-none text-enterprise-muted">{t('eval.submit.limitHint', { max: EVAL_MAX_EXAMPLES })}</span>
+                    )}
                   </div>
                 </div>
               </StepShell>
@@ -645,14 +664,14 @@ export function Eval() {
                   >
                     {t('eval.submit.submitButton')} <span aria-hidden="true" className="ml-1">→</span>
                   </Button>
+                  {!canSubmit && !submit.isPending ? (
+                    <p className="text-center text-xs leading-4 text-enterprise-muted">{t('eval.submit.requiredHint')}</p>
+                  ) : null}
                   <p className="text-center text-xs leading-4 text-enterprise-subtle">{t('eval.submit.quickSubmit')}</p>
                 </div>
 
                 {err && (
-                  <div className="mt-4 rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-3">
-                    <span className="break-all font-mono text-xs text-enterprise-danger">{err}</span>
-                    <button type="button" onClick={() => submit.mutate()} disabled={!canSubmit} className="ml-2 inline-flex min-h-6 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo disabled:opacity-40">{t('common.retry')}</button>
-                  </div>
+                  <ListError message={err} onRetry={canSubmit ? () => submit.mutate() : undefined} className="mt-4" />
                 )}
               </StepShell>
             </div>
@@ -662,31 +681,19 @@ export function Eval() {
 
         {/* list states */}
         {runsQ.isLoading ? (
-          <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-            {[0, 1, 2].map((i) => (
-              <BlueprintGridCell key={i} className="bg-enterprise-surface p-4">
-                <div className="flex items-center gap-4">
-                  <span className="h-4 w-8 shrink-0 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3 w-40 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                    <div className="h-3 w-56 animate-pulse rounded-full bg-enterprise-border motion-reduce:animate-none" />
-                  </div>
-                </div>
-              </BlueprintGridCell>
-            ))}
-          </BlueprintGrid>
+          <ListSkeleton count={3} />
         ) : runsQ.isError ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('eval.list.failedTitle')}</p>
-            <p className="mt-1 break-all font-mono text-xs leading-5 text-enterprise-muted">{runsQ.error instanceof Error ? runsQ.error.message : t('common.failed')}</p>
-            <button type="button" onClick={() => runsQ.refetch()} className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
-          </div>
+          <ListError message={formatApiError(runsQ.error, t('eval.list.failedTitle'))} onRetry={() => runsQ.refetch()} />
         ) : runs.length === 0 ? (
-          <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-8 text-center">
-            <p className="text-sm font-medium text-enterprise-text">{t('eval.list.emptyTitle')}</p>
-            <p className="mx-auto mt-1 max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.list.emptyDesc')}</p>
-            <button type="button" onClick={openForm} className="mt-4 inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('eval.submit.title')}</button>
-          </div>
+          <ListEmpty
+            title={t('eval.list.emptyTitle')}
+            description={t('eval.list.emptyDesc')}
+            action={
+              <Button type="button" onClick={openForm} className="rounded-full">
+                {t('eval.submit.title')}
+              </Button>
+            }
+          />
         ) : (
           <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
             {runs.map((r, idx) => {
