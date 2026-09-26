@@ -32,6 +32,10 @@ import { Aurora } from '@/components/Aurora'
 import { TickerTape } from '@/components/TickerTape'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
+import { GPU_BANDS, GPU_BAND_ORDER } from '@/lib/gpuBands'
+import { markAcquisitionEntry } from '@/lib/acquisition'
+import { formatPrice } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -295,6 +299,7 @@ function SectionHeader({
 
 export function Landing() {
   const { t, i18n } = useTranslation()
+  const { locale } = useLocale()
   const { user, refresh } = useAuth()
   const [terminalCopied, setTerminalCopied] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -321,6 +326,12 @@ export function Landing() {
     } catch {
       // ignore
     }
+  }
+
+  // 注册 CTA 归因：点注册时记下入口渠道与来源，供新组织落成后认领赠送额度。
+  // 已登录时这些 CTA 跳控制台，不记 —— 不替既有组织重复触发认领。
+  const onSignupCta = () => {
+    if (!user) markAcquisitionEntry('landing')
   }
 
   // CTA 跑马灯条目 — 全部复用现有文案 key，装饰性循环
@@ -424,7 +435,7 @@ export function Landing() {
             ) : (
               <>
                 <Link to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</Link>
-                <Link to="/register" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
+                <Link to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
               </>
             )}
             <button
@@ -480,7 +491,7 @@ export function Landing() {
 
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to={user ? '/dashboard' : '/register'} className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
+              <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="inline-flex h-11 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
                 {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
               </Link>
               <button
@@ -559,7 +570,7 @@ export function Landing() {
           </div>
         </section>
 
-        {/* 交付团队段 — C/C′ 入口：按项目计费 + eval 验收件 + 对公专票 + 微信咨询 */}
+        {/* 交付团队段 — C/C′ 入口：按项目计费 + eval 验收件 + 对公普票 + 私有化部署许可 + 微信咨询 */}
         <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
@@ -573,7 +584,7 @@ export function Landing() {
           </div>
           <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border lg:grid-cols-2">
             <ul className="flex min-w-0 flex-col justify-center gap-4 bg-enterprise-bg p-6 sm:p-8">
-              {(['b1', 'b2', 'b3'] as const).map((k) => (
+              {(['b1', 'b2', 'b3', 'b4'] as const).map((k) => (
                 <li key={k} className="flex items-center gap-2 font-mono text-xs leading-5 text-enterprise-text">
                   <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
                   {t(`landing.delivery.${k}`)}
@@ -612,7 +623,7 @@ export function Landing() {
               <span className="text-3xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.paygPrice')}</span>
             </div>
             <p className="mt-2 font-mono text-xs leading-5 text-enterprise-muted">{t('landing.pricing.paygDesc')}</p>
-            <Link to={user ? '/dashboard' : '/register'} className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
+            <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
               {t('landing.pricing.paygCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </Link>
             <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs text-enterprise-muted">
@@ -637,22 +648,25 @@ export function Landing() {
           </div>
           </div>
           <div className="flex min-w-0 flex-col justify-center gap-6 border-b border-enterprise-border bg-enterprise-bg p-6 sm:p-8 lg:p-10">
-            {/* 按量单价表 — 右列原来只有一行币种注释，1440px 下是一整片空黑；把 locale 里已有但未渲染的单价数字落上来 */}
-            <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-3">
-              {([
-                ['inference', 'inferencePrice', 'inferencePeriod'],
-                ['training', 'trainingPrice', 'trainingPeriod'],
-                ['storage', 'storagePrice', 'storagePeriod'],
-              ] as const).map(([label, price, period]) => (
-                <div key={label} className="bg-enterprise-bg p-4">
-                  <p className="font-mono text-xs text-enterprise-subtle">{t(`landing.pricing.${label}`)}</p>
+            {/* 已发布单价表 — 四档卡片小时（ADR-0036）。档位是能力承诺而非 SKU：
+                同档任何成员卡或同等卡都按该档单价计费 */}
+            <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-2 lg:grid-cols-4">
+              {GPU_BAND_ORDER.map((key) => (
+                <div key={key} className="bg-enterprise-bg p-4">
+                  <p className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{key}</p>
                   <p className="mt-1 font-serif text-lg font-semibold tracking-tight text-enterprise-text">
-                    {t(`landing.pricing.${price}`)}
-                    <span className="ml-1 font-mono text-xs font-normal text-enterprise-muted">{t(`landing.pricing.${period}`)}</span>
+                    {formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale })}
+                    <span className="ml-1 font-mono text-xs font-normal text-enterprise-muted">{t('pricing.rateUnit')}</span>
                   </p>
+                  <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t(`pricing.desc.${key}`)}</p>
                 </div>
               ))}
             </div>
+            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('pricing.billingRule')}</p>
+            <p className="text-xs leading-5 text-enterprise-subtle">{t('pricing.bandNote')}</p>
+            <p className="font-mono text-xs leading-5 text-enterprise-muted">
+              {t('landing.pricing.storage')} {t('landing.pricing.storagePrice')}{t('landing.pricing.storagePeriod')}
+            </p>
             <ul className="space-y-2">
               {(['idleZero', 'orgScoped'] as const).map((k) => (
                 <li key={k} className="flex items-center gap-2 font-mono text-xs leading-5 text-enterprise-text">
@@ -746,10 +760,10 @@ export function Landing() {
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> &gt; </span>
               <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">{'curl /v1/chat/completions -d \'{"model":"my-model"}\''}</code>
-              <Link to={user ? '/dashboard' : '/register'} className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
+              <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-              <Link to={user ? '/dashboard' : '/register'} className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-indigo px-8 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
+              <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="inline-flex h-10 items-center justify-center rounded-full bg-enterprise-indigo px-8 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden">{t('landing.cta.startUsing')} →</Link>
               <button type="button" onClick={() => setContactOpen(true)} className="inline-flex h-10 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-6 text-xs font-medium text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.cta.bookDemo')}</button>
               <a href="/openapi.yaml" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-6 text-xs font-medium text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.cta.viewSpec')}</a>
               <span className="font-mono text-xs text-enterprise-subtle">{t('landing.cta.giftNote')}</span>

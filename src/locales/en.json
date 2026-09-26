@@ -30,6 +30,8 @@
     "keysSub": "API Keys",
     "billing": "Usage & Billing",
     "billingSub": "Billing",
+    "notifications": "Notifications",
+    "notificationsSub": "Inbox",
     "observability": "Observability",
     "observabilitySub": "Observability",
     "members": "Org Members",
@@ -251,6 +253,19 @@
       "smsUnavailable": "SMS delivery is unavailable right now. Please try again later."
     }
   },
+  "acquisition": {
+    "grant": {
+      "issued": "Grant credit added",
+      "issuedNote": "Now in Usage Wallet: drawn before your balance, and it lapses if unused.",
+      "existing": "Grant credit already claimed",
+      "phoneLimit": "One grant per phone number",
+      "phoneLimitNote": "This number has already claimed it — signup and everything else are unaffected.",
+      "ipLimit": "One grant per network for now",
+      "ipLimitNote": "This network can't claim another right now — try again later; signup and everything else are unaffected.",
+      "notEligible": "No grant credit this time",
+      "notEligibleNote": "Verify a phone number to claim it — signup and everything else are unaffected."
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "enTitle": "Dashboard",
@@ -263,16 +278,9 @@
       "inference": "Inference",
       "training": "Training",
       "noDeployments": "No deployments yet",
-      "gpuGated": "GPU consumption not enabled",
-      "plans": {
-        "free": "Free",
-        "trial": "Trial",
-        "payg": "Pay-as-you-go",
-        "committed": "Committed"
-      },
       "meters": {
         "concurrency": "Training concurrency",
-        "concurrencyHint": "Concurrent training job cap (per plan)",
+        "concurrencyHint": "Concurrent training jobs one org may run",
         "balance": "Contract balance",
         "balanceHint": "Prepaid pool consumed / total credited"
       }
@@ -694,9 +702,9 @@
       "concLabel": "Peak concurrency",
       "submit": "Estimate",
       "perMonth": "/ month",
-      "gpuHours": "{{hours}} GPU·h billed",
-      "feeLine": "Platform fee {{fee}} ({{plan}})",
-      "usageLine": "GPU usage {{usage}}"
+      "cardHours": "{{hours}} card-hours billed",
+      "bandRate": "Billed at {{gpuType}}'s published band rate per card-hour",
+      "coldStart": "{{seconds}} cold-start GPU-seconds (reported, not charged)"
     },
     "deploy": {
       "title": "2 · Deploy",
@@ -834,9 +842,9 @@
       "tight": "Capacity is tight — recommendation kept for you",
       "tightCapacity": "Recommendation kept · ready in 2 min · switching unavailable",
       "unavailable": "Capacity info unavailable",
-      "recommendedIn": "Recommended · {name} · ready in 2 min",
+      "recommendedIn": "Recommended · {{name}} · ready in 2 min",
       "recommended": "Recommended",
-      "recommendedDetail": "{name}×1 · ready in 2 min",
+      "recommendedDetail": "{{name}}×1 · ready in 2 min",
       "kept": "Kept for you · switch cards below for options",
       "cardCheap": "Cheaper",
       "cardBalanced": "Balanced",
@@ -1652,6 +1660,18 @@
       "notAMember": "This user is not a member of the organization"
     }
   },
+  "pricing": {
+    "rateUnit": "/card-hour",
+    "band": "Band {{band}}",
+    "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
+    "desc": {
+      "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
+      "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
+      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H20 / H800",
+      "80G-H": "≥80 GB HBM · top-tier datacenter · H100 80 GB"
+    },
+    "bandNote": "One published rate per band · 1 card-hour = one card × one hour · any member card, or an equivalent card, bills the band rate"
+  },
   "billing": {
     "title": "Billing",
     "enTitle": "Billing",
@@ -1663,19 +1683,11 @@
     "viewByDeployment": "View by deployment → Observability",
     "priceFootnote": "1 CNY ≈ $0.14 · Estimate only",
     "pricing": {
-      "inference": "Answers",
-      "inferenceDesc": "per 1k tokens",
-      "training": "Training",
-      "trainingDesc": "per GPU hour",
       "storage": "Storage",
       "storageDesc": "per GB per month",
-      "inferencePrice": "¥0.02",
-      "trainingPrice": "¥12.00",
-      "storagePrice": "¥0.15",
+      "storagePrice": "¥0.12",
       "dailyPeriod": "/day",
-      "inferencePeriod": "/1k tokens",
-      "storagePeriod": "/GB·mo",
-      "trainingPeriod": "/GPU·h"
+      "storagePeriod": "/GB·mo"
     },
     "endAfterStart": "End must be after start",
     "costTokensRequests": "{{metric}}",
@@ -1824,42 +1836,12 @@
         "cost": "Cost"
       }
     },
-    "subscription": {
-      "title": "Subscription",
-      "plans": {
-        "payg": "Pay-as-you-go Monthly",
-        "committed": "Committed Monthly"
-      },
-      "prices": {
-        "payg": "¥300/mo",
-        "committed": "¥3,000/mo"
-      },
-      "checkoutUnavailable": "No payment provider is configured on this backend — checkout is unavailable",
-      "cta": "Subscribe",
-      "statusActive": "Active",
-      "providerAlipay": "Alipay",
-      "periodUntil": "Current period until {{date}}",
-      "noSubscription": "No active subscription — the plans below are available to purchase",
-      "cashierNote": "Actual charge is as shown on the Alipay cashier",
-      "checkoutPending": "Payment confirming — usually takes effect within 1 minute",
-      "checkoutSuccess": "Subscription is now active",
-      "checkoutCanceled": "Payment canceled",
-      "checkoutFailed": "Failed to start checkout",
-      "redirecting": "Redirecting to the Alipay cashier…",
-      "cancelSubscription": "Cancel subscription",
-      "cancelConfirmTitle": "Cancel subscription?",
-      "cancelConfirmBody": "Your subscription stays active until the end of the current billing period. Paid amounts are not refunded. Cancel it?",
-      "cancelSuccess": "Subscription canceled",
-      "cancelFailed": "Failed to cancel",
-      "refresh": "Refresh",
-      "pendingHint": "Payment may arrive with a delay — refresh again later",
-      "daysLeft": "{{days}}d left",
-      "renew": "Renew"
-    },
     "wallet": {
       "title": "Usage Wallet",
-      "description": "Prepaid PAYG balance — inference, training and storage draw down from it. Separate from the monthly subscription (platform fee): at zero, a small overdraft grace applies, then new consumption stops.",
+      "description": "Prepaid balance: inference, training and storage consumption draw down from it at the published card-hour rate. At zero, a small overdraft grace applies, then new consumption stops.",
       "balanceLabel": "Available balance",
+      "grantLabel": "Grant credit",
+      "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
       "outstanding": "Outstanding {{amount}} — your next top-up settles it first",
       "lowBalance": "Low balance — top up soon",
       "topupTier": "Top up ¥{{amount}}",
@@ -1873,7 +1855,9 @@
       "topupFailed": "Failed to start top-up",
       "crediting": "Payment received — crediting balance (~1 min)…",
       "creditingHint": "If it does not arrive, refresh or contact support",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "topupPrefillNote": "Prefilled from your low-balance reminder: {{amount}} short of the next billing cycle. Nothing is charged until you pay.",
+      "topupPrefillClamped": "Your reminder named {{requested}} — outside the single top-up range ({{min}} – {{max}}) — so the amount was adjusted."
     }
   },
   "invoices": {
@@ -2031,6 +2015,24 @@
     "keysCount": "{{count}} keys",
     "deploymentsStates": "Deployments ({{count}})",
     "trainingStates": "Training ({{count}})"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "enTitle": "Notifications",
+    "description": "Notices the platform sent this organization — alerts, reminders and operational events. Opening one changes nothing; an item with an action links to the page that fixes it.",
+    "listLabel": "Inbox",
+    "unread": "Unread",
+    "read": "Read",
+    "unreadCount": "{{count}} unread",
+    "markRead": "Mark as read",
+    "markReadFailed": "Couldn't mark the notification as read",
+    "openAction": "Open",
+    "loadFailed": "Couldn't load the inbox",
+    "empty": "Nothing to read",
+    "emptyDesc": "Notices sent to you in this organization appear here. Billing reminders and operational alerts land here first.",
+    "noOrgTitle": "No organization selected",
+    "noOrgDesc": "Notifications are per organization — pick one to read its inbox.",
+    "noOrgSecondary": "Billing"
   },
   "playground": {
     "title": "Playground",
@@ -2199,7 +2201,7 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "Plans from ¥300/mo · invoicing supported",
+    "newUserGift": "Card-hours from ¥2.6 · invoicing supported",
     "coldStart": "Scales to zero when idle · wake in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
@@ -2223,7 +2225,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — your data stays in your domain, your weights leave whenever you want.",
+      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — your weights stay yours and leave with you whenever you want.",
       "topBadge": "Train-to-serve in one loop · No idle fee · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",
@@ -2231,7 +2233,7 @@
       "startUsing": "Get started",
       "watchDemo": "Watch demo",
       "authBadges": [
-        "Data stays in-domain",
+        "Your uploads stay yours",
         "Weights portable anytime",
         "Private to your team"
       ],
@@ -2271,36 +2273,31 @@
       "subtitle": "For delivery studios and independent consultants: copy the same recipe to the next client, hand over the report as acceptance, get a proper invoice.",
       "b1": "Billed per training job / per project — preview the cost before you quote",
       "b2": "The eval report is deliverable acceptance evidence for your client",
-      "b3": "Contract orders + prepaid balance + VAT invoice (发票)",
+      "b3": "Contract orders + prepaid balance + general VAT invoice (发票)",
+      "b4": "Private-deployment licence: our control plane and data plane run on your infrastructure — delivered with maintenance, priced per environment-year",
       "cardTitle": "Bring your project",
-      "cardDesc": "Talk to us on WeChat — evaluation licences are issued same day.",
+      "cardDesc": "Talk to us on WeChat — tell us what boundary your client requires and we will scope the delivery with you.",
       "cta": "Chat on WeChat"
     },
     "pricing": {
       "payg": "PAYG",
-      "paygPrice": "¥300/mo",
-      "paygDesc": "List-price GPU · pay per use · scaled-to-zero ¥0 · team-ready",
-      "paygCta": "Subscribe PAYG",
-      "committed": "COMMITTED",
-      "committedPrice": "¥3,000/mo",
-      "committedDesc": "Near-source-cost GPU · SLA · SSO · named support",
+      "paygPrice": "From ¥2.6/card-hour",
+      "paygDesc": "Four published bands · cold start free · scaled-to-zero ¥0 · team-ready",
+      "paygCta": "Get started",
+      "committed": "CONTRACT",
+      "committedPrice": "Per contract",
+      "committedDesc": "Contract order + prepaid balance + general VAT invoice · SSO · named support — no uptime SLA",
       "committedCta": "Chat on WeChat",
       "idleZero": "Scaled-to-zero ¥0",
-      "inference": "Inference",
-      "training": "Training",
       "storage": "Storage",
-      "inferencePrice": "¥0.77–33.26",
-      "trainingPrice": "¥0.77–33.26",
       "storagePrice": "¥0.12",
-      "inferencePeriod": "/GPU·hr",
-      "trainingPeriod": "/GPU·hr",
       "storagePeriod": "/GB·mo",
-      "pricingTitle": "Pricing · subscription + usage",
+      "pricingTitle": "Pricing · card-hours",
       "title": "Know the cost before you pay.",
-      "subtitle": "One subscription, pay-as-you-go after that. Preview every cost first.",
+      "subtitle": "One unit — the card-hour (one GPU, one hour). Preview every cost first.",
       "orgScoped": "Team workspaces",
-      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + VAT invoice — chat on WeChat.",
-      "currencyNote": "Usage is billed in CNY (¥) per GPU-second while a deployment holds nodes — cold start and idle time included; each request bills a 10 GPU-second minimum."
+      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + general VAT invoice — chat on WeChat.",
+      "currencyNote": "Settlement is in CNY (¥); each request bills a 10-second minimum."
     },
     "faq": {
       "eyebrow": "FAQ · read before onboarding",
@@ -2309,15 +2306,15 @@
       "q1": "How is it different from renting a GPU myself?",
       "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilisation it's usually cheaper than keeping a card; idle it is always cheaper.",
       "q2": "Is my data and model safe?",
-      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models. Teams are isolated and your data stays in your domain.",
+      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated. On the hosted service your prompts and completions do pass through our network. A private deployment — the licence, priced per environment-year — puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping prompts and completions off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
       "a3": "Llama 3.1, Qwen 2.5, DeepSeek-V3, GLM-4, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
       "q4": "Can I take my weights with me?",
       "a4": "Download anytime — run them on a rented card with vLLM if you like. We don't keep customers by lock-in.",
       "q5": "Can you issue invoices?",
-      "a5": "Yes — contract orders, prepaid balance, and VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
+      "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "PAYG from ¥300/mo plus usage — idle is ¥0. Committed ¥3,000/mo includes SLA, SSO, and near-source-cost GPU. Every cost is previewed before you confirm."
+      "a6": "Billed per card-hour, with four published bands: 24G ¥2.6 / 48G ¥5.5 / 80G ¥18 / 80G-H ¥33 (one card, one hour). Cold start is not billed and idle scales to zero at ¥0; every cost is previewed before you confirm."
     },
     "cta": {
       "hosted": "OpenAI / Anthropic compatible",
@@ -2352,7 +2349,7 @@
       "beforeLabel": "Before",
       "nowLabel": "Now",
       "r1b": "Public MaaS is cheapest — but your data has to leave your domain",
-      "r1a": "Data stays in your domain; compliance isn't bolted on",
+      "r1a": "Straight about the boundary: hosted inference transits our network; the private-deployment licence (per environment-year) runs our control plane and data plane on your infrastructure.",
       "r2b": "Renting a card yourself: ops to run, idle hours still billing",
       "r2a": "Scaled to zero ¥0 — below sustained utilisation, cheaper than keeping a card",
       "r3b": "Outsourced or appliance delivery is one-shot; acceptance is verbal",

@@ -11,6 +11,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { ListError } from '@/components/ui/list-row'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { PricingRow } from '@/components/blueprint/PricingRow'
+import { GPU_BANDS, GPU_BAND_ORDER } from '@/lib/gpuBands'
 import { PageHeader } from '@/components/PageHeader'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { UsageBlock } from './billing/UsageBlock'
@@ -18,7 +19,6 @@ import { AnimatedCny } from './billing/AnimatedCny'
 import { InferenceLinesCard } from './billing/InferenceLinesCard'
 import { EvalChargesCard } from './billing/EvalChargesCard'
 import { EstimateBox } from './billing/EstimateBox'
-import { SubscriptionCard } from './billing/SubscriptionCard'
 import { WalletCard } from './billing/WalletCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
@@ -75,10 +75,24 @@ export function Billing() {
       </BlueprintShell>
     )
 
+  // Static rate card (ADR-0036): one published rate per capability band, quoted in
+  // card-hours. Every GPU-second the platform sells bills on this table; the storage
+  // rate is the one non-card-hour line.
   const pricingTiers = [
-    { title: t('billing.pricing.inference'), description: t('billing.pricing.inferenceDesc'), price: t('billing.pricing.inferencePrice'), period: t('billing.pricing.inferencePeriod'), badge: '¥' },
-    { title: t('billing.pricing.training'), description: t('billing.pricing.trainingDesc'), price: t('billing.pricing.trainingPrice'), period: t('billing.pricing.trainingPeriod'), badge: 'GPU' },
-    { title: t('billing.pricing.storage'), description: t('billing.pricing.storageDesc'), price: t('billing.pricing.storagePrice'), period: t('billing.pricing.storagePeriod'), badge: 'GB' },
+    ...GPU_BAND_ORDER.map((key) => ({
+      title: key,
+      description: t(`pricing.desc.${key}`),
+      price: formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale }),
+      period: t('pricing.rateUnit'),
+      badge: '¥',
+    })),
+    {
+      title: t('billing.pricing.storage'),
+      description: t('billing.pricing.storageDesc'),
+      price: t('billing.pricing.storagePrice'),
+      period: t('billing.pricing.storagePeriod'),
+      badge: 'GB',
+    },
   ]
 
   return (
@@ -233,17 +247,13 @@ export function Billing() {
           </div>
           <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 text-sm text-enterprise-muted">
             {t('billing.tiersNote')}
+            <span className="mt-1 block">{t('pricing.billingRule')}</span>
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
       </div>
 
-      {/* Subscription — Alipay checkout (Pro 月付); return flow handled in-section */}
-      <div className="border-b border-enterprise-border">
-        <SubscriptionCard />
-      </div>
-
-      {/* Wallet — PAYG prepaid usage balance + top-up (Alipay, same cashier) */}
+      {/* Wallet — the only funding instrument: prepaid balance + Alipay top-up */}
       <div className="border-b border-enterprise-border">
         <WalletCard />
       </div>

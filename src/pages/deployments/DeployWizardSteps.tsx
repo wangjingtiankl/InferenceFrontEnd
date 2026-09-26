@@ -11,6 +11,7 @@ import { StepShell } from '@/components/StepShell'
 import { formatApiError } from '@/lib/api'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { GpuSelectCards } from '@/components/GpuSelectCards'
+import { resolveGpuBand } from '@/lib/gpuBands'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
@@ -296,8 +297,13 @@ function StepSizing({ w }: { w: DeployWizard }) {
               <Select id="sizing-gpuType" value={effectiveGpuType} onChange={(e) => setGpuType(e.target.value)} disabled={!canShowStep3}>
                 {gpus.length === 0 ? <option value="">{catalogQ.isLoading ? t('deployments.fields.loadingCatalog') : t('deployments.fields.noGpuCatalog')}</option> : null}
                 {gpus.map((g) => {
-                  const gr = g as unknown as Record<string, unknown>
-                  return <option key={String(gr.id ?? '')} value={String(gr.id ?? '')}>{String(gr.id ?? '—')} <span aria-hidden="true">·</span> {String(gr.vramMb ?? '—')}MB</option>
+                  // Each offered card carries its capability band and that band's
+                  // published card-hour rate (ADR-0036) — never a per-card price.
+                  const band = resolveGpuBand(g.id, g.vramMb)
+                  const bandRate = band
+                    ? ` · ${t('pricing.band', { band: band.key })} ${formatPrice(band.rateCnyPerCardHour, { locale })}${t('pricing.rateUnit')}`
+                    : ''
+                  return <option key={g.id} value={g.id}>{g.id} · {g.vramMb}MB{bandRate}</option>
                 })}
               </Select>
               <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>

@@ -30,7 +30,7 @@ export function useDeployWizard() {
   const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
   const [planLoading, setPlanLoading] = useState(false)
-  // Monthly-quote state (issue 11 item 4 — plan-units estimate via POST /sizing/quote).
+  // Monthly-quote state (ADR-0036 — card-hour metered estimate via POST /sizing/quote).
   // The detection result is captured alongside the plan so the quote call reuses it.
   const [detection, setDetection] = useState<DetectionResult | null>(null)
   const [quoteReqs, setQuoteReqs] = useState(100000)

@@ -30,6 +30,8 @@
     "keysSub": "API Keys",
     "billing": "用量与账单",
     "billingSub": "Billing",
+    "notifications": "通知",
+    "notificationsSub": "收件箱",
     "observability": "观测",
     "observabilitySub": "Observability",
     "members": "组织成员",
@@ -251,6 +253,19 @@
       "smsUnavailable": "短信通道暂不可用，请稍后再试"
     }
   },
+  "acquisition": {
+    "grant": {
+      "issued": "赠送额度已到账",
+      "issuedNote": "已计入「用量钱包」：消费时先于充值余额抵扣，未用完将失效。",
+      "existing": "赠送额度已领取",
+      "phoneLimit": "本次赠送每个手机号限领一次",
+      "phoneLimitNote": "该手机号已领取过；不影响注册与正常使用。",
+      "ipLimit": "同一网络短时间内限领一次",
+      "ipLimitNote": "当前网络已达领取上限，稍后可再试；不影响注册与正常使用。",
+      "notEligible": "暂未获得赠送额度",
+      "notEligibleNote": "完成手机号验证后即可领取；不影响注册与正常使用。"
+    }
+  },
   "dashboard": {
     "title": "总览",
     "enTitle": "Dashboard",
@@ -263,16 +278,9 @@
       "inference": "推理",
       "training": "训练",
       "noDeployments": "暂无部署",
-      "gpuGated": "GPU 消耗未开通",
-      "plans": {
-        "free": "免费版",
-        "trial": "试用版",
-        "payg": "按量付费",
-        "committed": "承诺容量"
-      },
       "meters": {
         "concurrency": "训练并发",
-        "concurrencyHint": "同时在跑的训练任务数上限（按套餐）",
+        "concurrencyHint": "单组织同时在跑的训练任务数上限",
         "balance": "合约余额",
         "balanceHint": "预付池已消耗 / 累计充值"
       }
@@ -694,9 +702,9 @@
       "concLabel": "峰值并发",
       "submit": "估算",
       "perMonth": "/ 月",
-      "gpuHours": "计费 {{hours}} GPU·时",
-      "feeLine": "平台费 {{fee}}（{{plan}}）",
-      "usageLine": "算力用量 {{usage}}"
+      "cardHours": "计费 {{hours}} 卡片小时",
+      "bandRate": "按 {{gpuType}} 所属档位的公开卡片小时单价计费",
+      "coldStart": "冷启动 {{seconds}} GPU·秒（仅报告，不计费）"
     },
     "deploy": {
       "title": "2 · 部署",
@@ -834,9 +842,9 @@
       "tight": "算力紧张，已为你保留推荐",
       "tightCapacity": "已为你保留推荐 · 2分钟就绪 · 切换暂不可用",
       "unavailable": "算力信息暂不可用",
-      "recommendedIn": "已推荐 · {name} · 2分钟就绪",
+      "recommendedIn": "已推荐 · {{name}} · 2分钟就绪",
       "recommended": "已推荐",
-      "recommendedDetail": "{name}×1 · 2分钟就绪",
+      "recommendedDetail": "{{name}}×1 · 2分钟就绪",
       "kept": "已为你保留 · 切换下方卡片可查看其它选项",
       "cardCheap": "更省钱",
       "cardBalanced": "均衡",
@@ -1652,6 +1660,18 @@
       "notAMember": "该用户不是本组织成员"
     }
   },
+  "pricing": {
+    "rateUnit": "/卡片小时",
+    "band": "档位 {{band}}",
+    "billingRule": "自就绪（ready）到释放按卡片小时计费 · 冷启动免费 · 窗口内空闲照常计费",
+    "desc": {
+      "24G": "≥24GB 显存 · RTX-40 级 · RTX 4090 / RTX 4090D / A10G",
+      "48G": "≥48GB 显存 · 专业级 · RTX 4090 48GB / RTX A6000 48GB / L20 / L40S",
+      "80G": "≥80GB 显存 · 数据中心级 · A100 80GB / A800 80GB / H20 / H800",
+      "80G-H": "≥80GB HBM · 顶级数据中心 · H100 80GB"
+    },
+    "bandNote": "一个档位一个已发布单价 · 1 卡片小时 = 1 张卡 × 1 小时 · 同档任何成员卡或同等卡均按该档计费"
+  },
   "billing": {
     "title": "账单",
     "enTitle": "Billing",
@@ -1663,19 +1683,11 @@
     "viewByDeployment": "按部署查看 → 观测",
     "priceFootnote": "1 CNY ≈ $0.14 · 报价为估算",
     "pricing": {
-      "inference": "回答",
-      "inferenceDesc": "每 1k tokens",
-      "training": "训练",
-      "trainingDesc": "每 GPU·时",
       "storage": "存储",
       "storageDesc": "每 GB 每月",
-      "inferencePrice": "¥0.02",
-      "trainingPrice": "¥12.00",
-      "storagePrice": "¥0.15",
+      "storagePrice": "¥0.12",
       "dailyPeriod": "/天",
-      "inferencePeriod": "/1k tokens",
-      "storagePeriod": "/GB·月",
-      "trainingPeriod": "/GPU·时"
+      "storagePeriod": "/GB·月"
     },
     "endAfterStart": "结束需晚于开始",
     "costTokensRequests": "{{metric}}",
@@ -1824,42 +1836,12 @@
         "cost": "费用"
       }
     },
-    "subscription": {
-      "title": "订阅",
-      "plans": {
-        "payg": "按量付费（月付）",
-        "committed": "承诺容量（月付）"
-      },
-      "prices": {
-        "payg": "¥300/月",
-        "committed": "¥3,000/月"
-      },
-      "checkoutUnavailable": "当前后端未配置支付渠道，无法发起订阅",
-      "cta": "订阅",
-      "statusActive": "已生效",
-      "providerAlipay": "支付宝",
-      "periodUntil": "当前周期至 {{date}}",
-      "noSubscription": "当前无生效订阅 — 可加购以下计划",
-      "cashierNote": "实付金额以支付宝收银台为准",
-      "checkoutPending": "支付确认中，通常 1 分钟内生效",
-      "checkoutSuccess": "订阅已生效",
-      "checkoutCanceled": "已取消支付",
-      "checkoutFailed": "发起支付失败",
-      "redirecting": "正在跳转支付宝收银台…",
-      "cancelSubscription": "取消订阅",
-      "cancelConfirmTitle": "取消订阅？",
-      "cancelConfirmBody": "取消后订阅将在当前计费周期结束时失效，已支付款项不予退还。确定要取消订阅吗？",
-      "cancelSuccess": "订阅已取消",
-      "cancelFailed": "取消失败",
-      "refresh": "刷新",
-      "pendingHint": "支付到账有延迟，可稍后手动刷新",
-      "daysLeft": "剩余 {{days}} 天",
-      "renew": "续费"
-    },
     "wallet": {
       "title": "用量钱包",
-      "description": "按量计费余额：推理/训练/存储消费从这里扣。与月度订阅（平台费）分开 — 余额耗尽后仅保留小额透支宽限，随后停止新消费。",
+      "description": "预付余额：推理/训练/存储消费从这里扣，按卡片小时单价结算。余额耗尽后仅保留小额透支宽限，随后停止新消费。",
       "balanceLabel": "可用余额",
+      "grantLabel": "赠送额度",
+      "grantNote": "平台赠送，不是充值余额：消费时先于充值余额抵扣，有效期内未用完即失效。",
       "outstanding": "欠费 {{amount}} — 下次充值将优先抵扣",
       "lowBalance": "余额不足 — 建议充值",
       "topupTier": "充 ¥{{amount}}",
@@ -1873,7 +1855,9 @@
       "topupFailed": "充值发起失败",
       "crediting": "支付完成，余额入账中（约 1 分钟）…",
       "creditingHint": "长时间未到账请刷新或联系支持",
-      "refresh": "刷新"
+      "refresh": "刷新",
+      "topupPrefillNote": "已按余额提醒的差额预填 {{amount}}。确认支付前不会扣款。",
+      "topupPrefillClamped": "提醒的金额 {{requested}} 超出单次充值范围（{{min}} – {{max}}），已按范围内的金额预填。"
     }
   },
   "invoices": {
@@ -2031,6 +2015,24 @@
     "keysCount": "{{count}} 个密钥",
     "deploymentsStates": "部署（{{count}}）",
     "trainingStates": "训练（{{count}}）"
+  },
+  "notifications": {
+    "title": "通知",
+    "enTitle": "Notifications",
+    "description": "平台发给本组织的通知 — 告警、提醒与运维事件。打开通知本身不会改变任何状态；带操作的通知会链接到处理该情况的页面。",
+    "listLabel": "收件箱",
+    "unread": "未读",
+    "read": "已读",
+    "unreadCount": "{{count}} 条未读",
+    "markRead": "标记为已读",
+    "markReadFailed": "标记已读失败",
+    "openAction": "前往处理",
+    "loadFailed": "收件箱加载失败",
+    "empty": "暂无通知",
+    "emptyDesc": "发给您在本组织内账号的通知会显示在这里。账单提醒与运维告警都会先落在这里。",
+    "noOrgTitle": "未选择组织",
+    "noOrgDesc": "通知按组织划分 — 请先选择一个组织再查看收件箱。",
+    "noOrgSecondary": "账单"
   },
   "playground": {
     "title": "演练场",
@@ -2199,7 +2201,7 @@
       "title": "上传即接口，不止是部署。",
       "subtitle": "识别、选卡、版本、计费，一条链走完，每步都在控制台可见。"
     },
-    "newUserGift": "订阅 ¥300/月起 · 支持对公付款与专票",
+    "newUserGift": "卡片小时 ¥2.6 起 · 支持对公付款与普通发票",
     "coldStart": "空闲缩容到零 ¥0 · 唤醒数十秒起",
     "supportedModels": "支持 Llama 3.1、Qwen 2.5、DeepSeek-V3",
     "nav": {
@@ -2223,7 +2225,7 @@
     "hero": {
       "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
-      "subtitle": "上传模型，得到接口。训练、部署、评测一条链走完——数据不出你的域，权重随时带走。",
+      "subtitle": "上传模型，得到接口。训练、部署、评测一条链走完——权重始终是你的，随时可以带走。",
       "topBadge": "训练到上线一条链 · 空闲不花钱 · 不用改代码",
       "demoHint": "演示 · 控制台",
       "copyCommand": "复制命令",
@@ -2231,7 +2233,7 @@
       "startUsing": "开始使用",
       "watchDemo": "观看演示",
       "authBadges": [
-        "数据不出域",
+        "上传内容只属于你",
         "权重随时带走",
         "按团队隔离"
       ],
@@ -2271,36 +2273,31 @@
       "subtitle": "交付工作室与独立顾问：同一套 recipe 复制到下一个客户，验收有报告，付款有发票。",
       "b1": "按训练作业 / 按项目计费，报价前成本可预览",
       "b2": "评测报告是可交付的验收证据，直接给客户",
-      "b3": "合同订单 + 预付余额 + 增值税专用发票",
+      "b3": "合同订单 + 预付余额 + 增值税普通发票",
+      "b4": "私有化部署许可：我们的控制面与数据面运行在你的基础设施上 —— 交付含维护，按环境年计价",
       "cardTitle": "带着你的项目来",
-      "cardDesc": "微信聊聊项目需求，评估许可当日开通。",
+      "cardDesc": "微信聊聊项目需求 —— 说说甲方对边界的硬要求，我们来一起定交付方案。",
       "cta": "微信咨询"
     },
     "pricing": {
       "payg": "PAYG",
-      "paygPrice": "¥300/月",
-      "paygDesc": "表价 GPU · 按量付费 · 缩容到零 ¥0 · 团队即用",
-      "paygCta": "订阅 PAYG",
-      "committed": "COMMITTED",
-      "committedPrice": "¥3,000/月",
-      "committedDesc": "GPU 近源成本价 · SLA · SSO · 专属支持",
+      "paygPrice": "¥2.6/卡片小时起",
+      "paygDesc": "四档公开单价 · 冷启动不计费 · 缩容到零 ¥0 · 团队即用",
+      "paygCta": "开始使用",
+      "committed": "合同",
+      "committedPrice": "按合同",
+      "committedDesc": "合同订单 + 预付余额 + 增值税普通发票 · SSO · 专属支持 — 不承诺可用性 SLA",
       "committedCta": "微信咨询",
       "idleZero": "缩容到零 ¥0",
-      "inference": "推理",
-      "training": "训练",
       "storage": "存储",
-      "inferencePrice": "¥0.77–33.26",
-      "trainingPrice": "¥0.77–33.26",
       "storagePrice": "¥0.12",
-      "inferencePeriod": "/GPU·小时",
-      "trainingPeriod": "/GPU·小时",
       "storagePeriod": "/GB·月",
-      "pricingTitle": "价格 · 订阅 + 按量",
+      "pricingTitle": "价格 · 卡片小时",
       "title": "花之前，先看到价格。",
-      "subtitle": "一份订阅 + 按量付费，所有花费下单前可见。",
+      "subtitle": "一种计价单位：卡片小时（1 张卡 1 小时）— 所有花费下单前可见。",
       "orgScoped": "按团队隔离",
-      "contractNote": "项目制或大客户：合同订单 + 预付余额 + 定期结算 + 增值税专用发票，微信咨询。",
-      "currencyNote": "平台结算以人民币（¥）计价：部署持有节点期间按 GPU·秒计费（含冷启动与空闲），每次推理请求最低计 10 GPU·秒。"
+      "contractNote": "项目制或大客户：合同订单 + 预付余额 + 定期结算 + 增值税普通发票，微信咨询。",
+      "currencyNote": "结算以人民币（¥）计价；每次推理请求最低计 10 秒。"
     },
     "faq": {
       "eyebrow": "FAQ · 接入前必读",
@@ -2309,15 +2306,15 @@
       "q1": "和自己租卡搭服务有什么不同？",
       "a1": "自己搭要选卡、写配置、做扩缩容、盯账单。这里上传就能得到接口，选卡和扩缩容自动完成，花费下单前先看到。用量不到一张卡的持续负载时，通常比养卡便宜；闲时一定便宜。",
       "q2": "我的数据和模型安全吗？",
-      "a2": "上传的文件只属于你，只用来跑你自己的服务，绝不用来训练公共模型；各团队互相隔离，数据不出你的域。",
+      "a2": "上传的内容只属于你，只用来跑你自己的服务，绝不用来训练公共模型；各组织之间互相隔离。托管服务下，prompt 与补全确实经过我们的网络。私有化部署许可（按环境年计价）把我们的控制面与数据面放在你的基础设施上，这部分流量就不出你的边界；要让 prompt 与补全完全不经过我们的网络，需要「客户边界数据平面」形态（我们的算力节点与网关进入你的边界）——该形态尚未提供。",
       "q3": "支持哪些模型？",
       "a3": "Llama 3.1、Qwen 2.5、DeepSeek-V3、GLM-4、Mistral、Yi 等，共 14 个家族。不支持的格式会清楚说明原因，从不静默失败。",
       "q4": "权重能带走吗？",
       "a4": "随时下载。拿去自己租卡跑 vLLM 也能用——我们不靠锁定留客。",
       "q5": "能开发票吗？",
-      "a5": "支持对公合同、预付余额与增值税专用发票；项目制交付可按项目结算。微信咨询开通。",
+      "a5": "支持对公合同、预付余额与增值税普通发票；项目制交付可按项目结算。微信咨询开通。",
       "q6": "价格如何？",
-      "a6": "PAYG ¥300/月起 + 按量付费，闲时 ¥0；Committed ¥3,000/月含 SLA、SSO 与近源成本 GPU。所有花费确认前都可预览。"
+      "a6": "按卡片小时计费，公开单价四档：24G ¥2.6 / 48G ¥5.5 / 80G ¥18 / 80G-H ¥33（每卡每小时）。冷启动不计费，闲时缩容到零 ¥0；所有花费确认前都可预览。"
     },
     "cta": {
       "hosted": "OpenAI / Anthropic 兼容",
@@ -2326,7 +2323,7 @@
       "startUsing": "开始使用",
       "bookDemo": "预约演示",
       "viewSpec": "查看 API Spec",
-      "giftNote": "权重随时可下载带走 · 对公付款与专票"
+      "giftNote": "权重随时可下载带走 · 对公付款与普通发票"
     },
     "contact": {
       "title": "项目咨询 / 预约演示",
@@ -2352,7 +2349,7 @@
       "beforeLabel": "原来",
       "nowLabel": "现在",
       "r1b": "公共 MaaS 最便宜，但数据必须出域",
-      "r1a": "数据留在你的域，合规不是贴上去的",
+      "r1a": "边界说清楚：托管模式下推理流量经过我们的网络；私有化部署许可（按环境年计价）把我们的控制面与数据面放在你的基础设施上。",
       "r2b": "自己租卡：要养运维，闲时也在烧钱",
       "r2a": "缩容到零 ¥0；利用率不高时，比养一张卡便宜",
       "r3b": "外包或一体机一次性交付，验收靠嘴说",
@@ -2472,7 +2469,7 @@
     "createSubtitle": "已谈妥的合同先落为草稿订单；确认即执行。",
     "createCollapse": "收起",
     "amountYuan": "金额（元）",
-    "plan": "套餐",
+    "plan": "方案",
     "periodDays": "结算周期（天）",
     "periodDaysPlaceholder": "留空 = 预付",
     "periodDaysHint": "预付订单确认即结算；账期订单按回款滚动结算。",
@@ -2503,7 +2500,7 @@
     "table": {
       "order": "订单",
       "amount": "金额",
-      "plan": "套餐",
+      "plan": "方案",
       "terms": "账期",
       "title": "发票抬头",
       "state": "状态",

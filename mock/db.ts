@@ -353,6 +353,20 @@ export type ContractBalanceEntryRow = {
   createdAt: string
 }
 
+// org_credit_grants mirror (ADR-0037) — the platform GRANT ledger, deliberately
+// separate from contract_balances: a grant is never refundable, never invoiced,
+// drawn before the paid pool, and it lapses. The mock issues the ¥50 launch
+// grant lazily off the org's first authenticated claim (same as the real
+// backend) so /balances can report a grant remainder beside the paid balance.
+export type LaunchGrantRow = {
+  id: string
+  orgId: string
+  amountCents: number
+  channel: string
+  source: string | null
+  issuedAt: string
+}
+
 // pool_reservations mirror (issue 10, ADR-0029) — the durable Reserved
 // Capacity record. `state` is 'active'|'cancelled' (expiry is derived from
 // the window, never stored); `sourceCostCnyPerGpuHour` stays row-internal —
@@ -371,6 +385,30 @@ export type PoolReservationRow = {
   idempotencyKey: string | null
   createdAt: string
   updatedAt: string
+}
+
+// notification_entries mirror — the wire shape GET /notifications/inbox
+// serves, copied from the vendored hub's own declaration (camelCase, nullable
+// timestamps). `data` is the free-form jsonb payload; a notice's call to
+// action travels in `data.actionUrl` (there is no url column).
+export type NotificationRow = {
+  id: string
+  orgId: string
+  userId: string
+  eventType: string
+  sourceModule: string | null
+  sourceId: string | null
+  category: string
+  priority: string
+  title: string
+  body: string
+  data: Record<string, unknown> | null
+  actorId: string | null
+  locale: string | null
+  readAt: string | null
+  archivedAt: string | null
+  expiresAt: string | null
+  createdAt: string
 }
 
 export type Db = {
@@ -398,8 +436,9 @@ export type Db = {
   contractPayments: ContractPaymentRow[]
   contractBalances: ContractBalanceRow[]
   contractBalanceEntries: ContractBalanceEntryRow[]
+  launchGrants: LaunchGrantRow[]
   poolReservations: PoolReservationRow[]
-  notifications: { id: string; orgId: string; level: string; title: string; body: string; read: boolean; createdAt: string }[]
+  notifications: NotificationRow[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
   now: () => number
@@ -468,6 +507,7 @@ export function createDb(now: () => number = Date.now): Db {
     contractOrders: [],
     contractPayments: [],
     contractBalances: [],
+    launchGrants: [],
     contractBalanceEntries: [],
     poolReservations: [],
     notifications: [],

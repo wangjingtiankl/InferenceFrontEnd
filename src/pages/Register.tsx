@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
@@ -9,6 +9,7 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
+import { ensureAcquisitionEntry } from '@/lib/acquisition'
 
 // 暂时仅手机注册（防滥用），邮箱/密码注册路径保留休眠——打开此开关即可恢复。
 const ENABLE_EMAIL_REGISTER = false
@@ -22,6 +23,12 @@ export function Register() {
   const [name, setName] = useState('')
   const [err, setErr] = useState<{ message: string; debug?: string; field?: 'email' | 'password' | 'phone' } | null>(null)
   const [loading, setLoading] = useState(false)
+
+  // 直接进 /register（没走落地页 CTA）也要能领赠送额度：没有已记录的入口就按 wire
+  // 默认值 unknown 记一条，新组织落成后由 LaunchGrantClaim 认领一次。
+  useEffect(() => {
+    ensureAcquisitionEntry()
+  }, [])
 
   // 注册成功后默认进控制台
   function navigateAfterRegister() {

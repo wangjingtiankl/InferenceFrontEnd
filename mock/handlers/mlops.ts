@@ -302,9 +302,10 @@ export const mlopsRoutes: Route[] = [
     },
   },
   {
-    // GET /training/limits — mirrors backend: effective plan (mock has no
-    // subscription rows → 'trial'), concurrency cap from the paid tier (5),
-    // running = active-state jobs (same set as mappers.ts ACTIVE_JOB_STATES).
+    // GET /training/limits — mirrors backend: the single platform concurrency
+    // ceiling (TRAINING_CONCURRENCY_LIMIT), running = active-state jobs (same
+    // set as mappers.ts ACTIVE_JOB_STATES). The per-plan tier map and the
+    // entitlement flags this used to carry are retired (ADR-0036).
     method: 'GET',
     pattern: '/training/limits',
     handler: (ctx) => {
@@ -314,9 +315,7 @@ export const mlopsRoutes: Route[] = [
       const running = ctx.db.jobs.filter((j) => j.orgId === org.orgId && ACTIVE.includes(j.state)).length
       ok(ctx, 200, {
         limits: {
-          plan: 'trial',
           concurrency: { limit: 5, running },
-          features: { gpuConsumption: true },
         },
       })
     },
@@ -910,7 +909,13 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const balance = ctx.db.contractBalances.find((b) => b.orgId === org.orgId) ?? null
-      ok(ctx, 200, { balance: balance ? wireBalance(ctx, balance) : null })
+      // grantCents rides beside the paid balance as its OWN figure (ADR-0037
+      // decision 6) — the console never blends the two, and the wire carries no
+      // grant expiry date.
+      const grantCents = ctx.db.launchGrants
+        .filter((g) => g.orgId === org.orgId)
+        .reduce((sum, g) => sum + g.amountCents, 0)
+      ok(ctx, 200, { balance: balance ? wireBalance(ctx, balance) : null, grantCents, receivableCents: 0 })
     },
   },
   {
@@ -1014,9 +1019,8 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       // The in-process mock presents a fully-configured backend (B-01 would
-      // report mock:true only when a real provider slot fell back). payment
-      // reports 'alipay' so the console exercises the real-provider checkout
-      // path — the mock /billing/checkout accepts both alipay and mock ids.
+      // report mock:true only when a real provider slot fell back). Mirrors
+      // the backend's resolved per-slot provider truth.
       ok(ctx, 200, {
         capabilities: {
           storage: { providers: ['s3'], mock: false },

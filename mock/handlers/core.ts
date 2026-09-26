@@ -493,16 +493,55 @@ export const coreRoutes: Route[] = [
     },
   },
 
-  // ── Framework stubs (no console page consumes these today; kept for parity) ──
+  // ── Notifications — the hub's in-app inbox (GET /notifications/inbox +
+  //    POST /notifications/inbox/:notificationId/read), the two routes the
+  //    console's /notifications page consumes. Both are per-user AND per-org,
+  //    exactly like the vendored hub: the recipient comes from the session,
+  //    never from the caller. `status`/`limit`/`cursor` are honored the way
+  //    listInbox honors them (newest first, cursor = last id of the page). ──
   {
     method: 'GET',
-    pattern: '/notifications',
+    pattern: '/notifications/inbox',
     handler: (ctx) => {
       const org = resolveOrgRef(ctx)
       if (!org) return
-      ok(ctx, 200, { notifications: ctx.db.notifications.filter((n) => n.orgId === org) })
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
+      const status = ctx.query.get('status') ?? 'all'
+      const limit = Math.min(Math.max(Number(ctx.query.get('limit') ?? 20) || 20, 1), 100)
+      const cursor = ctx.query.get('cursor') ?? undefined
+      const all = ctx.db.notifications
+        .filter((n) => n.orgId === org && n.userId === ctx.user!.id)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+      const filtered = all.filter((n) => {
+        if (status === 'unread') return n.readAt === null && n.archivedAt === null
+        if (status === 'read') return n.readAt !== null && n.archivedAt === null
+        if (status === 'archived') return n.archivedAt !== null
+        return true
+      })
+      const start = cursor ? filtered.findIndex((n) => n.id === cursor) + 1 : 0
+      const page = filtered.slice(start, start + limit)
+      const nextCursor = start + limit < filtered.length ? (page[page.length - 1]?.id ?? null) : null
+      ok(ctx, 200, { inbox: page, nextCursor })
     },
   },
+  {
+    method: 'POST',
+    pattern: '/notifications/inbox/:notificationId/read',
+    handler: (ctx) => {
+      const org = resolveOrgRef(ctx)
+      if (!org) return
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
+      const row = ctx.db.notifications.find(
+        (n) => n.id === ctx.params.notificationId && n.orgId === org && n.userId === ctx.user!.id,
+      )
+      // Another user's notification is a 404, indistinguishable from a
+      // nonexistent one — same no-existence-leak rule as the hub.
+      if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
+      row.readAt ??= new Date(ctx.db.now()).toISOString()
+      ok(ctx, 200, { read: true })
+    },
+  },
+  // ── Framework stubs (no console page consumes these yet; kept for parity) ──
   {
     method: 'GET',
     pattern: '/audit',

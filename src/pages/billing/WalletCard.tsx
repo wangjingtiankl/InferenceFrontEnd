@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
-import { useWallet } from './useWallet'
+import { useWallet, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
 
 /** Fixed top-up tiers (CNY) — custom amounts ride the same checkout. */
 const TOPUP_TIERS = [50, 100, 500] as const
@@ -15,20 +15,27 @@ const LOW_BALANCE_CENTS = 2_000
 
 /**
  * 用量钱包（PAYG prepaid）— the org's pooled prepaid balance that metered
- * usage draws down. Distinct from the monthly subscription (platform fee):
- * no balance → consumption rides a small overdraft grace then hard-stops.
- * Fixed tiers + a custom amount both land on the same Alipay cashier.
+ * usage draws down, and the only funding instrument on the customer side
+ * (no subscription, no platform fee). No balance → consumption rides a small
+ * overdraft grace then hard-stops. Fixed tiers + a custom amount both land on
+ * the same Alipay cashier.
+ *
+ * The platform GRANT (ADR-0037) is rendered as its own line beside the paid
+ * balance — spent first, lapsing if unused — never blended into it: a single
+ * blended figure would hide the expiry.
  */
 export function WalletCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
   const cny = (cents: number) => formatPrice(cents / 100, { locale })
-  const { activeOrgId, topupFlow, balance, balanceCents, receivableCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
+  const { activeOrgId, topupFlow, topupPrefill, balance, balanceCents, grantCents, receivableCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
     useWallet()
 
   if (!activeOrgId) return null
 
-  const low = balanceCents != null && balanceCents < LOW_BALANCE_CENTS
+  // 赠送额度先于充值余额抵扣，所以“余额不足”看的是可用总额 —— 否则手里有赠送
+  // 额度却弹出充值提醒，是把两个账本混在一起误导人。
+  const low = balanceCents != null && balanceCents + grantCents < LOW_BALANCE_CENTS
 
   return (
     <BlueprintGrid>
@@ -76,7 +83,39 @@ export function WalletCard() {
                 </span>
               ) : null}
             </div>
+            {/* 赠送额度独立一行：它是平台赠予、先用先抵扣、未用完会过期，混进充值
+                余额会把到期这件事藏起来（ADR-0037 决策 6）。到账日期后端不下发，
+                所以这里只说到期、不编日期。 */}
+            {grantCents > 0 ? (
+              <div className="mt-2 border-t border-enterprise-border pt-2">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-mono text-sm font-medium tabular-nums text-enterprise-text">
+                    {cny(grantCents)}
+                  </span>
+                  <span className="text-sm text-enterprise-muted">{t('billing.wallet.grantLabel')}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-enterprise-muted">{t('billing.wallet.grantNote')}</p>
+              </div>
+            ) : null}
             <p className="mt-1 text-xs text-enterprise-muted">{t('billing.wallet.description')}</p>
+            {/* The reminder's action landing here: say where the amount came
+                from and what was done to it, then leave the payment itself to
+                the customer's click — nothing is ever charged from a link. */}
+            {topupPrefill ? (
+              <div role="status" className="mt-2 text-xs text-enterprise-muted">
+                <span>{t('billing.wallet.topupPrefillNote', { amount: cny(topupPrefill.cents) })}</span>
+                {topupPrefill.clamped ? (
+                  <span className="text-enterprise-warning">
+                    {' '}
+                    {t('billing.wallet.topupPrefillClamped', {
+                      requested: cny(topupPrefill.requestedCents),
+                      min: cny(TOPUP_MIN_CENTS),
+                      max: cny(TOPUP_MAX_CENTS),
+                    })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {TOPUP_TIERS.map((yuan) => (
                 <Button

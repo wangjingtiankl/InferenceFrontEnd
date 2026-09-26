@@ -430,9 +430,10 @@ export const registryRoutes: Route[] = [
     },
   },
   {
-    // POST /sizing/quote — monthly estimate in plan units (issue 11 item 1).
-    // Wire carries no per-unit rates; the mock derives the same occupancy math
-    // roughly from the stated volume + the seeded internal price.
+    // POST /sizing/quote — monthly metered estimate (ADR-0036): billed
+    // card-hours × the deployment band's published rate. Cold start is measured
+    // and reported, never charged; the wire carries no per-unit rate, no
+    // platform fee and no plan label.
     method: 'POST',
     pattern: '/sizing/quote',
     handler: (ctx) => {
@@ -449,30 +450,25 @@ export const registryRoutes: Route[] = [
       const detection = (b.detection ?? {}) as { minVramMb?: number }
       const { plan } = planFromDetection({ minVramMb: detection.minVramMb ?? 16384 } as never)
       const gpu = GPU_CATALOG.find((g) => g.id === plan.gpuType) ?? GPU_CATALOG[0]!
-      // Occupancy basis, evenly-spread approximation: serving = requests ×
-      // max(fp, 10 s floor) × gpuCount; overhead ≈ one cold start + tail per
-      // cycle — close enough for a mock figure.
+      // Billed window (`ready` → release), evenly-spread approximation:
+      // serving = requests × max(fp, 10 s floor) × gpuCount — close enough for
+      // a mock figure. The cold start is counted separately and never charged.
       const fpSeconds = Math.max(1, (avgTokens / 800) * peakConcurrency)
-      const servingSeconds = requestsPerMonth * Math.max(fpSeconds, 10) * plan.gpuCount
-      // Sparse traffic → every request is its own cycle (~540 s cold start +
-      // idle tail); dense traffic → one warm cycle for the whole month.
-      const overheadSeconds = requestsPerMonth >= 1000 ? 540 : requestsPerMonth * 540
-      const billedGpuHours = Number(((servingSeconds + overheadSeconds) / 3600).toFixed(2))
-      const gpuUsageCny = Number(((servingSeconds + overheadSeconds) * gpu.pricePerSecondCny).toFixed(2))
-      const platformFee = 0
+      const billedGpuSeconds = Math.round(requestsPerMonth * Math.max(fpSeconds, 10) * plan.gpuCount)
+      // Sparse traffic → every request is its own cycle (~540 s cold start
+      // each); dense traffic → one warm cycle for the whole month.
+      const coldStartGpuSeconds = Math.round((requestsPerMonth >= 1000 ? 1 : requestsPerMonth) * 540 * plan.gpuCount)
+      const gpuUsageCny = Number((billedGpuSeconds * gpu.pricePerSecondCny).toFixed(2))
       const quote = {
-        plan: String(b.plan ?? 'payg'),
-        pricingBasis: 'list',
-        platformFeeCnyPerMonth: platformFee,
         gpuUsageCnyPerMonth: gpuUsageCny,
-        monthlyTotalCny: Number((platformFee + gpuUsageCny).toFixed(2)),
-        billedGpuHoursPerMonth: billedGpuHours,
+        monthlyTotalCny: gpuUsageCny,
+        billedGpuHoursPerMonth: Number((billedGpuSeconds / 3600).toFixed(2)),
         deployment: { gpuType: plan.gpuType, gpuCount: plan.gpuCount },
         breakdown: {
-          servingGpuSecondsPerMonth: Math.round(servingSeconds),
-          cycleOverheadGpuSecondsPerMonth: Math.round(overheadSeconds),
+          billedGpuSecondsPerMonth: billedGpuSeconds,
+          coldStartGpuSecondsPerMonth: coldStartGpuSeconds,
         },
-        assumptions: ['evenly-spread requests; cycles close when idle outlives the idle timeout'],
+        assumptions: ['evenly-spread requests; the ready → release window is billed and the cold start is not'],
         warnings: [],
       }
       ok(ctx, 200, { quote })

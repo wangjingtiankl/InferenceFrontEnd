@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
+import { resolveGpuBand } from '@/lib/gpuBands'
+import { formatPrice } from '@/lib/format'
+import { useLocale } from '@/stores/locale'
 import { Badge } from '@/components/ui/badge'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 
@@ -11,6 +14,7 @@ type Props = {
 
 export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
   const { t } = useTranslation()
+  const { locale } = useLocale()
 
   const catalogQ = useOrgQuery(
     gpuKeys.catalog,
@@ -20,7 +24,8 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
 
   // Canonical catalog entries (id/vramMb) — shape knowledge lives in
   // @/lib/resources/gpu. The tenant catalog carries no price fields (issue 11);
-  // cost figures come from the plan's costPreview / POST /sizing/quote.
+  // every offered card is priced at its capability band's published card-hour
+  // rate, resolved from @/lib/gpuBands — never per card.
   const gpus: GpuCatalogEntry[] = catalogQ.data ?? []
 
   if (catalogQ.isLoading) {
@@ -66,10 +71,11 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
   const recommended = gpus.find((g) => g.id === selectedGpuType) ?? gpus[0]!
   const recName = recommended.id
   const recVram = recommended.vramMb
+  const recBand = resolveGpuBand(recName, recVram)
 
   // human cards: cheap (smallest VRAM), balanced (median), fast (largest VRAM).
-  // The tenant catalog has no price fields, so VRAM is the size proxy — smaller
-  // GPUs bill less per hour under the same occupancy model.
+  // The tenant catalog has no per-card price, so VRAM is the size proxy — the
+  // card's band rate is what it actually bills (resolved per card below).
   const sortedByVram = [...gpus].sort((a, b) => a.vramMb - b.vramMb)
   const cheap = sortedByVram[0]
   const fast = sortedByVram[sortedByVram.length - 1]
@@ -113,15 +119,24 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
             {t('deployments.gpuSelect.recommendedDetail', { name: recName })}
           </span>
           {recVram ? <span className="font-mono text-enterprise-muted">{recVram}MB</span> : null}
+          {recBand ? (
+            <span className="font-mono text-enterprise-muted">
+              {t('pricing.band', { band: recBand.key })} {formatPrice(recBand.rateCnyPerCardHour, { locale })}{t('pricing.rateUnit')}
+            </span>
+          ) : null}
         </div>
         <p className="mt-1 text-sm leading-5 text-enterprise-muted">{t('deployments.gpuSelect.kept')}</p>
       </div>
+
+      {/* Billing rule in one line — the offered cards bill on the ADR-0036 window. */}
+      <p className="text-sm leading-5 text-enterprise-muted">{t('pricing.billingRule')}</p>
 
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         {uniq.slice(0, 3).map((c) => {
           const g = c.gpu
           const name = g.id
           const vram = g.vramMb
+          const band = resolveGpuBand(name, vram)
           const isSelected = name === selectedGpuType
           return (
             <button
@@ -138,7 +153,13 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
               <div className="mt-2 font-mono text-sm font-medium text-enterprise-text">{name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm text-enterprise-muted">
                 {vram ? <span>{vram}MB</span> : null}
+                {band ? <Badge variant="outline" className="px-1.5 py-0 text-xs">{t('pricing.band', { band: band.key })}</Badge> : null}
               </div>
+              {band ? (
+                <div className="mt-1 font-mono text-sm font-medium text-enterprise-text">
+                  {formatPrice(band.rateCnyPerCardHour, { locale })}{t('pricing.rateUnit')}
+                </div>
+              ) : null}
               <div className="mt-2 text-sm leading-5 text-enterprise-subtle">
                 {c.key === 'cheap' ? t('deployments.gpuSelect.cardCheapDesc') : c.key === 'balanced' ? t('deployments.gpuSelect.cardBalancedDesc') : c.key === 'fast' ? t('deployments.gpuSelect.cardFastDesc') : t('deployments.gpuSelect.cardExtra')}
               </div>
@@ -147,6 +168,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
         })}
       </BlueprintGrid>
 
+      <p className="text-sm leading-5 text-enterprise-subtle">{t('pricing.bandNote')}</p>
       <p className="text-sm leading-5 text-enterprise-subtle">{t('deployments.gpuSelect.hint')}</p>
     </div>
   )

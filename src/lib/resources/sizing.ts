@@ -83,20 +83,21 @@ export function createServerlessDeployment(
 }
 
 /**
- * POST /sizing/quote — monthly estimate in plan units (issue 11 item 1).
- * CONFIDENTIALITY: the wire carries no per-unit rates — price is expressed as
- * platformFeeCnyPerMonth + gpuUsageCnyPerMonth + billedGpuHoursPerMonth (the
- * units the customer's own bill reconciles against). Wire: { quote } wrapper, bare quote tolerated.
+ * POST /sizing/quote — monthly metered estimate (ADR-0036).
+ * CONFIDENTIALITY: the wire carries no per-unit rate and no provider/source
+ * cost — price is expressed as billed card-hours (1 card-hour = 1 GPU-hour)
+ * times the deployment band's one published rate. `pricingBasis`,
+ * `platformFeeCnyPerMonth` and `plan` are retired: there is no plan-level
+ * pricing and no platform fee, so `monthlyTotalCny === gpuUsageCnyPerMonth`.
+ * The cold start is reported in the breakdown and never charged.
+ * Wire: { quote } wrapper, bare quote tolerated.
  */
 export type MonthlyQuote = {
-  plan: string
-  pricingBasis: string
-  platformFeeCnyPerMonth: number
   gpuUsageCnyPerMonth: number
   monthlyTotalCny: number
   billedGpuHoursPerMonth: number
   deployment: { gpuType: string; gpuCount: number }
-  breakdown: { servingGpuSecondsPerMonth: number; cycleOverheadGpuSecondsPerMonth: number }
+  breakdown: { billedGpuSecondsPerMonth: number; coldStartGpuSecondsPerMonth: number }
   assumptions: string[]
   warnings: string[]
 }
@@ -116,7 +117,6 @@ export async function fetchMonthlyQuote(
     detection: DetectionResult
     volume: QuoteVolume
     overrides?: Record<string, unknown>
-    plan?: string
   },
 ): Promise<MonthlyQuote> {
   const w = await apiFetch<MonthlyQuote & { quote?: MonthlyQuote }>('/sizing/quote', {

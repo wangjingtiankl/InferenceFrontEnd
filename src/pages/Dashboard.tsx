@@ -199,7 +199,7 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 计量条数据源：plan+并发上限（后端 /training/limits 与 launch 同一解析路径）
+  // 计量条数据源：训练并发上限（后端 /training/limits 与 launch 同一解析路径）
   const limitsQ = useOrgQuery(
     trainingKeys.limits,
     (orgId) => fetchTrainingLimits(orgId),
@@ -418,7 +418,7 @@ export function Dashboard() {
         <PageHeader titleKey="dashboard.title" />
       </div>
 
-      {/* 一览 — org 一旦有活动数据或套餐信息就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏） */}
+      {/* 一览 — org 一旦有活动数据或计量数据就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏） */}
       {hasDeps || hasJobs || limitsQ.data ? (
         <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
@@ -502,21 +502,11 @@ export function Dashboard() {
               {limitsQ.data ? (
                 <>
                   <div className="!mt-3 h-px bg-enterprise-border" aria-hidden="true" />
-                  <div className="flex items-center gap-2 pt-1">
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {t(`dashboard.glance.plans.${limitsQ.data.plan}`, { defaultValue: limitsQ.data.plan })}
-                    </Badge>
-                    {!limitsQ.data.features.gpuConsumption ? (
-                      <span className="text-xs text-enterprise-subtle">
-                        {t('dashboard.glance.gpuGated', { defaultValue: 'GPU 消耗未开通' })}
-                      </span>
-                    ) : null}
-                  </div>
                   <UsageMeter
                     label={t('dashboard.glance.meters.concurrency', { defaultValue: '训练并发' })}
                     used={limitsQ.data.concurrency.running}
                     limit={limitsQ.data.concurrency.limit}
-                    hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '同时在跑的训综任务数上限（按套餐）' })}
+                    hint={t('dashboard.glance.meters.concurrencyHint', { defaultValue: '单组织同时在跑的训练任务数上限' })}
                   />
                   {balanceQ.data && balanceTotalCredit > 0 ? (
                     <UsageMeter

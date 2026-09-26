@@ -154,6 +154,39 @@ describe('model registry & gpu', () => {
     expect(result.plan?.gpuType).toBe('A100-80G')
   })
 
+  it('POST /sizing/quote answers the ADR-0036 card-hour shape — no plan/pricingBasis/platform fee, cold start reported not billed', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/sizing/quote?orgId=${ORG}`, {
+      cookie,
+      body: {
+        detection: { minVramMb: 16384 },
+        volume: { requestsPerMonth: 10_000, avgTokensPerRequest: 800, peakConcurrency: 4 },
+        orgId: ORG,
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    // resources/sizing digs the {quote} wrapper and reads these fields verbatim;
+    // the retired plan/pricingBasis/platformFeeCnyPerMonth are gone from the wire.
+    const quote = dig<Record<string, unknown> & {
+      gpuUsageCnyPerMonth: number
+      monthlyTotalCny: number
+      billedGpuHoursPerMonth: number
+      deployment: { gpuType: string; gpuCount: number }
+      breakdown: { billedGpuSecondsPerMonth: number; coldStartGpuSecondsPerMonth: number }
+    }>(res.json(), 'quote')
+    expect(quote.monthlyTotalCny).toBe(quote.gpuUsageCnyPerMonth)
+    expect(quote.billedGpuHoursPerMonth).toBeGreaterThan(0)
+    expect(quote.deployment.gpuType).toBeTruthy()
+    expect(quote.breakdown.billedGpuSecondsPerMonth).toBeGreaterThan(0)
+    expect(quote.breakdown.coldStartGpuSecondsPerMonth).toBeGreaterThan(0)
+    expect(Object.keys(quote)).not.toContain('plan')
+    expect(Object.keys(quote)).not.toContain('pricingBasis')
+    expect(Object.keys(quote)).not.toContain('platformFeeCnyPerMonth')
+    expect(Object.keys(quote.breakdown)).not.toContain('servingGpuSecondsPerMonth')
+    expect(Object.keys(quote.breakdown)).not.toContain('cycleOverheadGpuSecondsPerMonth')
+  })
+
   it('GET /quantization/options/:v wraps {options}; the fetcher digs the bare QuantizationOption[] the panel consumes', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
@@ -335,13 +368,16 @@ describe('billing & observability', () => {
     expect(data.usage.source).toBe('rollup')
   })
 
+  // The backend keeps the subscription routes retired-in-place (ADR-0036
+  // decision 5) — routed, but no longer a pricing surface. The console no
+  // longer consumes them; these stay as wire-shape coverage of the mock mirror.
   it('GET /billing/subscription keeps the {subscription:null} shape detectable after peeling (demo seed has no subscription)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/subscription?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // {subscription:null} survives the envelope peel intact —
-    // resources/billing fetchSubscription digs and normalizes it.
+    // {subscription:null} survives the envelope peel intact — a valid state,
+    // never a 404.
     const peeled = peelEnvelope<Record<string, unknown>>(res.json())
     expect('subscription' in peeled).toBe(true)
     expect(peeled.subscription).toBeNull()
@@ -362,7 +398,7 @@ describe('billing & observability', () => {
     expect(res.statusCode).toBe(201)
     const raw = res.json() as { success: boolean; data: { sessionId: string; url: string; customerId: string } }
     expect(raw.success).toBe(true)
-    // Relative url loops the demo flow back in-page (?checkout=success).
+    // Relative url keeps the demo redirect same-origin instead of leaving the mock.
     expect(raw.data.url).toBe('/billing?checkout=success')
     const session = peelEnvelope<{ sessionId: string; url: string; customerId: string }>(res.json())
     expect(session.sessionId).toBe('mock_cs_1')
@@ -391,6 +427,18 @@ describe('billing & observability', () => {
     const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     expect(peelEnvelope<{ canceled: boolean }>(res.json()).canceled).toBe(true)
+  })
+
+  it('GET /training/limits carries only the single concurrency ceiling (no plan tier, no entitlement flags)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/training/limits?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // Dashboard's usage meter reads limits.concurrency.{limit,running} verbatim.
+    const limits = dig<{ concurrency: { limit: number; running: number } }>(res.json(), 'limits')
+    expect(Object.keys(limits)).toEqual(['concurrency'])
+    expect(limits.concurrency.limit).toBeGreaterThan(0)
+    expect(limits.concurrency.running).toBeGreaterThanOrEqual(0)
   })
 
   it('observability usage returns the three-domain breakdown + advancedAccess gate', async () => {
@@ -847,5 +895,51 @@ describe('hub import (ADR-0026)', () => {
     })
     expect(t.res.statusCode).toBe(409)
     expect((t.res.json() as { error: { code: string } }).error.code).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
+  })
+})
+
+describe('acquisition — launch grant (ADR-0037)', () => {
+  it('POST /acquisition/launch-grant grants ¥50 once, then answers existing — a refusal is never a 5xx', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const before = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
+    const beforeBody = peelEnvelope<{ balance: { balanceCents: number }; grantCents: number }>(before.res.json())
+    expect(beforeBody.grantCents).toBe(0)
+
+    const first = await callAsync(db, 'POST', `/acquisition/launch-grant?orgId=${ORG}`, {
+      cookie,
+      body: { channel: 'landing', source: 'togence-blog' },
+    })
+    expect(first.res.statusCode).toBe(200)
+    const issued = peelEnvelope<{ granted: boolean; grantId: string | null; reason: string }>(first.res.json())
+    expect(issued).toMatchObject({ granted: true, reason: 'issued' })
+    expect(issued.grantId).toBeTruthy()
+    expect(db.launchGrants[0]).toMatchObject({ orgId: ORG, amountCents: 5_000, channel: 'landing', source: 'togence-blog' })
+
+    // Idempotent: the second call is the recorded no-op, still a 200 decision.
+    const again = await callAsync(db, 'POST', `/acquisition/launch-grant?orgId=${ORG}`, { cookie, body: {} })
+    expect(again.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ granted: boolean; grantId: string | null; reason: string }>(again.res.json())).toMatchObject({
+      granted: false,
+      grantId: null,
+      reason: 'existing',
+    })
+    expect(db.launchGrants.length).toBe(1)
+
+    // The grant rides BESIDE the paid balance — its own figure, never blended in.
+    const after = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
+    const afterBody = peelEnvelope<{ balance: { balanceCents: number }; grantCents: number; receivableCents: number }>(after.res.json())
+    expect(afterBody.grantCents).toBe(5_000)
+    expect(afterBody.balance.balanceCents).toBe(8_875_000)
+    expect(afterBody.receivableCents).toBe(0)
+  })
+
+  it('POST /acquisition/launch-grant without ?orgId= is a 400 core.INVALID_ARGUMENT', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', '/acquisition/launch-grant', { cookie, body: {} })
+    expect(res.statusCode).toBe(400)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 })

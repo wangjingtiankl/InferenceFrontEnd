@@ -42,8 +42,15 @@ export default defineConfig(({ mode }) => {
         '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/orders': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/balances': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/acquisition': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/audit': 'http://localhost:3000',
-        '/notifications': 'http://localhost:3000',
+        // /notifications is a CONSOLE ROUTE now (the inbox page), on top of the
+        // API prefix — so it needs the same bypass as /billing and friends: a
+        // document navigation (Accept: text/html) must fall through to the SPA,
+        // while the inbox's fetch calls still proxy. Without it a reload of
+        // /notifications is proxied to the backend (nginx.conf already rewrites
+        // text/html navigations for this prefix the same way).
+        '/notifications': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/webhooks': 'http://localhost:3000',
         '/health': 'http://localhost:3000',

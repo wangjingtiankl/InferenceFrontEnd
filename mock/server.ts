@@ -1,5 +1,5 @@
 // Mock API middleware — mounted inside Vite's dev/preview server before the
-// proxy, so with VITE_MOCK=true the 26 API prefixes never reach :3000.
+// proxy, so with VITE_MOCK=true the 27 API prefixes never reach :3000.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { matchRoute, parseCookies, readBody, fail, json, type Ctx, type Route } from './router.js'
@@ -8,10 +8,11 @@ import type { Db } from './db.js'
 import { coreRoutes } from './handlers/core.js'
 import { registryRoutes } from './handlers/registry.js'
 import { mlopsRoutes } from './handlers/mlops.js'
+import { acquisitionRoutes } from './handlers/acquisition.js'
 import { gatewayRoutes } from './handlers/gateway.js'
 
 export const API_PREFIXES = [
-  '/auth', '/orgs', '/billing', '/orders', '/balances', '/audit', '/notifications', '/api-keys', '/webhooks',
+  '/auth', '/orgs', '/billing', '/orders', '/balances', '/acquisition', '/audit', '/notifications', '/api-keys', '/webhooks',
   '/health', '/ready', '/models', '/deployments', '/training', '/eval', '/datasets', '/gpu',
   '/sizing', '/dispatch', '/pool', '/queue', '/quantization', '/v1', '/observability',
   '/artifacts', '/hub-import',
@@ -99,7 +100,7 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
 }
 
 export function allRoutes(): Route[] {
-  return [...coreRoutes, ...registryRoutes, ...mlopsRoutes, ...gatewayRoutes]
+  return [...coreRoutes, ...registryRoutes, ...mlopsRoutes, ...acquisitionRoutes, ...gatewayRoutes]
 }
 
 async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {

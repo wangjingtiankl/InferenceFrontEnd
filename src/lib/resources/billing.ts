@@ -24,8 +24,6 @@ export const billingKeys = {
   storage: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'storage', from, to] as const,
   /** Dashboard month rollup. */
   inferenceMonth: (label: string) => (orgId: string | null) => ['billing', orgId, 'inference-month', label] as const,
-  /** Subscription singleton (GET /billing/subscription). */
-  subscription: (orgId: string | null) => ['billing', orgId, 'subscription'] as const,
   /** Inference lines first page: filter params follow the leaf. */
   inferenceLines: (from: string, to: string, kind: string, deploymentId: string) => (orgId: string | null) =>
     ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
@@ -93,68 +91,24 @@ export async function fetchTrainingEstimate(
   return w.estimate ?? w
 }
 
-// ── Subscription (Alipay checkout) ─────────────────────────────────────────
-// Framework module-billing routes — now in openapi.yaml (Subscription/
-// CheckoutSession schemas); types come from the generated contract.
+// ── Wallet top-up (the only funding instrument, ADR-0036 decision 5) ────────
+// The subscription surface (GET /billing/subscription, POST /billing/checkout,
+// POST /billing/cancel) is retired in-place on the backend and no longer
+// consumed here: a plan carries no price and no rate, and funding a balance is
+// POST /billing/topup.
 
-export const ALIPAY_PROVIDER = 'alipay'
-// ADR-0028 planMap (backend composition.ts): alipay accepts price_payg_monthly→payg
-// and price_committed_monthly→committed; the mock provider accepts price_mock/
-// price_mock_committed (dev backends without ALIPAY_*). 'price_pro_monthly' was
-// the retired ¥0.01 acceptance id — checkout with it answers 400 billing.INVALID_PRICE.
-export const CHECKOUT_PRICE_IDS = {
-  payg: { alipay: 'price_payg_monthly', mock: 'price_mock' },
-  committed: { alipay: 'price_committed_monthly', mock: 'price_mock_committed' },
-} as const
-export type CheckoutPlan = keyof typeof CHECKOUT_PRICE_IDS
-
-/** Pick provider+priceId from the capabilities payment slot. Real providers win
- *  over 'mock'; null when no usable provider is registered. */
-export function resolveCheckout(paymentProviders: string[], plan: CheckoutPlan): { provider: string; priceId: string } | null {
-  const provider = (['alipay', 'mock'] as const).find((p) => paymentProviders.includes(p))
-  return provider ? { provider, priceId: CHECKOUT_PRICE_IDS[plan][provider] } : null
-}
-
-/** GET /billing/subscription row. Null when the org has no subscription
- *  (a 200 with `{ subscription: null }`, never a 404). */
-export type Subscription = components['schemas']['Subscription']
-
-/** POST /billing/checkout → 201. `url` is the Alipay cashier redirect
- *  (alipay.trade.page.pay) — navigate with window.location.assign. */
+/** POST /billing/topup → 201 {checkout: {sessionId, url, customerId}}. `url` is
+ *  the Alipay cashier redirect — navigate with window.location.assign; the
+ *  confirmed trade credits the org's pooled balance (GET /balances).
+ *  Amount bounds enforced server-side (¥10..¥50,000). */
 export type CheckoutSession = components['schemas']['CheckoutSession']
 
-export async function fetchSubscription(orgId: string): Promise<Subscription | null> {
-  // Wire: { subscription: Subscription | null } — null until the first checkout.
-  return (await apiFetch<{ subscription: Subscription | null }>('/billing/subscription', { orgId })).subscription
-}
-
-/** All four fields are required by the backend (z.string().url() for the URLs —
- *  pass absolute origins, e.g. `${window.location.origin}/billing?checkout=success`). */
-export function createCheckoutSession(
-  orgId: string,
-  input: { priceId: string; provider: string; successUrl: string; cancelUrl: string },
-): Promise<CheckoutSession> {
-  return apiFetch<CheckoutSession>('/billing/checkout', {
-    method: 'POST',
-    orgId,
-    body: JSON.stringify(input),
-  })
-}
-
-/** Backend cancels via alipay.trade.close — resolves the subscription from
- *  session+org, takes no body. May throw a business error when the trade is
- *  already closed; surface via toast at the call site. */
-export async function cancelSubscription(orgId: string): Promise<void> {
-  await apiFetch('/billing/cancel', { orgId, method: 'POST' })
-}
-
-// ── Wallet top-up (PAYG prepaid usage balance) ─────────────────────────────
-// POST /billing/topup → 201 {checkout: {sessionId, url, customerId}} — same
-// Alipay cashier redirect as subscription checkout; the confirmed trade
-// credits the org's pooled balance (GET /balances) instead of activating a
-// plan. Amount bounds enforced server-side (¥10..¥50,000).
-
-/** Peeled shape of GET /balances — null until the first top-up lands. */
+/** Peeled shape of GET /balances — {balance: null} until the first top-up lands.
+ *  `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
+ *  ledger from the paid balance, always drawn first, expiring if unused — so it
+ *  is surfaced as its own figure and never added into `balance.balanceCents`.
+ *  `receivableCents` is the legacy 欠费 figure; it gates nothing.
+ *  The wire carries no grant expiry date — the UI must not invent one. */
 export interface WalletBalance {
   id: string
   orgId: string
@@ -166,9 +120,9 @@ export interface WalletBalance {
 
 export async function fetchWalletBalance(
   orgId: string,
-): Promise<{ balance: WalletBalance | null; receivableCents: number }> {
-  const res = await apiFetch<{ balance: WalletBalance | null; receivableCents?: number }>('/balances', { orgId })
-  return { balance: res.balance, receivableCents: res.receivableCents ?? 0 }
+): Promise<{ balance: WalletBalance | null; grantCents: number; receivableCents: number }> {
+  const res = await apiFetch<{ balance: WalletBalance | null; grantCents?: number; receivableCents?: number }>('/balances', { orgId })
+  return { balance: res.balance, grantCents: res.grantCents ?? 0, receivableCents: res.receivableCents ?? 0 }
 }
 
 export function createWalletTopup(

@@ -23,9 +23,10 @@ export function QuoteForm({ w }: { w: DeployWizard }) {
 
   return (
     <>
-      {/* Monthly quote (issue 11 item 4) — plan-units estimate on the
-          occupancy basis: platformFee + GPU usage, billed GPU-hours.
-          Volume is customer-stated; the figure has no per-unit rates. */}
+      {/* Monthly quote (ADR-0036) — billed card-hours × the deployment band's
+          one published rate on the `ready` → release window. The volume is
+          customer-stated; the figure carries no per-unit rate, and the cold
+          start is reported but never charged. */}
       <div className="border-t border-enterprise-border pt-3">
         <div className="text-sm font-semibold text-enterprise-text">{t('deployments.quote.title')}</div>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -53,11 +54,11 @@ export function QuoteForm({ w }: { w: DeployWizard }) {
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-base font-semibold tabular-nums text-enterprise-text">{formatPrice(quote.monthlyTotalCny, { locale })}</span>
               <span className="text-enterprise-muted">{t('deployments.quote.perMonth')}</span>
-              <span className="text-enterprise-subtle">· {quote.deployment.gpuType}×{quote.deployment.gpuCount} · {t('deployments.quote.gpuHours', { hours: quote.billedGpuHoursPerMonth })}</span>
+              <span className="text-enterprise-subtle">· {quote.deployment.gpuType}×{quote.deployment.gpuCount} · {t('deployments.quote.cardHours', { hours: quote.billedGpuHoursPerMonth })}</span>
             </div>
             <div className="flex flex-wrap gap-3 text-enterprise-muted">
-              <span>{t('deployments.quote.feeLine', { fee: formatPrice(quote.platformFeeCnyPerMonth, { locale }), plan: quote.plan })}</span>
-              <span>{t('deployments.quote.usageLine', { usage: formatPrice(quote.gpuUsageCnyPerMonth, { locale }) })}</span>
+              <span>{t('deployments.quote.bandRate', { gpuType: quote.deployment.gpuType })}</span>
+              <span>{t('deployments.quote.coldStart', { seconds: Math.round(quote.breakdown.coldStartGpuSecondsPerMonth) })}</span>
             </div>
             {quote.warnings.length ? <p className="leading-5 text-enterprise-subtle">{quote.warnings.join(' ')}</p> : null}
           </div>

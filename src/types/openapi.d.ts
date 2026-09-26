@@ -1416,7 +1416,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Monthly cost estimate (CNY/month incl. the plan's platform fee) against a stated volume, on the ADR-0027 occupancy basis — no provider identity, source cost, or per-unit rates */
+        /** Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the published per-band card-hour rate on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); no provider identity and no source cost */
         post: {
             parameters: {
                 query: {
@@ -1433,11 +1433,6 @@ export interface paths {
                         detection: components["schemas"]["DetectionResult"];
                         /** @description Same fields as POST /sizing/plan overrides */
                         overrides?: Record<string, never>;
-                        /**
-                         * @description Plan to quote; defaults to the org's effective plan
-                         * @enum {string}
-                         */
-                        plan?: "free" | "trial" | "payg" | "committed";
                         volume: {
                             requestsPerMonth: number;
                             /** @description Or state avgPromptTokensPerRequest + avgCompletionTokensPerRequest */
@@ -1454,7 +1449,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Monthly quote — monthly figures + billed GPU-hours only (plan units, never a per-unit rate) */
+                /** @description Monthly quote — monthly CNY figures + billed card-hours only (1 card-hour = 1 GPU-hour; never a per-unit rate, no provider identity, no source cost) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1463,20 +1458,22 @@ export interface paths {
                         "application/json": {
                             success?: boolean;
                             quote?: {
-                                plan?: string;
-                                /** @enum {string} */
-                                pricingBasis?: "list" | "passthrough";
-                                platformFeeCnyPerMonth?: number;
+                                /** @description Billed card-hours × the deployment band's published card-hour rate (CNY/month) */
                                 gpuUsageCnyPerMonth?: number;
+                                /** @description Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036) */
                                 monthlyTotalCny?: number;
+                                /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H, ADR-0036) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
                                 breakdown?: {
-                                    servingGpuSecondsPerMonth?: number;
-                                    cycleOverheadGpuSecondsPerMonth?: number;
+                                    /** @description Chargeable seconds per month — the runtime `ready` → release window */
+                                    billedGpuSecondsPerMonth?: number;
+                                    /** @description Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3) */
+                                    coldStartGpuSecondsPerMonth?: number;
                                 };
                                 assumptions?: string[];
                                 warnings?: string[];
@@ -2102,7 +2099,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap, overdue terms, receivables cap, or exhausted pool) */
+                /** @description Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -2261,7 +2258,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Org's effective plan + training concurrency limit/running count + gpu_consumption grant — read surface for usage meters */
+        /** Org's training concurrency limit/running count — read surface for usage meters */
         get: {
             parameters: {
                 query: {
@@ -2356,16 +2353,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Plan lacks gpu_consumption (eval.PLAN_FEATURE_REQUIRED) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Balance gate refused (overdue terms / receivables cap / exhausted pool — eval.QUOTA_EXCEEDED) */
+                /** @description Admission refused — balance cannot cover the projected cycle or the org GPU cap is reached (ADR-0036 decision 5: no plan grant, no receivables; eval.QUOTA_EXCEEDED) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -2564,7 +2552,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Purchase a Reserved Capacity reservation (ADR-0029; charged via contract-settlement drawdown; idempotencyKey required) */
+        /** Purchase a Reserved Capacity reservation — RETIRED product (ADR-0036): nothing here is purchasable; held capacity is internal (pin mode + on-demand-only sourcing) */
         post: {
             parameters: {
                 query: {
@@ -2601,7 +2589,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Balance gate refused (overdue terms / receivables cap / exhausted pool) */
+                /** @description Balance gate refused — exhausted balance (zero-advance: consumption stops at zero; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -3447,7 +3435,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404). receivableCents = what the org still owes (grace-class debt included; the next credit settles it) */
+        /** The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404). grantCents = the drawable GRANT balance, reported as its OWN figure and never blended into the paid balance (ADR-0037 decision 6: granted value expires, is never refundable and is never invoiced); grants are always drawn before the paid pool. receivableCents = legacy unfunded remainder; the grace and receivable-cap branches are retired (ADR-0036 decision 5: under zero advance a receivable is capacity the platform already paid for) */
         get: {
             parameters: {
                 query: {
@@ -3467,7 +3455,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             balance: components["schemas"]["ContractBalance"];
-                            /** @description Σ charge_cents − Σ credit amount_cents, floored at 0 — the wallet '欠费' figure */
+                            /** @description Drawable grant remainder in CNY cents — Σ(active grant face value − its ledger debits), lazy expiry applied. Drawn FIRST by the next settled charge; never refundable, never invoiced, and a lapsed grant reads as zero with its unconsumed value recorded as breakage (ADR-0037 decisions 2, 6, 7) */
+                            grantCents: number;
+                            /** @description Σ (charge_cents − grant_debited_cents) − Σ credit amount_cents, floored at 0 — the wallet '欠费' figure. The grant leg is excluded (granted value is owed by nobody: ADR-0037 decision 6). No new receivable accrues under zero advance (ADR-0036 decision 5): legacy rows only */
                             receivableCents: number;
                         };
                     };
@@ -3525,6 +3515,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the org's licences, newest first (lazy expiry applied on read — no sweeper writes the table) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            licences?: components["schemas"]["ContractLicence"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Issue (and thereby deliver) a licence against a SETTLED order — priced per named environment-year plus the maintenance annex. Refuses unless the order's payment has settled (LICENCE_PAYMENT_NOT_SETTLED — a settlement gate, never a balance gate), the unit price reconciles with the order's authoritative amount (LICENCE_PRICE_MISMATCH), the order carries no licence yet (LICENCE_ALREADY_ISSUED), the delivery form is offered today (LICENCE_DELIVERY_FORM_NOT_OFFERED — form (b) only), and a signing key is configured (LICENCE_SIGNING_KEY_MISSING / LICENCE_SIGNING_KEY_INVALID — there is no unsigned fallback). The returned `artefact` is the signed inferenceandtrain/licence@1 document, stored verbatim and never re-signed */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IssueLicenceInput"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            licence?: components["schemas"]["ContractLicence"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description ORDER_NOT_FOUND — nonexistent or foreign-org order */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description LICENCE_PAYMENT_NOT_SETTLED, LICENCE_PRICE_MISMATCH, LICENCE_ALREADY_ISSUED or LICENCE_DELIVERY_FORM_NOT_OFFERED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description LICENCE_SIGNING_KEY_MISSING or LICENCE_SIGNING_KEY_INVALID — misconfiguration; issuance refuses rather than emitting an unverifiable artefact */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/licences/{licenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one licence in the org's scope (cross-org is 404, no existence leak); a licence past term_end READS as status 'expired' */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    licenceId: components["parameters"]["LicenceIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            licence?: components["schemas"]["ContractLicence"];
+                        };
+                    };
+                };
+                /** @description LICENCE_NOT_FOUND — nonexistent or foreign-org */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acquisition/launch-grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue the ¥50 launch grant for this org (ADR-0037 decision 3) — idempotent per org. Refuses inside the phone + IP issuance envelope; a refusal is a recorded analytics fact, never a 5xx (the CTA keeps working). Records the CTA/signup attribution WITH the grant (channel/source) so the grant→top-up measurement has a denominator, and pairs the credit with its capability leg on one shared expiry (ADR-0037 decision 5 — a credit with no capability beside it is unsellable dead weight). The grant is never refundable, never invoiced, and never enters the paid-balance ledger. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Low-cardinality attribution channel — recorded beside the grant, never an authorization input
+                         * @default unknown
+                         * @enum {string}
+                         */
+                        channel?: "landing" | "docs" | "console" | "referral" | "partner" | "ops" | "unknown";
+                        /** @description utm_source / referrer slug — sanitized to a bounded slug; an unusable value is dropped, never a 400 */
+                        source?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The issuance decision. granted=true once per org; every later call is the idempotent no-op granted=false, reason=existing */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            data: {
+                                /** Format: uuid */
+                                orgId: string;
+                                granted: boolean;
+                                /** @description The issued org_credit_grants row — null when nothing was issued */
+                                grantId: string | null;
+                                /**
+                                 * @description issued = the ¥50 grant now exists; existing = idempotent no-op, this org already holds its grant (NOT a refusal); phone_limit = this phone already holds a launch grant; ip_limit = this source address claimed one inside the window; no_identity = the caller holds no OTP-verified phone, the only identity this product has
+                                 * @enum {string}
+                                 */
+                                reason: "issued" | "existing" | "phone_limit" | "ip_limit" | "no_identity";
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/subscription": {
         parameters: {
             query?: never;
@@ -3532,7 +3738,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The org's current subscription — { subscription: null } until the first checkout lands (a valid state, NOT a 404) */
+        /** The org's legacy subscription row — { subscription: null } until the first checkout lands (a valid state, NOT a 404). RETIRED by ADR-0036: a subscription is not a pricing surface */
         get: {
             parameters: {
                 query: {
@@ -3562,7 +3768,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the org's plan (upgrade/downgrade) — subscription resolved from session user + org */
+        /** Change the org's plan (upgrade/downgrade) — RETIRED (ADR-0036): the plan carries no price and no rate; subscription resolved from session user + org */
         patch: {
             parameters: {
                 query: {
@@ -3576,7 +3782,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Target internal plan name (payg | committed) */
+                        /** @description Target internal plan name (payg | committed) — a legacy entitlement label, not a pricing basis (ADR-0036) */
                         plan: string;
                     };
                 };
@@ -3623,7 +3829,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a provider checkout session — upserts the org's subscription row to pending; provider must be a wired key (mock locally, alipay on staging) */
+        /** RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay on staging) */
         post: {
             parameters: {
                 query: {
@@ -3637,7 +3843,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description planMap keys: price_mock | price_mock_committed (mock), price_payg_monthly | price_committed_monthly (alipay/wechat_pay) */
+                        /** @description Retired plan-price key namespace — planMap keys price_mock | price_mock_committed (mock) and price_payg_monthly | price_committed_monthly (alipay/wechat_pay) name plan prices retired by ADR-0036. The live funding route is POST /billing/topup with price_topup_c<amountCents> */
                         priceId: string;
                         /** @description Wired provider key: mock | alipay | wechat_pay */
                         provider: string;
@@ -3657,7 +3863,7 @@ export interface paths {
                         "application/json": components["schemas"]["CheckoutSession"];
                     };
                 };
-                /** @description billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in planMap or billing_prices) */
+                /** @description billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in the retired planMap or billing_prices) — retired-path validation (ADR-0036) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3683,7 +3889,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** PAYG wallet top-up — Alipay checkout for a prepaid usage credit; the confirmed trade credits the org's pooled balance (GET /balances), never a subscription */
+        /** Prepaid balance top-up — the funding path (ADR-0036) is an Alipay checkout for a balance credit; the confirmed trade credits the org's pooled balance (GET /balances), never a subscription */
         post: {
             parameters: {
                 query: {
@@ -3752,7 +3958,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel the org's subscription — no body; the row is resolved from session user + org */
+        /** Cancel the org's legacy subscription — RETIRED (ADR-0036); no body; the row is resolved from session user + org */
         post: {
             parameters: {
                 query: {
@@ -3800,7 +4006,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Org-scoped rows of billing_prices — NOTE: this is the admin-seeded price table (empty until seeded), NOT the checkout planMap. Envelope meta carries {page,pageSize,total} */
+        /** Org-scoped rows of billing_prices — NOTE: this is the admin-seeded plan-price table (empty until seeded), NOT the checkout planMap. RETIRED as a purchasable price list by ADR-0036 — the published prices are the per-band card-hour rates. Envelope meta carries {page,pageSize,total} */
         get: {
             parameters: {
                 query: {
@@ -4190,10 +4396,14 @@ export interface paths {
                                 gpuCount?: number;
                                 billedGpuSeconds?: number;
                                 costCny?: number;
+                                /** @description Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3) */
                                 isColdStart?: boolean;
                                 forwardPassSeconds?: number | null;
+                                /** @description Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3) */
                                 coldStartSeconds?: number | null;
+                                /** @description Per-request serving seconds on the cycle — billed on the request line */
                                 activeSeconds?: number | null;
+                                /** @description Idle inside the runtime `ready` window — the card is held warm for the org, so it is billed */
                                 idleSeconds?: number | null;
                                 /** Format: date-time */
                                 billedAt?: string;
@@ -4449,7 +4659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cost usage breakdown (inference/training GPU-seconds + storage CNY) with advancedAccess feature gate */
+        /** Cost usage breakdown (inference/training GPU-seconds + storage CNY); advancedAccess is granted to every org (ADR-0036 decision 4) */
         get: {
             parameters: {
                 query: {
@@ -4498,7 +4708,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read cold-start SLA webhook config (committed plan */
+        /** Read cold-start SLA webhook config (free to every consuming org — ADR-0036 decision 4 / issue 29) */
         get: {
             parameters: {
                 query: {
@@ -4518,16 +4728,9 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description plan feature required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
-        /** Upsert cold-start SLA webhook (committed plan */
+        /** Upsert cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29) */
         put: {
             parameters: {
                 query: {
@@ -4555,17 +4758,10 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description plan feature required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         post?: never;
-        /** Delete cold-start SLA webhook (committed plan */
+        /** Delete cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29) */
         delete: {
             parameters: {
                 query: {
@@ -4580,13 +4776,6 @@ export interface paths {
             responses: {
                 /** @description deleted */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description plan feature required */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4613,7 +4802,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Per-deployment cold-start SLA report (committed plan */
+        /** Per-deployment cold-start SLA report (free to every consuming org — ADR-0036 decision 4 / issue 29) */
         get: {
             parameters: {
                 query: {
@@ -4628,13 +4817,6 @@ export interface paths {
             responses: {
                 /** @description report */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description plan feature required */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4767,6 +4949,117 @@ export interface paths {
                     content?: never;
                 };
                 429: components["responses"]["RateLimited"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The session user's notifications in the org, newest first. Cursor-paginated on the notification id — pass the previous page's nextCursor back as ?cursor= for the next page. status=all returns read and unread together, which is what the console's inbox shows; unread is a visual state of the item (readAt IS NULL), not a separate resource. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description unread = read_at IS NULL AND archived_at IS NULL; read = read_at IS NOT NULL AND archived_at IS NULL; archived = archived_at IS NOT NULL; all = no filter */
+                    status?: "unread" | "read" | "archived" | "all";
+                    limit?: number;
+                    /** @description Last seen notification id from the previous page */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description This page of the inbox plus the cursor for the next one (null when exhausted) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                inbox: components["schemas"]["Notification"][];
+                                nextCursor: string | null;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one notification read (sets read_at). Idempotent: an already-read notification is a no-op, not an error. Scoped to the session user AND the org — another user's notification is a 404, indistinguishable from a nonexistent one. No request body: the target is the path param and the tenant is ?orgId=. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */
+                    notificationId: components["parameters"]["NotificationIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The notification is read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                /** @enum {boolean} */
+                                read: true;
+                            };
+                        };
+                    };
+                };
+                /** @description notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -4977,19 +5270,13 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description Org's effective plan, resolved training concurrency limit vs current running count, and the gpu_consumption grant flag — same resolution path startJob uses (GET /training/limits) */
+        /** @description Org's training concurrency limit vs current running count — same resolution path startJob uses (GET /training/limits). The per-plan tier map and the entitlement flags this shape used to carry are retired (ADR-0036): one ceiling applies to every org. */
         TrainingLimits: {
-            /** @enum {string} */
-            plan: "free" | "trial" | "payg" | "committed";
             concurrency: {
-                /** @description Per-plan concurrent-job cap (free/trial/payg/committed → free/paid/enterprise tiers) */
+                /** @description Per-org concurrent-job cap (single platform ceiling, TRAINING_CONCURRENCY_LIMIT) */
                 limit: number;
                 /** @description Org's current active (non-terminal) job count */
                 running: number;
-            };
-            features: {
-                /** @description gpu_consumption entitlement — false means GPU-consuming surfaces refuse */
-                gpuConsumption: boolean;
             };
         };
         QuantizationOption: {
@@ -5085,8 +5372,12 @@ export interface components {
             orgId: string;
             /** @description Contracted amount, CNY cents */
             amountCents: number;
-            /** @example committed */
+            /**
+             * @description Legacy plan label recorded on the contract — bookkeeping only, never a pricing basis (ADR-0036). The order → prepaid balance → drawdown → 发票 path itself survives (ADR-0030, ADR-0038)
+             * @example committed
+             */
             plan: string;
+            /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
             reservationId?: string | null;
             /** @description NULL = prepay (confirm settles immediately); set = terms order */
             settlementPeriodDays?: number | null;
@@ -5096,7 +5387,7 @@ export interface components {
             taxId?: string | null;
             /** @enum {string} */
             state: "draft" | "confirmed" | "settled" | "cancelled";
-            /** @description Computed: confirmed order on terms past its settlement interval. Never persisted; also enforced — the consumption gate refuses while true */
+            /** @description Computed: confirmed order on terms past its settlement interval. Never persisted. Retired as a consumption-gate branch by ADR-0036 decision 5 — exposure is derived from the order and its signed mandate (ADR-0038) */
             overdue: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -5127,7 +5418,7 @@ export interface components {
             expiresAt: string | null;
             /** @enum {string} */
             state: "active" | "expired" | "breakage";
-            /** @description Computed: org has a confirmed terms order past its settlement interval. Never persisted; also enforced by the consumption gate */
+            /** @description Computed: org has a confirmed terms order past its settlement interval. Never persisted. Retired as a consumption-gate branch by ADR-0036 decision 5 — exposure is contract-derived (ADR-0038) */
             overdue: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -5150,7 +5441,9 @@ export interface components {
         };
         CreateContractOrderInput: {
             amountCents: number;
+            /** @description Legacy plan label — bookkeeping only, not a pricing basis (ADR-0036) */
             plan: string;
+            /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
             reservationId?: string;
             /** @description Omit for a prepay order (confirm = paid) */
             settlementPeriodDays?: number;
@@ -5169,6 +5462,78 @@ export interface components {
              * @description Defaults to now
              */
             receivedAt?: string;
+        };
+        ContractLicence: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            /** @description The contract order the licence is sold on — an order's settled money buys exactly ONE licence (a renewal is a new order), and the order's amountCents is the authoritative money figure (the unit price below must reconcile with it) */
+            orderId: string;
+            /**
+             * @description ADR-0039 decision 2. Both are enumerated; only 'fully_private_deployment' is issued today (form (a) needs in-boundary gateway packaging that does not exist). The value is copied verbatim into every environment in the signed artefact
+             * @enum {string}
+             */
+            deliveryForm: "customer_boundary_data_plane" | "fully_private_deployment";
+            /** @description The NAMED environments licensed, at least one, unique — the noun the price is per (prod + staging = two environment-years) */
+            environments: string[];
+            /**
+             * Format: date-time
+             * @description Term start, inclusive. The term is a whole number of calendar years (the price basis is the environment-year)
+             */
+            termStart: string;
+            /**
+             * Format: date-time
+             * @description Term end, exclusive: at this instant the licence reads 'expired' (lazy, on the read paths — nothing writes it in the background)
+             */
+            termEnd: string;
+            /** @description Contracted unit price, CNY cents per named environment per year — a record of the contract term; the ORDER's amount is the authoritative figure. Issuance refuses unless unit × environments × term years = order.amountCents */
+            annualPriceCentsPerEnvironment: number;
+            /** @enum {string} */
+            currency: "CNY";
+            /** @description The maintenance annex this licence is bound to (scope, cadence, support channel) */
+            maintenanceAnnexVersion: string;
+            /** @description The artefact version delivered under this licence */
+            deliveredArtefactVersion: string;
+            /**
+             * @description 'delivered' is the only issuance state (issuance IS delivery — the gate refuses issuance before the order's payment settled). 'expired' is written lazily by the read paths
+             * @enum {string}
+             */
+            status: "delivered" | "expired";
+            /** @description The SIGNED inferenceandtrain/licence@1 document exactly as issued (payload + detached Ed25519 signature), stored verbatim and never re-signed. Verifiable offline by an independent party from the file plus the public key; expiry WARNS and breaks nothing (docs/licence-format.md) */
+            artefact: Record<string, never>;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IssueLicenceInput: {
+            /** @description The contract order — it must be 'settled' with recorded receipts covering its amount */
+            orderId: string;
+            /**
+             * @description Only 'fully_private_deployment' is offered today (409 LICENCE_DELIVERY_FORM_NOT_OFFERED otherwise)
+             * @enum {string}
+             */
+            deliveryForm: "customer_boundary_data_plane" | "fully_private_deployment";
+            /** @description The NAMED environments licensed (prod, staging, dr-beijing — unique) */
+            environments: string[];
+            /** Format: date-time */
+            termStart: string;
+            /**
+             * Format: date-time
+             * @description Must be an exact whole number of calendar years after termStart — the price basis is the environment-year
+             */
+            termEnd: string;
+            /** @description Unit price in CNY cents; must reconcile with the order's amount (409 LICENCE_PRICE_MISMATCH) */
+            annualPriceCentsPerEnvironment: number;
+            maintenanceAnnexVersion: string;
+            deliveredArtefactVersion: string;
+            /** @description Key id of the signing key — the verifier selects its public key by it (rotation = a new kid + a new key) */
+            kid: string;
+            /**
+             * Format: email
+             * @description Renewal/security contact, recorded as a signed claim
+             */
+            contactEmail?: string;
         };
         InvoiceRequest: {
             id: string;
@@ -5354,7 +5719,7 @@ export interface components {
              * @enum {string}
              */
             state: "active" | "cancelled";
-            /** @description The tenant's contracted purchase price — NOT upstream cost (that field never crosses the wire) */
+            /** @description Legacy-row read-back: the reservation's recorded price per GPU-hour — NOT upstream cost (that field never crosses the wire). Reserved Capacity is not a purchasable product and no reservation rate is published (ADR-0036) */
             priceCnyPerGpuHour: number;
             idempotencyKey?: string | null;
             /** @description Derived: state=active AND now within [startsAt, endsAt) */
@@ -5371,7 +5736,7 @@ export interface components {
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
-            /** @description REQUIRED — the purchase charges real money; a lost-response retry must replay to the same reservation */
+            /** @description REQUIRED — the (retired) purchase path charged real money; a lost-response retry must replay to the same reservation. Reserved Capacity is no longer purchasable (ADR-0036) */
             idempotencyKey: string;
         };
         HubImportResult: {
@@ -5397,7 +5762,7 @@ export interface components {
             /** @description null until the provider binds one (mock never does) */
             providerSubscriptionId: string | null;
             providerPriceId: string;
-            /** @description Internal plan name resolved from planMap (free | payg | committed) */
+            /** @description Internal plan name resolved from planMap (free | payg | committed) — a legacy label with no pricing meaning since ADR-0036 */
             plan: string;
             /** @enum {string} */
             status: "active" | "canceled" | "past_due" | "trialing" | "pending" | "incomplete" | "unpaid";
@@ -5433,9 +5798,9 @@ export interface components {
             provider: string;
             /** @description Provider-side price id — same namespace as checkout's priceId */
             providerPriceId: string;
-            /** @description Internal plan name (free | payg | committed) */
+            /** @description Internal plan name (free | payg | committed) — a legacy plan-price row; not a purchasable price list (ADR-0036) */
             plan: string;
-            /** @description Minor currency units per interval */
+            /** @description Minor currency units per interval — a retired plan price (ADR-0036); no plan price is purchasable */
             amount: number;
             currency: string;
             /** @example month */
@@ -5463,6 +5828,49 @@ export interface components {
             status: string;
             /** Format: uri */
             invoiceUrl?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Notification: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            /**
+             * Format: uuid
+             * @description The recipient. The inbox is per-user AND per-org.
+             */
+            userId: string;
+            /** @example billing.pool_reminder */
+            eventType: string;
+            sourceModule?: string | null;
+            /** @description Producer's idempotency key within eventType (the hub dedups on org+user+eventType+sourceId) */
+            sourceId?: string | null;
+            /** @example system */
+            category: string;
+            /** @example high */
+            priority: string;
+            title: string;
+            body: string;
+            /** @description Free-form payload persisted verbatim from the producer's send input and served as-is. A notice's call to action lives here: `actionUrl` is a console-relative path (e.g. /billing?topup=19.00) that the inbox renders as a link. There is no dedicated url column — this field IS the link's only carrier. */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            actorId?: string | null;
+            locale?: string | null;
+            /**
+             * Format: date-time
+             * @description NULL = unread
+             */
+            readAt?: string | null;
+            /** Format: date-time */
+            archivedAt?: string | null;
+            /** Format: date-time */
+            failedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Retention expiry; serialized as null when the row has no expiry
+             */
+            expiresAt?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -5534,8 +5942,11 @@ export interface components {
         JobIdPath: string;
         OrderIdPath: string;
         BalanceIdPath: string;
+        LicenceIdPath: string;
         ReservationIdPath: string;
         RunIdPath: string;
+        /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */
+        NotificationIdPath: string;
     };
     requestBodies: never;
     headers: never;
