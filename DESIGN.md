@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-22
-verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
+last-verified: 2026-09-26
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 agent-audience: constraint
 ---
 
@@ -262,7 +262,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Do** animate only `transform` + `opacity` (with `will-change`), tiered `150/220/360ms` (`ease-default cubic-bezier(0.25,0.1,0.25,1) / ease-enter 0.16,1,0.3,1 / ease-exit 0.4,0,1,1`), staggered `50ms` lists; gate behind `prefers-reduced-motion` (`0.01ms`).
 - **Do** vary spacing for rhythm — `section-gap:100px` between landing bands, dense `gap-3` inside cards, airy `py-16` between app sections.
 - **Do** reuse primitives: `cn()` is opaque `filter(Boolean).join(' ')`, no `clsx`/`tw-merge`; `JsonViewer`/`CopyableId` + `unwrap` for backend payloads, never `JSON.stringify` in JSX.
-- **Do** mirror 26-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
+- **Do** mirror the 27-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
 
 ### Don't:
 - **Don't** use warm-cream body backgrounds (`oklch L 0.84-0.97, C<0.06, hue 40-100`, names like `--paper/--cream/--sand/--bone/--linen`); body is `enterprise-bg` (`#fff` light / `#000` dark) — warmth is carried by typography/imagery, not global tint.

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-22
-verified-against: 65153c0d14f48be93072a6c8ae56f7dd6004f597
+last-verified: 2026-09-26
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 agent-audience: context
 ---
 
@@ -32,6 +32,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
 | Eval runs | two `completed` (contains-scored + judge-scored, fine-tune vs base, full comparison reports), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
+| Notifications | one `billing.pool_reminder` notice (`ntf_poolreminder0000000`, unread) carrying `data.actionUrl: /billing?topup=19.00` — the row that makes the inbox's action link demoable |
 
 State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the dev server also re-seeds.
 
@@ -39,7 +40,9 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 
 - **Cold start**: run inference against `llama-cold` → `503 COLD_START_IN_PROGRESS` + `Retry-After: 5`; the deployment turns ready after ~4s so the Playground's automatic retry succeeds. Deployments also cycle `ready → idle → scaling_down → scaled_to_zero` over ~10 minutes, so cold starts recur naturally.
 - **Rate limit**: put `/429` (or `/quota`) in the prompt → `429 TOKEN_RATE_LIMITED` (resp. `QUOTA_EXCEEDED`) + `Retry-After: 8`.
+- **Launch grant**: the console's signup CTA claims `POST /acquisition/launch-grant` once per org → `granted:true, reason:"issued"` (¥50); every later call answers `granted:false, reason:"existing"`, and both are 200s. The remainder shows up in Billing → 用量钱包 as its own 赠送额度 line beside the paid balance.
 - **Upload**: Models → upload file → init-upload hands out a same-origin `uploadUrl` (`/__mock/blob/{sha256}`); the middleware sink accepts the PUT and `complete` dedups by sha256. Files ≥ `MULTIPART_THRESHOLD` (128 MiB) exercise the `multipart/*` routes instead — `sign-parts` hands out `/__mock/blob-part/{uploadId}/{n}` URLs and the part sink stores etags until `complete`.
+- **Notifications inbox**: `/notifications` lists the seeded notice above; its action link renders from `data.actionUrl` and navigates to `/billing?topup=19.00` (pre-filled, clamped to the wallet's ¥10 minimum). The seed demonstrates the **carrier**, not live behaviour — the backend's refill reminder is switched off (`POOL_REMINDER_ENABLED = false`, 2026-09-26), so nothing generates a new notice. `inApp.url` is never the carrier: the hub drops it (backend `docs/frontend-contract.md` §8.3).
 
 ## Fidelity contract
 
@@ -54,9 +57,9 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 
 1. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 2. **OTP `Retry-After`** — `send-code` 429 carries `Retry-After: <remaining s>` so the console can show the resend countdown; `@saaskit/module-auth`'s real `OTP_RATE_LIMITED` throws with no retry hint, so production degrades to the static "try again later" copy.
-3. **`GET /training/limits` fixed plan** — always `{plan:'trial', concurrency:{limit:5}, features:{gpuConsumption:true}}`; the mock keeps no subscription/entitlement rows, so real plan resolution (`resolveEffectivePlan`) isn't simulated. `running` is computed live from active-state jobs.
+3. **`GET /observability/capabilities` slots** — the mock reports static fully-configured slots (`mock:false`, `payment:['alipay']`) instead of the backend's resolved provider config.
 
-Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), and `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body.
+Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body, and `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org — and `POST /sizing/quote` carries the ADR-0036 card-hour shape).
 
 ## Layout
 
@@ -71,9 +74,10 @@ mock/
 ├── testkit.ts          shared test harness (fake clock, seeded Db, request helpers)
 └── handlers/
     ├── util.ts         shared helpers (detectFromName, hashInt, org lookups)
-    ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications /audit /webhooks
+    ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox* /audit /webhooks
     ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
+    ├── acquisition.ts  /acquisition/launch-grant (ADR-0037 ¥50 launch grant, per-org idempotent)
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 

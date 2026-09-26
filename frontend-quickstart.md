@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-23
-verified-against: db3d0c9bcfd727160f29e2caefce860477471eaa
+last-verified: 2026-09-26
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 agent-audience: context
 ---
 
@@ -30,7 +30,7 @@ pnpm install
 pnpm db:setup                 # idempotent, collects @saaskit/* + ./migrations → saaskit_migrations
 pnpm dev                      # :3000  (tsx watch src/index.ts)
 # in another terminal — the console is a separate repo (backend no longer ships web/):
-cd F:/InferenceFrontEnd && pnpm dev   # :5173, proxies 26 prefixes to :3000 — cookie flows same-origin
+cd F:/InferenceFrontEnd && pnpm dev   # :5173, proxies 27 prefixes to :3000 — cookie flows same-origin
 curl http://localhost:3000/ready
 ```
 
@@ -50,7 +50,7 @@ Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding w
 cp .env.example .env            # ensure VITE_MOCK="true"
 pnpm dev                        # :5173 — banner prints demo credentials
 ```
-`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 26 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 27 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, the notifications inbox (`/notifications/inbox*`, with a seeded `billing.pool_reminder` notice whose `data.actionUrl` makes the action link demoable), and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 

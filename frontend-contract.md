@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-23
-verified-against: db3d0c9bcfd727160f29e2caefce860477471eaa
+last-verified: 2026-09-26
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 agent-audience: contract
 paths-scope: backend
 ---
@@ -400,7 +400,9 @@ Product-owned `invoicing` module routes consumed by the Billing page's 发票 se
 * Naming: deliberately NOT `/billing/invoices` — the framework `@saaskit/module-billing` owns that URL for its own provider-invoice listing; `/billing/invoice-requests` names what the product module actually creates (v1 only ever writes `status='requested'`; `requested → issued | voided` transitions belong to the human back-office flow).
 * Mock parity: `mock/handlers/mlops.ts` serves both routes; the seed carries a confirmed trade, a pending trade, and a confirmed trade that already has a seeded `requested` ledger row — so the table renders and every error path (404/400/409 + company-without-taxId 400) is demoable in `VITE_MOCK=true`.
 
-## 15. Subscription billing (console Billing page 订阅 section)
+## 15. Subscription billing — RETIRED (superseded by the balance funding path; console removal landed 2026-09-26)
+
+> **RETIRED 2026-09-24 by ADR-0036; the console-side removal landed 2026-09-26.** There is no subscription, no plan price and no recurring fee anywhere in the product. The console’s 订阅 section is gone (the 订阅 card and its hook were removed; `src/pages/billing/` now holds only the wallet card, its hooks and the estimate box), and the routes below are superseded: `GET /billing/subscription`, `POST /billing/checkout`, `POST /billing/cancel`, `PATCH /billing/subscription`. Funding the balance is `POST /billing/topup` (Alipay cashier, ¥10–¥50,000) → poll `GET /balances` until the credit lands, plus the contract-order path (ADR-0030); the full rule and the UI obligations are in the backend copy of this contract (`F:/InferenceAndTrain/docs/frontend-contract.md` §8.1). Everything below is the pre-cutover record, kept for history.
 
 Framework `@saaskit/module-billing` routes (summarized in `openapi.yaml` under `# ── Billing ──`). Resource module: `src/lib/resources/billing.ts`.
 
@@ -420,6 +422,19 @@ There is **no priceId discovery API** (`GET /billing/plans` reads the admin-seed
 | `payg` | `price_mock` | `price_payg_monthly` |
 | `committed` | `price_mock_committed` | `price_committed_monthly` |
 
-**Rule:** changing a planMap value on the backend (rotating a provider price object, repricing) REQUIRES updating `PLAN_PRICE` in the same release — a stale id fails checkout with 400 `billing.INVALID_PRICE`. `price_pro_monthly` is retired (was acceptance-only; removed in ADR-0028) and must never be sent.
+**The priceId/planMap table and this rule are retired (2026-09-26).** No `PLAN_PRICE` table belongs in `src/lib/resources/billing.ts` and the console sends no `priceId` — the money path is `POST /billing/topup` plus `GET /balances` (backend copy §8.1). Do not restore them.
 
-**Renewal & lapse semantics (2026-09-23, backend `billing-reconcile`):** Alipay `page.pay` is one-shot — no auto-renew. Renewal is just another `POST /billing/checkout`; the backend extends `currentPeriodEnd` from the previous period end (paid days are not truncated). Grants carry `expiresAt = currentPeriodEnd`; an expired subscription stops resolving its plan (`GET /billing/subscription` may still return the stale `status:'active'` row until the 60s lapse sweep cancels it — the console treats a past `currentPeriodEnd` as expired and shows the plan picker). Cancellation is end-of-period only — **paid amounts are not refunded**; ops refunds run via `scripts/refund-trade.ts` on the backend, there is no API.
+**Renewal and lapse do not exist (2026-09-26).** With the subscription gone there is no renewal, no `currentPeriodEnd`, and no lapse sweep to describe — the paragraph that stood here (one-shot Alipay `page.pay`, period extension, grant expiry, plan picker) is retired with the routes. Consumption stops at zero balance and resumes after a top-up credits; nothing is renewed and no paid amount is refunded through the product.
+
+## 16. Notifications inbox (console `/notifications` page)
+
+Framework `@saaskit/module-notifications-hub` routes, documented field-for-field in `openapi.yaml` (`Notification` schema, `# ── Notifications`). Resource module `src/lib/resources/notifications.ts`; page `src/pages/Notifications.tsx`.
+
+| Call | Response `data` | Notes |
+|---|---|---|
+| `GET /notifications/inbox?orgId=&status=&limit=&cursor=` | `{ inbox: Notification[], nextCursor: string \| null }` | Newest first. `status` = `unread \| read \| archived \| all` (default `all`); `limit` ≤ 100. Cursor-paginated on the notification id — pass `nextCursor` back as `?cursor=`. Per-user **and** per-org: the hub resolves the recipient from the session, so the console never names a user. |
+| `POST /notifications/inbox/{notificationId}/read?orgId=` | `{ read: true }` | Idempotent — already-read is a no-op, not an error. 404 `notifications.NOT_FOUND` for a nonexistent **or** another user’s notification (no existence leak). No request body. |
+
+* **The action link is `data.actionUrl`, console-relative.** A notice’s call to action lives in the hub-persisted top-level `data` object as `data.actionUrl`; the hub validates and **drops** `inApp.url`, so that field is never the link (normative rule: backend copy §8.3). The console accepts only `/…` — never `//host/…` or an absolute URL — and renders anything else as copy-only, so an inbox row can never become a redirect.
+* **Known gaps (backend ticket 35):** the page reads one 50-item page and ignores `nextCursor`, there is no mark-all-read and no unread nav badge, and nothing writes `archived_at`.
+* **The refill reminder is switched off** (`POOL_REMINDER_ENABLED = false`, 2026-09-26): the seeded `billing.pool_reminder` notice under `VITE_MOCK=true` (see `mock/README.md`) demonstrates the carrier, not live traffic.

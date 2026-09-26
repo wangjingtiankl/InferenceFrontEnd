@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-24
-verified-against: 3db572a5a72a78d34ae19ff6606c9e751f736b60
+last-verified: 2026-09-25
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 agent-audience: context
 ---
 
@@ -16,7 +16,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 
 ```bash
 corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, 26 prefixes → :3000
+pnpm dev                         # Vite :5173, 27 prefixes → :3000
 pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
@@ -26,13 +26,13 @@ pnpm sync:openapi                # sync backend openapi.yaml → root + public/,
 pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-char + types regen diff, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 26 prefixes
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 27 prefixes
 # in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
 **Env:** `cp .env.example .env` — `VITE_API_BASE=""` (same-origin via proxy, recommended) + `VITE_MOCK` (`"true"` = in-process backend mock, `mock/`; `"false"`/unset = real backend on :3000). Staging `https://api.staging.example.com` needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
 
-**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 26 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Server-level security headers ship by default (CSP `script-src 'self'` — the anti-FOUC theme bootstrap is external at `public/theme-init.js`; `connect-src 'self'` + optional `CSP_CONNECT_SRC` for cross-origin API/presigned-storage origins, else uploads break); `*.map` returns 404 publicly though maps stay in the image. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
+**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 27 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Server-level security headers ship by default (CSP `script-src 'self'` — the anti-FOUC theme bootstrap is external at `public/theme-init.js`; `connect-src 'self'` + optional `CSP_CONNECT_SRC` for cross-origin API/presigned-storage origins, else uploads break); `*.map` returns 404 publicly though maps stay in the image. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
 
 **Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
 
@@ -52,7 +52,7 @@ Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
+Browser :5173 --(Vite proxy 27 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
          --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
 ```
 
@@ -70,7 +70,7 @@ Browser :5173 --(Vite proxy 26 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 ## Key Files & Directories
 
-Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; 26 proxy prefixes authoritative in `vite.config.ts`.
+Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; 27 proxy prefixes authoritative in `vite.config.ts`.
 
 ## Code Conventions
 

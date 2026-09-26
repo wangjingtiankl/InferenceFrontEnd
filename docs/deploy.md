@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-09-23
-verified-against: db3d0c9bcfd727160f29e2caefce860477471eaa
+last-verified: 2026-09-25
+verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 ---
 
 # Deploy & Ops — Togence console
@@ -19,7 +19,7 @@ topology and ops checklist**.
 ```
 browser ──TLS──> [TLS terminator] ──HTTP──> frontend nginx :80 ──> static SPA
                                                     │
-                                                    └─> 26 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
+                                                    └─> 27 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
                                                                                   └─> PG / S3 / GPU
 ```
 
@@ -39,7 +39,7 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 - **Upstream resolves at request time**, not startup: `resolver 127.0.0.11`
   (Docker embedded DNS) + `set $backend` + `proxy_pass $backend`. Unresolvable
   upstream → `502`, not an nginx emerg exit; backend may start after frontend.
-- **API location**: `^/(26 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
+- **API location**: `^/(27 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
   `/models?x`, `/ready`, `/health`) proxy correctly instead of falling into the
   SPA fallback.
 - **Accept-based bypass**: requests with `Accept: text/html` to API prefixes are
