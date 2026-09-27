@@ -382,7 +382,7 @@ export function ModelDetail() {
             <div className="min-w-0 flex-1">
               <p className="text-xs font-mono text-enterprise-muted">{t('modelDetail.overview.title')}</p>
               <h1
-                className="mt-1 min-w-0 break-all font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance"
+                className="mt-1 min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text"
                 title={modelName}
               >
                 {modelName}
