@@ -2490,16 +2490,8 @@
     "reservationId": "Reservation ID (optional)",
     "createOrder": "Create order",
     "createRequiredHint": "Fill in amount and invoice title to create",
-    "payTitle": "Record payment receipt",
-    "paySubtitle": "Bank-transfer receipt — credits the pooled balance (the only credit driver).",
-    "payOrderLabel": "Order",
-    "payReference": "Transfer reference",
-    "payReferencePlaceholder": "bank ref / 流水号",
-    "payReferenceHint": "Idempotent per (order, reference) — a re-sent receipt no-ops.",
-    "paySubmit": "Record payment",
-    "confirm": "Confirm",
     "cancel": "Cancel",
-    "recordPayment": "Record payment",
+    "operatorActionHint": "The operator confirms the contract and records the payment.",
     "listTitle": "Orders",
     "orderCount": "{{count}} orders",
     "ordersEmpty": "No contract orders yet.",
@@ -2516,17 +2508,11 @@
     "termsPeriod": "{{days}}-day terms",
     "cancelTitle": "Cancel order",
     "cancelDesc": "Cancel order {{id}}? Confirmed receipts already recorded stay in the balance pool.",
-    "confirmTitle": "Confirm order",
-    "confirmDesc": "Confirm order {{id}}? Confirming executes the contract — prepay orders settle immediately.",
     "toasts": {
       "createdTitle": "Order created",
       "createdDesc": "Draft order recorded.",
-      "confirmedTitle": "Order confirmed",
-      "confirmedDesc": "Contract executed — prepay orders settle immediately.",
       "cancelledTitle": "Order cancelled",
-      "cancelledDesc": "The order is now terminal.",
-      "paidTitle": "Payment recorded",
-      "paidDesc": "Receipt credited to the pooled balance."
+      "cancelledDesc": "The order is now terminal."
     },
     "errors": {
       "failedToLoad": "Failed to load contract data",
@@ -2534,9 +2520,7 @@
       "overpays": "Receipts would exceed the contracted amount",
       "orderNotFound": "Order not found in this org",
       "failedToCreate": "Failed to create order",
-      "failedToConfirm": "Failed to confirm order",
-      "failedToCancel": "Failed to cancel order",
-      "failedToPay": "Failed to record payment"
+      "failedToCancel": "Failed to cancel order"
     }
   },
   "reservations": {

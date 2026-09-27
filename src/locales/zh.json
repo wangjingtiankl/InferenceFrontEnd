@@ -2490,16 +2490,8 @@
     "reservationId": "预留实例 ID（可选）",
     "createOrder": "创建订单",
     "createRequiredHint": "填写金额与发票抬头后可创建",
-    "payTitle": "录入收款回执",
-    "paySubtitle": "银行转账回执 · 为共享余额池充值（唯一充值路径）。",
-    "payOrderLabel": "订单",
-    "payReference": "转账流水号",
-    "payReferencePlaceholder": "银行流水号",
-    "payReferenceHint": "按（订单，流水号）幂等 · 重复提交不会重复入账。",
-    "paySubmit": "录入收款",
-    "confirm": "确认",
     "cancel": "取消",
-    "recordPayment": "录入收款",
+    "operatorActionHint": "合同由运营确认并登记到账后生效",
     "listTitle": "订单",
     "orderCount": "{{count}} 个订单",
     "ordersEmpty": "暂无合同订单。",
@@ -2516,17 +2508,11 @@
     "termsPeriod": "{{days}} 天账期",
     "cancelTitle": "取消订单",
     "cancelDesc": "取消订单 {{id}}？已入账的收款回执保留在余额池中。",
-    "confirmTitle": "确认订单",
-    "confirmDesc": "确认订单 {{id}}？确认即执行合同 — 预付订单将立即结算。",
     "toasts": {
       "createdTitle": "订单已创建",
       "createdDesc": "草稿订单已录入。",
-      "confirmedTitle": "订单已确认",
-      "confirmedDesc": "合同已执行 · 预付订单即时结算。",
       "cancelledTitle": "订单已取消",
-      "cancelledDesc": "订单进入终态。",
-      "paidTitle": "收款已录入",
-      "paidDesc": "回执已计入共享余额池。"
+      "cancelledDesc": "订单进入终态。"
     },
     "errors": {
       "failedToLoad": "加载合同数据失败",
@@ -2534,9 +2520,7 @@
       "overpays": "回款将超出合同金额",
       "orderNotFound": "该组织下未找到订单",
       "failedToCreate": "创建订单失败",
-      "failedToConfirm": "确认订单失败",
-      "failedToCancel": "取消订单失败",
-      "failedToPay": "录入收款失败"
+      "failedToCancel": "取消订单失败"
     }
   },
   "reservations": {

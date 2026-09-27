@@ -3,7 +3,7 @@
 // ({usage: MeteredUsage} / {usage: {inference,training,storage}, advancedAccess}).
 
 import { fail, ok, type Ctx, type Route } from '../router'
-import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractPaymentRow, type ContractBalanceRow } from '../db'
+import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractBalanceRow } from '../db'
 import { setJobState, trainingProgress, setEvalRunState } from '../machines'
 import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from './util'
 
@@ -136,58 +136,6 @@ function wireOrder(ctx: Ctx, o: ContractOrderRow): ContractOrderRow & { overdue:
 function wireBalance(ctx: Ctx, b: ContractBalanceRow): ContractBalanceRow & { overdue: boolean } {
   const overdue = ctx.db.contractOrders.some((o) => o.orgId === b.orgId && isOrderOverdue(ctx, o))
   return { ...b, overdue }
-}
-
-/**
- * Receipt → payment row + pooled-balance credit + ledger entry, keyed
- * `order-payment:<orderId>:<reference>` (the backend's single-driver
- * invariant: payments are the ONLY credit path).
- */
-function creditFromReceipt(
-  ctx: Ctx,
-  order: ContractOrderRow,
-  amountCents: number,
-  reference: string,
-  receivedAt?: string,
-): ContractPaymentRow {
-  const now = isoNow(ctx.db.now)
-  const payment: ContractPaymentRow = {
-    id: newId('pay'),
-    orgId: order.orgId,
-    orderId: order.id,
-    amountCents,
-    reference,
-    receivedAt: receivedAt ?? now,
-    createdAt: now,
-  }
-  ctx.db.contractPayments.push(payment)
-  let balance = ctx.db.contractBalances.find((b) => b.orgId === order.orgId)
-  if (!balance) {
-    balance = {
-      id: newId('bal'),
-      orgId: order.orgId,
-      balanceCents: 0,
-      remainderMillicents: 0,
-      expiresAt: null,
-      state: 'active',
-      createdAt: now,
-      updatedAt: now,
-    }
-    ctx.db.contractBalances.push(balance)
-  }
-  balance.balanceCents += amountCents
-  balance.updatedAt = now
-  ctx.db.contractBalanceEntries.push({
-    id: newId('ent'),
-    orgId: order.orgId,
-    balanceId: balance.id,
-    direction: 'credit',
-    amountCents,
-    meterKey: null,
-    idempotencyKey: `order-payment:${order.id}:${reference}`,
-    createdAt: now,
-  })
-  return payment
 }
 
 export const mlopsRoutes: Route[] = [
@@ -758,8 +706,9 @@ export const mlopsRoutes: Route[] = [
 
   // ── Contract settlement (ADR-0030) ──
   // Wire parity with src/modules/contract-settlement: orders draft→confirmed→
-  // settled/cancelled; payments (POST /orders/:id/payments) are the ONLY credit
-  // driver of the pooled balance; `overdue` is computed, never stored.
+  // settled/cancelled; confirm/receipt are operator-only /admin routes (never
+  // edge-proxied, not part of the tenant contract — RC blocker 2026-09-27), so
+  // the mock serves no tenant path for them; `overdue` is computed, never stored.
   {
     method: 'POST',
     pattern: '/orders',
@@ -823,66 +772,6 @@ export const mlopsRoutes: Route[] = [
       const order = ctx.db.contractOrders.find((o) => o.id === ctx.params.orderId && o.orgId === org.orgId)
       if (!order) return void notFoundInOrg(ctx, 'contractSettlement.ORDER_NOT_FOUND', 'Order')
       ok(ctx, 200, { order: wireOrder(ctx, order) })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/orders/:orderId/confirm',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const order = ctx.db.contractOrders.find((o) => o.id === ctx.params.orderId && o.orgId === org.orgId)
-      if (!order) return void notFoundInOrg(ctx, 'contractSettlement.ORDER_NOT_FOUND', 'Order')
-      if (order.state !== 'draft') {
-        fail(ctx, 409, 'contractSettlement.ORDER_INVALID_STATE', `Order is ${order.state}, only a draft confirms`)
-        return
-      }
-      const prepay = order.settlementPeriodDays === null
-      order.state = prepay ? 'settled' : 'confirmed'
-      order.updatedAt = isoNow(ctx.db.now)
-      if (prepay) {
-        // Synthetic full-amount receipt under 'prepay-confirm' — the same
-        // receipt→credit path as a real payment (single-driver invariant).
-        creditFromReceipt(ctx, order, order.amountCents, 'prepay-confirm')
-      }
-      ok(ctx, 200, { order: wireOrder(ctx, order) })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/orders/:orderId/payments',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const order = ctx.db.contractOrders.find((o) => o.id === ctx.params.orderId && o.orgId === org.orgId)
-      if (!order) return void notFoundInOrg(ctx, 'contractSettlement.ORDER_NOT_FOUND', 'Order')
-      const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['amountCents', 'reference'])) return
-      const amountCents = Number(b.amountCents)
-      if (!Number.isInteger(amountCents) || amountCents < 1) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'amountCents must be a positive integer')
-        return
-      }
-      const reference = String(b.reference).trim()
-      // Idempotent per (order, reference): a re-POSTed receipt replays the row.
-      const existing = ctx.db.contractPayments.find((p) => p.orgId === org.orgId && p.orderId === order.id && p.reference === reference)
-      if (existing) {
-        ok(ctx, 201, { payment: existing })
-        return
-      }
-      if (order.state !== 'confirmed') {
-        fail(ctx, 409, 'contractSettlement.ORDER_INVALID_STATE', `Order is ${order.state}, only confirmed orders take receipts`)
-        return
-      }
-      const received = ctx.db.contractPayments
-        .filter((p) => p.orderId === order.id)
-        .reduce((s, p) => s + p.amountCents, 0)
-      if (received + amountCents > order.amountCents) {
-        fail(ctx, 409, 'contractSettlement.PAYMENT_OVERPAYS_ORDER', `Receipts may not exceed the contracted amount (${order.amountCents})`)
-        return
-      }
-      const payment = creditFromReceipt(ctx, order, amountCents, reference, typeof b.receivedAt === 'string' ? b.receivedAt : undefined)
-      ok(ctx, 201, { payment })
     },
   },
   {

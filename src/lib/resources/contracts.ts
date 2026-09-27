@@ -5,18 +5,16 @@
 // backfilled docs/openapi.yaml) — do not hand-maintain parallel shapes.
 // Post-envelope wire shapes (ok() = {success, data}):
 //   ok({orders}) / ok({entries}) → dig the collection key → T[]
-//   ok({order}) / ok({payment}) → dig the singleton key → T
+//   ok({order}) → dig the singleton key → T
 //   ok({balance}) — null until the first credit lands (a valid state, NOT a
 //   404) → dig .balance → ContractBalance | null.
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 
 export type ContractOrder = components['schemas']['ContractOrder']
-export type ContractPayment = components['schemas']['ContractPayment']
 export type ContractBalance = components['schemas']['ContractBalance']
 export type ContractBalanceEntry = components['schemas']['ContractBalanceEntry']
 export type CreateOrderInput = components['schemas']['CreateContractOrderInput']
-export type RecordPaymentInput = components['schemas']['RecordContractPaymentInput']
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // Entries nest under 'balance' so the `balance` prefix refreshes the ledger too.
@@ -43,31 +41,9 @@ export async function createOrder(orgId: string, input: CreateOrderInput): Promi
   return (await apiFetch<{ order: ContractOrder }>('/orders', { method: 'POST', orgId, body: JSON.stringify(input) })).order
 }
 
-/** POST /orders/:orderId/confirm — draft → confirmed; PREPAY orders settle in the
- *  same transaction (response state 'settled'). 409 ORDER_INVALID_STATE on non-draft. */
-export async function confirmOrder(orgId: string, orderId: string): Promise<ContractOrder> {
-  return (await apiFetch<{ order: ContractOrder }>(`/orders/${orderId}/confirm`, { method: 'POST', orgId })).order
-}
-
 /** POST /orders/:orderId/cancel — draft|confirmed → cancelled. 409 on terminal. */
 export async function cancelOrder(orgId: string, orderId: string): Promise<ContractOrder> {
   return (await apiFetch<{ order: ContractOrder }>(`/orders/${orderId}/cancel`, { method: 'POST', orgId })).order
-}
-
-/** POST /orders/:orderId/payments — records a bank-transfer receipt (the ONLY
- *  credit driver of the pooled balance). Idempotent per (order, reference);
- *  only 'confirmed' orders take receipts; 409 PAYMENT_OVERPAYS_ORDER when the
- *  running total would exceed the contracted amount. */
-export async function recordPayment(
-  orgId: string,
-  orderId: string,
-  input: RecordPaymentInput,
-): Promise<ContractPayment> {
-  return (await apiFetch<{ payment: ContractPayment }>(`/orders/${orderId}/payments`, {
-    method: 'POST',
-    orgId,
-    body: JSON.stringify(input),
-  })).payment
 }
 
 /** GET /balances — the pooled prepaid balance. {balance:null} until the first

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -12,12 +12,11 @@ import {
   fetchBalance,
   fetchBalanceEntries,
   createOrder,
-  confirmOrder,
   cancelOrder,
-  recordPayment,
 } from '@/lib/resources/contracts'
-import type { ContractOrder, ContractBalanceEntry, CreateOrderInput, RecordPaymentInput } from '@/lib/resources/contracts'
-import { ORDER_ACTIONABLE_STATES, ORDER_PAYABLE_STATES } from '@/lib/states'
+import type { ContractOrder, ContractBalanceEntry, CreateOrderInput } from '@/lib/resources/contracts'
+import { ORDER_ACTIONABLE_STATES, isOrderTerminal } from '@/lib/states'
+import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
@@ -61,10 +60,11 @@ function statePillTextClass(state: string, domain?: Parameters<typeof stateBadge
 }
 
 /**
- * 合同结算（/contracts）— 订单列表/创建/确认/取消/收款 + 预付余额池台账。
+ * 合同结算（/contracts）— 订单列表/创建/取消 + 预付余额池台账。
  * ADR-0030 的 contract → order → prepaid balance → drawdown 资金路径的控制台
- * 视图；payments 是订单的子动作（POST /orders/:id/payments），不是顶层资源。
- * 发票请求属于 invoicing 模块，在 Billing 页 —— 本页不重复。
+ * 视图；确认/收款/签发许可是 operator-only `/admin` 路由（从不经边缘代理），
+ * 不是租户契约 —— draft 订单由运营确认并登记到账后生效（RC blocker
+ * 2026-09-27）。发票请求属于 invoicing 模块，在 Billing 页 —— 本页不重复。
  */
 export function Contracts() {
   const { t } = useTranslation()
@@ -87,19 +87,38 @@ export function Contracts() {
   const [formOpen, setFormOpen] = useState(false)
 
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
-  const [confirmSign, setConfirmSign] = useState<ContractOrder | null>(null)
-  const [payOrder, setPayOrder] = useState<ContractOrder | null>(null)
-  const [payAmountYuan, setPayAmountYuan] = useState('')
-  const [payReference, setPayReference] = useState('')
-  const [payErr, setPayErr] = useState<string | null>(null)
 
-  const orders = useOrgQuery(contractsKeys.orders, (orgId) => fetchOrders(orgId))
-  const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId))
+  const orders = useOrgQuery(contractsKeys.orders, (orgId) => fetchOrders(orgId), {
+    pollWhile: (data) => (data ?? []).some((o) => !isOrderTerminal(o.state)),
+    pollMs: CONTRACTS_POLL_MS,
+  })
+  // 非终态订单 = 运营动作（确认/登记到账/签发）在路上 —— 余额与台账可能
+  // 不经本会话的任何租户写操作而变更，跟着订单一起轮询。
+  const hasPendingOrders = (orders.data ?? []).some((o) => !isOrderTerminal(o.state))
+  // 余额还可能被钱包充值/用量扣款独立改动（与是否有待处理订单无关）——
+  // 不常开轮询，回到标签页时刷新（全局 refetchOnWindowFocus 关闭，此处显式打开）。
+  const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
+    pollWhile: () => hasPendingOrders,
+    pollMs: CONTRACTS_POLL_MS,
+    refetchOnWindowFocus: true,
+  })
   const entries = useOrgQuery(
     contractsKeys.entries(balance.data?.id ?? 'none'),
     (orgId) => fetchBalanceEntries(orgId, balance.data!.id),
-    { enabled: !!balance.data },
+    { enabled: !!balance.data, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
   )
+
+  // 轮询观察到订单状态变化时刷新 'balance' 前缀 —— entries 键嵌在其下，
+  // 一次 invalidation 同刷余额与台账；兜底三个查询计时器错开时最后一拍
+  // （prepay 确认即结算在同一事务提交）的一致性。
+  const orderStateSig = (orders.data ?? []).map((o) => `${o.id}:${o.state}`).join(',')
+  const seenOrderStates = useRef<string | null>(null)
+  useEffect(() => {
+    if (seenOrderStates.current !== null && seenOrderStates.current !== orderStateSig) {
+      void qc.invalidateQueries({ queryKey: contractsKeys.balance(activeOrgId) })
+    }
+    seenOrderStates.current = orderStateSig
+  }, [orderStateSig, activeOrgId, qc])
 
   // 空订单列表自动展开创建面板，给出明显入口（canonical 列表为主区）
   useEffect(() => {
@@ -129,19 +148,6 @@ export function Contracts() {
     },
   })
 
-  const confirm = useOrgMutation((orgId, orderId: string) => confirmOrder(orgId, orderId), {
-    onSuccess: () => {
-      setConfirmSign(null)
-      invalidateAll()
-      toast({ variant: 'success', title: t('contracts.toasts.confirmedTitle'), description: t('contracts.toasts.confirmedDesc') })
-    },
-    onError: (e) => {
-      setConfirmSign(null)
-      const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToConfirm') }).message
-      toast({ variant: 'error', title: t('contracts.errors.failedToConfirm'), description: msg })
-    },
-  })
-
   const cancel = useOrgMutation((orgId, orderId: string) => cancelOrder(orgId, orderId), {
     onSuccess: () => {
       setConfirmCancel(null)
@@ -154,25 +160,6 @@ export function Contracts() {
       toast({ variant: 'error', title: t('contracts.errors.failedToCancel'), description: msg })
     },
   })
-
-  const pay = useOrgMutation(
-    (orgId, vars: { orderId: string; input: RecordPaymentInput }) => recordPayment(orgId, vars.orderId, vars.input),
-    {
-      onSuccess: () => {
-        setPayOrder(null)
-        setPayAmountYuan('')
-        setPayReference('')
-        setPayErr(null)
-        invalidateAll()
-        toast({ variant: 'success', title: t('contracts.toasts.paidTitle'), description: t('contracts.toasts.paidDesc') })
-      },
-      onError: (e) => {
-        const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.errors.failedToPay') }).message
-        setPayErr(msg)
-        toast({ variant: 'error', title: t('contracts.errors.failedToPay'), description: msg })
-      },
-    },
-  )
 
   if (orgGuard.state !== 'ready') {
     return (
@@ -206,13 +193,6 @@ export function Contracts() {
       ...(reservationId.trim() ? { reservationId: reservationId.trim() } : {}),
     }
     create.mutate(input)
-  }
-
-  const payCents = yuanToCents(payAmountYuan)
-  const handlePay = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!payOrder || payCents === null || !payReference.trim() || pay.isPending) return
-    pay.mutate({ orderId: payOrder.id, input: { amountCents: payCents, reference: payReference.trim() } })
   }
 
   const columns: Column<ContractOrder>[] = [
@@ -280,28 +260,7 @@ export function Contracts() {
       cell: (o) => (
         <div className="flex items-center justify-end gap-2">
           {o.state === 'draft' ? (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={confirm.isPending}
-              onClick={() => setConfirmSign(o)}
-              className="text-xs"
-            >
-              {t('contracts.confirm')}
-            </Button>
-          ) : null}
-          {ORDER_PAYABLE_STATES.has(o.state) ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPayOrder(o)
-                setPayErr(null)
-              }}
-              className="text-xs"
-            >
-              {t('contracts.recordPayment')}
-            </Button>
+            <span className="text-xs text-enterprise-muted">{t('contracts.operatorActionHint')}</span>
           ) : null}
           {ORDER_ACTIONABLE_STATES.has(o.state) ? (
             <Button
@@ -489,69 +448,6 @@ export function Contracts() {
           </div>
         ) : null}
 
-        {/* record payment — shown when a confirmed order is selected */}
-        {payOrder ? (
-          <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.payTitle')}</h2>
-              <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.paySubtitle')}</p>
-            </div>
-            <form onSubmit={handlePay} className="mt-4 space-y-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-enterprise-muted">
-                <span>{t('contracts.payOrderLabel')}</span>
-                <CopyableId id={payOrder.id} />
-                <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(payOrder.amountCents / 100, { locale })}</span>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="pay-amount" className="text-xs tracking-wide">
-                    {t('contracts.amountYuan')}
-                  </Label>
-                  <Input
-                    id="pay-amount"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={payAmountYuan}
-                    onChange={(e) => setPayAmountYuan(e.target.value)}
-                    className="font-mono text-xs tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="pay-reference" className="text-xs tracking-wide">
-                    {t('contracts.payReference')}
-                  </Label>
-                  <Input
-                    id="pay-reference"
-                    value={payReference}
-                    onChange={(e) => setPayReference(e.target.value)}
-                    maxLength={255}
-                    placeholder={t('contracts.payReferencePlaceholder')}
-                    className="text-xs"
-                  />
-                  <p className="text-xs text-enterprise-muted">{t('contracts.payReferenceHint')}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button type="submit" loading={pay.isPending} disabled={payCents === null || !payReference.trim()}>
-                  {t('contracts.paySubmit')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setPayOrder(null)
-                    setPayErr(null)
-                  }}
-                >
-                  {t('common.cancel')}
-                </Button>
-              </div>
-              {payErr && <ListError message={payErr} className="mt-3" />}
-            </form>
-          </div>
-        ) : null}
-
         {/* prepaid balance pool */}
         <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
           <div className="space-y-1">
@@ -648,24 +544,6 @@ export function Contracts() {
           )}
         </div>
       </div>
-
-      {/* confirm sign — binding action, non-destructive variant */}
-      <ConfirmDialog
-        open={!!confirmSign}
-        onOpenChange={(open) => {
-          if (!open) setConfirmSign(null)
-        }}
-        title={t('contracts.confirmTitle')}
-        description={t('contracts.confirmDesc', { id: confirmSign ? shortId(confirmSign.id, 8) : '' })}
-        confirmText={t('contracts.confirm')}
-        cancelText={t('common.cancel')}
-        variant="default"
-        loading={confirm.isPending}
-        onConfirm={() => {
-          if (confirmSign) confirm.mutate(confirmSign.id)
-        }}
-        onCancel={() => setConfirmSign(null)}
-      />
 
       <ConfirmDialog
         open={!!confirmCancel}

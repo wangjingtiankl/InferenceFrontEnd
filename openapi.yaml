@@ -1112,23 +1112,6 @@ paths:
       summary: Capacity report for a type
       parameters: [{ name: gpuType, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { description: capacity } }
-  /gpu/nodes/acquire:
-    post:
-      tags: [GPU]
-      summary: Acquire nodes (via PoolManager → GpuSourceProvider)
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, gpuType: { type: string }, count: { type: integer } } } } } }
-      responses: { "200": { description: handle } }
-  /gpu/nodes/{handleId}/status:
-    get:
-      tags: [GPU]
-      summary: Poll provisioning
-      parameters: [{ name: handleId, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { description: status } }
-  /gpu/nodes/release:
-    post:
-      tags: [GPU]
-      summary: Release handle
-      responses: { "200": { description: released } }
 
   # ── Deployments ──
   /deployments:
@@ -1400,26 +1383,6 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
         "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
-  /orders/{orderId}/confirm:
-    post:
-      tags: [ContractSettlement]
-      summary: "draft → confirmed (contract executed). PREPAY orders (settlementPeriodDays NULL) also record a synthetic 'prepay-confirm' receipt and settle in the SAME transaction — response state is 'settled'; TERMS orders stay 'confirmed' until their period closes"
-      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses:
-        "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "ORDER_INVALID_STATE — only a draft confirms", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_INVALID_STATE", status: 409 } } } } }
-  /orders/{orderId}/payments:
-    post:
-      tags: [ContractSettlement]
-      summary: "Record a payment receipt (bank-transfer ref) — the ONLY credit driver of the pooled balance. Idempotent per (order, reference); only 'confirmed' orders take receipts"
-      parameters: [{ $ref: "#/components/parameters/OrderIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RecordContractPaymentInput" } } } }
-      responses:
-        "201": { content: { application/json: { schema: { type: object, properties: { payment: { $ref: "#/components/schemas/ContractPayment" } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "ORDER_INVALID_STATE or PAYMENT_OVERPAYS_ORDER (receipts may not exceed the contracted amount)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /orders/{orderId}/cancel:
     post:
       tags: [ContractSettlement]
@@ -1455,17 +1418,6 @@ paths:
   # balance: an org holding zero balance and zero grants can take delivery
   # (the documented exception to ADR-0036 decision 5 — ADR-0039 decision 5).
   /licences:
-    post:
-      tags: [ContractSettlement]
-      summary: "Issue (and thereby deliver) a licence against a SETTLED order — priced per named environment-year plus the maintenance annex. Refuses unless the order's payment has settled (LICENCE_PAYMENT_NOT_SETTLED — a settlement gate, never a balance gate), the unit price reconciles with the order's authoritative amount (LICENCE_PRICE_MISMATCH), the order carries no licence yet (LICENCE_ALREADY_ISSUED), the delivery form is offered today (LICENCE_DELIVERY_FORM_NOT_OFFERED — form (b) only), and a signing key is configured (LICENCE_SIGNING_KEY_MISSING / LICENCE_SIGNING_KEY_INVALID — there is no unsigned fallback). The returned `artefact` is the signed inferenceandtrain/licence@1 document, stored verbatim and never re-signed"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/IssueLicenceInput" } } } }
-      responses:
-        "201": { content: { application/json: { schema: { type: object, properties: { licence: { $ref: "#/components/schemas/ContractLicence" } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org order", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
-        "409": { description: "LICENCE_PAYMENT_NOT_SETTLED, LICENCE_PRICE_MISMATCH, LICENCE_ALREADY_ISSUED or LICENCE_DELIVERY_FORM_NOT_OFFERED", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.LICENCE_PAYMENT_NOT_SETTLED", status: 409 } } } } }
-        "500": { description: "LICENCE_SIGNING_KEY_MISSING or LICENCE_SIGNING_KEY_INVALID — misconfiguration; issuance refuses rather than emitting an unverifiable artefact", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.LICENCE_SIGNING_KEY_MISSING", status: 500 } } } } }
     get:
       tags: [ContractSettlement]
       summary: List the org's licences, newest first (lazy expiry applied on read — no sweeper writes the table)
