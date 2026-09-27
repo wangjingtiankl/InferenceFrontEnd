@@ -1,11 +1,13 @@
 ---
-last-verified: 2026-09-20
-verified-against: 3c585b2bb827e6dedb10a4080542627cb8ff8e32
+last-verified: 2026-09-27
+verified-against: ebc9c0366f4447543c29070d5a4e56e55fccdb23
 paths-scope: backend
 status: RC handoff — 前端团队反馈五项的处理回执
 ---
 
 # RC notes — contract-settlement / OpenAPI backfill (2026-09-16)
+
+> **2026-09-27 修订（operator-only 收口，RC blocker）**：本文所述租户侧 `POST /orders/:orderId/{confirm,payments}`、`POST /licences` 与 `/gpu/nodes/*` 已移至内部 `/admin` 面（后端 InferenceAndTrain#64 + 前端 #19 已合并）——确认/登记到账/签发许可只由运营操作，租户合同页只剩创建/取消/只读 + 余额台账；「确认」「录入收款」行内操作、收款表单与 `ORDER_PAYABLE_STATES` 已删。下方 §1 路由表与 §3 相关描述按历史口径阅读。
 
 回执范围：前端团队五项反馈的逐项处理结果。所有 `pnpm` 校验均为本地实跑结果。
 
