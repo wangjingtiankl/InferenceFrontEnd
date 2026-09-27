@@ -355,7 +355,7 @@ export function CommandPalette() {
                                     ].join(' ')}
                                   >
                                     <span className="flex items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
+                                      <span className={['inline-flex h-7 w-7 items-center justify-center rounded-none border text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
                                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="font-medium tracking-tight">{it.label}</span>
@@ -392,7 +392,7 @@ export function CommandPalette() {
                                     ].join(' ')}
                                   >
                                     <span className="flex min-w-0 items-center gap-2.5">
-                                      <span className={['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none border', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
+                                      <span className={['inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none border', active ? 'border-white/20 bg-white/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
                                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0">
@@ -400,7 +400,7 @@ export function CommandPalette() {
                                         <span className={['block truncate font-mono text-xs', active ? 'text-white/80' : 'text-enterprise-muted'].join(' ')}>{it.hint || it.sub}</span>
                                       </span>
                                     </span>
-                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 text-xs', active ? 'border-white/20 bg-[#FAFAFA]/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
+                                    <span className={['shrink-0 rounded-full border px-2 py-0.5 text-xs', active ? 'border-white/20 bg-white/15 text-white' : 'border-enterprise-border bg-enterprise-raised text-enterprise-muted'].join(' ')}>
                                       {it.sub}
                                     </span>
                                   </button>

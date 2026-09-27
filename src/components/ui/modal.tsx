@@ -151,7 +151,7 @@ export function Modal({
         tabIndex={-1}
         aria-label={backdropLabel ?? t('common.close')}
         onClick={() => onCloseRef.current()}
-        className={cn('absolute inset-0 bg-[#000]/60', backdropClassName)}
+        className={cn('absolute inset-0 bg-black/60', backdropClassName)}
       />
       <div
         ref={dialogRef}

@@ -46,8 +46,8 @@ export function UsageMeter({
           className="h-1 w-full bg-enterprise-border"
         >
           <div
-            className={cn('h-full motion-safe:transition-[width] motion-safe:duration-slow', fill)}
-            style={{ width: `${ratio * 100}%` }}
+            className={cn('h-full w-full origin-left motion-safe:transition-transform motion-safe:duration-slow', fill)}
+            style={{ transform: `scaleX(${ratio})` }}
           />
         </div>
       ) : null}

@@ -58,7 +58,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
                   <tr key={rowId} onClick={onRowClick ? () => onRowClick(row) : undefined}
                     onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row) } } : undefined}
                     tabIndex={onRowClick ? 0 : undefined} role={onRowClick ? 'button' : undefined} aria-selected={onRowClick ? sel : undefined}
-                    className={cn('motion-transition-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset', onRowClick ? 'cursor-pointer' : '', sel ? 'bg-[#6366F1]/10 ring-1 ring-inset ring-[#6366F1]/15' : onRowClick ? 'hover:bg-enterprise-raised' : '')}>
+                    className={cn('motion-transition-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset', onRowClick ? 'cursor-pointer' : '', sel ? 'bg-enterprise-indigo/10 shadow-[inset_0_0_0_1px_rgb(var(--enterprise-indigo-solid)/0.15)]' : onRowClick ? 'hover:bg-enterprise-raised' : '')}>
                     {columns.map((col) => <td key={col.id} className={cn('break-words text-sm tabular-nums text-enterprise-text', pad, col.cellClassName)}>{col.cell(row, idx)}</td>)}
                   </tr>
                 )

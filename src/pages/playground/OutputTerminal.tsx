@@ -108,7 +108,7 @@ export function OutputTerminal({
               onScroll={onOutputScroll}
               tabIndex={0}
               aria-label={t('playground.aria.modelOutput')}
-              className={`max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${outputActive ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
+              className={`max-h-[420px] min-h-[120px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${outputActive ? 'bg-enterprise-terminal text-white' : 'bg-enterprise-bg text-enterprise-muted'}`}
             >
               {output}
               {isStreaming && <span className="landing-cursor" aria-hidden="true">▌</span>}
@@ -159,7 +159,7 @@ export function OutputTerminal({
         <div className="border-t border-enterprise-border p-3">
           <pre
             ref={eventsRef}
-            className={`max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-xs leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${rawEvents.length ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
+            className={`max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-xs leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${rawEvents.length ? 'bg-enterprise-terminal text-white' : 'bg-enterprise-bg text-enterprise-muted'}`}
             tabIndex={0}
             aria-label={t('playground.rawSseAria')}
           >

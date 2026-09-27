@@ -265,7 +265,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   // collapsible create panel so dismissing the form never hides the secret.
   const secretPanel = lastKey ? (
     <div className="overflow-hidden border border-enterprise-border bg-enterprise-surface">
-      <div className="border-b border-enterprise-border bg-[#6366F1]/5 px-3 py-2 text-sm font-semibold tabular-nums text-enterprise-indigo">{t('keys.copyNow')}</div>
+      <div className="border-b border-enterprise-border bg-enterprise-indigo/5 px-3 py-2 text-sm font-semibold tabular-nums text-enterprise-indigo">{t('keys.copyNow')}</div>
       <div className="p-3">
         <div className="flex flex-wrap items-center gap-2">
           <code title={lastKey} className="flex-1 min-w-0 break-all border border-enterprise-border bg-enterprise-raised px-2 py-2 font-mono text-xs tabular-nums text-enterprise-text">

@@ -23,7 +23,7 @@ export function CornerMarker({
     ...style,
   }
 
-  // thickness via borderWidth; enterprise hairline #222225 on #000/#111113
+  // thickness via borderWidth; enterprise hairline border-enterprise-border on enterprise-bg/terminal
   const tClass = thickness === 1 ? 'border-enterprise-border' : 'border-enterprise-border'
 
   return (

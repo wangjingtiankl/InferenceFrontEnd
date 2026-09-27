@@ -54,7 +54,7 @@ export function JsonViewer({
     const q = query.trim()
     const escaped = escapeHtml(json)
     const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-    return escaped.replace(re, '<mark class="rounded-none bg-[#6366F1]/20 px-0.5 text-enterprise-indigo">$1</mark>')
+    return escaped.replace(re, '<mark class="rounded-none bg-enterprise-indigo/20 px-0.5 text-enterprise-indigo">$1</mark>')
   }, [json, query])
 
   const resolvedTitle = title ?? t('common.rawJson')

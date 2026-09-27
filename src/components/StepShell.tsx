@@ -70,7 +70,7 @@ export function StepShell({ n, title, desc, current, done, unlocked, summary, lo
       aria-disabled={locked || undefined}
       className={cn(
         'rounded-none border bg-enterprise-surface',
-        current ? 'border-[#6366F1]/30' : 'border-enterprise-border',
+        current ? 'border-enterprise-indigo/30' : 'border-enterprise-border',
         locked && 'opacity-60',
       )}
     >
