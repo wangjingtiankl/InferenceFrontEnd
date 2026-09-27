@@ -70,6 +70,7 @@
     "mainContent": "Main content",
     "orgIsolated": "Isolated · Secure",
     "modelsDeploymentsTraining": "Models · Deployments · Training",
+    "notificationsAria": "Notifications, {{count}} unread",
     "userMenu": {
       "label": "Account menu"
     }
