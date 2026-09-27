@@ -538,11 +538,12 @@
 /* zh 标题一族一栈 — Noto Serif SC 子集仅 ~326 字，控制台标题（评测 / 合同结算 / 调优效果增量等）
    超出即衬线与回退逐字混排；i18n 同步 <html lang>（i18n/index.ts 初始 + stores/locale.ts 切换），
    故按 :lang(zh) 把 h1-h3 与 .font-serif 统一切到 sans 栈。无层规则可压过 utilities 层的 .font-serif；
+   :not(.font-mono) 豁免显式等宽的机器标识标题（详情页 id/name-as-id），拉丁字形仍走 JetBrains Mono；
    en 标题保持 Source Serif 4 衬线不变。 */
-:lang(zh) h1,
-:lang(zh) h2,
-:lang(zh) h3,
-:lang(zh) .font-serif {
+:lang(zh) h1:not(.font-mono),
+:lang(zh) h2:not(.font-mono),
+:lang(zh) h3:not(.font-mono),
+:lang(zh) .font-serif:not(.font-mono) {
   font-family: "Public Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
 }
 
