@@ -21,13 +21,24 @@ export type NumberedRowProps = {
  * Renders as <button> when onClick, otherwise <div>. With href the row stays a
  * <div> and the title becomes the real anchor — react-router <Link> for internal
  * paths, <a> for external — stretched over the row via an inset-0 overlay
- * (positioned relative on the row). children render in a `relative` band above
- * the overlay, so nested buttons/links are siblings of the row link, never
+ * (positioned relative on the row). The children band stays static (below the
+ * overlay, so every non-control pixel — gaps, blank space — still navigates);
+ * only interactive descendants (a/button/input/select/textarea/summary,
+ * [role=button|link]) are individually elevated via `relative` so they receive
+ * their own clicks. Nested controls are siblings of the row link, never
  * descendants (no interactive-inside-interactive DOM).
  * Handles default / hover / focus-visible (ring-enterprise-indigo) / disabled / loading
  * and prefers-reduced-motion (crossfade/instant via motion-reduce).
  * Enterprise Black: bg-enterprise-surface border-enterprise-border hover:bg-enterprise-raised ring indigo.
  */
+
+// Controls inside a linked row's children must paint above the stretched-link
+// overlay to be clickable — `relative` lifts them into the positioned layer
+// (later in DOM order than the overlay ⇒ on top). The wrapper stays
+// unpositioned so non-control pixels fall through to the row link.
+const CHILD_CONTROL_ELEVATION =
+  '[&_a]:relative [&_button]:relative [&_input]:relative [&_select]:relative [&_textarea]:relative [&_summary]:relative [&_[role=button]]:relative [&_[role=link]]:relative'
+
 export function NumberedRow({
   num,
   title,
@@ -59,7 +70,7 @@ export function NumberedRow({
   const titleClasses =
     'block truncate text-sm font-medium text-enterprise-text group-hover:text-enterprise-text motion-reduce:transition-none'
 
-  const body = (titleNode: React.ReactNode, childrenElevated = false) => (
+  const body = (titleNode: React.ReactNode, elevateChildControls = false) => (
     <>
       <span
         className="shrink-0 font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle"
@@ -73,7 +84,7 @@ export function NumberedRow({
           <span className="mt-0.5 block truncate text-xs leading-4 text-enterprise-muted">{description}</span>
         ) : null}
         {children ? (
-          <span className={cn('mt-1 block text-xs text-enterprise-muted', childrenElevated && 'relative')}>{children}</span>
+          <span className={cn('mt-1 block text-xs text-enterprise-muted', elevateChildControls && CHILD_CONTROL_ELEVATION)}>{children}</span>
         ) : null}
       </span>
       {loading ? (
