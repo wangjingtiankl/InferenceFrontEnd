@@ -17,8 +17,10 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRow, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { formatApiError } from '@/lib/api'
+import { useOrgQuery } from '@/lib/queries'
+import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
 import { cn } from '@/lib/utils'
-import { ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
 
 const nav = NAV_ITEMS
 
@@ -30,6 +32,9 @@ const pillLinkBase =
   'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
   'flex h-10 items-center justify-between border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+
+// 顶栏铃铛的轻量轮询 — 与 HealthProbe 的 30s 壳层节奏一致（constants.ts 不在本任务改动范围）。
+const NOTIFICATIONS_POLL_MS = 30_000
 
 export function Layout() {
   const { t } = useTranslation()
@@ -129,6 +134,18 @@ export function Layout() {
   const mobileOverflowActive = mobileOverflow.some(
     (n) => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`),
   )
+
+  // 顶栏铃铛的未读角标 — 用 status:'unread' 让服务端先过滤（'all' 第一页若被已读/归档占满，
+  // 更早的未读会被挤出 50 条窗口导致漏报）；与 /notifications 的「未读」筛选同 key 同参数，
+  // 缓存合一；未读判定仍用同一规则 readAt === null；useOrgQuery 在无组织时不取数。
+  const inboxQ = useOrgQuery(
+    notificationsKeys.inbox('unread'),
+    (orgId) => fetchInbox(orgId, { status: 'unread', limit: 50 }),
+    { pollMs: NOTIFICATIONS_POLL_MS },
+  )
+  const unreadCount = (inboxQ.data?.inbox ?? []).filter((n) => n.readAt === null).length
+  // 未读超过一页时 nextCursor 非空 — 角标如实显示 "50+"。
+  const unreadLabel = inboxQ.data?.nextCursor ? `${unreadCount}+` : unreadCount
 
   // 手机注册用户的 email 是合成的 `${phone}@phone.local`(mock 与 module-auth 同一约定)—
   // 不当身份展示;优先显示姓名,否则把合成域名剥掉还原手机号。
@@ -264,6 +281,32 @@ export function Layout() {
                 </form>
               )}
             </div>
+            {/* 通知铃铛 — /notifications 页的常驻入口；NavLink 命中时自带 aria-current="page"。
+                shrink-0 + 圆形定宽，与 ＋/select 同一 40px 控件行，窄屏压缩仍由 org select 承担。 */}
+            <NavLink
+              to="/notifications"
+              end
+              aria-label={tr('layout.notificationsAria', { count: unreadCount })}
+              title={tr('nav.notifications')}
+              className={({ isActive }) =>
+                cn(
+                  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg',
+                  isActive
+                    ? 'border-enterprise-indigo bg-enterprise-raised text-enterprise-indigo'
+                    : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text',
+                )
+              }
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {unreadCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-enterprise-indigo px-1 font-mono text-[10px] font-bold tabular-nums text-enterprise-on-accent"
+                >
+                  {unreadLabel}
+                </span>
+              ) : null}
+            </NavLink>
             {/* 用户菜单 — 偏好(主题/语言)与退出收进 Vercel 式头像菜单，顶栏只留身份+动作 */}
             <DropdownMenu>
               <DropdownMenuTrigger

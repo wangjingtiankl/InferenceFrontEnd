@@ -70,6 +70,7 @@
     "mainContent": "主内容",
     "orgIsolated": "组织隔离 · 安全",
     "modelsDeploymentsTraining": "模型 · 部署 · 训练",
+    "notificationsAria": "通知，{{count}} 条未读",
     "userMenu": {
       "label": "账户菜单"
     }
