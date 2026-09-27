@@ -115,14 +115,14 @@ export function EmptyState({
     isInternalAction ? (
       <Link
         to={actionTo}
-        className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+        className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {actionLabel}
       </Link>
     ) : (
       <a
         href={actionTo}
-        className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-white hover:bg-[#6366F1]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+        className="inline-flex min-h-9 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-sm font-medium text-enterprise-on-accent hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
       >
         {actionLabel}
       </a>

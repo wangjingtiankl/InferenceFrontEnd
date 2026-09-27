@@ -10,7 +10,7 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   default:
-    'bg-enterprise-indigo text-white enabled:hover:bg-[#6366F1]/90 border border-transparent shadow-none disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
+    'bg-enterprise-indigo text-enterprise-on-accent enabled:hover:bg-enterprise-strong border border-transparent shadow-none disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
   secondary:
     'bg-enterprise-surface text-enterprise-text border border-enterprise-border enabled:hover:bg-enterprise-raised enabled:hover:border-enterprise-border-strong disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
   outline:
@@ -18,7 +18,7 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
   ghost:
     'border border-transparent enabled:hover:bg-enterprise-surface text-enterprise-muted enabled:hover:text-enterprise-text disabled:text-enterprise-subtle disabled:bg-transparent motion-reduce:transition-none',
   destructive:
-    'bg-enterprise-danger text-white enabled:hover:bg-[#ef4444]/90 border border-transparent shadow-none disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
+    'bg-enterprise-danger text-enterprise-on-accent enabled:hover:bg-enterprise-danger-strong border border-transparent shadow-none disabled:bg-enterprise-raised disabled:text-enterprise-subtle disabled:border-enterprise-border motion-reduce:transition-none',
 }
 
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {

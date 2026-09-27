@@ -52,9 +52,35 @@ export default {
         // 反色元素（主按钮/徽标）：深色主题白底黑字，浅色主题黑底白字
         'enterprise-inverse': 'var(--enterprise-inverse-bg)',
         'enterprise-on-inverse': 'var(--enterprise-inverse-text)',
+        // AA-safe text on any accent solid/strong fill (theme-invariant white)
+        'enterprise-on-accent': 'rgb(var(--enterprise-on-accent) / <alpha-value>)',
+      },
+      // Accent role split — one hue, three jobs (WCAG AA):
+      //   text-enterprise-{h} → -ink  : readable on dark surfaces AND its own /15 tint
+      //   bg-enterprise-{h}   → -solid: fill that keeps white/on-accent text ≥4.5:1
+      //   border-enterprise-{h} → -solid: edges pair with fills; channel form keeps /NN alive
+      //   ring-enterprise-{h} stays the base signal hue (brightest focus affordance on dark).
+      // -ink/-solid are RGB channel triplets so `/NN` alpha modifiers compile
+      // (plain var() colors silently emit no CSS for opacity-modifier utilities).
+      textColor: {
+        'enterprise-indigo': 'rgb(var(--enterprise-indigo-ink) / <alpha-value>)',
+        'enterprise-success': 'rgb(var(--enterprise-success-ink) / <alpha-value>)',
+        'enterprise-warning': 'rgb(var(--enterprise-warning-ink) / <alpha-value>)',
+        'enterprise-danger': 'rgb(var(--enterprise-danger-ink) / <alpha-value>)',
+      },
+      backgroundColor: {
+        'enterprise-indigo': 'rgb(var(--enterprise-indigo-solid) / <alpha-value>)',
+        'enterprise-success': 'rgb(var(--enterprise-success-solid) / <alpha-value>)',
+        'enterprise-warning': 'rgb(var(--enterprise-warning-solid) / <alpha-value>)',
+        'enterprise-danger': 'rgb(var(--enterprise-danger-solid) / <alpha-value>)',
+        'enterprise-danger-strong': 'rgb(var(--enterprise-danger-strong) / <alpha-value>)',
       },
       borderColor: {
         blueprint: 'var(--border-blueprint)',
+        'enterprise-indigo': 'rgb(var(--enterprise-indigo-solid) / <alpha-value>)',
+        'enterprise-success': 'rgb(var(--enterprise-success-solid) / <alpha-value>)',
+        'enterprise-warning': 'rgb(var(--enterprise-warning-solid) / <alpha-value>)',
+        'enterprise-danger': 'rgb(var(--enterprise-danger-solid) / <alpha-value>)',
       },
       borderRadius: {
         DEFAULT: '10px',
