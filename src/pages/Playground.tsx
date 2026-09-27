@@ -8,6 +8,7 @@ import { apiKeysKeys, fetchApiKeys } from '@/lib/resources/apiKeys'
 import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/PageHeader'
+import { BlueprintShell } from '@/components/blueprint'
 import type { Deployment } from '@/types/api'
 import { STREAMABLE_STATES } from '@/lib/states'
 import { useTranslation } from 'react-i18next'
@@ -145,21 +146,23 @@ function PlaygroundInner() {
   const onRun = () => void runner.run(runParams)
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <BlueprintShell>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {phaseAnnouncement}
       </div>
-      <PageHeader
-        titleKey="playground.title"
-        actions={
-          <Badge variant="secondary" className="cursor-default text-xs" aria-label={t('playground.secureInference')}>
-            {t('playground.secureInference')}
-          </Badge>
-        }
-      />
+      <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+        <PageHeader
+          titleKey="playground.title"
+          actions={
+            <Badge variant="secondary" className="cursor-default text-xs" aria-label={t('playground.secureInference')}>
+              {t('playground.secureInference')}
+            </Badge>
+          }
+        />
+      </div>
 
       <div
-        className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-1"
+        className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4"
         role="tablist"
         aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}
         onKeyDown={onTablistKeyDown}
@@ -197,7 +200,7 @@ function PlaygroundInner() {
       </div>
 
       {activeTab === 'keys' && (
-        <div role="tabpanel" id="pg-panel-keys" aria-labelledby="pg-tab-keys" tabIndex={0}>
+        <div role="tabpanel" id="pg-panel-keys" aria-labelledby="pg-tab-keys" tabIndex={0} className="p-4 md:p-6">
           <KeysTab keysData={keysQ.data} />
         </div>
       )}
@@ -207,7 +210,7 @@ function PlaygroundInner() {
           id="pg-panel-experience"
           aria-labelledby="pg-tab-experience"
           tabIndex={0}
-          className="space-y-4 md:space-y-6"
+          className="space-y-4 p-4 md:space-y-6 md:p-6"
         >
           <ConfigCard
             deployment={deployment}
@@ -283,6 +286,6 @@ function PlaygroundInner() {
           />
         </div>
       )}
-    </div>
+    </BlueprintShell>
   )
 }
