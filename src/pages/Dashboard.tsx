@@ -7,6 +7,8 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
+import { fetchModels, modelsKeys } from '@/lib/resources/models'
+import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { fetchTrainingJobs, fetchTrainingLimits, trainingKeys } from '@/lib/resources/training'
 import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/resources/billing'
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
@@ -20,9 +22,9 @@ import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { useCountUp } from '@/lib/use-count-up'
-import type { Deployment, Dataset, TrainingJob } from '@/types/api'
+import type { Deployment, Dataset, EvalRun, Model, TrainingJob } from '@/types/api'
 
-// 四步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
+// 六步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
 const stepCtaClass =
   'inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
@@ -174,6 +176,12 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
+  const modelsQ = useOrgQuery(
+    modelsKeys.list,
+    (orgId) => fetchModels(orgId),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
+
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
     (orgId) => fetchDatasets(orgId),
@@ -183,6 +191,12 @@ export function Dashboard() {
   const jobsQ = useOrgQuery(
     trainingKeys.jobs,
     (orgId) => fetchTrainingJobs(orgId, { limit: '20' }),
+    { retry: 1, refetchOnWindowFocus: false },
+  )
+
+  const evalsQ = useOrgQuery(
+    evalsKeys.runs,
+    (orgId) => fetchEvalRuns(orgId),
     { retry: 1, refetchOnWindowFocus: false },
   )
 
@@ -242,11 +256,29 @@ export function Dashboard() {
     </span>
   )
 
+  const models = (modelsQ.data ?? []) as Model[]
   const datasets = (datasetsQ.data ?? []) as Dataset[]
   const jobs = (jobsQ.data ?? []) as TrainingJob[]
+  const evalRuns = (evalsQ.data ?? []) as EvalRun[]
   const deploymentsList = (deployments.data ?? []) as Deployment[]
 
-  // ① datasets
+  // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）
+  const hasModels = models.length > 0
+  const modelsStatus = modelsQ.isLoading ? (
+    loadingBadge
+  ) : modelsQ.isError ? (
+    errorChip(modelsQ.error, () => void modelsQ.refetch())
+  ) : hasModels ? (
+    <Badge variant="success" className="font-mono text-xs">{t('dashboard.cards.modelReady', { defaultValue: '已就绪' })}</Badge>
+  ) : null
+
+  const modelsAction = (
+    <Link to="/models" className={stepCtaClass}>
+      {t('empty.models.action', { defaultValue: '上传模型' })}
+    </Link>
+  )
+
+  // ② datasets
   const hasDatasets = datasets.length > 0
   const datasetsStatus = datasetsQ.isLoading ? (
     loadingBadge
@@ -263,7 +295,7 @@ export function Dashboard() {
     </Link>
   )
 
-  // ② training — 训练域状态词（failed → 训练失败），单一本地化徽章，不再文字+徽章+枚举三重表达
+  // ③ training — 训练域状态词（failed → 训练失败），单一本地化徽章，不再文字+徽章+枚举三重表达
   const latestJob = jobs.length ? jobs[0] : null
   const latestJobState = latestJob ? String((latestJob as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasJobs = jobs.length > 0
@@ -307,7 +339,42 @@ export function Dashboard() {
     </div>
   )
 
-  // ③ deployments
+  // ④ eval —— 最新评测运行状态（eval 域分词：failed → 评测失败）
+  const latestRun = evalRuns.length ? evalRuns[0] : null
+  const latestRunState = latestRun ? String(latestRun.state ?? 'unknown') : null
+  const hasRuns = evalRuns.length > 0
+  const evalsStatus = evalsQ.isLoading ? (
+    loadingBadge
+  ) : evalsQ.isError ? (
+    errorChip(evalsQ.error, () => void evalsQ.refetch())
+  ) : hasRuns && latestRunState ? (
+    (() => {
+      const h = humanStateLabel(latestRunState, { t, domain: 'eval' })
+      return (
+        <>
+          <Badge variant={stateBadge(latestRunState, 'eval')} title={latestRunState} className="font-mono text-xs">
+            {h.label}
+          </Badge>
+          {h.hint ? (
+            <Link
+              to="/eval"
+              className="inline-flex min-h-[28px] items-center text-xs text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text"
+            >
+              {h.hint}
+            </Link>
+          ) : null}
+        </>
+      )
+    })()
+  ) : null
+
+  const evalsAction = (
+    <Link to="/eval" className={stepCtaClass}>
+      {t('empty.evals.action', { defaultValue: '去评测' })}
+    </Link>
+  )
+
+  // ⑤ deployments
   const latestDep = deploymentsList.length ? deploymentsList[0] : null
   const latestDepState = latestDep ? String((latestDep as unknown as Record<string, unknown>).state ?? 'unknown') : null
   const hasDeps = deploymentsList.length > 0
@@ -342,7 +409,7 @@ export function Dashboard() {
     </Link>
   )
 
-  // ④ playground —— 依赖上游部署：失败时本步是被阻塞（③已报警），不再渲染第二个红色失败徽
+  // ⑥ playground —— 依赖上游部署：失败时本步是被阻塞（⑤已报警），不再渲染第二个红色失败徽
   const hasReady = deploymentsList.some((d) => {
     const s = String((d as unknown as Record<string, unknown>).state ?? '')
     return s === 'ready' || s === 'idle'
@@ -418,8 +485,9 @@ export function Dashboard() {
         <PageHeader titleKey="dashboard.title" />
       </div>
 
-      {/* 一览 — org 一旦有活动数据或计量数据就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏） */}
-      {hasDeps || hasJobs || limitsQ.data ? (
+      {/* 一览 — org 一旦有活动数据或真实用量就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏）。
+          用量>0 时即便部署/任务已清空也要渲染 —— 本月 GPU·s 只在这里出现一次（底部条已删）。 */}
+      {hasDeps || hasJobs || limitsQ.data || (monthlyGpuSeconds ?? 0) > 0 || (monthlyTrainingSeconds ?? 0) > 0 ? (
         <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="flex items-center justify-between gap-3">
@@ -530,9 +598,33 @@ export function Dashboard() {
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
-      <BlueprintGrid cols={4} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
+      {/* 步骤卡 = 真实任务路径（上传模型 → 数据 → 训练 → 评测 → 部署 → 集成），
+          与侧栏 workflow 组同序；lg 三列两行，dashedAfter 只连同行相邻卡（③⑥不收边）。 */}
+      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
         <CapabilityCard
           index="①"
+          title={t('dashboard.cards.modelTitle', { defaultValue: '上传模型' })}
+          desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 上传权重文件或从 Hub 导入' })}
+          status={modelsStatus}
+          action={modelsAction}
+          dashedAfter
+        >
+          {!modelsQ.isLoading && !modelsQ.isError && !hasModels ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
+                {t('empty.models.value', { defaultValue: '先把模型传上来 — 本地权重文件或 Hub 导入' })}
+              </p>
+              <p className="text-xs leading-4 text-enterprise-subtle">
+                {t('empty.models.example', { defaultValue: '示例：qwen-7b.safetensors · 断点续传 · 自动校验' })}
+              </p>
+            </div>
+          ) : hasModels ? (
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '共 {{count}} 个模型', count: formatCount(models.length, locale) })}</p>
+          ) : null}
+        </CapabilityCard>
+
+        <CapabilityCard
+          index="②"
           title={t('dashboard.cards.dataPrepTitle', { defaultValue: '数据准备' })}
           desc={t('dashboard.cards.dataPrepDesc', { defaultValue: '上传你的客服对话，模型才会懂你的业务' })}
           status={datasetsStatus}
@@ -554,12 +646,11 @@ export function Dashboard() {
         </CapabilityCard>
 
         <CapabilityCard
-          index="②"
+          index="③"
           title={t('dashboard.cards.tuningTitle', { defaultValue: '模型调优' })}
           desc={t('dashboard.cards.tuningDesc', { defaultValue: '用你的数据让模型变聪明' })}
           status={tuningStatus}
           action={tuningAction}
-          dashedAfter
         >
           {!jobsQ.isLoading && !jobsQ.isError && !hasJobs ? (
             <div className="space-y-2">
@@ -576,7 +667,29 @@ export function Dashboard() {
         </CapabilityCard>
 
         <CapabilityCard
-          index="③"
+          index="④"
+          title={t('dashboard.cards.evalTitle', { defaultValue: '效果评测' })}
+          desc={t('dashboard.cards.evalDesc', { defaultValue: '上线前跑一轮基准，效果心里有数' })}
+          status={evalsStatus}
+          action={evalsAction}
+          dashedAfter
+        >
+          {!evalsQ.isLoading && !evalsQ.isError && !hasRuns ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium leading-5 text-enterprise-text">
+                {t('empty.evals.value', { defaultValue: '跑一次基准，调优前后对比一目了然' })}
+              </p>
+              <p className="text-xs leading-4 text-enterprise-subtle">
+                {t('empty.evals.example', { defaultValue: '示例：tuned vs base · acc 0.71 → 0.83' })}
+              </p>
+            </div>
+          ) : hasRuns ? (
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '共 {{count}} 次评测', count: formatCount(evalRuns.length, locale) })}</p>
+          ) : null}
+        </CapabilityCard>
+
+        <CapabilityCard
+          index="⑤"
           title={t('dashboard.cards.deployTitle', { defaultValue: '模型上线' })}
           desc={t('dashboard.cards.deployDesc', { defaultValue: '2分钟给你一个可调用的 API' })}
           status={deployStatus}
@@ -598,7 +711,7 @@ export function Dashboard() {
         </CapabilityCard>
 
         <CapabilityCard
-          index="④"
+          index="⑥"
           title={t('dashboard.cards.integrationTitle', { defaultValue: '应用集成' })}
           desc={t('dashboard.cards.integrationDesc', { defaultValue: '在线试试效果，满意再拿 Key 去生产' })}
           status={playgroundStatus}
@@ -628,33 +741,6 @@ export function Dashboard() {
           <TuningIncrementCard jobId={completedJob?.id} metrics={completedMetrics} />
         </div>
       ) : null}
-
-      <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
-        <BlueprintGridCell className="bg-enterprise-surface p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            {billing.isLoading ? (
-              loadingBadge
-            ) : billing.isError ? (
-              errorChip(billing.error, () => void billing.refetch())
-            ) : !monthlyGpuSeconds ? (
-              <span className="text-enterprise-muted">{t('dashboard.billing.empty')}</span>
-            ) : (
-              <span className="font-medium text-enterprise-text">
-                {t('dashboard.summary.monthUsage', {
-                  defaultValue: '本月推理 {{gpuSeconds}} GPU·s',
-                  gpuSeconds: formatCount(Math.round(monthlyGpuSeconds), locale),
-                })}
-              </span>
-            )}
-          </div>
-          <Link
-            to="/billing"
-            className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-bg px-3 text-xs font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-          >
-            {t('dashboard.summary.viewDetail', { defaultValue: '查看详情' })} <span aria-hidden="true" className="ml-1">→</span>
-          </Link>
-        </BlueprintGridCell>
-      </BlueprintGrid>
       </div>
     </BlueprintShell>
   )
