@@ -371,7 +371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List models */
+        /** List models (total = full org-scoped count, independent of limit) */
         get: {
             parameters: {
                 query: {
@@ -392,7 +392,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            models?: components["schemas"]["Model"][];
+                            models: components["schemas"]["Model"][];
+                            /** @description Full org-scoped count, not capped by limit */
+                            total: number;
                         };
                     };
                 };
@@ -1579,7 +1581,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List deployments */
+        /** List deployments (total = full org-scoped count, independent of limit) */
         get: {
             parameters: {
                 query: {
@@ -1599,7 +1601,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            deployments?: components["schemas"]["Deployment"][];
+                            deployments: components["schemas"]["Deployment"][];
+                            /** @description Full org-scoped count, not capped by limit */
+                            total: number;
                         };
                     };
                 };
@@ -1848,7 +1852,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List datasets */
+        /** List datasets (total = full org-scoped count, independent of limit) */
         get: {
             parameters: {
                 query: {
@@ -1868,7 +1872,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            datasets?: components["schemas"]["Dataset"][];
+                            datasets: components["schemas"]["Dataset"][];
+                            /** @description Full org-scoped count, not capped by limit */
+                            total: number;
                         };
                     };
                 };
@@ -1922,7 +1928,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List jobs (filter by state) */
+        /** List jobs (filter by state; total counts the same filtered set, independent of limit) */
         get: {
             parameters: {
                 query: {
@@ -1943,7 +1949,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            jobs?: components["schemas"]["TrainingJob"][];
+                            jobs: components["schemas"]["TrainingJob"][];
+                            /** @description Count matching ?state= filter, not capped by limit */
+                            total: number;
                         };
                     };
                 };
@@ -2183,7 +2191,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the org's eval runs, newest first */
+        /** List the org's eval runs, newest first (total = full org-scoped count, independent of limit) */
         get: {
             parameters: {
                 query: {
@@ -2203,7 +2211,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            runs?: components["schemas"]["EvalRun"][];
+                            runs: components["schemas"]["EvalRun"][];
+                            /** @description Full org-scoped count, not capped by limit */
+                            total: number;
                         };
                     };
                 };

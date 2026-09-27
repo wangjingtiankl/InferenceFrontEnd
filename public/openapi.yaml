@@ -866,9 +866,9 @@ paths:
   /models:
     get:
       tags: [Models]
-      summary: List models
+      summary: List models (total = full org-scoped count, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, maximum: 100, default: 20 } }]
-      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { models: { type: array, items: { $ref: "#/components/schemas/Model" } } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, required: [models, total], properties: { models: { type: array, items: { $ref: "#/components/schemas/Model" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
     post:
       tags: [Models]
       summary: Create model container
@@ -1117,9 +1117,9 @@ paths:
   /deployments:
     get:
       tags: [Deployments]
-      summary: List deployments
+      summary: List deployments (total = full org-scoped count, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [deployments, total], properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
     post:
       tags: [Deployments]
       summary: Create deployment (creates → bringUp provisioning→loading→ready)
@@ -1169,9 +1169,9 @@ paths:
   /datasets:
     get:
       tags: [Datasets]
-      summary: List datasets
+      summary: List datasets (total = full org-scoped count, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { datasets: { type: array, items: { $ref: "#/components/schemas/Dataset" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [datasets, total], properties: { datasets: { type: array, items: { $ref: "#/components/schemas/Dataset" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
     post:
       tags: [Datasets]
       summary: Create dataset
@@ -1181,9 +1181,9 @@ paths:
   /training/jobs:
     get:
       tags: [Training]
-      summary: List jobs (filter by state)
+      summary: List jobs (filter by state; total counts the same filtered set, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: state, in: query, schema: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] } }, { name: limit, in: query, schema: { type: integer, default: 20 } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [jobs, total], properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } }, total: { type: integer, description: "Count matching ?state= filter, not capped by limit" } } } } } } }
     post:
       tags: [Training]
       summary: Submit training job (queued → provisioning...)
@@ -1235,9 +1235,9 @@ paths:
         "429": { description: "Admission refused — balance cannot cover the projected cycle or the org GPU cap is reached (ADR-0036 decision 5: no plan grant, no receivables; eval.QUOTA_EXCEEDED)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     get:
       tags: [Eval]
-      summary: List the org's eval runs, newest first
+      summary: List the org's eval runs, newest first (total = full org-scoped count, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [runs, total], properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
   /eval/runs/{runId}:
     get:
       tags: [Eval]
