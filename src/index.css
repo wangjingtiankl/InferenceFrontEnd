@@ -486,7 +486,7 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
-  /* 衬线仅用于标题与强调，保持纸张的“档案”感；CJK 缺字时回退 sans，避免 Windows 落到宋体 */
+  /* 衬线仅用于标题与强调，保持纸张的“档案”感（en）；zh 由下方 :lang(zh) 无层规则统一切 sans —— 衬线子集不全，避免逐字混排 */
   h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; letter-spacing: -0.02em; }
   code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono","Microsoft YaHei",monospace; }
 
@@ -533,6 +533,18 @@
   .dark .shadow-paper-lg {
     border-color: var(--line);
   }
+}
+
+/* zh 标题一族一栈 — Noto Serif SC 子集仅 ~326 字，控制台标题（评测 / 合同结算 / 调优效果增量等）
+   超出即衬线与回退逐字混排；i18n 同步 <html lang>（i18n/index.ts 初始 + stores/locale.ts 切换），
+   故按 :lang(zh) 把 h1-h3 与 .font-serif 统一切到 sans 栈。无层规则可压过 utilities 层的 .font-serif；
+   :not(.font-mono) 豁免显式等宽的机器标识标题（详情页 id/name-as-id），拉丁字形仍走 JetBrains Mono；
+   en 标题保持 Source Serif 4 衬线不变。 */
+:lang(zh) h1:not(.font-mono),
+:lang(zh) h2:not(.font-mono),
+:lang(zh) h3:not(.font-mono),
+:lang(zh) .font-serif:not(.font-mono) {
+  font-family: "Public Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
 }
 
 /* 17 动效体系 — 复用档位 + 场景化动效 + 减弱动效兜底 */

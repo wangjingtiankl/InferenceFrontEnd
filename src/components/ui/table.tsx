@@ -27,7 +27,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
         </div>
       ) : null}
       <div className="overflow-x-auto scroll-hint-x">
-        <table className="w-full text-left text-xs" aria-label={ariaLabel}>
+        <table className="w-full text-left text-sm" aria-label={ariaLabel}>
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-enterprise-raised text-enterprise-text">
             <tr>
@@ -50,7 +50,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
           </thead>
           <tbody className="divide-y divide-enterprise-border bg-enterprise-surface">
             {data.length === 0 ? (
-              <tr><td colSpan={columns.length} className={cn('border border-dashed border-enterprise-border bg-enterprise-bg text-center text-xs text-enterprise-muted', pad)}>{emptyText}</td></tr>
+              <tr><td colSpan={columns.length} className={cn('border border-dashed border-enterprise-border bg-enterprise-bg text-center text-sm text-enterprise-muted', pad)}>{emptyText}</td></tr>
             ) : data.map((row, idx) => {
                 const rowId = getRowId ? getRowId(row, idx) : String(idx)
                 const sel = selectedId != null && rowId === selectedId
@@ -59,7 +59,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
                     onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(row) } } : undefined}
                     tabIndex={onRowClick ? 0 : undefined} role={onRowClick ? 'button' : undefined} aria-selected={onRowClick ? sel : undefined}
                     className={cn('motion-transition-fast motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset', onRowClick ? 'cursor-pointer' : '', sel ? 'bg-[#6366F1]/10 ring-1 ring-inset ring-[#6366F1]/15' : onRowClick ? 'hover:bg-enterprise-raised' : '')}>
-                    {columns.map((col) => <td key={col.id} className={cn('break-words text-xs tabular-nums text-enterprise-text', pad, col.cellClassName)}>{col.cell(row, idx)}</td>)}
+                    {columns.map((col) => <td key={col.id} className={cn('break-words text-sm tabular-nums text-enterprise-text', pad, col.cellClassName)}>{col.cell(row, idx)}</td>)}
                   </tr>
                 )
               })}

@@ -61,11 +61,11 @@ export function Field({ label, htmlFor, required = false, hint, error, children,
       </Label>
       {typeof children === 'function' ? children(a11y) : children}
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-enterprise-danger">
+        <p id={errorId} role="alert" className="text-sm text-enterprise-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-xs text-enterprise-muted">
+        <p id={hintId} className="text-sm text-enterprise-muted">
           {hint}
         </p>
       ) : null}

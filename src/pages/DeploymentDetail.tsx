@@ -168,7 +168,7 @@ export function DeploymentDetail() {
           </Link>
           <div className="min-w-0">
             <p className="font-mono text-xs text-enterprise-muted">{t('deploymentDetail.eyebrow')}</p>
-            <h1 className="min-w-0 break-all font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">{d.name}</h1>
+            <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">{d.name}</h1>
           </div>
           <span key={d.state} className={`inline-flex items-center ${d.state === 'ready' ? 'landing-stamp' : ''}`}>
             {(() => {
