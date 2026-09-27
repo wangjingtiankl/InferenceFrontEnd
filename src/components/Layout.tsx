@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
 import { LaunchGrantClaim } from '@/components/LaunchGrantClaim'
-import { Logo } from '@/components/Logo'
+import { Logo, LogoMark } from '@/components/Logo'
 import { OrgRouteGate } from '@/components/OrgRouteGate'
 import { ORG_PICKER_EVENT } from '@/components/OrgGuard'
 import { IconButton } from '@/components/ui/icon-button'
@@ -154,9 +154,12 @@ export function Layout() {
             aria-label={t('layout.backToHome')}
             title={t('layout.backToHomeTitle')}
           >
-            <span className="block min-w-0">
-              <Logo className="block h-9 w-auto text-enterprise-text sm:h-10" />
-              <span className="mt-1 hidden whitespace-nowrap font-mono text-xs tracking-wide text-enterprise-muted lg:block">Enterprise LLM Platform</span>
+            {/* 窄屏用 1:1 mark（LogoMark 的既定用途），wordmark 151px 会把顶栏挤出视口；
+                lg 叠 caption 时总高 ≤46px —— 55px 顶栏内保持标准 inset，不再顶到上边缘 */}
+            <LogoMark className="block h-8 w-8 text-enterprise-text sm:hidden" />
+            <span className="hidden min-w-0 sm:block">
+              <Logo className="block h-8 w-auto text-enterprise-text" />
+              <span className="mt-0.5 hidden whitespace-nowrap font-mono text-[10px] leading-3 tracking-wide text-enterprise-muted lg:block">Enterprise LLM Platform</span>
             </span>
           </Link>
           <LaunchGrantClaim />
@@ -164,7 +167,7 @@ export function Layout() {
             <HealthProbe />
           </span>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             <span className="shrink-0">
               <CommandPalette />
             </span>
@@ -172,7 +175,8 @@ export function Layout() {
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
               className={cn(
-                'h-10 w-[104px] min-w-0 shrink-0 truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+                // 唯一允许被压缩的顶栏控件：极窄屏下 select 缩到 basis 之下，其余保持 shrink-0
+                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
                 // 无 membership 时 select 只剩 disabled placeholder —— 窄屏隐藏它给创建入口腾出视口内位置
                 orgs.length === 0 && 'hidden sm:flex',
               )}
@@ -419,7 +423,8 @@ export function Layout() {
                   cn(
                     pillLinkBase + ' whitespace-nowrap px-3 py-1.5',
                     isActive
-                      ? 'border-enterprise-indigo bg-enterprise-indigo text-white'
+                      ? // relative z-10 — 滚到右端淡出遮罩下的 active 项仍压在 scrim 之上，保持清晰可读
+                        'relative z-10 border-enterprise-indigo bg-enterprise-indigo text-white'
                       : 'border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text',
                   )
                 }
@@ -431,6 +436,12 @@ export function Layout() {
 
           {mobileOverflow.length > 0 && (
             <div data-mobile-more className="relative flex shrink-0 items-center">
+              {/* 滚动边缘淡出：贴在「更多」按钮左缘（right-full 跟随其本地化宽度），
+                  只盖滚动区尾部 pr-8 留白，不再压住任何导航项 */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-full top-0 h-full w-8 bg-gradient-to-l from-enterprise-bg to-transparent"
+              />
               <button
                 type="button"
                 aria-label={t('layout.moreNav')}
@@ -478,7 +489,7 @@ export function Layout() {
                               )
                             }
                           >
-                            {tr(n.labelKey)} <span aria-hidden="true">·</span> {tr(n.subKey)}
+                            {tr(n.labelKey)}
                           </NavLink>
                         ))}
                       </div>
@@ -495,12 +506,6 @@ export function Layout() {
             </div>
           )}
 
-          {mobileOverflow.length > 0 && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute right-24 top-0 h-full w-8 bg-gradient-to-l from-enterprise-bg to-transparent"
-            />
-          )}
         </div>
       </nav>
     </div>
