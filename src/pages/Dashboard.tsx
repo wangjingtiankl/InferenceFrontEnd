@@ -9,6 +9,8 @@ import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, modelsKeys } from '@/lib/resources/models'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
+import { EVAL_POLL_MS } from '@/lib/constants'
+import { isEvalActive } from '@/lib/states'
 import { fetchTrainingJobs, fetchTrainingLimits, trainingKeys } from '@/lib/resources/training'
 import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/resources/billing'
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
@@ -194,10 +196,16 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
+  // 评测卡在仪表板也要轮询 —— Eval 页卸载后该 key 没有别的观察者，active 徽会停在旧状态
   const evalsQ = useOrgQuery(
     evalsKeys.runs,
     (orgId) => fetchEvalRuns(orgId),
-    { retry: 1, refetchOnWindowFocus: false },
+    {
+      retry: 1,
+      refetchOnWindowFocus: false,
+      pollWhile: (runs) => (runs ?? []).some((run) => isEvalActive(run.state)),
+      pollMs: EVAL_POLL_MS,
+    },
   )
 
   const month = useMemo(() => monthRangeIso(new Date()), [])
@@ -262,14 +270,18 @@ export function Dashboard() {
   const evalRuns = (evalsQ.data ?? []) as EvalRun[]
   const deploymentsList = (deployments.data ?? []) as Deployment[]
 
-  // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）
+  // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）。
+  // 就绪判定看 defaultVersionId（首个版本创建时才回写）：模型壳 ≠ 权重已上传。
   const hasModels = models.length > 0
+  const hasUploadedModel = models.some((m) => m.defaultVersionId != null)
   const modelsStatus = modelsQ.isLoading ? (
     loadingBadge
   ) : modelsQ.isError ? (
     errorChip(modelsQ.error, () => void modelsQ.refetch())
-  ) : hasModels ? (
+  ) : hasUploadedModel ? (
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.cards.modelReady', { defaultValue: '已就绪' })}</Badge>
+  ) : hasModels ? (
+    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待上传权重' })}</Badge>
   ) : null
 
   const modelsAction = (
@@ -485,9 +497,10 @@ export function Dashboard() {
         <PageHeader titleKey="dashboard.title" />
       </div>
 
-      {/* 一览 — org 一旦有活动数据或真实用量就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏）。
-          用量>0 时即便部署/任务已清空也要渲染 —— 本月 GPU·s 只在这里出现一次（底部条已删）。 */}
-      {hasDeps || hasJobs || limitsQ.data || (monthlyGpuSeconds ?? 0) > 0 || (monthlyTrainingSeconds ?? 0) > 0 ? (
+      {/* 一览 — org 一旦有活动数据、真实用量或任一数据源报错就置顶：左=部署实时状态，右=本月用量+计量条（参照 Vercel overview 的 Usage+Projects 双栏）。
+          用量>0 时即便部署/任务已清空也要渲染 —— 本月 GPU·s 只在这里出现一次（底部条已删）。
+          错误位也开门：limits/账单失败时面板不能整体缺席，否则账单入口和重试无处可点。 */}
+      {hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError || billing.isError || trainingBilling.isError || (monthlyGpuSeconds ?? 0) > 0 || (monthlyTrainingSeconds ?? 0) > 0 ? (
         <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface p-4">
             <div className="flex items-center justify-between gap-3">
@@ -501,7 +514,9 @@ export function Dashboard() {
                 {t('dashboard.glance.viewAll', { defaultValue: '查看全部' })} <span aria-hidden="true">→</span>
               </Link>
             </div>
-            {hasDeps ? (
+            {deployments.isError ? (
+              <div className="mt-3">{errorChip(deployments.error, () => void deployments.refetch())}</div>
+            ) : hasDeps ? (
               <ul className="mt-1 divide-y divide-enterprise-border">
                 {deploymentsList.slice(0, 5).map((d) => {
                   const dr = d as unknown as Record<string, unknown>
@@ -586,6 +601,9 @@ export function Dashboard() {
                     />
                   ) : null}
                 </>
+              ) : limitsQ.isError ? (
+                // 计量条失败不能只静默缺席 —— 与本页其他错误行同款 errorChip + retry
+                errorChip(limitsQ.error, () => void limitsQ.refetch())
               ) : null}
             </div>
           </BlueprintGridCell>

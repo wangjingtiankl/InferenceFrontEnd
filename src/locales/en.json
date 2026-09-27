@@ -384,6 +384,7 @@
       "modelTitle": "Upload model",
       "modelDesc": "Step one — upload weights or import from a hub",
       "modelReady": "Ready",
+      "modelAwaitingUpload": "Awaiting weights",
       "dataPrepTitle": "Data Prep",
       "dataPrepDesc": "Upload your conversations",
       "tuningTitle": "Tuning",
@@ -394,10 +395,10 @@
       "deployDesc": "Live API in 2 minutes",
       "integrationTitle": "Integration",
       "integrationDesc": "Try online, then ship",
-      "modelsSummary": "{{count}} models",
+      "modelsSummary": "{{count}} most recent models",
       "datasetsSummary": "{{count}} datasets",
       "jobsSummary": "{{count}} jobs total",
-      "evalsSummary": "{{count}} eval runs",
+      "evalsSummary": "{{count}} most recent runs",
       "deploymentsSummary": "{{count}} deployments total"
     },
     "increment": {

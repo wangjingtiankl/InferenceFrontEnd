@@ -384,6 +384,7 @@
       "modelTitle": "上传模型",
       "modelDesc": "第一步 — 上传权重文件或从 Hub 导入",
       "modelReady": "已就绪",
+      "modelAwaitingUpload": "待上传权重",
       "dataPrepTitle": "数据准备",
       "dataPrepDesc": "上传你的客服对话，模型才会懂你的业务",
       "tuningTitle": "模型调优",
@@ -394,10 +395,10 @@
       "deployDesc": "2分钟给你一个可调用的 API",
       "integrationTitle": "应用集成",
       "integrationDesc": "在线试试效果，满意再拿 Key 去生产",
-      "modelsSummary": "共 {{count}} 个模型",
+      "modelsSummary": "最近 {{count}} 个模型",
       "datasetsSummary": "共 {{count}} 个数据集",
       "jobsSummary": "共 {{count}} 个任务",
-      "evalsSummary": "共 {{count}} 次评测",
+      "evalsSummary": "最近 {{count}} 次评测",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
     "increment": {
