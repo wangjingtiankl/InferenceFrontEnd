@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient, type Query } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery } from '@/lib/queries'
-import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
+import { trainingKeys, fetchTrainingJobs, type TrainingJobListPage } from '@/lib/resources/training'
 import { isTrainingActive, TRAINING_ACTIVE_STATES, TRAINING_TERMINAL_STATES, type TrainingState } from '@/lib/states'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 
@@ -30,13 +30,26 @@ export function useJobsList(filterState: string) {
   // 每态计数探针 — ?state=<s>&limit=1 只取 total：状态徽/筛选计数是组织级真实数，
   // 不受当前页上限（默认 20）与当前 ?state= 筛选影响；活跃任务存在时随主列表同频轮询。
   const activeOrgId = useOrg((s) => s.activeOrgId)
+  const qc = useQueryClient()
   const stateTotals = useQueries({
     queries: JOB_STATES.map((s) => ({
       queryKey: trainingKeys.stateTotal(s)(activeOrgId),
       queryFn: () => fetchTrainingJobs(activeOrgId!, { state: s, limit: 1 }),
       enabled: !!activeOrgId,
       retry: 1,
-      refetchInterval: () => (isPolling ? TRAINING_POLL_MS : false),
+      refetchInterval: (q: Query<TrainingJobListPage>) => {
+        // Poll while the page shows active jobs OR any ACTIVE-state probe still
+        // reports a nonzero total — a filtered/short page can't see off-page
+        // actives, so probes drive themselves. A probe that failed before
+        // producing data keeps retrying at this cadence so its page-count
+        // fallback stays transient instead of reading as an authoritative 0.
+        if (isPolling) return TRAINING_POLL_MS
+        const anyActiveOutstanding = TRAINING_ACTIVE_STATES.some(
+          (a) => (qc.getQueryData<TrainingJobListPage>(trainingKeys.stateTotal(a)(activeOrgId))?.total ?? 0) > 0,
+        )
+        if (anyActiveOutstanding) return TRAINING_POLL_MS
+        return q.state.status === 'error' && q.state.data === undefined ? TRAINING_POLL_MS : false
+      },
     })),
   })
 
