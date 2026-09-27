@@ -11,7 +11,7 @@
     "deploy": "Deployments",
     "deploySub": "Deploy",
     "integration": "Playground",
-    "integrationSub": "Integration",
+    "integrationSub": "Try it live",
     "models": "Models",
     "modelsSub": "Models",
     "deployments": "Deployments",
@@ -27,7 +27,7 @@
     "gpu": "GPU Catalog",
     "gpuSub": "GPU Catalog",
     "keys": "API Keys",
-    "keysSub": "API Keys",
+    "keysSub": "Create & manage keys",
     "billing": "Usage & Billing",
     "billingSub": "Billing",
     "notifications": "Notifications",
@@ -37,12 +37,10 @@
     "members": "Org Members",
     "membersSub": "Members",
     "groups": {
-      "build": "Build",
-      "run": "Run",
-      "manage": "Manage",
       "workflow": "Workflow",
-      "resources": "Resources",
-      "ops": "Ops"
+      "integrate": "Integrate",
+      "observe": "Monitoring",
+      "account": "Org & Billing"
     },
     "contracts": "Contracts",
     "contractsSub": "Contracts",
@@ -352,7 +350,6 @@
       "subtitle": "So far this month",
       "loading": "Loading…",
       "retry": "Retry",
-      "empty": "No inference usage this month",
       "viewBilling": "View billing",
       "records": "{{count}} requests"
     },
@@ -384,16 +381,23 @@
       "goPlayground": "Go to playground"
     },
     "cards": {
+      "modelTitle": "Upload model",
+      "modelDesc": "Step one — upload weights or import from a hub",
+      "modelReady": "Ready",
       "dataPrepTitle": "Data Prep",
       "dataPrepDesc": "Upload your conversations",
       "tuningTitle": "Tuning",
       "tuningDesc": "Make the model smarter",
+      "evalTitle": "Evaluation",
+      "evalDesc": "Benchmark the tuned model before you ship it",
       "deployTitle": "Deploy",
       "deployDesc": "Live API in 2 minutes",
       "integrationTitle": "Integration",
       "integrationDesc": "Try online, then ship",
+      "modelsSummary": "{{count}} models",
       "datasetsSummary": "{{count}} datasets",
       "jobsSummary": "{{count}} jobs total",
+      "evalsSummary": "{{count}} eval runs",
       "deploymentsSummary": "{{count}} deployments total"
     },
     "increment": {
@@ -405,10 +409,6 @@
       "completed": "Completed",
       "basedOn": "Based on latest completed job",
       "noMetrics": "No results yet — they appear when training completes"
-    },
-    "summary": {
-      "viewDetail": "View details",
-      "monthUsage": "{{gpuSeconds}} GPU·s inference this month"
     },
     "workflowHint": "Each step works alone — chain them for more",
     "datasets": {
@@ -423,6 +423,11 @@
     }
   },
   "empty": {
+    "models": {
+      "value": "Start with your model — upload weights or import from a hub",
+      "action": "Upload model",
+      "example": "e.g. qwen-7b.safetensors · resumable · auto-checked"
+    },
     "datasets": {
       "value": "Upload your customer chats — the model will learn your business",
       "action": "Upload",
@@ -432,6 +437,11 @@
       "value": "Make the model smarter with your data — avg +9% accuracy",
       "action": "Tune",
       "example": "e.g. Qwen2-0.5B + 1k samples → loss 0.82→0.31"
+    },
+    "evals": {
+      "value": "Run a benchmark — tuned vs base at a glance",
+      "action": "Evaluate",
+      "example": "e.g. tuned vs base · acc 0.71 → 0.83"
     },
     "deployments": {
       "value": "Pick a model, get a callable API in 2 minutes",
