@@ -1792,6 +1792,7 @@
     "trainingUsageTitle": "训练用量",
     "tryWiderDateRange": "把日期拉大一点",
     "updatedAt": "已更新 · {{time}}",
+    "usageTitle": "用量",
     "formatSummary": {
       "records": "条目: {{count}}",
       "items": "项目: {{count}}",
@@ -1841,6 +1842,7 @@
       "caption": "按次计费的评测费用",
       "empty": "暂无已结算的评测",
       "loadFailed": "评测费用加载失败",
+      "shown": "已显示 {{count}} 次",
       "cols": {
         "settledAt": "结算时间",
         "run": "运行",

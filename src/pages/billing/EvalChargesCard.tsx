@@ -12,6 +12,7 @@ import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
+import { ChevronDown } from 'lucide-react'
 import type { EvalRunCharge } from '@/types/api'
 
 // Per-run eval charges (GET /billing/eval/charges) — each settled run's priced
@@ -59,9 +60,20 @@ export function EvalChargesCard() {
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
-          {t('billing.evalCharges.title')}
-        </div>
+        {/* Per-run detail lines — collapsed by default like the inference
+            lines card; mounted, so the query still runs. */}
+        <details className="group">
+          <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
+            <span className="text-sm font-semibold text-enterprise-text">{t('billing.evalCharges.title')}</span>
+            <span className="text-xs text-enterprise-muted">
+              {t('billing.evalCharges.shown', { count: formatCount(charges.data?.length ?? 0, locale) })}
+            </span>
+            <ChevronDown
+              className="ml-auto h-3.5 w-3.5 text-enterprise-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="border-t border-enterprise-border">
         {charges.isLoading ? (
           <div className="p-4">
             <ListSkeleton count={3} />
@@ -80,6 +92,8 @@ export function EvalChargesCard() {
             getRowId={(c) => c.id}
           />
         )}
+          </div>
+        </details>
       </BlueprintGridCell>
     </BlueprintGrid>
   )
