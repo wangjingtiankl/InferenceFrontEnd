@@ -112,9 +112,15 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
         <details className="group">
           <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
             <span className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</span>
-            <span className="text-xs text-enterprise-muted">
-              {t('billing.lines.shown', { count: formatCount(lines.length, locale) })}
-            </span>
+            {first.isError ? (
+              <span className="text-xs text-enterprise-danger" role="status">
+                {formatApiError(first.error, t('billing.lines.loadFailed'))}
+              </span>
+            ) : (
+              <span className="text-xs text-enterprise-muted">
+                {t('billing.lines.shown', { count: formatCount(lines.length, locale) })}
+              </span>
+            )}
             <ChevronDown
               className="ml-auto h-3.5 w-3.5 text-enterprise-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
               aria-hidden="true"

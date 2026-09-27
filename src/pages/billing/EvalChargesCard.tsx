@@ -65,9 +65,15 @@ export function EvalChargesCard() {
         <details className="group">
           <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
             <span className="text-sm font-semibold text-enterprise-text">{t('billing.evalCharges.title')}</span>
-            <span className="text-xs text-enterprise-muted">
-              {t('billing.evalCharges.shown', { count: formatCount(charges.data?.length ?? 0, locale) })}
-            </span>
+            {charges.isError ? (
+              <span className="text-xs text-enterprise-danger" role="status">
+                {formatApiError(charges.error, t('billing.evalCharges.loadFailed'))}
+              </span>
+            ) : (
+              <span className="text-xs text-enterprise-muted">
+                {t('billing.evalCharges.shown', { count: formatCount(charges.data?.length ?? 0, locale) })}
+              </span>
+            )}
             <ChevronDown
               className="ml-auto h-3.5 w-3.5 text-enterprise-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
               aria-hidden="true"
