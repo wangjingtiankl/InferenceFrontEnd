@@ -1,4 +1,4 @@
-// Deterministic demo seed — mirrors the staging narrative in frontend-quickstart.md:
+// Deterministic demo seed — mirrors the prod narrative in frontend-quickstart.md:
 // org "acme", user test@example.com / Test1234!, model qwen-test (available),
 // ready deployment "qwen-test" (warm), plus entities to exercise every state.
 
@@ -51,7 +51,7 @@ export function seedDb(now: () => number = Date.now): Db {
   db.apiKeys.push({
     id: 'key_demo0000000000000000000',
     orgId: 'org_acme000000000000000000',
-    name: 'staging-demo',
+    name: 'prod-demo',
     prefix: 'sk-demo',
     key: DEMO.apiKey,
     scopes: ['inference'],
@@ -848,7 +848,7 @@ export function seedDb(now: () => number = Date.now): Db {
       orgId: 'org_acme000000000000000000',
       actor: DEMO.email,
       action: 'api-key.create',
-      target: 'staging-demo',
+      target: 'prod-demo',
       createdAt: iso(t0 + 864e5),
     },
     {

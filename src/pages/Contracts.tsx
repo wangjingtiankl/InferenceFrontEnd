@@ -77,7 +77,6 @@ export function Contracts() {
 
   // ── Create-order form ──
   const [amountYuan, setAmountYuan] = useState('')
-  const [plan, setPlan] = useState('committed')
   const [periodDays, setPeriodDays] = useState('')
   const [reservationId, setReservationId] = useState('')
   const [titleType, setTitleType] = useState<'personal' | 'company'>('company')
@@ -200,7 +199,6 @@ export function Contracts() {
     if (!createReady || create.isPending || amountCents === null) return
     const input: CreateOrderInput = {
       amountCents,
-      plan: plan.trim() || 'committed',
       titleType,
       title: title.trim(),
       ...(titleType === 'company' && taxId.trim() ? { taxId: taxId.trim() } : {}),
@@ -227,11 +225,6 @@ export function Contracts() {
       id: 'amount',
       header: t('contracts.table.amount'),
       cell: (o) => <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(o.amountCents / 100, { locale })}</span>,
-    },
-    {
-      id: 'plan',
-      header: t('contracts.table.plan'),
-      cell: (o) => <span className="font-mono text-enterprise-muted">{o.plan}</span>,
     },
     {
       id: 'terms',
@@ -395,7 +388,7 @@ export function Contracts() {
               <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.createSubtitle')}</p>
             </div>
             <form onSubmit={handleCreate} className="mt-4 space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="order-amount" className="text-xs tracking-wide">
                     {t('contracts.amountYuan')}
@@ -408,18 +401,6 @@ export function Contracts() {
                     value={amountYuan}
                     onChange={(e) => setAmountYuan(e.target.value)}
                     placeholder="50000.00"
-                    className="font-mono text-xs tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="order-plan" className="text-xs tracking-wide">
-                    {t('contracts.plan')}
-                  </Label>
-                  <Input
-                    id="order-plan"
-                    value={plan}
-                    onChange={(e) => setPlan(e.target.value)}
-                    maxLength={64}
                     className="font-mono text-xs tabular-nums"
                   />
                 </div>

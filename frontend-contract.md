@@ -9,7 +9,7 @@ paths-scope: backend
 
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `openapi.yaml` is the machine-readable source (the backend repo keeps it under `docs/`; the frontend repo has a synced copy at its root); this doc is the semantics the YAML can't capture.
 > **Repo paths:** `docs/…`, `src/index.ts`, `src/composition.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
-> **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; staging `https://api.staging.example.com` (replace).
+> **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; prod `https://togence.com`.
 
 ## 1. How to consume
 
@@ -345,7 +345,7 @@ curl http://localhost:3000/ready # {"status":"ok"}
 ```
 
 * Mock fallbacks if env absent: `createS3Mock`, `createMockGpuProvider`, `createMockRuntimeAdapter` (see `src/composition.ts`) — frontend works without real S3/GPU in dev.
-* Or use provided staging seed (ask backend): 1 org + 2 users + `Qwen2-0.5B-Instruct` `available` version + `ready` deployment `qwen-test` + `sk-…` key. Accepts `POST /v1/chat/completions {model:"qwen-test",…}` immediately (no cold start on staging warm pool).
+* Or use the seeded prod org (ask backend): 1 org + 2 users + `Qwen2-0.5B-Instruct` `available` version + `ready` deployment `qwen-test` + `sk-…` key. Accepts `POST /v1/chat/completions {model:"qwen-test",…}` immediately (no cold start on the prod warm pool).
 
 ## 10. Console implementation
 
@@ -417,7 +417,7 @@ Framework `@saaskit/module-billing` routes (summarized in `openapi.yaml` under `
 
 There is **no priceId discovery API** (`GET /billing/plans` reads the admin-seeded `billing_prices` table, not the checkout planMap). The console resolves the provider at runtime via `GET /observability/capabilities` (`payment.providers`), then maps `(plan, provider)` → priceId from `PLAN_PRICE` in `src/lib/resources/billing.ts`. That table MUST mirror the backend's planMap (`src/composition.ts`, fed by `ALIPAY_PRICE_MAP`/`WECHAT_PRICE_MAP` env):
 
-| plan | mock (dev) | alipay / wechat_pay (staging·prod) |
+| plan | mock (dev) | alipay / wechat_pay (prod) |
 |---|---|---|
 | `payg` | `price_mock` | `price_payg_monthly` |
 | `committed` | `price_mock_committed` | `price_committed_monthly` |

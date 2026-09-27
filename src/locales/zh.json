@@ -2476,7 +2476,6 @@
     "createSubtitle": "已谈妥的合同先落为草稿订单；确认即执行。",
     "createCollapse": "收起",
     "amountYuan": "金额（元）",
-    "plan": "方案",
     "periodDays": "结算周期（天）",
     "periodDaysPlaceholder": "留空 = 预付",
     "periodDaysHint": "预付订单确认即结算；账期订单按回款滚动结算。",
@@ -2507,7 +2506,6 @@
     "table": {
       "order": "订单",
       "amount": "金额",
-      "plan": "方案",
       "terms": "账期",
       "title": "发票抬头",
       "state": "状态",

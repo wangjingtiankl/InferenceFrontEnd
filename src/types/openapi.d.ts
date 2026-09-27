@@ -3829,7 +3829,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay on staging) */
+        /** RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay in prod) */
         post: {
             parameters: {
                 query: {
@@ -5372,11 +5372,6 @@ export interface components {
             orgId: string;
             /** @description Contracted amount, CNY cents */
             amountCents: number;
-            /**
-             * @description Legacy plan label recorded on the contract — bookkeeping only, never a pricing basis (ADR-0036). The order → prepaid balance → drawdown → 发票 path itself survives (ADR-0030, ADR-0038)
-             * @example committed
-             */
-            plan: string;
             /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
             reservationId?: string | null;
             /** @description NULL = prepay (confirm settles immediately); set = terms order */
@@ -5441,8 +5436,6 @@ export interface components {
         };
         CreateContractOrderInput: {
             amountCents: number;
-            /** @description Legacy plan label — bookkeeping only, not a pricing basis (ADR-0036) */
-            plan: string;
             /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
             reservationId?: string;
             /** @description Omit for a prepay order (confirm = paid) */

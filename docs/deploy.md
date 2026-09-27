@@ -10,7 +10,7 @@ verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
 
 Scope: what the shipped image actually does, how to wire it to a real backend,
 and what a public deployment requires. Dev-mode details (`pnpm dev` proxy,
-`VITE_MOCK`, staging seeds) live in `frontend-quickstart.md` §1 / `mock/README.md`;
+`VITE_MOCK`, prod seeds) live in `frontend-quickstart.md` §1 / `mock/README.md`;
 wire semantics live in `frontend-contract.md`. This doc owns the **container
 topology and ops checklist**.
 

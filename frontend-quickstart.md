@@ -12,13 +12,14 @@ agent-audience: context
 
 > Production / single-host Docker deploy: `docs/deploy.md` (TLS termination, `BACKEND_UPSTREAM` wiring, port hygiene).
 
-### A. Staging (recommended, zero setup)
+### A. Prod (recommended, zero setup)
 ```
-API/WEB: https://staging.togence.com   (alias of production app.togence.com — real providers, real billing)
+API/WEB: https://togence.com   (single env — real providers, real billing;
+         staging.togence.com is a legacy alias and still resolves)
 Login:   phone OTP — ask the owner for the current seeded-org handoff
 Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 ```
-Staging is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://staging.togence.com/ready` → `{"status":"ok"}`.
+Prod is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://togence.com/ready` → `{"status":"ok"}`.
 
 ### B. Local full stack (5 min)
 ```bash
@@ -35,7 +36,7 @@ curl http://localhost:3000/ready
 ```
 
 Mock fallbacks are development-only: when real storage/GPU/runtime/training/payment provider env is absent, the backend composes mocks; `NODE_ENV=production` refuses to boot if any provider slot would fall back to a mock. Detection, sizing, fake GPU bring-up, and fake-runtime SSE work without cloud credentials. Browser presigned uploads still need real S3/MinIO because the storage mock's presigned host is not reachable.
-Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true`; without `SMS_ALIYUN_*`, non-production uses the console OTP stub (or explicit `SMS_DEV_STUB=true`). Production/staging requires the real SMS provider.
+Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true`; without `SMS_ALIYUN_*`, non-production uses the console OTP stub (or explicit `SMS_DEV_STUB=true`). Production requires the real SMS provider.
 
 ### C. Mock server only (no PG, pure unit)
 ```bash

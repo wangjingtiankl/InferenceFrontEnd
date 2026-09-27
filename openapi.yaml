@@ -12,8 +12,8 @@ info:
 servers:
   - url: http://localhost:3000
     description: Local dev (pnpm dev)
-  - url: https://staging.togence.com
-    description: Staging (single host; API under proxy paths, console at /)
+  - url: https://togence.com
+    description: Production (single host; API under proxy paths, console at /; staging.togence.com is a legacy alias)
 security:
   - cookieAuth: []
 tags:
@@ -394,12 +394,11 @@ components:
     # ── Contract settlement (ADR-0030) ──
     ContractOrder:
       type: object
-      required: [id, orgId, amountCents, plan, titleType, title, state, overdue, createdAt, updatedAt]
+      required: [id, orgId, amountCents, titleType, title, state, overdue, createdAt, updatedAt]
       properties:
         id: { type: string }
         orgId: { type: string, format: uuid }
         amountCents: { type: integer, description: "Contracted amount, CNY cents" }
-        plan: { type: string, example: committed, description: "Legacy plan label recorded on the contract — bookkeeping only, never a pricing basis (ADR-0036). The order → prepaid balance → drawdown → 发票 path itself survives (ADR-0030, ADR-0038)" }
         reservationId: { type: string, nullable: true, description: "Legacy Reserved Capacity line — retired as a product by ADR-0036" }
         settlementPeriodDays: { type: integer, nullable: true, description: "NULL = prepay (confirm settles immediately); set = terms order" }
         titleType: { type: string, enum: [personal, company] }
@@ -447,10 +446,9 @@ components:
         createdAt: { type: string, format: date-time }
     CreateContractOrderInput:
       type: object
-      required: [amountCents, plan, titleType, title]
+      required: [amountCents, titleType, title]
       properties:
         amountCents: { type: integer, minimum: 1 }
-        plan: { type: string, description: "Legacy plan label — bookkeeping only, not a pricing basis (ADR-0036)" }
         reservationId: { type: string, description: "Legacy Reserved Capacity line — retired as a product by ADR-0036" }
         settlementPeriodDays: { type: integer, minimum: 1, description: "Omit for a prepay order (confirm = paid)" }
         titleType: { type: string, enum: [personal, company] }
@@ -1554,7 +1552,7 @@ paths:
     # ¥10 – ¥50,000). The route is still routed by framework @saaskit/module-billing.
     post:
       tags: [Billing]
-      summary: "RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay on staging)"
+      summary: "RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay in prod)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [priceId, provider, successUrl, cancelUrl], properties: { priceId: { type: string, description: "Retired plan-price key namespace — planMap keys price_mock | price_mock_committed (mock) and price_payg_monthly | price_committed_monthly (alipay/wechat_pay) name plan prices retired by ADR-0036. The live funding route is POST /billing/topup with price_topup_c<amountCents>" }, provider: { type: string, description: "Wired provider key: mock | alipay | wechat_pay" }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
       responses:

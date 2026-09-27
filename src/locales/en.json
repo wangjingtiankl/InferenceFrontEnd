@@ -2476,7 +2476,6 @@
     "createSubtitle": "A negotiated contract starts as a draft order; confirm executes it.",
     "createCollapse": "Collapse",
     "amountYuan": "Amount (CNY)",
-    "plan": "Plan",
     "periodDays": "Settlement period (days)",
     "periodDaysPlaceholder": "empty = prepay",
     "periodDaysHint": "Prepay orders settle on confirm; terms orders roll receipts to period close.",
@@ -2507,7 +2506,6 @@
     "table": {
       "order": "Order",
       "amount": "Amount",
-      "plan": "Plan",
       "terms": "Terms",
       "title": "Invoice title",
       "state": "State",
