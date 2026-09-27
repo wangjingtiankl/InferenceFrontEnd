@@ -35,6 +35,21 @@ describe('route manifest invariants', () => {
     expect(grouped).toEqual(expected)
   })
 
+  it('every nav group renders at least one item (no empty headings)', () => {
+    for (const g of NAV_GROUPS) expect(g.items.length, g.headingKey).toBeGreaterThan(0)
+  })
+
+  it('workflow group presents the lifecycle in JTBD order (mirrors the dashboard step cards)', () => {
+    const workflow = NAV_GROUPS.find((g) => g.headingKey === 'nav.groups.workflow')
+    expect(tos(workflow?.items ?? [])).toEqual([
+      '/models',
+      '/datasets',
+      '/training',
+      '/eval',
+      '/deployments',
+    ])
+  })
+
   it('manifest paths are unique', () => {
     expect(new Set(tos(ROUTE_MANIFEST)).size).toBe(ROUTE_MANIFEST.length)
   })

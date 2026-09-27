@@ -11,7 +11,7 @@
     "deploy": "部署",
     "deploySub": "Deploy",
     "integration": "演练场",
-    "integrationSub": "Integration",
+    "integrationSub": "在线体验",
     "models": "模型",
     "modelsSub": "Models",
     "deployments": "部署",
@@ -27,7 +27,7 @@
     "gpu": "算力市场",
     "gpuSub": "GPU Catalog",
     "keys": "API 密钥",
-    "keysSub": "API Keys",
+    "keysSub": "密钥创建与管理",
     "billing": "用量与账单",
     "billingSub": "Billing",
     "notifications": "通知",
@@ -37,12 +37,10 @@
     "members": "组织成员",
     "membersSub": "成员管理",
     "groups": {
-      "build": "构建",
-      "run": "运行",
-      "manage": "管理",
       "workflow": "工作流",
-      "resources": "资源",
-      "ops": "运维"
+      "integrate": "应用集成",
+      "observe": "监控",
+      "account": "组织与计费"
     },
     "contracts": "合同结算",
     "contractsSub": "合同结算",
@@ -352,7 +350,6 @@
       "subtitle": "本月目前为止",
       "loading": "加载中…",
       "retry": "重试",
-      "empty": "本月暂无推理用量",
       "viewBilling": "查看账单",
       "records": "{{count}} 次"
     },
@@ -384,16 +381,26 @@
       "goPlayground": "去演练场"
     },
     "cards": {
+      "modelTitle": "上传模型",
+      "modelDesc": "第一步 — 上传权重文件或从 Hub 导入",
+      "modelReady": "已就绪",
+      "modelAwaitingUpload": "待上传权重",
+      "modelAwaitingPin": "权重待 Pin",
+      "modelNoUsable": "暂无可用版本",
       "dataPrepTitle": "数据准备",
       "dataPrepDesc": "上传你的客服对话，模型才会懂你的业务",
       "tuningTitle": "模型调优",
       "tuningDesc": "用你的数据让模型变聪明",
+      "evalTitle": "效果评测",
+      "evalDesc": "上线前跑一轮基准，效果心里有数",
       "deployTitle": "模型上线",
       "deployDesc": "2分钟给你一个可调用的 API",
       "integrationTitle": "应用集成",
       "integrationDesc": "在线试试效果，满意再拿 Key 去生产",
+      "modelsSummary": "最近 {{count}} 个模型",
       "datasetsSummary": "共 {{count}} 个数据集",
       "jobsSummary": "共 {{count}} 个任务",
+      "evalsSummary": "最近 {{count}} 次评测",
       "deploymentsSummary": "共 {{count}} 个部署"
     },
     "increment": {
@@ -405,10 +412,6 @@
       "completed": "已完成",
       "basedOn": "基于最新已完成任务",
       "noMetrics": "暂无评测数据 · 完成后将展示准确率提升"
-    },
-    "summary": {
-      "viewDetail": "查看详情",
-      "monthUsage": "本月推理 {{gpuSeconds}} GPU·s"
     },
     "workflowHint": "可单独使用，串起来价值更大",
     "datasets": {
@@ -423,6 +426,11 @@
     }
   },
   "empty": {
+    "models": {
+      "value": "先把模型传上来 — 本地权重文件或 Hub 导入",
+      "action": "上传模型",
+      "example": "示例：qwen-7b.safetensors · 断点续传 · 自动校验"
+    },
     "datasets": {
       "value": "上传你的客服对话，模型才会懂你的业务",
       "action": "去上传",
@@ -432,6 +440,11 @@
       "value": "用你的数据让模型变聪明，平均准确率 +9%",
       "action": "去调优",
       "example": "示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31"
+    },
+    "evals": {
+      "value": "跑一次基准，调优前后对比一目了然",
+      "action": "去评测",
+      "example": "示例：tuned vs base · acc 0.71 → 0.83"
     },
     "deployments": {
       "value": "选个模型，2分钟给你一个可调用的 API",
