@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { peelGpuCatalog } from '../src/lib/resources/gpu'
 import { callAsync, makeDb, demoCookie, DEMO, ORG } from './testkit'
+import { allRoutes } from './server'
+import { matchRoute } from './router'
 
 // What each resource fetcher does under the new contract: peelEnvelope strips
 // {success,data}; the fetcher then digs its endpoint's documented key. Siblings
@@ -716,10 +718,8 @@ describe('invoice requests', () => {
 
 describe('contract settlement (ADR-0030)', () => {
   // Seed ids — see seed.ts (contract settlement demo block).
-  const PREPAY_SETTLED = 'ord_prepaysettled0000000'
   const TERMS_CONFIRMED = 'ord_termsconfirmed000000'
   const TERMS_PAST_DUE = 'ord_termspastdue000000'
-  const DRAFT_PREPAY = 'ord_draftnegotiating00000'
 
   it('GET /orders wraps {orders}; fetcher digs the array — overdue is computed (40d-old terms order flags)', async () => {
     const db = makeDb().db
@@ -749,37 +749,17 @@ describe('contract settlement (ADR-0030)', () => {
     expect(entries.some((e) => e.direction === 'debit' && e.meterKey === 'inference_gpu_seconds')).toBe(true)
   })
 
-  it('confirm prepay draft → settled + synthetic prepay-confirm receipt; receipts are idempotent + capped', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
-    const { res: c } = await callAsync(db, 'POST', `/orders/${DRAFT_PREPAY}/confirm?orgId=${ORG}`, { cookie })
-    expect(dig<{ state: string }>(c.json(), 'order').state).toBe('settled')
-
-    // Partial receipt lands on the confirmed terms order → 201 + credit entry
-    const { res: p } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
-      cookie,
-      body: { amountCents: 1_000_000, reference: 'bank-x-1' },
-    })
-    expect(p.statusCode).toBe(201)
-    // Re-POSTed receipt replays the same row — no double credit
-    const { res: p2 } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
-      cookie,
-      body: { amountCents: 1_000_000, reference: 'bank-x-1' },
-    })
-    expect(p2.statusCode).toBe(201)
-    // 4M + 1M received; another 8M would exceed the 12M contracted amount
-    const { res: over } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/payments?orgId=${ORG}`, {
-      cookie,
-      body: { amountCents: 8_000_000, reference: 'bank-x-2' },
-    })
-    expect((over.json() as { error?: { code?: string } }).error?.code).toBe('contractSettlement.PAYMENT_OVERPAYS_ORDER')
-    // A settled order takes no receipts
-    const { res: st } = await callAsync(db, 'POST', `/orders/${PREPAY_SETTLED}/payments?orgId=${ORG}`, {
-      cookie,
-      body: { amountCents: 1, reference: 'x' },
-    })
-    expect((st.json() as { error?: { code?: string } }).error?.code).toBe('contractSettlement.ORDER_INVALID_STATE')
+  // Confirm / record-payment moved to operator-only /admin routes (never
+  // edge-proxied — RC blocker 2026-09-27), so the mock serves no tenant path
+  // for them; assert absence rather than a status code (callAsync throws on
+  // unmatched routes).
+  it('operator-only routes are absent from the tenant mock surface', () => {
+    const routes = allRoutes()
+    expect(matchRoute(routes, 'POST', '/orders/ord_x/confirm')).toBeNull()
+    expect(matchRoute(routes, 'POST', '/orders/ord_x/payments')).toBeNull()
+    expect(matchRoute(routes, 'POST', '/gpu/nodes/acquire')).toBeNull()
+    expect(matchRoute(routes, 'GET', '/gpu/nodes/hnd_x/status')).toBeNull()
+    expect(matchRoute(routes, 'POST', '/gpu/nodes/release')).toBeNull()
   })
 
   it('cancel confirmed → cancelled; cancelling a terminal order 409s', async () => {

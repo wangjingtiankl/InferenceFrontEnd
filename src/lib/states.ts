@@ -162,11 +162,8 @@ export function isEvalTerminal(state: EvalRunState): boolean {
 // Contract order roles (ADR-0030 §1)
 // ---------------------------------------------------------------------------
 
-/** States that accept lifecycle actions: confirm (draft only), cancel (draft|confirmed). */
+/** States that accept tenant lifecycle actions: cancel (draft|confirmed). Confirm/receipt are operator-only /admin routes. */
 export const ORDER_ACTIONABLE_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['draft', 'confirmed'])
-
-/** States that accept payment receipts — 'confirmed' only (a settled order is fully paid, a draft not yet executed, a cancelled order dead). */
-export const ORDER_PAYABLE_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['confirmed'])
 
 /** Terminal states — settled | cancelled (no further transitions). */
 export const ORDER_TERMINAL_STATES: ReadonlySet<ContractOrderState> = new Set<ContractOrderState>(['settled', 'cancelled'])

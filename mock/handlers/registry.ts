@@ -525,50 +525,9 @@ export const registryRoutes: Route[] = [
       })
     },
   },
-  {
-    method: 'POST',
-    pattern: '/gpu/nodes/acquire',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      const b = bodyObject(ctx)
-      const handleId = newId('hnd')
-      // Tenant wire: tenantProvisioningHandleSchema — no providerId (issue 11).
-      ok(ctx, 200, { handle: { handleId, request: { gpuType: String(b.gpuType ?? 'A100-80G'), count: Number(b.count ?? 1) } } })
-    },
-  },
-  {
-    method: 'GET',
-    pattern: '/gpu/nodes/:handleId/status',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      // Tenant wire: tenantProvisioningStatusSchema — { state:'ready', nodes: GpuNode[] }
-      // where nodes carry {nodeId, gpuType, gpuCount, endpoint, state, preemptible}
-      // (no providerId, no handleId/endpoint at the status level).
-      ok(ctx, 200, {
-        status: {
-          state: 'ready',
-          nodes: [
-            {
-              nodeId: `mock-${String(ctx.params.handleId).toLowerCase()}-1`,
-              gpuType: 'A100-80G',
-              gpuCount: 1,
-              endpoint: `${String(ctx.params.handleId).toLowerCase()}.internal:8080`,
-              state: 'ready',
-              preemptible: false,
-            },
-          ],
-        },
-      })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/gpu/nodes/release',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      ok(ctx, 200, { released: true })
-    },
-  },
+  // (gpu/nodes acquire/status/release are operator-only /admin routes — never
+  // edge-proxied, not part of the tenant contract — so the mock serves no
+  // tenant path for them.)
 
   // ── Deployments ──
   {
