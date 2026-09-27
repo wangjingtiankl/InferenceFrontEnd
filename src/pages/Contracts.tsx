@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -15,7 +15,8 @@ import {
   cancelOrder,
 } from '@/lib/resources/contracts'
 import type { ContractOrder, ContractBalanceEntry, CreateOrderInput } from '@/lib/resources/contracts'
-import { ORDER_ACTIONABLE_STATES } from '@/lib/states'
+import { ORDER_ACTIONABLE_STATES, isOrderTerminal } from '@/lib/states'
+import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
@@ -87,13 +88,34 @@ export function Contracts() {
 
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
 
-  const orders = useOrgQuery(contractsKeys.orders, (orgId) => fetchOrders(orgId))
-  const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId))
+  const orders = useOrgQuery(contractsKeys.orders, (orgId) => fetchOrders(orgId), {
+    pollWhile: (data) => (data ?? []).some((o) => !isOrderTerminal(o.state)),
+    pollMs: CONTRACTS_POLL_MS,
+  })
+  // 非终态订单 = 运营动作（确认/登记到账/签发）在路上 —— 余额与台账可能
+  // 不经本会话的任何租户写操作而变更，跟着订单一起轮询。
+  const hasPendingOrders = (orders.data ?? []).some((o) => !isOrderTerminal(o.state))
+  const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
+    pollWhile: () => hasPendingOrders,
+    pollMs: CONTRACTS_POLL_MS,
+  })
   const entries = useOrgQuery(
     contractsKeys.entries(balance.data?.id ?? 'none'),
     (orgId) => fetchBalanceEntries(orgId, balance.data!.id),
-    { enabled: !!balance.data },
+    { enabled: !!balance.data, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS },
   )
+
+  // 轮询观察到订单状态变化时刷新 'balance' 前缀 —— entries 键嵌在其下，
+  // 一次 invalidation 同刷余额与台账；兜底三个查询计时器错开时最后一拍
+  // （prepay 确认即结算在同一事务提交）的一致性。
+  const orderStateSig = (orders.data ?? []).map((o) => `${o.id}:${o.state}`).join(',')
+  const seenOrderStates = useRef<string | null>(null)
+  useEffect(() => {
+    if (seenOrderStates.current !== null && seenOrderStates.current !== orderStateSig) {
+      void qc.invalidateQueries({ queryKey: contractsKeys.balance(activeOrgId) })
+    }
+    seenOrderStates.current = orderStateSig
+  }, [orderStateSig, activeOrgId, qc])
 
   // 空订单列表自动展开创建面板，给出明显入口（canonical 列表为主区）
   useEffect(() => {

@@ -749,14 +749,15 @@ describe('contract settlement (ADR-0030)', () => {
     expect(entries.some((e) => e.direction === 'debit' && e.meterKey === 'inference_gpu_seconds')).toBe(true)
   })
 
-  // Confirm / record-payment moved to operator-only /admin routes (never
-  // edge-proxied — RC blocker 2026-09-27), so the mock serves no tenant path
-  // for them; assert absence rather than a status code (callAsync throws on
-  // unmatched routes).
+  // Confirm / record-payment / licence issuance moved to operator-only /admin
+  // routes (never edge-proxied — RC blocker 2026-09-27), so the mock serves no
+  // tenant path for them; assert absence rather than a status code (callAsync
+  // throws on unmatched routes).
   it('operator-only routes are absent from the tenant mock surface', () => {
     const routes = allRoutes()
     expect(matchRoute(routes, 'POST', '/orders/ord_x/confirm')).toBeNull()
     expect(matchRoute(routes, 'POST', '/orders/ord_x/payments')).toBeNull()
+    expect(matchRoute(routes, 'POST', '/licences')).toBeNull()
     expect(matchRoute(routes, 'POST', '/gpu/nodes/acquire')).toBeNull()
     expect(matchRoute(routes, 'GET', '/gpu/nodes/hnd_x/status')).toBeNull()
     expect(matchRoute(routes, 'POST', '/gpu/nodes/release')).toBeNull()
