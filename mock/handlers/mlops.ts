@@ -147,8 +147,8 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const limit = Math.min(100, Number(ctx.query.get('limit') ?? 20) || 20)
-      const datasets = ctx.db.datasets.filter((d) => d.orgId === org.orgId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit)
-      ok(ctx, 200, { datasets })
+      const rows = ctx.db.datasets.filter((d) => d.orgId === org.orgId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      ok(ctx, 200, { datasets: rows.slice(0, limit), total: rows.length })
     },
   },
   {
@@ -194,12 +194,12 @@ export const mlopsRoutes: Route[] = [
         return
       }
       const limit = Math.min(100, Number(ctx.query.get('limit') ?? 20) || 20)
-      const jobs = ctx.db.jobs
+      const rows = ctx.db.jobs
         .filter((j) => j.orgId === org.orgId && (!stateFilter || j.state === stateFilter))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit)
-        .map((j) => ({ ...j, progress: trainingProgress(j) }))
-      ok(ctx, 200, { jobs })
+      // total counts the same filtered set, independent of limit.
+      const jobs = rows.slice(0, limit).map((j) => ({ ...j, progress: trainingProgress(j) }))
+      ok(ctx, 200, { jobs, total: rows.length })
     },
   },
   {
@@ -401,12 +401,11 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const limit = Math.min(100, Number(ctx.query.get('limit') ?? 20) || 20)
-      const runs = ctx.db.evalRuns
+      const rows = ctx.db.evalRuns
         .filter((r) => r.orgId === org.orgId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit)
-        .map(evalRunToWire)
-      ok(ctx, 200, { runs })
+      const runs = rows.slice(0, limit).map(evalRunToWire)
+      ok(ctx, 200, { runs, total: rows.length })
     },
   },
   {

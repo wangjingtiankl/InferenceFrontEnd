@@ -48,11 +48,11 @@ export const registryRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const limit = clampLimit(ctx.query.get('limit'))
-      const models = ctx.db.models
+      const rows = ctx.db.models
         .filter((m) => m.orgId === org.orgId && m.lifecycleState !== 'deleted')
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit)
-      ok(ctx, 200, { models })
+      // total = full org-scoped count, independent of limit (§backend additive contract).
+      ok(ctx, 200, { models: rows.slice(0, limit), total: rows.length })
     },
   },
   {
@@ -537,11 +537,10 @@ export const registryRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const limit = clampLimit(ctx.query.get('limit') ?? '50')
-      const deployments = ctx.db.deployments
+      const rows = ctx.db.deployments
         .filter((d) => d.orgId === org.orgId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, limit)
-      ok(ctx, 200, { deployments })
+      ok(ctx, 200, { deployments: rows.slice(0, limit), total: rows.length })
     },
   },
   {

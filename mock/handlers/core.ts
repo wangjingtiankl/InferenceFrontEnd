@@ -521,7 +521,10 @@ export const coreRoutes: Route[] = [
       const start = cursor ? filtered.findIndex((n) => n.id === cursor) + 1 : 0
       const page = filtered.slice(start, start + limit)
       const nextCursor = start + limit < filtered.length ? (page[page.length - 1]?.id ?? null) : null
-      ok(ctx, 200, { inbox: page, nextCursor })
+      // unreadTotal = this user's unread count for the org (read_at IS NULL AND
+      // archived_at IS NULL) — a badge number, unaffected by ?status= or ?cursor=.
+      const unreadTotal = all.filter((n) => n.readAt === null && n.archivedAt === null).length
+      ok(ctx, 200, { inbox: page, nextCursor, unreadTotal })
     },
   },
   {
