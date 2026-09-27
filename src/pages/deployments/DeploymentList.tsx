@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -7,7 +7,6 @@ import { ListSkeleton, ListEmpty, ListError } from '@/components/ui/list-row'
 import { BlueprintGrid, NumberedRow } from '@/components/blueprint'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
-import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
 import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
@@ -26,16 +25,10 @@ const GROUP_PILLS: { key: GroupFilter; pred: (s: DeploymentState) => boolean }[]
   { key: 'failed', pred: (s) => s === 'failed' },
 ]
 
-// NumberedRow href 渲染裸 <a>：CopyableId 的 stopPropagation 拦不住默认导航。
-// 只在点击落在复制按钮内时 capture 阶段 preventDefault；点在 ID 文本/标签上照常行导航。
-function cancelRowNavOnCopyClick(e: ReactMouseEvent<HTMLElement>) {
-  if ((e.target as HTMLElement).closest('button')) e.preventDefault()
-}
-
 export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOpenWizard: () => void }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { list, deployments, isPolling } = dl
+  const { list, deployments } = dl
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all')
 
   const filtered = useMemo(
@@ -45,21 +38,11 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
 
   return (
     <>
-      {/* section header — title + count + visible live/idle poll pill */}
+      {/* section header — title only; count + live/idle pill + aria-live live in the page header (single indicator/region) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('deployments.list.title')}</h2>
           <p className="text-xs text-enterprise-muted">{t('deployments.list.desc')}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-xs tabular-nums text-enterprise-muted sm:inline">{t('deployments.count', { count: formatCount(deployments.length, locale) })}</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted" role="status">
-            <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-            <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>
-          </span>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">
-            {isPolling ? t('deployments.stateMachine.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deployments.stateMachine.idle')}
-          </span>
         </div>
       </div>
 
@@ -148,30 +131,30 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
               >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
-                  <span onClickCapture={cancelRowNavOnCopyClick}>
-                    <CopyableId id={idStr} len={8} />
-                  </span>
+                  <CopyableId id={idStr} len={8} />
                   <Link
                     to={`/deployments/${idStr}`}
-                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
                   >
-                    {t('deployments.list.open')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                    {t('deployments.list.open')} <span aria-hidden="true" className="ml-1 inline-block transition-transform duration-fast motion-reduce:transition-none group-hover:translate-x-0.5">→</span>
                   </Link>
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-enterprise-muted">
-                  <span className="inline-flex items-center gap-1" onClickCapture={cancelRowNavOnCopyClick}>
+                  <span className="inline-flex items-center gap-1">
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={dr.versionId} />
                   </span>
                   <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
                   {dr.endpointUrl ? (
-                    <span className="max-w-[40ch] truncate">{t('deployments.list.endpoint', { url: String(dr.endpointUrl) })}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>
+                      <CopyableId value={String(dr.endpointUrl)} len={40} monoClassName="max-w-[36ch] truncate" />
+                    </span>
                   ) : (
                     <span className="font-sans">{t('deployments.list.noEndpoint')}</span>
                   )}
-                  <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
-                  <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
+                  <Link to={`/billing?deployment=${encodeURIComponent(nameStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewBilling')}</Link>
+                  <Link to={`/observability?deploymentId=${encodeURIComponent(idStr)}`} className="inline-flex items-center gap-1 font-sans text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.list.viewLogs')}</Link>
                 </span>
               </NumberedRow>
             )

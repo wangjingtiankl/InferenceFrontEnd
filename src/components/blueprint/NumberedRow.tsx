@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Link } from 'react-router-dom'
 import { Loader2 } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
@@ -17,11 +18,27 @@ export type NumberedRowProps = {
 
 /**
  * NumberedRow — mono numeral 01 tabular-nums + title/desc, hover/focus states.
- * Renders as <a> when href, <button> when onClick, otherwise <div>.
+ * Renders as <button> when onClick, otherwise <div>. With href the row stays a
+ * <div> and the title becomes the real anchor — react-router <Link> for internal
+ * paths, <a> for external — stretched over the row via an inset-0 overlay
+ * (positioned relative on the row). The children band stays static (below the
+ * overlay, so every non-control pixel — gaps, blank space — still navigates);
+ * only interactive descendants (a/button/input/select/textarea/summary,
+ * [role=button|link]) are individually elevated via `relative` so they receive
+ * their own clicks. Nested controls are siblings of the row link, never
+ * descendants (no interactive-inside-interactive DOM).
  * Handles default / hover / focus-visible (ring-enterprise-indigo) / disabled / loading
  * and prefers-reduced-motion (crossfade/instant via motion-reduce).
  * Enterprise Black: bg-enterprise-surface border-enterprise-border hover:bg-enterprise-raised ring indigo.
  */
+
+// Controls inside a linked row's children must paint above the stretched-link
+// overlay to be clickable — `relative` lifts them into the positioned layer
+// (later in DOM order than the overlay ⇒ on top). The wrapper stays
+// unpositioned so non-control pixels fall through to the row link.
+const CHILD_CONTROL_ELEVATION =
+  '[&_a]:relative [&_button]:relative [&_input]:relative [&_select]:relative [&_textarea]:relative [&_summary]:relative [&_[role=button]]:relative [&_[role=link]]:relative'
+
 export function NumberedRow({
   num,
   title,
@@ -50,7 +67,10 @@ export function NumberedRow({
     className,
   )
 
-  const content = (
+  const titleClasses =
+    'block truncate text-sm font-medium text-enterprise-text group-hover:text-enterprise-text motion-reduce:transition-none'
+
+  const body = (titleNode: React.ReactNode, elevateChildControls = false) => (
     <>
       <span
         className="shrink-0 font-mono text-xs tabular-nums tracking-wide text-enterprise-subtle"
@@ -59,13 +79,13 @@ export function NumberedRow({
         {typeof num === 'number' ? String(num).padStart(2, '0') : num}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-enterprise-text group-hover:text-enterprise-text motion-reduce:transition-none">
-          {title}
-        </span>
+        {titleNode}
         {description ? (
           <span className="mt-0.5 block truncate text-xs leading-4 text-enterprise-muted">{description}</span>
         ) : null}
-        {children ? <span className="mt-1 block text-xs text-enterprise-muted">{children}</span> : null}
+        {children ? (
+          <span className={cn('mt-1 block text-xs text-enterprise-muted', elevateChildControls && CHILD_CONTROL_ELEVATION)}>{children}</span>
+        ) : null}
       </span>
       {loading ? (
         <Loader2
@@ -85,17 +105,44 @@ export function NumberedRow({
   )
 
   if (href && !isDisabled) {
-    return (
+    // Stretched link: title anchor is the row's real link; its aria-hidden
+    // overlay spans the whole row (row is `relative`), so the full row is
+    // clickable without wrapping children — nested controls stay valid DOM.
+    // Focus ring lands on the overlay (inset ring == row outline).
+    const stretchOverlay = (
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 group-focus-visible/link:ring-2 group-focus-visible/link:ring-inset group-focus-visible/link:ring-enterprise-indigo"
+      />
+    )
+    const titleLink = href.startsWith('/') ? (
+      <Link
+        to={href}
+        onClick={onClick as React.MouseEventHandler<HTMLAnchorElement>}
+        className={cn(titleClasses, 'group/link focus-visible:outline-none')}
+      >
+        {title}
+        {stretchOverlay}
+      </Link>
+    ) : (
       <a
-        id={id}
         href={href}
-        onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>}
-        className={baseClasses}
+        onClick={onClick as React.MouseEventHandler<HTMLAnchorElement>}
+        className={cn(titleClasses, 'group/link focus-visible:outline-none')}
+      >
+        {title}
+        {stretchOverlay}
+      </a>
+    )
+    return (
+      <div
+        id={id}
+        className={cn(baseClasses, 'relative')}
         aria-busy={loading || undefined}
         aria-disabled={isDisabled || undefined}
       >
-        {content}
-      </a>
+        {body(titleLink, true)}
+      </div>
     )
   }
 
@@ -110,7 +157,7 @@ export function NumberedRow({
         aria-busy={loading || undefined}
         aria-disabled={isDisabled || undefined}
       >
-        {content}
+        {body(<span className={titleClasses}>{title}</span>)}
       </button>
     )
   }
@@ -122,7 +169,7 @@ export function NumberedRow({
       aria-busy={loading || undefined}
       aria-disabled={isDisabled || undefined}
     >
-      {content}
+      {body(<span className={titleClasses}>{title}</span>)}
     </div>
   )
 }
