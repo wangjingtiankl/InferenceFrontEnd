@@ -7,6 +7,7 @@ import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { AuthSplitLayout } from '@/components/AuthSplitLayout'
+import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
 import { ensureAcquisitionEntry } from '@/lib/acquisition'
@@ -57,9 +58,7 @@ export function Register() {
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
           <BlueprintGridCell className="bg-enterprise-surface border border-enterprise-border rounded-none p-8 motion-reduce:transition-none">
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-enterprise-indigo font-mono text-xs font-bold tracking-widest text-white">
-                TG
-              </div>
+              <Logo className="h-8 w-auto shrink-0 text-enterprise-text" />
               <h1 className="text-h3 leading-tight tracking-[-0.02em] text-enterprise-text text-balance">
                 {t('auth.registerTitle')}
               </h1>
