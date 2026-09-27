@@ -135,14 +135,17 @@ export function Layout() {
     (n) => location.pathname === n.to || location.pathname.startsWith(`${n.to}/`),
   )
 
-  // 顶栏铃铛的未读角标 — 与 /notifications 页共享同一条收件箱查询（inbox('all') 同 key 同
-  // fetcher 参数，缓存合一），未读判定也用同一规则 readAt === null；useOrgQuery 在无组织时不取数。
+  // 顶栏铃铛的未读角标 — 用 status:'unread' 让服务端先过滤（'all' 第一页若被已读/归档占满，
+  // 更早的未读会被挤出 50 条窗口导致漏报）；与 /notifications 的「未读」筛选同 key 同参数，
+  // 缓存合一；未读判定仍用同一规则 readAt === null；useOrgQuery 在无组织时不取数。
   const inboxQ = useOrgQuery(
-    notificationsKeys.inbox('all'),
-    (orgId) => fetchInbox(orgId, { status: 'all', limit: 50 }),
+    notificationsKeys.inbox('unread'),
+    (orgId) => fetchInbox(orgId, { status: 'unread', limit: 50 }),
     { pollMs: NOTIFICATIONS_POLL_MS },
   )
   const unreadCount = (inboxQ.data?.inbox ?? []).filter((n) => n.readAt === null).length
+  // 未读超过一页时 nextCursor 非空 — 角标如实显示 "50+"。
+  const unreadLabel = inboxQ.data?.nextCursor ? `${unreadCount}+` : unreadCount
 
   // 手机注册用户的 email 是合成的 `${phone}@phone.local`(mock 与 module-auth 同一约定)—
   // 不当身份展示;优先显示姓名,否则把合成域名剥掉还原手机号。
@@ -300,7 +303,7 @@ export function Layout() {
                   aria-hidden="true"
                   className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-enterprise-indigo px-1 font-mono text-[10px] font-bold tabular-nums text-enterprise-on-accent"
                 >
-                  {unreadCount}
+                  {unreadLabel}
                 </span>
               ) : null}
             </NavLink>
