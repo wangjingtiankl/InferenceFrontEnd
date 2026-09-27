@@ -1,13 +1,15 @@
 import * as React from 'react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useQueries } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
+import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
-import { fetchModels, modelsKeys } from '@/lib/resources/models'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -184,6 +186,21 @@ export function Dashboard() {
     { retry: 1, refetchOnWindowFocus: false },
   )
 
+  const activeOrgId = useOrg((s) => s.activeOrgId)
+  // 「权重已入平台存储」只落在 ModelVersion 上（hub 版本 stagedAt=null 即权重仍在 hub，
+  // 与后端 409 VERSION_NOT_STAGED 判定同款谓词）——模型列表行没有版本字段，
+  // 只能对已有版本的模型逐个读 versions（≤ 列表上限 20，与详情页共享缓存）。
+  const versionedModels = (modelsQ.data ?? []).filter((m) => m.defaultVersionId != null)
+  const versionChecks = useQueries({
+    queries: versionedModels.map((m) => ({
+      queryKey: modelsKeys.versions(m.id)(activeOrgId),
+      queryFn: () => fetchModelVersions(activeOrgId!, m.id),
+      enabled: !!activeOrgId,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    })),
+  })
+
   const datasetsQ = useOrgQuery(
     datasetsKeys.list,
     (orgId) => fetchDatasets(orgId),
@@ -271,18 +288,31 @@ export function Dashboard() {
   const deploymentsList = (deployments.data ?? []) as Deployment[]
 
   // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）。
-  // 就绪判定看 defaultVersionId（首个版本创建时才回写）：模型壳 ≠ 权重已上传。
+  // 就绪 = 存在权重已在平台存储的可用版本：无版本的模型壳 → 待上传；hub 导入会
+  // 立刻回写 defaultVersionId，但权重仍在 hub 上（stagedAt=null，训练/部署 409）→ 待 Pin。
   const hasModels = models.length > 0
-  const hasUploadedModel = models.some((m) => m.defaultVersionId != null)
+  const versionsSettled = versionChecks.every((q) => !q.isPending)
+  const hasUploadedModel = versionedModels.some((m, i) =>
+    (versionChecks[i]?.data ?? []).some(
+      (v) => v.lifecycleState !== 'deleted' && (v.source !== 'hub' || v.stagedAt != null),
+    ),
+  )
+  const versionErr = versionChecks.find((q) => q.isError)
   const modelsStatus = modelsQ.isLoading ? (
     loadingBadge
   ) : modelsQ.isError ? (
     errorChip(modelsQ.error, () => void modelsQ.refetch())
+  ) : !hasModels ? null : versionedModels.length === 0 ? (
+    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待上传权重' })}</Badge>
   ) : hasUploadedModel ? (
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.cards.modelReady', { defaultValue: '已就绪' })}</Badge>
-  ) : hasModels ? (
-    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待上传权重' })}</Badge>
-  ) : null
+  ) : !versionsSettled ? (
+    loadingBadge
+  ) : versionErr ? (
+    errorChip(versionErr.error, () => versionChecks.forEach((q) => void q.refetch()))
+  ) : (
+    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingPin', { defaultValue: '权重待 Pin' })}</Badge>
+  )
 
   const modelsAction = (
     <Link to="/models" className={stepCtaClass}>

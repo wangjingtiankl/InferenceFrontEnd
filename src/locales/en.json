@@ -385,6 +385,7 @@
       "modelDesc": "Step one — upload weights or import from a hub",
       "modelReady": "Ready",
       "modelAwaitingUpload": "Awaiting weights",
+      "modelAwaitingPin": "Awaiting pin",
       "dataPrepTitle": "Data Prep",
       "dataPrepDesc": "Upload your conversations",
       "tuningTitle": "Tuning",
