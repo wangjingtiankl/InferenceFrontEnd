@@ -107,7 +107,9 @@ export type CheckoutSession = components['schemas']['CheckoutSession']
  *  `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
  *  ledger from the paid balance, always drawn first, expiring if unused — so it
  *  is surfaced as its own figure and never added into `balance.balanceCents`.
- *  `receivableCents` is the legacy 欠费 figure; it gates nothing.
+ *  The wire's legacy `receivableCents`/`overdue` fields are retired debt
+ *  concepts (ADR-0036: balance is the spending cap) and are NOT peeled — no
+ *  UI may be built on them (frontend-contract §8.1).
  *  The wire carries no grant expiry date — the UI must not invent one. */
 export interface WalletBalance {
   id: string
@@ -115,14 +117,13 @@ export interface WalletBalance {
   balanceCents: number
   remainderMillicents: number
   state: 'active' | 'expired' | 'breakage'
-  overdue: boolean
 }
 
 export async function fetchWalletBalance(
   orgId: string,
-): Promise<{ balance: WalletBalance | null; grantCents: number; receivableCents: number }> {
-  const res = await apiFetch<{ balance: WalletBalance | null; grantCents?: number; receivableCents?: number }>('/balances', { orgId })
-  return { balance: res.balance, grantCents: res.grantCents ?? 0, receivableCents: res.receivableCents ?? 0 }
+): Promise<{ balance: WalletBalance | null; grantCents: number }> {
+  const res = await apiFetch<{ balance: WalletBalance | null; grantCents?: number }>('/balances', { orgId })
+  return { balance: res.balance, grantCents: res.grantCents ?? 0 }
 }
 
 export function createWalletTopup(

@@ -7,6 +7,7 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
 import { useToast } from '@/components/ui/toast'
 import { fetchWalletBalance, createWalletTopup, billingKeys } from '@/lib/resources/billing'
+import { fetchBalanceEntries, contractsKeys } from '@/lib/resources/contracts'
 
 const TOPUP_POLL_MS = 5000
 const TOPUP_POLL_WINDOW_MS = 3 * 60_000
@@ -89,11 +90,20 @@ export function useWallet() {
     pollWhile: () => pollDeadline != null && Date.now() < pollDeadline,
   })
 
+  /** Clear only `topup` — the rest of the query string (?orgId= for one) is
+   *  OrgRouteGate's, not this page's. */
+  const clearTopupParam = () =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('topup')
+      return next
+    }, { replace: true })
+
   useEffect(() => {
     if (topupFlow === 'success') setPollDeadline((prev) => prev ?? Date.now() + TOPUP_POLL_WINDOW_MS)
     else if (topupFlow === 'cancel') {
       toast({ variant: 'info', title: t('billing.wallet.topupCanceled') })
-      setSearchParams({}, { replace: true })
+      clearTopupParam()
     } else setPollDeadline(null)
   }, [topupFlow, toast, setSearchParams, t])
 
@@ -103,7 +113,7 @@ export function useWallet() {
     if (topupFlow === 'success' && seenBalance != null && seenBalance > 0) {
       toast({ variant: 'success', title: t('billing.wallet.topupSuccess') })
       setPollDeadline(null)
-      setSearchParams({}, { replace: true })
+      clearTopupParam()
     }
   }, [topupFlow, seenBalance, toast, setSearchParams, t])
 
@@ -136,6 +146,30 @@ export function useWallet() {
 
   const pollExpired = pollDeadline != null && Date.now() >= pollDeadline
 
+  // Projected runway (frontend-contract §8.1): the balance is the spending
+  // cap, so the retention figure is hours-left-at-current-burn. Burn = this
+  // balance's own ledger debits over the trailing 24h — the only figure that
+  // covers inference/training/storage/eval alike. No debits in the window →
+  // no burn → no runway claim (an infinite runway is not a number).
+  const balanceId = balance.data?.balance?.id
+  const entries = useOrgQuery(
+    contractsKeys.entries(balanceId ?? 'none'),
+    (orgId) => fetchBalanceEntries(orgId, balanceId ?? ''),
+    { enabled: !!balanceId },
+  )
+  const runwayHours = (() => {
+    const burnCents = (entries.data ?? [])
+      .filter(
+        (en) =>
+          en.direction === 'debit' &&
+          Date.now() - new Date(en.createdAt).getTime() < 24 * 3600_000,
+      )
+      .reduce((sum, en) => sum + en.amountCents, 0)
+    if (burnCents <= 0) return null
+    const drawable = (balance.data?.balance?.balanceCents ?? 0) + (balance.data?.grantCents ?? 0)
+    return drawable / (burnCents / 24)
+  })()
+
   return {
     activeOrgId,
     topupFlow,
@@ -143,7 +177,7 @@ export function useWallet() {
     balance,
     balanceCents: balance.data?.balance?.balanceCents ?? null,
     grantCents: balance.data?.grantCents ?? 0,
-    receivableCents: balance.data?.receivableCents ?? 0,
+    runwayHours,
     topup,
     customYuan,
     setCustomYuan,

@@ -41,7 +41,7 @@ vi.mock('@/lib/resources/billing', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@/lib/resources/billing')
   return {
     ...actual,
-    fetchWalletBalance: vi.fn(async () => ({ balance: null, grantCents: 0, receivableCents: 0 })),
+    fetchWalletBalance: vi.fn(async () => ({ balance: null, grantCents: 0 })),
     createWalletTopup: mocks.createWalletTopup,
   }
 })

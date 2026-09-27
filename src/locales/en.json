@@ -1838,12 +1838,13 @@
     },
     "wallet": {
       "title": "Usage Wallet",
-      "description": "Prepaid balance: inference, training and storage consumption draw down from it at the published card-hour rate. At zero, a small overdraft grace applies, then new consumption stops.",
+      "description": "Prepaid balance: inference, training and storage consumption draw down from it at the published card-hour rate. Consumption stops at zero balance — top up to resume.",
       "balanceLabel": "Available balance",
       "grantLabel": "Grant credit",
       "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
-      "outstanding": "Outstanding {{amount}} — your next top-up settles it first",
       "lowBalance": "Low balance — top up soon",
+      "runwayHours": "≈ {{hours}}h of runway at the current burn rate",
+      "runwayDays": "≈ {{days}}d of runway at the current burn rate",
       "topupTier": "Top up ¥{{amount}}",
       "customPlaceholder": "Custom amount",
       "customAriaLabel": "Custom top-up amount (yuan)",
@@ -2030,6 +2031,14 @@
     "loadFailed": "Couldn't load the inbox",
     "empty": "Nothing to read",
     "emptyDesc": "Notices sent to you in this organization appear here. Billing reminders and operational alerts land here first.",
+    "emptyFiltered": "Nothing in this view",
+    "filters": {
+      "label": "Filter by status",
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read",
+      "archived": "Archived"
+    },
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Notifications are per organization — pick one to read its inbox.",
     "noOrgSecondary": "Billing"
@@ -2418,7 +2427,7 @@
   },
   "serverless": {
     "title": "Serverless estimate & deploy",
-    "subtitle": "Ops-free token-priced deployment: estimate first, then one-click deploy",
+    "subtitle": "Ops-free deployment: estimate first, then one-click deploy",
     "versionLabel": "Version",
     "versionPlaceholder": "Pick an available version",
     "sloLabel": "SLO",
@@ -2428,7 +2437,6 @@
     "fields": {
       "tps": "Est. TPS",
       "tier": "TTFT tier",
-      "price": "Token price",
       "status": "Status"
     },
     "endpointReady": "Endpoint ready",
@@ -2455,7 +2463,6 @@
     "balanceEmpty": "No prepaid balance yet — the first payment receipt creates it.",
     "balanceExpires": "expires {{date}}",
     "balanceNoExpiry": "no expiry",
-    "overdue": "overdue",
     "entries": {
       "caption": "Balance ledger entries",
       "direction": "Direction",

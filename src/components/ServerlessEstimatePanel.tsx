@@ -204,7 +204,7 @@ export function ServerlessEstimatePanel({
           )}
           {estimate && (
             <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-3">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs tabular-nums md:grid-cols-3">
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.tps')}</div>
                   <div className="font-mono text-enterprise-text">{estimate.estimatedTps}</div>
@@ -212,10 +212,6 @@ export function ServerlessEstimatePanel({
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.tier')}</div>
                   <div className="font-mono text-enterprise-text">{estimate.ttftTier}</div>
-                </div>
-                <div>
-                  <div className="text-enterprise-muted">{t('serverless.fields.price')}</div>
-                  <div className="font-mono text-enterprise-text">¥{estimate.tokenPriceCnyPerMTokens}/MTok</div>
                 </div>
                 <div>
                   <div className="text-enterprise-muted">{t('serverless.fields.status')}</div>

@@ -9,14 +9,17 @@ import {
   hasClaimedLaunchGrant,
   markLaunchGrantClaimed,
   readAcquisitionEntry,
+  type AcquisitionEntry,
 } from '@/lib/acquisition'
 
 /**
- * Claims the org's ¥50 launch grant once, off the signup/landing CTA
- * (ADR-0037 decision 4). Renders nothing and blocks nothing: it fires only for
- * a signup this browser attributed (`acquisition:entry`), once per org, and is
- * fully silent on transport failure — signup success never depends on it, and
- * a refusal is a 200 decision that maps to a calm notice, never an error.
+ * Claims the org's ¥50 launch grant once, on the org's first authenticated
+ * interaction (ADR-0037 decision 4 — the openapi wording). Renders nothing and
+ * blocks nothing: it fires once per org per browser regardless of how the
+ * session started (an arrival with no `acquisition:entry` marker — fresh
+ * browser, API-created org — claims as channel 'unknown'), and is fully
+ * silent on transport failure — signup success never depends on it, and a
+ * refusal is a 200 decision that maps to a calm notice, never an error.
  *
  * The attempt is deliberately NOT cancelled on unmount: it owns no component
  * state, its completion is idempotent (one localStorage marker + one toast),
@@ -31,9 +34,8 @@ export function LaunchGrantClaim() {
   useEffect(() => {
     if (!activeOrgId) return
     if (hasClaimedLaunchGrant(activeOrgId)) return
-    const entry = readAcquisitionEntry()
-    if (!entry) return
     if (!beginLaunchGrantClaim(activeOrgId)) return
+    const entry: AcquisitionEntry = readAcquisitionEntry() ?? { channel: 'unknown', source: null }
 
     void (async () => {
       try {

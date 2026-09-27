@@ -20,7 +20,7 @@ function LegalPage({ title, updated, intro, sections }: {
   sections: LegalSection[]
 }) {
   return (
-    <div className="min-h-screen bg-enterprise-base text-enterprise-text">
+    <div className="min-h-screen bg-enterprise-bg text-enterprise-text">
       <header className="border-b border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-3xl items-center px-6 py-4">
           <Link to="/" className="font-mono text-lg font-bold text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">

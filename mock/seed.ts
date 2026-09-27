@@ -735,7 +735,8 @@ export function seedDb(now: () => number = Date.now): Db {
       amountCents: 125_000,
       meterKey: 'inference_gpu_seconds',
       idempotencyKey: 'inference:org_acme:dep_qwentest:demo-001',
-      createdAt: iso(t - 864e5),
+      // Inside the wallet's 24h burn window — keeps the runway figure visible.
+      createdAt: iso(t - 12 * 3600e3),
     },
   )
 

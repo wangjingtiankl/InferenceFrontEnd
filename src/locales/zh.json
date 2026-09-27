@@ -1838,12 +1838,13 @@
     },
     "wallet": {
       "title": "用量钱包",
-      "description": "预付余额：推理/训练/存储消费从这里扣，按卡片小时单价结算。余额耗尽后仅保留小额透支宽限，随后停止新消费。",
+      "description": "预付余额：推理/训练/存储消费从这里扣，按卡片小时单价结算。余额耗尽即停止新消费，充值即可恢复。",
       "balanceLabel": "可用余额",
       "grantLabel": "赠送额度",
       "grantNote": "平台赠送，不是充值余额：消费时先于充值余额抵扣，有效期内未用完即失效。",
-      "outstanding": "欠费 {{amount}} — 下次充值将优先抵扣",
       "lowBalance": "余额不足 — 建议充值",
+      "runwayHours": "按当前消耗速率约可再用 {{hours}} 小时",
+      "runwayDays": "按当前消耗速率约可再用 {{days}} 天",
       "topupTier": "充 ¥{{amount}}",
       "customPlaceholder": "自定义金额",
       "customAriaLabel": "自定义充值金额（元）",
@@ -2030,6 +2031,14 @@
     "loadFailed": "收件箱加载失败",
     "empty": "暂无通知",
     "emptyDesc": "发给您在本组织内账号的通知会显示在这里。账单提醒与运维告警都会先落在这里。",
+    "emptyFiltered": "该筛选下暂无通知",
+    "filters": {
+      "label": "按状态筛选",
+      "all": "全部",
+      "unread": "未读",
+      "read": "已读",
+      "archived": "已归档"
+    },
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "通知按组织划分 — 请先选择一个组织再查看收件箱。",
     "noOrgSecondary": "账单"
@@ -2418,7 +2427,7 @@
   },
   "serverless": {
     "title": "Serverless 估价与部署",
-    "subtitle": "按 token 计价的免运维部署：先估价，再一键部署",
+    "subtitle": "免运维部署：先估价，再一键部署",
     "versionLabel": "版本",
     "versionPlaceholder": "选择 available 版本",
     "sloLabel": "SLO",
@@ -2428,7 +2437,6 @@
     "fields": {
       "tps": "预估 TPS",
       "tier": "TTFT 档位",
-      "price": "Token 单价",
       "status": "状态"
     },
     "endpointReady": "端点已就绪",
@@ -2455,7 +2463,6 @@
     "balanceEmpty": "暂无预付余额 · 首笔收款回执到账后自动创建。",
     "balanceExpires": "{{date}} 到期",
     "balanceNoExpiry": "无到期日",
-    "overdue": "逾期",
     "entries": {
       "caption": "余额台账明细",
       "direction": "方向",

@@ -146,7 +146,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
               className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-[#6366F1]/15 border border-enterprise-indigo ring-1 ring-[#6366F1]/20' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
             >
               <div className="flex items-center gap-2">
-                <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-[#71717a]'}`} aria-hidden="true" />
+                <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
                 <span className="text-sm font-semibold text-enterprise-text">{c.label}</span>
                 {isSelected ? <Badge variant="default" className="ml-1 px-1.5 py-0 text-xs">{t('deployments.gpuSelect.selected')}</Badge> : null}
               </div>

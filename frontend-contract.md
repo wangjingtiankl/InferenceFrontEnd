@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-26
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+verified-against: 12f5a9bbf67a543a1d8b652bf4f9d9bd4a9689e3
 agent-audience: contract
 paths-scope: backend
 ---
@@ -435,6 +435,6 @@ Framework `@saaskit/module-notifications-hub` routes, documented field-for-field
 | `GET /notifications/inbox?orgId=&status=&limit=&cursor=` | `{ inbox: Notification[], nextCursor: string \| null }` | Newest first. `status` = `unread \| read \| archived \| all` (default `all`); `limit` ≤ 100. Cursor-paginated on the notification id — pass `nextCursor` back as `?cursor=`. Per-user **and** per-org: the hub resolves the recipient from the session, so the console never names a user. |
 | `POST /notifications/inbox/{notificationId}/read?orgId=` | `{ read: true }` | Idempotent — already-read is a no-op, not an error. 404 `notifications.NOT_FOUND` for a nonexistent **or** another user’s notification (no existence leak). No request body. |
 
-* **The action link is `data.actionUrl`, console-relative.** A notice’s call to action lives in the hub-persisted top-level `data` object as `data.actionUrl`; the hub validates and **drops** `inApp.url`, so that field is never the link (normative rule: backend copy §8.3). The console accepts only `/…` — never `//host/…` or an absolute URL — and renders anything else as copy-only, so an inbox row can never become a redirect.
+* **The action link is `data.actionUrl`, console-relative.** A notice’s call to action lives in the hub-persisted top-level `data` object as `data.actionUrl`; the hub validates and **drops** `inApp.url`, so that field is never the link (normative rule: backend copy §8.3). The console accepts only `/…` — never `//host/…`, `/\host/…` (browsers collapse `\` to `/`, so it is `//host/…` the moment the href leaves the router), whitespace/control chars, or an absolute URL — and renders anything else as copy-only, so an inbox row can never become a redirect.
 * **Known gaps (backend ticket 35):** the page reads one 50-item page and ignores `nextCursor`, there is no mark-all-read and no unread nav badge, and nothing writes `archived_at`.
 * **The refill reminder is switched off** (`POOL_REMINDER_ENABLED = false`, 2026-09-26): the seeded `billing.pool_reminder` notice under `VITE_MOCK=true` (see `mock/README.md`) demonstrates the carrier, not live traffic.

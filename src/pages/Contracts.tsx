@@ -256,20 +256,12 @@ export function Contracts() {
       id: 'state',
       header: t('contracts.table.state'),
       cell: (o) => (
-        // Single true status: overdue wins over the order state (a confirmed
-        // order past its close date reads as 逾期, not 有效+逾期 both).
         <div className="flex items-center gap-1.5">
-          {o.overdue ? (
-            <Badge variant="outline" className="px-1.5 py-0">
-              <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="px-1.5 py-0">
-              <span className={statePillTextClass(o.state, 'contract')}>
-                {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
-              </span>
-            </Badge>
-          )}
+          <Badge variant="outline" className="px-1.5 py-0">
+            <span className={statePillTextClass(o.state, 'contract')}>
+              {humanStateLabel(o.state, { t: tr, domain: 'contract' }).label}
+            </span>
+          </Badge>
         </div>
       ),
     },
@@ -601,17 +593,11 @@ export function Contracts() {
                   <span className="font-mono text-2xl font-semibold tabular-nums text-enterprise-text">
                     {formatPrice(bal.balanceCents / 100, { locale })}
                   </span>
-                  {bal.overdue ? (
-                    <Badge variant="outline" className="px-1.5 py-0">
-                      <span className="text-enterprise-warning">{t('contracts.overdue')}</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="px-1.5 py-0">
-                      <span className={statePillTextClass(bal.state, 'balance')}>
-                        {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
-                      </span>
-                    </Badge>
-                  )}
+                  <Badge variant="outline" className="px-1.5 py-0">
+                    <span className={statePillTextClass(bal.state, 'balance')}>
+                      {humanStateLabel(bal.state, { t: tr, domain: 'balance' }).label}
+                    </span>
+                  </Badge>
                   <Badge variant="outline" className="px-1.5 py-0">
                     {bal.expiresAt ? t('contracts.balanceExpires', { date: formatDateLocale(bal.expiresAt, locale) }) : t('contracts.balanceNoExpiry')}
                   </Badge>

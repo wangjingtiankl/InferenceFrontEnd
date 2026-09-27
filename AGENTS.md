@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-25
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+last-verified: 2026-09-26
+verified-against: 12f5a9bbf67a543a1d8b652bf4f9d9bd4a9689e3
 agent-audience: context
 ---
 
@@ -88,7 +88,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 **Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register']`, `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']`, `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
 **Boundaries (verifiable):**
 - Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.

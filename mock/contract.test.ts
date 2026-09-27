@@ -943,3 +943,74 @@ describe('acquisition — launch grant (ADR-0037)', () => {
     expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })
 })
+
+describe('notifications inbox (hub §8.3)', () => {
+  type InboxItem = { id: string; readAt: string | null; data: { actionUrl?: string } | null }
+  const inbox = (body: unknown) =>
+    peelEnvelope<{ inbox: InboxItem[]; nextCursor: string | null }>(body)
+
+  it('GET /notifications/inbox peels to {inbox, nextCursor} — newest first, the action riding data.actionUrl', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const page = inbox(res.json())
+    expect(page.inbox.length).toBe(3)
+    expect(page.nextCursor).toBeNull()
+    // Newest first: the 2h-old milestone lands last.
+    expect(page.inbox[2]!.id).toBe('ntf_billing00000000000000')
+    // The reminder's call to action rides data.actionUrl verbatim (inApp.url is never served).
+    const reminder = page.inbox.find((n) => n.id === 'ntf_poolreminder0000000')
+    expect(reminder?.data?.actionUrl).toBe('/billing?topup=19.00')
+  })
+
+  it('status= filters the page; cursor walks the remainder', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const unread = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=unread`, { cookie })
+    const unreadPage = inbox(unread.res.json())
+    expect(unreadPage.inbox.length).toBe(2)
+    expect(unreadPage.inbox.every((n) => n.readAt === null)).toBe(true)
+
+    const read = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=read`, { cookie })
+    expect(inbox(read.res.json()).inbox.map((n) => n.id)).toEqual(['ntf_deploy000000000000000'])
+
+    const page1 = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&limit=2`, { cookie })
+    const p1 = inbox(page1.res.json())
+    expect(p1.inbox.length).toBe(2)
+    expect(p1.nextCursor).toBe(p1.inbox[1]!.id)
+    const page2 = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&limit=2&cursor=${p1.nextCursor}`, { cookie })
+    const p2 = inbox(page2.res.json())
+    expect(p2.inbox.map((n) => n.id)).toEqual(['ntf_billing00000000000000'])
+    expect(p2.nextCursor).toBeNull()
+  })
+
+  it('POST /notifications/inbox/:id/read is idempotent; a foreign id is a 404', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const mark = await callAsync(db, 'POST', `/notifications/inbox/ntf_poolreminder0000000/read?orgId=${ORG}`, { cookie })
+    expect(mark.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ read: boolean }>(mark.res.json())).toEqual({ read: true })
+
+    const again = await callAsync(db, 'POST', `/notifications/inbox/ntf_poolreminder0000000/read?orgId=${ORG}`, { cookie })
+    expect(again.res.statusCode).toBe(200)
+
+    const unread = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=unread`, { cookie })
+    expect(inbox(unread.res.json()).inbox.map((n) => n.id)).toEqual(['ntf_billing00000000000000'])
+
+    const foreign = await callAsync(db, 'POST', `/notifications/inbox/ntf_nope/read?orgId=${ORG}`, { cookie })
+    expect(foreign.res.statusCode).toBe(404)
+    expect((foreign.res.json() as { error: { code: string } }).error.code).toBe('notifications.NOT_FOUND')
+  })
+
+  it('no session → 401; no orgId → 400 (the caller never names a recipient)', async () => {
+    const db = makeDb().db
+    const anon = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}`)
+    expect(anon.res.statusCode).toBe(401)
+    const cookie = await demoCookie(db)
+    const noOrg = await callAsync(db, 'GET', '/notifications/inbox', { cookie })
+    expect(noOrg.res.statusCode).toBe(400)
+  })
+})

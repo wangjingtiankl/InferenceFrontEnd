@@ -654,7 +654,7 @@ export function Landing() {
               {GPU_BAND_ORDER.map((key) => (
                 <div key={key} className="bg-enterprise-bg p-4">
                   <p className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{key}</p>
-                  <p className="mt-1 font-serif text-lg font-semibold tracking-tight text-enterprise-text">
+                  <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-enterprise-text">
                     {formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale })}
                     <span className="ml-1 font-mono text-xs font-normal text-enterprise-muted">{t('pricing.rateUnit')}</span>
                   </p>

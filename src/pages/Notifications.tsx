@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -6,7 +7,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgMutation, useOrgQuery } from '@/lib/queries'
@@ -15,6 +16,7 @@ import {
   markNotificationRead,
   notificationActionPath,
   notificationsKeys,
+  type InboxStatus,
   type Notification,
 } from '@/lib/resources/notifications'
 import { formatRelativeTimeLocale } from '@/lib/unwrap'
@@ -49,8 +51,9 @@ export function Notifications() {
     secondaryLabelKey: 'notifications.noOrgSecondary',
   })
 
-  const inbox = useOrgQuery(notificationsKeys.inbox('all'), (orgId) =>
-    fetchInbox(orgId, { status: 'all', limit: INBOX_PAGE_SIZE }),
+  const [status, setStatus] = useState<InboxStatus>('all')
+  const inbox = useOrgQuery(notificationsKeys.inbox(status), (orgId) =>
+    fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
 
   const markRead = useOrgMutation(
@@ -87,6 +90,15 @@ export function Notifications() {
       )
     }
     if (items.length === 0) {
+      if (status !== 'all') {
+        return (
+          <ListEmpty
+            variant="filtered"
+            title={t('notifications.emptyFiltered')}
+            onClearFilters={() => setStatus('all')}
+          />
+        )
+      }
       return (
         <EmptyState
           illustration="generic"
@@ -157,7 +169,21 @@ export function Notifications() {
           descriptionKey="notifications.description"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
+        <div className="flex items-center gap-1" role="group" aria-label={t('notifications.filters.label')}>
+          {(['all', 'unread', 'read', 'archived'] as const).map((s) => (
+            <Button
+              key={s}
+              type="button"
+              variant={status === s ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={status === s}
+              onClick={() => setStatus(s)}
+            >
+              {t(`notifications.filters.${s}`)}
+            </Button>
+          ))}
+        </div>
         <span className="font-mono text-xs text-enterprise-muted">
           {t('notifications.unreadCount', { count: unreadCount })}
         </span>

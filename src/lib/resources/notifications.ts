@@ -51,15 +51,17 @@ export function markNotificationRead(orgId: string, notificationId: string): Pro
  *
  * Only a CONSOLE-RELATIVE path is accepted. `data` is free-form JSON written by
  * whichever backend module produced the notice, and an inbox row must never be
- * able to turn into a redirect to another origin: an absolute URL (`https://…`)
- * and a protocol-relative one (`//host/…`, an absolute URL in disguise) are
- * both rejected. A notice without an action is normal — it renders as copy
- * only, which is what most notices are.
+ * able to turn into a redirect to another origin: an absolute URL (`https://…`),
+ * a protocol-relative one (`//host/…`, an absolute URL in disguise) and a
+ * backslash variant (`/\host/…` — browsers collapse `\` to `/`, so it IS
+ * `//host/…` the moment the rendered href leaves the router) are all rejected,
+ * as is any whitespace/control char. A notice without an action is normal —
+ * it renders as copy only, which is what most notices are.
  */
 export function notificationActionPath(item: Notification): string | null {
   const raw = item.data?.['actionUrl']
   if (typeof raw !== 'string') return null
   const path = raw.trim()
-  if (!path.startsWith('/') || path.startsWith('//')) return null
+  if (!/^\/[^\s\\]*$/.test(path) || path.startsWith('//')) return null
   return path
 }

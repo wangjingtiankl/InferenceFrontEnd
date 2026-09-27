@@ -10,15 +10,15 @@ import { useWallet, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
 
 /** Fixed top-up tiers (CNY) — custom amounts ride the same checkout. */
 const TOPUP_TIERS = [50, 100, 500] as const
-/** Below this the card nudges a top-up (¥20 — a sliver above the ¥10 grace). */
+/** Below this the card nudges a top-up (¥20). */
 const LOW_BALANCE_CENTS = 2_000
 
 /**
  * 用量钱包（PAYG prepaid）— the org's pooled prepaid balance that metered
  * usage draws down, and the only funding instrument on the customer side
- * (no subscription, no platform fee). No balance → consumption rides a small
- * overdraft grace then hard-stops. Fixed tiers + a custom amount both land on
- * the same Alipay cashier.
+ * (no subscription, no platform fee). The balance IS the spending cap
+ * (ADR-0036): consumption stops at zero — no overdraft, no receivables.
+ * Fixed tiers + a custom amount both land on the same Alipay cashier.
  *
  * The platform GRANT (ADR-0037) is rendered as its own line beside the paid
  * balance — spent first, lapsing if unused — never blended into it: a single
@@ -28,7 +28,7 @@ export function WalletCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
   const cny = (cents: number) => formatPrice(cents / 100, { locale })
-  const { activeOrgId, topupFlow, topupPrefill, balance, balanceCents, grantCents, receivableCents, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
+  const { activeOrgId, topupFlow, topupPrefill, balance, balanceCents, grantCents, runwayHours, topup, customYuan, setCustomYuan, customCents, pollExpired, refetch } =
     useWallet()
 
   if (!activeOrgId) return null
@@ -77,11 +77,6 @@ export function WalletCard() {
               {low ? (
                 <span className="text-sm text-enterprise-warning">{t('billing.wallet.lowBalance')}</span>
               ) : null}
-              {receivableCents > 0 ? (
-                <span className="text-sm text-enterprise-danger">
-                  {t('billing.wallet.outstanding', { amount: cny(receivableCents) })}
-                </span>
-              ) : null}
             </div>
             {/* 赠送额度独立一行：它是平台赠予、先用先抵扣、未用完会过期，混进充值
                 余额会把到期这件事藏起来（ADR-0037 决策 6）。到账日期后端不下发，
@@ -98,6 +93,17 @@ export function WalletCard() {
               </div>
             ) : null}
             <p className="mt-1 text-xs text-enterprise-muted">{t('billing.wallet.description')}</p>
+            {/* §8.1: the low-balance warning is the retention surface — runway
+                is hours-left-at-current-burn off the pooled ledger's debits
+                (covers inference/training/storage/eval alike), paired with the
+                top-up CTA below. No burn in the window → no runway claim. */}
+            {runwayHours != null ? (
+              <p className="mt-1 text-xs text-enterprise-muted">
+                {runwayHours < 72
+                  ? t('billing.wallet.runwayHours', { hours: Math.floor(runwayHours) })
+                  : t('billing.wallet.runwayDays', { days: Math.floor(runwayHours / 24) })}
+              </p>
+            ) : null}
             {/* The reminder's action landing here: say where the amount came
                 from and what was done to it, then leave the payment itself to
                 the customer's click — nothing is ever charged from a link. */}
@@ -132,7 +138,7 @@ export function WalletCard() {
               <div className="flex items-center gap-2">
                 <Input
                   type="number"
-                  min={10}
+                  min={TOPUP_MIN_CENTS / 100}
                   step="1"
                   inputMode="decimal"
                   placeholder={t('billing.wallet.customPlaceholder')}

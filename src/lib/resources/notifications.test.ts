@@ -40,6 +40,13 @@ describe('notificationActionPath', () => {
     expect(notificationActionPath(item({ actionUrl: 'billing' }))).toBeNull()
   })
 
+  it('refuses the backslash disguise — a browser reads /\\host as //host', () => {
+    expect(notificationActionPath(item({ actionUrl: '/\\evil.example' }))).toBeNull()
+    expect(notificationActionPath(item({ actionUrl: '/billing\\..\\evil' }))).toBeNull()
+    expect(notificationActionPath(item({ actionUrl: '/\t/billing' }))).toBeNull()
+    expect(notificationActionPath(item({ actionUrl: '/bill\ning' }))).toBeNull()
+  })
+
   it('a notice with no action, or a malformed one, renders as copy only', () => {
     expect(notificationActionPath(item(null))).toBeNull()
     expect(notificationActionPath(item({}))).toBeNull()
