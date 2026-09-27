@@ -386,6 +386,7 @@
       "modelReady": "已就绪",
       "modelAwaitingUpload": "待上传权重",
       "modelAwaitingPin": "权重待 Pin",
+      "modelNoUsable": "暂无可用版本",
       "dataPrepTitle": "数据准备",
       "dataPrepDesc": "上传你的客服对话，模型才会懂你的业务",
       "tuningTitle": "模型调优",

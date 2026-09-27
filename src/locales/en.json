@@ -386,6 +386,7 @@
       "modelReady": "Ready",
       "modelAwaitingUpload": "Awaiting weights",
       "modelAwaitingPin": "Awaiting pin",
+      "modelNoUsable": "No usable version",
       "dataPrepTitle": "Data Prep",
       "dataPrepDesc": "Upload your conversations",
       "tuningTitle": "Tuning",

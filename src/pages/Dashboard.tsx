@@ -288,14 +288,18 @@ export function Dashboard() {
   const deploymentsList = (deployments.data ?? []) as Deployment[]
 
   // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）。
-  // 就绪 = 存在权重已在平台存储的可用版本：无版本的模型壳 → 待上传；hub 导入会
-  // 立刻回写 defaultVersionId，但权重仍在 hub 上（stagedAt=null，训练/部署 409）→ 待 Pin。
+  // 就绪 = 存在训练/部署可用的版本：与后端 409 VERSION_NOT_AVAILABLE / VERSION_NOT_STAGED
+  // 同款谓词 —— lifecycleState==='available' 且权重已入平台存储（source!=hub 或已 pin）。
+  // 模型壳（无版本）→ 待上传；全是未 pin 的 hub 版本 → 权重待 Pin；其余（校验中/失败/弃用）→ 无可用版本。
   const hasModels = models.length > 0
   const versionsSettled = versionChecks.every((q) => !q.isPending)
   const hasUploadedModel = versionedModels.some((m, i) =>
     (versionChecks[i]?.data ?? []).some(
-      (v) => v.lifecycleState !== 'deleted' && (v.source !== 'hub' || v.stagedAt != null),
+      (v) => v.lifecycleState === 'available' && (v.source !== 'hub' || v.stagedAt != null),
     ),
+  )
+  const hasUnpinned = versionedModels.some((m, i) =>
+    (versionChecks[i]?.data ?? []).some((v) => v.source === 'hub' && v.stagedAt == null),
   )
   const versionErr = versionChecks.find((q) => q.isError)
   const modelsStatus = modelsQ.isLoading ? (
@@ -310,8 +314,10 @@ export function Dashboard() {
     loadingBadge
   ) : versionErr ? (
     errorChip(versionErr.error, () => versionChecks.forEach((q) => void q.refetch()))
-  ) : (
+  ) : hasUnpinned ? (
     <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingPin', { defaultValue: '权重待 Pin' })}</Badge>
+  ) : (
+    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelNoUsable', { defaultValue: '暂无可用版本' })}</Badge>
   )
 
   const modelsAction = (
