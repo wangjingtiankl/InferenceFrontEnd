@@ -25,7 +25,7 @@ const nav = NAV_ITEMS
 const dashboardNav = nav.find((n) => n.to === '/dashboard')!
 const byTo: Record<string, (typeof nav)[number]> = Object.fromEntries(nav.map((n) => [n.to, n]))
 
-// enterprise sharp nav — 0 radius, hairline #222225, indigo focus
+// enterprise sharp nav — 0 radius, hairline border-enterprise-border, indigo focus
 const pillLinkBase =
   'inline-flex h-10 items-center border border-transparent px-3 text-sm font-medium tracking-tight motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 const pillRailBase =
@@ -145,7 +145,7 @@ export function Layout() {
         {t('layout.skipToContent')}
       </a>
 
-      {/* header — enterprise 55px hairline #222225 like Landing */}
+      {/* header — enterprise 55px hairline border-enterprise-border like Landing */}
       <header className="sticky top-0 z-40 flex min-h-[55px] items-center border-b border-enterprise-border bg-enterprise-bg">
         <div className="mx-auto flex w-full max-w-[1280px] items-center gap-2 sm:gap-3 px-4 sm:px-6 lg:gap-4 min-w-0 2xl:max-w-[1650px]">
           <Link

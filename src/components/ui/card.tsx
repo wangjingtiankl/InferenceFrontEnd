@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 type CardVariant = 'primary' | 'result' | 'reference'
 
-// Enterprise Black — Landing philosophy: sharp 0 radius, hairline #222225, no shadow
+// Enterprise Black — Landing philosophy: sharp 0 radius, hairline border-enterprise-border, no shadow
 const variantClasses: Record<CardVariant, string> = {
   primary: 'bg-enterprise-surface border border-enterprise-border shadow-none',
   result: 'bg-enterprise-surface border border-enterprise-border shadow-none',

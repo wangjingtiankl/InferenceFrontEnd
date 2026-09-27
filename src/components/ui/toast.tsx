@@ -88,9 +88,9 @@ function ToastViewport({
 function variantStyles(variant: ToastVariant): string {
   switch (variant) {
     case 'success':
-      return 'border-[#22c55e]/20 bg-enterprise-surface shadow-none'
+      return 'border-enterprise-success/20 bg-enterprise-surface shadow-none'
     case 'error':
-      return 'border-[#ef4444]/20 bg-enterprise-surface shadow-none'
+      return 'border-enterprise-danger/20 bg-enterprise-surface shadow-none'
     case 'info':
     default:
       return 'border-enterprise-border bg-enterprise-surface shadow-none'

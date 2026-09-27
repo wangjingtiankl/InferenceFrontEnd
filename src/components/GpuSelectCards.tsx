@@ -50,7 +50,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
           {isCapacity ? t('deployments.gpuSelect.tightCapacity') : t('deployments.gpuSelect.unavailable')}
         </p>
         {selectedGpuType ? (
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-[#6366F1]/15 px-3 py-1 text-sm text-enterprise-indigo">
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-enterprise-indigo bg-enterprise-indigo/15 px-3 py-1 text-sm text-enterprise-indigo">
             <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" />
             {t('deployments.gpuSelect.recommendedIn', { name: selectedGpuType })}
           </div>
@@ -112,7 +112,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-none border border-enterprise-indigo bg-[#6366F1]/10 p-3">
+      <div className="rounded-none border border-enterprise-indigo bg-enterprise-indigo/10 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Badge variant="success" className="text-sm">{t('deployments.gpuSelect.recommended')}</Badge>
           <span className="font-medium text-enterprise-text">
@@ -143,7 +143,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
               key={c.key}
               type="button"
               onClick={() => handleSelect(name)}
-              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-[#6366F1]/15 border border-enterprise-indigo ring-1 ring-[#6366F1]/20' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
+              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-enterprise-indigo/15 border border-enterprise-indigo ring-1 ring-enterprise-indigo/20' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
             >
               <div className="flex items-center gap-2">
                 <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />

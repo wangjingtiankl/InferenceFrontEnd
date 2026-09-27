@@ -8,13 +8,13 @@ export type AnnouncementPillSize = 'sm' | 'md'
 const variantClasses: Record<AnnouncementPillVariant, string> = {
   default: 'border-enterprise-border bg-enterprise-surface text-enterprise-text hover:bg-enterprise-raised',
   outline: 'border-enterprise-border bg-transparent text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text',
-  venom: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-enterprise-success hover:bg-[#22c55e]/15',
-  success: 'border-[#22c55e]/20 bg-[#22c55e]/10 text-enterprise-success hover:bg-[#22c55e]/15',
-  goat: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
-  info: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
-  clay: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
-  warning: 'border-[#6366F1]/20 bg-[#6366F1]/10 text-enterprise-indigo hover:bg-[#6366F1]/15',
-  danger: 'border-[#ef4444]/20 bg-[#ef4444]/10 text-enterprise-danger hover:bg-[#ef4444]/15',
+  venom: 'border-enterprise-success/20 bg-enterprise-success/10 text-enterprise-success hover:bg-enterprise-success/15',
+  success: 'border-enterprise-success/20 bg-enterprise-success/10 text-enterprise-success hover:bg-enterprise-success/15',
+  goat: 'border-enterprise-indigo/20 bg-enterprise-indigo/10 text-enterprise-indigo hover:bg-enterprise-indigo/15',
+  info: 'border-enterprise-indigo/20 bg-enterprise-indigo/10 text-enterprise-indigo hover:bg-enterprise-indigo/15',
+  clay: 'border-enterprise-indigo/20 bg-enterprise-indigo/10 text-enterprise-indigo hover:bg-enterprise-indigo/15',
+  warning: 'border-enterprise-indigo/20 bg-enterprise-indigo/10 text-enterprise-indigo hover:bg-enterprise-indigo/15',
+  danger: 'border-enterprise-danger/20 bg-enterprise-danger/10 text-enterprise-danger hover:bg-enterprise-danger/15',
 }
 
 const sizeClasses: Record<AnnouncementPillSize, string> = {

@@ -93,7 +93,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
           aria-live="polite"
           tabIndex={-1}
           id="phone-error"
-          className="rounded-none border border-[#ef4444]/20 bg-[#ef4444]/10 p-3 motion-reduce:transition-none"
+          className="rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 motion-reduce:transition-none"
         >
           <p className="text-sm text-enterprise-danger">{err.message}</p>
           {err.debug && (

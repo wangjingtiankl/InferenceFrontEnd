@@ -540,7 +540,7 @@ export function ModelDetail() {
                       </Button>
                     </div>
                   )}
-                  {msg && <div className="rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-3 text-xs tabular-nums text-enterprise-text">{msg}</div>}
+                  {msg && <div className="rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 p-3 text-xs tabular-nums text-enterprise-text">{msg}</div>}
                   {err && <ListError message={err} />}
                 </div>
 
@@ -565,7 +565,7 @@ export function ModelDetail() {
                   </div>
                 )}
                 {polledVersion && polledVersion.lifecycleState !== 'validating' && createdVersionId && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-[#6366F1]/20 bg-[#6366F1]/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
+                  <div className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 p-2 text-xs tabular-nums font-medium text-enterprise-text">
                     <Badge variant={stateBadge(polledVersion.lifecycleState)} className="font-mono text-xs tabular-nums" title={polledVersion.lifecycleState}>
                       {versionStateLabel(polledVersion.lifecycleState)}
                     </Badge>
@@ -573,7 +573,7 @@ export function ModelDetail() {
                     {polledVersion.lifecycleState === 'available' ? (
                       <Link
                         to={`/deployments?modelId=${modelId}&versionId=${polledVersion.id}`}
-                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-[#6366F1]/20 bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                        className="ml-auto inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-indigo/20 bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
                         {t('modelDetail.validation.deployThis')}
                       </Link>
@@ -677,7 +677,7 @@ export function ModelDetail() {
           </BlueprintGridCell>
         </BlueprintGrid>
 
-        <div className="px-0 py-2">
+        <div className="px-0 pb-4 pt-2">
           <JsonViewer data={modelQ.data} title={t('common.rawJson')} defaultCollapsed variant="reference" collapsedLabel={t('common.rawJson')} />
         </div>
       </div>

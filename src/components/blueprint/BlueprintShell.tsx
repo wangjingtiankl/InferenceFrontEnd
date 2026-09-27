@@ -35,7 +35,7 @@ export const BlueprintShell = React.forwardRef<HTMLDivElement, BlueprintShellPro
         {children}
         {loading ? (
           <span
-            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#000]/60 backdrop-blur-[1px] motion-safe:transition-opacity motion-reduce:transition-none"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-[1px] motion-safe:transition-opacity motion-reduce:transition-none"
             aria-hidden="true"
           >
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-enterprise-muted border-t-transparent motion-reduce:animate-none" />

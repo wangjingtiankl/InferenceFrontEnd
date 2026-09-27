@@ -18,10 +18,10 @@ import { CopyableId } from '@/components/CopyableId'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PieChart, Activity } from '@/components/ui/icon'
+import { PieChart } from '@/components/ui/icon'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
-import { TerminalCard, TerminalCardDark } from '@/components/blueprint/TerminalCard'
+import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
 import { formatCount, formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
@@ -209,7 +209,7 @@ export function Observability() {
           ))}
         </div>
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -270,7 +270,7 @@ export function Observability() {
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -329,7 +329,7 @@ export function Observability() {
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-[#FAFAFA]/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
           </div>
@@ -459,14 +459,6 @@ export function Observability() {
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>
-
-      {/* Status distribution — fallback for grouped (ensures GroupedStatusDistribution still covered) */}
-      <TerminalCard title={t('observability.groupedTitle')} subtitle={t('observability.groupedSubtitle')} padded={false} className="hidden">
-        <div className="p-4">
-          <PieChart className="h-4 w-4 text-enterprise-muted" aria-hidden="true" />
-          <Activity className="h-3.5 w-3.5 text-enterprise-muted" aria-hidden="true" />
-        </div>
-      </TerminalCard>
 
       {/* Usage — blueprint cell */}
       <BlueprintGrid className="border-0 border-b border-enterprise-border">
