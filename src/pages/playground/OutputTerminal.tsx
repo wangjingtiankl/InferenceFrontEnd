@@ -1,9 +1,8 @@
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, Loader2, Timer } from 'lucide-react'
+import { ArrowDown, ChevronDown, Loader2, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { AnnouncementPill } from '@/components/blueprint/AnnouncementPill'
 import { ROUTE_PATH } from './shared'
@@ -62,7 +61,7 @@ export function OutputTerminal({
   const outputActive = output.length > 0 || isStreaming
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-4">
       <TerminalCard
         title={t('playground.terminalTitle', { model: deployment.trim() || t('playground.noDeployment') })}
         subtitle={t('playground.terminalSubtitle', { path: ROUTE_PATH[modelRoute] })}
@@ -144,29 +143,30 @@ export function OutputTerminal({
         </div>
       </TerminalCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('playground.eventsTitle')}</CardTitle>
-          <CardDescription>
-            {rawEvents.length ? t('playground.eventsCount', { count: rawEvents.length }) : t('playground.streamingAppear')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <details open={rawEvents.length > 0} className="group">
-            <summary className="cursor-pointer list-none text-xs font-medium text-enterprise-muted group-open:mb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo rounded-none">
-              <span className="inline-flex items-center gap-1">{t('playground.showEvents')}</span>
-            </summary>
-            <pre
-              ref={eventsRef}
-              className={`max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-xs leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${rawEvents.length ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
-              tabIndex={0}
-              aria-label={t('playground.rawSseAria')}
-            >
-              {rawEvents.length ? rawEvents.join('\n') : t('playground.noEvents')}
-            </pre>
-          </details>
-        </CardContent>
-      </Card>
+      {/* raw SSE frames are diagnostic detail, not the answer — collapsed by
+          default so they stop competing with the completion output */}
+      <details className="group rounded-none border border-enterprise-border bg-enterprise-bg">
+        <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-2 text-xs font-medium text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <span className="text-enterprise-text">{t('playground.eventsTitle')}</span>
+          <Badge variant="outline" className="font-mono text-xs tabular-nums">
+            {t('playground.eventsCount', { count: rawEvents.length })}
+          </Badge>
+          <ChevronDown
+            className="ml-auto h-3.5 w-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="border-t border-enterprise-border p-3">
+          <pre
+            ref={eventsRef}
+            className={`max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-none border border-enterprise-border p-4 font-mono text-xs leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${rawEvents.length ? 'bg-enterprise-terminal text-[#FAFAFA]' : 'bg-enterprise-bg text-enterprise-muted'}`}
+            tabIndex={0}
+            aria-label={t('playground.rawSseAria')}
+          >
+            {rawEvents.length ? rawEvents.join('\n') : t('playground.noEvents')}
+          </pre>
+        </div>
+      </details>
     </div>
   )
 }
