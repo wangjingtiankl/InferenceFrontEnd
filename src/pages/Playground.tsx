@@ -56,6 +56,26 @@ function PlaygroundInner() {
     next.set('tab', tab)
     setSearchParams(next, { replace: true })
   }
+  const tabRefs = useRef<Partial<Record<(typeof VALID_TABS)[number], HTMLButtonElement | null>>>({})
+  // APG tabs, automatic activation: Arrow keys move focus AND select the tab,
+  // Home/End jump to first/last. Focus is moved imperatively after selection.
+  const onTablistKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = VALID_TABS.indexOf(activeTab)
+    const next =
+      e.key === 'Home'
+        ? VALID_TABS[0]
+        : e.key === 'End'
+          ? VALID_TABS[VALID_TABS.length - 1]
+          : e.key === 'ArrowRight'
+            ? VALID_TABS[(i + 1) % VALID_TABS.length]
+            : e.key === 'ArrowLeft'
+              ? VALID_TABS[(i - 1 + VALID_TABS.length) % VALID_TABS.length]
+              : undefined
+    if (!next) return
+    e.preventDefault()
+    setActiveTab(next)
+    tabRefs.current[next]?.focus()
+  }
   const deploymentRef = useRef<HTMLSelectElement>(null)
   const keyField = useApiKeyField(activeOrgId)
   // run()/clear() reset auto-follow synchronously; the follow hook exists only
@@ -138,30 +158,57 @@ function PlaygroundInner() {
         }
       />
 
-      <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-1" role="tablist" aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}>
+      <div
+        className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-1"
+        role="tablist"
+        aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}
+        onKeyDown={onTablistKeyDown}
+      >
         <button
           type="button"
           role="tab"
+          id="pg-tab-experience"
           aria-selected={activeTab === 'experience'}
+          aria-controls="pg-panel-experience"
+          tabIndex={activeTab === 'experience' ? 0 : -1}
+          ref={(el) => {
+            tabRefs.current.experience = el
+          }}
           onClick={() => setActiveTab('experience')}
-          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'experience' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
+          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${activeTab === 'experience' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.experience', { defaultValue: '体验' })}
         </button>
         <button
           type="button"
           role="tab"
+          id="pg-tab-keys"
           aria-selected={activeTab === 'keys'}
+          aria-controls="pg-panel-keys"
+          tabIndex={activeTab === 'keys' ? 0 : -1}
+          ref={(el) => {
+            tabRefs.current.keys = el
+          }}
           onClick={() => setActiveTab('keys')}
-          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium ${activeTab === 'keys' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
+          className={`inline-flex min-h-10 items-center rounded-full border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${activeTab === 'keys' ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-text'}`}
         >
           {t('playground.tabs.keys', { defaultValue: '密钥' })}
         </button>
       </div>
 
-      {activeTab === 'keys' && <KeysTab keysData={keysQ.data} />}
+      {activeTab === 'keys' && (
+        <div role="tabpanel" id="pg-panel-keys" aria-labelledby="pg-tab-keys" tabIndex={0}>
+          <KeysTab keysData={keysQ.data} />
+        </div>
+      )}
       {activeTab === 'experience' && (
-        <>
+        <div
+          role="tabpanel"
+          id="pg-panel-experience"
+          aria-labelledby="pg-tab-experience"
+          tabIndex={0}
+          className="space-y-4 md:space-y-6"
+        >
           <ConfigCard
             deployment={deployment}
             setDeployment={setDeployment}
@@ -234,7 +281,7 @@ function PlaygroundInner() {
             onRun={onRun}
             onAbort={runner.abort}
           />
-        </>
+        </div>
       )}
     </div>
   )
