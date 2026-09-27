@@ -298,8 +298,12 @@ export function Dashboard() {
       (v) => v.lifecycleState === 'available' && (v.source !== 'hub' || v.stagedAt != null),
     ),
   )
+  // 待 Pin 只数「available 但未 staged」的 hub 版本 —— pin 只回写 stagedAt，
+  // 救不回 failed/deprecated/validating 的版本，给它们推 Pin 是空动作。
   const hasUnpinned = versionedModels.some((m, i) =>
-    (versionChecks[i]?.data ?? []).some((v) => v.source === 'hub' && v.stagedAt == null),
+    (versionChecks[i]?.data ?? []).some(
+      (v) => v.lifecycleState === 'available' && v.source === 'hub' && v.stagedAt == null,
+    ),
   )
   const versionErr = versionChecks.find((q) => q.isError)
   const modelsStatus = modelsQ.isLoading ? (
