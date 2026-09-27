@@ -40,7 +40,13 @@ vi.mock('@/lib/resources/notifications', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/notifications')>()
   return {
     ...actual,
-    fetchInbox: vi.fn(async () => ({ inbox: state.items, nextCursor: null })),
+    fetchInbox: vi.fn(async () => ({
+      inbox: state.items,
+      nextCursor: null,
+      // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
+      // archived_at IS NULL), not a page statistic.
+      unreadTotal: state.items.filter((i) => (i as Notification).readAt === null && (i as Notification).archivedAt === null).length,
+    })),
     markNotificationRead: vi.fn(async (orgId: string, notificationId: string) => {
       state.readCalls.push([orgId, notificationId])
       // Mirrors the backend: the POST flips read_at, the next list read shows it.

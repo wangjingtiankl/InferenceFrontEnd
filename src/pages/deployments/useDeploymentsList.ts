@@ -10,13 +10,13 @@ export function useDeploymentsList() {
     deploymentsKeys.list,
     (orgId) => fetchDeployments(orgId),
     {
-      pollWhile: (data) => (data ?? []).some((d) => isDeploymentPollable(d.state)),
+      pollWhile: (data) => (data?.deployments ?? []).some((d) => isDeploymentPollable(d.state)),
       pollMs: DEPLOYMENT_POLL_MS,
     },
   )
 
-  const deployments: Deployment[] = list.data ?? []
-  const count = deployments.length
+  const deployments: Deployment[] = list.data?.deployments ?? []
+  const count = list.data?.total ?? deployments.length
   const isPolling = deployments.some((d) => isDeploymentPollable(d.state))
 
   const stateCounts = useMemo(() => {

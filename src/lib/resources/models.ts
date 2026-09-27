@@ -1,8 +1,12 @@
 // Resource module — model registry (/models) + version listing. React-free.
-// Post-envelope wire shapes: GET /models → { models: Model[] }; GET/PATCH
-// /models/:id → { model }; versions → { versions } / { version }.
+// Post-envelope wire shapes: GET /models → { models: Model[]; total }
+// (total = full org-scoped count honoring the same filters, NOT capped by
+// limit); GET/PATCH /models/:id → { model }; versions → { versions } / { version }.
 import { apiFetch } from '@/lib/api'
 import type { Model, ModelVersion } from '@/types/api'
+
+/** Peeled shape of GET /models — the list page as served: rows + org total. */
+export type ModelListPage = { models: Model[]; total: number }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // `all` is the domain prefix: invalidating it refreshes every models query for the org.
@@ -17,9 +21,8 @@ export const modelsKeys = {
   version: (modelId: string, versionId: string) => (orgId: string | null) => ['models', orgId, 'version', modelId, versionId] as const,
 }
 
-export async function fetchModels(orgId: string, params?: { limit?: number | string }): Promise<Model[]> {
-  const w = await apiFetch<{ models: Model[] }>('/models', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
-  return w.models
+export function fetchModels(orgId: string, params?: { limit?: number | string }): Promise<ModelListPage> {
+  return apiFetch<ModelListPage>('/models', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
 }
 
 export async function fetchModel(orgId: string, modelId: string): Promise<Model> {

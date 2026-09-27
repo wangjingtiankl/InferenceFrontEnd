@@ -51,18 +51,18 @@ vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
   return {
     ...actual,
-    fetchDeployments: vi.fn(async () => []),
+    fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })),
     createDeployment: vi.fn(),
     startDeployment: vi.fn(),
   }
 })
 vi.mock('@/lib/resources/training', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/training')>()
-  return { ...actual, fetchTrainingJobs: vi.fn(async () => []) }
+  return { ...actual, fetchTrainingJobs: vi.fn(async () => ({ jobs: [], total: 0 })) }
 })
 vi.mock('@/lib/resources/models', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/models')>()
-  return { ...actual, fetchModels: vi.fn(async () => []), fetchModelVersions: vi.fn(async () => []) }
+  return { ...actual, fetchModels: vi.fn(async () => ({ models: [], total: 0 })), fetchModelVersions: vi.fn(async () => []) }
 })
 vi.mock('@/lib/resources/gpu', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/gpu')>()

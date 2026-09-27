@@ -104,7 +104,7 @@ export function CommandPalette() {
 
   const entityItems: CommandItem[] = useMemo(() => {
     const out: CommandItem[] = []
-    const models = (modelsQ.data ?? []) as Model[]
+    const models = modelsQ.data?.models ?? []
     for (const m of models.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `model:${m.id}`,
@@ -117,7 +117,7 @@ export function CommandPalette() {
         monoLabel: !m.name,
       })
     }
-    const deployments = (deploymentsQ.data ?? []) as Deployment[]
+    const deployments = deploymentsQ.data?.deployments ?? []
     for (const d of deployments.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `dep:${d.id}`,
@@ -130,7 +130,7 @@ export function CommandPalette() {
         monoLabel: !d.name,
       })
     }
-    const jobs = (trainingQ.data ?? []) as TrainingJob[]
+    const jobs = trainingQ.data?.jobs ?? []
     for (const j of jobs.slice(0, ENTITY_LIMIT)) {
       out.push({
         id: `train:${j.id}`,

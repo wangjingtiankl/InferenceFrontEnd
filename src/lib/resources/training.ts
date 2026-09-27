@@ -1,5 +1,6 @@
 // Resource module — training lifecycle (/training). React-free.
-// Post-envelope wire shapes: list → { jobs }; detail → { job, progress, status }
+// Post-envelope wire shapes: list → { jobs; total } (total = filtered org
+// count, NOT capped by limit); detail → { job, progress, status }
 // (multi-part payload — the fetcher returns it whole so the page's raw viewer
 // keeps every sibling); cancel/resume → { job }.
 import { apiFetch } from '@/lib/api'
@@ -34,12 +35,14 @@ export const trainingKeys = {
   limits: (orgId: string | null) => ['training', orgId, 'limits'] as const,
 }
 
-export async function fetchTrainingJobs(
+/** Peeled shape of GET /training/jobs — rows + the same-filter org total. */
+export type TrainingJobListPage = { jobs: TrainingJob[]; total: number }
+
+export function fetchTrainingJobs(
   orgId: string,
   params?: { state?: string; limit?: number | string },
-): Promise<TrainingJob[]> {
-  const w = await apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', { orgId, params })
-  return w.jobs
+): Promise<TrainingJobListPage> {
+  return apiFetch<TrainingJobListPage>('/training/jobs', { orgId, params })
 }
 
 export function fetchTrainingJob(orgId: string, jobId: string): Promise<TrainingJobDetail> {

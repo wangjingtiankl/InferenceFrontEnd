@@ -13,13 +13,13 @@ export function useJobsList(filterState: string) {
     (orgId) => fetchTrainingJobs(orgId, filterState ? { state: filterState } : undefined),
     {
       pollWhile: (data) =>
-        (data ?? []).some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState)),
+        (data?.jobs ?? []).some((j) => isTrainingActive(String((j as unknown as Record<string, unknown>).state ?? '') as TrainingState)),
       pollMs: TRAINING_POLL_MS,
     },
   )
 
-  const jobs = (list.data as unknown as TrainingJob[] | undefined) ?? []
-  const count = jobs.length
+  const jobs = list.data?.jobs ?? []
+  const count = list.data?.total ?? jobs.length
 
   const stateCounts = useMemo(() => {
     const m = new Map<string, number>()

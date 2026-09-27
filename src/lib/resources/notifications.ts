@@ -22,6 +22,8 @@ export type InboxStatus = 'unread' | 'read' | 'archived' | 'all'
 export interface InboxPage {
   inbox: Notification[]
   nextCursor: string | null
+  /** Org-wide unread badge count (read_at IS NULL) — unaffected by ?status= or ?cursor=. */
+  unreadTotal: number
 }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.

@@ -23,7 +23,7 @@ vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: mocks.toast 
 
 vi.mock('@/lib/resources/models', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/models')>()
-  return { ...actual, fetchModels: vi.fn(async () => []), fetchModelVersions: vi.fn(async () => []), fetchModelVersion: vi.fn(async () => null) }
+  return { ...actual, fetchModels: vi.fn(async () => ({ models: [], total: 0 })), fetchModelVersions: vi.fn(async () => []), fetchModelVersion: vi.fn(async () => null) }
 })
 vi.mock('@/lib/resources/gpu', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/gpu')>()
@@ -35,7 +35,7 @@ vi.mock('@/lib/resources/sizing', async (importOriginal) => {
 })
 vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
-  return { ...actual, fetchDeployments: vi.fn(async () => []), createDeployment: vi.fn(), startDeployment: vi.fn() }
+  return { ...actual, fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })), createDeployment: vi.fn(), startDeployment: vi.fn() }
 })
 
 async function setup(entry = '/deployments') {

@@ -406,11 +406,11 @@
       "deployDesc": "Live API in 2 minutes",
       "integrationTitle": "Integration",
       "integrationDesc": "Try online, then ship",
-      "modelsSummary": "{{count}} most recent models",
-      "datasetsSummary": "{{count}} most recent datasets",
-      "jobsSummary": "{{count}} most recent jobs",
-      "evalsSummary": "{{count}} most recent runs",
-      "deploymentsSummary": "{{count}} most recent deployments"
+      "modelsSummary": "{{count}} models total",
+      "datasetsSummary": "{{count}} datasets total",
+      "jobsSummary": "{{count}} jobs total",
+      "evalsSummary": "{{count}} runs total",
+      "deploymentsSummary": "{{count}} deployments total"
     },
     "increment": {
       "title": "Tuning lift",

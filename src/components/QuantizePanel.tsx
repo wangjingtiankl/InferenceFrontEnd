@@ -197,7 +197,7 @@ export function QuantizePanel() {
             <Label>{t('quantization.model', { defaultValue: '模型' })}</Label>
             <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); setResult(null); setDerived(null); }}>
               <option value="">{modelsQ.isLoading ? t('common.loading') : t('quantization.selectModel', { defaultValue: '选择模型' })}</option>
-              {(modelsQ.data as unknown as Model[] | undefined)?.map((m) => (
+              {modelsQ.data?.models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} · {m.id.slice(0, 8)}
                 </option>

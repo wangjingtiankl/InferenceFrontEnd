@@ -50,7 +50,7 @@ export function Datasets() {
 
   // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
   useEffect(() => {
-    if (list.isSuccess && (list.data?.length ?? 0) === 0) setFormOpen(true)
+    if (list.isSuccess && (list.data?.datasets.length ?? 0) === 0) setFormOpen(true)
   }, [list.isSuccess, list.data])
 
   const create = useOrgMutation(
@@ -151,8 +151,8 @@ export function Datasets() {
     )
   }
 
-  const datasets = list.data ?? []
-  const count = datasets.length
+  const datasets = list.data?.datasets ?? []
+  const count = list.data?.total ?? datasets.length
 
   const filteredDatasets = [...datasets]
     .filter((d) => {

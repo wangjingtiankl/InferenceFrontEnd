@@ -101,7 +101,7 @@ function PlaygroundInner() {
     { enabled: activeTab === 'keys' },
   )
 
-  const allDeployments = (deps.data ?? []) as Deployment[]
+  const allDeployments = deps.data?.deployments ?? []
   const streamableDeployments = allDeployments.filter((d) => STREAMABLE_STATES.has(d.state))
   const streamableNames = new Set(streamableDeployments.map((d) => d.name))
   const isDeploymentInvalid = deployment.trim().length > 0 && streamableDeployments.length > 0 && !streamableNames.has(deployment.trim())

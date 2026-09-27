@@ -77,7 +77,8 @@ export function Notifications() {
   }
 
   const items: Notification[] = inbox.data?.inbox ?? []
-  const unreadCount = items.filter((item) => item.readAt === null).length
+  // 未读计数用服务端 unreadTotal — 组织级真实未读数，不受当前 status 筛选/分页窗口影响。
+  const unreadCount = inbox.data?.unreadTotal ?? 0
 
   const body = () => {
     if (inbox.isLoading) return <ListSkeleton count={3} />

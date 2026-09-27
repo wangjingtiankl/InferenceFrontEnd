@@ -1,8 +1,12 @@
 // Resource module — deployment lifecycle (/deployments). React-free.
-// Post-envelope wire shapes: list → { deployments }; detail/mutations →
-// { deployment }; DELETE → { deleted: true } (void for callers).
+// Post-envelope wire shapes: list → { deployments; total } (total = full
+// org-scoped count, NOT capped by limit); detail/mutations → { deployment };
+// DELETE → { deleted: true } (void for callers).
 import { apiFetch } from '@/lib/api'
 import type { Deployment, DeploymentTimeline } from '@/types/api'
+
+/** Peeled shape of GET /deployments — the list page as served: rows + org total. */
+export type DeploymentListPage = { deployments: Deployment[]; total: number }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const deploymentsKeys = {
@@ -16,9 +20,8 @@ export const deploymentsKeys = {
     ['deployments', orgId, 'serverless', deploymentId] as const,
 }
 
-export async function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<Deployment[]> {
-  const w = await apiFetch<{ deployments: Deployment[] }>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
-  return w.deployments
+export function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<DeploymentListPage> {
+  return apiFetch<DeploymentListPage>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
 }
 
 // GET /deployments/:id → { deployment }
