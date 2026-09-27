@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -13,9 +12,7 @@ import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { PricingRow } from '@/components/blueprint/PricingRow'
 import { GPU_BANDS, GPU_BAND_ORDER } from '@/lib/gpuBands'
 import { PageHeader } from '@/components/PageHeader'
-import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { UsageBlock } from './billing/UsageBlock'
-import { AnimatedCny } from './billing/AnimatedCny'
 import { InferenceLinesCard } from './billing/InferenceLinesCard'
 import { EvalChargesCard } from './billing/EvalChargesCard'
 import { EstimateBox } from './billing/EstimateBox'
@@ -45,8 +42,6 @@ export function Billing() {
     inferenceUsage,
     trainingUsage,
     storageUsage,
-    usageReady,
-    hasAnyData,
     handleFetch,
     handlePreset,
   } = useUsageRange()
@@ -106,7 +101,15 @@ export function Billing() {
         />
       </div>
 
-      {/* filter strip — committed date range + presets */}
+      {/* Wallet hero — "do I have balance / how do I top up" is the first
+          billing question, so the prepaid balance and its top-up CTAs open the
+          page instead of sitting under the static rate card. */}
+      <div className="border-b border-enterprise-border">
+        <WalletCard />
+      </div>
+
+      {/* filter strip — committed date range + presets; scopes the usage
+          surface below and the inference lines at the bottom */}
       <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-3">
         <form
           onSubmit={(e) => {
@@ -175,57 +178,86 @@ export function Billing() {
         ) : null}
       </div>
 
-
-      {/* Usage strip — the real aggregates: inference/training GPU-seconds + storage CNY */}
-      <BlueprintGrid className="border-0 border-b border-enterprise-border">
-        <BlueprintGridCell>
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-            <div className="flex flex-col gap-1">
-              <AnimatedCny className="font-mono text-3xl font-semibold tabular-nums leading-none text-enterprise-text" value={usageReady ? (storageUsage?.value ?? 0) : 0} />
-              <span className="text-sm text-enterprise-muted">
-                {t('billing.storageCostLabel')}
-                {!hasAnyData && usageReady ? <span className="ml-2 text-sm text-enterprise-muted">{t('billing.noUsageYet')}</span> : null}
-              </span>
-              <span className="text-xs text-enterprise-muted">
-                {t('billing.billingPeriodLabel')} <span className="font-mono tabular-nums">{formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}</span>
-              </span>
-            </div>
-            <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 font-mono text-sm tabular-nums">
-              <div className="flex items-baseline gap-1.5">
-                <dt className="font-sans text-enterprise-muted">{t('billing.inferenceUsageTitle')}</dt>
-                <dd className="text-enterprise-text">{formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s</dd>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <dt className="font-sans text-enterprise-muted">{t('billing.trainingUsageTitle')}</dt>
-                <dd className="text-enterprise-text">{formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s</dd>
-              </div>
-            </dl>
-            <div className="ml-auto flex flex-wrap items-center gap-3">
-              {lastFetchedAt ? (
-                <span className="text-sm text-enterprise-muted">
-                  {t('billing.updatedAt', { time: formatDateLocale(lastFetchedAt, locale) })}
-                </span>
-              ) : null}
-              <Button variant="outline" size="sm" onClick={handleCopyTotal} className="text-sm">
-                {t('billing.copyTotal')}
-              </Button>
-            </div>
+      {/* Usage — the ONE canonical surface: inference/training/storage
+          aggregates for the committed range. The retired hero strip and the
+          NumberedRow quick-refs re-rendered these same three numbers; each
+          metric now appears exactly once, inside UsageBlock. */}
+      <div className="border-b border-enterprise-border">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-sm font-semibold text-enterprise-text">{t('billing.usageTitle')}</span>
+            <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+              {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
+            </span>
           </div>
-          <p className="mt-3 text-sm text-enterprise-muted">
-            {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
-          </p>
-          {hasAnyData ? (
-            <Link
-              to="/observability"
-              className="mt-2 inline-flex text-sm text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {t('billing.viewByDeployment')}
-            </Link>
-          ) : null}
-        </BlueprintGridCell>
-      </BlueprintGrid>
+          <Button variant="outline" size="sm" onClick={handleCopyTotal} className="text-xs">
+            {t('billing.copyTotal')}
+          </Button>
+        </div>
+        <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0">
+          <BlueprintGridCell className="bg-enterprise-surface">
+            <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
+            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
+            <UsageBlock
+              query={{
+                data: inference.data,
+                isLoading: inference.isLoading,
+                isFetching: inference.isFetching,
+                isError: inference.isError,
+                error: inference.error,
+                refetch: inference.refetch,
+              }}
+              emptyLabel={t('billing.noInferenceUsage')}
+              unit="gpu-second"
+            />
+          </BlueprintGridCell>
 
-      {/* Pricing tiers — static rate card */}
+          <BlueprintGridCell className="bg-enterprise-surface">
+            <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
+            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
+            <UsageBlock
+              query={{
+                data: training.data,
+                isLoading: training.isLoading,
+                isFetching: training.isFetching,
+                isError: training.isError,
+                error: training.error,
+                refetch: training.refetch,
+              }}
+              emptyLabel={t('billing.noTrainingUsage')}
+              unit="gpu-second"
+            />
+          </BlueprintGridCell>
+
+          <BlueprintGridCell className="bg-enterprise-surface">
+            <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.storageUsageTitle')}</div>
+            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
+            <UsageBlock
+              query={{
+                data: storage.data,
+                isLoading: storage.isLoading,
+                isFetching: storage.isFetching,
+                isError: storage.isError,
+                error: storage.error,
+                refetch: storage.refetch,
+              }}
+              emptyLabel={t('billing.noStorageUsage')}
+              unit="cny"
+            />
+          </BlueprintGridCell>
+        </BlueprintGrid>
+        <div className="border-t border-enterprise-border bg-enterprise-raised px-4 py-2 text-xs text-enterprise-muted">
+          {t('billing.billingCurrency', { footnote: t('billing.priceFootnote') })}
+        </div>
+      </div>
+
+      {/* Estimate — diagnostics weight (dashed, no shadow) */}
+      <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-dashed border-b border-enterprise-border bg-enterprise-raised">
+        <EstimateBox />
+      </TerminalCard>
+
+      {/* Pricing tiers — static rate card; reference that backs the estimate,
+          not a task, so it sits below the interactive surfaces */}
       <div className="border-b border-enterprise-border">
       <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
         <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
@@ -253,101 +285,20 @@ export function Billing() {
       </BlueprintGrid>
       </div>
 
-      {/* Wallet — the only funding instrument: prepaid balance + Alipay top-up */}
-      <div className="border-b border-enterprise-border">
-        <WalletCard />
-      </div>
-
       {/* Invoices (发票) — product invoicing module /billing/invoice-requests */}
       <div className="border-b border-enterprise-border">
         <InvoicesCard />
       </div>
 
-      {/* Inference / Training / Storage usage — each BlueprintGrid edge-to-edge */}
-      <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
-        <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
-          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
-          <UsageBlock
-            query={{
-              data: inference.data,
-              isLoading: inference.isLoading,
-              isFetching: inference.isFetching,
-              isError: inference.isError,
-              error: inference.error,
-              refetch: inference.refetch,
-            }}
-            emptyLabel={t('billing.noInferenceUsage')}
-            unit="gpu-second"
-          />
-        </BlueprintGridCell>
-
-        <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
-          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
-          <UsageBlock
-            query={{
-              data: training.data,
-              isLoading: training.isLoading,
-              isFetching: training.isFetching,
-              isError: training.isError,
-              error: training.error,
-              refetch: training.refetch,
-            }}
-            emptyLabel={t('billing.noTrainingUsage')}
-            unit="gpu-second"
-          />
-        </BlueprintGridCell>
-
-        <BlueprintGridCell className="bg-enterprise-surface">
-          <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.storageUsageTitle')}</div>
-          <p className="mb-2 text-sm text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
-          <UsageBlock
-            query={{
-              data: storage.data,
-              isLoading: storage.isLoading,
-              isFetching: storage.isFetching,
-              isError: storage.isError,
-              error: storage.error,
-              refetch: storage.refetch,
-            }}
-            emptyLabel={t('billing.noStorageUsage')}
-            unit="cny"
-          />
-        </BlueprintGridCell>
-      </BlueprintGrid>
-
-      {/* Per-billed-unit inference lines — the reconcile surface behind the
-          inference rollup (issue 11 item 2); same committed date range. */}
+      {/* Raw lines — the lowest-frequency reconcile surfaces; each card
+          collapses behind its own summary row (progressive disclosure,
+          mounted so the queries still run) */}
       <div className="border-b border-enterprise-border">
         <InferenceLinesCard rangeFrom={range.from} rangeTo={range.to} />
       </div>
-
-      {/* Per-run eval charges — "sell eval per run" (backlog 14-S3). */}
       <div className="border-b border-enterprise-border">
         <EvalChargesCard />
       </div>
-
-      {/* NumberedRow list for quick mono reference — ensures NumberedRow coverage */}
-      <BlueprintGrid className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
-        <BlueprintGridCell className="p-0">
-          <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-3 text-sm font-semibold text-enterprise-text">
-            {t('billing.quickRefsTitle')}
-          </div>
-          {[
-            { n: '01', t: t('billing.inferenceUsageTitle'), d: `${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
-            { n: '02', t: t('billing.trainingUsageTitle'), d: `${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s ${t('billing.inRangeSuffix')}` },
-            { n: '03', t: t('billing.storageUsageTitle'), d: `${formatPrice(storageUsage?.value ?? 0, { locale })} ${t('billing.inRangeSuffix')}` },
-          ].map((r) => (
-            <NumberedRow key={r.n} num={r.n} title={r.t} description={r.d} className="bg-enterprise-surface hover:bg-enterprise-raised" />
-          ))}
-        </BlueprintGridCell>
-      </BlueprintGrid>
-
-      {/* Estimate — diagnostics weight (dashed, no shadow) */}
-      <TerminalCard title={t('billing.estimate.title')} subtitle={t('billing.estimate.subtitle')} padded={true} className="border-0 border-dashed border-t border-enterprise-border bg-enterprise-raised">
-        <EstimateBox />
-      </TerminalCard>
       </div>
     </BlueprintShell>
   )

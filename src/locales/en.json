@@ -1792,6 +1792,7 @@
     "trainingUsageTitle": "Training usage",
     "tryWiderDateRange": "Widen the dates",
     "updatedAt": "Updated · {{time}}",
+    "usageTitle": "Usage",
     "formatSummary": {
       "records": "records: {{count}}",
       "items": "items: {{count}}",
@@ -1841,6 +1842,7 @@
       "caption": "Per-run priced eval charges",
       "empty": "No settled eval runs yet",
       "loadFailed": "Failed to load eval charges",
+      "shown": "{{count}} runs shown",
       "cols": {
         "settledAt": "Settled",
         "run": "Run",

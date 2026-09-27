@@ -12,6 +12,7 @@ import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
+import { ChevronDown } from 'lucide-react'
 import type { InferenceBillingLine } from '@/types/api'
 import { useInferenceLines } from './useInferenceLines'
 
@@ -105,37 +106,57 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
   return (
     <BlueprintGrid>
       <BlueprintGridCell className="p-0 border border-enterprise-border bg-enterprise-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
-          <div className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</div>
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              setDepFilter(depInput.trim())
-            }}
-          >
-            <Select
-              value={kindFilter}
-              onChange={(e) => setKindFilter(e.target.value as '' | 'request' | 'occupancy_cycle')}
-              className="h-8 text-xs"
-              aria-label={t('billing.lines.kindFilterLabel')}
-            >
-              <option value="">{t('billing.lines.kindAll')}</option>
-              <option value="request">{t('billing.lines.kinds.request')}</option>
-              <option value="occupancy_cycle">{t('billing.lines.kinds.occupancy_cycle')}</option>
-            </Select>
-            <Input
-              value={depInput}
-              onChange={(e) => setDepInput(e.target.value)}
-              placeholder={t('billing.lines.deploymentPlaceholder')}
-              className="h-8 w-56 text-xs"
-              aria-label={t('billing.lines.deploymentFilterLabel')}
+        {/* Reconcile surface — low task frequency, so the whole card sits
+            behind a summary row, collapsed by default. Still mounted: the
+            queries run unchanged. */}
+        <details className="group">
+          <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-enterprise-indigo">
+            <span className="text-sm font-semibold text-enterprise-text">{t('billing.lines.title')}</span>
+            {first.isError ? (
+              <span className="text-xs text-enterprise-danger" role="status">
+                {formatApiError(first.error, t('billing.lines.loadFailed'))}
+              </span>
+            ) : (
+              <span className="text-xs text-enterprise-muted">
+                {t('billing.lines.shown', { count: formatCount(lines.length, locale) })}
+              </span>
+            )}
+            <ChevronDown
+              className="ml-auto h-3.5 w-3.5 text-enterprise-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
             />
-            <Button type="submit" variant="outline" size="sm" className="text-xs">
-              {t('billing.lines.apply')}
-            </Button>
-          </form>
-        </div>
+          </summary>
+          <div className="border-t border-enterprise-border">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                setDepFilter(depInput.trim())
+              }}
+            >
+              <Select
+                value={kindFilter}
+                onChange={(e) => setKindFilter(e.target.value as '' | 'request' | 'occupancy_cycle')}
+                className="h-8 text-xs"
+                aria-label={t('billing.lines.kindFilterLabel')}
+              >
+                <option value="">{t('billing.lines.kindAll')}</option>
+                <option value="request">{t('billing.lines.kinds.request')}</option>
+                <option value="occupancy_cycle">{t('billing.lines.kinds.occupancy_cycle')}</option>
+              </Select>
+              <Input
+                value={depInput}
+                onChange={(e) => setDepInput(e.target.value)}
+                placeholder={t('billing.lines.deploymentPlaceholder')}
+                className="h-8 w-56 text-xs"
+                aria-label={t('billing.lines.deploymentFilterLabel')}
+              />
+              <Button type="submit" variant="outline" size="sm" className="text-xs">
+                {t('billing.lines.apply')}
+              </Button>
+            </form>
+          </div>
         {partialWindow ? (
           <p className="border-b border-enterprise-border bg-enterprise-raised px-4 py-2 text-xs text-enterprise-muted">
             {t('billing.lines.partialWindow', { from: formatDateLocale(walk.linesAvailableFrom ?? '', locale) })}
@@ -178,6 +199,8 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
             </div>
           </>
         )}
+          </div>
+        </details>
       </BlueprintGridCell>
     </BlueprintGrid>
   )
