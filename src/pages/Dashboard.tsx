@@ -677,7 +677,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasModels ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '共 {{count}} 个模型', count: formatCount(models.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '最近 {{count}} 个模型', count: formatCount(models.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -699,7 +699,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasDatasets ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '最近 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -720,7 +720,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasJobs ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '最近 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -742,7 +742,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasRuns ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '共 {{count}} 次评测', count: formatCount(evalRuns.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '最近 {{count}} 次评测', count: formatCount(evalRuns.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -764,7 +764,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasDeps ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '最近 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
