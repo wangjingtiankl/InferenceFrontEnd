@@ -264,7 +264,7 @@ export function ConfigCard({
                 </div>
               )}
               {deploymentInvalidForA11y ? (
-                <p id="deployment-help" className="text-xs leading-4 text-enterprise-danger" role="alert">
+                <p id="deployment-help" className="text-xs leading-4 text-enterprise-danger">
                   {t('playground.notStreamable')}
                   <span className="mx-1" aria-hidden="true">
                     ·
@@ -285,7 +285,7 @@ export function ConfigCard({
                 </p>
               )}
               {isOrgMissing && (
-                <p className="text-xs leading-4 text-enterprise-danger" role="alert">{t('playground.noOrg')}</p>
+                <p className="text-xs leading-4 text-enterprise-danger">{t('playground.noOrg')}</p>
               )}
               {deploymentsError && (
                 <ListError message={deploymentsError} onRetry={onRetryDeployments} />
@@ -346,9 +346,6 @@ export function ConfigCard({
                 {saved && (
                   <Badge variant="success" className="text-xs mt-1 shrink-0" aria-label={t('playground.savedForOrg')}>{t('playground.saved')}</Badge>
                 )}
-              </div>
-              <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-                {saved ? t('playground.savedForOrg') : ''}
               </div>
               <p id="apikey-hint" className="text-xs leading-4 text-enterprise-muted">
                 <Link to="/api-keys" className="underline hover:text-enterprise-text">{t('playground.createApiKeyHint')}</Link>{' '}
