@@ -6,6 +6,6 @@ dist
 .tmp/
 .tmp-*.png
 .DS_Store
-.impeccable/critique/screens/
+.impeccable/critique/
 .scratch/
 .codegraph/

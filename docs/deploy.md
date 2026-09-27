@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-09-25
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 ---
 
 # Deploy & Ops — Togence console

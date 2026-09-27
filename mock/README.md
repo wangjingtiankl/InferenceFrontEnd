@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-26
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 agent-audience: context
 ---
 
@@ -52,6 +52,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 - Gateway `/v1/*`: Appendix-C error shape `{error:{type,message,code,param,retry_after}}` + `Retry-After` header; OpenAI-compatible SSE frames ending `data: [DONE]`; Anthropic event stream on `/v1/messages`; Bearer `sk-*` auth only (cookie ignored).
 - State machines: deployment 9-state (§6.1) and training 10-state (§6.2) per `frontend-contract.md`, with compressed dwell times (`mock/db.ts:TIMINGS`); versions validate `validating→available` in 6s with detection filled.
 - Org isolation: cross-org reads return 404 with the domain code, same as missing.
+- Counts: list endpoints (`/models` `/datasets` `/training/jobs` `/eval/runs` `/deployments`) emit `total` — the full org-scoped count honoring the same filters, not capped by `limit` — and `/notifications/inbox*` emits `unreadTotal` (the seeded notice is unread, so the bell badge shows 1).
 
 ### Deliberate deviations (each fixes a real console breakage or dev blocker)
 

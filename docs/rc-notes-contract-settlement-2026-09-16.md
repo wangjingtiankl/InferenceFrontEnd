@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-27
-verified-against: ebc9c0366f4447543c29070d5a4e56e55fccdb23
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 paths-scope: backend
 status: RC handoff — 前端团队反馈五项的处理回执
 ---

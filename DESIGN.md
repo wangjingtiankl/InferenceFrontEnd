@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-26
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 agent-audience: constraint
 ---
 
@@ -38,7 +38,10 @@ colors:
   enterprise-subtle: "#76767E"
   enterprise-dim: "#3f3f46"
   enterprise-indigo: "#6366F1"
+  enterprise-indigo-ink: "#818CF8"
+  enterprise-indigo-solid: "#4F46E5"
   enterprise-indigo-strong: "#4338CA"
+  enterprise-on-accent: "#FFFFFF"
   enterprise-success: "#22c55e"
   destructive: "oklch(0.62 0.19 25)"
 typography:
@@ -137,7 +140,7 @@ components:
 
 **Creative North Star: "The Blueprint Drafting Table with a Terminal Live on Top"**
 
-This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — `#000 / #111113` surfaces, `#222225` hairlines, indigo `#6366F1` as sole saturated signal, terminal blocks `#11112b` — with `.light` remapping the same token names to a light ramp (`enterprise-bg: #fff`, `surface: #f4f4f5`); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
+This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — `#000 / #111113` surfaces, `#222225` hairlines, indigo (`#4F46E5` fills / `#6366F1` signal hue) as sole saturated signal, terminal blocks `#11112b` — with `.light` remapping the same token names to a light ramp (`enterprise-bg: #fff`, `surface: #f4f4f5`); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
 
 Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome. Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
 
@@ -152,10 +155,10 @@ What this system rejects is explicit in code, not taste: the SaaS cream body (`o
 
 ## 2. Colors
 
-Restrained: the enterprise neutral ramp carries ~all surface; indigo `#6366F1` is the sole saturated carrier for primary action and focus. All values via `src/index.css` vars → `tailwind.config.js`; `check:tokens` guards drift (baseline `.token-baseline.json`). The Paper×Clay×Sage + shadcn token block (`--ink`/`--clay`/`--sage`/`--goat`/`--venom`/`--surface*`/`--primary`/`--card`/`--muted`) is still registered in `index.css`/`tailwind.config.js` but has zero `src/` consumers — live components use `enterprise-*` classes only.
+Restrained: the enterprise neutral ramp carries ~all surface; indigo is the sole saturated carrier for primary action and focus — split into AA roles (`-ink` text, `-solid` `#4F46E5` fill, `#6366F1` base hue for rings). All values via `src/index.css` vars → `tailwind.config.js`; `check:tokens` guards drift (baseline `.token-baseline.json`). The Paper×Clay×Sage + shadcn token block (`--ink`/`--clay`/`--sage`/`--goat`/`--venom`/`--surface*`/`--primary`/`--card`/`--muted`) is still registered in `index.css`/`tailwind.config.js` but has zero `src/` consumers — live components use `enterprise-*` classes only.
 
 ### Primary
-- **Enterprise Indigo** (`#6366F1` / `var(--enterprise-indigo)`, strong `#4338CA`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
+- **Enterprise Indigo** (role split since the AA pass — `bg-`/`border-enterprise-indigo` → `-solid` `#4F46E5`, `text-enterprise-indigo` → `-ink` `#818CF8` dark / `#4f46e5` light, `ring-enterprise-indigo` → base hue `#6366F1` dark / `#4f46e5` light, strong `#4338CA`, text on fills `text-enterprise-on-accent` `#fff`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
 
 ### Registered palette (no current `src/` consumers)
 - **Clay Ink** (`oklch(0.17 0.005 250)` light → `oklch(0.58 0.14 35)` dark / `var(--clay)` / `var(--primary)`): registered, unused.
@@ -215,8 +218,8 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 
 ### Buttons
 - **Shape:** `rounded-full` on `button.tsx` (`rounded-control 8px` on inputs; `rounded-none` on shells/cells; `DEFAULT 10px` is the Tailwind default but components prefer `control/pill/none`). Never bare `rounded` (4px).
-- **Primary:** `bg-enterprise-indigo text-white`; sizes `h-8 px-4 sm / h-[var(--control-h)] px-5 default (36px) / h-11 px-6 lg`, `text-sm font-medium`, `motion-reduce:transition-none` respected. Destructive variant `bg-enterprise-danger`. Split buttons join a primary `Button` (`rounded-r-none`) to a `DropdownMenuTrigger` (`rounded-l-none rounded-r-full`) — the ⌄ half keeps the indigo fill with a `border-l-white/20` seam.
-- **Hover / Focus:** Hover steps to `bg-[#6366F1]/90`; secondary/outline hover is tonal (`bg-enterprise-raised`/`bg-enterprise-surface`); **focus-visible is always `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg` — never a shadow-only focus.**
+- **Primary:** `bg-enterprise-indigo text-enterprise-on-accent` (fill resolves to `-solid` `#4F46E5`); sizes `h-8 px-4 sm / h-[var(--control-h)] px-5 default (36px) / h-11 px-6 lg`, `text-sm font-medium`, `motion-reduce:transition-none` respected. Destructive variant `bg-enterprise-danger`. Split buttons join a primary `Button` (`rounded-r-none`) to a `DropdownMenuTrigger` (`rounded-l-none rounded-r-full`) — the ⌄ half keeps the indigo fill with a `border-l-white/20` seam.
+- **Hover / Focus:** Hover steps to `bg-enterprise-strong` (`#4338CA`); secondary/outline hover is tonal (`bg-enterprise-raised`/`bg-enterprise-surface`); **focus-visible is always `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg` — never a shadow-only focus.**
 - **Secondary / Ghost:** `secondary` = `bg-enterprise-surface border-enterprise-border`; `outline` = `border-enterprise-border bg-enterprise-bg`; `ghost` = borderless `text-enterprise-muted` + `hover:bg-enterprise-surface`. Disabled uses `opacity`/`muted` steps, never a heavy color.
 - **IconButton:** `h-10 w-10 rounded-full` (`size="icon"`), `hover:bg-enterprise-surface`, `focus-visible:ring-2`.
 
