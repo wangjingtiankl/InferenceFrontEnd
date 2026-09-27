@@ -406,10 +406,10 @@
       "integrationTitle": "应用集成",
       "integrationDesc": "在线试试效果，满意再拿 Key 去生产",
       "modelsSummary": "最近 {{count}} 个模型",
-      "datasetsSummary": "共 {{count}} 个数据集",
-      "jobsSummary": "共 {{count}} 个任务",
+      "datasetsSummary": "最近 {{count}} 个数据集",
+      "jobsSummary": "最近 {{count}} 个任务",
       "evalsSummary": "最近 {{count}} 次评测",
-      "deploymentsSummary": "共 {{count}} 个部署"
+      "deploymentsSummary": "最近 {{count}} 个部署"
     },
     "increment": {
       "title": "调优效果增量",

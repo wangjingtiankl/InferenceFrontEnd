@@ -406,10 +406,10 @@
       "integrationTitle": "Integration",
       "integrationDesc": "Try online, then ship",
       "modelsSummary": "{{count}} most recent models",
-      "datasetsSummary": "{{count}} datasets",
-      "jobsSummary": "{{count}} jobs total",
+      "datasetsSummary": "{{count}} most recent datasets",
+      "jobsSummary": "{{count}} most recent jobs",
       "evalsSummary": "{{count}} most recent runs",
-      "deploymentsSummary": "{{count}} deployments total"
+      "deploymentsSummary": "{{count}} most recent deployments"
     },
     "increment": {
       "title": "Tuning lift",
