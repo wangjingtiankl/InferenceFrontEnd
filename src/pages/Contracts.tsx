@@ -95,14 +95,17 @@ export function Contracts() {
   // 非终态订单 = 运营动作（确认/登记到账/签发）在路上 —— 余额与台账可能
   // 不经本会话的任何租户写操作而变更，跟着订单一起轮询。
   const hasPendingOrders = (orders.data ?? []).some((o) => !isOrderTerminal(o.state))
+  // 余额还可能被钱包充值/用量扣款独立改动（与是否有待处理订单无关）——
+  // 不常开轮询，回到标签页时刷新（全局 refetchOnWindowFocus 关闭，此处显式打开）。
   const balance = useOrgQuery(contractsKeys.balance, (orgId) => fetchBalance(orgId), {
     pollWhile: () => hasPendingOrders,
     pollMs: CONTRACTS_POLL_MS,
+    refetchOnWindowFocus: true,
   })
   const entries = useOrgQuery(
     contractsKeys.entries(balance.data?.id ?? 'none'),
     (orgId) => fetchBalanceEntries(orgId, balance.data!.id),
-    { enabled: !!balance.data, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS },
+    { enabled: !!balance.data, pollWhile: () => hasPendingOrders, pollMs: CONTRACTS_POLL_MS, refetchOnWindowFocus: true },
   )
 
   // 轮询观察到订单状态变化时刷新 'balance' 前缀 —— entries 键嵌在其下，
