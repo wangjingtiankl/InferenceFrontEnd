@@ -86,7 +86,7 @@ export function useDeployWizard() {
 
   const gpus: GpuCatalogEntry[] = catalogQ.data ?? []
   const effectiveGpuType = gpuType || gpus[0]?.id || ''
-  const models: Model[] = modelsQ.data ?? []
+  const models: Model[] = modelsQ.data?.models ?? []
   const versions: ModelVersion[] = versionsQ.data ?? []
   const availableVersions = versions.filter((v) => v.lifecycleState === 'available' || !v.lifecycleState)
 

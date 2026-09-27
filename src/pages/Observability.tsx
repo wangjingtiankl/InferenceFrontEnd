@@ -124,8 +124,8 @@ export function Observability() {
     (orgId) => fetchTrainingJobs(orgId, { limit: 10 }),
   )
 
-  const deploymentOptions: Deployment[] = recentDeployments.data ?? []
-  const jobOptions: TrainingJob[] = recentJobs.data ?? []
+  const deploymentOptions: Deployment[] = recentDeployments.data?.deployments ?? []
+  const jobOptions: TrainingJob[] = recentJobs.data?.jobs ?? []
 
   const filteredDeployments = useMemo(() => {
     const f = pickerFilter.toLowerCase().trim()

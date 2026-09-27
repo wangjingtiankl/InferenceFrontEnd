@@ -124,7 +124,7 @@ export function Eval() {
     evalsKeys.runs,
     (orgId) => fetchEvalRuns(orgId),
     {
-      pollWhile: (data) => (data ?? []).some((r) => isEvalActive(r.state)),
+      pollWhile: (data) => (data?.runs ?? []).some((r) => isEvalActive(r.state)),
       pollMs: EVAL_POLL_MS,
     },
   )
@@ -191,9 +191,9 @@ export function Eval() {
     )
   }
 
-  const runs = (runsQ.data as unknown as EvalRun[] | undefined) ?? []
-  const datasetOptions = (datasetsQ.data as unknown as Dataset[] | undefined) ?? []
-  const modelOptions = (modelsQ.data as unknown as Model[] | undefined) ?? []
+  const runs = runsQ.data?.runs ?? []
+  const datasetOptions = datasetsQ.data?.datasets ?? []
+  const modelOptions = modelsQ.data?.models ?? []
   // 评测集只接受 jsonl（§7.6）— 其余格式禁选并提示
   const jsonlDatasets = datasetOptions.filter((d) => (d as unknown as Record<string, unknown>).format === 'jsonl')
   const candidateVersionOptions = ((candidateVersionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(

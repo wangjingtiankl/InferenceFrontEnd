@@ -52,8 +52,8 @@ export function useJobForm() {
 
   const gpuCatalog = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
 
-  const datasetOptions = (datasets.data as unknown as Dataset[] | undefined) ?? []
-  const modelOptions = (modelsQ.data as unknown as Model[] | undefined) ?? []
+  const datasetOptions = datasets.data?.datasets ?? []
+  const modelOptions = modelsQ.data?.models ?? []
   const versionOptions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )

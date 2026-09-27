@@ -94,8 +94,8 @@ export function Models() {
     },
   )
 
-  const models = list.data ?? []
-  const count = models.length
+  const models = list.data?.models ?? []
+  const count = list.data?.total ?? models.length
 
   // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
   useEffect(() => {

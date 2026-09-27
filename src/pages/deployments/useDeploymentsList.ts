@@ -10,12 +10,16 @@ export function useDeploymentsList() {
     deploymentsKeys.list,
     (orgId) => fetchDeployments(orgId),
     {
-      pollWhile: (data) => (data ?? []).some((d) => isDeploymentPollable(d.state)),
+      pollWhile: (data) => (data?.deployments ?? []).some((d) => isDeploymentPollable(d.state)),
       pollMs: DEPLOYMENT_POLL_MS,
     },
   )
 
-  const deployments: Deployment[] = list.data ?? []
+  const deployments: Deployment[] = list.data?.deployments ?? []
+  // Deliberately page-scoped: GET /deployments has no ?state= filter, so the
+  // state pills below can only count visible rows — every number on this page
+  // keeps the same scope rather than mixing page counts with the wire `total`
+  // (Dashboard reads `total` where the org-wide figure is wanted).
   const count = deployments.length
   const isPolling = deployments.some((d) => isDeploymentPollable(d.state))
 

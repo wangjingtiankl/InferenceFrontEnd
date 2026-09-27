@@ -1,5 +1,6 @@
 // Resource module — training lifecycle (/training). React-free.
-// Post-envelope wire shapes: list → { jobs }; detail → { job, progress, status }
+// Post-envelope wire shapes: list → { jobs; total } (total = filtered org
+// count, NOT capped by limit); detail → { job, progress, status }
 // (multi-part payload — the fetcher returns it whole so the page's raw viewer
 // keeps every sibling); cancel/resume → { job }.
 import { apiFetch } from '@/lib/api'
@@ -27,6 +28,11 @@ export const trainingKeys = {
   /** Filtered list — the state element sits under 'jobs' so the `jobs` prefix
    *  covers every filter variant. */
   jobsFiltered: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', state] as const,
+  /** Per-state count probe — fetches ?state=<s>&limit=1 and reads only
+   *  `total`. The 'stateTotal' element keeps it distinct from
+   *  jobsFiltered(state) (same state slot, different arity) while staying
+   *  under the 'jobs' prefix for invalidation. */
+  stateTotal: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', 'stateTotal', state] as const,
   recent: (orgId: string | null) => ['training', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['training', orgId, 'palette'] as const,
   job: (jobId: string) => (orgId: string | null) => ['training', orgId, 'job', jobId] as const,
@@ -34,12 +40,14 @@ export const trainingKeys = {
   limits: (orgId: string | null) => ['training', orgId, 'limits'] as const,
 }
 
-export async function fetchTrainingJobs(
+/** Peeled shape of GET /training/jobs — rows + the same-filter org total. */
+export type TrainingJobListPage = { jobs: TrainingJob[]; total: number }
+
+export function fetchTrainingJobs(
   orgId: string,
   params?: { state?: string; limit?: number | string },
-): Promise<TrainingJob[]> {
-  const w = await apiFetch<{ jobs: TrainingJob[] }>('/training/jobs', { orgId, params })
-  return w.jobs
+): Promise<TrainingJobListPage> {
+  return apiFetch<TrainingJobListPage>('/training/jobs', { orgId, params })
 }
 
 export function fetchTrainingJob(orgId: string, jobId: string): Promise<TrainingJobDetail> {

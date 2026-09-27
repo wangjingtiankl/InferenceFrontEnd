@@ -100,14 +100,53 @@ describe('orgs & api keys', () => {
 })
 
 describe('model registry & gpu', () => {
-  it('GET /models wraps {models} — fetcher digs Model[]', async () => {
+  it('GET /models wraps {models,total} — total is the org count, not the page size', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })
-    const models = dig<{ id: string; orgId: string; name: string; lifecycleState: string }[]>(res.json(), 'models')
-    expect(models.length).toBeGreaterThan(0)
-    expect(models[0]!.orgId).toBe(ORG)
-    expect(['active', 'deprecated', 'deleted']).toContain(models[0]!.lifecycleState)
+    const page = peelEnvelope<{ models: { id: string; orgId: string; name: string; lifecycleState: string }[]; total: number }>(res.json())
+    expect(page.models.length).toBeGreaterThan(0)
+    expect(page.total).toBe(page.models.length)
+    expect(page.models[0]!.orgId).toBe(ORG)
+    expect(['active', 'deprecated', 'deleted']).toContain(page.models[0]!.lifecycleState)
+
+    // limit caps the page; total still reports the full org-scoped count.
+    const capped = await callAsync(db, 'GET', `/models?orgId=${ORG}&limit=1`, { cookie })
+    const cappedPage = peelEnvelope<{ models: unknown[]; total: number }>(capped.res.json())
+    expect(cappedPage.models.length).toBe(1)
+    expect(cappedPage.total).toBe(page.total)
+  })
+
+  it('datasets/jobs/runs/deployments carry the same {…,total} — total honors filters, not limit', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+
+    const datasets = await callAsync(db, 'GET', `/datasets?orgId=${ORG}&limit=1`, { cookie })
+    const dPage = peelEnvelope<{ datasets: unknown[]; total: number }>(datasets.res.json())
+    expect(dPage.datasets.length).toBe(1)
+    expect(dPage.total).toBe(2)
+
+    const jobs = await callAsync(db, 'GET', `/training/jobs?orgId=${ORG}&limit=1`, { cookie })
+    const jPage = peelEnvelope<{ jobs: { state: string }[]; total: number }>(jobs.res.json())
+    expect(jPage.jobs.length).toBe(1)
+    expect(jPage.total).toBe(3)
+
+    // total honors the same ?state= filter — not the unfiltered org count.
+    const failed = await callAsync(db, 'GET', `/training/jobs?orgId=${ORG}&state=failed`, { cookie })
+    const fPage = peelEnvelope<{ jobs: { state: string }[]; total: number }>(failed.res.json())
+    expect(fPage.jobs.length).toBe(1)
+    expect(fPage.jobs[0]!.state).toBe('failed')
+    expect(fPage.total).toBe(1)
+
+    const runs = await callAsync(db, 'GET', `/eval/runs?orgId=${ORG}&limit=1`, { cookie })
+    const rPage = peelEnvelope<{ runs: unknown[]; total: number }>(runs.res.json())
+    expect(rPage.runs.length).toBe(1)
+    expect(rPage.total).toBe(3)
+
+    const deps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&limit=1`, { cookie })
+    const depPage = peelEnvelope<{ deployments: unknown[]; total: number }>(deps.res.json())
+    expect(depPage.deployments.length).toBe(1)
+    expect(depPage.total).toBe(3)
   })
 
   it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb (tenant wire has no price fields)', async () => {
@@ -928,9 +967,9 @@ describe('acquisition — launch grant (ADR-0037)', () => {
 describe('notifications inbox (hub §8.3)', () => {
   type InboxItem = { id: string; readAt: string | null; data: { actionUrl?: string } | null }
   const inbox = (body: unknown) =>
-    peelEnvelope<{ inbox: InboxItem[]; nextCursor: string | null }>(body)
+    peelEnvelope<{ inbox: InboxItem[]; nextCursor: string | null; unreadTotal: number }>(body)
 
-  it('GET /notifications/inbox peels to {inbox, nextCursor} — newest first, the action riding data.actionUrl', async () => {
+  it('GET /notifications/inbox peels to {inbox, nextCursor, unreadTotal} — newest first, the action riding data.actionUrl', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}`, { cookie })
@@ -938,6 +977,8 @@ describe('notifications inbox (hub §8.3)', () => {
     const page = inbox(res.json())
     expect(page.inbox.length).toBe(3)
     expect(page.nextCursor).toBeNull()
+    // unreadTotal = the org-wide unread badge count (2 unread in seed).
+    expect(page.unreadTotal).toBe(2)
     // Newest first: the 2h-old milestone lands last.
     expect(page.inbox[2]!.id).toBe('ntf_billing00000000000000')
     // The reminder's call to action rides data.actionUrl verbatim (inApp.url is never served).
@@ -953,9 +994,13 @@ describe('notifications inbox (hub §8.3)', () => {
     const unreadPage = inbox(unread.res.json())
     expect(unreadPage.inbox.length).toBe(2)
     expect(unreadPage.inbox.every((n) => n.readAt === null)).toBe(true)
+    expect(unreadPage.unreadTotal).toBe(2)
 
     const read = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=read`, { cookie })
-    expect(inbox(read.res.json()).inbox.map((n) => n.id)).toEqual(['ntf_deploy000000000000000'])
+    const readPage = inbox(read.res.json())
+    expect(readPage.inbox.map((n) => n.id)).toEqual(['ntf_deploy000000000000000'])
+    // status=read still reports the unread badge number — not a page statistic.
+    expect(readPage.unreadTotal).toBe(2)
 
     const page1 = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&limit=2`, { cookie })
     const p1 = inbox(page1.res.json())
@@ -979,7 +1024,10 @@ describe('notifications inbox (hub §8.3)', () => {
     expect(again.res.statusCode).toBe(200)
 
     const unread = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=unread`, { cookie })
-    expect(inbox(unread.res.json()).inbox.map((n) => n.id)).toEqual(['ntf_billing00000000000000'])
+    const unreadPage = inbox(unread.res.json())
+    expect(unreadPage.inbox.map((n) => n.id)).toEqual(['ntf_billing00000000000000'])
+    // Marking one read drops the org-wide unread count with it.
+    expect(unreadPage.unreadTotal).toBe(1)
 
     const foreign = await callAsync(db, 'POST', `/notifications/inbox/ntf_nope/read?orgId=${ORG}`, { cookie })
     expect(foreign.res.statusCode).toBe(404)

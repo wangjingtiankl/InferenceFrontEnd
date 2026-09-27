@@ -1,11 +1,15 @@
 // Resource module — eval runs (/eval). React-free.
-// Post-envelope wire shapes: list → { runs }; POST create → { run };
+// Post-envelope wire shapes: list → { runs; total } (total = full org-scoped
+// count, NOT capped by limit); POST create → { run };
 // GET /eval/runs/:id → { run, report } — the multi-part payload IS RunResponse,
 // returned whole (the report sibling is part of the contract).
 import { apiFetch } from '@/lib/api'
 import type { EvalReport, EvalRun } from '@/types/api'
 
 export type RunResponse = { run: EvalRun; report: EvalReport | null }
+
+/** Peeled shape of GET /eval/runs — the list page as served: rows + org total. */
+export type EvalRunListPage = { runs: EvalRun[]; total: number }
 
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const evalsKeys = {
@@ -14,8 +18,8 @@ export const evalsKeys = {
   run: (runId: string) => (orgId: string | null) => ['evals', orgId, 'run', runId] as const,
 }
 
-export async function fetchEvalRuns(orgId: string): Promise<EvalRun[]> {
-  return (await apiFetch<{ runs: EvalRun[] }>('/eval/runs', { orgId })).runs
+export function fetchEvalRuns(orgId: string): Promise<EvalRunListPage> {
+  return apiFetch<EvalRunListPage>('/eval/runs', { orgId })
 }
 
 export function fetchEvalRun(orgId: string, runId: string): Promise<RunResponse> {

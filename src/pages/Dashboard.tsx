@@ -26,7 +26,6 @@ import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
 import { useCountUp } from '@/lib/use-count-up'
-import type { Deployment, Dataset, EvalRun, Model, TrainingJob } from '@/types/api'
 
 // 六步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
 const stepCtaClass =
@@ -190,7 +189,7 @@ export function Dashboard() {
   // 「权重已入平台存储」只落在 ModelVersion 上（hub 版本 stagedAt=null 即权重仍在 hub，
   // 与后端 409 VERSION_NOT_STAGED 判定同款谓词）——模型列表行没有版本字段，
   // 只能对已有版本的模型逐个读 versions（≤ 列表上限 20，与详情页共享缓存）。
-  const versionedModels = (modelsQ.data ?? []).filter((m) => m.defaultVersionId != null)
+  const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
   const versionChecks = useQueries({
     queries: versionedModels.map((m) => ({
       queryKey: modelsKeys.versions(m.id)(activeOrgId),
@@ -220,7 +219,7 @@ export function Dashboard() {
     {
       retry: 1,
       refetchOnWindowFocus: false,
-      pollWhile: (runs) => (runs ?? []).some((run) => isEvalActive(run.state)),
+      pollWhile: (page) => (page?.runs ?? []).some((run) => isEvalActive(run.state)),
       pollMs: EVAL_POLL_MS,
     },
   )
@@ -281,11 +280,11 @@ export function Dashboard() {
     </span>
   )
 
-  const models = (modelsQ.data ?? []) as Model[]
-  const datasets = (datasetsQ.data ?? []) as Dataset[]
-  const jobs = (jobsQ.data ?? []) as TrainingJob[]
-  const evalRuns = (evalsQ.data ?? []) as EvalRun[]
-  const deploymentsList = (deployments.data ?? []) as Deployment[]
+  const models = modelsQ.data?.models ?? []
+  const datasets = datasetsQ.data?.datasets ?? []
+  const jobs = jobsQ.data?.jobs ?? []
+  const evalRuns = evalsQ.data?.runs ?? []
+  const deploymentsList = deployments.data?.deployments ?? []
 
   // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）。
   // 就绪 = 存在训练/部署可用的版本：与后端 409 VERSION_NOT_AVAILABLE / VERSION_NOT_STAGED
@@ -677,7 +676,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasModels ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '最近 {{count}} 个模型', count: formatCount(models.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.modelsSummary', { defaultValue: '共 {{count}} 个模型', count: formatCount(modelsQ.data?.total ?? models.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -699,7 +698,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasDatasets ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '最近 {{count}} 个数据集', count: formatCount(datasets.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.datasetsSummary', { defaultValue: '共 {{count}} 个数据集', count: formatCount(datasetsQ.data?.total ?? datasets.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -720,7 +719,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasJobs ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '最近 {{count}} 个任务', count: formatCount(jobs.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.jobsSummary', { defaultValue: '共 {{count}} 个任务', count: formatCount(jobsQ.data?.total ?? jobs.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -742,7 +741,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasRuns ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '最近 {{count}} 次评测', count: formatCount(evalRuns.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.evalsSummary', { defaultValue: '共 {{count}} 次评测', count: formatCount(evalsQ.data?.total ?? evalRuns.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
@@ -764,7 +763,7 @@ export function Dashboard() {
               </p>
             </div>
           ) : hasDeps ? (
-            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '最近 {{count}} 个部署', count: formatCount(deploymentsList.length, locale) })}</p>
+            <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.cards.deploymentsSummary', { defaultValue: '共 {{count}} 个部署', count: formatCount(deployments.data?.total ?? deploymentsList.length, locale) })}</p>
           ) : null}
         </CapabilityCard>
 
