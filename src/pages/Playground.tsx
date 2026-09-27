@@ -116,14 +116,15 @@ function PlaygroundInner() {
 
   // ONE live region on the page: phase transitions only. The streaming <pre>,
   // per-tick countdowns and char counters stay silent — announcing every token
-  // would be a screen-reader storm. Priority: key-saved > error > cold-start
-  // hold > streaming > connecting > done-summary > idle.
-  const phaseAnnouncement = keyField.saved
-    ? t('playground.savedForOrg')
-    : runner.err
-      ? runner.retryAfter !== null
-        ? `${runner.err} ${t('playground.retryAfter', { sec: runner.retryAfter })}`
-        : runner.err
+  // would be a screen-reader storm. Priority: error > key-saved > cold-start
+  // hold > streaming > connecting > done-summary > idle — err first because
+  // the 2s saved-notice window must never mask a failed run.
+  const phaseAnnouncement = runner.err
+    ? runner.retryAfter !== null
+      ? `${runner.err} ${t('playground.retryAfter', { sec: runner.retryAfter })}`
+      : runner.err
+    : keyField.saved
+      ? t('playground.savedForOrg')
       : runner.coldStart
         ? runner.coldStart
         : runner.isStreaming
@@ -199,93 +200,103 @@ function PlaygroundInner() {
         </button>
       </div>
 
-      {activeTab === 'keys' && (
-        <div role="tabpanel" id="pg-panel-keys" aria-labelledby="pg-tab-keys" tabIndex={0} className="p-4 md:p-6">
-          <KeysTab keysData={keysQ.data} />
-        </div>
-      )}
-      {activeTab === 'experience' && (
-        <div
-          role="tabpanel"
-          id="pg-panel-experience"
-          aria-labelledby="pg-tab-experience"
-          tabIndex={0}
-          className="space-y-4 p-4 md:space-y-6 md:p-6"
-        >
-          <ConfigCard
-            deployment={deployment}
-            setDeployment={setDeployment}
-            deploymentRef={deploymentRef}
-            allDeployments={allDeployments}
-            streamableDeployments={streamableDeployments}
-            deploymentsLoaded={deps.data !== undefined}
-            deploymentsPending={deps.isPending}
-            deploymentsError={deps.isError ? formatApiError(deps.error, t('playground.loadDeploymentsFailed')) : null}
-            onRetryDeployments={() => void deps.refetch()}
-            isDeploymentInvalid={isDeploymentInvalid}
-            isModelMissing={isModelMissing}
-            isAuthMissing={isAuthMissing}
-            isOrgMissing={isOrgMissing}
-            activeOrgId={activeOrgId}
-            keyField={keyField}
-            modelRoute={modelRoute}
-            setModelRoute={setModelRoute}
-            temperature={temperature}
-            setTemperature={setTemperature}
-            maxTokens={maxTokens}
-            setMaxTokens={setMaxTokens}
-            stream={stream}
-            setStream={setStream}
-            prompt={prompt}
-            setPrompt={setPrompt}
-            loading={runner.loading}
-            isStreaming={runner.isStreaming}
-            showUndo={runner.showUndo}
-            canClear={canClear}
-            onRun={onRun}
-            onAbort={runner.abort}
-            onClear={runner.clear}
-            onUndo={runner.undo}
-          >
-            <StatusPills
+      {/* both panels stay mounted so every tab's aria-controls resolves;
+          contents mount lazily — KeysTab's fetches stay enabled-gated */}
+      <div
+        role="tabpanel"
+        id="pg-panel-keys"
+        aria-labelledby="pg-tab-keys"
+        tabIndex={0}
+        hidden={activeTab !== 'keys'}
+        className="p-4 md:p-6"
+      >
+        {activeTab === 'keys' ? <KeysTab keysData={keysQ.data} /> : null}
+      </div>
+      <div
+        role="tabpanel"
+        id="pg-panel-experience"
+        aria-labelledby="pg-tab-experience"
+        tabIndex={0}
+        hidden={activeTab !== 'experience'}
+        className="space-y-4 p-4 md:space-y-6 md:p-6"
+      >
+        {activeTab === 'experience' ? (
+          <>
+            <ConfigCard
+              deployment={deployment}
+              setDeployment={setDeployment}
+              deploymentRef={deploymentRef}
+              allDeployments={allDeployments}
+              streamableDeployments={streamableDeployments}
+              deploymentsLoaded={deps.data !== undefined}
+              deploymentsPending={deps.isPending}
+              deploymentsError={deps.isError ? formatApiError(deps.error, t('playground.loadDeploymentsFailed')) : null}
+              onRetryDeployments={() => void deps.refetch()}
+              isDeploymentInvalid={isDeploymentInvalid}
+              isModelMissing={isModelMissing}
+              isAuthMissing={isAuthMissing}
+              isOrgMissing={isOrgMissing}
+              activeOrgId={activeOrgId}
+              keyField={keyField}
+              modelRoute={modelRoute}
+              setModelRoute={setModelRoute}
+              temperature={temperature}
+              setTemperature={setTemperature}
+              maxTokens={maxTokens}
+              setMaxTokens={setMaxTokens}
+              stream={stream}
+              setStream={setStream}
+              prompt={prompt}
+              setPrompt={setPrompt}
+              loading={runner.loading}
+              isStreaming={runner.isStreaming}
+              showUndo={runner.showUndo}
+              canClear={canClear}
+              onRun={onRun}
+              onAbort={runner.abort}
+              onClear={runner.clear}
+              onUndo={runner.undo}
+            >
+              <StatusPills
+                coldStart={runner.coldStart}
+                coldStartRemaining={runner.coldStartRemaining}
+                err={runner.err}
+                errCode={runner.errCode}
+                errStatus={runner.errStatus}
+                retryAfter={runner.retryAfter}
+                retryCountdown={runner.retryCountdown}
+                deployment={deployment}
+                onAbort={runner.abort}
+                onRun={onRun}
+              />
+            </ConfigCard>
+
+            <OutputTerminal
+              deployment={deployment}
+              modelRoute={modelRoute}
+              loading={runner.loading}
+              isStreaming={runner.isStreaming}
+              ttfbMs={runner.ttfbMs}
+              totalMs={runner.totalMs}
+              output={runner.output}
+              rawEvents={runner.rawEvents}
+              autoFollow={follow.autoFollow}
+              outputRef={follow.outputRef}
+              eventsRef={follow.eventsRef}
+              onOutputScroll={follow.handleOutputScroll}
+              onJumpToBottom={follow.jumpToBottom}
               coldStart={runner.coldStart}
               coldStartRemaining={runner.coldStartRemaining}
-              err={runner.err}
-              errCode={runner.errCode}
               errStatus={runner.errStatus}
+              errCode={runner.errCode}
               retryAfter={runner.retryAfter}
               retryCountdown={runner.retryCountdown}
-              deployment={deployment}
-              onAbort={runner.abort}
               onRun={onRun}
+              onAbort={runner.abort}
             />
-          </ConfigCard>
-
-          <OutputTerminal
-            deployment={deployment}
-            modelRoute={modelRoute}
-            loading={runner.loading}
-            isStreaming={runner.isStreaming}
-            ttfbMs={runner.ttfbMs}
-            totalMs={runner.totalMs}
-            output={runner.output}
-            rawEvents={runner.rawEvents}
-            autoFollow={follow.autoFollow}
-            outputRef={follow.outputRef}
-            eventsRef={follow.eventsRef}
-            onOutputScroll={follow.handleOutputScroll}
-            onJumpToBottom={follow.jumpToBottom}
-            coldStart={runner.coldStart}
-            coldStartRemaining={runner.coldStartRemaining}
-            errStatus={runner.errStatus}
-            errCode={runner.errCode}
-            retryAfter={runner.retryAfter}
-            retryCountdown={runner.retryCountdown}
-            onRun={onRun}
-            onAbort={runner.abort}
-          />
-        </div>
-      )}
+          </>
+        ) : null}
+      </div>
     </BlueprintShell>
   )
 }
