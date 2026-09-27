@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-26
-verified-against: 12f5a9bbf67a543a1d8b652bf4f9d9bd4a9689e3
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 agent-audience: contract
 paths-scope: backend
 ---
@@ -323,10 +323,10 @@ POST /quantization/select {orgId,versionId,method} // bitsandbytes realtime, no 
 ## 8. Conventions
 
 * **Query auth:** every org-scoped route needs `?orgId=` (even `POST` — body `orgId` is also accepted but query wins via `resolveOrg`). Entity ids are path params with non-`id` names.
-* **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets` all cap `limit`.
+* **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** frontend repo `vite.config.ts` proxies `26` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `27` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
 * **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
@@ -432,9 +432,9 @@ Framework `@saaskit/module-notifications-hub` routes, documented field-for-field
 
 | Call | Response `data` | Notes |
 |---|---|---|
-| `GET /notifications/inbox?orgId=&status=&limit=&cursor=` | `{ inbox: Notification[], nextCursor: string \| null }` | Newest first. `status` = `unread \| read \| archived \| all` (default `all`); `limit` ≤ 100. Cursor-paginated on the notification id — pass `nextCursor` back as `?cursor=`. Per-user **and** per-org: the hub resolves the recipient from the session, so the console never names a user. |
+| `GET /notifications/inbox?orgId=&status=&limit=&cursor=` | `{ inbox: Notification[], nextCursor: string \| null, unreadTotal: number }` | Newest first. `status` = `unread \| read \| archived \| all` (default `all`); `limit` ≤ 100. Cursor-paginated on the notification id — pass `nextCursor` back as `?cursor=`. Per-user **and** per-org: the hub resolves the recipient from the session, so the console never names a user. `unreadTotal` is the session user's unread count for the org (`read_at IS NULL AND archived_at IS NULL` — the `status=unread` scoping): a badge number, unaffected by `?status=`/`?cursor=`; the header bell and the page's unread chip both read it. |
 | `POST /notifications/inbox/{notificationId}/read?orgId=` | `{ read: true }` | Idempotent — already-read is a no-op, not an error. 404 `notifications.NOT_FOUND` for a nonexistent **or** another user’s notification (no existence leak). No request body. |
 
 * **The action link is `data.actionUrl`, console-relative.** A notice’s call to action lives in the hub-persisted top-level `data` object as `data.actionUrl`; the hub validates and **drops** `inApp.url`, so that field is never the link (normative rule: backend copy §8.3). The console accepts only `/…` — never `//host/…`, `/\host/…` (browsers collapse `\` to `/`, so it is `//host/…` the moment the href leaves the router), whitespace/control chars, or an absolute URL — and renders anything else as copy-only, so an inbox row can never become a redirect.
-* **Known gaps (backend ticket 35):** the page reads one 50-item page and ignores `nextCursor`, there is no mark-all-read and no unread nav badge, and nothing writes `archived_at`.
+* **Known gaps (backend ticket 35):** the page reads one 50-item page and ignores `nextCursor`, there is no mark-all-read, and nothing writes `archived_at`. The unread nav badge gap is closed — the header `Bell` (`Layout.tsx` → `/notifications`) polls the inbox's `unreadTotal`.
 * **The refill reminder is switched off** (`POOL_REMINDER_ENABLED = false`, 2026-09-26): the seeded `billing.pool_reminder` notice under `VITE_MOCK=true` (see `mock/README.md`) demonstrates the carrier, not live traffic.

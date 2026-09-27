@@ -1,7 +1,8 @@
 ---
-last-verified: 2026-09-26
-verified-against: 12f5a9bbf67a543a1d8b652bf4f9d9bd4a9689e3
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 agent-audience: context
+paths-scope: backend
 ---
 
 # Repository Guidelines

@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-27
-verified-against: a5f9b881d9d3cb9fa35407aba6e32c7757f18001
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 status: smoke-test
 ---
 

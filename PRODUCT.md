@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-26
-verified-against: b1ad530e070ce5b897c529a498a0ce71310819ac
+last-verified: 2026-09-27
+verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
 agent-audience: context
 ---
 
@@ -44,7 +44,7 @@ Single claim every screen reinforces: *from sha256 to stream to statement* in on
 
 Extracted from committed tokens — no interview claim, only what ships:
 
-- **Precise · restrained · engineered.** Pure white paper (`--background oklch(1 0 0)`), ink neutrals (`--ink` / `--foreground oklch(0.17 0.005 250)`), hairline grids (`--border-blueprint oklch(0.86 0.005 250)`), monospace as system label (`JetBrains Mono`), serif only for titles (`Source Serif 4 + Noto Serif SC`). Enterprise black (`#000` / `#111113` / `#11112b`) on landing with indigo `#6366F1` as the single saturated signal — not a palette, a status layer.
+- **Precise · restrained · engineered.** Pure white paper (`--background oklch(1 0 0)`), ink neutrals (`--ink` / `--foreground oklch(0.17 0.005 250)`), hairline grids (`--border-blueprint oklch(0.86 0.005 250)`), monospace as system label (`JetBrains Mono`), serif only for titles (`Source Serif 4 + Noto Serif SC`). Enterprise black (`#000` / `#111113` / `#11112b`) on landing with indigo (`#4F46E5` solid fills, `#6366F1` signal hue) as the single saturated signal — not a palette, a status layer.
 - **Blueprint / terminal confidence.** Vitreous command-code blocks, corner markers, marquee rhythm bands (`landing-rhythm`), scan-dot, data-bar, `grid-reveal`/`stamp` keyframes — language borrowed from chip bring-up and observability, not marketing ornament.
 - **Quiet until state matters.** Restraint is the default (tinted neutrals, `shadow-hairline` on floating surfaces only, `rounded-card 16px`/`row 12px`/`control 8px`); saturation is reserved for state: `stateBadge()` / `badge.tsx` sole owner of terminal colors, `Retry-After:5s` on `503 cold_start` (see frontend-contract §4.3), surfaces honest load knobs.
 
