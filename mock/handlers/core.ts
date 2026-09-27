@@ -132,7 +132,7 @@ export const coreRoutes: Route[] = [
       ctx.db.users.push(user)
       // Personal org so the console is immediately usable after sign-up; register
       // also establishes the session (module-auth sets the cookie on register).
-      const orgName = `${user.name}'s Org`
+      const orgName = user.phone ? 'Personal workspace' : `${user.name}'s Org`
       ctx.db.orgs.push({ id: newId('org'), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
       ctx.db.memberships.push({ orgId: ctx.db.orgs[ctx.db.orgs.length - 1]!.id, userId: user.id, role: 'owner' })
       createSession(ctx, user)
@@ -205,7 +205,7 @@ export const coreRoutes: Route[] = [
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.users.push(user)
-      const orgName = `${user.name}'s Org`
+      const orgName = 'Personal workspace'
       ctx.db.orgs.push({ id: newId('org'), name: orgName, slug: slugify(orgName), createdAt: isoNow(ctx.db.now) })
       ctx.db.memberships.push({ orgId: ctx.db.orgs[ctx.db.orgs.length - 1]!.id, userId: user.id, role: 'owner' })
       createSession(ctx, user)

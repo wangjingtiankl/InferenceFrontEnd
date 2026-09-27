@@ -191,7 +191,7 @@ export function Layout() {
               onChange={(e) => switchOrg(e.target.value)}
               className={cn(
                 // 唯一允许被压缩的顶栏控件：极窄屏下 select 缩到 basis 之下，其余保持 shrink-0
-                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface px-2 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
                 // 无 membership 时 select 只剩 disabled placeholder —— 窄屏隐藏它给创建入口腾出视口内位置
                 orgs.length === 0 && 'hidden sm:flex',
               )}
@@ -305,7 +305,11 @@ export function Layout() {
                 </span>
               ) : null}
             </NavLink>
-            {/* 用户菜单 — 偏好(主题/语言)与退出收进 Vercel 式头像菜单，顶栏只留身份+动作 */}
+            {/* 偏好开关上顶栏（同 landing 顶栏模式）：分段控件放菜单里太占块，
+                compact 图标循环 + hidden sm 窄屏交给「更多」抽屉 */}
+            <LanguageSwitch compact className="hidden shrink-0 sm:inline-flex" />
+            <ThemeToggle compact className="hidden shrink-0 sm:inline-flex" />
+            {/* 用户菜单 — 只留身份与退出 */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t('layout.userMenu.label')}
@@ -321,18 +325,9 @@ export function Layout() {
               <DropdownMenuContent className="min-w-[240px]">
                 <DropdownMenuRow className="flex-col items-start gap-0.5 px-3 py-2">
                   <span className="text-sm font-medium tracking-tight text-enterprise-text">{userLabel}</span>
-                  {user?.email && user.name ? (
+                  {user?.email && user.name && !user.email.endsWith('@phone.local') ? (
                     <span className="max-w-[200px] truncate font-mono text-xs text-enterprise-subtle">{user.email}</span>
                   ) : null}
-                </DropdownMenuRow>
-                <DropdownMenuSeparator />
-                <DropdownMenuRow className="justify-between">
-                  <span className="text-xs text-enterprise-muted">{t('common.theme.label', { defaultValue: '主题' })}</span>
-                  <ThemeToggle />
-                </DropdownMenuRow>
-                <DropdownMenuRow className="justify-between">
-                  <span className="text-xs text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
-                  <LanguageSwitch />
                 </DropdownMenuRow>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -536,11 +531,15 @@ export function Layout() {
                       </div>
                     )
                   })}
-                  {/* 主题切换在手机上进“更多”菜单 — 头部放不下，但不能整个移动端都切不了主题。 */}
+                  {/* 主题/语言在手机上进“更多”菜单 — 头部放不下，但移动端不能没有切换入口。 */}
                   <div className="h-px bg-enterprise-border" aria-hidden="true" />
                   <div className="flex items-center justify-between px-2 py-1.5">
                     <span className="text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
                     <ThemeToggle />
+                  </div>
+                  <div className="flex items-center justify-between px-2 py-1.5">
+                    <span className="text-xs tracking-wide text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
+                    <LanguageSwitch />
                   </div>
                 </div>
               )}
