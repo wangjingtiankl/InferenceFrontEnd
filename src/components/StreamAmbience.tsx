@@ -1,31 +1,47 @@
-// hero「数据流」环境层：lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环（stream 是 hero 独占的品牌签名）。
+import { useState } from 'react'
+
+// hero「数据流」环境层：彗星包，纯 CSS 循环（stream 是 hero 独占的品牌签名）。
 // 纯 CSS transform/opacity 动画，常驻循环，motion-reduce 下整体隐藏。
+// lane 位置每次挂载随机（分带内抖动）：固定轨道重复切同一行文字会读作机械底纹；
+// 抖动后横穿依旧，但每次访问的落点不同——氛围在、刀口不重复。
 type Comet = { delay: number; green?: boolean }
+type Lane = { top: string; dur: number; reverse?: boolean; comets: Comet[] }
 
-const LANES: { top: string; dur: number; reverse?: boolean; comets: Comet[] }[] = [
-  { top: '12%', dur: 8.5, comets: [{ delay: -2 }, { delay: -6.4 }] },
-  { top: '30%', dur: 11, reverse: true, comets: [{ delay: -4.2 }, { delay: -9.6, green: true }] },
-  { top: '48%', dur: 9, comets: [{ delay: -0.8 }, { delay: -5.4 }] },
-  { top: '66%', dur: 12.5, reverse: true, comets: [{ delay: -3.1 }, { delay: -10.2 }] },
-  { top: '84%', dur: 7.5, comets: [{ delay: -2.4, green: true }, { delay: -5.9 }] },
+const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo)
+
+const LANE_BANDS: [number, number][] = [
+  [8, 20],
+  [26, 42],
+  [46, 62],
+  [66, 80],
+  [84, 94],
 ]
 
-const DOTS = [
-  { left: '10%', top: '30%', delay: -0.5 },
-  { left: '88%', top: '12%', delay: -1.8 },
-  { left: '30%', top: '66%', delay: -2.6 },
-  { left: '70%', top: '84%', delay: -1.1 },
-]
+function makeLanes(): Lane[] {
+  return LANE_BANDS.map(([lo, hi], i) => ({
+    top: `${rand(lo, hi).toFixed(1)}%`,
+    dur: rand(7.5, 13),
+    reverse: i % 2 === 1,
+    comets: [
+      { delay: -rand(0.5, 5) },
+      { delay: -rand(6, 11), green: Math.random() < 0.35 },
+    ],
+  }))
+}
 
 export function StreamAmbience() {
+  const [lanes] = useState(makeLanes)
+
   return (
     <div
-      className="stream-ambience pointer-events-none absolute inset-0 -z-10 overflow-hidden motion-reduce:hidden"
+      className="stream-ambience pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden"
+      style={{ zIndex: -1 }}
       aria-hidden="true"
     >
-      {LANES.map((lane, i) => (
+      {lanes.map((lane, i) => (
+        // 不再画静态 lane 细线——被不透明底色元素截断时读作「线断了」；
+        // 彗星自带尾迹，钻过文字块底部是自然的「穿行」，不需要轨道线。
         <div key={i}>
-          <div className="stream-ambience-lane" style={{ top: lane.top }} />
           {lane.comets.map((c, j) => (
             <div
               key={j}
@@ -38,13 +54,6 @@ export function StreamAmbience() {
             </div>
           ))}
         </div>
-      ))}
-      {DOTS.map((d, i) => (
-        <span
-          key={`d${i}`}
-          className="stream-ambience-dot"
-          style={{ left: d.left, top: d.top, animationDelay: `${d.delay}s` }}
-        />
       ))}
     </div>
   )

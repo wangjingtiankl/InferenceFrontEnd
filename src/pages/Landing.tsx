@@ -478,14 +478,17 @@ export function Landing() {
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.topBadge')}
             </div>
             <h1
-              className="mt-6 bg-enterprise-bg font-semibold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
-              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(40px, 5.6vw, 76px)' }}
+              className="mt-6 font-semibold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
+              style={{ fontFamily: 'Geist, "Public Sans", system-ui, sans-serif', fontSize: 'clamp(38px, 10vw, 76px)' }}
             >
-              {t('landing.hero.title1')}
+              {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了
+                  比字形宽的隐形遮挡带；字隙间露出彗尾正是想要的效果。
+                  两行不对称：title1 是钩子放大（clamp 上限同为 76px，桌面端恢复同号） */}
+              <span style={{ fontSize: 'clamp(50px, 13vw, 76px)' }}>{t('landing.hero.title1')}</span>
               <br />
               <span className="text-enterprise-indigo">{t('landing.hero.title2')}</span>
             </h1>
-            <p className="mt-4 max-w-[60ch] bg-enterprise-bg text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
+            <p className="mt-4 max-w-[60ch] text-sm leading-7 text-enterprise-muted" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>
               {t('landing.hero.subtitle')}
             </p>
 
