@@ -35,9 +35,6 @@ export function StatusPills({
     <>
       {coldStart && (
         <div
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
           className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-3 py-2"
         >
           <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.coldStartWarming')}>
@@ -71,8 +68,6 @@ export function StatusPills({
 
       {err && (
         <div
-          role="alert"
-          aria-live="assertive"
           className="rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 p-3 text-sm leading-5 text-enterprise-danger whitespace-pre-wrap break-all"
         >
           {/* err carries the path's ONE code print (formatApiError semantics:

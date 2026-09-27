@@ -93,6 +93,26 @@ function PlaygroundInner() {
   const isAuthMissing = errHint?.action === 'focus-api-key'
   const isOrgMissing = errHint?.action === 'select-org'
 
+  // ONE live region on the page: phase transitions only. The streaming <pre>,
+  // per-tick countdowns and char counters stay silent — announcing every token
+  // would be a screen-reader storm. Priority: key-saved > error > cold-start
+  // hold > streaming > connecting > done-summary > idle.
+  const phaseAnnouncement = keyField.saved
+    ? t('playground.savedForOrg')
+    : runner.err
+      ? runner.retryAfter !== null
+        ? `${runner.err} ${t('playground.retryAfter', { sec: runner.retryAfter })}`
+        : runner.err
+      : runner.coldStart
+        ? runner.coldStart
+        : runner.isStreaming
+          ? t('playground.streaming')
+          : runner.loading
+            ? t('playground.running')
+            : runner.output
+              ? t('playground.outputChars', { count: runner.output.length, total: runner.totalMs ?? '?' })
+              : ''
+
   const runParams: InferenceRunParams = {
     deployment,
     apiKey: keyField.apiKey,
@@ -106,6 +126,9 @@ function PlaygroundInner() {
 
   return (
     <div className="space-y-4 md:space-y-6">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {phaseAnnouncement}
+      </div>
       <PageHeader
         titleKey="playground.title"
         actions={
