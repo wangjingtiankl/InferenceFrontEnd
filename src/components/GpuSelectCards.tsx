@@ -143,7 +143,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
               key={c.key}
               type="button"
               onClick={() => handleSelect(name)}
-              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-enterprise-indigo/15 border border-enterprise-indigo ring-1 ring-enterprise-indigo/20' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
+              className={`text-left p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'bg-enterprise-indigo/15 border border-enterprise-indigo shadow-[inset_0_0_0_1px_rgb(var(--enterprise-indigo-solid)/0.2)]' : 'bg-enterprise-surface border border-enterprise-border hover:border-enterprise-dim hover:bg-enterprise-raised'}`}
             >
               <div className="flex items-center gap-2">
                 <span className={`inline-flex h-2 w-2 rounded-full ${isSelected ? 'bg-enterprise-indigo' : 'bg-enterprise-dim'}`} aria-hidden="true" />
