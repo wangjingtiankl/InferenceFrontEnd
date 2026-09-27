@@ -28,6 +28,11 @@ export const trainingKeys = {
   /** Filtered list — the state element sits under 'jobs' so the `jobs` prefix
    *  covers every filter variant. */
   jobsFiltered: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', state] as const,
+  /** Per-state count probe — fetches ?state=<s>&limit=1 and reads only
+   *  `total`. The 'stateTotal' element keeps it distinct from
+   *  jobsFiltered(state) (same state slot, different arity) while staying
+   *  under the 'jobs' prefix for invalidation. */
+  stateTotal: (state: string) => (orgId: string | null) => ['training', orgId, 'jobs', 'stateTotal', state] as const,
   recent: (orgId: string | null) => ['training', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['training', orgId, 'palette'] as const,
   job: (jobId: string) => (orgId: string | null) => ['training', orgId, 'job', jobId] as const,
