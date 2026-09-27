@@ -73,6 +73,9 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   cancelling: { variant: 'warning', labelKey: 'state.training.cancelling' },
   cancelled: { variant: 'secondary', labelKey: 'state.training.cancelled' },
   failed_training: { variant: 'danger', labelKey: 'state.training.failed', hintKey: 'state.hint.viewReason' },
+  // model lifecycle extras — 'active' is the model's steady state (versions
+  // never carry it; balances/reservations resolve via domain-prefixed keys)
+  active: { variant: 'success', labelKey: 'state.model.active' },
   // model version extras — share palette, not new colors
   available: { variant: 'success', labelKey: 'state.version.available' },
   validating: { variant: 'info', labelKey: 'state.version.validating' },
