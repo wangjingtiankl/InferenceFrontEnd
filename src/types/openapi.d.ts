@@ -4724,6 +4724,8 @@ export interface paths {
                             data: {
                                 inbox: components["schemas"]["Notification"][];
                                 nextCursor: string | null;
+                                /** @description Unread count for the whole inbox — the session user's notifications in this org with read_at IS NULL AND archived_at IS NULL (the status=unread scoping). A badge number, not a page statistic: unaffected by ?status= or ?cursor=. */
+                                unreadTotal: number;
                             };
                         };
                     };

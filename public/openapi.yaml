@@ -1714,10 +1714,11 @@ paths:
                   success: { type: boolean, enum: [true] }
                   data:
                     type: object
-                    required: [inbox, nextCursor]
+                    required: [inbox, nextCursor, unreadTotal]
                     properties:
                       inbox: { type: array, items: { $ref: "#/components/schemas/Notification" } }
                       nextCursor: { type: string, nullable: true }
+                      unreadTotal: { type: integer, description: "Unread count for the whole inbox — the session user's notifications in this org with read_at IS NULL AND archived_at IS NULL (the status=unread scoping). A badge number, not a page statistic: unaffected by ?status= or ?cursor=." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /notifications/inbox/{notificationId}/read:
