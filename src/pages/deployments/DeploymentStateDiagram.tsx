@@ -35,12 +35,12 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
             return (
               <div
                 key={s}
-                className={`relative p-3 ${present ? 'bg-enterprise-indigo/15 ring-1 ring-inset ring-enterprise-indigo/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}
+                className={`relative p-3 ${present ? 'bg-enterprise-surface ring-1 ring-inset ring-enterprise-indigo opacity-100' : 'bg-enterprise-bg opacity-60'}`}
                 aria-label={`${s} ${cnt} deployments`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-semibold tracking-tight ${present ? 'text-white' : 'text-enterprise-muted'}`}>{h.label}</span>
-                  {cnt > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-enterprise-indigo px-1.5 font-mono text-xs font-bold text-white tabular-nums">{cnt}</span> : <span className="font-mono text-xs text-enterprise-subtle">0</span>}
+                  <span className={`text-xs font-semibold tracking-tight ${present ? 'text-enterprise-indigo' : 'text-enterprise-muted'}`}>{h.label}</span>
+                  {cnt > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-enterprise-indigo px-1.5 font-mono text-xs font-bold text-enterprise-on-accent tabular-nums">{cnt}</span> : <span className="font-mono text-xs text-enterprise-subtle">0</span>}
                 </div>
                 <p className={`mt-1 text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}</p>
                 <span className="mt-2 inline-flex">
@@ -65,10 +65,10 @@ export function DeploymentStateDiagram({ stateCounts, glossaryOpen, setGlossaryO
               const present = cnt > 0
               const h = humanStateLabel(s, { t, domain: 'deployment' })
               return (
-                <div key={s} className={`px-3 py-2 ${present ? 'bg-enterprise-indigo/15 ring-1 ring-inset ring-enterprise-indigo/30 opacity-100' : 'bg-enterprise-bg opacity-60'}`}>
+                <div key={s} className={`px-3 py-2 ${present ? 'bg-enterprise-surface ring-1 ring-inset ring-enterprise-indigo opacity-100' : 'bg-enterprise-bg opacity-60'}`}>
                   <div className="flex items-center justify-between gap-1">
-                    <span className={`text-xs font-medium tracking-tight ${present ? 'text-white font-bold' : 'text-enterprise-subtle'}`}>{h.label}</span>
-                    <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-enterprise-indigo text-white font-bold' : 'bg-enterprise-border text-enterprise-subtle'}`}>{cnt}</span>
+                    <span className={`text-xs font-medium tracking-tight ${present ? 'text-enterprise-indigo font-bold' : 'text-enterprise-subtle'}`}>{h.label}</span>
+                    <span className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-xs tabular-nums ${present ? 'bg-enterprise-indigo text-enterprise-on-accent font-bold' : 'bg-enterprise-border text-enterprise-subtle'}`}>{cnt}</span>
                   </div>
                   <p className={`mt-0.5 text-xs leading-4 ${present ? 'text-enterprise-text' : 'text-enterprise-subtle'}`}>{t(`deployments.stateDescriptions.${s}`, { defaultValue: s })}</p>
                   <span className="mt-1 inline-flex">

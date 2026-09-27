@@ -2,12 +2,12 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const colors = {
-  default: 'bg-enterprise-indigo text-white border-transparent',
+  default: 'bg-enterprise-indigo text-enterprise-on-accent border-transparent',
   secondary: 'bg-enterprise-surface text-enterprise-muted border-enterprise-border',
-  success: 'bg-[#22c55e]/15 text-enterprise-success border-[#22c55e]/20',
-  warning: 'bg-[#f59e0b]/15 text-enterprise-warning border-[#f59e0b]/20',
-  danger: 'bg-[#ef4444]/15 text-enterprise-danger border-[#ef4444]/20',
-  info: 'bg-[#6366F1]/15 text-enterprise-indigo border-[#6366F1]/20',
+  success: 'bg-enterprise-success/15 text-enterprise-success border-enterprise-success/20',
+  warning: 'bg-enterprise-warning/15 text-enterprise-warning border-enterprise-warning/20',
+  danger: 'bg-enterprise-danger/15 text-enterprise-danger border-enterprise-danger/20',
+  info: 'bg-enterprise-indigo/15 text-enterprise-indigo border-enterprise-indigo/20',
   outline: 'border border-enterprise-border text-enterprise-muted bg-enterprise-bg',
 } as const
 
@@ -34,14 +34,16 @@ export function normalizeState(label: string): string {
   return label.toLowerCase().trim().replace(/[-_\s]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
-export const STATE_HEX: Record<BadgeVariant, string> = {
-  success: '#22c55e',
-  danger: '#ef4444',
-  warning: '#f59e0b',
-  info: '#6366F1',
-  secondary: '#A1A1AA',
-  default: '#6366F1',
-  outline: '#A1A1AA',
+// Decorative state fills (chart bars, legend dots) — resolve to the -solid role
+// tokens so inline styles track the theme (no duplicate literals).
+export const STATE_COLOR: Record<BadgeVariant, string> = {
+  success: 'rgb(var(--enterprise-success-solid))',
+  danger: 'rgb(var(--enterprise-danger-solid))',
+  warning: 'rgb(var(--enterprise-warning-solid))',
+  info: 'rgb(var(--enterprise-indigo-solid))',
+  secondary: 'var(--enterprise-muted)',
+  default: 'rgb(var(--enterprise-indigo-solid))',
+  outline: 'var(--enterprise-muted)',
 }
 
 export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'reservation'
@@ -119,7 +121,7 @@ export function stateBadge(state: string, domain?: StateDomain): BadgeVariant {
 
 export function stateColorHex(state: string): string {
   const v = stateBadge(state)
-  return STATE_HEX[v] ?? STATE_HEX.secondary
+  return STATE_COLOR[v] ?? STATE_COLOR.secondary
 }
 
 /**

@@ -24,7 +24,7 @@ function totalCount(items: DistItem[]): number {
 function barColorFor(label: string): string {
   const variant = stateBadge(label)
   // Unknown labels fallback to indigo (info) rather than muted gray, preserving prior semantics
-  if (variant === 'secondary') return '#6366F1'
+  if (variant === 'secondary') return 'rgb(var(--enterprise-indigo-solid))'
   return stateColorHex(label)
 }
 
@@ -169,7 +169,7 @@ export function GroupedStatusDistribution({ deployments, trainings }: GroupedDis
         data={deployments}
         emptyText={t('observability.noDeploymentsYet')}
         ariaLabel={t('observability.deploymentsStates', { count: deployments.length })}
-        color="#6366F1"
+        color="rgb(var(--enterprise-indigo-solid))"
         stateDomain="deployment"
       />
       <StatusDistributionChart
@@ -177,7 +177,7 @@ export function GroupedStatusDistribution({ deployments, trainings }: GroupedDis
         data={trainings}
         emptyText={t('observability.noTrainingJobsYet')}
         ariaLabel={t('observability.trainingStates', { count: trainings.length })}
-        color="#22c55e"
+        color="rgb(var(--enterprise-success-solid))"
         stateDomain="training"
       />
     </div>

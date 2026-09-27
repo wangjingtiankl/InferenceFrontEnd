@@ -243,6 +243,22 @@
     --enterprise-success: #22c55e;
     --enterprise-warning: #f59e0b;
     --enterprise-danger: #ef4444;
+    /* Accent role tokens — RGB channel triplets so Tailwind `/NN` alpha modifiers compile
+       (var() colors can't take modifiers; rgb(var(--x) / <alpha-value>) can).
+       text-enterprise-* → -ink (readable on dark surfaces AND its own tints);
+       bg-/border-enterprise-* → -solid (AA ≥4.5:1 vs --enterprise-on-accent white text);
+       ring-enterprise-* → base hue (max-visibility focus signal). */
+    --enterprise-indigo-ink: 129 140 248;    /* #818CF8 */
+    --enterprise-indigo-solid: 79 70 229;    /* #4F46E5 */
+    --enterprise-success-ink: 34 197 94;     /* #22c55e */
+    --enterprise-success-solid: 21 128 61;   /* #15803d */
+    --enterprise-warning-ink: 245 158 11;    /* #f59e0b */
+    --enterprise-warning-solid: 180 83 9;    /* #b45309 */
+    --enterprise-danger-ink: 248 113 113;    /* #f87171 */
+    --enterprise-danger-solid: 220 38 38;    /* #dc2626 */
+    --enterprise-danger-strong: 185 28 28;   /* #b91c1c */
+    /* theme-invariant: text color that is AA-safe on every -solid/-strong fill */
+    --enterprise-on-accent: 255 255 255;
     --enterprise-inverse-bg: #FAFAFA;
     --enterprise-inverse-text: #000000;
     color-scheme: light;
@@ -266,6 +282,17 @@
     --enterprise-success: #15803d;
     --enterprise-warning: #b45309;
     --enterprise-danger: #dc2626;
+    /* Accent role tokens（light）— -ink 需要更深档以在自身 /15 淡色底上 ≥4.5:1；
+       -solid 与 dark 同值（浅色 accent 步本身就是 AA 填充级）。 */
+    --enterprise-indigo-ink: 79 70 229;      /* #4f46e5 */
+    --enterprise-indigo-solid: 79 70 229;    /* #4f46e5 */
+    --enterprise-success-ink: 22 101 52;     /* #166534 */
+    --enterprise-success-solid: 21 128 61;   /* #15803d */
+    --enterprise-warning-ink: 146 64 14;     /* #92400e */
+    --enterprise-warning-solid: 180 83 9;    /* #b45309 */
+    --enterprise-danger-ink: 153 27 27;      /* #991b1b */
+    --enterprise-danger-solid: 220 38 38;    /* #dc2626 */
+    --enterprise-danger-strong: 185 28 28;   /* #b91c1c */
     --enterprise-inverse-bg: #17171b;
     --enterprise-inverse-text: #ffffff;
     color-scheme: light;
@@ -290,6 +317,15 @@
     --enterprise-success: #22c55e;
     --enterprise-warning: #f59e0b;
     --enterprise-danger: #ef4444;
+    --enterprise-indigo-ink: 129 140 248;
+    --enterprise-indigo-solid: 79 70 229;
+    --enterprise-success-ink: 34 197 94;
+    --enterprise-success-solid: 21 128 61;
+    --enterprise-warning-ink: 245 158 11;
+    --enterprise-warning-solid: 180 83 9;
+    --enterprise-danger-ink: 248 113 113;
+    --enterprise-danger-solid: 220 38 38;
+    --enterprise-danger-strong: 185 28 28;
     --enterprise-inverse-bg: #fafafa;
     --enterprise-inverse-text: #000000;
     color-scheme: dark;
@@ -352,6 +388,15 @@
     --enterprise-success: #22c55e;
     --enterprise-warning: #f59e0b;
     --enterprise-danger: #ef4444;
+    --enterprise-indigo-ink: 129 140 248;
+    --enterprise-indigo-solid: 79 70 229;
+    --enterprise-success-ink: 34 197 94;
+    --enterprise-success-solid: 21 128 61;
+    --enterprise-warning-ink: 245 158 11;
+    --enterprise-warning-solid: 180 83 9;
+    --enterprise-danger-ink: 248 113 113;
+    --enterprise-danger-solid: 220 38 38;
+    --enterprise-danger-strong: 185 28 28;
     --enterprise-inverse-bg: #FAFAFA;
     --enterprise-inverse-text: #000000;
     color-scheme: dark;
@@ -416,6 +461,15 @@
       --enterprise-success: #22c55e;
       --enterprise-warning: #f59e0b;
       --enterprise-danger: #ef4444;
+      --enterprise-indigo-ink: 129 140 248;
+      --enterprise-indigo-solid: 79 70 229;
+      --enterprise-success-ink: 34 197 94;
+      --enterprise-success-solid: 21 128 61;
+      --enterprise-warning-ink: 245 158 11;
+      --enterprise-warning-solid: 180 83 9;
+      --enterprise-danger-ink: 248 113 113;
+      --enterprise-danger-solid: 220 38 38;
+      --enterprise-danger-strong: 185 28 28;
       --enterprise-inverse-bg: #FAFAFA;
       --enterprise-inverse-text: #000000;
       color-scheme: dark;
