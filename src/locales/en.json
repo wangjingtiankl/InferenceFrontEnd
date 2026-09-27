@@ -169,7 +169,15 @@
       "totalTokens": "Tokens"
     },
     "rawPayload": "Raw payload",
-    "createOrgFailed": "Failed to create organization"
+    "createOrgFailed": "Failed to create organization",
+    "table": {
+      "density": "Density",
+      "densityOptions": { "comfortable": "Comfortable", "compact": "Compact" },
+      "densityAria": { "comfortable": "Comfortable density", "compact": "Compact density" },
+      "sortBy": "Sort by {{column}}",
+      "sortCurrent": "currently {{dir}}",
+      "dir": { "asc": "ascending", "desc": "descending" }
+    }
   },
   "commandPalette": {
     "open": "Open command palette",
@@ -2402,6 +2410,9 @@
       "cancelling": "Cancelling…",
       "cancelled": "Cancelled",
       "failed": "Training failed"
+    },
+    "model": {
+      "active": "Active"
     },
     "version": {
       "available": "Available",

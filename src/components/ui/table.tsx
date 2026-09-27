@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { ChevronDown, ChevronsUpDown, ChevronUp } from '@/components/ui/icon'
 
@@ -11,17 +12,19 @@ export type TableProps<T> = {
   getRowId?: (row: T, idx: number) => string; onRowClick?: (row: T) => void; selectedId?: string | null; className?: string
 }
 
-export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onSort, density = 'comfortable', onDensityChange, emptyText = 'No data.', ariaLabel, getRowId, onRowClick, selectedId, className }: TableProps<T>) {
+export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onSort, density = 'comfortable', onDensityChange, emptyText, ariaLabel, getRowId, onRowClick, selectedId, className }: TableProps<T>) {
+  const { t } = useTranslation()
   const pad = density === 'compact' ? 'px-3 py-1.5' : 'px-3 py-2.5'
+  const resolvedEmptyText = emptyText ?? t('common.noData')
   return (
     <div className={cn('overflow-hidden rounded-none bg-enterprise-surface shadow-none motion-reduce:transition-none', className)}>
       {onDensityChange ? (
         <div className="flex items-center justify-end gap-1 border-b border-enterprise-border bg-enterprise-raised px-2 py-1.5 motion-reduce:transition-none">
-          <span className="mr-1 text-xs text-enterprise-muted">Density</span>
+          <span className="mr-1 text-xs text-enterprise-muted">{t('common.table.density')}</span>
           {(['comfortable', 'compact'] as Density[]).map((d) => (
-            <button key={d} type="button" onClick={() => onDensityChange(d)} aria-pressed={density === d} aria-label={`${d} density`}
+            <button key={d} type="button" onClick={() => onDensityChange(d)} aria-pressed={density === d} aria-label={t(`common.table.densityAria.${d}`)}
               className={cn('rounded-none border px-2 py-1 text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none', density === d ? 'border-enterprise-border bg-enterprise-indigo text-white' : 'border-transparent bg-transparent text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text')}>
-              {d === 'comfortable' ? 'Comfortable' : 'Compact'}
+              {t(`common.table.densityOptions.${d}`)}
             </button>
           ))}
         </div>
@@ -37,7 +40,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
                 return (
                   <th key={col.id} scope="col" aria-sort={ariaSort} className={cn('whitespace-nowrap text-xs font-medium tracking-wide text-enterprise-muted', pad, col.headerClassName)}>
                     {col.sortable && onSort ? (
-                      <button type="button" onClick={() => onSort(col.id)} aria-label={`Sort by ${col.header}${active ? `, currently ${sortDir === 'asc' ? 'ascending' : 'descending'}` : ''}`}
+                      <button type="button" onClick={() => onSort(col.id)} aria-label={`${t('common.table.sortBy', { column: col.header })}${active ? `, ${t('common.table.sortCurrent', { dir: t(`common.table.dir.${sortDir}`) })}` : ''}`}
                         className="inline-flex items-center gap-1 rounded-none px-1 py-0.5 text-xs font-medium tracking-wide text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none">
                         {col.header}
                         {active ? (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" aria-hidden="true" /> : <ChevronDown className="h-3 w-3" aria-hidden="true" />) : <ChevronsUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}
@@ -50,7 +53,7 @@ export function Table<T>({ caption, columns, data, sortKey, sortDir = 'asc', onS
           </thead>
           <tbody className="divide-y divide-enterprise-border bg-enterprise-surface">
             {data.length === 0 ? (
-              <tr><td colSpan={columns.length} className={cn('border border-dashed border-enterprise-border bg-enterprise-bg text-center text-sm text-enterprise-muted', pad)}>{emptyText}</td></tr>
+              <tr><td colSpan={columns.length} className={cn('border border-dashed border-enterprise-border bg-enterprise-bg text-center text-sm text-enterprise-muted', pad)}>{resolvedEmptyText}</td></tr>
             ) : data.map((row, idx) => {
                 const rowId = getRowId ? getRowId(row, idx) : String(idx)
                 const sel = selectedId != null && rowId === selectedId

@@ -169,7 +169,15 @@
       "totalTokens": "Tokens"
     },
     "rawPayload": "原始负载",
-    "createOrgFailed": "创建组织失败"
+    "createOrgFailed": "创建组织失败",
+    "table": {
+      "density": "密度",
+      "densityOptions": { "comfortable": "宽松", "compact": "紧凑" },
+      "densityAria": { "comfortable": "宽松密度", "compact": "紧凑密度" },
+      "sortBy": "按 {{column}} 排序",
+      "sortCurrent": "当前{{dir}}",
+      "dir": { "asc": "升序", "desc": "降序" }
+    }
   },
   "commandPalette": {
     "open": "打开命令面板",
@@ -2402,6 +2410,9 @@
       "cancelling": "取消中…",
       "cancelled": "已取消",
       "failed": "训练失败"
+    },
+    "model": {
+      "active": "已激活"
     },
     "version": {
       "available": "可用",
