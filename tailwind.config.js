@@ -110,6 +110,7 @@ export default {
       fontFamily: {
         // CJK 回退到 sans（雅黑/苹方）而不是 generic serif — 326 字衬线子集不覆盖控制台标题，
         // 落到 SimSun 会得到点阵感宋体标题；拉丁字符仍走 Source Serif 4 衬线。
+        // zh 页面标题进一步由 index.css 的 :lang(zh) 无层规则整族切 sans（子集缺字防逐字混排）。
         serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','"Microsoft YaHei"','"PingFang SC"','"Noto Sans SC"','sans-serif'],
         sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','"Noto Sans SC"', 'system-ui','sans-serif'],
         mono: ['"JetBrains Mono"','SF Mono','"Microsoft YaHei"','monospace'],
