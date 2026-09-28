@@ -2234,8 +2234,8 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "Card-hours from ¥2.6 · invoicing supported",
-    "coldStart": "Scales to zero when idle · wake in tens of seconds",
+    "newUserGift": "¥50 in platform credit at signup · invoicing supported",
+    "coldStart": "Scales to zero when idle · wakes in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
       "features": "Features",
@@ -2258,8 +2258,9 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — your weights stay yours and leave with you whenever you want.",
-      "topBadge": "Train-to-serve in one loop · No idle fee · Works with your code",
+      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — and your weights stay yours.",
+      "grantNote": "Lands after phone verification; valid 30 days (~19 h at the 24G band). Platform credit, not paid balance.",
+      "topBadge": "Train-to-serve in one loop · Scaled-to-zero ¥0 · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
@@ -2267,8 +2268,8 @@
       "watchDemo": "Watch demo",
       "authBadges": [
         "Your uploads stay yours",
-        "Weights portable anytime",
-        "Private to your team"
+        "OpenAI / Anthropic compatible",
+        "Isolated per team"
       ],
       "metrics": {
         "deploy10x": "Repeat deploys in seconds",
@@ -2298,28 +2299,33 @@
     },
     "trust": {
       "line": "Your weights are yours — download them anytime and run them on your own cards.",
-      "sub": "no lock-in · we don't keep customers by holding weights hostage"
+      "sub": "no lock-in · stop anytime, weights included"
+    },
+    "proof": {
+      "eyebrow": "Customers",
+      "title": "What shipping teams say.",
+      "subtitle": "Quotes and measured numbers, published with customer permission."
     },
     "delivery": {
-      "eyebrow": "For delivery teams",
+      "eyebrow": "From quote to acceptance",
       "title": "Delivering projects? Price per project here.",
       "subtitle": "For delivery studios and independent consultants: copy the same recipe to the next client, hand over the report as acceptance, get a proper invoice.",
       "b1": "Billed per training job / per project — preview the cost before you quote",
       "b2": "The eval report is deliverable acceptance evidence for your client",
       "b3": "Contract orders + prepaid balance + general VAT invoice (发票)",
-      "b4": "Private-deployment licence: our control plane and data plane run on your infrastructure — delivered with maintenance, priced per environment-year",
+      "b4": "Private-deployment license: our control plane and data plane run on your infrastructure — delivered with maintenance, priced per environment-year",
       "cardTitle": "Bring your project",
       "cardDesc": "Talk to us on WeChat — tell us what boundary your client requires and we will scope the delivery with you.",
       "cta": "Chat on WeChat"
     },
     "pricing": {
-      "payg": "PAYG",
+      "payg": "PAYG · pay as you go",
       "paygPrice": "From ¥2.6/card-hour",
-      "paygDesc": "Four published bands · cold start free · scaled-to-zero ¥0 · team-ready",
+      "paygDesc": "Four published bands · cold start free · ¥50 for new accounts",
       "paygCta": "Get started",
       "committed": "CONTRACT",
       "committedPrice": "Per contract",
-      "committedDesc": "Contract order + prepaid balance + general VAT invoice · SSO · named support — no uptime SLA",
+      "committedDesc": "Contract order + prepaid balance + general VAT invoice · SSO · named support",
       "committedCta": "Chat on WeChat",
       "idleZero": "Scaled-to-zero ¥0",
       "storage": "Storage",
@@ -2329,7 +2335,7 @@
       "title": "Know the cost before you pay.",
       "subtitle": "One unit — the card-hour (one GPU, one hour). Preview every cost first.",
       "orgScoped": "Team workspaces",
-      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + general VAT invoice — chat on WeChat.",
+      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + general VAT invoice — chat on WeChat; availability and support tiers are set by the contract — self-serve has no SLA.",
       "currencyNote": "Settlement is in CNY (¥); each request bills a 10-second minimum."
     },
     "faq": {
@@ -2337,9 +2343,9 @@
       "title": "Questions, answered.",
       "subtitle": "Everything teams usually ask before onboarding.",
       "q1": "How is it different from renting a GPU myself?",
-      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilisation it's usually cheaper than keeping a card; idle it is always cheaper.",
+      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilization it's usually cheaper than keeping a card; idle it is always cheaper.",
       "q2": "Is my data and model safe?",
-      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated. On the hosted service your prompts and completions do pass through our network. A private deployment — the licence, priced per environment-year — puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping prompts and completions off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
+      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
       "a3": "Llama 3.1, Qwen 2.5, DeepSeek-V3, GLM-4, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
       "q4": "Can I take my weights with me?",
@@ -2356,7 +2362,7 @@
       "startUsing": "Get started",
       "bookDemo": "Book a demo",
       "viewSpec": "View API Spec",
-      "giftNote": "Weights portable anytime · invoicing supported"
+      "giftNote": "Four published bands · previewed before you confirm · invoicing"
     },
     "contact": {
       "title": "Project inquiry / Book a demo",
@@ -2382,9 +2388,9 @@
       "beforeLabel": "Before",
       "nowLabel": "Now",
       "r1b": "Public MaaS is cheapest — but your data has to leave your domain",
-      "r1a": "Straight about the boundary: hosted inference transits our network; the private-deployment licence (per environment-year) runs our control plane and data plane on your infrastructure.",
+      "r1a": "Straight about the boundary: hosted inference transits our network; the private-deployment license (per environment-year) runs our control plane and data plane on your infrastructure.",
       "r2b": "Renting a card yourself: ops to run, idle hours still billing",
-      "r2a": "Scaled to zero ¥0 — below sustained utilisation, cheaper than keeping a card",
+      "r2a": "Scaled to zero ¥0 — below sustained utilization, cheaper than keeping a card",
       "r3b": "Outsourced or appliance delivery is one-shot; acceptance is verbal",
       "r3a": "Train–deploy–evaluate in one loop; the report is the acceptance"
     }

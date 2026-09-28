@@ -1,0 +1,79 @@
+---
+doc-type: reference-index
+status: living — the editing rules for landing copy + the source of every published claim
+paths-scope: frontend
+last-verified: 2026-09-28
+verified-against: 1be3e543d5ffa65ffb549dc717dca0502d8f61c8
+---
+
+# Landing copy policy
+
+落地页文案的编辑规则与已公布声明的口径来源。文案本体在 `src/locales/en.json` / `src/locales/zh.json` 的 `landing.*`，结构与门控在 `src/pages/Landing.tsx`。改任何 landing 文案前先读这一页。
+
+## 1. 编辑规则
+
+1. **每段一个主张**：一段只承担一个卖点；标题、副标题、正文之间不许互相复述（副标题不许回声标题）。
+2. **主张挂实证**：每个主张后必须跟一个怀疑者能自己验证的东西——数字、控制台里看得见的行为、或可运行的命令。无数字的裸 claim（"秒级就绪"这类）视为欠账。
+3. **同一主张只出现两次**：归属段 + 最多一个"条款/对比"位，其余一律删。
+4. **删重复，不删事实**：可读性靠拆句（FAQ 答案容器用 `whitespace-pre-line` 保住换行），不靠砍条件、边界与数字。
+5. **口径句不可压缩**：计费规则、赠额条款、法务措辞按原文保留——压缩它们会直接变成虚假声称（见 §2 的反例）。
+6. **单一目标**：全页 CTA 只指向注册（自助）或微信（项目制），不出现第二个主目标。
+
+### 当前主张分配（改结构时同步更新）
+
+| 段 | 唯一主张 | 实证 |
+|---|---|---|
+| hero | 上传模型 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET` |
+| hero 徽章 | 兼容 OpenAI / Anthropic · 按团队隔离 · 上传内容归属你 | `/v1/messages` 在 openapi 里 |
+| 公告栏 | ¥50 赠送额度（30 天 / 非充值余额） | §3 |
+| trust 条 | 权重可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
+| features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
+| delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
+| pricing | 花之前先看到价格（四档 + 计费规则） | `src/lib/gpuBands.ts` |
+| compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
+| faq | 接入前必读（边界诚实） | a2 的三段 |
+| cta | 开始用（结果型 CTA） | 可跑的 curl |
+| 证明位 | 客户引述与实测数字（`PROOF_ITEMS` 为空则整段不渲染） | 待补素材 |
+
+## 2. 声称必须与计费口径一致
+
+三处权威，改文案前逐条对照：
+
+- 计费规则：`pricing.billingRule`（在 `src/locales/en.json`）
+- 法务条款：`src/pages/legal.tsx`（GPU 自部署进入可服务状态起按秒计费，含空闲保活，与是否有请求无关）
+- 档位与费率：`src/lib/gpuBands.ts`
+
+已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突——只有缩容到零之后才是 ¥0。**任何价格或计费类声称，先在上列三处找到依据再写。**
+
+## 3. ¥50 首用赠送（目前唯一可公开的激励）
+
+| 事实 | 值 | 来源（后端仓 F:/InferenceAndTrain） |
+|---|---|---|
+| 金额 | ¥50 = 5000 分 | LAUNCH_GRANT_CENTS，contract-settlement/service.ts |
+| 有效期 | 30 天 | LAUNCH_GRANT_VALIDITY_DAYS |
+| 卡时换算 | 24G 档约 19 小时 | ADR-0037 决策 3（¥50 ÷ ¥2.6） |
+| 发放时点 | 手机验证通过 + 第一次创建组织，每组织一次 | ADR-0037 决策 4；前端 `src/components/LaunchGrantClaim.tsx` |
+| 性质 | 平台赠送，非充值余额；先用先抵扣、到期失效、不进发票 | ADR-0037 决策 6 |
+
+写作约束：
+
+- 写"**赠送额度 / platform credit**"，不写"送 50 元"（会被读成现金或抵现）。
+- 到账时点写"注册并验证手机号后"，不写"注册即送"。
+- 30 天与"非充值余额"必须紧邻数字出现，参照 `landing.hero.grantNote`。
+- ADR-0037 决策 8 保留按证据关停该渠道的权力：**一旦关停，必须同步删掉 landing 里的 ¥50 文案**，并清理 `src/lib/acquisition.ts` 的归因入口。
+
+## 4. 结构与固定件
+
+- `landing.trust.*`：权重可带走是钦定差异化，置顶一句话，不要在其他段重复。
+- 社会证明位：`Landing.tsx` 的 `PROOF_ITEMS`，空数组即整段不渲染（不留空壳）。填素材时用 `{ quote, author, role, metric? }`，中英各一份；标题键 `landing.proof.*` 已就位。
+- `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，`model` 是**部署名**而非模型 id。
+- `landing.hero.metrics.deploy10x`：仍是裸 claim，等实测中位数替换；证明段同理。
+
+## 5. 验证
+
+    pnpm typecheck && npx vitest run    # src/i18n/locale.test.ts 守 en/zh key 对称与非空值
+    pnpm check:tokens
+    VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏首句=赠送、
+                                         # hero 徽章单行不截断、FAQ a2 三段、复制出的 curl 可跑
+
+未决：证明段素材、`landing.hero.metrics.deploy10x` 的实测数字、线上 API host 复核。

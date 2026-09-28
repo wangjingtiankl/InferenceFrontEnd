@@ -297,6 +297,19 @@ function SectionHeader({
   )
 }
 
+// 社会证明位 — 素材待补（先占位）。为空时整段不渲染，页面上不留空壳；
+// 填一条即上线。形状固定为 ProofItem，不要再建组件。
+type ProofItem = { quote: string; author: string; role: string; metric?: string }
+const PROOF_ITEMS: ReadonlyArray<ProofItem> = []
+
+// Hero 复制按钮与 CTA 段共用的同一条命令 —— 单一来源，避免两处漂移；
+// 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
+// host 取 openapi.yaml servers 的线上单 host。
+const CURL_SNIPPET =
+  `curl https://togence.com/v1/chat/completions \\\n` +
+  `  -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \\\n` +
+  `  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
+
 export function Landing() {
   const { t, i18n } = useTranslation()
   const { locale } = useLocale()
@@ -342,7 +355,7 @@ export function Landing() {
     t('landing.features.02.title'),
     t('landing.supportedModels'),
     t('landing.features.05.title'),
-    t('landing.hero.metrics.noFail'),
+    t('landing.features.03.title'),
     t('landing.features.06.title'),
     t('landing.newUserGift'),
   ]
@@ -376,7 +389,7 @@ export function Landing() {
 
   const handleTerminalCopy = async () => {
     try {
-      await navigator.clipboard.writeText('curl /v1/chat/completions -d \'{"model":"my-model"}\'')
+      await navigator.clipboard.writeText(CURL_SNIPPET)
       setTerminalCopied(true)
       window.setTimeout(() => setTerminalCopied(false), 2000)
     } catch {
@@ -506,6 +519,8 @@ export function Landing() {
               </button>
             </div>
 
+            <p className="mt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.hero.grantNote')}</p>
+
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
@@ -539,6 +554,32 @@ export function Landing() {
           <p className="mx-auto max-w-[80ch] text-center text-sm font-medium leading-7 text-enterprise-text">{t('landing.trust.line')}</p>
           <p className="mt-1 text-center font-mono text-xs text-enterprise-subtle">{t('landing.trust.sub')}</p>
         </section>
+
+        {/* 社会证明 — PROOF_ITEMS 为空则整段不渲染（素材待补，先占位） */}
+        {PROOF_ITEMS.length > 0 ? (
+          <section id="proof" aria-labelledby="proof-title" className="scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
+            <div className="px-4 sm:px-6">
+              <SectionHeader
+                eyebrow={String(t('landing.proof.eyebrow'))}
+                title={String(t('landing.proof.title'))}
+                subtitle={String(t('landing.proof.subtitle'))}
+                align="center"
+                titleId="proof-title"
+              />
+            </div>
+            <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border md:grid-cols-2">
+              {PROOF_ITEMS.map((p) => (
+                <figure key={p.quote} className="min-w-0 bg-enterprise-bg p-6 sm:p-8">
+                  <blockquote className="text-sm leading-6 text-enterprise-text">{p.quote}</blockquote>
+                  <figcaption className="mt-3 font-mono text-xs leading-5 text-enterprise-muted">
+                    {p.author} · {p.role}
+                    {p.metric ? <span className="ml-2 text-enterprise-text">{p.metric}</span> : null}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-16 border-b border-enterprise-border bg-enterprise-bg py-16 sm:py-24">
           <Starfield />
@@ -737,7 +778,7 @@ export function Landing() {
                     <span className="text-sm font-medium leading-6 text-enterprise-text">{f.q}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-enterprise-subtle transition-transform duration-150 ${open ? 'rotate-180 text-enterprise-text' : ''}`} />
                   </button>
-                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in mx-auto max-w-[800px] px-4 pb-4 text-xs leading-6 text-enterprise-muted sm:px-6' : 'hidden'}>
+                  <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in whitespace-pre-line mx-auto max-w-[800px] px-4 pb-4 text-xs leading-6 text-enterprise-muted sm:px-6' : 'hidden'}>
                     {f.a}
                   </div>
                 </div>
@@ -762,7 +803,7 @@ export function Landing() {
             />
             <div className="mx-auto mt-10 flex max-w-[560px] items-center gap-2 border border-enterprise-border bg-enterprise-surface p-2 text-left">
               <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline"> &gt; </span>
-              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">{'curl /v1/chat/completions -d \'{"model":"my-model"}\''}</code>
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-xs leading-5 text-enterprise-text">{CURL_SNIPPET}</code>
               <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="hidden shrink-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 py-1.5 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span></Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">

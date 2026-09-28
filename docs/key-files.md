@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-28
+verified-against: 1be3e543d5ffa65ffb549dc717dca0502d8f61c8
 ---
 
 # Key Files & Directories
@@ -34,6 +34,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `vite.config.ts` | Alias `@` + 27 proxy prefixes (**authoritative prefix list** in this repo's own proxy block) + `test:{jsdom,globals,include}` |
 | `openapi.yaml` + `public/openapi.yaml` + `src/types/openapi.d.ts` | OpenAPI 3.1.0 — **never edit**; `pnpm sync:openapi` copies `F:/InferenceAndTrain/docs/openapi.yaml` → root → `public/` and regens types |
 | `frontend-contract.md` / `frontend-quickstart.md` | Semantics & runbook (state machines, error envelope, SSE/upload flows; prod vs local vs mock) |
+| `docs/landing-copy.md` | 落地页文案的编辑规则（每段一主张 / 主张挂实证 / 同一主张只出现两次）+ ¥50 首用赠送声明的口径来源与写作约束 |
 | `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 27 prefixes `(?:/|$)` → `${BACKEND_UPSTREAM}` (default `backend:3000`, runtime-resolved via `resolver`; `Accept: text/html` → SPA like `bypassHtml`); `proxy_buffering off` for SSE; server-level security headers (CSP/`X-Content-Type-Options`/`Referrer-Policy`/`Permissions-Policy`/`X-Frame-Options`, `CSP_CONNECT_SRC` extends `connect-src`); `*.map` → 404 publicly; multi-stage `node:22→nginx:alpine` `4173:80`; healthcheck `GET /ready` via proxy |
 | `scripts/` + `.token-baseline.json` | `scripts/sync-openapi.mjs` (backend→root→public copy + types regen; sha256 8-char drift check), `scripts/check-tokens.mjs` (token guard baseline), `scripts/check-docs.mjs` (doc freshness + relative-link guard) |
 | `mock/` | **In-process backend mock** (`VITE_MOCK=true`, dev+preview) — full API surface, state machines, SSE gateway, seed data; never imported by `src/`; see `mock/README.md` |
