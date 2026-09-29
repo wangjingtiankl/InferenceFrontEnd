@@ -5,6 +5,7 @@ import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { deploymentsKeys, createDeployment, startDeployment } from '@/lib/resources/deployments'
+import { purchaseReservedDeployment, type ReservedDuration } from '@/lib/resources/catalog'
 import { fetchModels, fetchModelVersions, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
 import { gpuKeys, fetchGpuCatalogEntries, fetchGpuCatalogObject, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { planSizing, validateOverride, fetchMonthlyQuote, type MonthlyQuote } from '@/lib/resources/sizing'
@@ -26,6 +27,11 @@ export function useDeployWizard() {
   const [gpuCount, setGpuCount] = useState(1)
   const [name, setName] = useState('')
   const [idleTimeout, setIdleTimeout] = useState(300)
+  // ADR-0041: 'metered' is the card-hour paygo path (POST /deployments);
+  // 'reserved' is the prepaid dedicated-endpoint purchase (POST
+  // /deployments/reserved) — duration tier picker pairs with it.
+  const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('metered')
+  const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
   const [plan, setPlan] = useState<DeploymentPlan | null>(null)
   const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
@@ -206,6 +212,22 @@ export function useDeployWizard() {
         }
         effectivePlan = result.plan
       }
+      if (billingChoice === 'reserved') {
+        // Track B: prepaid dedicated endpoint — the wallet is debited
+        // up-front inside the call; cold start/upload/storage are inside the
+        // tier price (idle scale-down does not apply, keepWarm).
+        const purchase = await purchaseReservedDeployment(orgId, {
+          modelId: modelId.trim(),
+          versionId: versionId.trim(),
+          name: name.trim() || `dep-${Date.now()}`,
+          plan: effectivePlan,
+          duration: reservedDuration,
+        })
+        if (purchase.deployment?.id && purchase.deployment.state === 'creating') {
+          await startDeployment(orgId, purchase.deployment.id)
+        }
+        return purchase.deployment
+      }
       const deployment = await createDeployment(orgId, {
         modelId: modelId.trim(),
         versionId: versionId.trim(),
@@ -268,6 +290,10 @@ export function useDeployWizard() {
     setName,
     idleTimeout,
     setIdleTimeout,
+    billingChoice,
+    setBillingChoice,
+    reservedDuration,
+    setReservedDuration,
     plan,
     setPlan,
     planErr,

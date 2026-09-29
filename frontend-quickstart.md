@@ -1,14 +1,14 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-29
+verified-against: fafde75046ee0c315bd64f033129494505aeccbc
 agent-audience: context
 ---
 
 # Frontend Quickstart — Zero Repo Access
 
-> Goal: frontend team ships without reading `src/`. Only `openapi.yaml` + `frontend-contract.md` (both at the frontend repo root; the backend repo keeps them under `docs/`) + this file. §1B/§1C and §5 run in the **backend** repo (`InferenceAndTrain`); §1D runs in the frontend repo.
+> Goal: frontend team ships without reading `src/`. Only `openapi.yaml` + `frontend-contract.md` (both at the frontend repo root; the backend repo keeps them under `docs/`) + this file. §5 runs in the **backend** repo (`InferenceAndTrain`); the console-side run modes live in §1.
 
-## 1. Four ways to run
+## 1. Ways to run
 
 > Production / single-host Docker deploy: `docs/deploy.md` (TLS termination, `BACKEND_UPSTREAM` wiring, port hygiene).
 
@@ -21,31 +21,10 @@ Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 ```
 Prod is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://togence.com/ready` → `{"status":"ok"}`.
 
-### B. Local full stack (5 min)
-```bash
-# prerequisites: Node ≥22, pnpm ≥11, Docker
-cp .env.example .env          # generate JWT_SECRET: openssl rand -base64 48
-# edit .env if needed — DATABASE_URL defaults to postgres://saaskit:saaskit@localhost:5432/saaskit
-docker run -d --name saaskit-pg -e POSTGRES_USER=saaskit -e POSTGRES_PASSWORD=saaskit -e POSTGRES_DB=saaskit -p 5432:5432 postgres:16
-pnpm install
-pnpm db:setup                 # idempotent, collects @saaskit/* + ./migrations → saaskit_migrations
-pnpm dev                      # :3000  (tsx watch src/index.ts)
-# in another terminal — the console is a separate repo (backend no longer ships web/):
-cd F:/InferenceFrontEnd && pnpm dev   # :5173, proxies 27 prefixes to :3000 — cookie flows same-origin
-curl http://localhost:3000/ready
-```
+### B. Local full stack (backend repo)
+Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm dev` :3000) — follow that repo's runbook. Console side: `pnpm dev` in this repo (:5173, `VITE_MOCK="false"`) proxies the 27 API prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned uploads need real S3/MinIO even locally — the backend storage mock's presigned host is not reachable.
 
-Mock fallbacks are development-only: when real storage/GPU/runtime/training/payment provider env is absent, the backend composes mocks; `NODE_ENV=production` refuses to boot if any provider slot would fall back to a mock. Detection, sizing, fake GPU bring-up, and fake-runtime SSE work without cloud credentials. Browser presigned uploads still need real S3/MinIO because the storage mock's presigned host is not reachable.
-Phone OTP login (contract §2.3): set `PHONE_AUTH_ENABLED=true`; without `SMS_ALIYUN_*`, non-production uses the console OTP stub (or explicit `SMS_DEV_STUB=true`). Production requires the real SMS provider.
-
-### C. Mock server only (no PG, pure unit)
-```bash
-npx swagger-mock-api docs/openapi.yaml --port 3001
-# or: prism mock docs/openapi.yaml
-```
-Frontend hits `http://localhost:3001` via `baseUrl`. Useful for UI scaffolding when backend is down.
-
-### D. Frontend-embedded mock (recommended for UI work — zero setup, everything clickable)
+### C. Frontend-embedded mock (recommended for UI work — zero setup, everything clickable)
 ```bash
 # in the frontend repo
 cp .env.example .env            # ensure VITE_MOCK="true"

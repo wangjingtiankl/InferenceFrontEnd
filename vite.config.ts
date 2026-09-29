@@ -70,6 +70,10 @@ export default defineConfig(({ mode }) => {
         '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/hub-import': { target: 'http://localhost:3000', bypass: bypassHtml },
+        // /catalog is a CONSOLE ROUTE too (the catalog page) — needs the same
+        // bypassHtml treatment as /notifications so document navigations fall
+        // through to the SPA while /catalog API fetches still proxy.
+        '/catalog': { target: 'http://localhost:3000', bypass: bypassHtml },
       },
     },
     build: {

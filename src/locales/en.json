@@ -45,7 +45,9 @@
     "contracts": "Contracts",
     "contractsSub": "Contracts",
     "reservations": "Reservations",
-    "reservationsSub": "Reserved Capacity"
+    "reservationsSub": "Reserved Capacity",
+    "catalog": "Catalog",
+    "catalogSub": "Curated pay-per-token models"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -786,6 +788,16 @@
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
       "nameHint": "Your code calls this name as the model",
+      "billingLabel": "Billing",
+      "billingMetered": "Pay-as-you-go (card-hours)",
+      "billingReserved": "Dedicated endpoint (prepaid)",
+      "durationLabel": "Duration",
+      "durationDay": "1 day",
+      "durationWeek": "1 week",
+      "durationMonth": "1 month",
+      "durationQuarter": "1 quarter",
+      "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
+      "reservedIdleHint": "Dedicated endpoints stay warm — no idle timeout",
       "validatedRequired": "Estimate cost first (step 1)."
     },
     "list": {
@@ -908,8 +920,25 @@
       "idleTimeout": "Idle timeout",
       "endpointUrl": "Endpoint",
       "createdAt": "Created",
+      "billingMode": "Billing mode",
+      "reservedUntil": "Reserved until",
       "availableWhenReady": "Available when ready",
       "unavailable": "Unavailable"
+    },
+    "reserved": {
+      "prepaid": "Dedicated endpoint (prepaid)",
+      "renew": "Renew",
+      "renewDuration": "Renewal duration",
+      "renewTitle": "Renew dedicated endpoint",
+      "renewDescription": "The wallet is charged now for {{duration}}; the expiry moves out accordingly.",
+      "renewHint": "Renewal extends the current expiry — renewing early is fine",
+      "renewedTitle": "Renewed",
+      "renewedDesc": "The reservation expiry moved out.",
+      "renewFailed": "Renewal failed",
+      "durationDay": "1 day",
+      "durationWeek": "1 week",
+      "durationMonth": "1 month",
+      "durationQuarter": "1 quarter"
     },
     "failed": {
       "title": "Deployment failed",
@@ -2456,6 +2485,12 @@
     "reservation": {
       "active": "Active",
       "cancelled": "Cancelled"
+    },
+    "catalog": {
+      "warm": "Warm",
+      "provisioning": "Provisioning",
+      "cold": "Cold",
+      "paused": "Paused"
     }
   },
   "serverless": {
@@ -2610,6 +2645,26 @@
       "idempotencyConflict": "This purchase key was already used for a different purchase",
       "invalidState": "Only an active reservation can be cancelled",
       "notFound": "Reservation not found in this org"
+    }
+  },
+  "catalog": {
+    "title": "Model catalog",
+    "description": "Platform-curated shared models billed per token — set the modelKey as the `model` field in your /v1 request.",
+    "selectOrg": "Select an organization to view the model catalog",
+    "count": "{{count}} models",
+    "listTitle": "Curated models",
+    "listSubtitle": "Per-token billing · non-warm entries answer an explicit unavailable response",
+    "perMillion": "/1M tokens",
+    "empty": "The catalog has no models yet",
+    "tableCaption": "Shared model catalog",
+    "table": {
+      "model": "Model",
+      "price": "Price",
+      "status": "Status",
+      "usage": "Call shape"
+    },
+    "errors": {
+      "failedToLoad": "Failed to load the model catalog"
     }
   }
 }

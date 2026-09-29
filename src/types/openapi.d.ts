@@ -1704,6 +1704,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deployments/reserved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy a prepaid reserved endpoint (ADR-0041 Track B): duration tier day|week|month|quarter at an all-inclusive package price (cold start, staging and storage are inside the multiplier — never separate lines). The wallet is debited the tier price BEFORE the deployment row exists (insufficient/unfunded wallet refuses, no row is left). The row lands billingMode=prepaid + keepWarm + reservedUntil — it never owes metered GPU-second billing nor idle-scales within the window. Idempotent on `idempotencyKey`: a replay returns the committed deployment. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        modelId: string;
+                        versionId: string;
+                        name: string;
+                        plan: components["schemas"]["DeploymentPlan"];
+                        /** @enum {string} */
+                        duration: "day" | "week" | "month" | "quarter";
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedEndpointPurchase"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description BALANCE_NOT_FOUND — the org has no wallet row */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deployments/{deploymentId}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend a prepaid reserved endpoint's window by one tier (ADR-0041 Track B). Compare-and-set on `reservedUntil`: `expectedReservedUntil` must equal the row's current value — a replayed renewal matches zero rows and answers 409 RESERVATION_CONFLICT, never double-extending. Base is max(now, current reservedUntil): mid-window renewals stack, post-expiry renewals restart the clock. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        duration: "day" | "week" | "month" | "quarter";
+                        /** Format: date-time */
+                        expectedReservedUntil: string;
+                        idempotencyKey: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedEndpointPurchase"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deployments/{deploymentId}": {
         parameters: {
             query?: never;
@@ -1802,6 +1931,236 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["PublicCatalogEntry"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: full catalog rows incl. system version/deployment links (admin-guarded /admin/*) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["CatalogEntry"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Operator: add a catalog entry (insert-only; shared deployment provisioning is a deliberate ops follow-up) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        modelKey: string;
+                        displayName?: string;
+                        /** @description ModelScope repo id `{ns}/{name}` */
+                        repoId: string;
+                        revision?: string;
+                        perMillionTokensCents: number;
+                        /** @default 0 */
+                        sortOrder?: number;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry?: components["schemas"]["CatalogEntry"];
+                        };
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalog/{modelKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Operator: remove the catalog row only (the shared deployment survives — it is platform capacity) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    modelKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted?: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Operator: update price / display / ordering / status (deployment linkage is NOT patchable — use /warm) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    modelKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        displayName?: string;
+                        perMillionTokensCents?: number;
+                        /** @enum {string} */
+                        status?: "warm" | "provisioning" | "cold" | "paused" | "unavailable";
+                        sortOrder?: number;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry?: components["schemas"]["CatalogEntry"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/catalog/{modelKey}/warm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Operator: link {versionId, deploymentId} + admit 'warm' once provisioning finished; a bare call flips 'cold' → 'provisioning' */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    modelKey: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        versionId?: string;
+                        deploymentId?: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry?: components["schemas"]["CatalogEntry"];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/deployments/{deploymentId}/timeline": {
@@ -3036,6 +3395,196 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/images/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OpenAI images (passthrough to custom-protocol media runtimes; model names a media deployment) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        model: string;
+                        prompt: string;
+                        n?: number;
+                        size?: string;
+                        response_format?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description JSON {created, data:[{b64_json|url}]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/audio/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** OpenAI audio generations (passthrough to custom-protocol media runtimes; model names a media deployment) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        model: string;
+                        prompt: string;
+                        n?: number;
+                        response_format?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description JSON {created, data:[{b64_json, format}]} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/video/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Async video generation submit (ADR-0040 Phase 2; model names a media deployment; `image` selects image-to-video where the pipeline supports it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        model: string;
+                        prompt: string;
+                        negative_prompt?: string;
+                        /** @description URL / data URI / base64 — required on i2v pipelines */
+                        image?: string;
+                        size?: string;
+                        num_frames?: number;
+                        fps?: number;
+                        seed?: number;
+                        steps?: number;
+                        guidance_scale?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description JSON {id, status:'queued'} */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description queue_full or busy */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/video/generations/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Poll a video job — proxies the runtime job row, overlays a signed result_url once the finalization sweep has persisted the artifact */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Media deployment name (resolves the deployment, same as the submit body field) */
+                    model: string;
+                };
+                header?: never;
+                path: {
+                    jobId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Job row {id, status, duration_s?, has_result, result_url?…} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description job_not_found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4635,7 +5184,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description Client-minted uuid — the dedup key */
+                        /** @description Client-minted uuid — the dedup key. The reserved `acq:` platform namespace is refused (400): that prefix is the platform's own deterministic acquisition key on the shared UNIQUE event_id column, so a client id inside it would suppress an authoritative row. */
                         eventId: string;
                         /**
                          * Format: uuid
@@ -4656,6 +5205,7 @@ export interface paths {
                         appVersion?: string;
                         /** @description Client-observed event time (ms epoch) */
                         occurredAtMs?: number;
+                        /** @description Small structured sidecar (error name, component-stack digest…) — never a content channel; bounded on every caller-controlled axis: at most 16 keys, key length 1–64, string value length ≤ 256 */
                         extra?: {
                             [key: string]: string | number | boolean;
                         };
@@ -4919,6 +5469,18 @@ export interface components {
             /** @example 300 */
             idleTimeoutSeconds?: number;
             endpointUrl?: string | null;
+            /**
+             * @description metered = paygo card-hours; internal = platform-owned (shared catalog); prepaid = reserved endpoint (wallet already paid the window)
+             * @enum {string}
+             */
+            billingMode?: "metered" | "internal" | "prepaid";
+            /** @description Pinned out of the idle sweep (catalog warm set / prepaid reserved endpoints) */
+            keepWarm?: boolean;
+            /**
+             * Format: date-time
+             * @description Track B reservation window end — null on metered/internal rows
+             */
+            reservedUntil?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -4935,6 +5497,50 @@ export interface components {
             costPreview?: {
                 hourlyCostCny: number;
             };
+        };
+        /** @description Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here. */
+        PublicCatalogEntry: {
+            /** @description Callable key — the OpenAI `model` field value; shadows a same-named private deployment */
+            modelKey: string;
+            displayName: string;
+            /** @description CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter */
+            perMillionTokensCents: number;
+            /**
+             * @description Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE
+             * @enum {string}
+             */
+            status: "provisioning" | "warm" | "cold" | "paused";
+        };
+        /** @description Operator-facing catalog row (platform internals included) */
+        CatalogEntry: {
+            id: string;
+            modelKey: string;
+            displayName: string;
+            upstreamRepo: {
+                /** @enum {string} */
+                provider: "modelscope";
+                repoId: string;
+                revision?: string;
+            };
+            systemVersionId: string | null;
+            deploymentId: string | null;
+            perMillionTokensCents: number;
+            /** @enum {string} */
+            status: "provisioning" | "warm" | "cold" | "paused";
+            sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReservedEndpointPurchase: {
+            deployment: components["schemas"]["Deployment"];
+            /** @description The tier price actually debited (CNY cents) */
+            paidCents: number;
+            /** Format: date-time */
+            reservedUntil: string;
+            /** @enum {string} */
+            duration: "day" | "week" | "month" | "quarter";
         };
         /** @description SLO inputs for serverless estimates. Absence means current behavior. */
         SloInput: {

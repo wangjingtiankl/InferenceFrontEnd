@@ -45,7 +45,9 @@
     "contracts": "合同结算",
     "contractsSub": "合同结算",
     "reservations": "预留容量",
-    "reservationsSub": "预留容量"
+    "reservationsSub": "预留容量",
+    "catalog": "模型目录",
+    "catalogSub": "按 token 计费的精选模型"
   },
   "layout": {
     "skipToContent": "跳至主内容",
@@ -786,6 +788,16 @@
       "nameLabel": "部署名称",
       "namePlaceholder": "my-deployment",
       "nameHint": "你的代码用这个名字调用模型",
+      "billingLabel": "计费方式",
+      "billingMetered": "按量（卡时计费）",
+      "billingReserved": "专属端点（预付）",
+      "durationLabel": "时长",
+      "durationDay": "包天",
+      "durationWeek": "包周",
+      "durationMonth": "包月",
+      "durationQuarter": "包季",
+      "reservedHint": "一次付清该时长全部费用（含冷启动/上架/存储），到期自动释放；权重保留 7 天",
+      "reservedIdleHint": "专属端点常驻不缩容，无需空闲超时",
       "validatedRequired": "先预估花费（第 1 步）。"
     },
     "list": {
@@ -908,8 +920,25 @@
       "idleTimeout": "空闲超时",
       "endpointUrl": "访问地址",
       "createdAt": "创建时间",
+      "billingMode": "计费方式",
+      "reservedUntil": "预留到期",
       "availableWhenReady": "就绪后可用",
       "unavailable": "不可用"
+    },
+    "reserved": {
+      "prepaid": "专属端点（预付）",
+      "renew": "续费",
+      "renewDuration": "续费时长",
+      "renewTitle": "续费专属端点",
+      "renewDescription": "立即从钱包扣除 {{duration}} 费用，到期时间相应顺延。",
+      "renewHint": "续费从当前到期时间顺延（未过期也可提前续）",
+      "renewedTitle": "续费成功",
+      "renewedDesc": "预留到期时间已顺延。",
+      "renewFailed": "续费失败",
+      "durationDay": "包天",
+      "durationWeek": "包周",
+      "durationMonth": "包月",
+      "durationQuarter": "包季"
     },
     "failed": {
       "title": "部署失败",
@@ -2456,6 +2485,12 @@
     "reservation": {
       "active": "生效中",
       "cancelled": "已取消"
+    },
+    "catalog": {
+      "warm": "已热备",
+      "provisioning": "上架中",
+      "cold": "未热备",
+      "paused": "已暂停"
     }
   },
   "serverless": {
@@ -2610,6 +2645,26 @@
       "idempotencyConflict": "该购买幂等键已被另一笔购买使用",
       "invalidState": "只有生效中的预留可以取消",
       "notFound": "该组织下未找到预留"
+    }
+  },
+  "catalog": {
+    "title": "模型目录",
+    "description": "平台精选共享模型，按 token 用量计费——将 modelKey 填入 /v1 请求的 model 字段即可调用。",
+    "selectOrg": "请选择组织以查看模型目录",
+    "count": "{{count}} 个模型",
+    "listTitle": "精选模型",
+    "listSubtitle": "按 token 计费 · 非热备状态会返回明确的暂不可用响应",
+    "perMillion": "/百万 token",
+    "empty": "目录暂无模型",
+    "tableCaption": "共享模型目录",
+    "table": {
+      "model": "模型",
+      "price": "单价",
+      "status": "状态",
+      "usage": "调用方式"
+    },
+    "errors": {
+      "failedToLoad": "模型目录加载失败"
     }
   }
 }

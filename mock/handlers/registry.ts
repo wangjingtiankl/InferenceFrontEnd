@@ -600,6 +600,110 @@ export const registryRoutes: Route[] = [
       ok(ctx, 200, { deployment })
     },
   },
+  // GET /catalog — ADR-0041 Track A curated shared-model list (public
+  // projection: key/name/price/status only).
+  {
+    method: 'GET',
+    pattern: '/catalog',
+    handler: (ctx) => {
+      ok(ctx, 200, {
+        items: [
+          { modelKey: 'qwen2.5-7b-instruct', displayName: 'Qwen2.5 7B Instruct', perMillionTokensCents: 150, status: 'warm' },
+          { modelKey: 'qwen2.5-14b-instruct', displayName: 'Qwen2.5 14B Instruct', perMillionTokensCents: 280, status: 'warm' },
+          { modelKey: 'llama-3.1-8b-instruct', displayName: 'Llama 3.1 8B Instruct', perMillionTokensCents: 150, status: 'provisioning' },
+        ],
+      })
+    },
+  },
+  // POST /deployments/reserved — Track B prepaid dedicated endpoint:
+  // duration tier debited up-front, row lands prepaid + keepWarm + window.
+  {
+    method: 'POST',
+    pattern: '/deployments/reserved',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['modelId', 'versionId', 'name', 'duration', 'idempotencyKey'])) return
+      const model = ctx.db.models.find((m) => m.id === b.modelId && m.orgId === org.orgId && m.lifecycleState !== 'deleted')
+      if (!model) return void notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+      const version = ctx.db.versions.find((v) => v.id === b.versionId && v.modelId === model.id && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      const tierSeconds = ({ day: 86_400, week: 604_800, month: 2_592_000, quarter: 7_776_000 } as Record<string, number>)[String(b.duration)]
+      if (!tierSeconds) {
+        fail(ctx, 400, 'deployment-lifecycle.VALIDATION', `Unknown duration ${String(b.duration)}`)
+        return
+      }
+      const name = String(b.name).slice(0, 200)
+      const existing = ctx.db.deployments.find((d) => d.orgId === org.orgId && d.name === name)
+      if (existing?.billingMode === 'prepaid' && existing.reservedUntil) {
+        ok(ctx, 200, { deployment: existing, paidCents: 0, reservedUntil: existing.reservedUntil, duration: b.duration })
+        return
+      }
+      if (existing) {
+        fail(ctx, 409, 'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', `Deployment name "${name}" already taken in this org`)
+        return
+      }
+      const plan = b.plan && typeof b.plan === 'object' ? (b.plan as Record<string, unknown>) : b
+      const gpuCount = Math.max(1, Number(plan.gpuCount ?? 1) || 1)
+      // Mock tier price — plausible all-inclusive figure (~¥3.3/h-equivalent).
+      const paidCents = Math.ceil(gpuCount * tierSeconds * 0.12)
+      const nowIso = isoNow(ctx.db.now)
+      const reservedUntil = new Date(Date.now() + tierSeconds * 1000).toISOString()
+      const deployment: DeploymentRow = {
+        id: newId('dep'),
+        orgId: org.orgId,
+        modelId: model.id,
+        versionId: version.id,
+        name,
+        state: 'creating',
+        gpuType: String(plan.gpuType ?? 'A100-80G'),
+        gpuCount,
+        tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
+        pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
+        runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
+        idleTimeoutSeconds: 300,
+        endpointUrl: null,
+        billingMode: 'prepaid',
+        keepWarm: true,
+        reservedUntil,
+        events: [{ kind: 'deployments.deployment.created', cause: `model ${model.id} (${version.id})`, at: nowIso }],
+        stateChangedAt: ctx.db.now(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+      ctx.db.deployments.push(deployment)
+      ok(ctx, 200, { deployment, paidCents, reservedUntil, duration: b.duration })
+    },
+  },
+  // POST /deployments/:deploymentId/renew — CAS on expectedReservedUntil;
+  // a stale base answers 409 (already-renewed / refetch), never double-extends.
+  {
+    method: 'POST',
+    pattern: '/deployments/:deploymentId/renew',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
+      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
+      if (d.billingMode !== 'prepaid') {
+        fail(ctx, 409, 'deployment-lifecycle.INVALID_STATE_TRANSITION', `Deployment ${d.id} is not a prepaid reserved endpoint`)
+        return
+      }
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['duration', 'expectedReservedUntil', 'idempotencyKey'])) return
+      if (d.reservedUntil !== b.expectedReservedUntil) {
+        fail(ctx, 409, 'deployment-lifecycle.RESERVATION_CONFLICT', 'Reservation window changed — refetch before renewing')
+        return
+      }
+      const tierSeconds = ({ day: 86_400, week: 604_800, month: 2_592_000, quarter: 7_776_000 } as Record<string, number>)[String(b.duration)]!
+      const base = Math.max(Date.now(), Date.parse(d.reservedUntil!))
+      d.reservedUntil = new Date(base + tierSeconds * 1000).toISOString()
+      d.updatedAt = isoNow(ctx.db.now)
+      const paidCents = Math.ceil(d.gpuCount * tierSeconds * 0.12)
+      ok(ctx, 200, { deployment: d, paidCents, reservedUntil: d.reservedUntil, duration: b.duration })
+    },
+  },
   {
     method: 'GET',
     pattern: '/deployments/:deploymentId',

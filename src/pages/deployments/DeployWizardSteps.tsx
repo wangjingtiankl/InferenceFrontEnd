@@ -361,6 +361,10 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
     setName,
     idleTimeout,
     setIdleTimeout,
+    billingChoice,
+    setBillingChoice,
+    reservedDuration,
+    setReservedDuration,
     plan,
     planErr,
     deployErr,
@@ -386,8 +390,10 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="dep-idle">{t('deployments.deploy.idleLabel')}</Label>
-          <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} disabled={!canShowStep4} />
-          <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.idleHint', { seconds: idleTimeout })}</span>
+          <Input id="dep-idle" type="number" min={60} max={3600} value={String(idleTimeout)} onChange={(e) => setIdleTimeout(Number(e.target.value) || 300)} disabled={!canShowStep4 || billingChoice === 'reserved'} />
+          <span className="block text-xs leading-4 text-enterprise-muted">
+            {billingChoice === 'reserved' ? t('deployments.deployConfig.reservedIdleHint') : t('deployments.idleHint', { seconds: idleTimeout })}
+          </span>
         </div>
         <div className="space-y-1.5">
           <Label>{t('deployments.deploy.plannedResources')}</Label>
@@ -412,6 +418,30 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
           </div>
           <span className="block text-xs leading-none text-enterprise-muted">{plan ? t('deployments.deploy.planned', { gpuType: plan.gpuType, gpuCount: plan.gpuCount }) : t('deployments.deploy.previewRequired')}</span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="dep-billing">{t('deployments.deployConfig.billingLabel')}</Label>
+          <Select id="dep-billing" value={billingChoice} onChange={(e) => setBillingChoice(e.target.value === 'reserved' ? 'reserved' : 'metered')} disabled={!canShowStep4} className="w-auto min-w-[12rem]">
+            <option value="metered">{t('deployments.deployConfig.billingMetered')}</option>
+            <option value="reserved">{t('deployments.deployConfig.billingReserved')}</option>
+          </Select>
+        </div>
+        {billingChoice === 'reserved' ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="dep-duration">{t('deployments.deployConfig.durationLabel')}</Label>
+            <Select id="dep-duration" value={reservedDuration} onChange={(e) => setReservedDuration(e.target.value as typeof reservedDuration)} disabled={!canShowStep4} className="w-auto min-w-[10rem]">
+              <option value="day">{t('deployments.deployConfig.durationDay')}</option>
+              <option value="week">{t('deployments.deployConfig.durationWeek')}</option>
+              <option value="month">{t('deployments.deployConfig.durationMonth')}</option>
+              <option value="quarter">{t('deployments.deployConfig.durationQuarter')}</option>
+            </Select>
+          </div>
+        ) : null}
+        {billingChoice === 'reserved' ? (
+          <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.reservedHint')}</span>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

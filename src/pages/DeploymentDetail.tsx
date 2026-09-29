@@ -1,8 +1,14 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { ApiError, formatApiError } from '@/lib/api'
-import { useOrgQuery } from '@/lib/queries'
+import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
+import { renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/catalog'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Label, Select } from '@/components/ui/input'
+import { useToast } from '@/components/ui/toast'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft } from '@/components/ui/icon'
@@ -27,6 +33,11 @@ export function DeploymentDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
+  const qc = useQueryClient()
+  const { toast } = useToast()
+  // Track B renewal state — a renew debits the wallet up front (ConfirmDialog).
+  const [renewDuration, setRenewDuration] = useState<ReservedDuration>('week')
+  const [renewConfirm, setRenewConfirm] = useState(false)
 
   // GET /deployments/:id → { deployment } — the peeler's 'deployment' singleton
   // (id-guarded) returns the row for both the mock and the real backend.
@@ -107,6 +118,23 @@ export function DeploymentDetail() {
   }
 
   const d: Deployment | undefined = q.data as Deployment | undefined
+  const renew = useOrgMutation(
+    // Track B renew is CAS on reservedUntil — pass the observed expiry so a
+    // stale view answers 409 (refetch) instead of silently double-extending.
+    (orgId, duration: ReservedDuration) =>
+      renewReservedDeployment(orgId, id ?? '', duration, (d as ReservedDeployment).reservedUntil ?? ''),
+    {
+      onSuccess: () => {
+        setRenewConfirm(false)
+        void qc.invalidateQueries({ queryKey: deploymentsKeys.detail(id ?? '')(activeOrgId) })
+        toast({ variant: 'success', title: t('deploymentDetail.reserved.renewedTitle'), description: t('deploymentDetail.reserved.renewedDesc') })
+      },
+      onError: (e: unknown) => {
+        setRenewConfirm(false)
+        toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: formatApiError(e, t('deploymentDetail.reserved.renewFailed')) })
+      },
+    },
+  )
 
   if (!d) {
     return (
@@ -220,6 +248,22 @@ export function DeploymentDetail() {
                   ),
                 },
                 { key: 'createdAt', label: t('deploymentDetail.details.createdAt'), value: formatDateTimeLocale(d.createdAt, locale) },
+                ...((d as ReservedDeployment).billingMode === 'prepaid'
+                  ? [
+                      {
+                        key: 'billingMode',
+                        label: t('deploymentDetail.details.billingMode'),
+                        value: t('deploymentDetail.reserved.prepaid'),
+                      },
+                      {
+                        key: 'reservedUntil',
+                        label: t('deploymentDetail.details.reservedUntil'),
+                        value: (d as ReservedDeployment).reservedUntil
+                          ? formatDateTimeLocale((d as ReservedDeployment).reservedUntil as string, locale)
+                          : '—',
+                      },
+                    ]
+                  : []),
               ]}
             />
             {d.state === 'failed' && (
@@ -260,6 +304,33 @@ export function DeploymentDetail() {
                 {t('deploymentDetail.refresh')}
               </button>
             </div>
+            {(d as ReservedDeployment).billingMode === 'prepaid' ? (
+              <div className="mt-3 flex flex-wrap items-end gap-3 rounded-none border border-enterprise-border bg-enterprise-bg p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="dep-renew-duration" className="text-xs tracking-wide">
+                    {t('deploymentDetail.reserved.renewDuration')}
+                  </Label>
+                  <Select
+                    id="dep-renew-duration"
+                    value={renewDuration}
+                    onChange={(e) => setRenewDuration(e.target.value as ReservedDuration)}
+                    className="w-auto min-w-[8rem]"
+                  >
+                    <option value="day">{t('deploymentDetail.reserved.durationDay')}</option>
+                    <option value="week">{t('deploymentDetail.reserved.durationWeek')}</option>
+                    <option value="month">{t('deploymentDetail.reserved.durationMonth')}</option>
+                    <option value="quarter">{t('deploymentDetail.reserved.durationQuarter')}</option>
+                  </Select>
+                </div>
+                <button
+                  onClick={() => setRenewConfirm(true)}
+                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                >
+                  {t('deploymentDetail.reserved.renew')}
+                </button>
+                <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.reserved.renewHint')}</span>
+              </div>
+            ) : null}
           </BlueprintGridCell>
 
           {/* progress */}
@@ -414,6 +485,21 @@ export function DeploymentDetail() {
           <JsonViewer data={d} title={t('common.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} className="bg-enterprise-bg" />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={renewConfirm}
+        onOpenChange={(open) => {
+          if (!open) setRenewConfirm(false)
+        }}
+        title={t('deploymentDetail.reserved.renewTitle')}
+        description={t('deploymentDetail.reserved.renewDescription', {
+          duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
+        })}
+        confirmText={t('deploymentDetail.reserved.renew')}
+        cancelText={t('common.cancel')}
+        loading={renew.isPending}
+        onConfirm={() => renew.mutate(renewDuration)}
+      />
     </BlueprintShell>
   )
 }

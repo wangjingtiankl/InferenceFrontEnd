@@ -121,6 +121,10 @@ export type DeploymentRow = {
   runtimeConfig?: Record<string, unknown>
   idleTimeoutSeconds: number
   endpointUrl: string | null
+  /** ADR-0041 Track B reserved-endpoint surface (absent on plain creates). */
+  billingMode?: 'metered' | 'internal' | 'prepaid'
+  keepWarm?: boolean
+  reservedUntil?: string | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
   failure?: { code?: string; cause?: string; logTail?: string }
   events: DeploymentEventRow[]

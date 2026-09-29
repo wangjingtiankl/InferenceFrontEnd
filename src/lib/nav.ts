@@ -31,6 +31,7 @@ export const ROUTE_MANIFEST = [
   { to: '/eval', labelKey: 'nav.eval', subKey: 'nav.evalSub', keywords: 'pinggu eval evaluation benchmark dabi 评测 基准 对比', group: 'workflow', mobile: 'overflow' },
   { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署', group: 'workflow', mobile: 'primary' },
   { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'integrate', mobile: 'primary' },
+  { to: '/catalog', labelKey: 'nav.catalog', subKey: 'nav.catalogSub', keywords: 'mulu catalog models token payg ml 目录 模型', group: 'integrate', mobile: 'overflow' },
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'integrate', mobile: 'overflow' },
   { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控', group: 'observe', mobile: 'overflow' },
   { to: '/notifications', labelKey: 'nav.notifications', subKey: 'nav.notificationsSub', keywords: 'tongzhi xiaoxi notifications inbox tzxx 通知 消息 收件箱', group: 'observe', mobile: 'overflow' },

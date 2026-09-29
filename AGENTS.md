@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-29
+verified-against: fafde75046ee0c315bd64f033129494505aeccbc
 agent-audience: context
 paths-scope: backend
 ---
@@ -35,7 +35,7 @@ npx vitest run                   # tests (no "test" script — run via npx)
 
 **Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 27 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Server-level security headers ship by default (CSP `script-src 'self'` — the anti-FOUC theme bootstrap is external at `public/theme-init.js`; `connect-src 'self'` + optional `CSP_CONNECT_SRC` for cross-origin API/presigned-storage origins, else uploads break); `*.map` returns 404 publicly though maps stay in the image. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
 
-**Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
+**Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/archive/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
 
 **Verify (CI gate):** `pnpm typecheck && pnpm build && npx vitest run` + `curl http://localhost:5173/ready` (or `:3000/ready`).
 
@@ -113,7 +113,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - **Branch:** `master` (no `main`). Conventional commits: `feat:`, `fix:`, `chore(checkpoint):`, `style(…):` — see `git log --oneline`.
 - **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm typecheck && pnpm build && npx vitest run`.
 - **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
-- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links. `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs.
+- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links. `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
 - **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA

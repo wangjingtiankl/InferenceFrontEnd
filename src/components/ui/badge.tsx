@@ -46,7 +46,7 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'reservation'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'reservation' | 'catalog'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -102,6 +102,11 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   // pool reservation 2-state (ADR-0029) — reservation_* 前缀域分词
   reservation_active: { variant: 'success', labelKey: 'state.reservation.active' },
   reservation_cancelled: { variant: 'secondary', labelKey: 'state.reservation.cancelled' },
+  // model catalog 4-state (ADR-0041 Track A) — catalog_* 前缀域分词
+  catalog_warm: { variant: 'success', labelKey: 'state.catalog.warm' },
+  catalog_provisioning: { variant: 'info', labelKey: 'state.catalog.provisioning' },
+  catalog_cold: { variant: 'warning', labelKey: 'state.catalog.cold' },
+  catalog_paused: { variant: 'danger', labelKey: 'state.catalog.paused' },
 }
 
 function resolveConfig(normalized: string, domain?: StateDomain) {

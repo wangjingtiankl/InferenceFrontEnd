@@ -203,6 +203,10 @@ components:
         # authoritative pricing snapshot stays internal for billing.
         idleTimeoutSeconds: { type: integer, example: 300 }
         endpointUrl: { type: string, nullable: true }
+        # ADR-0041 billing surface (added 2026-09-29):
+        billingMode: { type: string, enum: [metered, internal, prepaid], description: "metered = paygo card-hours; internal = platform-owned (shared catalog); prepaid = reserved endpoint (wallet already paid the window)" }
+        keepWarm: { type: boolean, description: "Pinned out of the idle sweep (catalog warm set / prepaid reserved endpoints)" }
+        reservedUntil: { type: string, format: date-time, nullable: true, description: "Track B reservation window end — null on metered/internal rows" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -220,6 +224,43 @@ components:
         # occupancy-hour unit). No GPU-second/per-M-token rates, no pricing
         # object — upstream cost/markup are internal-only (issue 11).
         costPreview: { type: object, required: [hourlyCostCny], properties: { hourlyCostCny: { type: number } } }
+
+    # ── ADR-0041: curated catalog (Track A) + reserved endpoints (Track B) ──
+    PublicCatalogEntry:
+      type: object
+      description: "Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here."
+      required: [modelKey, displayName, perMillionTokensCents, status]
+      properties:
+        modelKey: { type: string, description: "Callable key — the OpenAI `model` field value; shadows a same-named private deployment" }
+        displayName: { type: string }
+        perMillionTokensCents: { type: integer, description: "CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter" }
+        status: { type: string, enum: [provisioning, warm, cold, paused], description: "Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE" }
+
+    CatalogEntry:
+      type: object
+      description: "Operator-facing catalog row (platform internals included)"
+      required: [id, modelKey, displayName, upstreamRepo, systemVersionId, deploymentId, perMillionTokensCents, status, sortOrder, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        modelKey: { type: string }
+        displayName: { type: string }
+        upstreamRepo: { type: object, required: [provider, repoId], properties: { provider: { type: string, enum: [modelscope] }, repoId: { type: string }, revision: { type: string } } }
+        systemVersionId: { type: string, nullable: true }
+        deploymentId: { type: string, nullable: true }
+        perMillionTokensCents: { type: integer }
+        status: { type: string, enum: [provisioning, warm, cold, paused] }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ReservedEndpointPurchase:
+      type: object
+      required: [deployment, paidCents, reservedUntil, duration]
+      properties:
+        deployment: { $ref: "#/components/schemas/Deployment" }
+        paidCents: { type: integer, description: "The tier price actually debited (CNY cents)" }
+        reservedUntil: { type: string, format: date-time }
+        duration: { type: string, enum: [day, week, month, quarter] }
 
     SloInput:
       type: object
@@ -1138,6 +1179,66 @@ paths:
           description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
           content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
 
+  /deployments/reserved:
+    post:
+      tags: [Deployments]
+      summary: >-
+        Buy a prepaid reserved endpoint (ADR-0041 Track B): duration tier
+        day|week|month|quarter at an all-inclusive package price (cold start,
+        staging and storage are inside the multiplier — never separate lines).
+        The wallet is debited the tier price BEFORE the deployment row exists
+        (insufficient/unfunded wallet refuses, no row is left). The row lands
+        billingMode=prepaid + keepWarm + reservedUntil — it never owes metered
+        GPU-second billing nor idle-scales within the window. Idempotent on
+        `idempotencyKey`: a replay returns the committed deployment.
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [modelId, versionId, name, plan, duration, idempotencyKey]
+              properties:
+                modelId: { type: string }
+                versionId: { type: string }
+                name: { type: string, maxLength: 200 }
+                plan: { $ref: "#/components/schemas/DeploymentPlan" }
+                duration: { type: string, enum: [day, week, month, quarter] }
+                idempotencyKey: { type: string, maxLength: 200 }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReservedEndpointPurchase" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { description: "BALANCE_NOT_FOUND — the org has no wallet row", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /deployments/{deploymentId}/renew:
+    post:
+      tags: [Deployments]
+      summary: >-
+        Extend a prepaid reserved endpoint's window by one tier (ADR-0041
+        Track B). Compare-and-set on `reservedUntil`: `expectedReservedUntil`
+        must equal the row's current value — a replayed renewal matches zero
+        rows and answers 409 RESERVATION_CONFLICT, never double-extending.
+        Base is max(now, current reservedUntil): mid-window renewals stack,
+        post-expiry renewals restart the clock.
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [duration, expectedReservedUntil, idempotencyKey]
+              properties:
+                duration: { type: string, enum: [day, week, month, quarter] }
+                expectedReservedUntil: { type: string, format: date-time }
+                idempotencyKey: { type: string, maxLength: 200 }
+      responses:
+        "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReservedEndpointPurchase" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
   /deployments/{deploymentId}:
     get:
       tags: [Deployments]
@@ -1155,6 +1256,59 @@ paths:
       summary: Delete (→ failed, releases nodes)
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  /catalog:
+    get:
+      tags: [Deployments]
+      summary: "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org."
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicCatalogEntry" } } } } } } } }
+
+  /admin/catalog:
+    get:
+      tags: [Deployments]
+      summary: "Operator: full catalog rows incl. system version/deployment links (admin-guarded /admin/*)"
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CatalogEntry" } } } } } } } }
+    post:
+      tags: [Deployments]
+      summary: "Operator: add a catalog entry (insert-only; shared deployment provisioning is a deliberate ops follow-up)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [modelKey, repoId, perMillionTokensCents]
+              properties:
+                modelKey: { type: string }
+                displayName: { type: string, maxLength: 200 }
+                repoId: { type: string, description: "ModelScope repo id `{ns}/{name}`" }
+                revision: { type: string }
+                perMillionTokensCents: { type: integer }
+                sortOrder: { type: integer, default: 0 }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/catalog/{modelKey}:
+    patch:
+      tags: [Deployments]
+      summary: "Operator: update price / display / ordering / status (deployment linkage is NOT patchable — use /warm)"
+      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { displayName: { type: string }, perMillionTokensCents: { type: integer }, status: { type: string, enum: [warm, provisioning, cold, paused, unavailable] }, sortOrder: { type: integer } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }, "404": { $ref: "#/components/responses/NotFound" } }
+    delete:
+      tags: [Deployments]
+      summary: "Operator: remove the catalog row only (the shared deployment survives — it is platform capacity)"
+      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
+
+  /admin/catalog/{modelKey}/warm:
+    post:
+      tags: [Deployments]
+      summary: "Operator: link {versionId, deploymentId} + admit 'warm' once provisioning finished; a bare call flips 'cold' → 'provisioning'"
+      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { versionId: { type: string }, deploymentId: { type: string } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } }
 
   /deployments/{deploymentId}/timeline:
     get:
@@ -1359,6 +1513,36 @@ paths:
       summary: Anthropic messages (translated to OpenAI upstream)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string }, messages: { type: array, items: { type: object } }, stream: { type: boolean } } } } } }
       responses: { "200": { description: ok } }
+  /v1/images/generations:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: OpenAI images (passthrough to custom-protocol media runtimes; model names a media deployment)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, n: { type: integer }, size: { type: string }, response_format: { type: string } } } } } }
+      responses: { "200": { description: "JSON {created, data:[{b64_json|url}]}" } }
+  /v1/audio/generations:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: OpenAI audio generations (passthrough to custom-protocol media runtimes; model names a media deployment)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, n: { type: integer }, response_format: { type: string } } } } } }
+      responses: { "200": { description: "JSON {created, data:[{b64_json, format}]}" } }
+  /v1/video/generations:
+    post:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: Async video generation submit (ADR-0040 Phase 2; model names a media deployment; `image` selects image-to-video where the pipeline supports it)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, negative_prompt: { type: string }, image: { type: string, description: "URL / data URI / base64 — required on i2v pipelines" }, size: { type: string }, num_frames: { type: integer }, fps: { type: integer }, seed: { type: integer }, steps: { type: integer }, guidance_scale: { type: number } } } } } }
+      responses: { "202": { description: "JSON {id, status:'queued'}" }, "429": { description: "queue_full or busy" } }
+  /v1/video/generations/{jobId}:
+    get:
+      tags: [Gateway]
+      security: [bearerAuth: []]
+      summary: Poll a video job — proxies the runtime job row, overlays a signed result_url once the finalization sweep has persisted the artifact
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string } }
+        - { name: model, in: query, required: true, schema: { type: string }, description: "Media deployment name (resolves the deployment, same as the submit body field)" }
+      responses: { "200": { description: "Job row {id, status, duration_s?, has_result, result_url?…}" }, "404": { description: "job_not_found" } }
 
   # ── Contract Settlement (ADR-0030: contract → order → prepaid balance → drawdown → settlement → 发票) ──
   /orders:
@@ -1667,7 +1851,7 @@ paths:
               type: object
               required: [eventId, eventKind]
               properties:
-                eventId: { type: string, maxLength: 64, description: "Client-minted uuid — the dedup key" }
+                eventId: { type: string, minLength: 1, maxLength: 64, not: { pattern: "^acq:" }, description: "Client-minted uuid — the dedup key. The reserved `acq:` platform namespace is refused (400): that prefix is the platform's own deterministic acquisition key on the shared UNIQUE event_id column, so a client id inside it would suppress an authoritative row." }
                 orgId: { type: string, format: uuid, description: "Self-reported org id — attribution only" }
                 eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error] }
                 message: { type: string, maxLength: 2000 }
@@ -1679,7 +1863,7 @@ paths:
                 userAgent: { type: string, maxLength: 300 }
                 appVersion: { type: string, maxLength: 100 }
                 occurredAtMs: { type: integer, description: "Client-observed event time (ms epoch)" }
-                extra: { type: object, additionalProperties: { type: [string, number, boolean] } }
+                extra: { type: object, maxProperties: 16, propertyNames: { minLength: 1, maxLength: 64 }, additionalProperties: { type: [string, number, boolean], maxLength: 256 }, description: "Small structured sidecar (error name, component-stack digest…) — never a content channel; bounded on every caller-controlled axis: at most 16 keys, key length 1–64, string value length ≤ 256" }
       responses:
         "202": { description: accepted (queued) }
         "400": { $ref: "#/components/responses/BadRequest" }
