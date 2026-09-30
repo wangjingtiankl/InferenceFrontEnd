@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 agent-audience: context
 ---
 
@@ -28,7 +28,7 @@ Hybrid note: architecture confirms `product` register with a brand-grade landing
 
 ## Product Purpose
 
-**Togence console — own the full LLM lifecycle in one place.** Backend is SaasKit control-plane (`F:/InferenceAndTrain`, 17 modules, HttpOnly cookie auth + org-scoped `WHERE org_id=$1` isolation, 27-proxy-prefix Vite→`:3000` same-origin). Frontend is read-heavy, org-isolated, SSE-streaming (dual auth: `apiFetch` cookie vs `gatewayFetch` Bearer `sk-*`).
+**Togence console — own the full LLM lifecycle in one place.** Backend is the SaasKit control-plane (`F:/InferenceAndTrain` — HttpOnly cookie auth, org-scoped `WHERE org_id=$1` isolation), reached over the same-origin Vite proxy; `AGENTS.md` §Architecture & Data Flow owns the prefix list and the dual-auth rule, `frontend-contract.md` owns the wire. The frontend itself is read-heavy, org-isolated and SSE-streaming.
 
 Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune/quantize — without glue code, manual S3, or GPU guesswork. Upload is content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions`); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
@@ -42,23 +42,22 @@ Single claim every screen reinforces: *from sha256 to stream to statement* in on
 
 ## Brand Personality
 
-Extracted from committed tokens — no interview claim, only what ships:
+Extracted from committed tokens — no interview claim, only what ships. Values and enforceable visual rules live in `DESIGN.md` (§2–§6); this section states character only.
 
-- **Precise · restrained · engineered.** Pure white paper (`--background oklch(1 0 0)`), ink neutrals (`--ink` / `--foreground oklch(0.17 0.005 250)`), hairline grids (`--border-blueprint oklch(0.86 0.005 250)`), monospace as system label (`JetBrains Mono`), serif only for titles (`Source Serif 4 + Noto Serif SC`). Enterprise black (`#000` / `#111113` / `#11112b`) on landing with indigo (`#4F46E5` solid fills, `#6366F1` signal hue) as the single saturated signal — not a palette, a status layer.
-- **Blueprint / terminal confidence.** Vitreous command-code blocks, corner markers, marquee rhythm bands (`landing-rhythm`), scan-dot, data-bar, `grid-reveal`/`stamp` keyframes — language borrowed from chip bring-up and observability, not marketing ornament.
-- **Quiet until state matters.** Restraint is the default (tinted neutrals, `shadow-hairline` on floating surfaces only, `rounded-card 16px`/`row 12px`/`control 8px`); saturation is reserved for state: `stateBadge()` / `badge.tsx` sole owner of terminal colors, `Retry-After:5s` on `503 cold_start` (see frontend-contract §4.3), surfaces honest load knobs.
+- **Precise · restrained · engineered.** Monospace is the system label voice, serif is reserved for titles, and the enterprise black/terminal surface carries landing and console alike — indigo is the single saturated signal, so it reads as a status layer rather than a palette.
+- **Blueprint / terminal confidence.** Vitreous command-code blocks, corner markers, marquee rhythm bands, scan-dot, data-bar, `grid-reveal`/`stamp` keyframes — language borrowed from chip bring-up and observability, not marketing ornament.
+- **Quiet until state matters.** Saturation is reserved for state: `stateBadge()` / `badge.tsx` is the sole owner of terminal colors, `Retry-After:5s` on `503 cold_start` (see `frontend-contract.md` §4.3), and load knobs stay honest.
 
 Voice: terse, monospace-annotated, envelope-peeled. Errors show `code:message` (`domain.CODE`, e.g. `model-registry.MODEL_NOT_FOUND`, `api-gateway.TOKEN_RATE_LIMITED`) + Retry, not euphemisms. `JsonViewer`/`CopyableId` + `unwrap` helpers instead of `JSON.stringify` in JSX — legibility over cleverness.
 
 ## Anti-references
 
-Extracted from guards and bans already enforced in repo:
+Extracted from guards and bans already enforced in the repo (each maps to a `check:tokens` guard in `.token-baseline.json` or a `DESIGN.md` §6 Don't — the enforcement list belongs there; this list is the *why*):
 
-- **Generic SaaS template** — hero-metric blocks (`big number · small label · gradient accent`), identical `icon+heading+text` card grids, purple gradients, cream/sand body (`oklch L 0.84-0.97, C<0.06, hue 40-100`). Guarded: `check:tokens` baseline (`.token-baseline.json`), `No Tailwind default colors` (`zinc-*/emerald-*/amber-*/red-*/blue-*/slate-*/gray-*` forbidden; state via `stateBadge()` only), `No hard-coded oklch()` outside `src/index.css`.
-- **2023-era eyebrow scaffolding** — `tiny uppercase tracked kicker above every section` (`01 · About / 02 · Process`) and numbered section markers as reflex. Used only where order carries information (Landing's numbered strip is a real lifecycle sequence: `01 模型丢进来就能认 → 07 只为回答付费`); otherwise absent.
-- **Glassmorphism, side-stripe accents, gradient text** — декоративный `border-left >1px`, `background-clip:text` with gradient, blur/glass cards. Replaced by full borders, background tints, leading numbers/icons, or nothing.
-- **Bare `rounded` (4px) and hard-coded `oklch(`** — design debt gates: `bareRounded` / `oklch` guards, prebuild fails if debt increases.
-- **Speculative chrome** — no speculative features, no flexibility not requested, no error handling for impossible scenarios (per `AGENTS.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
+- **Generic SaaS template** — hero-metric blocks (`big number · small label · gradient accent`), identical `icon+heading+text` card grids, purple gradients, warm cream/sand body tint. Rejected because this product's credibility is machine-readable state, not decoration.
+- **2023-era eyebrow scaffolding** — tiny uppercase tracked kickers and numbered section markers as reflex. Numbers appear only where order carries information: Landing's strip is the real lifecycle sequence `landing.features.01 模型丢进来就能认 → .06 自动，也可手动` (6 steps, `src/locales/zh.json`).
+- **Glassmorphism, side-stripe accents, gradient text** — decorative `border-left >1px`, `background-clip:text` with gradient, blur/glass cards. Replaced by full borders, background tints, leading numbers/icons, or nothing.
+- **Speculative chrome** — no speculative features, no unrequested flexibility, no error handling for impossible scenarios (per `AGENTS.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
 
 ## Design Principles
 

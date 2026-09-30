@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 agent-audience: constraint
 ---
 
@@ -136,11 +136,13 @@ components:
 
 # Design System: Togence Console
 
+> The token block above is the machine-readable surface the `.impeccable` toolchain reads (it generates `.impeccable/design.json`, whose `colorMeta.canonical`/`tonalRamp` values come from it), **and** it restates `src/index.css`. Two consequences: don't hand-edit a value here — change `src/index.css` and mirror the block; and the prose below should name *roles*, not re-quote numbers, because every extra copy of a value is another place that can go stale (measured 2026-09-30: 25 of the 26 hex literals this file quoted also live in `index.css`, and the one that didn't — a light-theme terminal tint — was wrong).
+
 ## 1. Overview
 
 **Creative North Star: "The Blueprint Drafting Table with a Terminal Live on Top"**
 
-This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — `#000 / #111113` surfaces, `#222225` hairlines, indigo (`#4F46E5` fills / `#6366F1` signal hue) as sole saturated signal, terminal blocks `#11112b` — with `.light` remapping the same token names to a light ramp (`enterprise-bg: #fff`, `surface: #f4f4f5`); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
+This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — black surfaces, hairline borders, indigo as sole saturated signal, terminal blocks held dark even in the light theme — with `.light` remapping the same token names (values: §2 “Neutral — enterprise ramp”); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
 
 Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome. Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
 
@@ -161,17 +163,12 @@ Restrained: the enterprise neutral ramp carries ~all surface; indigo is the sole
 - **Enterprise Indigo** (role split since the AA pass — `bg-`/`border-enterprise-indigo` → `-solid` `#4F46E5`, `text-enterprise-indigo` → `-ink` `#818CF8` dark / `#4f46e5` light, `ring-enterprise-indigo` → base hue `#6366F1` dark / `#4f46e5` light, strong `#4338CA`, text on fills `text-enterprise-on-accent` `#fff`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
 
 ### Registered palette (no current `src/` consumers)
-- **Clay Ink** (`oklch(0.17 0.005 250)` light → `oklch(0.58 0.14 35)` dark / `var(--clay)` / `var(--primary)`): registered, unused.
-- **Sage** (`oklch(0.52 0.19 145)` / `var(--sage)` / `var(--accent)` / `var(--venom)`): registered, unused; `--ring` (`oklch(0.55 0.18 145)`) is defined but focus uses `ring-enterprise-indigo`.
-- **Goat** (`oklch(0.48 0.24 276)` / `var(--goat)`): registered, unused — `AnnouncementPill`'s `goat`-named variant renders indigo.
+Clay / Sage / Goat / Venom and the shadcn `--primary`/`--card`/`--muted` aliases stay defined in `src/index.css` → `tailwind.config.js` with zero consumers in `src/` (verified 2026-09-30 — `--ring` is likewise defined while focus uses `ring-enterprise-indigo`, and `AnnouncementPill`'s `goat`-named variant renders indigo). Don't revive them on a new surface; the ledger itself is the CSS file, not this doc.
 
 ### Neutral — enterprise ramp (live)
-- **Enterprise Black** (`#000000` / `var(--enterprise-bg)`): Console + landing body (`.light` remaps to `#ffffff`). All enterprise text renders against it.
-- **Enterprise Surface** (`#111113` / `var(--enterprise-surface)`): Cards / panels / inputs on black. `raised #0a0a0a`, `terminal #11112b` for code blocks (`.light`: `#f4f4f5` / `#ebebee`).
-- **Enterprise Border** (`#222225` / `var(--enterprise-border)`): Hairlines on black (`border-strong #2a2a2e`, `subtle #1a1a1e`). The `1px` rhythm band and `BlueprintGrid` `gap-px` rules carry this.
-- **Enterprise Text Ramp** (`#FAFAFA` text → `#A1A1AA` muted → `#76767E` subtle → `#3f3f46` dim): The only gray ramp on black (`.light`: `#17171b` → `#55555f` → `#70707a` → `#c6c6cf`). Never use `zinc-*` Tailwind ramps.
-- **Enterprise Inverse** (`--enterprise-inverse-bg`/`--enterprise-inverse-text`): Counter-fill elements (logo mark, skip-link) — white-on-black in dark, black-on-white in light.
-- **Destructive** (`--enterprise-danger #ef4444` / `--destructive oklch(0.62 0.19 25)`): Error states, `failed` deployment, `NON_RECOVERABLE_FAILURE`. Never as a large fill.
+Exact numbers live in two places only: the token block at the top of this file and `src/index.css`. Roles on black: **Black** `--enterprise-bg` is the body; **Surface** (with `raised`, `terminal`) carries cards/panels/inputs and code blocks; **Border** (+`strong`/`subtle`) carries every hairline, including the `1px` rhythm band and `BlueprintGrid` `gap-px` rules; the **Text ramp** text→muted→subtle→dim is the only gray ramp (never `zinc-*` Tailwind ramps); **Inverse** `--enterprise-inverse-bg`/`-text` is for counter-fill marks (logo, skip-link); **Destructive** `--enterprise-danger` (with the legacy `--destructive` oklch alias) is for error states, `failed` deployments and `NON_RECOVERABLE_FAILURE` — never a large fill.
+
+`.light` remaps the same token names: bg `#fafafa`, surface `#ffffff`, raised `#f4f4f5`, border `#e2e2e6`/`#cfcfd6`/`#ececef`, text ramp `#17171b`→`#55555f`→`#70707a`→`#c6c6cf`, indigo `#4f46e5`. **`--enterprise-terminal` deliberately stays `#11112b` in every theme** — code panels keep a dark base (the `index.css` “代码块暗色基底” precedent), so do not “fix” it to a pale gray.
 
 ### Named Rules
 **The One Signal Rule.** Indigo is the sole saturated carrier on the enterprise surface. Its absence elsewhere is the design. If a screen needs two accents, the second is a neutral luminance step, not a second hue.
@@ -204,10 +201,8 @@ System is flat by default with hairline + luminance, not shadow depth. Elevation
 
 ### Shadow Vocabulary
 - **Hairline** (`var(--shadow-hairline)`): floating surfaces — `DropdownMenuContent`, `CommandPalette`, create-org popover. The ONLY shadow with `src/` consumers.
-- **Paper** (`0 4px 16px oklch(0 0 0 / 0.04)` / `var(--shadow-paper)`): registered, unused.
-- **Paper Large** (`0 8px 24px oklch(0 0 0 / 0.04)` / `var(--shadow-paper-lg)`): registered, unused.
-- **Clay Glow** (`0 2px 8px oklch(0.58 0.14 35 / 0.25)` / `var(--shadow-clay-glow)`): registered, unused.
 - **Blueprint Hairline** (`border-enterprise-border` `gap-px` on `BlueprintGrid`): Grid and cell rules — not a shadow, but the primary depth cue.
+- **Paper / Paper Large / Clay Glow** (`--shadow-paper`, `--shadow-paper-lg`, `--shadow-clay-glow`): registered in `tailwind.config.js`, no `src/` consumer — same status as the §2 registered palette.
 
 ### Named Rules
 **The Flat-by-Default Rule.** Surfaces are flat at rest; depth is hairline or one luminance step. Shadow appears only as response to state (hover, focus, elevated modal) and never on enterprise-black where it is invisible — there, use border.
@@ -265,7 +260,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Do** animate only `transform` + `opacity` (with `will-change`), tiered `150/220/360ms` (`ease-default cubic-bezier(0.25,0.1,0.25,1) / ease-enter 0.16,1,0.3,1 / ease-exit 0.4,0,1,1`), staggered `50ms` lists; gate behind `prefers-reduced-motion` (`0.01ms`).
 - **Do** vary spacing for rhythm — `section-gap:100px` between landing bands, dense `gap-3` inside cards, airy `py-16` between app sections.
 - **Do** reuse primitives: `cn()` is opaque `filter(Boolean).join(' ')`, no `clsx`/`tw-merge`; `JsonViewer`/`CopyableId` + `unwrap` for backend payloads, never `JSON.stringify` in JSX.
-- **Do** mirror the 27-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
+- **Do** mirror the 28-proxy-prefix table in `vite.config.ts` + `nginx.conf` (`proxy_buffering off`, `proxy_cache off`, `try_files $uri /index.html`) when adding routes; keep `build:manualChunks.vendor` for React/Query/Zustand.
 
 ### Don't:
 - **Don't** use warm-cream body backgrounds (`oklch L 0.84-0.97, C<0.06, hue 40-100`, names like `--paper/--cream/--sand/--bone/--linen`); body is `enterprise-bg` (`#fff` light / `#000` dark) — warmth is carried by typography/imagery, not global tint.
@@ -275,9 +270,8 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Don't** use `background-clip:text` with a gradient — decorative, never meaningful; use a single solid weight/size for emphasis.
 - **Don't** default to glassmorphism (blur + glass cards) — rare and purposeful, or nothing.
 - **Don't** ship hero-metric templates (big number + small label + gradient accent) or identical `icon+heading+text` card grids endlessly — vary topology (stacked / side-by-side / asymmetric) and use tables/lists where data wants them.
-- **Don't** add a tiny uppercase tracked eyebrow above every section — one deliberate kicker as a brand system is voice; an eyebrow on every section is AI grammar. Same for numbered `01/02/03` markers — only where order carries information (the 5-step `推流` is a real sequence).
-- **Don't** mix auth surfaces — `apiFetch` (`credentials:"include"` cookie, all `/auth,/orgs,/models…`) vs `gatewayFetch` (`Bearer sk-*`, `credentials:"omit"`, `model=deployment.name` not id) are distinct in UI and code; never `fetch` bare, never hardcode `orgId`.
-- **Don't** duplicate envelope peeling — extend `peelEnvelope`/`peelToCanonical` in `src/lib/transport.ts` (the function `apiFetch` runs), not per-callsite branching.
+- **Don't** add a tiny uppercase tracked eyebrow above every section — one deliberate kicker as a brand system is voice; an eyebrow on every section is AI grammar. Same for numbered `01/02/03` markers — only where order carries information (Landing's 6-step `landing.features` strip — `01 模型丢进来就能认` → `06 自动，也可手动`, `src/locales/zh.json` — is a real lifecycle sequence).
+- **Don't** mix auth surfaces or duplicate envelope peeling — those are transport rules, not design rules; they live in `AGENTS.md` §Architecture & Data Flow (Dual auth / Envelope peeling) and `frontend-contract.md` §2, §4.1.
 - **Don't** animate layout properties (`width/height/top/left`) unless truly needed; use `transform`/`opacity` only; never without a `prefers-reduced-motion` crossfade/instant fallback.
 - **Don't** gate content visibility on a class-triggered transition — reveals must enhance an already-visible default; transitions pause on hidden tabs/headless renders and the section ships blank.
 - **Don't** invent standard affordances — keep buttons, selects, modals, scrollbars native; `ThemeToggle`, `CommandPalette`, and `Layout` rail/drawer follow platform conventions, not flavor.

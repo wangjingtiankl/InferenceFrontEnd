@@ -1,12 +1,12 @@
 ---
-last-verified: 2026-09-29
-verified-against: fafde75046ee0c315bd64f033129494505aeccbc
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 agent-audience: context
 ---
 
 # Frontend Quickstart — Zero Repo Access
 
-> Goal: frontend team ships without reading `src/`. Only `openapi.yaml` + `frontend-contract.md` (both at the frontend repo root; the backend repo keeps them under `docs/`) + this file. §5 runs in the **backend** repo (`InferenceAndTrain`); the console-side run modes live in §1.
+> Goal: frontend team ships without reading `src/`. Only `openapi.yaml` + `frontend-contract.md` (both at the frontend repo root; the backend repo keeps them under `docs/`) + this file. §4's backend checks run in the **backend** repo (`InferenceAndTrain`); the console-side run modes live in §1.
 
 ## 1. Ways to run
 
@@ -22,7 +22,7 @@ Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 Prod is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://togence.com/ready` → `{"status":"ok"}`.
 
 ### B. Local full stack (backend repo)
-Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm dev` :3000) — follow that repo's runbook. Console side: `pnpm dev` in this repo (:5173, `VITE_MOCK="false"`) proxies the 27 API prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned uploads need real S3/MinIO even locally — the backend storage mock's presigned host is not reachable.
+Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm dev` :3000) — follow that repo's runbook. Console side: `pnpm dev` in this repo (:5173, `VITE_MOCK="false"`) proxies the 28 API prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned uploads need real S3/MinIO even locally — the backend storage mock's presigned host is not reachable.
 
 ### C. Frontend-embedded mock (recommended for UI work — zero setup, everything clickable)
 ```bash
@@ -30,7 +30,7 @@ Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm
 cp .env.example .env            # ensure VITE_MOCK="true"
 pnpm dev                        # :5173 — banner prints demo credentials
 ```
-`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 27 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, the notifications inbox (`/notifications/inbox*`, with a seeded `billing.pool_reminder` notice whose `data.actionUrl` makes the action link demoable), and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 28 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, the notifications inbox (`/notifications/inbox*`, with a seeded `billing.pool_reminder` notice whose `data.actionUrl` makes the action link demoable), and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 
@@ -58,20 +58,14 @@ curl -b jar.txt $BASE/models?orgId=$ORGID | jq .
 
 Never log `config` (secrets unredacted). Never pass `?orgId=` as `:id` — `resolveOrg` steals it.
 
-## 4. What to build first (order prevents block)
-
-1. Auth + org switcher (follow this repo's `src/App.tsx:AuthGate`) → verify `GET /models?orgId=` works.
-2. Upload → model → version (3-step presigned, see contract §7.1) → poll `available`.
-3. Sizing → deployment → poll `ready` (state machine §6.1) → inference `POST /v1/chat/completions {model: deploymentName}` non-stream.
-4. Add SSE `stream:true` + rate-limit/cold-start retry.
-5. Training datasets → jobs → poll → cancel/resume (§6.2).
-
-## 5. Verification before handoff
+## 4. Verification before handoff
 
 ```bash
-pnpm typecheck                          # tsc --noEmit
-pnpm test                               # vitest run — parallel unit+db projects; needs PG, db suites FAIL without it (pg-required)
-curl http://localhost:3000/ready | jq . # {"status":"ok"}
+# frontend repo
+pnpm typecheck                           # tsc --noEmit — there is no `pnpm test` script here; run `npx vitest run`
+# backend repo (InferenceAndTrain)
+pnpm test                                # vitest run — parallel unit+db projects; needs PG, db suites FAIL without it (pg-required)
+curl http://localhost:3000/ready | jq .  # {"status":"ok"}
 npx swagger-cli validate docs/openapi.yaml
 ```
 

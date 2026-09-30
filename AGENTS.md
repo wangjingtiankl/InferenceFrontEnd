@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-29
-verified-against: fafde75046ee0c315bd64f033129494505aeccbc
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 agent-audience: context
 paths-scope: backend
 ---
@@ -17,7 +17,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 
 ```bash
 corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, 27 prefixes → :3000
+pnpm dev                         # Vite :5173, 28 prefixes → :3000
 pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
@@ -27,19 +27,19 @@ pnpm sync:openapi                # sync backend openapi.yaml → root + public/,
 pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-char + types regen diff, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 27 prefixes
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 28 prefixes
 # in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
-**Env:** `cp .env.example .env` — `VITE_API_BASE=""` (same-origin via proxy, recommended) + `VITE_MOCK` (`"true"` = in-process backend mock, `mock/`; `"false"`/unset = real backend on :3000). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Baked as `ARG VITE_API_BASE` at `docker build`. `.env` is gitignored; `.env.example` is source.
+**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (same-origin via the proxy; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
 
-**Docker:** `docker compose up --build` — frontend `4173:80` (nginx `proxy_buffering off` for SSE, `try_files $uri /index.html`). nginx proxies the 27 API prefixes to `${BACKEND_UPSTREAM}` (default `backend:3000`, resolved at request time via `resolver`; `(?:/|$)` prefix match + `Accept: text/html`→SPA like `bypassHtml`); backend is external — set `BACKEND_UPSTREAM=host.docker.internal:3000` for host `pnpm dev`. Server-level security headers ship by default (CSP `script-src 'self'` — the anti-FOUC theme bootstrap is external at `public/theme-init.js`; `connect-src 'self'` + optional `CSP_CONNECT_SRC` for cross-origin API/presigned-storage origins, else uploads break); `*.map` returns 404 publicly though maps stay in the image. Healthcheck hits `/ready` through the proxy. Full deploy/ops runbook (TLS, `X-Forwarded-Proto`, port hygiene, env table, gotchas): `docs/deploy.md`.
+**Docker:** `docker compose up --build` → frontend `4173:80`, backend external via `BACKEND_UPSTREAM` (default `backend:3000`, resolved per request so the backend may start after the frontend; `host.docker.internal:3000` when the host runs `pnpm dev`). `docs/deploy.md` owns the topology and the two silent traps — `proxy_buffering off` (SSE stalls without it) and the shipped CSP (`script-src 'self'` requires `public/theme-init.js` to stay external; `connect-src 'self'` + `CSP_CONNECT_SRC` must list any cross-origin API or presigned-storage origin or uploads break) — **read it before editing `nginx.conf`/`docker-compose.yml`**, and mirror any new route prefix in both.
 
-**Real backend (`VITE_MOCK=false`):** run `pnpm dev` in `F:/InferenceAndTrain` (:3000). Integration gotchas (2026-09-05, full log `docs/archive/real-backend-integration-2026-09-05.md`): saaskit-pg publishes host **5434** — override `DATABASE_URL` (backend `.env` defaults to 5432); `session` cookie is `Secure` — fine on `http://localhost`, but curl/scripts must send `Cookie: session=…` by hand; uploads need real object storage (start MinIO + `STORAGE_S3_*`); never run the backend's full test suite while its dev server is up (shared lifecycle ticks → ~10 false failures).
+**Real backend (`VITE_MOCK=false`):** `pnpm dev` in `F:/InferenceAndTrain` (:3000). The four integration gotchas (PG publishes host **5434** — override `DATABASE_URL`; `session` cookie is `Secure`, so curl/scripts must send `Cookie: session=…` by hand; real uploads need MinIO + `STORAGE_S3_*`; never run the backend's test suite while its dev server is up) are catalogued in `docs/deploy.md` §7 — check there before debugging "login works, uploads fail". Point-in-time log: `docs/archive/real-backend-integration-2026-09-05.md`.
 
 **Verify (CI gate):** `pnpm typecheck && pnpm build && npx vitest run` + `curl http://localhost:5173/ready` (or `:3000/ready`).
 
-**Browser verification:** use `agent-browser` (CLI) for visual checks of the running console — `agent-browser connect ws://127.0.0.1:9222/devtools/browser/<id>` attaches to the user's Chrome (id = `DevToolsActivePort` line 2; user enables it once via `chrome://inspect/#remote-debugging`, Chrome ≥144, no restart) — `--cdp`/`connect 9222` alone fail since `/json/*` is disabled; `agent-browser --session mock --open http://localhost:5199` spins an isolated headless instance for `VITE_MOCK` runs (login `test@example.com`/`Test1234!`, inject the returned `session` cookie via `cookies set --curl`).
+**Browser verification:** `agent-browser` for visual checks. Attaching to the user's Chrome needs the full ws URL — `agent-browser connect ws://127.0.0.1:9222/devtools/browser/<id>`, `<id>` = line 2 of `DevToolsActivePort` (plain `--cdp`/`connect 9222` fails: `/json/*` is disabled; Chrome ≥144, enabled once via `chrome://inspect/#remote-debugging`, no restart). For `VITE_MOCK` runs, `agent-browser --session mock --open http://localhost:5199` starts an isolated headless instance — log in `test@example.com`/`Test1234!`, then inject the returned `session` cookie via `cookies set --curl`.
 
 ## Design Constraints
 
@@ -53,7 +53,7 @@ Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy 27 prefixes)--> Backend :3000 --(SaasKit 17 modules)--> PG / S3 / GPU
+Browser :5173 --(Vite proxy 28 prefixes)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
          --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
 ```
 
@@ -71,7 +71,7 @@ Browser :5173 --(Vite proxy 27 prefixes)--> Backend :3000 --(SaasKit 17 modules)
 
 ## Key Files & Directories
 
-Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; 27 proxy prefixes authoritative in `vite.config.ts`.
+Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the 28 proxy prefixes are authoritative in `vite.config.ts` (mirrored in `nginx.conf`) — enumerate them from the config, not from any doc.
 
 ## Code Conventions
 
@@ -111,14 +111,15 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 ## Git Workflow & Boundaries
 
 - **Branch:** `master` (no `main`). Conventional commits: `feat:`, `fix:`, `chore(checkpoint):`, `style(…):` — see `git log --oneline`.
+- **The remote is 阿里云 Codeup** (`codeup.aliyun.com/…/IaaS/Frontend.git`) — there is no GitHub remote, so `gh`-based issue/PR workflows do not apply here; keep ticket work as local files (`.scratch/`, gitignored).
 - **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm typecheck && pnpm build && npx vitest run`.
 - **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
-- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links. `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
+- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/critique/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
 - **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }`. Specs: `src/lib/transport.contract.test.ts` (envelope peeling, mocks `fetch`), `src/lib/unwrap.test.ts` (`// @ts-nocheck`), `src/i18n/locale.test.ts` (locale parity), plus mock suites `mock/contract.test.ts` (wire shapes vs console peelers), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines) with harness `mock/testkit.ts`. No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **35 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run

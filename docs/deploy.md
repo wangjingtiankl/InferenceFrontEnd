@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 ---
 
 # Deploy & Ops — Togence console
@@ -19,7 +19,7 @@ topology and ops checklist**.
 ```
 browser ──TLS──> [TLS terminator] ──HTTP──> frontend nginx :80 ──> static SPA
                                                     │
-                                                    └─> 27 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
+                                                    └─> 28 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
                                                                                   └─> PG / S3 / GPU
 ```
 
@@ -39,7 +39,7 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 - **Upstream resolves at request time**, not startup: `resolver 127.0.0.11`
   (Docker embedded DNS) + `set $backend` + `proxy_pass $backend`. Unresolvable
   upstream → `502`, not an nginx emerg exit; backend may start after frontend.
-- **API location**: `^/(27 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
+- **API location**: `^/(28 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
   `/models?x`, `/ready`, `/health`) proxy correctly instead of falling into the
   SPA fallback.
 - **Accept-based bypass**: requests with `Accept: text/html` to API prefixes are
@@ -136,7 +136,7 @@ form-action 'self'; frame-ancestors 'none'
 | `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |
 | `DATABASE_URL` | backend | `.env` default targets `localhost:5432`; the `saaskit-pg` container actually publishes host **5434** — override explicitly |
 | `JWT_SECRET` | backend | ≥32 chars; backend fail-fasts on dev default under `NODE_ENV=production` |
-| `STORAGE_S3_*` | backend | real uploads need real object storage (dev: MinIO `saaskit-minio` :9000, bucket `saaskit-blobs`); mock S3 presigned URLs are dead endpoints |
+| `STORAGE_S3_*` | backend | real uploads need real object storage (dev: MinIO `saaskit-minio` :9000, bucket `saaskit-blobs`); mock S3 presigned URLs are dead endpoints. Absent → `createS3Mock` (alongside `createMockGpuProvider`/`createMockRuntimeAdapter`, wired in the backend's composition root `F:/InferenceAndTrain/src/composition/index.ts`) — the console still runs in dev without real S3/GPU, but blobs land in an in-memory Map lost on restart |
 | `SMS_ALIYUN_*` | backend | real Aliyun Dysmsapi OTP channel; absent → `sms-console-dev` log stub |
 | `RUNPOD_*`/`VLLM_*`/`ALIYUN_*` | backend | absent → mock providers (`createMockGpuProvider`/`createMockRuntimeAdapter`), no cloud bill |
 

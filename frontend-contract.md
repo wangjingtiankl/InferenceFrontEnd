@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-30
+verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
 agent-audience: contract
 paths-scope: backend
 ---
@@ -8,10 +8,13 @@ paths-scope: backend
 # Frontend Contract — Togence
 
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `openapi.yaml` is the machine-readable source (the backend repo keeps it under `docs/`; the frontend repo has a synced copy at its root); this doc is the semantics the YAML can't capture.
-> **Repo paths:** `docs/…`, `src/index.ts`, `src/composition.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
+> **Repo paths:** `docs/…`, `src/index.ts`, `src/composition/index.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
 > **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; prod `https://togence.com`.
 
 ## 1. How to consume
+
+> **Two copies of this contract exist, and they are not the same document.** The backend copy (`F:/InferenceAndTrain/docs/frontend-contract.md`) is **normative for the wire** — it is regenerated alongside the routes, it carries the full error-code catalog (27 rows vs the 16 this file once had), and it holds sections this copy does not: **§6.3 Eval run 4-state**, **§7.6 Eval — candidate vs base**, **§8.1 Billing model**, **§8.2 Sovereignty copy**, **§8.3 Notification `data.actionUrl` carrier**. This copy is normative for the **console side**: §2.2.1, §2.3 (phone OTP — absent from the backend copy entirely), §4.1 (the console's own envelope/peel contract), §9 (run modes + surface map), §12–§16 (org members, invoicing, retired subscription, notifications inbox — none of which exist in the backend copy). Sections §6.1, §6.2, §7.1b and §7.5 exist in both but with different scope: the backend copy states the server-side contract, this one adds what the console must enforce. Numbering diverges after §8 — the backend copy's §9–§11 are its own dev-env/console/checklist sections and are *not* this file's §9. Do not assume a section number means the same thing in both files.
+> Where this copy keeps only a pointer (heading present, body deliberately absent), the text lives once — in the backend copy. Read it there; do not restate it here.
 
 ```bash
 # 1. Typed client (single command)
@@ -20,8 +23,8 @@ npx openapi-typescript docs/openapi.yaml -o src/api.d.ts
 npm i @saaskit/client   # framework typed client
 ```
 
-* `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug.
-* Framework modules (`@saaskit/module-auth/org/billing/api-keys`) are summarized in YAML; product 17 modules are exhaustive. Ask backend if a path is missing — not `interface-contracts.md` (internal provider contracts, not HTTP).
+* `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug. The console keeps a synced copy at its repo root (`pnpm sync:openapi`, drift-checked by `pnpm sync:openapi:check`), so this file never restates schemas.
+* Framework modules (`@saaskit/module-auth/org/billing/api-keys`) are summarized in YAML; product modules are exhaustive. Ask backend if a path is missing — not `interface-contracts.md` (internal provider contracts, not HTTP).
 
 ## 2. Auth — two surfaces, do not mix
 
@@ -36,7 +39,7 @@ POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 4
 POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
-* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `26` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `28` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
@@ -52,21 +55,7 @@ Raw fetch equivalent: `fetch("/models?orgId="+orgId, {credentials:"include"})`
 
 ### 2.2 Inference gateway (`POST /v1/*`) — API key only
 
-```
-POST /api-keys?orgId=… {name, scopes} → {key: "sk-…"} // shown once
-Header: Authorization: Bearer sk-…
-```
-
-* `POST /v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/messages` are **bearerAuth** only. Cookie is ignored. `401` = missing/invalid key, `403` = scope mismatch, `429` = bucket exceeded (see §4).
-* Key is org-scoped — `?orgId=` not needed; `model` field selects deployment (name, not id).
-
-```ts
-fetch("/v1/chat/completions", {
-  method:"POST",
-  headers:{Authorization:"Bearer sk-…", "Content-Type":"application/json"},
-  body: JSON.stringify({model:"my-deployment", messages:[{role:"user",content:"hi"}], stream:true})
-})
-```
+Normative text lives once in the backend copy (§2.2 — the `POST /api-keys` issue flow, bearer-only rule, and the raw `fetch` example); it is byte-identical here, so it is not restated. Console-side obligations, which are this repo's: `gatewayFetch` sends `Authorization: Bearer sk-*` with `credentials:"omit"` (`src/lib/api.ts`), the key is org-scoped so `?orgId=` is not sent, and `model` is the deployment **name**, never the id — enforced by the Playground's deployment picker (`src/pages/Playground.tsx`) and the `focus-model-field` error action (`src/lib/error-taxonomy.ts`). See §2.2.1 for the one non-auth endpoint that is deliberately unauthenticated.
 
 ### 2.2.1 The one unauthenticated non-auth endpoint
 
@@ -97,11 +86,11 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 | `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
 
 * **Email/password path is dormant, not deleted:** both pages keep the email forms behind `const ENABLE_EMAIL_LOGIN = false` (`src/pages/Login.tsx`) and `const ENABLE_EMAIL_REGISTER = false` (`src/pages/Register.tsx`). Flip the flag to restore the email surface — no code was removed.
-* **`devCode` — mock only:** the embedded mock (`mock/`, quickstart §1D) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
+* **`devCode` — mock only:** the embedded mock (`mock/`, quickstart §1C) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
 
 ## 3. Org & tenant isolation
 
-* No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="activeOrgId"` as in `web/App.tsx`). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
+* No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="activeOrgId"`, defined in `src/lib/constants.ts` — the console replaced the backend's removed `web/App.tsx` scaffold). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
 * `resolveOrg` steals route params named `:id`/`:orgId` → **entity params must be `:modelId/:deploymentId/:versionId/:jobId`**, org travels in query. Your calls **always** `?orgId=${activeOrgId}`. Missing → `400 core.INVALID_ARGUMENT` or wrong org.
 * Cross-org access is **invisible**: `GET /models/:modelId?orgId=otherOrg` where row belongs to `myOrg` → `404 model-registry.MODEL_NOT_FOUND` (not `403`). Do not treat `404` as "doesn't exist" vs "no access" — same code for both (single-mechanism isolation, no RLS). Frontend shows "Not found" uniformly.
 * Tenant isolation verified by `test/isolation-proof.test.ts` (explicit `WHERE org_id=$1` in every query).
@@ -124,19 +113,12 @@ Gateway `POST /v1/*`:
 
 ### 4.2 Full code catalog (products — framework adds `auth.*`/`billing.*`/`core.*`)
 
+Full catalog lives once, in the backend copy (§4.2) — and that copy is the **superset**: 27 code rows versus the 16 this table used to carry, including every `eval.*` code. Do not maintain a second list here; `src/lib/error-taxonomy.ts` is this repo's single home for `code → kind/action/copy`, and it matches on the code leaf only.
+
+The two rows below are kept because they are console behavior the backend copy does not spell out:
+
 | Code | Status | When | UI |
 |---|---|---|---|
-| `core.INVALID_ARGUMENT` | 400 | Zod fail, missing `?orgId=` | show `details` |
-| `auth.UNAUTHENTICATED` | 401 | no cookie / bad key | redirect login / re-issue key |
-| `model-registry.MODEL_NOT_FOUND` / `VERSION_NOT_FOUND` / `VERSION_NOT_AVAILABLE` | 404/409 | wrong orgId, version not `available` → can't deploy | 404 page / "version not ready" |
-| `model-registry.INVALID_STATE_TRANSITION` | 409 | `PATCH /models/:m/versions/:v` illegal lifecycle | disable button (see §6) |
-| `artifact-storage.BLOB_NOT_FOUND` / `MANIFEST_NOT_FOUND` | 404 | `complete` before `PUT`, or `GET manifest` before `complete` | retry upload flow |
-| `deployment-lifecycle.DEPLOYMENT_NOT_FOUND` / `INVALID_STATE_TRANSITION` / `DEPLOYMENT_NAME_TAKEN` | 404/409/409 | duplicate name, scale during `provisioning` | show conflict |
-| `deployment-lifecycle.PROVISIONING_PENDING` | 503 | `poll`/`getProvisioningStatus` still queued | poll with backoff |
-| `gpu-sourcing.NO_CAPACITY` / `PROVIDER_UNAVAILABLE` | 503/502 | no GPU | retry / choose other `gpuType` |
-| `training-lifecycle.JOB_NOT_FOUND` / `DATASET_NOT_FOUND` | 404 | wrong `?orgId=` | 404 |
-| `training-lifecycle.INVALID_STATE_TRANSITION` / `RESUME_LIMIT_EXCEEDED` / `NON_RECOVERABLE_FAILURE` | 409 | cancel/completed→resume, OOM | disable resume |
-| `api-gateway.MODEL_FIELD_MISSING` / `DEPLOYMENT_NOT_FOUND` / `COLD_START_IN_PROGRESS` / `QUOTA_EXCEEDED` / `TOKEN_RATE_LIMITED` | 400/404/503/429/429 | missing `model`, cold start, buckets | show `Retry-After` |
 | `api-gateway.QUOTA_EXCEEDED` / `training-lifecycle.QUOTA_EXCEEDED` / `eval.QUOTA_EXCEEDED` (balance refusal) / `pool-management.RESERVATION_BALANCE_REFUSED` | 429 | consumption gate: overdue terms / receivables ≥ ¥500 / exhausted pool — refusal reason `balance` | "top up or settle outstanding invoice" copy; honor `Retry-After` |
 | `storage-billing.*` / `inference-billing.PRICING_NOT_FOUND` | 404 | priced catalog missing | contact ops |
 
@@ -161,73 +143,14 @@ Gateway `POST /v1/*`:
 
 ### 6.1 Deployment 9-state (frozen `src/modules/deployment-lifecycle/state-machine.ts`)
 
-```mermaid
-stateDiagram-v2
-  [*] --> creating
-  creating --> provisioning: POST /deployments
-  provisioning --> loading: pool acquire ready
-  loading --> ready: runtime load ready
-  ready --> idle: idle 300s
-  idle --> scaling_down: 30s drain
-  scaling_down --> scaled_to_zero
-  scaled_to_zero --> cold_starting: POST /v1/* (inference)
-  cold_starting --> provisioning: re-provision
-  creating --> failed: any fail
-  provisioning --> failed
-  loading --> failed
-  ready --> failed
-  idle --> failed
-  scaling_down --> failed
-  scaled_to_zero --> failed
-  cold_starting --> failed
-  failed --> [*]: terminal (no exit, create new)
-```
+The diagram and the per-state UI/polling table live once, in the backend copy §6.1 — byte-identical to what used to be here, so they are not restated. Two things this copy must pin down, because the backend copy gets them wrong or states them differently:
 
-| State | Allowed UI actions | Polling |
-|---|---|---|
-| `creating|provisioning|loading|cold_starting` | show spinner, disable scale/delete? `DELETE` allowed → `failed` | `GET /deployments/:id?orgId=` every 3-5s (provision poll budget 120s) |
-| `ready|idle` | inference via `POST /v1/*` works, `PATCH` idleTimeout, `DELETE` | — |
-| `scaling_down` | show "draining 30s" | poll until `scaled_to_zero` |
-| `scaled_to_zero` | inference triggers `cold_starting→503 Retry-After` | — |
-| `failed` | show error, CTA "Create replacement" (no resume) | — |
-
-`409 INVALID_STATE_TRANSITION` if you `PATCH` during wrong state (enforced by `ENTRY_STATES`).
+* **The machine has 9 states, not 8.** The backend copy's heading still reads "Deployment 8-state" while its own body lists all nine (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting`, plus `failed`). `openapi.yaml` is the machine-readable source and agrees on nine. Don't "correct" this repo to eight.
+* **This repo's authority for what the UI may do is code, not prose:** the enums, the pollable/active/terminal sets and the flow order live in `src/lib/states.ts` (`DEPLOYMENT_MAIN_FLOW`, `DEPLOYMENT_IDLE_BRANCH`, `DEPLOYMENT_AUX_STATES`, `DEPLOYMENT_POLLABLE_STATES`, `DEPLOYMENT_TERMINAL_STATES`); pages must import them, never re-declare a state set locally (`AGENTS.md` §Boundaries). The rendered state strip is `src/pages/deployments/DeploymentStateDiagram.tsx`; the 5s poll interval is `DEPLOYMENT_POLL_MS` in `src/lib/constants.ts`. `409 INVALID_STATE_TRANSITION` on an illegal `PATCH` is surfaced by `src/lib/error-taxonomy.ts`.
 
 ### 6.2 Training job 10-state (frozen `src/modules/training-lifecycle/service.ts`)
 
-```mermaid
-stateDiagram-v2
-  [*] --> queued
-  queued --> provisioning: startJob / sweep
-  provisioning --> initializing: node ready
-  initializing --> running: framework launch
-  running --> checkpointing: checkpointJob
-  checkpointing --> running: resume running
-  running --> finalizing: auto
-  checkpointing --> finalizing
-  finalizing --> completed: registerDerivedVersion (fine_tune)
-  running --> failed
-  checkpointing --> failed
-  finalizing --> failed
-  provisioning --> failed
-  initializing --> failed
-  queued --> cancelled: cancel
-  provisioning --> cancelling --> cancelled
-  initializing --> cancelling --> cancelled
-  running --> cancelling --> cancelled
-  failed --> initializing: resume (if not OOM, resumeCount < max)
-  completed --> [*]
-  cancelled --> [*]
-```
-
-| State | CTA | Guard |
-|---|---|---|
-| `queued|provisioning|initializing|running|checkpointing` | `POST /training/jobs/:id/cancel` → `cancelling` | `QUOTA_EXCEEDED` / `NO_CAPACITY` → show retry |
-| `failed` | `POST /training/jobs/:id/resume` **only if** `resumeCount < config.maxAutoResumes` and `!oom` → `initializing`; else `NON_RECOVERABLE_FAILURE` / `RESUME_LIMIT_EXCEEDED` | disable resume on terminal OOM |
-| `completed` | link `outputVersionId` → `GET /models/:m/versions/:v` (lineage `fine_tune`) | — |
-| `cancelling|finalizing` | spinner, disable cancel again | poll |
-
-Poll `GET /training/jobs/:id?orgId=` every 5s; `GET /training/jobs?orgId=&state=` for list filtering.
+Same rule as §6.1 — the mermaid graph and the CTA/guard table live in the backend copy §6.2 and are not duplicated here. Console-side: `src/lib/states.ts` owns the ten states and their roles, `TRAINING_POLL_MS = 5000` is the poll cadence, and `src/pages/training/useJobActions.ts` implements the cancel / resume / `NON_RECOVERABLE_FAILURE` affordances (resume only while `resumeCount < maxAutoResumes` and not OOM). See §6.3 in the backend copy for the eval-run 4-state machine, which this file does not restate.
 
 ## 7. Critical flows — copy these sequences
 
@@ -266,6 +189,8 @@ Same content-addressed blob, five endpoints under `/artifacts/blobs/multipart/`:
 
 Resume: `POST …/list-parts {uploadId, key}` → `{parts:[{partNumber,etag,size}]}` reconciles local progress after crash/reload; a stale uploadId answers 404 → re-init. Orphan MPUs are reaped by the bucket's `AbortIncompleteMultipartUpload` lifecycle rule.
 
+Server-side facts this sequence must respect (from the backend copy §7.1b, absent here until now): the default `partSize` is **64 MiB**, a `sign-parts` request carries **≤ 64 part numbers**, and two rejections are specific to this path — `503 artifact-storage.MULTIPART_UNAVAILABLE` (no real S3 wired; the mock storage backend cannot do MPU) and `artifact-storage.INVALID_PART` (bad part set on `complete`). Note the console batches at `SIGN_BATCH_SIZE = 8` (`src/lib/upload.ts:55`), well inside the 64 cap, but **`src/lib/error-taxonomy.ts` has no rule for either code today** — they fall through to `unknown`, so an MPU failure against a mock-storage backend renders as a generic error instead of "enable real object storage".
+
 ### 7.2 Sizing → deploy
 
 ```
@@ -280,20 +205,7 @@ POST /sizing/validate-override {gpuType,gpuCount} → 422 gpu-sizing.INSUFFICIEN
 
 ### 7.3 Inference (gateway, SSE, cold start)
 
-```ts
-// non-stream
-const res = await fetch("/v1/chat/completions", {method:"POST", headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"}, body: JSON.stringify({model: deploymentName, messages:[{role:"user",content:"hello"}]})})
-if (res.status===503) { const ra = res.headers.get("Retry-After")||"5"; await sleep(ra*1000); retry() }
-if (res.status===429) { /* TOKEN_RATE_LIMITED, backoff */ }
-
-// stream
-const res2 = await fetch("/v1/chat/completions", {method:"POST", headers:{Authorization:`Bearer ${key}`}, body: JSON.stringify({model: deploymentName, messages, stream:true})})
-for await (const chunk of sseStream(res2)) { /* data: {"choices":[{"delta":{"content":"…"}}]} — OpenAI compat; Anthropic /v1/messages uses same upstream after ProtocolTranslator */ }
-```
-
-* `model` field = **deployment `name`** (not `id`/`versionId`). Deployment pins `versionId` at creation; per-call routing doesn't exist.
-* `stream:true` → `text/event-stream` via `streamSSE`; frontend uses `EventSource` or `fetch` + `ReadableStream` decoder. Errors mid-stream come as `data: {"error":…}`.
-* Gateway measures `forwardPass` → async `inference-billing` queue (`gpuSeconds=gpuCount*seconds`).
+The request/retry/stream sequence lives once in the backend copy §7.3 (byte-identical here). This repo's implementation of it is code, and that is what a console change must follow: `gatewayFetch` (`src/lib/api.ts`) issues the bearer call with `credentials:"omit"`, `readSSE` is an `AsyncGenerator<SSEEvent>` yielding spec-level frames (`{event, data, id?}`), filtering `[DONE]` and surfacing named `event:` frames; `src/pages/playground/useInferenceRunner.ts` owns the `503 cold_start` / `429 TOKEN_RATE_LIMITED` handling with the `Retry-After` countdown shown in the UI, and `src/lib/error-taxonomy.ts` maps gateway codes to actions (`focus-model-field`, `focus-api-key`). The rule that trips integrators every time is stated in §2.2 and `AGENTS.md`: **`model` is the deployment *name*, never the id or versionId** — a deployment pins `versionId` at creation and there is no per-call routing. Mid-stream failures arrive as `data: {"error":…}` on a 200 stream, so the reader must branch on frame content, not only on status. Billing accrual (`gpuSeconds = gpuCount × seconds`) is server-side; the console only reads it (§8 Billing reads).
 
 ### 7.4 Datasets → training → derived version
 
@@ -314,11 +226,7 @@ GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, fea
 
 ### 7.5 Quantization
 
-```
-GET /quantization/options/:versionId?orgId= → {options: [{method:awq|gptq|gguf|bitsandbytes_4bit|fp8, bits, estimatedVramMb}]}
-POST /quantization/pre-quantize {orgId,versionId,method,bits} → {version: derived, lineageType:quantize}
-POST /quantization/select {orgId,versionId,method} // bitsandbytes realtime, no derived version
-```
+Three routes, all field-for-field in the synced `openapi.yaml` (`/quantization/options/{versionId}` :1417, `/quantization/pre-quantize` :1411, `/quantization/select` :1423) and described identically in the backend copy §7.5 — not restated here. Console side: `src/lib/resources/quantization.ts` digs the keyed `{options}` envelope, and the only UI is `src/components/QuantizePanel.tsx` reached from `/training?tab=quantize` (there is no quantization route or page). `pre-quantize` returns a **derived version** with `lineageType: quantize`; `select` is the realtime bitsandbytes path and creates no version — the panel must not poll for one.
 
 ## 8. Conventions
 
@@ -326,47 +234,19 @@ POST /quantization/select {orgId,versionId,method} // bitsandbytes realtime, no 
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** frontend repo `vite.config.ts` proxies `27` prefixes to `:3000`. In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `28` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
 * **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
-## 9. Dev environment (frontend team)
+## 9. Console run modes and surface map
 
-```bash
-# backend (needs PostgreSQL 16)
-cp .env.example .env   # set JWT_SECRET 32+ chars, DATABASE_URL
-pnpm install
-pnpm db:setup          # collects @saaskit/* + ./migrations via collectSaasKitMigrations
-pnpm dev               # :3000  (Node ≥22, pnpm ≥11)
-# frontend (separate repo — the console; backend no longer ships web/)
-cd F:/InferenceFrontEnd && pnpm dev   # :5173 → proxies to :3000, cookie flows
-# verify
-curl http://localhost:3000/ready # {"status":"ok"}
-```
+This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock) → `frontend-quickstart.md` §1; container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 28 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
 
-* Mock fallbacks if env absent: `createS3Mock`, `createMockGpuProvider`, `createMockRuntimeAdapter` (see `src/composition.ts`) — frontend works without real S3/GPU in dev.
-* Or use the seeded prod org (ask backend): 1 org + 2 users + `Qwen2-0.5B-Instruct` `available` version + `ready` deployment `qwen-test` + `sk-…` key. Accepts `POST /v1/chat/completions {model:"qwen-test",…}` immediately (no cold start on the prod warm pool).
+Console surface → the section that governs it: `Login`/`Register` + `Layout` org switcher → §2.1, §3 · `Models`/`ModelDetail` upload and versions → §7.1 · `Deployments` wizard → §6.1, §7.2 · `Playground` streaming → §2.2, §7.3 · `Training`/`Eval` → §6.2, §7.4 · `Billing` (wallet, top-up, 发票) → §4, §14, §15 · `Notifications` inbox → §16 · `OrgMembers` → §13 · error toasts and disabled CTAs → §4.1–§4.3.
 
-## 10. Console implementation
+*Retired 2026-09-30:* the old §10 (Console implementation — the backend's removed `web/` scaffold, now covered by `AGENTS.md` and `docs/deploy.md` §7) and §11 (Checklist for UI — a build-order list for a console that has since shipped; every row is verifiable in `docs/key-files.md`) were folded into this section. Their numbers stay unused here so a stale `§10`/`§11` reference cannot silently land on different content — note that the **backend copy still uses §9–§11 for its own dev-env/console/checklist sections**, so those numbers mean something different there (see §1). §12–§16 are this copy's own and exist in no other file.
 
-The backend's bundled `web/` scaffold was removed — the console is the separate
-frontend repo (`F:/InferenceFrontEnd`, this repo). The equivalent of the old
-`web/App.tsx` pattern lives in `src/App.tsx` (`AuthGate`/`Protected`) +
-`src/lib/api.ts` (`apiFetch`) + `src/stores/` (`useAuth`/`useOrg`,
-`localStorage ACTIVE_ORG_KEY`). Deploy: `docs/deploy.md`.
-
-## 11. Checklist for UI
-
-* [ ] Login → org switcher (persists), `?orgId=` on all calls
-* [ ] Models: create, list, versions (poll `validating→available`), manifest viewer
-* [ ] Upload: sha256+presigned `PUT`+`complete`+`createVersion` wiring, error for `UNSUPPORTED_ARCHITECTURE`
-* [ ] Sizing preview + deployment create → poll state machine §6.1; show `Retry-After` on `503`
-* [ ] Inference playground: key management (`POST /api-keys`), `POST /v1/*` with `stream:true` SSE renderer, rate-limit banner
-* [ ] Training: dataset create → job submit → poll §6.2 → cancel/resume → link `outputVersionId`
-* [ ] Billing: `GET /billing/*/usage` tables (CNY via ADR-0019), `POST /billing/training/estimate` preview
-* [ ] Errors: per-code toasts, `INVALID_STATE_TRANSITION` disables CTAs, `404` as "not found in org"
-
-Questions → backend owns `docs/openapi.yaml` regeneration; frontend never edits Zod/migrations. See `docs/architecture.md` + `docs/PRD.md` for product intent, `src/index.ts`/`src/composition.ts` for provider seams (all four live in the backend repo).
+Product intent and provider seams are backend-owned: `docs/architecture.md`, `docs/PRD.md`, `F:/InferenceAndTrain/src/index.ts` and its composition root `F:/InferenceAndTrain/src/composition/index.ts`. The frontend never edits Zod schemas, migrations or `openapi.yaml` — it runs `pnpm sync:openapi`.
 
 ## 12. Glossary
 
@@ -394,37 +274,19 @@ Product-owned `invoicing` module routes consumed by the Billing page's 发票 se
 
 | Call | Response `data` | Notes |
 |---|---|---|
-| `GET /billing/invoice-requests?orgId=` | `{ invoices: [{ id, orgId, userId, outTradeNo, titleType: 'personal'\|'company', title, taxId, amountCents, invoiceNumber, status: 'requested'\|'issued'\|'voided', createdAt, updatedAt, issuedAt }] }` | Newest first. `amountCents`/`invoiceNumber` stay `null` until the back office issues the invoice — the console renders "—" until then (so does `issuedAt`). |
-| `POST /billing/invoice-requests?orgId=` `{ outTradeNo, titleType, title, taxId? }` | `{ invoice }` | v1 UX is paste-the-order-number: `outTradeNo` is the 支付宝账单 商户订单号 (`out_trade_no`) — there is **no trades-history endpoint**. `taxId` is required when `titleType='company'`. Errors: 404 `invoicing.TRADE_NOT_FOUND` (nonexistent OR another org's trade — same code, no existence leak), 400 `invoicing.TRADE_NOT_CONFIRMED` (trade not settled), 409 `invoicing.INVOICE_ALREADY_REQUESTED`, 400 `core.INVALID_ARGUMENT` (Zod: company title without taxId, invalid titleType). |
+| `GET /billing/invoice-requests?orgId=` | `{ invoices: [{ id, orgId, userId, outTradeNo, orderId, titleType: 'personal'\|'company', title, taxId, amountCents, invoiceNumber, status: 'requested'\|'issued'\|'voided', createdAt, updatedAt, issuedAt }] }` | Newest first. `outTradeNo`/`orderId` are **XOR on the wire** — a ledger row carries whichever obligation it was raised from, so the console renders `outTradeNo ?? orderId` (`src/pages/billing/InvoicesCard.tsx`). `amountCents`/`invoiceNumber` stay `null` until the back office issues the invoice — the console renders "—" until then (so does `issuedAt`). |
+| `POST /billing/invoice-requests?orgId=` `{ outTradeNo \| orderId, titleType, title, taxId? }` | `{ invoice }` | The wire accepts either obligation, XOR (`openapi.yaml` `/billing/invoice-requests`: a confirmed checkout trade **or** a contract order; the order path injects the session user as requester and uses the contract's recorded invoicing details). **The console deliberately submits only the trade path** — v1 UX is paste-the-order-number, and `src/lib/resources/invoices.ts` keeps the narrower input type on purpose (see its header note), so no order-id affordance exists yet; there is also **no trades-history endpoint**. `taxId` is required when `titleType='company'`. Trade-path errors: 404 `invoicing.TRADE_NOT_FOUND` (nonexistent OR another org's trade — same code, no existence leak), 400 `invoicing.TRADE_NOT_CONFIRMED` (trade not settled), 409 `invoicing.INVOICE_ALREADY_REQUESTED`, 400 `core.INVALID_ARGUMENT` (Zod: company title without taxId, invalid titleType). |
 
 * Naming: deliberately NOT `/billing/invoices` — the framework `@saaskit/module-billing` owns that URL for its own provider-invoice listing; `/billing/invoice-requests` names what the product module actually creates (v1 only ever writes `status='requested'`; `requested → issued | voided` transitions belong to the human back-office flow).
 * Mock parity: `mock/handlers/mlops.ts` serves both routes; the seed carries a confirmed trade, a pending trade, and a confirmed trade that already has a seeded `requested` ledger row — so the table renders and every error path (404/400/409 + company-without-taxId 400) is demoable in `VITE_MOCK=true`.
 
-## 15. Subscription billing — RETIRED (superseded by the balance funding path; console removal landed 2026-09-26)
+## 15. Subscription billing — RETIRED IN PLACE (ADR-0036; console removal landed 2026-09-26)
 
-> **RETIRED 2026-09-24 by ADR-0036; the console-side removal landed 2026-09-26.** There is no subscription, no plan price and no recurring fee anywhere in the product. The console’s 订阅 section is gone (the 订阅 card and its hook were removed; `src/pages/billing/` now holds only the wallet card, its hooks and the estimate box), and the routes below are superseded: `GET /billing/subscription`, `POST /billing/checkout`, `POST /billing/cancel`, `PATCH /billing/subscription`. Funding the balance is `POST /billing/topup` (Alipay cashier, ¥10–¥50,000) → poll `GET /balances` until the credit lands, plus the contract-order path (ADR-0030); the full rule and the UI obligations are in the backend copy of this contract (`F:/InferenceAndTrain/docs/frontend-contract.md` §8.1). Everything below is the pre-cutover record, kept for history.
+> **Retired as a pricing surface, but still routed.** There is no subscription, no plan price and no recurring fee. The console’s 订阅 section is gone (`src/pages/billing/` holds only the wallet card, its hooks, the estimate box and the usage/invoice cards) and `src/lib/resources/billing.ts` exports no subscription/checkout/cancel fetcher — the note at `src/lib/resources/billing.ts:95` is the code-side record of that. The three routes are nevertheless **still routed** by framework `@saaskit/module-billing` (see `openapi.yaml` `/billing/subscription`, `/billing/checkout`, `/billing/cancel` — each marked `RETIRED` in its own `summary`), and `mock/handlers/mlops.ts:596` still serves them for the demo (`GET` → `{ subscription: null }`; `POST /billing/checkout` validates `priceId` against `CHECKOUT_PRICE_IDS` and 201-loop-backs to `/billing?checkout=success`; `mock/contract.test.ts` pins both). **No console code may call them again** — a call would upsert the legacy subscription row without buying anything.
 
-Framework `@saaskit/module-billing` routes (summarized in `openapi.yaml` under `# ── Billing ──`). Resource module: `src/lib/resources/billing.ts`.
+The funding path is `POST /billing/topup` — an Alipay cashier for a balance credit (`amountCents` ¥10–¥50,000, encoded `price_topup_c<amountCents>`, `503 billing.TOPUP_UNAVAILABLE` when no provider is wired; field-for-field in `openapi.yaml` `/billing/topup`) → poll `GET /balances` until the credit lands — plus the contract-order path (ADR-0030). Recurring collection is **not** a subscription: ADR-0038 replaces it with an auto-top-up **mandate on the prepaid balance**, contract-derived (the `overdue` computed fields in `openapi.yaml`) and not surfaced in the console. Normative billing rules and UI obligations: the backend copy of this contract (`F:/InferenceAndTrain/docs/frontend-contract.md` §8.1).
 
-| Call | Body → `data` | Notes |
-|---|---|---|
-| `GET /billing/subscription?orgId=` | `{ subscription: Subscription \| null }` | `null` until the first checkout lands — a valid state, NOT 404. |
-| `POST /billing/checkout?orgId=` `{ priceId, provider, successUrl, cancelUrl }` | `201 → CheckoutSession { sessionId, url, customerId }` | Redirect to `url`. Errors: 400 `billing.INVALID_PROVIDER` (provider key not wired), 400 `billing.INVALID_PRICE` (priceId not in planMap). |
-| `POST /billing/cancel?orgId=` | `{ canceled: true }` | **No body** — the subscription is resolved from session user + org. 404 `billing.SUBSCRIPTION_NOT_FOUND` when none exists. |
-| `PATCH /billing/subscription?orgId=` `{ plan }` | `{ subscription }` | Plan change by internal plan name. 400 `billing.SAME_PLAN`/`billing.SUBSCRIPTION_CANCELED`, 404 `billing.SUBSCRIPTION_NOT_FOUND`. Not yet consumed by the console. |
-
-### priceId contract — the checkout identifier list is part of this contract
-
-There is **no priceId discovery API** (`GET /billing/plans` reads the admin-seeded `billing_prices` table, not the checkout planMap). The console resolves the provider at runtime via `GET /observability/capabilities` (`payment.providers`), then maps `(plan, provider)` → priceId from `PLAN_PRICE` in `src/lib/resources/billing.ts`. That table MUST mirror the backend's planMap (`src/composition.ts`, fed by `ALIPAY_PRICE_MAP`/`WECHAT_PRICE_MAP` env):
-
-| plan | mock (dev) | alipay / wechat_pay (prod) |
-|---|---|---|
-| `payg` | `price_mock` | `price_payg_monthly` |
-| `committed` | `price_mock_committed` | `price_committed_monthly` |
-
-**The priceId/planMap table and this rule are retired (2026-09-26).** No `PLAN_PRICE` table belongs in `src/lib/resources/billing.ts` and the console sends no `priceId` — the money path is `POST /billing/topup` plus `GET /balances` (backend copy §8.1). Do not restore them.
-
-**Renewal and lapse do not exist (2026-09-26).** With the subscription gone there is no renewal, no `currentPeriodEnd`, and no lapse sweep to describe — the paragraph that stood here (one-shot Alipay `page.pay`, period extension, grant expiry, plan picker) is retired with the routes. Consumption stops at zero balance and resumes after a top-up credits; nothing is renewed and no paid amount is refunded through the product.
+The pre-cutover wire record — the four route rows, the `priceId`/planMap table and the renewal/lapse text — is archived at `docs/archive/subscription-billing-pre-cutover-2026-09-24.md` (retired 2026-09-24 by ADR-0036; history only, and the claim in it that "nothing is renewed" is corrected there against ADR-0038). Do not restore a `PLAN_PRICE` table in `src/lib/resources/billing.ts` or send a `priceId` from the console.
 
 ## 16. Notifications inbox (console `/notifications` page)
 

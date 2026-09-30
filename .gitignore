@@ -6,6 +6,9 @@ dist
 .tmp/
 .tmp-*.png
 .DS_Store
+# Tool/session output — regenerated, not part of the doc set (see AGENTS.md §Docs governance).
+# Exception kept tracked on purpose: critique/ignore.md is the hand-maintained suppression list.
 .impeccable/critique/
+.workbuddy/
 .scratch/
 .codegraph/
