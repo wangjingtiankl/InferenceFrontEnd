@@ -10,6 +10,7 @@
 // from the authenticated session, so the console cannot (and must not) name a
 // recipient. `?orgId=` rides every call through apiFetch's `orgId` option.
 import { apiFetch } from '@/lib/api'
+import { toConsolePath } from '@/lib/consolePath'
 import type { components } from '@/types/openapi'
 
 /** One inbox row, exactly as GET /notifications/inbox serves it. */
@@ -61,9 +62,5 @@ export function markNotificationRead(orgId: string, notificationId: string): Pro
  * it renders as copy only, which is what most notices are.
  */
 export function notificationActionPath(item: Notification): string | null {
-  const raw = item.data?.['actionUrl']
-  if (typeof raw !== 'string') return null
-  const path = raw.trim()
-  if (!/^\/[^\s\\]*$/.test(path) || path.startsWith('//')) return null
-  return path
+  return toConsolePath(item.data?.['actionUrl'])
 }

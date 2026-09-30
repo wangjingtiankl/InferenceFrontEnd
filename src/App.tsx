@@ -37,6 +37,9 @@ const Contracts = lazy(() => import('@/pages/Contracts').then((m) => ({ default:
 const Notifications = lazy(() => import('@/pages/Notifications').then((m) => ({ default: m.Notifications })))
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
 const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ default: m.OrgMembers })))
+const AdminAnnouncements = lazy(
+  () => import('@/pages/AdminAnnouncements').then((m) => ({ default: m.AdminAnnouncements })),
+)
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
 // Component wiring for manifest index routes — Record<NavPath> makes tsc fail if a
@@ -151,6 +154,9 @@ export function App() {
             <Route path="eval/:runId" element={withSuspense(<EvalDetail />)} />
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
+            {/* 运营面不进 ROUTE_MANIFEST（不出现在侧栏/移动导航）——URL 直达，
+                非 operator 会话由后端 admin-guard 的 403 在页内显式呈现。 */}
+            <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />
             {/* 404 留在控制台里（带侧栏/面包屑上下文），未认证则由 Protected 引去 /login。
                 不再全局踢回 `/` — 那会把已登录用户丢到营销首页丢光上下文。 */}
             <Route path="*" element={withSuspense(<NotFound />)} />

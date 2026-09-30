@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
+verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 agent-audience: contract
 paths-scope: backend
 ---
@@ -39,7 +39,7 @@ POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 4
 POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
-* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `28` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `30` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
@@ -234,15 +234,15 @@ Three routes, all field-for-field in the synced `openapi.yaml` (`/quantization/o
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** frontend repo `vite.config.ts` proxies `28` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `30` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
 * **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
 ## 9. Console run modes and surface map
 
-This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock) → `frontend-quickstart.md` §1; container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 28 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
+This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock) → `frontend-quickstart.md` §1; container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 30 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
 
-Console surface → the section that governs it: `Login`/`Register` + `Layout` org switcher → §2.1, §3 · `Models`/`ModelDetail` upload and versions → §7.1 · `Deployments` wizard → §6.1, §7.2 · `Playground` streaming → §2.2, §7.3 · `Training`/`Eval` → §6.2, §7.4 · `Billing` (wallet, top-up, 发票) → §4, §14, §15 · `Notifications` inbox → §16 · `OrgMembers` → §13 · error toasts and disabled CTAs → §4.1–§4.3.
+Console surface → the section that governs it: `Login`/`Register` + `Layout` org switcher → §2.1, §3 · `Models`/`ModelDetail` upload and versions → §7.1 · `Deployments` wizard → §6.1, §7.2 · `Playground` streaming → §2.2, §7.3 · `Training`/`Eval` → §6.2, §7.4 · `Billing` (wallet, top-up, 发票) → §4, §14, §15 · `Notifications` inbox → §16 · `OrgMembers` → §13 · Announcements board (Landing bar, Dashboard 最新动态, pinned banner, `AdminAnnouncements`) → §17 · error toasts and disabled CTAs → §4.1–§4.3.
 
 *Retired 2026-09-30:* the old §10 (Console implementation — the backend's removed `web/` scaffold, now covered by `AGENTS.md` and `docs/deploy.md` §7) and §11 (Checklist for UI — a build-order list for a console that has since shipped; every row is verifiable in `docs/key-files.md`) were folded into this section. Their numbers stay unused here so a stale `§10`/`§11` reference cannot silently land on different content — note that the **backend copy still uses §9–§11 for its own dev-env/console/checklist sections**, so those numbers mean something different there (see §1). §12–§16 are this copy's own and exist in no other file.
 
@@ -300,3 +300,22 @@ Framework `@saaskit/module-notifications-hub` routes, documented field-for-field
 * **The action link is `data.actionUrl`, console-relative.** A notice’s call to action lives in the hub-persisted top-level `data` object as `data.actionUrl`; the hub validates and **drops** `inApp.url`, so that field is never the link (normative rule: backend copy §8.3). The console accepts only `/…` — never `//host/…`, `/\host/…` (browsers collapse `\` to `/`, so it is `//host/…` the moment the href leaves the router), whitespace/control chars, or an absolute URL — and renders anything else as copy-only, so an inbox row can never become a redirect.
 * **Known gaps (backend ticket 35):** the page reads one 50-item page and ignores `nextCursor`, there is no mark-all-read, and nothing writes `archived_at`. The unread nav badge gap is closed — the header `Bell` (`Layout.tsx` → `/notifications`) polls the inbox's `unreadTotal`.
 * **The refill reminder is switched off** (`POOL_REMINDER_ENABLED = false`, 2026-09-26): the seeded `billing.pool_reminder` notice under `VITE_MOCK=true` (see `mock/README.md`) demonstrates the carrier, not live traffic.
+
+## 17. Announcements board (landing bar · dashboard row · pinned banner · `/admin/announcements`)
+
+Platform-level, **org-less** broadcast content (operator-published announcements and promotional activities) — distinct from the §16 inbox, which is per-user, per-org and transactional. Backend module `src/modules/announcements/` (`F:/InferenceAndTrain`), documented field-for-field in `openapi.yaml` (`PublicAnnouncement` / `Announcement` schemas, `announcements` tag). Resource module `src/lib/resources/announcements.ts`; surfaces: `src/pages/Landing.tsx` top bar, `src/pages/Dashboard.tsx` 最新动态 row, `src/components/Layout.tsx` pinned banner, `src/pages/AdminAnnouncements.tsx` management page (routed but absent from `ROUTE_MANIFEST` — URL-addressable only).
+
+| Call | Response `data` | Notes |
+|---|---|---|
+| `GET /announcements` | `{ items: PublicAnnouncement[] }` | **Public, unauthenticated**, per-IP rate-limited. Live rows only (SQL window: `startsAt IS NULL OR startsAt <= now()`, `endsAt IS NULL OR endsAt > now()`), pinned first then `createdAt` desc, capped at 20. Public projection omits `createdBy`/`updatedAt` audit fields. |
+| `GET /admin/announcements` | `{ items: Announcement[] }` | Operator-only via the global `/admin/*` guard — full rows incl. scheduled/expired. 401 anonymous, 403 `admin-guard.NOT_OPERATOR` authenticated non-operator, 403 for everyone when the roster is empty (fail-closed). |
+| `POST /admin/announcements` | `{ entry: Announcement }` (201) | Create. `actionUrl` validated server-side as console-relative (same rule as §16). |
+| `PATCH /admin/announcements/{announcementId}` | `{ entry: Announcement }` | Absent field = unchanged; `null` clears `titleEn/bodyEn/actionUrl/startsAt/endsAt`. Missing row → 404 `announcements.NOT_FOUND`. |
+| `DELETE /admin/announcements/{announcementId}` | `{ deleted: true }` | Missing row → 404 `announcements.NOT_FOUND`. |
+
+* **Non-org resource.** Announcements have no `org_id` and are identical pre/post login — plain tuple keys (`announcementsKeys.public`), never `useOrgQuery`, no `?orgId=`. Landing and console share one query cache.
+* **The action link is `actionUrl`, console-relative — the same whitelist as §16.** `/…` only: no `//host/…`, no `/\host/…`, no whitespace, no absolute URLs (`src/lib/consolePath.ts`, shared with the notifications resource). A rejected value renders as copy-only, never a link — the board can never become an open redirector.
+* **Dismissal is keyed by announcement id, not a boolean.** Landing bar stores the dismissed id in `sessionStorage[SK.landingAnnouncementClosed]` (a stale `'true'` fails open — shows); the pinned console banner stores it in `localStorage[SK.announcementBannerDismissed]` (prefs class, survives account switch). A *new* announcement's id never matches, so fresh content always reappears — "seen once" must not silence the next notice.
+* **Degradation split by surface.** Public side (Landing): fetch failure or an empty board falls back to the static i18n copy — no error state in front of unauthenticated visitors, and the bar's fixed height holds no-CLS. Console side (Dashboard row): the page's own `errorChip` + `refetch` convention; an empty board hides the section entirely (announcements are not an "expected but empty" resource — no EmptyState semantics).
+* **Pinned severity.** Only `pinned` rows escalate to the Layout-level banner (one at a time — first pinned row wins); ordinary rows live in the dashboard row only. The banner is the打扰上限: everything else must stay out of users' faces.
+* **Bilingual fields with zh fallback.** `announcementTitle/Body(item, locale)` pick `titleEn` for `en`, otherwise `titleZh`; `titleEn/bodyEn` are nullable — ops may publish zh-only and the console renders zh everywhere rather than blocking on translation.

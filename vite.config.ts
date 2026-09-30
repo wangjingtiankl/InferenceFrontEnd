@@ -80,6 +80,11 @@ export default defineConfig(({ mode }) => {
         // bypassHtml treatment as /notifications so document navigations fall
         // through to the SPA while /catalog API fetches still proxy.
         '/catalog': { target: 'http://localhost:3000', bypass: bypassHtml },
+        // /announcements is the public platform board (unauthenticated GET);
+        // /admin hosts the operator API AND the SPA page /admin/announcements —
+        // bypassHtml keeps document navigations on the SPA while fetches proxy.
+        '/announcements': { target: 'http://localhost:3000', bypass: bypassHtml },
+        '/admin': { target: 'http://localhost:3000', bypass: bypassHtml },
       },
     },
     build: {

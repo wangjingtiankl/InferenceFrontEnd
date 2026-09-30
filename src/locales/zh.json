@@ -432,6 +432,11 @@
       "waitingHint": "等待部署就绪",
       "blockedLabel": "等待部署恢复",
       "blockedHint": "上游部署失败，恢复后即可体验"
+    },
+    "updates": {
+      "title": "最新动态",
+      "regionLabel": "最新动态",
+      "count": "{{count}} 条"
     }
   },
   "empty": {
@@ -2600,6 +2605,54 @@
     },
     "errors": {
       "failedToLoad": "模型目录加载失败"
+    }
+  },
+  "announcements": {
+    "kind": {
+      "activity": "活动",
+      "announcement": "公告"
+    },
+    "cta": "去看看",
+    "pinned": "置顶",
+    "dismiss": "关闭公告",
+    "bannerLabel": "平台公告",
+    "window": {
+      "scheduled": "未开始",
+      "live": "进行中",
+      "expired": "已过期"
+    },
+    "form": {
+      "kind": "类型",
+      "actionUrl": "跳转链接",
+      "actionUrlHint": "仅站内路径，如 /billing?topup=19.00",
+      "titleZh": "中文标题",
+      "bodyZh": "中文正文",
+      "titleEn": "英文标题（可选）",
+      "bodyEn": "英文正文（可选）",
+      "startsAt": "开始时间",
+      "endsAt": "结束时间",
+      "windowHint": "留空立即生效；结束留空长期有效",
+      "pinned": "置顶",
+      "pinnedHint": "置顶条目可升级为控制台全局横幅",
+      "pinnedLabel": "置顶此条",
+      "saveFailed": "保存失败"
+    },
+    "admin": {
+      "title": "平台公告",
+      "description": "面向落地页与控制台的平台公告板 · 运营发布，无需发版",
+      "new": "新建公告",
+      "publish": "发布",
+      "save": "保存",
+      "edit": "编辑",
+      "delete": "删除",
+      "pin": "置顶",
+      "unpin": "取消置顶",
+      "deleteTitle": "删除公告",
+      "deleteDesc": "确定删除「{{title}}」？所有展示面立即消失，不可恢复。",
+      "notOperator": "当前账号不在运营名单内，无权管理平台公告。",
+      "loadFailed": "公告加载失败",
+      "listLabel": "公告列表",
+      "empty": "暂无公告，上方表单可直接发布第一条。"
     }
   }
 }

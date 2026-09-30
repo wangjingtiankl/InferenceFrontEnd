@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 agent-audience: context
 ---
 
@@ -22,7 +22,7 @@ Key:     sk-… for POST /v1/* — transmit out-of-band, never commit it
 Prod is same-origin and scale-to-zero. Ask the owner for the current seeded org/model; do not rely on demo email credentials. A first inference may return `503 + Retry-After` while a deployment wakes, then converge to `200`. `curl https://togence.com/ready` → `{"status":"ok"}`.
 
 ### B. Local full stack (backend repo)
-Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm dev` :3000) — follow that repo's runbook. Console side: `pnpm dev` in this repo (:5173, `VITE_MOCK="false"`) proxies the 28 API prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned uploads need real S3/MinIO even locally — the backend storage mock's presigned host is not reachable.
+Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm dev` :3000) — follow that repo's runbook. Console side: `pnpm dev` in this repo (:5173, `VITE_MOCK="false"`) proxies the 30 API prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned uploads need real S3/MinIO even locally — the backend storage mock's presigned host is not reachable.
 
 ### C. Frontend-embedded mock (recommended for UI work — zero setup, everything clickable)
 ```bash
@@ -30,7 +30,7 @@ Backend + PG run in `InferenceAndTrain` (Docker PG → `pnpm db:setup` → `pnpm
 cp .env.example .env            # ensure VITE_MOCK="true"
 pnpm dev                        # :5173 — banner prints demo credentials
 ```
-`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 28 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, the notifications inbox (`/notifications/inbox*`, with a seeded `billing.pool_reminder` notice whose `data.actionUrl` makes the action link demoable), and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
+`mock/` (Vite plugin, `VITE_MOCK=true`) serves all 30 prefixes in-process: cookie auth (incl. `/auth/phone/*` OTP login/register and `/auth/refresh` — send-code returns a mock-only `devCode` field with the code, since there is no SMS channel; see contract §2.3), org isolation, upload (presigned PUT sink), deployment/training state machines, billing, observability, the notifications inbox (`/notifications/inbox*`, with a seeded `billing.pool_reminder` notice whose `data.actionUrl` makes the action link demoable), the announcements board (`/announcements` public + `/admin/announcements` CRUD — three seeded rows cover the pinned-CTA/plain/scheduled branches), and `/v1/*` SSE inference with cold-start (inference on `llama-cold` → `503` + auto-retry) and rate-limit triggers (prompt containing `/429` or `/quota`). Demo login `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`. In-memory state resets on dev-server restart. Full details + fidelity notes: `mock/README.md`.
 
 ## 2. Minimal integration test (copy-paste)
 

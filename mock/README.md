@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-27
-verified-against: ed79b8305c77579cf13bcfd2ac72126aaaae6f0f
+last-verified: 2026-09-30
+verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 agent-audience: context
 ---
 
@@ -33,6 +33,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
 | Eval runs | two `completed` (contains-scored + judge-scored, fine-tune vs base, full comparison reports), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
 | Notifications | one `billing.pool_reminder` notice (`ntf_poolreminder0000000`, unread) carrying `data.actionUrl: /billing?topup=19.00` — the row that makes the inbox's action link demoable |
+| Announcements | three board rows: `ann_launchpromo000000000` (pinned `activity`, live, CTA `/billing?topup=19.00` — feeds the landing bar, Dashboard 最新动态 and the console pinned banner), `ann_maintenance00000000` (plain live announcement), `ann_scheduled000000000` (window opens in a week — admin-only until then, proves the live-window filter) |
 
 State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the dev server also re-seeds.
 
@@ -79,7 +80,9 @@ mock/
     ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
     ├── acquisition.ts  /acquisition/launch-grant (ADR-0037 ¥50 launch grant, per-org idempotent)
+    ├── announcements.ts /announcements (public board) + /admin/announcements (operator CRUD;
+    │                    the roster 403 is not modeled — any signed-in user is an operator)
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 
-Tests: `mock/contract.test.ts` (wire shapes vs the console's own envelope peel + resource digs), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).
+Tests: `mock/contract.test.ts` (wire shapes vs the console's own envelope peel + resource digs), `mock/announcements.test.ts` (public board live-window/order + admin CRUD + CTA-path whitelist), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).

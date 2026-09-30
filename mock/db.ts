@@ -395,6 +395,26 @@ export type NotificationRow = {
   createdAt: string
 }
 
+// platform announcements mirror — the backend's announcements module rows.
+// Platform-level broadcast board: deliberately NO orgId (identical for every
+// reader incl. unauthenticated landing visitors). startsAt/endsAt form the
+// publish window (NULL start = live now, NULL end = permanent).
+export type AnnouncementRow = {
+  id: string
+  kind: 'activity' | 'announcement'
+  pinned: boolean
+  titleZh: string
+  bodyZh: string
+  titleEn: string | null
+  bodyEn: string | null
+  actionUrl: string | null
+  startsAt: string | null
+  endsAt: string | null
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
 export type Db = {
   users: UserRow[]
   orgs: OrgRow[]
@@ -422,6 +442,7 @@ export type Db = {
   contractBalanceEntries: ContractBalanceEntryRow[]
   launchGrants: LaunchGrantRow[]
   notifications: NotificationRow[]
+  announcements: AnnouncementRow[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
   now: () => number
@@ -494,6 +515,7 @@ export function createDb(now: () => number = Date.now): Db {
     contractBalanceEntries: [],
 
     notifications: [],
+    announcements: [],
     auditEvents: [],
     webhooks: [],
     now,

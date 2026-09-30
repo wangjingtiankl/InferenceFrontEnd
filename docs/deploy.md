@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-09-30
-verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
+verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 ---
 
 # Deploy & Ops — Togence console
@@ -19,7 +19,7 @@ topology and ops checklist**.
 ```
 browser ──TLS──> [TLS terminator] ──HTTP──> frontend nginx :80 ──> static SPA
                                                     │
-                                                    └─> 28 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
+                                                    └─> 30 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
                                                                                   └─> PG / S3 / GPU
 ```
 
@@ -39,13 +39,13 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 - **Upstream resolves at request time**, not startup: `resolver 127.0.0.11`
   (Docker embedded DNS) + `set $backend` + `proxy_pass $backend`. Unresolvable
   upstream → `502`, not an nginx emerg exit; backend may start after frontend.
-- **API location**: `^/(28 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
+- **API location**: `^/(30 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
   `/models?x`, `/ready`, `/health`) proxy correctly instead of falling into the
   SPA fallback.
 - **Accept-based bypass**: requests with `Accept: text/html` to API prefixes are
   rewritten to `/index.html` (mirrors vite `bypassHtml`) — SPA routes colliding
   with prefixes (`/models`, `/deployments`, `/billing`, `/api-keys`,
-  `/datasets`, `/training`, `/eval`, `/observability`) survive browser refresh.
+  `/datasets`, `/training`, `/eval`, `/observability`, `/admin`) survive browser refresh.
 - **SSE**: `proxy_buffering off` + `proxy_cache off` + `proxy_read_timeout 300s`.
   Any additional proxy in front must not buffer either, or SSE stalls.
 - **Healthcheck**: `wget -qO- http://127.0.0.1/ready` — goes through the proxy to

@@ -39,6 +39,7 @@ tags:
   - name: HubImport
   - name: Observability
   - name: Notifications
+  - name: Announcements
 
 securitySchemes:
   cookieAuth:
@@ -245,6 +246,43 @@ components:
         perMillionTokensCents: { type: integer }
         status: { type: string, enum: [provisioning, warm, cold, paused] }
         sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    # ── Platform announcements board ──
+    PublicAnnouncement:
+      type: object
+      description: "Reader-facing announcement — the fields the landing bar / console dashboard / banner render. Operator internals (createdBy, updatedAt) never appear here."
+      required: [id, kind, pinned, titleZh, bodyZh, titleEn, bodyEn, actionUrl, startsAt, endsAt, createdAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [activity, announcement], description: "activity = promotional campaign; announcement = platform notice" }
+        pinned: { type: boolean, description: "Pinned rows lead the list and are eligible for the console's global banner" }
+        titleZh: { type: string }
+        bodyZh: { type: string }
+        titleEn: { type: string, nullable: true, description: "NULL = no English copy; the console falls back to zh" }
+        bodyEn: { type: string, nullable: true }
+        actionUrl: { type: string, nullable: true, description: "Console-relative CTA path only (e.g. /billing?topup=19.00) — absolute/protocol-relative URLs are refused at write time" }
+        startsAt: { type: string, format: date-time, nullable: true, description: "Publish window start; NULL = live now" }
+        endsAt: { type: string, format: date-time, nullable: true, description: "Publish window end; NULL = permanent" }
+        createdAt: { type: string, format: date-time }
+
+    Announcement:
+      type: object
+      description: "Operator-facing announcement row — the full row including audit fields"
+      required: [id, kind, pinned, titleZh, bodyZh, titleEn, bodyEn, actionUrl, startsAt, endsAt, createdBy, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [activity, announcement] }
+        pinned: { type: boolean }
+        titleZh: { type: string }
+        bodyZh: { type: string }
+        titleEn: { type: string, nullable: true }
+        bodyEn: { type: string, nullable: true }
+        actionUrl: { type: string, nullable: true }
+        startsAt: { type: string, format: date-time, nullable: true }
+        endsAt: { type: string, format: date-time, nullable: true }
+        createdBy: { type: string, description: "Operator user id that published the row" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -1975,3 +2013,81 @@ paths:
                     required: [read]
                     properties: { read: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
+
+  # ── Announcements (product module — platform broadcast board; the public
+  # list is read by the landing page AND the console, the /admin surface is
+  # operator-only via the global admin-guard) ──
+  /announcements:
+    get:
+      tags: [Announcements]
+      summary: "The live platform board — announcements where the publish window is open (starts_at IS NULL OR <= now; ends_at IS NULL OR > now), pinned first then newest, capped at 20. UNAUTHENTICATED (per-IP rate limited): the landing page reads it before login. No orgId — the board is platform-level, identical for every reader."
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicAnnouncement" } } } } } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /admin/announcements:
+    get:
+      tags: [Announcements]
+      summary: "Operator: every announcement row including not-yet-live and expired (admin-guarded /admin/*)"
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Announcement" } } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Announcements]
+      summary: "Operator: publish an announcement — titleZh required; the English pair, actionUrl and the window are optional. actionUrl accepts console-relative paths only."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titleZh]
+              properties:
+                kind: { type: string, enum: [activity, announcement], default: announcement }
+                pinned: { type: boolean, default: false }
+                titleZh: { type: string }
+                bodyZh: { type: string }
+                titleEn: { type: string, nullable: true }
+                bodyEn: { type: string, nullable: true }
+                actionUrl: { type: string, nullable: true, description: "Console-relative path only (/…); absolute and protocol-relative URLs refused" }
+                startsAt: { type: string, format: date-time, nullable: true }
+                endsAt: { type: string, format: date-time, nullable: true }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/Announcement" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/announcements/{announcementId}:
+    patch:
+      tags: [Announcements]
+      summary: "Operator: update any content/window/pin field; explicit null clears a nullable column, absent leaves it"
+      parameters: [{ name: announcementId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [activity, announcement] }
+                pinned: { type: boolean }
+                titleZh: { type: string }
+                bodyZh: { type: string }
+                titleEn: { type: string, nullable: true }
+                bodyEn: { type: string, nullable: true }
+                actionUrl: { type: string, nullable: true }
+                startsAt: { type: string, format: date-time, nullable: true }
+                endsAt: { type: string, format: date-time, nullable: true }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/Announcement" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Announcements]
+      summary: "Operator: hard-delete the row — it leaves every surface on the next read"
+      parameters: [{ name: announcementId, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }

@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-09-28
-verified-against: 1be3e543d5ffa65ffb549dc717dca0502d8f61c8
+last-verified: 2026-09-30
+verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 ---
 
 # Landing copy policy
@@ -25,7 +25,7 @@ verified-against: 1be3e543d5ffa65ffb549dc717dca0502d8f61c8
 |---|---|---|
 | hero | 上传模型 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET` |
 | hero 徽章 | 兼容 OpenAI / Anthropic · 按团队隔离 · 上传内容归属你 | `/v1/messages` 在 openapi 里 |
-| 公告栏 | ¥50 赠送额度（30 天 / 非充值余额） | §3 |
+| 公告栏（兜底文案） | ¥50 赠送额度（30 天 / 非充值余额）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 权重可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
@@ -73,7 +73,7 @@ verified-against: 1be3e543d5ffa65ffb549dc717dca0502d8f61c8
 
     pnpm typecheck && npx vitest run    # src/i18n/locale.test.ts 守 en/zh key 对称与非空值
     pnpm check:tokens
-    VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏首句=赠送、
+    VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏=pinned 公告（mock seed 同为 ¥50 口径；空板时回退本表兜底文案）、
                                          # hero 徽章单行不截断、FAQ a2 三段、复制出的 curl 可跑
 
 未决：证明段素材、`landing.hero.metrics.deploy10x` 的实测数字、线上 API host 复核。

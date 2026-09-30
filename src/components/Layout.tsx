@@ -17,8 +17,10 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRow, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, NAV_GROUPS, NAV_ITEMS } from '@/lib/nav'
 import { formatApiError } from '@/lib/api'
+import { useQuery } from '@tanstack/react-query'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
+import { announcementsKeys, announcementTitle, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
 import { Bell, ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
@@ -38,7 +40,7 @@ const pillRailBase =
 const NOTIFICATIONS_POLL_MS = 30_000
 
 export function Layout() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const tr = t as unknown as (k: string, o?: Record<string, unknown>) => string
   const { user, logout } = useAuth()
   const { orgs, activeOrgId, switchOrg, createOrg, refresh } = useOrg()
@@ -145,6 +147,35 @@ export function Layout() {
     { pollMs: NOTIFICATIONS_POLL_MS },
   )
   const unreadCount = inboxQ.data?.unreadTotal ?? 0
+
+  // 置顶公告横幅 —— 只有 pinned 条目配得上 Layout 级打断（公告板的普通内容住
+  // Dashboard 区块/Landing 顶条）。关闭态存公告 id（localStorage）：新置顶公告
+  // 仍会冒出来，关过的不会再来烦。共享 announcementsKeys.public 缓存。
+  const announcementsQ = useQuery({
+    queryKey: announcementsKeys.public,
+    queryFn: fetchPublicAnnouncements,
+    staleTime: 5 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  })
+  const pinnedAnnouncement = announcementsQ.data?.find((a) => a.pinned) ?? null
+  const [bannerDismissedId, setBannerDismissedId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(SK.announcementBannerDismissed)
+    } catch {
+      return null
+    }
+  })
+  const bannerVisible = pinnedAnnouncement !== null && bannerDismissedId !== pinnedAnnouncement.id
+  const dismissBanner = () => {
+    if (!pinnedAnnouncement) return
+    setBannerDismissedId(pinnedAnnouncement.id)
+    try {
+      localStorage.setItem(SK.announcementBannerDismissed, pinnedAnnouncement.id)
+    } catch {
+      // storage unavailable — the banner simply returns next session
+    }
+  }
 
   // 手机注册用户的 email 是合成的 `${phone}@phone.local`(mock 与 module-auth 同一约定)—
   // 不当身份展示;优先显示姓名,否则把合成域名剥掉还原手机号。
@@ -345,6 +376,39 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {/* 置顶公告横幅 — pinned 条目的唯一打断面；同款 hairline/raised/mono 词汇，
+          行动链接只收 console 相对路径（announcementActionPath 已过滤）。 */}
+      {bannerVisible && pinnedAnnouncement ? (
+        <div
+          role="region"
+          aria-label={t('announcements.bannerLabel')}
+          className="border-b border-enterprise-border bg-enterprise-raised"
+        >
+          <div className="mx-auto flex w-full max-w-[1280px] min-w-0 items-center gap-3 px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:px-6 2xl:max-w-[1650px]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-enterprise-text">
+              {announcementTitle(pinnedAnnouncement, i18n.language ?? 'zh')}
+            </span>
+            {announcementActionPath(pinnedAnnouncement) ? (
+              <Link
+                to={announcementActionPath(pinnedAnnouncement)!}
+                className="hidden shrink-0 text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline"
+              >
+                {t('announcements.cta')}
+              </Link>
+            ) : null}
+            <IconButton
+              onClick={dismissBanner}
+              size="sm"
+              aria-label={t('announcements.dismiss')}
+              className="shrink-0 text-enterprise-subtle hover:text-enterprise-text"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </IconButton>
+          </div>
+        </div>
+      ) : null}
 
       {/* outer enterprise shell — border-enterprise-border max-w-[1280px], gap-px bg-enterprise-border */}
       <div className="mx-auto flex w-full max-w-[1280px] gap-px bg-enterprise-border border-x border-b border-enterprise-border max-lg:border-x-0 max-lg:border-b-0 2xl:max-w-[1650px]">

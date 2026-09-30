@@ -5815,6 +5815,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The live platform board — announcements where the publish window is open (starts_at IS NULL OR <= now; ends_at IS NULL OR > now), pinned first then newest, capped at 20. UNAUTHENTICATED (per-IP rate limited): the landing page reads it before login. No orgId — the board is platform-level, identical for every reader. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["PublicAnnouncement"][];
+                        };
+                    };
+                };
+                429: components["responses"]["RateLimited"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operator: every announcement row including not-yet-live and expired (admin-guarded /admin/*) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Announcement"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Operator: publish an announcement — titleZh required; the English pair, actionUrl and the window are optional. actionUrl accepts console-relative paths only. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @default announcement
+                         * @enum {string}
+                         */
+                        kind?: "activity" | "announcement";
+                        /** @default false */
+                        pinned?: boolean;
+                        titleZh: string;
+                        bodyZh?: string;
+                        titleEn?: string | null;
+                        bodyEn?: string | null;
+                        /** @description Console-relative path only (/…); absolute and protocol-relative URLs refused */
+                        actionUrl?: string | null;
+                        /** Format: date-time */
+                        startsAt?: string | null;
+                        /** Format: date-time */
+                        endsAt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry?: components["schemas"]["Announcement"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/announcements/{announcementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Operator: hard-delete the row — it leaves every surface on the next read */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    announcementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deleted?: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Operator: update any content/window/pin field; explicit null clears a nullable column, absent leaves it */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    announcementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind?: "activity" | "announcement";
+                        pinned?: boolean;
+                        titleZh?: string;
+                        bodyZh?: string;
+                        titleEn?: string | null;
+                        bodyEn?: string | null;
+                        actionUrl?: string | null;
+                        /** Format: date-time */
+                        startsAt?: string | null;
+                        /** Format: date-time */
+                        endsAt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entry?: components["schemas"]["Announcement"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5993,6 +6198,58 @@ export interface components {
             /** @enum {string} */
             status: "provisioning" | "warm" | "cold" | "paused";
             sortOrder: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description Reader-facing announcement — the fields the landing bar / console dashboard / banner render. Operator internals (createdBy, updatedAt) never appear here. */
+        PublicAnnouncement: {
+            id: string;
+            /**
+             * @description activity = promotional campaign; announcement = platform notice
+             * @enum {string}
+             */
+            kind: "activity" | "announcement";
+            /** @description Pinned rows lead the list and are eligible for the console's global banner */
+            pinned: boolean;
+            titleZh: string;
+            bodyZh: string;
+            /** @description NULL = no English copy; the console falls back to zh */
+            titleEn: string | null;
+            bodyEn: string | null;
+            /** @description Console-relative CTA path only (e.g. /billing?topup=19.00) — absolute/protocol-relative URLs are refused at write time */
+            actionUrl: string | null;
+            /**
+             * Format: date-time
+             * @description Publish window start; NULL = live now
+             */
+            startsAt: string | null;
+            /**
+             * Format: date-time
+             * @description Publish window end; NULL = permanent
+             */
+            endsAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description Operator-facing announcement row — the full row including audit fields */
+        Announcement: {
+            id: string;
+            /** @enum {string} */
+            kind: "activity" | "announcement";
+            pinned: boolean;
+            titleZh: string;
+            bodyZh: string;
+            titleEn: string | null;
+            bodyEn: string | null;
+            actionUrl: string | null;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            /** @description Operator user id that published the row */
+            createdBy: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

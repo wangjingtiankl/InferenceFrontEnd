@@ -432,6 +432,11 @@
       "waitingHint": "Waiting for deployment to be ready",
       "blockedLabel": "Awaiting deployment",
       "blockedHint": "Deployment failed — restore it to try this step"
+    },
+    "updates": {
+      "title": "Latest updates",
+      "regionLabel": "Latest updates",
+      "count": "{{count}} items"
     }
   },
   "empty": {
@@ -2600,6 +2605,54 @@
     },
     "errors": {
       "failedToLoad": "Failed to load the model catalog"
+    }
+  },
+  "announcements": {
+    "kind": {
+      "activity": "Activity",
+      "announcement": "Announcement"
+    },
+    "cta": "View",
+    "pinned": "Pinned",
+    "dismiss": "Dismiss announcement",
+    "bannerLabel": "Platform announcement",
+    "window": {
+      "scheduled": "Scheduled",
+      "live": "Live",
+      "expired": "Ended"
+    },
+    "form": {
+      "kind": "Type",
+      "actionUrl": "CTA link",
+      "actionUrlHint": "Console-relative path only, e.g. /billing?topup=19.00",
+      "titleZh": "Title (zh)",
+      "bodyZh": "Body (zh)",
+      "titleEn": "Title (en, optional)",
+      "bodyEn": "Body (en, optional)",
+      "startsAt": "Starts at",
+      "endsAt": "Ends at",
+      "windowHint": "Empty start = live now; empty end = permanent",
+      "pinned": "Pinned",
+      "pinnedHint": "Pinned rows may surface as the console-wide banner",
+      "pinnedLabel": "Pin this item",
+      "saveFailed": "Save failed"
+    },
+    "admin": {
+      "title": "Announcements",
+      "description": "The platform board shown on the landing page and console · operator-managed, no deploy needed",
+      "new": "New announcement",
+      "publish": "Publish",
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "deleteTitle": "Delete announcement",
+      "deleteDesc": "Delete \"{{title}}\"? It disappears from every surface immediately.",
+      "notOperator": "This account is not on the operator roster and cannot manage platform announcements.",
+      "loadFailed": "Failed to load announcements",
+      "listLabel": "Announcement list",
+      "empty": "No announcements yet — the form above publishes the first."
     }
   }
 }

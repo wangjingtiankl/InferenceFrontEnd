@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   Terminal,
@@ -35,6 +36,7 @@ import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 
 import { markAcquisitionEntry } from '@/lib/acquisition'
+import { announcementsKeys, announcementTitle, announcementBody, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -317,11 +319,24 @@ export function Landing() {
   const [contactOpen, setContactOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [announcementClosed, setAnnouncementClosed] = useState(() => {
+  // 公告条内容来自平台公告板（公开端点，登录前可读）。失败/为空静默回退到
+  // 静态文案 —— 落地页不在访客面前亮错误态。staleTime 给足：公告是天级变更。
+  const announcementsQ = useQuery({
+    queryKey: announcementsKeys.public,
+    queryFn: fetchPublicAnnouncements,
+    staleTime: 5 * 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  })
+  const topAnnouncement = announcementsQ.data?.[0] ?? null
+
+  // 关闭态记被关公告的 id —— 新公告（不同 id）下次照常出现；无公告回退
+  // 静态文案时哨兵值 'static' 维持旧的"本 session 关过不再见"行为。
+  const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string | null>(() => {
     try {
-      return typeof window !== 'undefined' ? window.sessionStorage.getItem(SK.landingAnnouncementClosed) === 'true' : false
+      return typeof window !== 'undefined' ? window.sessionStorage.getItem(SK.landingAnnouncementClosed) : null
     } catch {
-      return false
+      return null
     }
   })
 
@@ -331,13 +346,18 @@ export function Landing() {
   }, [refresh])
 
   const closeAnnouncement = () => {
-    setAnnouncementClosed(true)
+    const key = topAnnouncement?.id ?? 'static'
+    setDismissedAnnouncement(key)
     try {
-      window.sessionStorage.setItem(SK.landingAnnouncementClosed, 'true')
+      window.sessionStorage.setItem(SK.landingAnnouncementClosed, key)
     } catch {
       // ignore
     }
   }
+
+  const announcementVisible = topAnnouncement
+    ? dismissedAnnouncement !== topAnnouncement.id
+    : dismissedAnnouncement !== 'static'
 
   // 注册 CTA 归因：点注册时记下入口渠道与来源，供新组织落成后认领赠送额度。
   // 已登录时这些 CTA 跳控制台，不记 —— 不替既有组织重复触发认领。
@@ -399,18 +419,46 @@ export function Landing() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-enterprise-bg text-enterprise-text antialiased">
       <div className="mx-auto max-w-[1280px] border-x border-enterprise-border bg-enterprise-bg">
-        {/* 公告栏 — 移动端只保留一句并整体截断，关闭按钮按惯例置于右侧 */}
-        {!announcementClosed ? (
+        {/* 公告栏 — 移动端只保留一句并整体截断，关闭按钮按惯例置于右侧。
+            有运营公告时渲染置顶条目（kind 徽章 + 标题 + 可选 CTA），否则沿用
+            静态文案兜底；同一容器两种内容高度相近，不引入 CLS。 */}
+        {announcementVisible ? (
           <div className="flex min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted">
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
-              <span className="inline-flex shrink-0 items-center gap-1.5">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
-                <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
-              </span>
-              <span className="hidden text-enterprise-dim sm:inline" aria-hidden="true">·</span>
-              <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-              <span className="hidden text-enterprise-dim md:inline" aria-hidden="true">·</span>
-              <span className="hidden truncate md:inline">{t('landing.supportedModels')}</span>
+              {topAnnouncement ? (
+                <>
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+                    <span className="text-enterprise-dim">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
+                    <span className="truncate text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
+                  </span>
+                  {announcementBody(topAnnouncement, i18n.language ?? 'zh') ? (
+                    <>
+                      <span className="hidden text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                      <span className="hidden truncate sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
+                    </>
+                  ) : null}
+                  {announcementActionPath(topAnnouncement) ? (
+                    <Link
+                      to={announcementActionPath(topAnnouncement)!}
+                      className="hidden shrink-0 text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo md:inline"
+                    >
+                      {t('announcements.cta')}
+                    </Link>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+                    <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
+                  </span>
+                  <span className="hidden text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                  <span className="hidden sm:inline">{t('landing.coldStart')}</span>
+                  <span className="hidden text-enterprise-dim md:inline" aria-hidden="true">·</span>
+                  <span className="hidden truncate md:inline">{t('landing.supportedModels')}</span>
+                </>
+              )}
             </div>
             <button
               type="button"

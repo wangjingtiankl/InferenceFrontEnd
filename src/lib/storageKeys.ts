@@ -28,8 +28,15 @@ export const SK = {
   deployExpert: `${NS}deploy-expert`,
   trainingAdvanced: `${NS}training-advanced`,
   playgroundAdvanced: `${NS}playground-advanced`,
-  /** sessionStorage — landing announcement dismissed for this tab session. */
+  /** sessionStorage — id of the announcement dismissed on landing this tab
+   *  session (was 'true' pre-board: a stale 'true' simply never matches a
+   *  real id, so the old shape fails open to "show" — no migration needed
+   *  for a session-scoped key). */
   landingAnnouncementClosed: `${NS}landing-announcement`,
+  /** localStorage — id of the pinned announcement the user dismissed from
+   *  the console banner; a NEW pinned announcement reappears (its id never
+   *  matches the stored one). Prefs class — survives account switch. */
+  announcementBannerDismissed: `${NS}announcement-banner`,
   acquisitionEntry: `${NS}acq-entry`,
   acquisitionSource: `${NS}acq-source`,
   storeVersion: `${NS}store-version`,
