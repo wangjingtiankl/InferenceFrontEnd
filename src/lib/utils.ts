@@ -11,14 +11,14 @@ export function slugify(input: string): string {
     .slice(0, 48)
 }
 
+import { apiKeyKey } from './storageKeys'
+
 // Gateway keys are bearer credentials independent of the session cookie —
 // keep them sessionStorage-scoped (die with the tab), one flat key per org,
 // and only ever written by explicit Save / key creation, never implicitly on run.
-const API_KEY_PREFIX = 'inference_api_key:'
-
 export function getStoredApiKey(orgId: string): string | null {
   try {
-    return sessionStorage.getItem(API_KEY_PREFIX + orgId)
+    return sessionStorage.getItem(apiKeyKey(orgId))
   } catch {
     return null
   }
@@ -26,7 +26,7 @@ export function getStoredApiKey(orgId: string): string | null {
 
 export function setStoredApiKey(orgId: string, key: string): void {
   try {
-    sessionStorage.setItem(API_KEY_PREFIX + orgId, key)
+    sessionStorage.setItem(apiKeyKey(orgId), key)
   } catch {
     // ignore quota
   }
@@ -34,7 +34,7 @@ export function setStoredApiKey(orgId: string, key: string): void {
 
 export function removeStoredApiKey(orgId: string): void {
   try {
-    sessionStorage.removeItem(API_KEY_PREFIX + orgId)
+    sessionStorage.removeItem(apiKeyKey(orgId))
   } catch {
     // ignore
   }

@@ -140,6 +140,9 @@ export function reportClientEvent(input: ClientEventInput): void {
       httpStatus: input.httpStatus,
       userAgent: navigator.userAgent.slice(0, 300),
       occurredAtMs: now,
+      // Build identity (vite define → SOURCE_COMMIT at image build) — a crash
+      // report without a build can't be attributed to a deploy.
+      buildId: typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev',
       extra: input.extra,
     }
     send(payload)

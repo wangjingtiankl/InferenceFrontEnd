@@ -21,7 +21,10 @@ export function Login() {
   const { login } = useAuth()
   const nav = useNavigate()
   const location = useLocation() as { state?: { email?: string; from?: string } }
-  const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === 'true' || import.meta.env.DEV
+  // 预填演示账号只在能验证它们的环境里成立：显式 VITE_DEMO，或 dev+mock；
+  // 一个 dev-mode build 误进生产时不再预填一对打不进真后端的假凭据。
+  const mockOn = ['true', '1', 'on', 'yes'].includes(String(import.meta.env.VITE_MOCK ?? '').toLowerCase())
+  const isDemo = import.meta.env.VITE_DEMO === 'true' || (import.meta.env.DEV && mockOn)
   const [email, setEmail] = useState((location.state?.email as string) || (isDemo ? 'test@example.com' : ''))
   const [password, setPassword] = useState(isDemo ? 'Test1234!' : '')
   const [err, setErr] = useState<{ message: string; debug?: string } | null>(null)

@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
 agent-audience: constraint
 ---
 
@@ -237,7 +237,7 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 ### Navigation
 - **Shell:** `Layout.tsx` — `min-h-screen bg-enterprise-bg text-enterprise-text`, sticky header `min-h-[55px] border-b border-enterprise-border`, rail `w-[220px] border-r border-enterprise-border` (desktop `lg:`), bottom `fixed border-t` (mobile: first 5 primary + More drawer). No floating nav, no glass.
 - **Style:** `pillLinkBase` / `pillRailBase` — `inline-flex h-10 border border-transparent px-3 font-mono text-sm font-medium tracking-tight`, zero radius. Default `text-enterprise-muted`; hover `border-enterprise-border text-enterprise-text`; **active** `border-enterprise-indigo bg-enterprise-indigo text-white` (the one indigo fill). Focus ring `ring-2 ring-enterprise-indigo ring-offset-2 ring-offset-enterprise-bg`.
-- **Header affordances:** `HealthProbe` dot (30s `GET /ready`), `CommandPalette` (`Cmd+K`), org `<select>`, create-org `+` popover, then the user `DropdownMenu` (avatar initial + name ⌄) — theme/language pills and logout live inside it, keeping one visual weight per control cluster. Sidebar `NAV_GROUPS` headings are collapsible chevron buttons, state persisted in `localStorage.nav:collapsed`.
+- **Header affordances:** `HealthProbe` dot (30s `GET /ready`), `CommandPalette` (`Cmd+K`), org `<select>`, create-org `+` popover, then the user `DropdownMenu` (avatar initial + name ⌄) — theme/language pills and logout live inside it, keeping one visual weight per control cluster. Sidebar `NAV_GROUPS` headings are collapsible chevron buttons, state persisted in `localStorage["togence:nav-collapsed"]`.
 - **Floating menus:** `DropdownMenu`/`DropdownMenuContent`/`DropdownMenuItem` (`ui/dropdown-menu.tsx`) — anchored panel (no portal), `role=menu`/`menuitem`, Esc + outside-pointer close, `shadow-hairline`. `UsageMeter` (`ui/usage-meter.tsx`) is the quota-row recipe: label + `used / limit` mono pair + `h-1` track, neutral fill until `warnAt` (0.8) → warning, ≥1 → danger.
 - **Mobile:** Primary 5 + `MoreHorizontal` overflow drawer; org switcher in header with `CopyableId`.
 

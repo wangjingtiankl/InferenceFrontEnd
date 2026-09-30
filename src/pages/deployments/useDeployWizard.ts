@@ -11,6 +11,7 @@ import { gpuKeys, fetchGpuCatalogEntries, fetchGpuCatalogObject, type GpuCatalog
 import { planSizing, validateOverride, fetchMonthlyQuote, type MonthlyQuote } from '@/lib/resources/sizing'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { SK } from '@/lib/storageKeys'
 import type { DeploymentPlan, DetectionResult, Model, ModelVersion } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
@@ -55,7 +56,7 @@ export function useDeployWizard() {
   })
   const [expertMode, setExpertMode] = useState<boolean>(() => {
     try {
-      return typeof window !== 'undefined' ? localStorage.getItem('deployments_expert') === 'true' : false
+      return typeof window !== 'undefined' ? localStorage.getItem(SK.deployExpert) === 'true' : false
     } catch {
       return false
     }
@@ -65,7 +66,7 @@ export function useDeployWizard() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('deployments_expert', String(expertMode))
+      localStorage.setItem(SK.deployExpert, String(expertMode))
     } catch {
       // ignore
     }

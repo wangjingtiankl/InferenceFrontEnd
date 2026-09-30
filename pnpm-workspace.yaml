@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+# jsdom (vitest chain) pins undici <8.10.2 — 11 patched advisories. Test-only
+# dep, but pin the patched line anyway so `pnpm audit` stays a clean gate.
+overrides:
+  undici: '>=8.10.2'

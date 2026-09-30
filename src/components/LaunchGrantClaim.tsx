@@ -16,7 +16,7 @@ import {
  * Claims the org's ¥50 launch grant once, on the org's first authenticated
  * interaction (ADR-0037 decision 4 — the openapi wording). Renders nothing and
  * blocks nothing: it fires once per org per browser regardless of how the
- * session started (an arrival with no `acquisition:entry` marker — fresh
+ * session started (an arrival with no `togence:acq-entry` marker — fresh
  * browser, API-created org — claims as channel 'unknown'), and is fully
  * silent on transport failure — signup success never depends on it, and a
  * refusal is a 200 decision that maps to a calm notice, never an error.

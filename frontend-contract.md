@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
 agent-audience: contract
 paths-scope: backend
 ---
@@ -90,7 +90,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 
 ## 3. Org & tenant isolation
 
-* No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="activeOrgId"`, defined in `src/lib/constants.ts` — the console replaced the backend's removed `web/App.tsx` scaffold). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
+* No backend "current org". Frontend owns `activeOrgId` in `localStorage` (`ACTIVE_ORG_KEY="togence:active-org"` — the literal lives in the `src/lib/storageKeys.ts` registry; `constants.ts` re-exports it — the console replaced the backend's removed `web/App.tsx` scaffold). `useOrgSwitcher(api)` pattern: list `/orgs`, store choice, pass `?orgId=` on every org-scoped call.
 * `resolveOrg` steals route params named `:id`/`:orgId` → **entity params must be `:modelId/:deploymentId/:versionId/:jobId`**, org travels in query. Your calls **always** `?orgId=${activeOrgId}`. Missing → `400 core.INVALID_ARGUMENT` or wrong org.
 * Cross-org access is **invisible**: `GET /models/:modelId?orgId=otherOrg` where row belongs to `myOrg` → `404 model-registry.MODEL_NOT_FOUND` (not `403`). Do not treat `404` as "doesn't exist" vs "no access" — same code for both (single-mechanism isolation, no RLS). Frontend shows "Not found" uniformly.
 * Tenant isolation verified by `test/isolation-proof.test.ts` (explicit `WHERE org_id=$1` in every query).

@@ -48,9 +48,9 @@ describe('signup entry marker', () => {
   })
 
   it('converges a corrupted or out-of-whitelist channel to unknown rather than sending it', () => {
-    window.localStorage.setItem('acquisition:entry', 'wechat_group')
+    window.localStorage.setItem('togence:acq-entry', 'wechat_group')
     expect(readAcquisitionEntry()?.channel).toBe('unknown')
-    window.localStorage.setItem('acquisition:entry:source', '')
+    window.localStorage.setItem('togence:acq-source', '')
     expect(readAcquisitionEntry()?.source).toBeNull()
     expect(LAUNCH_GRANT_CHANNELS).toContain('unknown')
   })

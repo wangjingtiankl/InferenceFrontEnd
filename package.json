@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "sync:openapi": "node scripts/sync-openapi.mjs",
     "sync:openapi:check": "node scripts/sync-openapi.mjs --check",
-    "gen:types": "npx openapi-typescript openapi.yaml -o src/types/openapi.d.ts"
+    "gen:types": "npx openapi-typescript openapi.yaml -o src/types/openapi.d.ts",
+    "verify": "pnpm run check:tokens && pnpm run typecheck && npx vitest run && node scripts/sync-openapi.mjs --check"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.80.7",

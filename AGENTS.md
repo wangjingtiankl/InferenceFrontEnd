@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
 agent-audience: context
 paths-scope: backend
 ---
@@ -27,17 +27,18 @@ pnpm sync:openapi                # sync backend openapi.yaml → root + public/,
 pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-char + types regen diff, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
+pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + vitest + sync:openapi:check (needs ../InferenceAndTrain)
 # Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 28 prefixes
 # in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
-**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (same-origin via the proxy; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
+**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (same-origin via the proxy; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000) + `VITE_DEMO` (`"true"` prefills mock demo creds on /login — never set on a real-backend build) + `SOURCE_COMMIT` (compose/build ARG → vite `__BUILD_ID__`: console footer + client-event reports). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
 
 **Docker:** `docker compose up --build` → frontend `4173:80`, backend external via `BACKEND_UPSTREAM` (default `backend:3000`, resolved per request so the backend may start after the frontend; `host.docker.internal:3000` when the host runs `pnpm dev`). `docs/deploy.md` owns the topology and the two silent traps — `proxy_buffering off` (SSE stalls without it) and the shipped CSP (`script-src 'self'` requires `public/theme-init.js` to stay external; `connect-src 'self'` + `CSP_CONNECT_SRC` must list any cross-origin API or presigned-storage origin or uploads break) — **read it before editing `nginx.conf`/`docker-compose.yml`**, and mirror any new route prefix in both.
 
 **Real backend (`VITE_MOCK=false`):** `pnpm dev` in `F:/InferenceAndTrain` (:3000). The four integration gotchas (PG publishes host **5434** — override `DATABASE_URL`; `session` cookie is `Secure`, so curl/scripts must send `Cookie: session=…` by hand; real uploads need MinIO + `STORAGE_S3_*`; never run the backend's test suite while its dev server is up) are catalogued in `docs/deploy.md` §7 — check there before debugging "login works, uploads fail". Point-in-time log: `docs/archive/real-backend-integration-2026-09-05.md`.
 
-**Verify (CI gate):** `pnpm typecheck && pnpm build && npx vitest run` + `curl http://localhost:5173/ready` (or `:3000/ready`).
+**Verify (CI gate):** `pnpm verify` (check:tokens → tsc → vitest → sync:openapi:check; the last leg needs the backend checkout at `../InferenceAndTrain`) + `pnpm build` + `curl http://localhost:5173/ready` (or `:3000/ready`).
 
 **Browser verification:** `agent-browser` for visual checks. Attaching to the user's Chrome needs the full ws URL — `agent-browser connect ws://127.0.0.1:9222/devtools/browser/<id>`, `<id>` = line 2 of `DevToolsActivePort` (plain `--cdp`/`connect 9222` fails: `/json/*` is disabled; Chrome ≥144, enabled once via `chrome://inspect/#remote-debugging`, no restart). For `VITE_MOCK` runs, `agent-browser --session mock --open http://localhost:5199` starts an isolated headless instance — log in `test@example.com`/`Test1234!`, then inject the returned `session` cookie via `cookies set --curl`.
 
@@ -59,7 +60,7 @@ Browser :5173 --(Vite proxy 28 prefixes)--> Backend :3000 --(SaasKit control-pla
 
 **Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id.
 
-**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `activeOrgId`, gateway `sk-*` keys (sessionStorage `inference_api_key:{orgId}`, explicit-Save/create only, never on run), `upload:mpu:*`. TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
+**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `togence:active-org`, gateway `sk-*` keys (sessionStorage `togence:api-key:{orgId}`, explicit-Save/create only, never on run), `togence:mpu:*`. All persisted keys are registered in `src/lib/storageKeys.ts` (tenant/prefs retention split + `migrateLegacyStorage` version seam). TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
 
 **Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`. Page-URL `?orgId=` is owned by `OrgRouteGate` (`src/components/OrgRouteGate.tsx`, wraps `Layout`'s `Outlet`) — on navigation it validates the param against the membership list (`GET /orgs`), switches the store for a member deep link, and converges absent/non-member params to the active org (every protected URL carries shareable context). Never hand-write or read `?orgId=` in links/pages.
 
@@ -98,6 +99,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - Never duplicate envelope unwrapping — `apiFetch` runs the only transport transform (`src/lib/transport.ts` `peelEnvelope`, standard `{data}` layers); endpoint-specific keyed shapes/URLs live in `src/lib/resources/*` (one documented dig per endpoint). Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - Never hand-write query-key arrays — keys are `[domain, orgId, ...leaf/params]` tuples built by `*Keys` factories in `src/lib/resources/*` (contract: `OrgQueryKey` in `src/lib/queries.ts`; orgId always at index 1). Invalidate via the same factories: `qc.invalidateQueries({ queryKey: xxxKeys.all(activeOrgId) })` covers the whole domain for that org; leaf factories give narrower prefixes. Non-org keys (e.g. `systemKeys.health`) stay plain `as const` tuples on raw `useQuery`.
+- Never write raw storage-key literals — every `localStorage`/`sessionStorage` key is declared once in `src/lib/storageKeys.ts` (`SK` + `*Key` factories; `theme-init.js` duplicates `togence:theme` by necessity, CSP-forbidden from importing). Renaming a key or reshaping a value = bump `STORE_VERSION` + add a `migrateLegacyStorage()` branch. Retention split (pinned in `session.test.ts`): tenant keys (`activeOrg`, `api-key:*`, `mpu:*`) die at `teardownSession`; everything else survives account switch.
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 
 ## UX Conventions
@@ -112,14 +114,14 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 - **Branch:** `master` (no `main`). Conventional commits: `feat:`, `fix:`, `chore(checkpoint):`, `style(…):` — see `git log --oneline`.
 - **The remote is 阿里云 Codeup** (`codeup.aliyun.com/…/IaaS/Frontend.git`) — there is no GitHub remote, so `gh`-based issue/PR workflows do not apply here; keep ticket work as local files (`.scratch/`, gitignored).
-- **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm typecheck && pnpm build && npx vitest run`.
+- **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm verify` — optional enforcement via the shipped hook: `git config core.hooksPath .githooks` (runs `pnpm verify` on pre-push).
 - **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
 - **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/critique/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
 - **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **35 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **36 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run

@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
+import { SK } from '@/lib/storageKeys'
 
 export type Theme = 'light' | 'dark' | 'system'
 export type EffectiveTheme = 'light' | 'dark'
 
-const STORAGE_KEY = 'theme'
+const STORAGE_KEY = SK.theme
 
 function isTheme(v: string | null): v is Theme {
   return v === 'light' || v === 'dark' || v === 'system'

@@ -1,3 +1,5 @@
+import { SK, grantClaimedKey } from '@/lib/storageKeys'
+
 // Acquisition CTA policy — pure leaf (no imports, no React, no fetch): the
 // signup-entry marker the landing/register CTA plants, the once-per-org claim
 // latch, and the wire `reason` → notice mapping.
@@ -35,9 +37,8 @@ export type GrantNotice = {
   descriptionKey?: string
 }
 
-const ENTRY_KEY = 'acquisition:entry'
-const SOURCE_KEY = 'acquisition:entry:source'
-const CLAIMED_PREFIX = 'acquisition:grant:'
+const ENTRY_KEY = SK.acquisitionEntry
+const SOURCE_KEY = SK.acquisitionSource
 
 /** Once-per-page-load latch: React strict-mode double effects, remounts and
  *  concurrent callers all share one attempt per org. */
@@ -115,11 +116,11 @@ export function readAcquisitionEntry(): AcquisitionEntry | null {
 /** A definitive answer (any reason) closes the org's claim for this browser —
  *  a retry/refresh then stays silent instead of firing the endpoint again. */
 export function hasClaimedLaunchGrant(orgId: string): boolean {
-  return readStored(`${CLAIMED_PREFIX}${orgId}`) != null
+  return readStored(grantClaimedKey(orgId)) != null
 }
 
 export function markLaunchGrantClaimed(orgId: string): void {
-  writeStored(`${CLAIMED_PREFIX}${orgId}`, new Date().toISOString())
+  writeStored(grantClaimedKey(orgId), new Date().toISOString())
 }
 
 /** Claim the one in-flight slot for this org in this page load. */

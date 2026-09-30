@@ -4,10 +4,14 @@ WORKDIR /app
 # pnpm-workspace.yaml must be present at install time: its allowBuilds
 # approves esbuild's build script, and pnpm ≥11 hard-errors on ignored builds
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile || pnpm install
+RUN corepack enable && pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_API_BASE=""
 ENV VITE_API_BASE=$VITE_API_BASE
+# Build identity — baked into the bundle via vite define __BUILD_ID__ (console
+# footer + client-event reports). Pass the git sha at image build.
+ARG SOURCE_COMMIT=dev
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
 RUN pnpm build
 
 FROM nginx:alpine AS runtime

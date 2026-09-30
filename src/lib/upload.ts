@@ -5,13 +5,14 @@
 //      ≥ → multipart init → batched sign-parts (≤8, URLs are short-lived — never
 //      presign everything upfront) → pooled part PUTs (Blob.slice, zero copy;
 //      ETag comes back in the PUT response header, passed through verbatim) →
-//      complete. Resume state persists to localStorage `upload:mpu:{sha256}` as
+//      complete. Resume state persists to localStorage `togence:mpu:{sha256}` as
 //      parts land; on restart the server's list-parts is authoritative.
 //   Control-plane calls go through resources/artifacts (apiFetch); presigned PUTs
 //   are raw XHR — that's the design (upload progress + abort + ETag header).
 import { ApiError } from '@/lib/api'
 import { MAX_UPLOAD_BYTES, MULTIPART_THRESHOLD, UPLOAD_PART_CONCURRENCY, UPLOAD_PART_SIZE } from '@/lib/constants'
 import { hashBlobSha256 } from '@/lib/hash'
+import { mpuKey } from '@/lib/storageKeys'
 import {
   abortMultipartUpload,
   completeBlobUpload,
@@ -41,7 +42,7 @@ export class UploadError extends Error {
 
 export type UploadResult = { sha256: string; blobKey: string }
 
-// Resume entry persisted under localStorage `upload:mpu:{sha256}` — lets an
+// Resume entry persisted under localStorage `togence:mpu:{sha256}` — lets an
 // interrupted multipart upload skip parts the server already holds.
 type ResumeEntry = {
   uploadId: string
@@ -252,7 +253,7 @@ async function multipartUpload(
   signal: AbortSignal | undefined,
   onProgress: ((p: UploadProgress) => void) | undefined,
 ): Promise<UploadResult> {
-  const storageKey = `upload:mpu:${sha256}`
+  const storageKey = mpuKey(sha256)
   const etagByPart: Record<number, string> = {}
   let session: { uploadId: string; key: string; partSize: number } | null = null
 

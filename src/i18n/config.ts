@@ -1,4 +1,6 @@
-export const LOCALE_KEY = 'locale' as const
+import { SK } from '@/lib/storageKeys'
+
+export const LOCALE_KEY = SK.locale
 export const SUPPORTED_LOCALES = ['zh', 'en'] as const
 export type Locale = (typeof SUPPORTED_LOCALES)[number]
 export const FALLBACK_LOCALE: Locale = 'zh'

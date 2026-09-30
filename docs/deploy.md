@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
 ---
 
 # Deploy & Ops — Togence console
@@ -132,6 +132,8 @@ form-action 'self'; frame-ancestors 'none'
 |---|---|---|
 | `VITE_API_BASE` | build ARG | `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS) |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
+| `VITE_DEMO` | build | `"true"` = Login pre-fills demo credentials (demo envs only, not a build secret) |
+| `SOURCE_COMMIT` | build ARG | commit sha stamped into the bundle as `__BUILD_ID__` (footer + `client-event` `buildId`); default `dev` |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |
 | `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |
 | `DATABASE_URL` | backend | `.env` default targets `localhost:5432`; the `saaskit-pg` container actually publishes host **5434** — override explicitly |

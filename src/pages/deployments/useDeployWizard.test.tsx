@@ -172,10 +172,10 @@ describe('useDeployWizard', () => {
 
   it('expertMode persists to localStorage', async () => {
     const { result } = await setup()
-    expect(localStorage.getItem('deployments_expert')).toBe('false')
+    expect(localStorage.getItem('togence:deploy-expert')).toBe('false')
     act(() => {
       result.current.setExpertMode(true)
     })
-    expect(localStorage.getItem('deployments_expert')).toBe('true')
+    expect(localStorage.getItem('togence:deploy-expert')).toBe('true')
   })
 })

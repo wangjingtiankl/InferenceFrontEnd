@@ -1,0 +1,5 @@
+#!/bin/sh
+# Pre-push gate — this repo has no CI, so this hook IS the CI.
+# Enable once per clone:  git config core.hooksPath .githooks
+# sync:openapi:check needs the backend checkout at ../InferenceAndTrain.
+pnpm verify

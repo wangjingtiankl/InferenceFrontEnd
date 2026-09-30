@@ -20,6 +20,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { fetchInbox, notificationsKeys } from '@/lib/resources/notifications'
 import { cn } from '@/lib/utils'
+import { SK } from '@/lib/storageKeys'
 import { Bell, ChevronDown, ChevronRight, LogOut, MoreHorizontal, X } from 'lucide-react'
 
 const nav = NAV_ITEMS
@@ -49,7 +50,7 @@ export function Layout() {
   // 侧栏分组折叠 — localStorage 持久化，默认全部展开
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     try {
-      return JSON.parse(localStorage.getItem('nav:collapsed') ?? '{}')
+      return JSON.parse(localStorage.getItem(SK.navCollapsed) ?? '{}')
     } catch {
       return {}
     }
@@ -58,7 +59,7 @@ export function Layout() {
     setCollapsed((c) => {
       const next = { ...c, [key]: !c[key] }
       try {
-        localStorage.setItem('nav:collapsed', JSON.stringify(next))
+        localStorage.setItem(SK.navCollapsed, JSON.stringify(next))
       } catch {
         // 隐私模式等写失败 — 折叠仅存活于本会话，可接受
       }
@@ -437,7 +438,7 @@ export function Layout() {
             </div>
           </div>
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-subtle">
-            <span>Togence Console</span>
+            <span>Togence Console · {typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'}</span>
             <span>© 2026 Togence</span>
           </footer>
         </main>

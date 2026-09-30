@@ -818,20 +818,90 @@ paths:
       responses: { "200": { description: ok } }
 
   # ── Auth (SaasKit @saaskit/module-auth) ──
+  # Phone-OTP is the ONLY auth on this deployment: the email routes below
+  # answer 403 auth.FORBIDDEN unless the operator sets AUTH_EMAIL_AUTH_ENABLED.
+  # The phone flow is: send-code → register-or-login (either mints the session).
+  /auth/phone/send-code:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Request a phone OTP — rate-limited per phone and per IP
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone], properties: { phone: { type: string, minLength: 7, description: "E.164, e.g. +8613800138000" } } } } } }
+      responses:
+        "200": { description: code sent, content: { application/json: { schema: { type: object, properties: { phone: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "501": { description: "auth.SMS_NOT_CONFIGURED — no SMS provider wired on this deployment" }
+  /auth/phone/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register with phone + OTP — sets HttpOnly session cookie
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string, minLength: 4, maxLength: 8 }, name: { type: string } } } } } }
+      responses:
+        "201": { description: user created; Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/phone/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login with phone + OTP — sets HttpOnly session cookie
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string, minLength: 4, maxLength: 8 } } } } } }
+      responses:
+        "200": { description: Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/phone/verify:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Verify a phone OTP without starting a session (pre-bind check)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string } } } } } }
+      responses: { "200": { description: verification result }, "429": { $ref: "#/components/responses/RateLimited" } }
+  /auth/phone/bind:
+    post:
+      tags: [Auth]
+      security: [cookieAuth: []]
+      summary: Bind a verified phone to the session user
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string } } } } } }
+      responses: { "200": { description: updated user, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
   /auth/register:
     post:
       tags: [Auth]
       security: []
-      summary: Register
+      summary: "Email register — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string, minLength: 8 }, name: { type: string } } } } } }
-      responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" } }
+      responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
   /auth/login:
     post:
       tags: [Auth]
       security: []
-      summary: Login — sets HttpOnly session cookie
+      summary: "Email login — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } } }
-      responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
+      responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the session cookie (sliding renewal)
+      responses: { "200": { description: refreshed Set-Cookie }, "401": { $ref: "#/components/responses/Unauthorized" } }
+  /auth/sessions:
+    get:
+      tags: [Auth]
+      security: [cookieAuth: []]
+      summary: List active sessions for the current user
+      responses: { "200": { description: sessions } }
+    delete:
+      tags: [Auth]
+      security: [cookieAuth: []]
+      summary: Revoke every session except the current one ("sign out all devices")
+      responses: { "200": { description: revoked } }
+  /auth/sessions/{jti}:
+    delete:
+      tags: [Auth]
+      security: [cookieAuth: []]
+      summary: Revoke one session by jti
+      parameters: [{ name: jti, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: revoked }, "404": { $ref: "#/components/responses/NotFound" } }
   /auth/logout:
     post:
       tags: [Auth]
@@ -856,6 +926,41 @@ paths:
       summary: Create org
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, slug: { type: string } } } } } }
       responses: { "201": { description: org } }
+  /orgs/{id}:
+    get:
+      tags: [Org]
+      summary: Get org
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: org }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      tags: [Org]
+      summary: Update org (owner/admin only — org-guard enforced)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
+      responses: { "200": { description: org }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" } }
+    delete:
+      tags: [Org]
+      summary: "Delete org — drains first: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; cascade revokes API keys, soft-deletes models/versions, deletes manifest objects"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: deleted }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
+  /orgs/{orgId}/members:
+    get:
+      tags: [Org]
+      summary: List org members
+      parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: members } }
+    post:
+      tags: [Org]
+      summary: Add member (owner/admin only)
+      parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { userId: { type: string }, role: { type: string, enum: [admin, member] } } } } } }
+      responses: { "201": { description: member added }, "403": { description: "org-guard.FORBIDDEN" } }
+  /orgs/{orgId}/members/{userId}:
+    delete:
+      tags: [Org]
+      summary: Remove member (owner/admin only)
+      parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }, { name: userId, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: removed }, "403": { description: "org-guard.FORBIDDEN" }, "404": { $ref: "#/components/responses/NotFound" } }
 
   # ── API Keys (SaasKit) ──
   /api-keys:

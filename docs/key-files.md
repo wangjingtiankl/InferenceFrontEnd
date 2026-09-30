@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
 last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+verified-against: 260dc4b161db118041997808f2c95dcfc0d70e93
 ---
 
 # Key Files & Directories
@@ -20,9 +20,10 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`contracts`/`acquisition`/`invoices`/`members`/`catalog`/`hubImport`/`observability`/`quantization`/`notifications`/`system` — enumerate from the directory, not from this row); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/queryClient.ts` | TanStack `QueryClient` singleton (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`) — module-level so teardown can clear it |
-| `src/lib/session.ts` | `teardownSession()` — wipes org store, `activeOrgId`, `sk-*` keys (`inference_api_key:*` in session/localStorage), `upload:mpu:*`, query cache; called on logout / definitive 401 / every login+register |
+| `src/lib/storageKeys.ts` | `SK` registry — every persisted browser key (fixed + param factories), tenant/prefs retention split, `v0→v1` `migrateLegacyStorage()` boot hook |
+| `src/lib/session.ts` | `teardownSession()` — wipes org store, active-org pointer, `sk-*` keys (`togence:api-key:*` in session/localStorage), `togence:mpu:*`, query cache; called on logout / definitive 401 / every login+register |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
-| `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `upload:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
+| `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `togence:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me`, digs `{user}` after the standard envelope peel) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (digs `{orgs}`/`{org}` after the standard envelope peel) |

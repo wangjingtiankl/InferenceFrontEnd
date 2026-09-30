@@ -8,6 +8,7 @@ import { qc } from './queryClient'
 import { useOrg } from '@/stores/org'
 import { ACTIVE_ORG_KEY } from './constants'
 import { getStoredApiKey, setStoredApiKey } from './utils'
+import { SK, apiKeyKey, grantClaimedKey, mpuKey } from './storageKeys'
 import { modelsKeys } from '@/lib/resources/models'
 import type { Org } from '@/types/api'
 
@@ -34,23 +35,39 @@ describe('teardownSession', () => {
 
   it('removes stored gateway keys from sessionStorage AND localStorage', () => {
     setStoredApiKey(ORG.id, 'sk-abcdefghijklmnop')
-    localStorage.setItem('inference_api_key:org-legacy', 'sk-legacylegacy00')
+    localStorage.setItem(apiKeyKey('org-legacy'), 'sk-legacylegacy00')
 
     teardownSession()
 
     expect(getStoredApiKey(ORG.id)).toBeNull()
-    expect(sessionStorage.getItem('inference_api_key:org-1')).toBeNull()
-    expect(localStorage.getItem('inference_api_key:org-legacy')).toBeNull()
+    expect(sessionStorage.getItem(apiKeyKey('org-1'))).toBeNull()
+    expect(localStorage.getItem(apiKeyKey('org-legacy'))).toBeNull()
   })
 
   it('removes multipart upload resume entries', () => {
-    localStorage.setItem('upload:mpu:deadbeef', '{}')
+    localStorage.setItem(mpuKey('deadbeef'), '{}')
     localStorage.setItem('unrelated_key', 'keep')
 
     teardownSession()
 
-    expect(localStorage.getItem('upload:mpu:deadbeef')).toBeNull()
+    expect(localStorage.getItem(mpuKey('deadbeef'))).toBeNull()
     expect(localStorage.getItem('unrelated_key')).toBe('keep')
+  })
+
+  it('keeps prefs-class keys (theme/locale/grant latches) across teardown', () => {
+    localStorage.setItem(SK.theme, 'dark')
+    localStorage.setItem(SK.locale, 'en')
+    localStorage.setItem(SK.acquisitionEntry, 'partner')
+    localStorage.setItem(grantClaimedKey(ORG.id), 'stamp')
+    localStorage.setItem(SK.storeVersion, '1')
+
+    teardownSession()
+
+    expect(localStorage.getItem(SK.theme)).toBe('dark')
+    expect(localStorage.getItem(SK.locale)).toBe('en')
+    expect(localStorage.getItem(SK.acquisitionEntry)).toBe('partner')
+    expect(localStorage.getItem(grantClaimedKey(ORG.id))).toBe('stamp')
+    expect(localStorage.getItem(SK.storeVersion)).toBe('1')
   })
 
   it('clears the query cache so no org data survives logout', () => {

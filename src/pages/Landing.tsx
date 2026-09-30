@@ -23,6 +23,7 @@ import {
 import { useAuth } from '@/stores/auth'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { DEPLOYMENT_MAIN_FLOW, EVAL_MAIN_FLOW, TRAINING_STEPPER_FLOW } from '@/lib/states'
+import { SK } from '@/lib/storageKeys'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Logo } from '@/components/Logo'
@@ -318,7 +319,7 @@ export function Landing() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [announcementClosed, setAnnouncementClosed] = useState(() => {
     try {
-      return typeof window !== 'undefined' ? window.sessionStorage.getItem('landing_announcement_closed') === 'true' : false
+      return typeof window !== 'undefined' ? window.sessionStorage.getItem(SK.landingAnnouncementClosed) === 'true' : false
     } catch {
       return false
     }
@@ -332,7 +333,7 @@ export function Landing() {
   const closeAnnouncement = () => {
     setAnnouncementClosed(true)
     try {
-      window.sessionStorage.setItem('landing_announcement_closed', 'true')
+      window.sessionStorage.setItem(SK.landingAnnouncementClosed, 'true')
     } catch {
       // ignore
     }

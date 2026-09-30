@@ -11,6 +11,7 @@ import { Badge, humanStateLabel } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { ListError } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
+import { SK } from '@/lib/storageKeys'
 import type { Deployment } from '@/types/api'
 import type { ApiKeyField } from './useApiKeyField'
 import { ROUTE_PATH, clamp } from './shared'
@@ -94,7 +95,7 @@ export function ConfigCard({
 
   const [advancedOpen, setAdvancedOpen] = useState(() => {
     try {
-      return typeof window !== 'undefined' ? window.localStorage.getItem('playground_advanced_open') === 'true' : false
+      return typeof window !== 'undefined' ? window.localStorage.getItem(SK.playgroundAdvanced) === 'true' : false
     } catch {
       return false
     }
@@ -112,7 +113,7 @@ export function ConfigCard({
   // persist advanced disclosure
   useEffect(() => {
     try {
-      window.localStorage.setItem('playground_advanced_open', String(advancedOpen))
+      window.localStorage.setItem(SK.playgroundAdvanced, String(advancedOpen))
     } catch {
       // ignore quota
     }

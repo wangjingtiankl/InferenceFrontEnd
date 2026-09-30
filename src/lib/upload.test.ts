@@ -170,7 +170,7 @@ describe('uploadBlob', () => {
       { partNumber: 1, etag: '"etag-1"' },
       { partNumber: 2, etag: '"etag-2"' },
     ])
-    expect(localStorage.getItem(`upload:mpu:${sha}`)).toBeNull()
+    expect(localStorage.getItem(`togence:mpu:${sha}`)).toBeNull()
     expect(progress.filter((p) => p.phase === 'uploading').length).toBeGreaterThan(0)
   })
 })

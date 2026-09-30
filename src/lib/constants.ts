@@ -1,4 +1,8 @@
-export const ACTIVE_ORG_KEY = 'activeOrgId'
+import { SK } from './storageKeys'
+
+// The registry (src/lib/storageKeys.ts) owns the literal; this re-export keeps
+// existing import sites on constants.ts unchanged.
+export const ACTIVE_ORG_KEY = SK.activeOrg
 
 export const DEPLOYMENT_POLL_MS = 3000
 export const TRAINING_POLL_MS = 5000

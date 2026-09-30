@@ -22,9 +22,9 @@ describe('stored api key helpers', () => {
   it('stores in sessionStorage, never localStorage', () => {
     setStoredApiKey('org-a', 'sk-aaaaaaaaaaaaaaaa')
 
-    expect(sessionStorage.getItem('inference_api_key:org-a')).toBe('sk-aaaaaaaaaaaaaaaa')
-    expect(localStorage.getItem('inference_api_key:org-a')).toBeNull()
-    expect(localStorage.getItem('inference_api_key')).toBeNull()
+    expect(sessionStorage.getItem('togence:api-key:org-a')).toBe('sk-aaaaaaaaaaaaaaaa')
+    expect(localStorage.getItem('togence:api-key:org-a')).toBeNull()
+    expect(localStorage.getItem('togence:api-key')).toBeNull()
   })
 
   it('removeStoredApiKey drops only that org slot', () => {

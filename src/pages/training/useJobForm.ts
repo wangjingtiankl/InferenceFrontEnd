@@ -7,6 +7,7 @@ import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/res
 import { useTranslation } from 'react-i18next'
 import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
 import { FALLBACK_GPU_TYPES, RECOMMENDED_GPUS } from './constants'
+import { SK } from '@/lib/storageKeys'
 
 export function useJobForm() {
   const { t } = useTranslation()
@@ -19,7 +20,7 @@ export function useJobForm() {
   const [gpuCount, setGpuCount] = useState<number | ''>(1)
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
     try {
-      return typeof window !== 'undefined' ? localStorage.getItem('training_advanced') === 'true' : false
+      return typeof window !== 'undefined' ? localStorage.getItem(SK.trainingAdvanced) === 'true' : false
     } catch {
       return false
     }
@@ -28,7 +29,7 @@ export function useJobForm() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('training_advanced', String(advancedOpen))
+      localStorage.setItem(SK.trainingAdvanced, String(advancedOpen))
     } catch {
       // ignore
     }

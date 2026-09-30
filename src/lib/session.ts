@@ -1,6 +1,7 @@
 import { qc } from '@/lib/queryClient'
 import { useOrg } from '@/stores/org'
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
+import { TENANT_KEY_PREFIXES } from '@/lib/storageKeys'
 
 /**
  * Tenant teardown — wipes every piece of org/session-bound client state:
@@ -18,9 +19,9 @@ export function teardownSession(): void {
     localStorage.removeItem(ACTIVE_ORG_KEY)
     for (const store of [sessionStorage, localStorage]) {
       for (const k of Object.keys(store)) {
-        // 'inference_api_key:*' = per-org flat gateway keys,
-        // 'upload:mpu:*' = multipart resume entries.
-        if (k.startsWith('inference_api_key:') || k.startsWith('upload:mpu:')) {
+        // TENANT_KEY_PREFIXES — 'togence:api-key:*' = per-org gateway keys,
+        // 'togence:mpu:*' = multipart resume entries (registry: storageKeys.ts).
+        if (TENANT_KEY_PREFIXES.some((p) => k.startsWith(p))) {
           store.removeItem(k)
         }
       }
