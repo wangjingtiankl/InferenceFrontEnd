@@ -32,10 +32,8 @@ import { Aurora } from '@/components/Aurora'
 import { TickerTape } from '@/components/TickerTape'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
-import { GPU_BANDS, GPU_BAND_ORDER } from '@/lib/gpuBands'
+
 import { markAcquisitionEntry } from '@/lib/acquisition'
-import { formatPrice } from '@/lib/format'
-import { useLocale } from '@/stores/locale'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
 
@@ -312,7 +310,6 @@ const CURL_SNIPPET =
 
 export function Landing() {
   const { t, i18n } = useTranslation()
-  const { locale } = useLocale()
   const { user, refresh } = useAuth()
   const [terminalCopied, setTerminalCopied] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -662,13 +659,13 @@ export function Landing() {
           </div>
           <div className="mt-10 grid gap-px border-y border-enterprise-border bg-enterprise-border lg:grid-cols-2">
           <div className="min-w-0 bg-enterprise-bg p-6 sm:p-8">
-            <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.payg')}</p>
+            <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.tokens')}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="text-3xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.paygPrice')}</span>
+              <span className="text-3xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.tokensPrice')}</span>
             </div>
-            <p className="mt-2 font-mono text-xs leading-5 text-enterprise-muted">{t('landing.pricing.paygDesc')}</p>
+            <p className="mt-2 font-mono text-xs leading-5 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
             <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">
-              {t('landing.pricing.paygCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+              {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </Link>
             <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs text-enterprise-muted">
               <span className="border border-enterprise-border px-2 py-0.5">Llama3.1</span>
@@ -677,51 +674,29 @@ export function Landing() {
             </div>
           </div>
           <div className="landing-keep-dark min-w-0 bg-enterprise-bg p-6 text-white sm:p-8">
-            <p className="font-mono text-xs tracking-wide text-white/60">{t('landing.pricing.committed')}</p>
+            <p className="font-mono text-xs tracking-wide text-white/60">{t('landing.pricing.reserved')}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.committedPrice')}</span>
+              <span className="text-3xl font-semibold tracking-tight" style={{ fontFamily: 'Geist, system-ui, sans-serif' }}>{t('landing.pricing.reservedPrice')}</span>
             </div>
-            <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.pricing.committedDesc')}</p>
-            <button
-              type="button"
-              onClick={() => setContactOpen(true)}
-              className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse"
-            >
-              {t('landing.pricing.committedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-            </button>
+            <p className="mt-2 font-mono text-xs leading-5 text-white/80">{t('landing.pricing.reservedDesc')}</p>
+            <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className="mt-6 inline-flex h-9 min-h-[44px] sm:min-h-0 w-full items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-inverse">
+              {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+            </Link>
           </div>
           </div>
           <div className="flex min-w-0 flex-col justify-center gap-6 border-b border-enterprise-border bg-enterprise-bg p-6 sm:p-8 lg:p-10">
-            {/* 已发布单价表 — 四档卡片小时（ADR-0036）。档位是能力承诺而非 SKU：
-                同档任何成员卡或同等卡都按该档单价计费 */}
+            {/* ADR-0041 Track B — 时长档位起价（24G 档，源卡时 × 时长 × 档位系数 1.8/1.4/1.3/1.15） */}
+            <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.tierCaption')}</p>
             <div className="grid gap-px border border-enterprise-border bg-enterprise-border sm:grid-cols-2 lg:grid-cols-4">
-              {GPU_BAND_ORDER.map((key) => (
+              {(['day', 'week', 'month', 'quarter'] as const).map((key) => (
                 <div key={key} className="bg-enterprise-bg p-4">
-                  <p className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{key}</p>
-                  <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-enterprise-text">
-                    {formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale })}
-                    <span className="ml-1 font-mono text-xs font-normal text-enterprise-muted">{t('pricing.rateUnit')}</span>
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t(`pricing.desc.${key}`)}</p>
+                  <p className="font-mono text-sm font-semibold tracking-tight text-enterprise-text">{t(`landing.pricing.tier.${key}`)}</p>
+                  <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-enterprise-text">{t(`landing.pricing.tierPrice.${key}`)}</p>
+                  <p className="mt-1 text-xs leading-5 text-enterprise-muted">{t(`landing.pricing.tierDesc.${key}`)}</p>
                 </div>
               ))}
             </div>
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('pricing.billingRule')}</p>
-            <p className="text-xs leading-5 text-enterprise-subtle">{t('pricing.bandNote')}</p>
-            <p className="font-mono text-xs leading-5 text-enterprise-muted">
-              {t('landing.pricing.storage')} {t('landing.pricing.storagePrice')}{t('landing.pricing.storagePeriod')}
-            </p>
-            <ul className="space-y-2">
-              {(['idleZero', 'orgScoped'] as const).map((k) => (
-                <li key={k} className="flex items-center gap-2 font-mono text-xs leading-5 text-enterprise-text">
-                  <span className="h-1.5 w-1.5 shrink-0 bg-enterprise-indigo" aria-hidden="true" />
-                  {t(`landing.pricing.${k}`)}
-                </li>
-              ))}
-            </ul>
-            {/* 合同/发票通道 + 币种口径说明 — 对公收款路径（ADR-0030）与 CNY 结算都写明白 */}
-            <p className="border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-muted">{t('landing.pricing.contractNote')}</p>
-            <p className="text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.currencyNote')}</p>
+            <p className="font-mono text-xs leading-5 text-enterprise-muted">{t('landing.pricing.tierNote')}</p>
           </div>
         </section>
 

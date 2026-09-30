@@ -44,8 +44,6 @@
     },
     "contracts": "Contracts",
     "contractsSub": "Contracts",
-    "reservations": "Reservations",
-    "reservationsSub": "Reserved Capacity",
     "catalog": "Catalog",
     "catalogSub": "Curated pay-per-token models"
   },
@@ -2348,24 +2346,22 @@
       "cta": "Chat on WeChat"
     },
     "pricing": {
-      "payg": "PAYG · pay as you go",
-      "paygPrice": "From ¥2.6/card-hour",
-      "paygDesc": "Four published bands · cold start free · ¥50 for new accounts",
-      "paygCta": "Get started",
-      "committed": "CONTRACT",
-      "committedPrice": "Per contract",
-      "committedDesc": "Contract order + prepaid balance + general VAT invoice · SSO · named support",
-      "committedCta": "Chat on WeChat",
-      "idleZero": "Scaled-to-zero ¥0",
-      "storage": "Storage",
-      "storagePrice": "¥0.12",
-      "storagePeriod": "/GB·mo",
-      "pricingTitle": "Pricing · card-hours",
+      "tokens": "PER TOKEN · pay as you go",
+      "tokensPrice": "From ¥1.0/1M tokens",
+      "tokensDesc": "Curated model catalog, kept warm · no deploy needed · ¥50 for new accounts",
+      "tokensCta": "Get started",
+      "reserved": "RESERVED ENDPOINT",
+      "reservedPrice": "From ¥81/day",
+      "reservedDesc": "A dedicated endpoint for your model · day/week/month/quarter tiers · longer term, lower rate · staging, cold start and storage included",
+      "reservedCta": "Deploy now",
+      "tierCaption": "Reserved endpoint tiers — 24G-band from-prices · staging, cold start & storage included",
+      "tier": { "day": "Day", "week": "Week", "month": "Month", "quarter": "Quarter" },
+      "tierPrice": { "day": "From ¥81", "week": "From ¥442", "month": "From ¥1,760", "quarter": "From ¥4,670" },
+      "tierDesc": { "day": "≈ ¥81/day", "week": "≈ ¥63/day", "month": "≈ ¥59/day", "quarter": "≈ ¥52/day · lowest unit rate" },
+      "tierNote": "Higher bands price up proportionally · the endpoint stays warm for the term · renew anytime before expiry",
+      "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
-      "subtitle": "One unit — the card-hour (one GPU, one hour). Preview every cost first.",
-      "orgScoped": "Team workspaces",
-      "contractNote": "Project-based or enterprise: contract order + prepaid balance + periodic settlement + general VAT invoice — chat on WeChat; availability and support tiers are set by the contract — self-serve has no SLA.",
-      "currencyNote": "Settlement is in CNY (¥); each request bills a 10-second minimum."
+      "subtitle": "Two ways to buy: per token on the shared catalog, or a dedicated endpoint by duration — preview every cost first."
     },
     "faq": {
       "eyebrow": "FAQ · read before onboarding",
@@ -2382,7 +2378,7 @@
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "Billed per card-hour, with four published bands: 24G ¥2.6 / 48G ¥5.5 / 80G ¥18 / 80G-H ¥33 (one card, one hour). Cold start is not billed and idle scales to zero at ¥0; every cost is previewed before you confirm."
+      "a6": "Two ways to buy: curated catalog models bill per token (from ¥1.0/1M tokens, kept warm and instantly callable); a dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm."
     },
     "cta": {
       "hosted": "OpenAI / Anthropic compatible",
@@ -2482,10 +2478,6 @@
       "expired": "Expired",
       "breakage": "Breakage"
     },
-    "reservation": {
-      "active": "Active",
-      "cancelled": "Cancelled"
-    },
     "catalog": {
       "warm": "Warm",
       "provisioning": "Provisioning",
@@ -2555,7 +2547,6 @@
     "invoiceTitle": "Invoice title",
     "taxId": "Tax ID",
     "taxIdRequired": "required for company",
-    "reservationId": "Reservation ID (optional)",
     "createOrder": "Create order",
     "createRequiredHint": "Fill in amount and invoice title to create",
     "cancel": "Cancel",
@@ -2589,62 +2580,6 @@
       "orderNotFound": "Order not found in this org",
       "failedToCreate": "Failed to create order",
       "failedToCancel": "Failed to cancel order"
-    }
-  },
-  "reservations": {
-    "title": "Reservations",
-    "description": "Reserved Capacity — a paid, windowed promise of GPU nodes.",
-    "selectOrg": "Select an organization to manage reserved capacity",
-    "createTitle": "Purchase reserved capacity",
-    "createSubtitle": "Charged in full for the whole window at purchase; cancellation does not refund",
-    "createCollapse": "Collapse",
-    "count": "{{count}} reservations",
-    "listTitle": "Your reservations",
-    "listSubtitle": "Newest first — active reservations hold their nodes for the window",
-    "purchase": "Purchase",
-    "cancel": "Cancel",
-    "cancelTitle": "Cancel reservation",
-    "cancelDescription": "Cancelling is non-refundable — the {{charge}} window charge stays settled. The reserved nodes are released.",
-    "chargeHint": "A capacity check runs first: if providers cannot confirm the requested stock, the purchase is refused and nothing is charged.",
-    "inWindow": "In window",
-    "fillRequiredHint": "Fill in GPU type, nodes and the window to purchase",
-    "perGpuHour": "/GPU·h",
-    "empty": "No reservations yet",
-    "tableCaption": "Reserved Capacity purchases",
-    "form": {
-      "gpuType": "GPU type",
-      "gpuTypePlaceholder": "Pick a GPU type",
-      "nodeCount": "Nodes",
-      "nodeCountPlaceholder": "1",
-      "startsAt": "Starts at",
-      "endsAt": "Ends at"
-    },
-    "table": {
-      "reservation": "Reservation",
-      "gpu": "GPU",
-      "window": "Window",
-      "price": "Price",
-      "charge": "Charge",
-      "state": "State",
-      "created": "Purchased",
-      "actions": "Actions"
-    },
-    "toasts": {
-      "createdTitle": "Reservation purchased",
-      "createdDesc": "The window charge was settled; nodes are held for the window.",
-      "cancelledTitle": "Reservation cancelled",
-      "cancelledDesc": "The reserved nodes are released. The charge is not refunded."
-    },
-    "errors": {
-      "failedToLoad": "Failed to load reservations",
-      "failedToCreate": "Failed to purchase reservation",
-      "failedToCancel": "Failed to cancel reservation",
-      "invalidWindow": "Invalid window — ends must be after starts, and the window must not have ended",
-      "unpriced": "This GPU type has no reserved-capacity price",
-      "unfillable": "Providers cannot confirm enough on-demand stock for this reservation",
-      "idempotencyConflict": "This purchase key was already used for a different purchase",
-      "invalidState": "Only an active reservation can be cancelled",
-      "notFound": "Reservation not found in this org"
     }
   },
   "catalog": {

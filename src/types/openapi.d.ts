@@ -2773,137 +2773,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/pool/reservations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the org's reservations, newest first (tenant view — no upstream cost) */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            reservations?: components["schemas"]["PoolReservation"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Purchase a Reserved Capacity reservation — RETIRED product (ADR-0036): nothing here is purchasable; held capacity is internal (pin mode + on-demand-only sourcing) */
-        post: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreatePoolReservationInput"];
-                };
-            };
-            responses: {
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            reservation?: components["schemas"]["PoolReservation"];
-                        };
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                /** @description Window not fillable (capacity) or idempotency-key conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Balance gate refused — exhausted balance (zero-advance: consumption stops at zero; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5) */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/pool/reservations/{reservationId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Cancel a reservation (active → cancelled, the only transition) */
-        delete: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path: {
-                    reservationId: components["parameters"]["ReservationIdPath"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            reservation?: components["schemas"]["PoolReservation"];
-                        };
-                    };
-                };
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/queue/state": {
         parameters: {
             query?: never;
@@ -5710,8 +5579,6 @@ export interface components {
             orgId: string;
             /** @description Contracted amount, CNY cents */
             amountCents: number;
-            /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
-            reservationId?: string | null;
             /** @description NULL = prepay (confirm settles immediately); set = terms order */
             settlementPeriodDays?: number | null;
             /** @enum {string} */
@@ -5774,8 +5641,6 @@ export interface components {
         };
         CreateContractOrderInput: {
             amountCents: number;
-            /** @description Legacy Reserved Capacity line — retired as a product by ADR-0036 */
-            reservationId?: string;
             /** @description Omit for a prepay order (confirm = paid) */
             settlementPeriodDays?: number;
             /** @enum {string} */
@@ -6035,41 +5900,6 @@ export interface components {
                 at: string;
             }[];
         };
-        PoolReservation: {
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            gpuType: string;
-            nodeCount: number;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            /**
-             * @description Expiry is derived from the window — no expired state
-             * @enum {string}
-             */
-            state: "active" | "cancelled";
-            /** @description Legacy-row read-back: the reservation's recorded price per GPU-hour — NOT upstream cost (that field never crosses the wire). Reserved Capacity is not a purchasable product and no reservation rate is published (ADR-0036) */
-            priceCnyPerGpuHour: number;
-            idempotencyKey?: string | null;
-            /** @description Derived: state=active AND now within [startsAt, endsAt) */
-            windowActive: boolean;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        CreatePoolReservationInput: {
-            gpuType: string;
-            nodeCount: number;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt: string;
-            /** @description REQUIRED — the (retired) purchase path charged real money; a lost-response retry must replay to the same reservation. Reserved Capacity is no longer purchasable (ADR-0036) */
-            idempotencyKey: string;
-        };
         HubImportResult: {
             model?: components["schemas"]["Model"];
             version?: components["schemas"]["ModelVersion"];
@@ -6171,7 +6001,7 @@ export interface components {
              * @description The recipient. The inbox is per-user AND per-org.
              */
             userId: string;
-            /** @example billing.pool_reminder */
+            /** @example deployments.deployment.ready */
             eventType: string;
             sourceModule?: string | null;
             /** @description Producer's idempotency key within eventType (the hub dedups on org+user+eventType+sourceId) */
@@ -6274,7 +6104,6 @@ export interface components {
         OrderIdPath: string;
         BalanceIdPath: string;
         LicenceIdPath: string;
-        ReservationIdPath: string;
         RunIdPath: string;
         /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */
         NotificationIdPath: string;

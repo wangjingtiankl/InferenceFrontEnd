@@ -46,7 +46,7 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'reservation' | 'catalog'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'catalog'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -74,7 +74,7 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   cancelled: { variant: 'secondary', labelKey: 'state.training.cancelled' },
   failed_training: { variant: 'danger', labelKey: 'state.training.failed', hintKey: 'state.hint.viewReason' },
   // model lifecycle extras — 'active' is the model's steady state (versions
-  // never carry it; balances/reservations resolve via domain-prefixed keys)
+  // never carry it; balances/catalog resolve via domain-prefixed keys)
   active: { variant: 'success', labelKey: 'state.model.active' },
   // model version extras — share palette, not new colors
   available: { variant: 'success', labelKey: 'state.version.available' },
@@ -99,9 +99,6 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   balance_active: { variant: 'success', labelKey: 'state.balance.active' },
   balance_expired: { variant: 'warning', labelKey: 'state.balance.expired' },
   balance_breakage: { variant: 'secondary', labelKey: 'state.balance.breakage' },
-  // pool reservation 2-state (ADR-0029) — reservation_* 前缀域分词
-  reservation_active: { variant: 'success', labelKey: 'state.reservation.active' },
-  reservation_cancelled: { variant: 'secondary', labelKey: 'state.reservation.cancelled' },
   // model catalog 4-state (ADR-0041 Track A) — catalog_* 前缀域分词
   catalog_warm: { variant: 'success', labelKey: 'state.catalog.warm' },
   catalog_provisioning: { variant: 'info', labelKey: 'state.catalog.provisioning' },

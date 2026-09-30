@@ -740,40 +740,6 @@ export function seedDb(now: () => number = Date.now): Db {
     },
   )
 
-  // ── Reserved Capacity (issue 10, ADR-0029 demo): one active in-window
-  // reservation + one cancelled. Prices mirror reservedCapacityPricePerGpuHour
-  // (GPU_CATALOG pricePerSecondCny × 1.25 × 3600); sourceCost = price / 1.25.
-  db.poolReservations.push(
-    {
-      id: 'rsv_activea100000000000',
-      orgId: ORG,
-      gpuType: 'A100-80G',
-      nodeCount: 2,
-      startsAt: iso(t - 864e5),
-      endsAt: iso(t + 13 * 864e5),
-      state: 'active',
-      sourceCostCnyPerGpuHour: 21.96,
-      priceCnyPerGpuHour: 27.45,
-      idempotencyKey: 'demo-rsv-a100',
-      createdAt: iso(t - 864e5),
-      updatedAt: iso(t - 864e5),
-    },
-    {
-      id: 'rsv_cancelledl2000000000',
-      orgId: ORG,
-      gpuType: 'L20-48G',
-      nodeCount: 4,
-      startsAt: iso(t - 10 * 864e5),
-      endsAt: iso(t + 4 * 864e5),
-      state: 'cancelled',
-      sourceCostCnyPerGpuHour: 7.56,
-      priceCnyPerGpuHour: 9.45,
-      idempotencyKey: 'demo-rsv-l20',
-      createdAt: iso(t - 11 * 864e5),
-      updatedAt: iso(t - 3 * 864e5),
-    },
-  )
-
   // ── Notifications / audit / webhooks (framework surfaces; the console's
   //    /notifications inbox reads notifications) ──
   // One row carries an ACTION (`data.actionUrl`, the backend pool reminder's

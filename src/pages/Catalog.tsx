@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 
 // State pills: semantic color on the TEXT inside an outline badge — same
-// treatment as Reservations (text color wins regardless of CSS order).
+// treatment as other list pages (text color wins regardless of CSS order).
 const STATE_PILL_TEXT: Record<BadgeVariant, string> = {
   default: 'text-enterprise-indigo',
   secondary: '',

@@ -36,10 +36,6 @@ export type ContractOrderState = NonNullable<components['schemas']['ContractOrde
 /** ContractBalance 3-state — openapi.yaml components.schemas.ContractBalance.state. */
 export type ContractBalanceState = NonNullable<components['schemas']['ContractBalance']['state']>
 
-/** PoolReservation 2-state — openapi.yaml components.schemas.PoolReservation.state.
- *  Expiry is DERIVED from the window (no 'expired' state on the wire). */
-export type PoolReservationState = NonNullable<components['schemas']['PoolReservation']['state']>
-
 // ---------------------------------------------------------------------------
 // Deployment roles (§6.1)
 // ---------------------------------------------------------------------------
@@ -171,13 +167,6 @@ export const ORDER_TERMINAL_STATES: ReadonlySet<ContractOrderState> = new Set<Co
 export function isOrderTerminal(state: ContractOrderState): boolean {
   return ORDER_TERMINAL_STATES.has(state)
 }
-
-// ---------------------------------------------------------------------------
-// Reservation roles (ADR-0029)
-// ---------------------------------------------------------------------------
-
-/** States that accept the cancel action — 'active' only (the only transition). */
-export const RESERVATION_CANCELLABLE_STATES: ReadonlySet<PoolReservationState> = new Set<PoolReservationState>(['active'])
 
 // ---------------------------------------------------------------------------
 // Playground streaming gate

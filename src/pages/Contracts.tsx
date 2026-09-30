@@ -78,7 +78,6 @@ export function Contracts() {
   // ── Create-order form ──
   const [amountYuan, setAmountYuan] = useState('')
   const [periodDays, setPeriodDays] = useState('')
-  const [reservationId, setReservationId] = useState('')
   const [titleType, setTitleType] = useState<'personal' | 'company'>('company')
   const [title, setTitle] = useState('')
   const [taxId, setTaxId] = useState('')
@@ -133,7 +132,6 @@ export function Contracts() {
     onSuccess: () => {
       setAmountYuan('')
       setPeriodDays('')
-      setReservationId('')
       setTitle('')
       setTaxId('')
       setCreateErr(null)
@@ -190,7 +188,6 @@ export function Contracts() {
       title: title.trim(),
       ...(titleType === 'company' && taxId.trim() ? { taxId: taxId.trim() } : {}),
       ...(periodDaysNum ? { settlementPeriodDays: periodDaysNum } : {}),
-      ...(reservationId.trim() ? { reservationId: reservationId.trim() } : {}),
     }
     create.mutate(input)
   }
@@ -418,20 +415,6 @@ export function Contracts() {
                     maxLength={64}
                     placeholder={titleType === 'company' ? t('contracts.taxIdRequired') : ''}
                     className="text-xs"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="order-reservation" className="text-xs tracking-wide">
-                    {t('contracts.reservationId')}
-                  </Label>
-                  <Input
-                    id="order-reservation"
-                    value={reservationId}
-                    onChange={(e) => setReservationId(e.target.value)}
-                    maxLength={64}
-                    className="font-mono text-xs tabular-nums"
                   />
                 </div>
               </div>

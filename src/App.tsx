@@ -35,7 +35,6 @@ const ApiKeys = lazy(() => import('@/pages/ApiKeys').then((m) => ({ default: m.A
 const Billing = lazy(() => import('@/pages/Billing').then((m) => ({ default: m.Billing })))
 const Contracts = lazy(() => import('@/pages/Contracts').then((m) => ({ default: m.Contracts })))
 const Notifications = lazy(() => import('@/pages/Notifications').then((m) => ({ default: m.Notifications })))
-const Reservations = lazy(() => import('@/pages/Reservations').then((m) => ({ default: m.Reservations })))
 const Observability = lazy(() => import('@/pages/Observability').then((m) => ({ default: m.Observability })))
 const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ default: m.OrgMembers })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
@@ -56,7 +55,6 @@ const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/billing': Billing,
   '/notifications': Notifications,
   '/contracts': Contracts,
-  '/reservations': Reservations,
   '/observability': Observability,
   '/members': OrgMembers,
 }

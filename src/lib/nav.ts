@@ -38,7 +38,6 @@ export const ROUTE_MANIFEST = [
   { to: '/members', labelKey: 'nav.members', subKey: 'nav.membersSub', keywords: 'chengyuan members org team cy 组织 成员 团队', group: 'account', mobile: 'overflow' },
   { to: '/billing', labelKey: 'nav.billing', subKey: 'nav.billingSub', keywords: 'zhangdan billing zd 账单 费用 用量', group: 'account', mobile: 'overflow' },
   { to: '/contracts', labelKey: 'nav.contracts', subKey: 'nav.contractsSub', keywords: 'hetong jiesuan contracts orders ht 合同 结算 订单 余额', group: 'account', mobile: 'overflow' },
-  { to: '/reservations', labelKey: 'nav.reservations', subKey: 'nav.reservationsSub', keywords: 'yuliurongliang reservations pool reserved capacity yl 预留容量 预留实例', group: 'account', mobile: 'overflow' },
 ] as const satisfies readonly RouteMeta[]
 
 /** Absolute paths of manifest entries — App.tsx keys its component map by this. */

@@ -1,5 +1,5 @@
 // Manifest invariants — the C3 drift was a visible route missing from both mobile
-// sets (contracts/reservations). These assertions make that class of drift a test
+// sets (contracts). These assertions make that class of drift a test
 // failure instead of a silent unreachable page.
 
 import { describe, it, expect } from 'vitest'

@@ -371,26 +371,6 @@ export type LaunchGrantRow = {
   issuedAt: string
 }
 
-// pool_reservations mirror (issue 10, ADR-0029) — the durable Reserved
-// Capacity record. `state` is 'active'|'cancelled' (expiry is derived from
-// the window, never stored); `sourceCostCnyPerGpuHour` stays row-internal —
-// the tenant wire strips it (same as the real tenantPoolReservationSchema).
-// `windowActive` is computed at the wire boundary like the real service does.
-export type PoolReservationRow = {
-  id: string
-  orgId: string
-  gpuType: string
-  nodeCount: number
-  startsAt: string
-  endsAt: string
-  state: 'active' | 'cancelled'
-  sourceCostCnyPerGpuHour: number
-  priceCnyPerGpuHour: number
-  idempotencyKey: string | null
-  createdAt: string
-  updatedAt: string
-}
-
 // notification_entries mirror — the wire shape GET /notifications/inbox
 // serves, copied from the vendored hub's own declaration (camelCase, nullable
 // timestamps). `data` is the free-form jsonb payload; a notice's call to
@@ -441,7 +421,6 @@ export type Db = {
   contractBalances: ContractBalanceRow[]
   contractBalanceEntries: ContractBalanceEntryRow[]
   launchGrants: LaunchGrantRow[]
-  poolReservations: PoolReservationRow[]
   notifications: NotificationRow[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
   webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
@@ -513,7 +492,7 @@ export function createDb(now: () => number = Date.now): Db {
     contractBalances: [],
     launchGrants: [],
     contractBalanceEntries: [],
-    poolReservations: [],
+
     notifications: [],
     auditEvents: [],
     webhooks: [],

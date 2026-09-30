@@ -1,6 +1,6 @@
 // error-taxonomy — ONE home for "what does this error mean and what do we
 // show/do", for any ApiError | GatewayApiError | unknown. Folds the five
-// humanize* tables (authErrors, Contracts, OrgMembers, Reservations,
+// humanize* tables (authErrors, Contracts, OrgMembers,
 // useInvoiceRequest) and the behavioral code sniffers (Playground,
 // useInferenceRunner, useJobActions) into two entry points:
 //
@@ -29,7 +29,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'not-fo
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org' | 'pin-base-version'
 
 /** Message family — which page's copy table applies. Classification is family-agnostic. */
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'reservations' | 'invoices'
+export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -209,7 +209,6 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   auth: ['auth', 'core'], // core.INVALID_ARGUMENT is the shared Zod shape
   members: ['org'],
   contracts: ['contractSettlement'],
-  reservations: ['pool'],
   invoices: ['invoicing'],
 }
 
@@ -265,14 +264,6 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['ORDER_INVALID_STATE'], copy: { key: 'contracts.errors.invalidState', en: 'The order is not in a state that allows this action.' } },
     { codes: ['PAYMENT_OVERPAYS_ORDER'], copy: { key: 'contracts.errors.overpays', en: 'Receipts may not exceed the contracted amount.' } },
     { codes: ['ORDER_NOT_FOUND'], copy: { key: 'contracts.errors.orderNotFound', en: 'Order not found.' } },
-  ],
-  reservations: [
-    { codes: ['RESERVATION_INVALID_WINDOW'], copy: { key: 'reservations.errors.invalidWindow', en: 'The reservation window is invalid.' } },
-    { codes: ['RESERVATION_GPU_TYPE_UNPRICED'], copy: { key: 'reservations.errors.unpriced', en: 'This GPU type has no pricing entry and cannot be reserved.' } },
-    { codes: ['RESERVATION_CAPACITY_UNFILLABLE'], copy: { key: 'reservations.errors.unfillable', en: 'Requested capacity is not fillable.' } },
-    { codes: ['RESERVATION_IDEMPOTENCY_CONFLICT'], copy: { key: 'reservations.errors.idempotencyConflict', en: 'The idempotency key was already used for a different purchase.' } },
-    { codes: ['RESERVATION_INVALID_STATE'], copy: { key: 'reservations.errors.invalidState', en: 'Only an active reservation can be cancelled.' } },
-    { codes: ['RESERVATION_NOT_FOUND'], copy: { key: 'reservations.errors.notFound', en: 'Reservation not found.' } },
   ],
   invoices: [
     { codes: ['TRADE_NOT_FOUND'], copy: { key: 'invoices.errors.tradeNotFound', en: 'No such trade in this organization.' } },

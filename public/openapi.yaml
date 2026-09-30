@@ -95,11 +95,6 @@ components:
       in: path
       required: true
       schema: { type: string }
-    ReservationIdPath:
-      name: reservationId
-      in: path
-      required: true
-      schema: { type: string }
     RunIdPath:
       name: runId
       in: path
@@ -440,7 +435,6 @@ components:
         id: { type: string }
         orgId: { type: string, format: uuid }
         amountCents: { type: integer, description: "Contracted amount, CNY cents" }
-        reservationId: { type: string, nullable: true, description: "Legacy Reserved Capacity line — retired as a product by ADR-0036" }
         settlementPeriodDays: { type: integer, nullable: true, description: "NULL = prepay (confirm settles immediately); set = terms order" }
         titleType: { type: string, enum: [personal, company] }
         title: { type: string }
@@ -490,7 +484,6 @@ components:
       required: [amountCents, titleType, title]
       properties:
         amountCents: { type: integer, minimum: 1 }
-        reservationId: { type: string, description: "Legacy Reserved Capacity line — retired as a product by ADR-0036" }
         settlementPeriodDays: { type: integer, minimum: 1, description: "Omit for a prepay order (confirm = paid)" }
         titleType: { type: string, enum: [personal, company] }
         title: { type: string }
@@ -684,34 +677,9 @@ components:
               cause: { type: string }
               at: { type: string, format: date-time }
 
-    # ── Pool reservations (tenant view: no sourceCostCnyPerGpuHour) ──
-    # RETIRED as a product by ADR-0036 (ADR-0029's 2026-09-24 amendment): these
-    # rows are legacy holdings, read back for the console.
-    PoolReservation:
-      type: object
-      required: [id, orgId, gpuType, nodeCount, startsAt, endsAt, state, priceCnyPerGpuHour, windowActive, createdAt, updatedAt]
-      properties:
-        id: { type: string }
-        orgId: { type: string, format: uuid }
-        gpuType: { type: string }
-        nodeCount: { type: integer, minimum: 1 }
-        startsAt: { type: string, format: date-time }
-        endsAt: { type: string, format: date-time }
-        state: { type: string, enum: [active, cancelled], description: "Expiry is derived from the window — no expired state" }
-        priceCnyPerGpuHour: { type: number, description: "Legacy-row read-back: the reservation's recorded price per GPU-hour — NOT upstream cost (that field never crosses the wire). Reserved Capacity is not a purchasable product and no reservation rate is published (ADR-0036)" }
-        idempotencyKey: { type: string, nullable: true }
-        windowActive: { type: boolean, description: "Derived: state=active AND now within [startsAt, endsAt)" }
-        createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time }
-    CreatePoolReservationInput:
-      type: object
-      required: [gpuType, nodeCount, startsAt, endsAt, idempotencyKey]
-      properties:
-        gpuType: { type: string }
-        nodeCount: { type: integer, minimum: 1 }
-        startsAt: { type: string, format: date-time }
-        endsAt: { type: string, format: date-time }
-        idempotencyKey: { type: string, maxLength: 255, description: "REQUIRED — the (retired) purchase path charged real money; a lost-response retry must replay to the same reservation. Reserved Capacity is no longer purchasable (ADR-0036)" }
+    # The PoolReservation / CreatePoolReservationInput schemas were REMOVED
+    # 2026-09-30 with the routes (ADR-0036: Reserved Capacity retired as a
+    # purchasable product; no reservation surface remains on the wire).
 
     # ── Hub import (ModelScope repo → model + version) ──
     HubImportResult:
@@ -797,7 +765,7 @@ components:
         id: { type: string }
         orgId: { type: string, format: uuid }
         userId: { type: string, format: uuid, description: "The recipient. The inbox is per-user AND per-org." }
-        eventType: { type: string, example: "billing.pool_reminder" }
+        eventType: { type: string, example: "deployments.deployment.ready" }
         sourceModule: { type: string, nullable: true }
         sourceId: { type: string, nullable: true, description: "Producer's idempotency key within eventType (the hub dedups on org+user+eventType+sourceId)" }
         category: { type: string, example: "system" }
@@ -1423,36 +1391,11 @@ paths:
   # ── Pool / Queue / Dispatch (read-only ops) ──
   /pool/state:
     get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
-  /pool/reservations:
-    # RETIRED-IN-PLACE (ADR-0036, after ADR-0029's 2026-09-24 amendment): Reserved
-    # Capacity is no longer a purchasable product — no separately priced reservation
-    # line and no sourceCost × 1.25 × reservedHours formula. The route is still
-    # routed; pin mode and on-demand-only sourcing for held capacity survive as
-    # internal mechanisms (ADR-0036 decision 4).
-    post:
-      tags: [Pool]
-      summary: "Purchase a Reserved Capacity reservation — RETIRED product (ADR-0036): nothing here is purchasable; held capacity is internal (pin mode + on-demand-only sourcing)"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreatePoolReservationInput" } } } }
-      responses:
-        "201": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "409": { description: "Window not fillable (capacity) or idempotency-key conflict", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "429": { description: "Balance gate refused — exhausted balance (zero-advance: consumption stops at zero; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-    get:
-      tags: [Pool]
-      summary: List the org's reservations, newest first (tenant view — no upstream cost)
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { reservations: { type: array, items: { $ref: "#/components/schemas/PoolReservation" } } } } } } } }
-  /pool/reservations/{reservationId}:
-    delete:
-      tags: [Pool]
-      summary: Cancel a reservation (active → cancelled, the only transition)
-      parameters: [{ $ref: "#/components/parameters/ReservationIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses:
-        "200": { content: { application/json: { schema: { type: object, properties: { reservation: { $ref: "#/components/schemas/PoolReservation" } } } } } }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
+  # /pool/reservations was REMOVED 2026-09-30 (ADR-0036): Reserved Capacity is
+  # no longer a purchasable product — the purchase/list/cancel routes were
+  # deleted. Held capacity survives as an internal mechanism (pin mode +
+  # on-demand-only sourcing, ADR-0036 decision 4); legacy active rows are
+  # honored until their windows lapse.
   /queue/state:
     get: { tags: [Queue], summary: Queue depth + FIFO order, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: queue } } }
   /dispatch/runtimes:

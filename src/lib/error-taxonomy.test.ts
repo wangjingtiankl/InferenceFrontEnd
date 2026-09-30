@@ -117,19 +117,6 @@ describe('error taxonomy — contracts family', () => {
   })
 })
 
-describe('error taxonomy — reservations family', () => {
-  it('pool.RESERVATION_* codes map to reservations copy', () => {
-    expect(explainError(api('pool.RESERVATION_INVALID_WINDOW', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.invalidWindow»')
-    expect(explainError(api('pool.RESERVATION_GPU_TYPE_UNPRICED', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.unpriced»')
-    expect(explainError(api('pool.RESERVATION_CAPACITY_UNFILLABLE', 400), { scope: 'reservations', t }).message).toBe('«reservations.errors.unfillable»')
-    expect(explainError(api('pool.RESERVATION_IDEMPOTENCY_CONFLICT', 409), { scope: 'reservations', t }).message).toBe('«reservations.errors.idempotencyConflict»')
-    expect(explainError(api('pool.RESERVATION_INVALID_STATE', 409), { scope: 'reservations', t }).message).toBe('«reservations.errors.invalidState»')
-    const missing = explainError(api('pool.RESERVATION_NOT_FOUND', 404), { scope: 'reservations', t })
-    expect(missing.kind).toBe('not-found')
-    expect(missing.message).toBe('«reservations.errors.notFound»')
-  })
-})
-
 describe('error taxonomy — invoices family', () => {
   it('invoicing.* codes map to invoices copy', () => {
     const missing = explainError(api('invoicing.TRADE_NOT_FOUND', 404), { scope: 'invoices', t })
@@ -256,12 +243,6 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'contracts.errors.invalidState',
     'contracts.errors.overpays',
     'contracts.errors.orderNotFound',
-    'reservations.errors.invalidWindow',
-    'reservations.errors.unpriced',
-    'reservations.errors.unfillable',
-    'reservations.errors.idempotencyConflict',
-    'reservations.errors.invalidState',
-    'reservations.errors.notFound',
     'invoices.errors.tradeNotFound',
     'invoices.errors.tradeNotConfirmed',
     'invoices.errors.alreadyRequested',

@@ -44,8 +44,6 @@
     },
     "contracts": "合同结算",
     "contractsSub": "合同结算",
-    "reservations": "预留容量",
-    "reservationsSub": "预留容量",
     "catalog": "模型目录",
     "catalogSub": "按 token 计费的精选模型"
   },
@@ -2348,24 +2346,22 @@
       "cta": "微信咨询"
     },
     "pricing": {
-      "payg": "PAYG · 按量付费",
-      "paygPrice": "¥2.6/卡片小时起",
-      "paygDesc": "四档公开单价 · 冷启动不计费 · ¥50 新账号赠送",
-      "paygCta": "开始使用",
-      "committed": "合同",
-      "committedPrice": "按合同",
-      "committedDesc": "合同订单 + 预付余额 + 增值税普通发票 · SSO · 专属支持",
-      "committedCta": "微信咨询",
-      "idleZero": "缩容到零 ¥0",
-      "storage": "存储",
-      "storagePrice": "¥0.12",
-      "storagePeriod": "/GB·月",
-      "pricingTitle": "价格 · 卡片小时",
+      "tokens": "TOKEN · 按量付费",
+      "tokensPrice": "¥1.0/百万 token 起",
+      "tokensDesc": "精选模型目录 · 常驻已热即调 · ¥50 新账号赠送",
+      "tokensCta": "开始使用",
+      "reserved": "专属端点",
+      "reservedPrice": "¥81/天起",
+      "reservedDesc": "私有/开源模型独占部署 · 包天/周/月/季 · 越久单价越低 · 上架、冷启动、存储全含",
+      "reservedCta": "立即部署",
+      "tierCaption": "专属端点时长档 — 24G 档起价 · 上架、冷启动、存储全含",
+      "tier": { "day": "包天", "week": "包周", "month": "包月", "quarter": "包季" },
+      "tierPrice": { "day": "¥81 起", "week": "¥442 起", "month": "¥1,760 起", "quarter": "¥4,670 起" },
+      "tierDesc": { "day": "≈ ¥81/天", "week": "≈ ¥63/天", "month": "≈ ¥59/天", "quarter": "≈ ¥52/天 · 单价最低" },
+      "tierNote": "档位价随 GPU 档位上浮 · 期内端点常驻保温 · 到期前可续费",
+      "pricingTitle": "价格",
       "title": "花之前，先看到价格。",
-      "subtitle": "一种计价单位：卡片小时（1 张卡 1 小时）— 所有花费下单前可见。",
-      "orgScoped": "按团队隔离",
-      "contractNote": "项目制或大客户：合同订单 + 预付余额 + 定期结算 + 增值税普通发票，微信咨询；可用性与支持等级按合同约定，自助版不承诺 SLA。",
-      "currencyNote": "结算以人民币（¥）计价；每次推理请求最低计 10 秒。"
+      "subtitle": "两种买法：按 token 调共享目录模型，或按时长包一个专属端点 — 下单前都可预览。"
     },
     "faq": {
       "eyebrow": "FAQ · 接入前必读",
@@ -2382,7 +2378,7 @@
       "q5": "能开发票吗？",
       "a5": "支持对公合同、预付余额与增值税普通发票；项目制交付可按项目结算。微信咨询开通。",
       "q6": "价格如何？",
-      "a6": "按卡片小时计费，公开单价四档：24G ¥2.6 / 48G ¥5.5 / 80G ¥18 / 80G-H ¥33（每卡每小时）。冷启动不计费，闲时缩容到零 ¥0；所有花费确认前都可预览。"
+      "a6": "两种买法：共享目录的精选模型按 token 计费（¥1.0/百万 token 起，常驻已热即调）；专属端点按时长全包（24G 档包天 ¥81 起，包天/周/月/季越久单价越低，上架、冷启动、存储都含）。所有花费确认前都可预览。"
     },
     "cta": {
       "hosted": "OpenAI / Anthropic 兼容",
@@ -2482,10 +2478,6 @@
       "expired": "已过期",
       "breakage": "残值结转"
     },
-    "reservation": {
-      "active": "生效中",
-      "cancelled": "已取消"
-    },
     "catalog": {
       "warm": "已热备",
       "provisioning": "上架中",
@@ -2555,7 +2547,6 @@
     "invoiceTitle": "发票抬头",
     "taxId": "税号",
     "taxIdRequired": "企业必填",
-    "reservationId": "预留实例 ID（可选）",
     "createOrder": "创建订单",
     "createRequiredHint": "填写金额与发票抬头后可创建",
     "cancel": "取消",
@@ -2589,62 +2580,6 @@
       "orderNotFound": "该组织下未找到订单",
       "failedToCreate": "创建订单失败",
       "failedToCancel": "取消订单失败"
-    }
-  },
-  "reservations": {
-    "title": "预留容量",
-    "description": "预留容量（Reserved Capacity），按窗口付费的 GPU 节点承诺。",
-    "selectOrg": "请选择组织以管理预留容量",
-    "createTitle": "购买预留容量",
-    "createSubtitle": "购买时按整个窗口全额扣款；取消不退款",
-    "createCollapse": "收起",
-    "count": "{{count}} 个预留",
-    "listTitle": "我的预留",
-    "listSubtitle": "按购买时间倒序 · 生效中的预留会在窗口内持有节点",
-    "purchase": "购买",
-    "cancel": "取消",
-    "cancelTitle": "取消预留",
-    "cancelDescription": "取消不退款，{{charge}} 的窗口费用保持已结算状态，预留节点将被释放。",
-    "chargeHint": "下单前会做容量校验：若供应商无法确认足够现货，购买将被拒绝且不会扣款。",
-    "inWindow": "窗口内",
-    "fillRequiredHint": "填写 GPU 型号、节点数与起止时间后可购买",
-    "perGpuHour": "/GPU·时",
-    "empty": "暂无预留",
-    "tableCaption": "预留容量购买记录",
-    "form": {
-      "gpuType": "GPU 型号",
-      "gpuTypePlaceholder": "选择 GPU 型号",
-      "nodeCount": "节点数",
-      "nodeCountPlaceholder": "1",
-      "startsAt": "开始时间",
-      "endsAt": "结束时间"
-    },
-    "table": {
-      "reservation": "预留",
-      "gpu": "GPU",
-      "window": "窗口",
-      "price": "单价",
-      "charge": "费用",
-      "state": "状态",
-      "created": "购买时间",
-      "actions": "操作"
-    },
-    "toasts": {
-      "createdTitle": "预留已购买",
-      "createdDesc": "窗口费用已结算，节点将在窗口内为您持有。",
-      "cancelledTitle": "预留已取消",
-      "cancelledDesc": "预留节点已释放，费用不予退还。"
-    },
-    "errors": {
-      "failedToLoad": "预留列表加载失败",
-      "failedToCreate": "购买预留失败",
-      "failedToCancel": "取消预留失败",
-      "invalidWindow": "窗口无效——结束时间必须晚于开始时间，且窗口不能已结束",
-      "unpriced": "该 GPU 型号没有预留容量定价",
-      "unfillable": "供应商现货不足以确认该预留",
-      "idempotencyConflict": "该购买幂等键已被另一笔购买使用",
-      "invalidState": "只有生效中的预留可以取消",
-      "notFound": "该组织下未找到预留"
     }
   },
   "catalog": {
