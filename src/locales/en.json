@@ -2298,7 +2298,6 @@
       "title1": "Your model,",
       "title2": "one curl to API.",
       "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — and your weights stay yours.",
-      "grantNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days); invite a friend and you each get ¥20. Platform credit, not paid balance.",
       "topBadge": "Train-to-serve in one loop · Scaled-to-zero ¥0 · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",
@@ -2310,11 +2309,6 @@
         "OpenAI / Anthropic compatible",
         "Isolated per team"
       ],
-      "metrics": {
-        "deploy10x": "Repeat deploys in seconds",
-        "idleZero": "Scaled-to-zero ¥0",
-        "noFail": "No code changes"
-      },
       "demo": {
         "specsDeploy": "Llama · 7B · L4 ×1",
         "specsTrain": "Qwen2-0.5B · LoRA · 1k samples",
@@ -2343,7 +2337,39 @@
     "proof": {
       "eyebrow": "Customers",
       "title": "What shipping teams say.",
-      "subtitle": "Quotes and measured numbers, published with customer permission."
+      "subtitle": "Quotes and measured numbers, published with customer permission.",
+      "logosAria": "Customer logo placeholders (assets pending)",
+      "m1Label": "Deployments",
+      "m2Label": "p50 cold start",
+      "m3Label": "Monthly availability",
+      "p1Quote": "Weights stay portable, the client's boundary requirements are covered by the private-deployment license, and the platform eval report doubles as acceptance.",
+      "p1Author": "A delivery studio",
+      "p1Role": "Placeholder quote · pending customer approval",
+      "p1Metric": "12 projects delivered",
+      "p2Quote": "Second deploys are ready in tens of seconds, idle scales to zero, and the bill beats keeping a card.",
+      "p2Author": "Independent developer",
+      "p2Role": "Placeholder quote · pending customer approval",
+      "p2Metric": "14 model families"
+    },
+    "how": {
+      "eyebrow": "How it works · four steps",
+      "title": "From weights to API, one loop.",
+      "subtitle": "Every step visible in the console, every cost previewed before you order.",
+      "s1Title": "Upload & version",
+      "s1Desc": "Drop in weights — structure detected automatically, versions traceable anytime.",
+      "s2Title": "Detect & size",
+      "s2Desc": "We detect VRAM needs and surface GPU options with cost previews.",
+      "s3Title": "Deploy & call",
+      "s3Desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in.",
+      "s4Title": "Train & evaluate",
+      "s4Desc": "Fine-tunes become a new version; the eval report ships as acceptance evidence."
+    },
+    "bento": {
+      "gpuCaption": "GPU options · relative cost",
+      "gpuValueBadge": "Value band",
+      "versionArrow": "Fine-tune done — a new version appears",
+      "v2Badge": "Redeploy ready",
+      "v2Note": "Eval report generated — ships as acceptance evidence."
     },
     "delivery": {
       "eyebrow": "From quote to acceptance",
@@ -2355,7 +2381,11 @@
       "b4": "Private-deployment license: our control plane and data plane run on your infrastructure — delivered with maintenance, priced per environment-year",
       "cardTitle": "Bring your project",
       "cardDesc": "Talk to us on WeChat — tell us what boundary your client requires and we will scope the delivery with you.",
-      "cta": "Chat on WeChat"
+      "cta": "Chat on WeChat",
+      "comp1": "Private deployment · traffic stays inside your boundary",
+      "comp2": "MLPS Level 3",
+      "comp3": "General VAT invoice",
+      "qrCaption": "Scan or search to add"
     },
     "pricing": {
       "tokens": "PER TOKEN · pay as you go",
@@ -2363,13 +2393,17 @@
       "tokensDesc": "Curated model catalog, kept warm · no deploy needed · ¥50 for new accounts",
       "tokensCta": "Get started",
       "reserved": "RESERVED ENDPOINT",
-      "reservedPrice": "From ¥81/day",
       "reservedDesc": "A dedicated endpoint for your model · day/week/month/quarter tiers · longer term, lower rate · staging, cold start and storage included",
       "reservedCta": "Deploy now",
+      "toggleTokens": "Per token",
+      "toggleEndpoint": "Dedicated endpoint",
+      "recommended": "Recommended",
+      "quarterBadge": "Lowest unit rate",
+      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days); invite a friend and you each get ¥20. Platform credit, not paid balance.",
       "tierCaption": "Reserved endpoint tiers — 24G-band from-prices · staging, cold start & storage included",
       "tier": { "day": "Day", "week": "Week", "month": "Month", "quarter": "Quarter" },
       "tierPrice": { "day": "From ¥81", "week": "From ¥442", "month": "From ¥1,760", "quarter": "From ¥4,670" },
-      "tierDesc": { "day": "≈ ¥81/day", "week": "≈ ¥63/day", "month": "≈ ¥59/day", "quarter": "≈ ¥52/day · lowest unit rate" },
+      "tierDesc": { "day": "≈ ¥81/day", "week": "≈ ¥63/day", "month": "≈ ¥59/day", "quarter": "≈ ¥52/day" },
       "tierNote": "Higher bands price up proportionally · the endpoint stays warm for the term · renew anytime before expiry",
       "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
@@ -2379,6 +2413,8 @@
       "eyebrow": "FAQ · read before onboarding",
       "title": "Questions, answered.",
       "subtitle": "Everything teams usually ask before onboarding.",
+      "contactTitle": "Still have questions?",
+      "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
       "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilization it's usually cheaper than keeping a card; idle it is always cheaper.",
       "q2": "Is my data and model safe?",
@@ -2397,9 +2433,7 @@
       "title": "Ready to ship your model?",
       "subtitle": "Self-serve signup works today; project-based needs — chat with us on WeChat.",
       "startUsing": "Get started",
-      "bookDemo": "Book a demo",
-      "viewSpec": "View API Spec",
-      "giftNote": "Four published bands · previewed before you confirm · invoicing"
+      "bookDemo": "Book a demo"
     },
     "contact": {
       "title": "Project inquiry / Book a demo",
@@ -2411,6 +2445,11 @@
     },
     "footer": {
       "copy": "© 2026 Togence · From model to API",
+      "tagline": "Upload a model, get an API — train, deploy, evaluate in one loop.",
+      "colProduct": "Product",
+      "colResources": "Resources",
+      "colCompany": "Company",
+      "colLegal": "Legal",
       "goDashboard": "Go to console / Dashboard →",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
@@ -2422,14 +2461,25 @@
       "eyebrow": "before vs now",
       "title": "Three pains, gone",
       "subtitle": "Every row is verifiable in the console.",
-      "beforeLabel": "Before",
-      "nowLabel": "Now",
-      "r1b": "Public MaaS is cheapest — but your data has to leave your domain",
-      "r1a": "Straight about the boundary: hosted inference transits our network; the private-deployment license (per environment-year) runs our control plane and data plane on your infrastructure.",
-      "r2b": "Renting a card yourself: ops to run, idle hours still billing",
-      "r2a": "Scaled to zero ¥0 — below sustained utilization, cheaper than keeping a card",
-      "r3b": "Outsourced or appliance delivery is one-shot; acceptance is verbal",
-      "r3a": "Train–deploy–evaluate in one loop; the report is the acceptance"
+      "colMaaS": "Public MaaS",
+      "colSelf": "Rent your own cards",
+      "colTogence": "Togence",
+      "rowData": "Data boundary",
+      "rowIdle": "Idle cost",
+      "rowOps": "Ops workload",
+      "rowAccept": "Acceptance evidence",
+      "cellDM": "Data must leave your domain — prompts and completions transit a third party",
+      "cellDS": "Data stays inside your boundary, but all ops are on you",
+      "cellDT": "Hosted mode with a clear boundary; the private-deployment license runs on your infrastructure",
+      "cellIM": "Pay per token — no idle cost",
+      "cellIS": "Idle hours still bill",
+      "cellIT": "Scales to zero ¥0 — cheaper than keeping a card below sustained utilization",
+      "cellOM": "No ops",
+      "cellOS": "GPUs, scaling and bills all self-managed",
+      "cellOT": "Automatic sizing and scaling — overridable when needed",
+      "cellAM": "No deliverables",
+      "cellAS": "Results verified on your own",
+      "cellAT": "The eval report is the acceptance — hand it to your client"
     }
   },
   "state": {

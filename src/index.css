@@ -298,20 +298,20 @@
     color-scheme: light;
   }
 
-  /* Landing keep-dark 岛 — hero 终端与 pro 价格卡在浅色下保持深色品牌面（代码块暗色基底先例）。
-     作用域覆盖后代全部 enterprise token，:root 深色值原样钉住。 */
+  /* Landing keep-dark 岛 — hero 终端与 CTA 代码卡在浅色下保持深色品牌面（代码块暗色基底先例）。
+     作用域覆盖后代全部 enterprise token，随 Landing 暗色抬升统一到 #0b0b0f 族（评价采纳：暗色面不用纯黑）。 */
   .light .landing-keep-dark {
-    --enterprise-bg: #000000;
-    --enterprise-surface: #16161a;
-    --enterprise-surface-raised: #1e1e23;
+    --enterprise-bg: #0b0b0f;
+    --enterprise-surface: #16161c;
+    --enterprise-surface-raised: #101015;
     --enterprise-terminal: #11112b;
-    --enterprise-border: #222225;
-    --enterprise-border-strong: #2a2a2e;
-    --enterprise-border-subtle: #1a1a1e;
+    --enterprise-border: #232329;
+    --enterprise-border-strong: #2e2e36;
+    --enterprise-border-subtle: #1c1c22;
     --enterprise-text: #fafafa;
     --enterprise-muted: #a1a1aa;
     --enterprise-subtle: #76767e;
-    --enterprise-dim: #3f3f46;
+    --enterprise-dim: #45454e;
     --enterprise-indigo: #6366f1;
     --enterprise-indigo-strong: #4338ca;
     --enterprise-success: #22c55e;
@@ -664,8 +664,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .route-progress-bar { animation: none !important; } }
 
-/* — Landing handoff · CommandCode 15 keyframes + rhythm — */
-:root { --section-gap: 100px; }
+/* — Landing handoff · CommandCode keyframes（--section-gap/rhythm 随节奏分隔移除） — */
 
 /* CommandCode verbatim + extended */
 @keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
@@ -681,7 +680,6 @@
 @keyframes chevron-slide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @keyframes ping-once { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes corner-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
 /* Utilities */
 .landing-grid-reveal { animation: grid-reveal 0.6s cubic-bezier(0.22,1,0.36,1) both; }
@@ -713,19 +711,7 @@
   background: linear-gradient(90deg, transparent, #4F46E5 55%, transparent);
   animation: data-stream 1.4s ease-in-out infinite;
 }
-.landing-rhythm {
-  height: var(--section-gap); min-height: var(--section-gap);
-  border-top: 1px solid #222225; border-bottom: 1px solid #222225;
-  background: #000; display: flex; align-items: center; justify-content: center;
-  font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.08em; color: #71717a;
-}
-.landing-rhythm--inner {
-  display: inline-flex; align-items: center; gap: 0.75rem; opacity: 0.9;
-}
-.landing-rhythm i { font-style: normal; color: #4F46E5; }
 .landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-pulse 2s ease-in-out infinite; }
-.landing-marquee { overflow: hidden; white-space: nowrap; }
-.landing-marquee-track { display: inline-flex; animation: marquee 22s linear infinite; will-change: transform; }
 
 /* 章节头动效 — 滚动进入视口时 徽标→标题→副标题 错落上浮（IntersectionObserver 加 .landing-head-in，一次性） */
 @keyframes landing-head-rise { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
@@ -750,7 +736,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
-  .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-marquee-track, .landing-chev, .landing-cursor { animation: none !important; }
+  .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-head-reveal.landing-head-in > * { animation: none !important; }
   .landing-head-pill::before { animation: none !important; }
@@ -786,29 +772,6 @@
 .stream-ambience-comet--rl::after { right: auto; left: -2px; }
 .stream-ambience-comet--green { --comet-c: 34,197,94; }
 
-/* 星点阵（Starfield）— features 区：两层视差星点，极慢漂移 + 部分闪烁，安静的对照词汇 */
-@keyframes star-drift { from { transform: translate3d(-12px, -7px, 0); } to { transform: translate3d(12px, 7px, 0); } }
-@keyframes star-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-.starfield {
-  display: none; /* 浅色默认隐藏 — 白底上的随机星点读作灰尘；.dark 下开启 */
-  opacity: 1;
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-}
-.dark .starfield { display: block; }
-.star {
-  position: absolute; width: 2px; height: 2px; border-radius: 9999px;
-  background: rgba(79,70,229,0.9); opacity: 0.55;
-  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate;
-}
-.star--near { width: 3px; height: 3px; opacity: 0.95; background: rgba(79,70,229,1); box-shadow: 0 0 8px rgba(79,70,229,0.7); }
-.star--green { background: rgba(34,197,94,0.9); }
-.star--near.star--green { background: rgba(34,197,94,1); box-shadow: 0 0 8px rgba(34,197,94,0.7); }
-.star--twinkle {
-  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate,
-    star-twinkle var(--t, 4.5s) ease-in-out var(--dl, 0s) infinite;
-}
-
 /* 极光（Aurora）— pricing 区：两块超慢往返漂移的柔光色斑（radial-gradient 自带羽化，无 blur 开销） */
 @keyframes aurora-a { from { transform: translate3d(-3%, -2%, 0) rotate(-4deg); } to { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.1); } }
 @keyframes aurora-b { from { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.08); } to { transform: translate3d(-3%, -2%, 0) rotate(-4deg); } }
@@ -832,32 +795,7 @@
 .light .aurora-blob--indigo { opacity: 0.6; }
 .light .aurora-blob--green { opacity: 0.5; }
 
-/* 浅色模式词汇 — 白底上随机星点读作"脏"，网格对齐的蓝图点阵才读作设计；
-   点阵只在标题带可见（功能格/FAQ 行均为实底），暗色关闭由星点接管 */
-.landing-dots {
-  position: absolute; top: 0; left: 0; right: 0; height: min(48%, 440px);
-  z-index: -1; pointer-events: none;
-  background-image: radial-gradient(rgba(79,70,229,0.16) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
-}
-.dark .landing-dots { display: none; }
-
-/* 浅色 CTA 静态聚光 — 单层径向提亮中心、填充大留白（非动画，不参与动静节奏）；暗色维持现状 */
-.landing-spotlight {
-  position: absolute; inset: 0;
-  z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.12), transparent 72%);
-}
-.dark .landing-spotlight { display: none; }
-
-/* Ticker — CTA 区跑马灯（复用 .landing-marquee 滚动）：indigo 圆点分隔，两端渐隐 */
-.ticker-tape {
-  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-}
-.ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
+/* Ticker 已随跑马灯移除（Landing 改版：信息重复且无信息量） — 占位注释防止误恢复 */
 
 @media (prefers-reduced-motion: reduce) {
   .stream-ambience-track { animation: none !important; }
@@ -944,4 +882,46 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   color: var(--enterprise-subtle);
   background: var(--enterprise-surface-raised);
   cursor: not-allowed;
+}
+
+/* ── Landing 改版（评价采纳）────────────────────────────────────────────
+   1) 暗色抬升：Landing 作用域内 --enterprise-bg #000 → #0b0b0f（控制台主题值不动）。
+      需同时压过三个来源：:root 默认、.dark 显式类、prefers-color-scheme 无 JS 回退。 */
+:root:not(.light) .landing-shell,
+:root:not(.light):not(.dark) .landing-shell,
+.dark .landing-shell {
+  --enterprise-bg: #0b0b0f;
+  --enterprise-surface: #16161c;
+  --enterprise-surface-raised: #101015;
+  --enterprise-border: #232329;
+  --enterprise-border-strong: #2e2e36;
+  --enterprise-border-subtle: #1c1c22;
+  --enterprise-dim: #45454e;
+}
+
+/* 2) 粘性导航 — 毛玻璃底（token 调透明，无硬编码色值） */
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in oklab, var(--enterprise-bg) 84%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* 3) 微交互 — 主按钮 hover 上浮 1px + 落影；减弱动效下不动 */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-lift {
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+  .landing-lift:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  }
+}
+
+/* 4) 内容默认可见 — 整页截图/打印不触发 IntersectionObserver 时章节头不消失 */
+@media print {
+  .landing-head-reveal > * { opacity: 1 !important; }
+  .landing-grid-reveal, .landing-fade-in, .landing-stagger > * { animation: none !important; }
 }
