@@ -795,7 +795,61 @@
 .light .aurora-blob--indigo { opacity: 0.6; }
 .light .aurora-blob--green { opacity: 0.5; }
 
-/* Ticker 已随跑马灯移除（Landing 改版：信息重复且无信息量） — 占位注释防止误恢复 */
+/* 星点阵（Starfield）— features 区暗色环境层：两层视差星点，极慢漂移 + 部分闪烁，
+   与 hero stream 的彗星完全不同的安静词汇。landing 默认即暗（:root 无 .light），
+   所以开启条件是 :root:not(.light) 或显式 .dark；浅色隐藏 — 白底上随机星点读作灰尘。 */
+@keyframes star-drift { from { transform: translate3d(-12px, -7px, 0); } to { transform: translate3d(12px, 7px, 0); } }
+@keyframes star-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.starfield {
+  display: none;
+  opacity: 1;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+:root:not(.light) .starfield, .dark .starfield { display: block; }
+.star {
+  position: absolute; width: 2px; height: 2px; border-radius: 9999px;
+  background: rgba(79,70,229,0.9); opacity: 0.55;
+  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+.star--near { width: 3px; height: 3px; opacity: 0.95; background: rgba(79,70,229,1); box-shadow: 0 0 8px rgba(79,70,229,0.7); }
+.star--green { background: rgba(34,197,94,0.9); }
+.star--near.star--green { background: rgba(34,197,94,1); box-shadow: 0 0 8px rgba(34,197,94,0.7); }
+.star--twinkle {
+  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate,
+    star-twinkle var(--t, 4.5s) ease-in-out var(--dl, 0s) infinite;
+}
+
+/* 蓝图点阵（浅色环境层）— features/FAQ 标题带的坐标纸纹理，网格对齐的点阵才读作设计；
+   只在标题带可见（内容格均为实底），暗色关闭由星点接管 */
+.landing-dots {
+  position: absolute; top: 0; left: 0; right: 0; height: min(48%, 440px);
+  z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgba(79,70,229,0.16) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
+}
+:root:not(.light) .landing-dots, .dark .landing-dots { display: none; }
+
+/* 浅色 CTA 静态聚光 — 单层径向提亮中心、填充大留白（非动画）；暗色隐藏 */
+.landing-spotlight {
+  position: absolute; inset: 0;
+  z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.12), transparent 72%);
+}
+:root:not(.light) .landing-spotlight, .dark .landing-spotlight { display: none; }
+
+/* 跑马灯 — CTA 信息带（TickerTape 组件）：轨道双份内容 translateX(-50%) 无缝循环，
+   行内 indigo 圆点分隔，两端 mask 渐隐；动画时长由组件内联 44s 覆盖 */
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.landing-marquee { overflow: hidden; white-space: nowrap; }
+.landing-marquee-track { display: inline-flex; animation: marquee 22s linear infinite; will-change: transform; }
+.ticker-tape {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
 
 @media (prefers-reduced-motion: reduce) {
   .stream-ambience-track { animation: none !important; }
@@ -924,4 +978,5 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 @media print {
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > * { animation: none !important; }
+  .starfield, .landing-dots, .landing-spotlight { display: none !important; }
 }
