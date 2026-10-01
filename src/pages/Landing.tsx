@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -298,13 +298,48 @@ function useHeadReveal() {
   return { ref, inView }
 }
 
-// 章节头统一式：胶囊 eyebrow + 大标题(Geist+CJK 配对) + subtitle，全章节居中或左对齐。
+// 图纸定位角标 — indigo L 形四角 + 呼吸脉冲（.landing-corner CSS 现成，reduce-motion 全局定格）。
+// 用法：放进 relative 容器，作为最后一个子元素压在内容上。与 AuthSplitLayout 的 LifecycleStrip 同款。
+function CornerMarks() {
+  return (
+    <>
+      <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
+      <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
+      <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
+      <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+    </>
+  )
+}
+
+// 格子群滚动进场容器 — 与章节头 reveal 同一 IO 机制（一次性 .landing-head-in），
+// 滚到视口才错落亮起；替换 mount-based 的 landing-stagger（首屏以下的网格不再空放动画）。
+function RevealGrid({
+  className,
+  role,
+  ariaLabel,
+  children,
+}: {
+  className: string
+  role?: string
+  ariaLabel?: string
+  children: ReactNode
+}) {
+  const { ref, inView } = useHeadReveal()
+  return (
+    <div ref={ref} role={role} aria-label={ariaLabel} className={`${className} landing-cells-reveal${inView ? ' landing-head-in' : ''}`}>
+      {children}
+    </div>
+  )
+}
+
+// 章节头统一式：胶囊 eyebrow + 大标题(Source Serif 4+CJK 配对) + subtitle，全章节居中或左对齐。
 function SectionHeader({
   eyebrow,
   title,
   subtitle,
   align = 'center',
   tone = 'muted',
+  index,
   titleId,
   titleClassName,
 }: {
@@ -313,6 +348,7 @@ function SectionHeader({
   subtitle?: string
   align?: 'left' | 'center'
   tone?: 'muted' | 'accent'
+  index?: string
   titleId?: string
   titleClassName?: string
 }) {
@@ -327,12 +363,13 @@ function SectionHeader({
         className={`landing-head-pill inline-flex items-center rounded-pill border px-3 py-1 font-mono text-xs tracking-wide ${tone === 'accent' ? 'border-enterprise-indigo text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle'}`}
         aria-hidden="true"
       >
+        {/* 图纸图号 — 章节在页面目录中的序号，indigo mono */}
+        {index ? <span className="mr-2 text-enterprise-indigo">{index}</span> : null}
         {eyebrow}
       </div>
       <h2
         id={titleId}
-        className={`mt-3 font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? (centered ? 'text-3xl sm:text-5xl' : 'text-3xl sm:text-4xl')}`}
-        style={{ fontFamily: HEAD_FONT }}
+        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? (centered ? 'text-3xl sm:text-5xl' : 'text-3xl sm:text-4xl')}`}
       >
         {title}
       </h2>
@@ -716,6 +753,9 @@ export function Landing() {
               <div className="relative p-4">
                 <HeroDeployment onCopyEndpoint={handleTerminalCopy} />
               </div>
+              <CornerMarks />
+              {/* 全页唯一一处遥测线 — 卡底数据流扫过（landing-data-bar CSS 现成） */}
+              <div className="landing-data-bar absolute inset-x-0 bottom-0" aria-hidden="true" />
             </div>
             {terminalCopied ? (
               <p className="mt-2 font-mono text-xs text-enterprise-success landing-fade-in" role="status">{t('landing.hero.copied')}</p>
@@ -737,13 +777,14 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.proof.eyebrow'))}
+              index="01"
               title={String(t('landing.proof.title'))}
               subtitle={String(t('landing.proof.subtitle'))}
               titleId="proof-title"
             />
           </div>
           {/* Logo 位 ×5 — PLACEHOLDER：接入真实客户 Logo 后替换为 <img>（格子本身就是占位结构） */}
-          <div className={gridCls + ' mt-16 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'} role="img" aria-label={String(t('landing.proof.logosAria'))}>
+          <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className={gridCls + ' mt-16 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}>
             {Array.from({ length: LOGO_SLOTS }, (_, i) => (
               <div
                 key={i}
@@ -753,18 +794,18 @@ export function Landing() {
                 <span className="font-mono text-xs font-medium">LOGO</span>
               </div>
             ))}
-          </div>
+          </RevealGrid>
           {/* 指标 ×3 — PLACEHOLDER：数值在 METRIC_VALUES（非真实统计） */}
-          <div className={gridCls + ' mt-10 sm:grid-cols-3'}>
+          <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-3'}>
             {METRIC_VALUES.map((value, i) => (
               <div key={value} className="min-w-0 bg-enterprise-surface p-6 text-center">
                 <p className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{value}</p>
                 <p className="mt-2 font-mono text-xs text-enterprise-muted">{t(METRIC_LABEL_KEYS[i]!)}</p>
               </div>
             ))}
-          </div>
+          </RevealGrid>
           {/* 引述 ×2 — PLACEHOLDER：客户授权后替换 */}
-          <div className={gridCls + ' mt-10 md:grid-cols-2'}>
+          <RevealGrid className={gridCls + ' mt-10 md:grid-cols-2'}>
             {PROOF_ITEMS.map((p) => (
               <figure key={p.quoteKey} className="min-w-0 bg-enterprise-surface p-6 sm:p-8">
                 <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
@@ -776,7 +817,7 @@ export function Landing() {
                 </figcaption>
               </figure>
             ))}
-          </div>
+          </RevealGrid>
         </section>
 
         {/* ── 使用方式：四步 ──────────────────────────────────────────── */}
@@ -784,13 +825,14 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.how.eyebrow'))}
+              index="02"
               title={String(t('landing.how.title'))}
               subtitle={String(t('landing.how.subtitle'))}
               titleId="how-title"
             />
           </div>
           {/* 通铺发丝格 — hover 亮格，indigo mono 序号为 NumberedRow 词汇 */}
-          <div className={gridCls + ' landing-stagger mt-16 sm:grid-cols-2 lg:grid-cols-4'}>
+          <RevealGrid className={gridCls + ' mt-16 sm:grid-cols-2 lg:grid-cols-4'}>
             {HOW_STEPS.map((s, i) => {
               const Icon = s.icon
               return (
@@ -801,12 +843,12 @@ export function Landing() {
                     </span>
                     <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
                   </div>
-                  <h3 className="mt-4 text-lg leading-tight tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.how.${s.titleKey}`)}</h3>
+                  <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{t(`landing.how.${s.titleKey}`)}</h3>
                   <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.how.${s.descKey}`)}</p>
                 </div>
               )
             })}
-          </div>
+          </RevealGrid>
         </section>
 
         {/* ── 功能（bento：两大真实 UI 瓦片 + 四小瓦片）─────────────────
@@ -817,15 +859,16 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.features.eyebrow'))}
+              index="03"
               title={String(t('landing.features.title'))}
               subtitle={String(t('landing.features.subtitle'))}
               titleId="features-title"
             />
           </div>
-          <div className="landing-stagger mt-16 grid gap-6 px-4 sm:px-6 lg:grid-cols-2">
+          <RevealGrid className="mt-16 grid gap-6 px-4 sm:px-6 lg:grid-cols-2">
             {/* 大瓦片 A — 永远选对配置：卡型 × 相对成本条（相对宽度 ∝ 目录单价） */}
             <div className={cardCls + ' p-6 sm:p-8'}>
-              <h3 className="text-2xl leading-tight tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.features.02.title')}</h3>
+              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.02.desc')}</p>
               <div className="mt-6 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
                 <div className="flex items-center justify-between text-xs text-enterprise-subtle">
@@ -851,7 +894,7 @@ export function Landing() {
             </div>
             {/* 大瓦片 B — 训练完就是新版本：v1 → v2 差异（数字与 hero 演示同源） */}
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
-              <h3 className="text-2xl leading-tight tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.features.03.title')}</h3>
+              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.03.desc')}</p>
               <div className="mt-6 flex flex-1 flex-col justify-center gap-2 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
                 {VERSION_ROWS.map((v, i) => (
@@ -878,9 +921,9 @@ export function Landing() {
                 ))}
               </div>
             </div>
-          </div>
+          </RevealGrid>
           {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES.n 此前未渲染） */}
-          <div className={gridCls + ' landing-stagger mt-10 sm:grid-cols-2 lg:grid-cols-4'}>
+          <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-2 lg:grid-cols-4'}>
             {FEATURES.map((f) => {
               const Icon = f.icon
               return (
@@ -893,12 +936,12 @@ export function Landing() {
                     ) : <span aria-hidden="true" />}
                     <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.n}</span>
                   </div>
-                  <h3 className="mt-4 text-lg leading-tight tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{f.title}</h3>
+                  <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
                 </div>
               )
             })}
-          </div>
+          </RevealGrid>
         </section>
 
         {/* ── 对比：三列表（公共 MaaS / 自己租卡 / Togence）────────────── */}
@@ -906,6 +949,7 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
+              index="04"
               title={String(t('landing.compare.title'))}
               subtitle={String(t('landing.compare.subtitle'))}
               align="left"
@@ -951,6 +995,7 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.pricing.pricingTitle'))}
+              index="05"
               title={String(t('landing.pricing.title'))}
               subtitle={String(t('landing.pricing.subtitle'))}
               titleId="pricing-title"
@@ -1023,6 +1068,7 @@ export function Landing() {
                   </Link>
                 </div>
               )}
+              <CornerMarks />
             </div>
 
             {/* 赠送细则只在这一处（另一处为公告栏兜底文案） */}
@@ -1036,6 +1082,7 @@ export function Landing() {
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.delivery.eyebrow'))}
+              index="06"
               title={String(t('landing.delivery.title'))}
               subtitle={String(t('landing.delivery.subtitle'))}
               align="left"
@@ -1068,7 +1115,7 @@ export function Landing() {
               </div>
             </div>
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
-              <h3 className="text-2xl leading-tight tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.delivery.cardTitle')}</h3>
+              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t('landing.delivery.cardDesc')}</p>
               <div className="mt-6 flex flex-1 items-center gap-5 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
                 {/* 二维码占位（PLACEHOLDER）：真实 QR 素材到位后替换为 <img> */}
@@ -1110,6 +1157,7 @@ export function Landing() {
             <div>
               <SectionHeader
                 eyebrow={String(t('landing.faq.eyebrow'))}
+              index="07"
                 title={String(t('landing.faq.title'))}
                 subtitle={String(t('landing.faq.subtitle'))}
                 align="left"
@@ -1152,13 +1200,14 @@ export function Landing() {
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
               eyebrow={String(t('landing.cta.hosted'))}
+              index="08"
               title={String(t('landing.cta.title'))}
               subtitle={String(t('landing.cta.subtitle'))}
               tone="accent"
               titleId="cta-title"
               titleClassName="mx-auto mt-3 max-w-[22ch] text-3xl font-semibold leading-none tracking-tight text-enterprise-text sm:text-5xl"
             />
-            <div className="landing-keep-dark mx-auto mt-16 max-w-[720px] overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface text-left shadow-hairline">
+            <div className="landing-keep-dark relative mx-auto mt-16 max-w-[720px] overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface text-left shadow-hairline">
               <div className="flex h-10 items-center gap-1.5 border-b border-enterprise-border px-4">
                 <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
@@ -1174,6 +1223,7 @@ export function Landing() {
                 </button>
               </div>
               <pre className="max-h-56 overflow-auto px-4 py-4 text-left font-mono text-xs leading-6 text-enterprise-text">{CURL_SNIPPET}</pre>
+              <CornerMarks />
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>

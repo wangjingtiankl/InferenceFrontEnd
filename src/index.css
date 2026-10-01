@@ -734,12 +734,27 @@
   animation: landing-head-sheen 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s 1 both;
 }
 
+/* 格子群滚动进场 — RevealGrid 容器与章节头共用 IO 一次性 .landing-head-in；
+   覆盖 .landing-head-in 通用三档延迟（那是章节头 眉/题/副 的），网格按每格 70ms 步进 */
+.landing-cells-reveal > * { opacity: 0; }
+.landing-cells-reveal.landing-head-in > * { animation: landing-head-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.landing-cells-reveal.landing-head-in > *:nth-child(2) { animation-delay: 70ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(3) { animation-delay: 140ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(4) { animation-delay: 210ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(5) { animation-delay: 280ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(6) { animation-delay: 350ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(7) { animation-delay: 420ms; }
+.landing-cells-reveal.landing-head-in > *:nth-child(8) { animation-delay: 490ms; }
+
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
   .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-head-reveal.landing-head-in > * { animation: none !important; }
+  .landing-cells-reveal > * { opacity: 1 !important; }
+  .landing-cells-reveal.landing-head-in > * { animation: none !important; }
   .landing-head-pill::before { animation: none !important; }
+  .landing-corner { animation: none !important; }
 }
 
 /* hero「数据流」环境层（StreamAmbience）— lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环；stream 为 hero 独占签名 */
@@ -977,6 +992,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 /* 4) 内容默认可见 — 整页截图/打印不触发 IntersectionObserver 时章节头不消失 */
 @media print {
   .landing-head-reveal > * { opacity: 1 !important; }
+  .landing-cells-reveal > * { opacity: 1 !important; }
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > * { animation: none !important; }
   .starfield, .landing-dots, .landing-spotlight { display: none !important; }
 }
