@@ -1,18 +1,26 @@
-// Launch-grant CTA policy — the parts with real branches: attribution bounds,
-// the once-per-org latch, and the reason → notice mapping (a refusal must never
-// render as an error, and an unknown reason must stay silent).
+// Deposit-gated referral policy (ADR-0042) — the parts with real branches:
+// attribution bounds, the invite-code capture, the once-per-org latch, and
+// the reason → notice mapping (a refusal must never render as an error, and
+// an unknown reason must stay silent).
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   attributionSlug,
-  beginLaunchGrantClaim,
+  beginReferralBind,
+  captureReferralCode,
+  clearReferralCode,
   ensureAcquisitionEntry,
-  grantNotice,
-  hasClaimedLaunchGrant,
+  hasBoundReferral,
   markAcquisitionEntry,
-  markLaunchGrantClaimed,
+  markReferralBound,
+  pendingReferralCode,
   readAcquisitionEntry,
-  LAUNCH_GRANT_CHANNELS,
+  referralNotice,
+  ACQUISITION_CHANNELS,
 } from './acquisition'
+import { SK } from './storageKeys'
+
+const INVITER = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+const INVITER_2 = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -48,50 +56,80 @@ describe('signup entry marker', () => {
   })
 
   it('converges a corrupted or out-of-whitelist channel to unknown rather than sending it', () => {
-    window.localStorage.setItem('togence:acq-entry', 'wechat_group')
+    window.localStorage.setItem(SK.acquisitionEntry, 'wechat_group')
     expect(readAcquisitionEntry()?.channel).toBe('unknown')
-    window.localStorage.setItem('togence:acq-source', '')
+    window.localStorage.setItem(SK.acquisitionSource, '')
     expect(readAcquisitionEntry()?.source).toBeNull()
-    expect(LAUNCH_GRANT_CHANNELS).toContain('unknown')
+    expect(ACQUISITION_CHANNELS).toContain('unknown')
+    expect(ACQUISITION_CHANNELS).toContain('referral')
   })
 })
 
-describe('once-per-org claim latch', () => {
+describe('referral code capture', () => {
+  it('stores a uuid-shaped code from ?ref= and reports it pending', () => {
+    captureReferralCode(`?ref=${INVITER}`)
+    expect(pendingReferralCode()).toBe(INVITER)
+  })
+
+  it('drops anything that is not a uuid — junk never reaches the bind call', () => {
+    captureReferralCode('?ref=acme')
+    captureReferralCode('?ref=')
+    captureReferralCode('?other=1')
+    expect(pendingReferralCode()).toBeNull()
+  })
+
+  it('is first-code-wins: a second invite link does not overwrite a pending one', () => {
+    captureReferralCode(`?ref=${INVITER}`)
+    captureReferralCode(`?ref=${INVITER_2}`)
+    expect(pendingReferralCode()).toBe(INVITER)
+  })
+
+  it('accepts an explicit code and clears after the bind resolves', () => {
+    captureReferralCode(undefined, INVITER_2.toUpperCase())
+    expect(pendingReferralCode()).toBe(INVITER_2)
+    clearReferralCode()
+    expect(pendingReferralCode()).toBeNull()
+  })
+})
+
+describe('once-per-org bind latch', () => {
+  // The in-flight set is module state that survives across tests in this
+  // file — each case uses its own org ids so a previous case's attempt
+  // never leaks into the next assertion.
   it('admits one attempt per org per page load, keyed per org', () => {
-    expect(beginLaunchGrantClaim('org_a')).toBe(true)
-    expect(beginLaunchGrantClaim('org_a')).toBe(false)
-    expect(beginLaunchGrantClaim('org_b')).toBe(true)
+    expect(beginReferralBind('latch_a')).toBe(true)
+    expect(beginReferralBind('latch_a')).toBe(false)
+    expect(beginReferralBind('latch_b')).toBe(true)
   })
 
   it('closes an org for good once the endpoint answered — a refresh stays silent', () => {
-    expect(hasClaimedLaunchGrant('org_a')).toBe(false)
-    markLaunchGrantClaimed('org_a')
-    expect(hasClaimedLaunchGrant('org_a')).toBe(true)
-    expect(hasClaimedLaunchGrant('org_b')).toBe(false)
+    expect(hasBoundReferral('bound_a')).toBe(false)
+    markReferralBound('bound_a')
+    expect(hasBoundReferral('bound_a')).toBe(true)
+    expect(hasBoundReferral('bound_b')).toBe(false)
   })
 })
 
-describe('grantNotice', () => {
-  it('confirms a landed grant calmly', () => {
-    expect(grantNotice('issued')).toEqual({
+describe('referralNotice', () => {
+  it('confirms a landed binding calmly, naming the reward mechanics', () => {
+    expect(referralNotice('bound')).toEqual({
       variant: 'success',
-      titleKey: 'acquisition.grant.issued',
-      descriptionKey: 'acquisition.grant.issuedNote',
+      titleKey: 'acquisition.referral.bound',
+      descriptionKey: 'acquisition.referral.boundNote',
     })
   })
 
   it('renders every refusal as a non-error notice explaining the limit', () => {
-    expect(grantNotice('existing')).toMatchObject({ variant: 'info', titleKey: 'acquisition.grant.existing' })
-    expect(grantNotice('phone_limit')).toMatchObject({ variant: 'info', titleKey: 'acquisition.grant.phoneLimit' })
-    expect(grantNotice('ip_limit')).toMatchObject({ variant: 'info', titleKey: 'acquisition.grant.ipLimit' })
-    expect(grantNotice('no_identity')).toMatchObject({ variant: 'info', titleKey: 'acquisition.grant.notEligible' })
-    for (const reason of ['existing', 'phone_limit', 'ip_limit', 'no_identity']) {
-      expect(grantNotice(reason)?.variant).not.toBe('error')
+    expect(referralNotice('self_referral')).toMatchObject({ variant: 'info', titleKey: 'acquisition.referral.selfReferral' })
+    expect(referralNotice('unknown_inviter')).toMatchObject({ variant: 'info', titleKey: 'acquisition.referral.unknownInviter' })
+    for (const reason of ['self_referral', 'unknown_inviter']) {
+      expect(referralNotice(reason)?.variant).not.toBe('error')
     }
   })
 
-  it('stays silent on a reason it cannot explain', () => {
-    expect(grantNotice('budget_exhausted')).toBeNull()
-    expect(grantNotice('')).toBeNull()
+  it('stays silent on existing and on a reason it cannot explain', () => {
+    expect(referralNotice('existing')).toBeNull()
+    expect(referralNotice('budget_exhausted')).toBeNull()
+    expect(referralNotice('')).toBeNull()
   })
 })

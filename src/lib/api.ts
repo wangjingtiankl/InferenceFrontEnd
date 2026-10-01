@@ -66,7 +66,14 @@ export function formatApiError(e: unknown, fallback?: string): string {
 }
 
 function buildUrl(path: string, params?: Record<string, string | number | undefined>): string {
-  const url = path.startsWith('http') ? path : `${API_BASE}${path}`
+  // REACT-NET-001 (security spec): every caller passes a relative resource
+  // path — an absolute or protocol-relative one would send
+  // credentials:'include' to an arbitrary origin, so refuse loudly before any
+  // fetch instead of forwarding it.
+  if (/^(https?:)?\/\//i.test(path)) {
+    throw new Error(`buildUrl: relative resource paths only — refusing absolute URL target "${path}"`)
+  }
+  const url = `${API_BASE}${path}`
   if (!params) return url
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {

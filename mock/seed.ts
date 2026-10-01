@@ -37,6 +37,11 @@ export function seedDb(now: () => number = Date.now): Db {
   })
   db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
   db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_test000000000000000000', role: 'owner', joinedAt: iso(t0) })
+  // A phantom inviter org with a uuid-shaped id — the referral code IS the
+  // inviter's org id (ADR-0042), and referral-bind validates the code as a
+  // uuid, so a plain `org_*` row could never resolve. Demo flow: open
+  // /?ref=<this id> signed out, sign in, watch the bind toast.
+  db.orgs.push({ id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479', name: 'Inviter Demo Org', slug: 'inviter-demo', createdAt: iso(t0) })
   // Second org member so the /members page has a non-owner row to manage
   // (role change / remove) in mock-mode dev; no session until they sign in.
   db.users.push({
@@ -818,10 +823,10 @@ export function seedDb(now: () => number = Date.now): Db {
       id: 'ann_launchpromo000000000',
       kind: 'activity',
       pinned: true,
-      titleZh: '新用户礼遇：注册即送 ¥50 额度',
-      bodyZh: '活动期间注册并完成首个部署，赠送额度自动到账，可用于任意 GPU 计费。',
-      titleEn: 'Launch offer: ¥50 credit on signup',
-      bodyEn: 'Deploy once and the grant lands automatically — spendable on any GPU meter.',
+      titleZh: '新用户礼遇：首充等额赠送（上限 ¥50）',
+      bodyZh: '首次充值等额加送赠送额度（上限 ¥50，90 天有效），可用于任意 GPU 计费；邀请好友首充，双方各得 ¥20。',
+      titleEn: 'First top-up matched up to ¥50',
+      bodyEn: 'Your first top-up earns equal grant credit (up to ¥50, valid 90 days) — spendable on any GPU meter. Refer a friend: ¥20 each.',
       actionUrl: '/billing?topup=19.00',
       startsAt: iso(t - 7 * 864e5),
       endsAt: null,

@@ -261,16 +261,11 @@
     }
   },
   "acquisition": {
-    "grant": {
-      "issued": "Grant credit added",
-      "issuedNote": "Now in Usage Wallet: drawn before your balance, and it lapses if unused.",
-      "existing": "Grant credit already claimed",
-      "phoneLimit": "One grant per phone number",
-      "phoneLimitNote": "This number has already claimed it — signup and everything else are unaffected.",
-      "ipLimit": "One grant per network for now",
-      "ipLimitNote": "This network can't claim another right now — try again later; signup and everything else are unaffected.",
-      "notEligible": "No grant credit this time",
-      "notEligibleNote": "Verify a phone number to claim it — signup and everything else are unaffected."
+    "referral": {
+      "bound": "Invite linked",
+      "boundNote": "Seven days after your first top-up settles without a refund, you each get ¥20 in grant credit (valid 90 days).",
+      "selfReferral": "You can't use your own invite code",
+      "unknownInviter": "This invite code is invalid"
     }
   },
   "dashboard": {
@@ -1915,6 +1910,18 @@
       "refresh": "Refresh",
       "topupPrefillNote": "Prefilled from your low-balance reminder: {{amount}} short of the next billing cycle. Nothing is charged until you pay.",
       "topupPrefillClamped": "Your reminder named {{requested}} — outside the single top-up range ({{min}} – {{max}}) — so the amount was adjusted."
+    },
+    "referral": {
+      "title": "Referral rewards",
+      "description": "Invite a friend: seven days after their first top-up settles without a refund, you each get ¥{{amount}} in grant credit (valid 90 days).",
+      "copy": "Copy invite link",
+      "copied": "Copied",
+      "earned": "Earned ¥{{amount}} in referral credit from {{count}} invitees.",
+      "rewardPending": "Referral reward under review — after {{date}}, if the first top-up stands, both sides get ¥{{amount}}.",
+      "rewardIssued": "Referral reward landed: ¥{{amount}} in grant credit.",
+      "rewardVoided": "Referral reward voided — the triggering top-up was refunded.",
+      "boundNote": "Invite linked — once your first top-up sits seven days without a refund, both sides get ¥{{amount}}.",
+      "firstTopupNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days). Grant credit is never refundable or invoiced, and is spent before your balance."
     }
   },
   "invoices": {
@@ -2266,7 +2273,7 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "¥50 in platform credit at signup · invoicing supported",
+    "newUserGift": "First top-up matched up to ¥50 · invoicing supported",
     "coldStart": "Scales to zero when idle · wakes in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
@@ -2291,7 +2298,7 @@
       "title1": "Your model,",
       "title2": "one curl to API.",
       "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — and your weights stay yours.",
-      "grantNote": "Lands after phone verification; valid 30 days (~19 h at the 24G band). Platform credit, not paid balance.",
+      "grantNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days); invite a friend and you each get ¥20. Platform credit, not paid balance.",
       "topBadge": "Train-to-serve in one loop · Scaled-to-zero ¥0 · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",

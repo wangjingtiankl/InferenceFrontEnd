@@ -50,6 +50,12 @@ export function JsonViewer({
   }
 
   const highlighted = useMemo(() => {
+    // SECURITY (the repo's ONLY dangerouslySetInnerHTML sink — REACT-XSS-001):
+    // three invariants keep search from becoming an XSS sink — `json` is
+    // HTML-escaped BEFORE the regex replace, the user query is
+    // metacharacter-escaped, and the replacement stays this constant <mark>
+    // string. escapeHtml's &<>-only set suffices because the output lands in
+    // element content, never an attribute. Do not reorder.
     if (!query.trim()) return null
     const q = query.trim()
     const escaped = escapeHtml(json)

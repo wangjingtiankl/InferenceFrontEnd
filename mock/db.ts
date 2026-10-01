@@ -357,18 +357,36 @@ export type ContractBalanceEntryRow = {
   createdAt: string
 }
 
-// org_credit_grants mirror (ADR-0037) — the platform GRANT ledger, deliberately
-// separate from contract_balances: a grant is never refundable, never invoiced,
-// drawn before the paid pool, and it lapses. The mock issues the ¥50 launch
-// grant lazily off the org's first authenticated claim (same as the real
-// backend) so /balances can report a grant remainder beside the paid balance.
-export type LaunchGrantRow = {
+// org_credit_grants mirror (ADR-0037, narrowed by ADR-0042) — the platform
+// GRANT ledger, deliberately separate from contract_balances: a grant is
+// never refundable, never invoiced, drawn before the paid pool, and it
+// lapses. Deposit-gated only now: `first-topup` (1:1 match, ¥50 cap) lands
+// on the first confirmed top-up and `referral` (¥20 a side) lands after the
+// invitee's top-up ages seven days without a refund — no unconditional
+// launch grant exists anymore. `sourceOrgId` names the counterparty on a
+// referral grant (the invitee on the inviter's row and vice versa).
+export type CreditGrantRow = {
   id: string
   orgId: string
   amountCents: number
+  reason: 'launch' | 'licence' | 'ops' | 'first-topup' | 'referral'
+  sourceOrgId: string | null
   channel: string
   source: string | null
   issuedAt: string
+}
+
+// referral_bindings mirror (ADR-0042 decision 3) — the once-ever invitee→
+// inviter edge. The invite code is the inviter's org id; a binding issues
+// NO money — it is the fact the referral reward rows hang off once the
+// invitee's first top-up settles and ages seven refund-free days.
+export type ReferralBindingRow = {
+  id: string
+  orgId: string
+  inviterOrgId: string
+  channel: string
+  source: string | null
+  createdAt: string
 }
 
 // notification_entries mirror — the wire shape GET /notifications/inbox
@@ -440,7 +458,8 @@ export type Db = {
   contractPayments: ContractPaymentRow[]
   contractBalances: ContractBalanceRow[]
   contractBalanceEntries: ContractBalanceEntryRow[]
-  launchGrants: LaunchGrantRow[]
+  creditGrants: CreditGrantRow[]
+  referralBindings: ReferralBindingRow[]
   notifications: NotificationRow[]
   announcements: AnnouncementRow[]
   auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
@@ -511,7 +530,8 @@ export function createDb(now: () => number = Date.now): Db {
     contractOrders: [],
     contractPayments: [],
     contractBalances: [],
-    launchGrants: [],
+    creditGrants: [],
+    referralBindings: [],
     contractBalanceEntries: [],
 
     notifications: [],

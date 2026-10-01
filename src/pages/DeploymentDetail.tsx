@@ -20,6 +20,7 @@ import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { idDisplayProps, formatDateTimeLocale } from '@/lib/unwrap'
+import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
 import type { Deployment } from '@/types/api'
 import { DEPLOYMENT_AUX_STATES, DEPLOYMENT_IDLE_BRANCH, DEPLOYMENT_MAIN_FLOW, isDeploymentPollable } from '@/lib/states'
@@ -178,6 +179,11 @@ export function DeploymentDetail() {
       ? '—'
       : `TP:${d.tensorParallelSize ?? '—'} PP:${d.pipelineParallelSize ?? '—'}`
 
+  // REACT-URL-001 (security spec): endpointUrl is server data that becomes a
+  // navigation target — only http(s) may render as a link; any other scheme
+  // (javascript:, data:, …) degrades to inert muted text at the same spot.
+  const endpointHref = d.endpointUrl ? safeHttpUrl(d.endpointUrl) : null
+
   const pollPill = (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted" role="status">
       <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
@@ -234,9 +240,13 @@ export function DeploymentDetail() {
                   key: 'endpointUrl',
                   label: t('deploymentDetail.details.endpointUrl'),
                   value: d.endpointUrl ? (
-                    <a href={d.endpointUrl} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
-                      {d.endpointUrl}
-                    </a>
+                    endpointHref ? (
+                      <a href={endpointHref} target="_blank" rel="noreferrer" className="break-all underline decoration-enterprise-border underline-offset-4 hover:text-enterprise-text">
+                        {d.endpointUrl}
+                      </a>
+                    ) : (
+                      <span className="break-all text-enterprise-muted">{d.endpointUrl}</span>
+                    )
                   ) : (
                     <span className="text-enterprise-muted">
                       {d.state === 'failed'

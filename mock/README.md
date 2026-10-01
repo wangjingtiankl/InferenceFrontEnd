@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-09-30
-verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
+verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
 agent-audience: context
 ---
 
@@ -41,7 +41,7 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 
 - **Cold start**: run inference against `llama-cold` → `503 COLD_START_IN_PROGRESS` + `Retry-After: 5`; the deployment turns ready after ~4s so the Playground's automatic retry succeeds. Deployments also cycle `ready → idle → scaling_down → scaled_to_zero` over ~10 minutes, so cold starts recur naturally.
 - **Rate limit**: put `/429` (or `/quota`) in the prompt → `429 TOKEN_RATE_LIMITED` (resp. `QUOTA_EXCEEDED`) + `Retry-After: 8`.
-- **Launch grant**: the console's signup CTA claims `POST /acquisition/launch-grant` once per org → `granted:true, reason:"issued"` (¥50); every later call answers `granted:false, reason:"existing"`, and both are 200s. The remainder shows up in Billing → 用量钱包 as its own 赠送额度 line beside the paid balance.
+- **Referral binding** (ADR-0042 — the unconditional launch grant is retired): an invite link `/?ref=<inviter org id>` stores a pending code, and the console POSTs `/acquisition/referral-bind` once on the org's first authenticated interaction → `bound:true, reason:"bound"`; later calls answer `reason:"existing"`, and `self_referral`/`unknown_inviter` are 200 decisions too. `GET /acquisition/referral` reports the org's state (the mock has no top-up flow, so `reward` stays `null`). A phantom inviter org `f47ac10b-58cc-4372-a567-0e02b2c3d479` is seeded so the bind resolves. First-top-up match and the ¥20/¥20 referral pair are backend-issued — the mock never mints grant rows itself; seed `creditGrants` directly to demo the 赠送额度 line.
 - **Upload**: Models → upload file → init-upload hands out a same-origin `uploadUrl` (`/__mock/blob/{sha256}`); the middleware sink accepts the PUT and `complete` dedups by sha256. Files ≥ `MULTIPART_THRESHOLD` (128 MiB) exercise the `multipart/*` routes instead — `sign-parts` hands out `/__mock/blob-part/{uploadId}/{n}` URLs and the part sink stores etags until `complete`.
 - **Notifications inbox**: `/notifications` lists the seeded notice above; its action link renders from `data.actionUrl` and navigates to `/billing?topup=19.00` (pre-filled, clamped to the wallet's ¥10 minimum). The seed demonstrates the **carrier**, not live behaviour — the backend's refill reminder is switched off (`POOL_REMINDER_ENABLED = false`, 2026-09-26), so nothing generates a new notice. `inApp.url` is never the carrier: the hub drops it (backend `docs/frontend-contract.md` §8.3).
 
@@ -79,7 +79,7 @@ mock/
     ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox* /audit /webhooks
     ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
-    ├── acquisition.ts  /acquisition/launch-grant (ADR-0037 ¥50 launch grant, per-org idempotent)
+    ├── acquisition.ts  /acquisition/referral-bind + /acquisition/referral (ADR-0042 deposit-gated referral, per-org idempotent)
     ├── announcements.ts /announcements (public board) + /admin/announcements (operator CRUD;
     │                    the roster 403 is not modeled — any signed-in user is an operator)
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)

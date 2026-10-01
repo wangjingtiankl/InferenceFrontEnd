@@ -1,164 +1,197 @@
-import { SK, grantClaimedKey } from '@/lib/storageKeys'
-
-// Acquisition CTA policy — pure leaf (no imports, no React, no fetch): the
-// signup-entry marker the landing/register CTA plants, the once-per-org claim
-// latch, and the wire `reason` → notice mapping.
+// Acquisition attribution + deposit-gated referral binding (ADR-0042).
 //
-// ADR-0037 decision 4 owns the wire side: the ¥50 launch grant is issued lazily
-// off the org's first authenticated CTA interaction, idempotent per org, and a
-// refusal (phone_limit / ip_limit / no_identity) is a recorded 200 decision —
-// never a 5xx. So nothing here may surface an error: every answer maps to a
-// calm confirmation, a neutral notice, or silence.
+// Replaces the launch-grant claim path (ADR-0037, retired): there is no
+// unconditional signup credit — the first-topup match is issued by the
+// backend when a top-up settles, and referral binding is the only
+// acquisition action left for the client. The marketing surface still
+// marks which CTA opened the signup (channel + opaque source slug — never
+// a URL or free text) and invite links carry `?ref=<inviter org id>`.
+//
+// On the org's first authenticated interaction the org-scoped ReferralBind
+// component POSTs the pending code through resources/acquisition.bindReferral
+// — the backend's "one binding per invitee" partial-unique index is the
+// authority, and the referral_rewards aging row is what actually releases
+// the ¥20/¥20 pair seven days after the invitee's first top-up settles
+// without a refund. The localStorage latch below exists only to stop this
+// browser from re-firing the call on every reload — a definitive answer or
+// a dropped code closes it. A stale latch means one extra bind call that
+// answers existing, never a repeated reward.
+//
+// Everything below stays deliberately narrow: whitelisted channel, bounded
+// slug, a uuid-shaped referral code, and the org-keyed latch. Tracking
+// params, cookies, device fingerprinting — not here.
 
-/** Channel whitelist — mirrors the wire enum (`POST /acquisition/launch-grant`).
- *  Low cardinality is the point: the value only ever attributes the grant. */
-export const LAUNCH_GRANT_CHANNELS = [
-  'landing',
-  'docs',
-  'console',
-  'referral',
-  'partner',
-  'ops',
-  'unknown',
-] as const
+import { refBoundKey, SK } from './storageKeys'
 
-export type LaunchGrantChannel = (typeof LAUNCH_GRANT_CHANNELS)[number]
+/** Attributed channel whitelist — mirrors the backend acquisition channel
+ *  enum (docs/adr/0042, resources/acquisition.ts pins it to the wire).
+ *  `unknown` is the catch-all for entries whose channel cannot be named. */
+export const ACQUISITION_CHANNELS = ['landing', 'docs', 'console', 'referral', 'partner', 'ops', 'unknown'] as const
+export type AcquisitionChannel = (typeof ACQUISITION_CHANNELS)[number]
 
-/** Where the visitor entered signup (channel + utm/referrer slug), pre-auth. */
-export type AcquisitionEntry = { channel: LaunchGrantChannel; source: string | null }
+/** The wire reason union for POST /acquisition/referral-bind — kept local
+ *  rather than re-deriving from the OpenAPI schema so a contract change
+ *  fails loudly here (resources/acquisition.ts pins it to the wire). */
+export type ReferralBindReason = 'bound' | 'existing' | 'self_referral' | 'unknown_inviter'
 
-/** Wire reasons this UI knows how to answer. */
-export type LaunchGrantReason = 'issued' | 'existing' | 'phone_limit' | 'ip_limit' | 'no_identity'
+const SOURCE_SLUG_MAX = 64
 
-/** How one acquisition answer renders. `null` = stay silent. */
-export type GrantNotice = {
-  variant: 'success' | 'info'
-  titleKey: string
-  descriptionKey?: string
+/** attributionSlug — the marketing-side guardrail. Free-form ?utm_source=-
+ *  style values would otherwise smuggle URLs and raw user text into the
+ *  fact row; we only accept short lowercase slugs and drop anything else
+ *  instead of sending junk the server must refuse. */
+export function attributionSlug(raw: string | null | undefined): string | null {
+  const slug = raw
+    ?.trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SOURCE_SLUG_MAX)
+  return slug && slug.length > 0 ? slug : null
 }
 
-const ENTRY_KEY = SK.acquisitionEntry
-const SOURCE_KEY = SK.acquisitionSource
+export type AcquisitionEntry = { channel: AcquisitionChannel; source: string | null }
 
-/** Once-per-page-load latch: React strict-mode double effects, remounts and
- *  concurrent callers all share one attempt per org. */
-const attempted = new Set<string>()
-
-function readStored(key: string): string | null {
+/** readAcquisitionEntry — returns the stored CTA marker, or null when none
+ *  has been recorded. A corrupted/out-of-whitelist channel converges to
+ *  `unknown` rather than failing: entry markers are facts, never errors. */
+export function readAcquisitionEntry(): AcquisitionEntry | null {
   try {
-    return window.localStorage.getItem(key)
+    const channel = window.localStorage.getItem(SK.acquisitionEntry)
+    if (!channel) return null
+    const safe = (ACQUISITION_CHANNELS as readonly string[]).includes(channel)
+      ? (channel as AcquisitionChannel)
+      : 'unknown'
+    return { channel: safe, source: attributionSlug(window.localStorage.getItem(SK.acquisitionSource)) }
   } catch {
     return null
   }
 }
 
-function writeStored(key: string, value: string): void {
+/** markAcquisitionEntry — records where a signup CTA click came from.
+ *  Idempotent under repeated clicks; attribution is first-write-wins
+ *  upstream but this browser's marker is intentionally overwritten only
+ *  by an explicit new CTA mark, not by ensureAcquisitionEntry(). */
+export function markAcquisitionEntry(channel: AcquisitionChannel, source?: string | null): void {
   try {
-    window.localStorage.setItem(key, value)
+    window.localStorage.setItem(SK.acquisitionEntry, channel)
+    const slug = attributionSlug(source)
+    if (slug) window.localStorage.setItem(SK.acquisitionSource, slug)
+    else window.localStorage.removeItem(SK.acquisitionSource)
   } catch {
-    // private mode / quota — the claim still runs, it just re-runs next visit
+    // storage unavailable — the bind still works, attribution just goes unknown
   }
 }
 
-/** Bounded, low-cardinality attribution slug (≤64 chars, `[a-z0-9._-]`).
- *  Unusable input drops to null rather than sending junk — never an error. */
-export function attributionSlug(raw: string | null | undefined): string | null {
-  if (!raw) return null
-  const slug = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/^[-.]+|[-.]+$/g, '')
-  return slug ? slug.slice(0, 64) : null
-}
-
-/** utm_source, else the external referrer host — the slug recorded beside the
- *  grant (the backend sanitizes again and drops unusable values). */
-export function attributionSource(): string | null {
-  try {
-    const utm = new URLSearchParams(window.location.search).get('utm_source')
-    if (utm) return attributionSlug(utm)
-    if (document.referrer) return attributionSlug(new URL(document.referrer).hostname)
-  } catch {
-    // no window / unparsable referrer
-  }
-  return null
-}
-
-/** Plant the signup entry marker (the CTA's own channel). Called pre-auth.
- *  Stored as two plain strings: the channel is a whitelisted token and the
- *  source a bounded slug, so nothing here needs parsing (and a corrupted value
- *  degrades to `unknown` instead of reaching the wire). */
-export function markAcquisitionEntry(
-  channel: LaunchGrantChannel,
-  source: string | null = attributionSource(),
-): void {
-  writeStored(ENTRY_KEY, channel)
-  writeStored(SOURCE_KEY, source ?? '')
-}
-
-/** A signup that arrived by a path we cannot attribute is still a signup — mark
- *  it `unknown` (the wire default) so the grant is still claimed. */
+/** ensureAcquisitionEntry — fires when the org's first authenticated
+ *  interaction arrives without a marker (direct /register visit, bookmark,
+ *  in-product nudge). Stamps `unknown` so the referral bind sends a real
+ *  row instead of a hole; never overwrites a real channel. */
 export function ensureAcquisitionEntry(): void {
-  if (readStored(ENTRY_KEY) == null) markAcquisitionEntry('unknown')
+  try {
+    if (!window.localStorage.getItem(SK.acquisitionEntry)) {
+      window.localStorage.setItem(SK.acquisitionEntry, 'unknown')
+      window.localStorage.removeItem(SK.acquisitionSource)
+    }
+  } catch {
+    // storage unavailable — same as above
+  }
 }
 
-export function readAcquisitionEntry(): AcquisitionEntry | null {
-  const raw = readStored(ENTRY_KEY)
-  if (raw == null) return null
-  const channel = (LAUNCH_GRANT_CHANNELS as readonly string[]).includes(raw)
-    ? (raw as LaunchGrantChannel)
-    : 'unknown'
-  return { channel, source: readStored(SOURCE_KEY) || null }
+// ── referral code capture ────────────────────────────────────────────────
+// Invite links land as ?ref=<inviter org id>. The code is a uuid — anything
+// else is junk and is dropped instead of being carried to the bind call.
+const REF_CODE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** captureReferralCode — stores a pending invite code from the current
+ *  URL's `ref` param, or a code handed in directly by the register form.
+ *  First-code-wins: a second invite link does not overwrite a pending
+ *  one — attribution follows whoever actually brought the user. */
+export function captureReferralCode(search?: string, explicit?: string | null): void {
+  try {
+    const raw = explicit ?? (search !== undefined ? new URLSearchParams(search).get('ref') : null)
+    if (!raw || !REF_CODE_RE.test(raw.trim())) return
+    if (!window.localStorage.getItem(SK.acquisitionRef)) {
+      window.localStorage.setItem(SK.acquisitionRef, raw.trim().toLowerCase())
+    }
+  } catch {
+    // storage unavailable — the invite just doesn't bind on this browser
+  }
 }
 
-/** A definitive answer (any reason) closes the org's claim for this browser —
- *  a retry/refresh then stays silent instead of firing the endpoint again. */
-export function hasClaimedLaunchGrant(orgId: string): boolean {
-  return readStored(grantClaimedKey(orgId)) != null
+/** pendingReferralCode — the stored invite code awaiting the bind call, or
+ *  null. Returning it does NOT consume it: the code clears only when the
+ *  endpoint answers definitively (or storage is wiped). */
+export function pendingReferralCode(): string | null {
+  try {
+    return window.localStorage.getItem(SK.acquisitionRef)
+  } catch {
+    return null
+  }
 }
 
-export function markLaunchGrantClaimed(orgId: string): void {
-  writeStored(grantClaimedKey(orgId), new Date().toISOString())
+/** clearReferralCode — drops the pending invite code after a definitive
+ *  bind answer (bound/existing/refused). */
+export function clearReferralCode(): void {
+  try {
+    window.localStorage.removeItem(SK.acquisitionRef)
+  } catch {
+    // storage unavailable
+  }
 }
 
-/** Claim the one in-flight slot for this org in this page load. */
-export function beginLaunchGrantClaim(orgId: string): boolean {
-  if (attempted.has(orgId)) return false
-  attempted.add(orgId)
+// ── once-per-org bind latch ──────────────────────────────────────────────
+// Module-level Set — one bind attempt per org per page load, before any
+// network call. Closes permanently via markReferralBound once the endpoint
+// answered (or there was no code to send); a reload stops re-attempting.
+const inFlightBinds = new Set<string>()
+
+/** beginReferralBind — returns true exactly once per org per page load.
+ *  A 5xx/timeout is the only non-definitive outcome: the latch stays open
+ *  for the retry on the next load. */
+export function beginReferralBind(orgId: string): boolean {
+  if (inFlightBinds.has(orgId)) return false
+  inFlightBinds.add(orgId)
   return true
 }
 
-const NOTICES: Record<LaunchGrantReason, GrantNotice | null> = {
-  // The grant landed — calm confirmation, never a celebration of free money.
-  issued: {
-    variant: 'success',
-    titleKey: 'acquisition.grant.issued',
-    descriptionKey: 'acquisition.grant.issuedNote',
-  },
-  // Already claimed: not a refusal (the org holds its grant) — neutral.
-  existing: { variant: 'info', titleKey: 'acquisition.grant.existing' },
-  phone_limit: {
-    variant: 'info',
-    titleKey: 'acquisition.grant.phoneLimit',
-    descriptionKey: 'acquisition.grant.phoneLimitNote',
-  },
-  ip_limit: {
-    variant: 'info',
-    titleKey: 'acquisition.grant.ipLimit',
-    descriptionKey: 'acquisition.grant.ipLimitNote',
-  },
-  // Not eligible is a state, not a fault — never an error dialog.
-  no_identity: {
-    variant: 'info',
-    titleKey: 'acquisition.grant.notEligible',
-    descriptionKey: 'acquisition.grant.notEligibleNote',
-  },
+/** markReferralBound — closes the latch for good: the org has answered
+ *  its referral-code question on this browser. */
+export function markReferralBound(orgId: string): void {
+  inFlightBinds.delete(orgId)
+  try {
+    window.localStorage.setItem(refBoundKey(orgId), '1')
+  } catch {
+    // latch already in the module set; persistence is best-effort
+  }
 }
 
-/** Wire reason → notice. An unknown future reason stays silent: inventing copy
- *  for it would be worse than saying nothing. */
-export function grantNotice(reason: string): GrantNotice | null {
-  return (NOTICES as Record<string, GrantNotice | null>)[reason] ?? null
+/** hasBoundReferral — true when the bind was previously resolved here. */
+export function hasBoundReferral(orgId: string): boolean {
+  if (inFlightBinds.has(orgId)) return true
+  try {
+    return window.localStorage.getItem(refBoundKey(orgId)) !== null
+  } catch {
+    return false
+  }
+}
+
+// ── notices ──────────────────────────────────────────────────────────────
+// referralNotice maps the wire answer to a toast; an answer it cannot
+// explain stays silent — a refusal is a state, never an error.
+export type AcquisitionNotice = { variant: 'success' | 'info'; titleKey: string; descriptionKey?: string }
+
+/** referralNotice — calm notice per answer. `existing` is silent: the user
+ *  never asked for a bind, and re-announcing a stale binding is noise. */
+export function referralNotice(reason: ReferralBindReason | string): AcquisitionNotice | null {
+  switch (reason) {
+    case 'bound':
+      return { variant: 'success', titleKey: 'acquisition.referral.bound', descriptionKey: 'acquisition.referral.boundNote' }
+    case 'self_referral':
+      return { variant: 'info', titleKey: 'acquisition.referral.selfReferral' }
+    case 'unknown_inviter':
+      return { variant: 'info', titleKey: 'acquisition.referral.unknownInviter' }
+    default:
+      return null
+  }
 }

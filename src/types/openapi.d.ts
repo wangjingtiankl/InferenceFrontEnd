@@ -4406,7 +4406,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/acquisition/launch-grant": {
+    "/acquisition/referral-bind": {
         parameters: {
             query?: never;
             header?: never;
@@ -4415,7 +4415,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue the ¥50 launch grant for this org (ADR-0037 decision 3) — idempotent per org. Refuses inside the phone + IP issuance envelope; a refusal is a recorded analytics fact, never a 5xx (the CTA keeps working). Records the CTA/signup attribution WITH the grant (channel/source) so the grant→top-up measurement has a denominator, and pairs the credit with its capability leg on one shared expiry (ADR-0037 decision 5 — a credit with no capability beside it is unsellable dead weight). The grant is never refundable, never invoiced, and never enters the paid-balance ledger. */
+        /** Bind this org (the invitee) to the inviter org the invite code names — once, ever (ADR-0042 decision 3). Idempotent per org: a retry or a page reload returns the same verdict and writes nothing. Refusals are recorded analytics facts, never a 5xx — self-referral and unresolvable codes are refused, an org that is already bound gets the idempotent no-op reason=existing. */
         post: {
             parameters: {
                 query: {
@@ -4426,12 +4426,17 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": {
                         /**
-                         * @description Low-cardinality attribution channel — recorded beside the grant, never an authorization input
-                         * @default unknown
+                         * Format: uuid
+                         * @description The invite code — the inviter's org id
+                         */
+                        code: string;
+                        /**
+                         * @description Low-cardinality attribution channel — recorded beside the binding, never an authorization input
+                         * @default referral
                          * @enum {string}
                          */
                         channel?: "landing" | "docs" | "console" | "referral" | "partner" | "ops" | "unknown";
@@ -4441,7 +4446,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The issuance decision. granted=true once per org; every later call is the idempotent no-op granted=false, reason=existing */
+                /** @description The binding decision. bound=true once per org; every later call is the idempotent no-op bound=false, reason=existing (with the recorded inviterOrgId) */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4452,14 +4457,17 @@ export interface paths {
                             data: {
                                 /** Format: uuid */
                                 orgId: string;
-                                granted: boolean;
-                                /** @description The issued org_credit_grants row — null when nothing was issued */
-                                grantId: string | null;
+                                bound: boolean;
                                 /**
-                                 * @description issued = the ¥50 grant now exists; existing = idempotent no-op, this org already holds its grant (NOT a refusal); phone_limit = this phone already holds a launch grant; ip_limit = this source address claimed one inside the window; no_identity = the caller holds no OTP-verified phone, the only identity this product has
+                                 * Format: uuid
+                                 * @description The inviter org this org is bound to — set on bound and existing (the recorded winner)
+                                 */
+                                inviterOrgId: string | null;
+                                /**
+                                 * @description bound = the referral edge now exists; existing = idempotent no-op, already bound (NOT a refusal); self_referral = the code names the org itself; unknown_inviter = the code resolves to no existing org
                                  * @enum {string}
                                  */
-                                reason: "issued" | "existing" | "phone_limit" | "ip_limit" | "no_identity";
+                                reason: "bound" | "existing" | "self_referral" | "unknown_inviter";
                             };
                         };
                     };
@@ -4469,6 +4477,70 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acquisition/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's referral state (ADR-0042 decision 3): whom it is bound to as invitee, its own reward row's state, and how many rewards it has earned as inviter. Owned by billing-reconcile — the module that holds the referral_rewards rows. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            data: {
+                                /** Format: uuid */
+                                orgId: string;
+                                /**
+                                 * Format: uuid
+                                 * @description The inviter this org bound to — null when unbound
+                                 */
+                                inviterOrgId: string | null;
+                                /** @description This org's reward row as INVITEE — null until its first confirmed top-up opens one */
+                                reward: {
+                                    /** @enum {string} */
+                                    state?: "pending" | "issued" | "voided";
+                                    /**
+                                     * Format: date-time
+                                     * @description Issuable at/after this instant while the triggering trade stays confirmed (confirm + 7d)
+                                     */
+                                    eligibleAt?: string;
+                                } | null;
+                                /** @description How many 'issued' rewards this org has earned as INVITER — one per distinct invitee */
+                                inviterRewardCount: number;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

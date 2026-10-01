@@ -40,6 +40,20 @@ export function removeStoredApiKey(orgId: string): void {
   }
 }
 
+// REACT-URL-001 / JS-URL-002 (security best-practices spec): a server-provided
+// string about to become a navigation target (rendered href, location.assign)
+// must be a plain http(s) URL — javascript:/data:-style active schemes execute
+// in this origin the moment the link is clicked. Returns the input unchanged
+// when it parses as http/https, null otherwise (caller renders inert text).
+export function safeHttpUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' || u.protocol === 'http:' ? raw : null
+  } catch {
+    return null
+  }
+}
+
 export function toDateInput(iso: string): string {
   return iso.slice(0, 10)
 }

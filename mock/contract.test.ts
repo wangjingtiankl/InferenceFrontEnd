@@ -824,47 +824,82 @@ describe('hub import (ADR-0026)', () => {
   })
 })
 
-describe('acquisition — launch grant (ADR-0037)', () => {
-  it('POST /acquisition/launch-grant grants ¥50 once, then answers existing — a refusal is never a 5xx', async () => {
+describe('acquisition — deposit-gated referral (ADR-0042)', () => {
+  const INVITER = 'f47ac10b-58cc-4372-a567-0e02b2c3d479' // seeded phantom org
+
+  it('POST /acquisition/referral-bind binds once, then answers existing — a refusal is never a 5xx', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
 
-    const before = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
-    const beforeBody = peelEnvelope<{ balance: { balanceCents: number }; grantCents: number }>(before.res.json())
-    expect(beforeBody.grantCents).toBe(0)
-
-    const first = await callAsync(db, 'POST', `/acquisition/launch-grant?orgId=${ORG}`, {
+    const first = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, {
       cookie,
-      body: { channel: 'landing', source: 'togence-blog' },
+      body: { code: INVITER, channel: 'referral', source: 'togence-blog' },
     })
     expect(first.res.statusCode).toBe(200)
-    const issued = peelEnvelope<{ granted: boolean; grantId: string | null; reason: string }>(first.res.json())
-    expect(issued).toMatchObject({ granted: true, reason: 'issued' })
-    expect(issued.grantId).toBeTruthy()
-    expect(db.launchGrants[0]).toMatchObject({ orgId: ORG, amountCents: 5_000, channel: 'landing', source: 'togence-blog' })
+    const bound = peelEnvelope<{ bound: boolean; inviterOrgId: string | null; reason: string }>(first.res.json())
+    expect(bound).toMatchObject({ bound: true, inviterOrgId: INVITER, reason: 'bound' })
+    expect(db.referralBindings[0]).toMatchObject({ orgId: ORG, inviterOrgId: INVITER, channel: 'referral', source: 'togence-blog' })
+    // Binding moves no money — the grant ledger stays empty until a top-up.
+    expect(db.creditGrants.length).toBe(0)
 
     // Idempotent: the second call is the recorded no-op, still a 200 decision.
-    const again = await callAsync(db, 'POST', `/acquisition/launch-grant?orgId=${ORG}`, { cookie, body: {} })
-    expect(again.res.statusCode).toBe(200)
-    expect(peelEnvelope<{ granted: boolean; grantId: string | null; reason: string }>(again.res.json())).toMatchObject({
-      granted: false,
-      grantId: null,
-      reason: 'existing',
+    const again = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, {
+      cookie,
+      body: { code: INVITER },
     })
-    expect(db.launchGrants.length).toBe(1)
+    expect(again.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ bound: boolean; reason: string }>(again.res.json())).toMatchObject({ bound: false, reason: 'existing' })
+    expect(db.referralBindings.length).toBe(1)
 
-    // The grant rides BESIDE the paid balance — its own figure, never blended in.
-    const after = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
-    const afterBody = peelEnvelope<{ balance: { balanceCents: number }; grantCents: number; receivableCents: number }>(after.res.json())
-    expect(afterBody.grantCents).toBe(5_000)
-    expect(afterBody.balance.balanceCents).toBe(8_875_000)
-    expect(afterBody.receivableCents).toBe(0)
+    // GET /acquisition/referral reports the bound inviter; the mock has no
+    // top-up flow so the invitee reward row never opens.
+    const state = await callAsync(db, 'GET', `/acquisition/referral?orgId=${ORG}`, { cookie })
+    expect(state.res.statusCode).toBe(200)
+    expect(
+      peelEnvelope<{ inviterOrgId: string | null; reward: unknown; inviterRewardCount: number }>(state.res.json()),
+    ).toEqual({ orgId: ORG, inviterOrgId: INVITER, reward: null, inviterRewardCount: 0 })
   })
 
-  it('POST /acquisition/launch-grant without ?orgId= is a 400 core.INVALID_ARGUMENT', async () => {
+  it('refusals are 200 decisions: self-referral and unknown inviter write nothing', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'POST', '/acquisition/launch-grant', { cookie, body: {} })
+
+    // The demo org id is not a uuid, so seed a uuid-shaped org id by pushing
+    // a row then pointing the org's own code at itself via a fresh binding
+    // target: simplest self-referral is code === the ?orgId= itself — but
+    // org_acme… isn't a uuid. Exercise the self path against the phantom
+    // inviter instead: bind INVITER to INVITER.
+    const self = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${INVITER}`, {
+      cookie,
+      body: { code: INVITER },
+    })
+    expect(self.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ bound: boolean; reason: string }>(self.res.json())).toMatchObject({
+      bound: false,
+      reason: 'self_referral',
+    })
+
+    const unknown = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, {
+      cookie,
+      body: { code: '11111111-2222-3333-4444-555555555555' },
+    })
+    expect(unknown.res.statusCode).toBe(200)
+    expect(peelEnvelope<{ bound: boolean; reason: string }>(unknown.res.json())).toMatchObject({
+      bound: false,
+      reason: 'unknown_inviter',
+    })
+    expect(db.referralBindings.length).toBe(0)
+
+    // A non-uuid code is a contract-level 400, not a refusal decision.
+    const bad = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, { cookie, body: { code: 'acme' } })
+    expect(bad.res.statusCode).toBe(400)
+    expect((bad.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
+  })
+
+  it('POST /acquisition/referral-bind without ?orgId= is a 400 core.INVALID_ARGUMENT', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', '/acquisition/referral-bind', { cookie, body: { code: INVITER } })
     expect(res.statusCode).toBe(400)
     expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
   })

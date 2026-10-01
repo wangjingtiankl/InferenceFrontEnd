@@ -7,7 +7,7 @@
 // No page mounting — pure transport function tests.
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { apiFetch, ApiError, GatewayApiError } from '@/lib/api'
+import { apiFetch, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
 import { peelEnvelope } from '@/lib/transport'
 import { peelGpuCatalog } from '@/lib/resources/gpu'
 
@@ -294,5 +294,14 @@ describe('transport contract — parseError envelope discrimination', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect(err.code).toBe('http.502')
     expect(err.message).toBe('boom')
+  })
+
+  it('absolute and protocol-relative paths are refused before any fetch (REACT-NET-001)', async () => {
+    const fetchSpy = vi.fn()
+    globalThis.fetch = fetchSpy as unknown as typeof fetch
+    await expect(apiFetch('https://evil.example/models')).rejects.toThrow(/relative resource paths only/)
+    await expect(apiFetch('//evil.example/models')).rejects.toThrow(/relative resource paths only/)
+    await expect(gatewayFetch('//evil.example/v1/chat/completions', 'sk-x', {})).rejects.toThrow(/relative resource paths only/)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })

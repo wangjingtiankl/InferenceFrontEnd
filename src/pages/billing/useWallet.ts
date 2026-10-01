@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
+import { toConsolePath } from '@/lib/consolePath'
 import { useToast } from '@/components/ui/toast'
 import { fetchWalletBalance, createWalletTopup, billingKeys } from '@/lib/resources/billing'
 import { fetchBalanceEntries, contractsKeys } from '@/lib/resources/contracts'
@@ -51,6 +52,26 @@ export function parseTopupPrefill(raw: string | null): TopupPrefill | null {
   const requestedCents = Math.round(yuan * 100)
   const cents = Math.min(Math.max(requestedCents, TOPUP_MIN_CENTS), TOPUP_MAX_CENTS)
   return { requestedCents, cents, clamped: cents !== requestedCents }
+}
+
+/**
+ * REACT-REDIRECT-001 (security spec): `checkout.url` (POST /billing/topup →
+ * {checkout:{url}}) drives a full-page navigation in a money flow, so it is
+ * the one response field held to a target allowlist before it may navigate.
+ * Accepted: a console-relative path (same-origin by construction — what the
+ * mock and in-page returns look like) or an absolute https: URL (the
+ * production Alipay cashier). Everything else — javascript:/data:, cross-origin
+ * cleartext, junk — is refused; the caller surfaces the top-up error instead
+ * of navigating.
+ */
+export function safeCheckoutTarget(raw: string): string | null {
+  const relative = toConsolePath(raw)
+  if (relative) return relative
+  try {
+    return new URL(raw).protocol === 'https:' ? raw : null
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -126,8 +147,16 @@ export function useWallet() {
       }),
     {
       onSuccess: ({ checkout }) => {
+        // Target allowlist before navigate — see safeCheckoutTarget
+        // (REACT-REDIRECT-001): a wire value that fails it surfaces as the
+        // flow's error toast instead of moving the paying user.
+        const target = safeCheckoutTarget(checkout.url)
+        if (!target) {
+          toast({ variant: 'error', title: t('billing.wallet.topupFailed') })
+          return
+        }
         toast({ variant: 'success', title: t('billing.wallet.redirecting') })
-        window.location.assign(checkout.url)
+        window.location.assign(target)
       },
       onError: (e) => {
         const msg = formatApiError(e, t('billing.wallet.topupFailed'))

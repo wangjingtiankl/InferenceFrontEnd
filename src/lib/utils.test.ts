@@ -2,7 +2,7 @@
 // Guards the B3 invariants: keys never land in localStorage and removal only
 // drops the one org's slot.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { getStoredApiKey, removeStoredApiKey, setStoredApiKey } from './utils'
+import { getStoredApiKey, removeStoredApiKey, safeHttpUrl, setStoredApiKey } from './utils'
 
 describe('stored api key helpers', () => {
   beforeEach(() => {
@@ -39,5 +39,20 @@ describe('stored api key helpers', () => {
 
   it('removeStoredApiKey on empty storage is a no-op', () => {
     expect(() => removeStoredApiKey('org-a')).not.toThrow()
+  })
+})
+
+describe('safeHttpUrl — navigation-target scheme guard', () => {
+  it('passes plain http(s) URLs through unchanged', () => {
+    expect(safeHttpUrl('https://gw.togence.com/v1')).toBe('https://gw.togence.com/v1')
+    expect(safeHttpUrl('http://localhost:8080/health')).toBe('http://localhost:8080/health')
+  })
+
+  it('rejects active schemes and unparseable strings', () => {
+    expect(safeHttpUrl('javascript:alert(1)')).toBeNull()
+    expect(safeHttpUrl('data:text/html,<script>alert(1)</script>')).toBeNull()
+    expect(safeHttpUrl('vbscript:msgbox')).toBeNull()
+    expect(safeHttpUrl('not a url')).toBeNull()
+    expect(safeHttpUrl('')).toBeNull()
   })
 })

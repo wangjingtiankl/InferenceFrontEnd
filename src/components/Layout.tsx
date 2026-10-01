@@ -6,7 +6,7 @@ import { useOrg } from '@/stores/org'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { HealthProbe } from '@/components/HealthProbe'
-import { LaunchGrantClaim } from '@/components/LaunchGrantClaim'
+import { ReferralBind } from '@/components/ReferralBind'
 import { Logo, LogoMark } from '@/components/Logo'
 import { OrgRouteGate } from '@/components/OrgRouteGate'
 import { ORG_PICKER_EVENT } from '@/components/OrgGuard'
@@ -209,7 +209,7 @@ export function Layout() {
               <span className="mt-0.5 hidden whitespace-nowrap font-mono text-[10px] leading-3 tracking-wide text-enterprise-muted lg:block">Enterprise LLM Platform</span>
             </span>
           </Link>
-          <LaunchGrantClaim />
+          <ReferralBind />
           <span className="ml-2 hidden shrink-0 lg:inline-flex">
             <HealthProbe />
           </span>

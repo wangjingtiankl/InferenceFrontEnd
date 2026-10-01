@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-09-30
-verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
+verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
 ---
 
 # Landing copy policy
@@ -25,7 +25,7 @@ verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 |---|---|---|
 | hero | 上传模型 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET` |
 | hero 徽章 | 兼容 OpenAI / Anthropic · 按团队隔离 · 上传内容归属你 | `/v1/messages` 在 openapi 里 |
-| 公告栏（兜底文案） | ¥50 赠送额度（30 天 / 非充值余额）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
+| 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 权重可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
@@ -45,22 +45,25 @@ verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
 
 已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突——只有缩容到零之后才是 ¥0。**任何价格或计费类声称，先在上列三处找到依据再写。**
 
-## 3. ¥50 首用赠送（目前唯一可公开的激励）
+## 3. 押金门控赠送（ADR-0042；无条件注册赠额已于 2026-09-30 退休）
+
+**没有注册即送**。赠送额度只在已证明支付意愿之后出现，两条产品线：
 
 | 事实 | 值 | 来源（后端仓 F:/InferenceAndTrain） |
 |---|---|---|
-| 金额 | ¥50 = 5000 分 | LAUNCH_GRANT_CENTS，contract-settlement/service.ts |
-| 有效期 | 30 天 | LAUNCH_GRANT_VALIDITY_DAYS |
-| 卡时换算 | 24G 档约 19 小时 | ADR-0037 决策 3（¥50 ÷ ¥2.6） |
-| 发放时点 | 手机验证通过 + 第一次创建组织，每组织一次 | ADR-0037 决策 4；前端 `src/components/LaunchGrantClaim.tsx` |
-| 性质 | 平台赠送，非充值余额；先用先抵扣、到期失效、不进发票 | ADR-0037 决策 6 |
+| 首充赠送 | 首次充值等额加送，上限 ¥50（`min(充值额, 5000 分)`），每组织一次 | FIRST_TOPUP_BONUS_CAP_CENTS，billing-reconcile |
+| 邀请奖励 | 被邀人首充到账满 7 天且无退款后，双方各 ¥20 | REFERRAL_GRANT_CENTS / REFERRAL_REWARD_AGE_DAYS |
+| 有效期 | 90 天 | DEPOSIT_GRANT_VALIDITY_DAYS |
+| 发放时点 | 充值到账时由 reconcile sweep 发放；邀请码在首次认证交互绑定 | ADR-0042 决策 2/3；前端 `src/components/ReferralBind.tsx` |
+| 性质 | 平台赠送，非充值余额；先用先抵扣、到期失效、不退款、不进发票；充值退款作废存活赠额 | ADR-0037 决策 6 / ADR-0042 决策 4 |
 
 写作约束：
 
-- 写"**赠送额度 / platform credit**"，不写"送 50 元"（会被读成现金或抵现）。
-- 到账时点写"注册并验证手机号后"，不写"注册即送"。
-- 30 天与"非充值余额"必须紧邻数字出现，参照 `landing.hero.grantNote`。
-- ADR-0037 决策 8 保留按证据关停该渠道的权力：**一旦关停，必须同步删掉 landing 里的 ¥50 文案**，并清理 `src/lib/acquisition.ts` 的归因入口。
+- 写"**赠送额度 / platform credit**"，不写"送钱"（会被读成现金或抵现）。
+- **不许写"注册即送"**——赠额与首充绑定，文案必须让"先充值"先于"赠送"出现（`landing.hero.grantNote` 是参照）。
+- 上限（¥50 / ¥20）与有效期（90 天）必须紧邻金额出现。
+- 邀请文案必须说清账龄条件："首充到账满 7 天且无退款后双方各得"——少任何一半都是误导。
+- ADR-0042 保留了这条渠道的关停讨论：若退款/邀请侧再出问题，landing 里的赠送文案同步删，并清理 `src/lib/acquisition.ts` 的归因入口与 `?ref=` 捕获。
 
 ## 4. 结构与固定件
 

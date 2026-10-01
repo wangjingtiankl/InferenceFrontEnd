@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-30
-verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
+last-verified: 2026-10-01
+verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
 agent-audience: contract
 paths-scope: backend
 ---
@@ -56,6 +56,8 @@ Raw fetch equivalent: `fetch("/models?orgId="+orgId, {credentials:"include"})`
 ### 2.2 Inference gateway (`POST /v1/*`) — API key only
 
 Normative text lives once in the backend copy (§2.2 — the `POST /api-keys` issue flow, bearer-only rule, and the raw `fetch` example); it is byte-identical here, so it is not restated. Console-side obligations, which are this repo's: `gatewayFetch` sends `Authorization: Bearer sk-*` with `credentials:"omit"` (`src/lib/api.ts`), the key is org-scoped so `?orgId=` is not sent, and `model` is the deployment **name**, never the id — enforced by the Playground's deployment picker (`src/pages/Playground.tsx`) and the `focus-model-field` error action (`src/lib/error-taxonomy.ts`). See §2.2.1 for the one non-auth endpoint that is deliberately unauthenticated.
+
+* **Key storage is an accepted residual risk, deliberately contained (2026-10-01 security review):** the console holds the org's `sk-*` key in `sessionStorage` (`togence:api-key:{orgId}`, via `src/lib/utils.ts`) — browser storage is readable by any script running in the origin, so this is safe only because the console's XSS surface is squeezed shut: header-delivered CSP with `script-src 'self'` (no inline/eval scripts anywhere), zero third-party JS, and no unsanitized HTML sinks (the one `dangerouslySetInnerHTML`, JsonViewer, is escape-then-wrap). Keys are written only on explicit Save/create, die with the tab, and `teardownSession()` wipes them plus the multipart resume entries on logout/session-loss/account-switch. Never "upgrade" the key to `localStorage` and never relax those CSP terms without re-visiting this decision.
 
 ### 2.2.1 The one unauthenticated non-auth endpoint
 

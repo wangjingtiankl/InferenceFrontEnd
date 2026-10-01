@@ -261,16 +261,11 @@
     }
   },
   "acquisition": {
-    "grant": {
-      "issued": "赠送额度已到账",
-      "issuedNote": "已计入「用量钱包」：消费时先于充值余额抵扣，未用完将失效。",
-      "existing": "赠送额度已领取",
-      "phoneLimit": "本次赠送每个手机号限领一次",
-      "phoneLimitNote": "该手机号已领取过；不影响注册与正常使用。",
-      "ipLimit": "同一网络短时间内限领一次",
-      "ipLimitNote": "当前网络已达领取上限，稍后可再试；不影响注册与正常使用。",
-      "notEligible": "暂未获得赠送额度",
-      "notEligibleNote": "完成手机号验证后即可领取；不影响注册与正常使用。"
+    "referral": {
+      "bound": "邀请已绑定",
+      "boundNote": "首次充值到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效）。",
+      "selfReferral": "不能使用自己的邀请码",
+      "unknownInviter": "邀请码无效或已失效"
     }
   },
   "dashboard": {
@@ -1915,6 +1910,18 @@
       "refresh": "刷新",
       "topupPrefillNote": "已按余额提醒的差额预填 {{amount}}。确认支付前不会扣款。",
       "topupPrefillClamped": "提醒的金额 {{requested}} 超出单次充值范围（{{min}} – {{max}}），已按范围内的金额预填。"
+    },
+    "referral": {
+      "title": "邀请奖励",
+      "description": "邀请好友注册：对方首次充值到账满 7 天且无退款后，双方各得 ¥{{amount}} 赠送额度（90 天有效）。",
+      "copy": "复制邀请链接",
+      "copied": "已复制",
+      "earned": "已通过 {{count}} 位好友获得 ¥{{amount}} 邀请赠送额度。",
+      "rewardPending": "邀请奖励观察中 — {{date}} 后若首充未退款，双方各得 ¥{{amount}}。",
+      "rewardIssued": "邀请奖励已到账：¥{{amount}} 赠送额度。",
+      "rewardVoided": "邀请奖励已作废 — 触发充值已退款。",
+      "boundNote": "已绑定邀请 — 首次充值到账并满 7 天无退款后，双方各得 ¥{{amount}}。",
+      "firstTopupNote": "首次充值等额赠送（上限 ¥50，90 天有效）；赠送额度不可退款、不可开票，先于充值余额抵扣。"
     }
   },
   "invoices": {
@@ -2266,7 +2273,7 @@
       "title": "上传即接口，不止是部署。",
       "subtitle": "识别、选卡、版本、计费，一条链走完，每步都在控制台可见。"
     },
-    "newUserGift": "注册即送 ¥50 赠送额度 · 支持对公发票",
+    "newUserGift": "首充等额赠送（上限 ¥50）· 支持对公发票",
     "coldStart": "空闲休眠到零 · 唤醒数十秒起",
     "supportedModels": "支持 Llama 3.1、Qwen 2.5、DeepSeek-V3",
     "nav": {
@@ -2291,7 +2298,7 @@
       "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
       "subtitle": "上传模型，得到接口。训练、部署、评测一条链走完——权重始终是你的。",
-      "grantNote": "验证手机号后到账，30 天内有效（24G 档约 19 小时）；平台赠送，非充值余额。",
+      "grantNote": "首次充值等额加送（上限 ¥50，90 天有效）；邀请好友首充，双方各得 ¥20。平台赠送，非充值余额。",
       "topBadge": "训练到上线一条链 · 空闲缩容到零 ¥0 · 不用改代码",
       "demoHint": "演示 · 控制台",
       "copyCommand": "复制命令",

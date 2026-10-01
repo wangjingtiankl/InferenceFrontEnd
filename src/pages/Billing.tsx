@@ -17,6 +17,7 @@ import { InferenceLinesCard } from './billing/InferenceLinesCard'
 import { EvalChargesCard } from './billing/EvalChargesCard'
 import { EstimateBox } from './billing/EstimateBox'
 import { WalletCard } from './billing/WalletCard'
+import { ReferralCard } from './billing/ReferralCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 
@@ -103,9 +104,11 @@ export function Billing() {
 
       {/* Wallet hero — "do I have balance / how do I top up" is the first
           billing question, so the prepaid balance and its top-up CTAs open the
-          page instead of sitting under the static rate card. */}
+          page instead of sitting under the static rate card. The referral +
+          first-top-up offer rides beside it: both are wallet economics. */}
       <div className="border-b border-enterprise-border">
         <WalletCard />
+        <ReferralCard />
       </div>
 
       {/* filter strip — committed date range + presets; scopes the usage

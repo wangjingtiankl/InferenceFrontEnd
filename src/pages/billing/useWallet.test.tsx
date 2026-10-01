@@ -15,7 +15,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, makeQueryClient, seedOrg, resetOrg, flush } from '../testkit'
 import { formatPrice } from '@/lib/format'
-import { useWallet, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
+import { useWallet, safeCheckoutTarget, TOPUP_MIN_CENTS, TOPUP_MAX_CENTS } from './useWallet'
 import { WalletCard } from './WalletCard'
 
 vi.mock('react-i18next', async () => {
@@ -207,5 +207,21 @@ describe('wallet — ?topup deep link', () => {
 
     expect(card.text()).not.toContain('billing.wallet.topupPrefillNote')
     expect(card.input()?.value).toBe('')
+  })
+})
+
+describe('safeCheckoutTarget — checkout redirect allowlist (REACT-REDIRECT-001)', () => {
+  it('accepts console-relative paths and absolute https URLs', () => {
+    expect(safeCheckoutTarget('/billing?topup=success')).toBe('/billing?topup=success')
+    expect(safeCheckoutTarget('https://mclient.alipay.com/cashier?x=1')).toBe(
+      'https://mclient.alipay.com/cashier?x=1',
+    )
+  })
+
+  it('refuses active schemes, protocol-relative URLs, and cleartext absolutes', () => {
+    expect(safeCheckoutTarget('javascript:alert(1)')).toBeNull()
+    expect(safeCheckoutTarget('//evil.example/steal')).toBeNull()
+    expect(safeCheckoutTarget('http://evil.example/steal')).toBeNull()
+    expect(safeCheckoutTarget('not a url')).toBeNull()
   })
 })

@@ -8,7 +8,7 @@ import { qc } from './queryClient'
 import { useOrg } from '@/stores/org'
 import { ACTIVE_ORG_KEY } from './constants'
 import { getStoredApiKey, setStoredApiKey } from './utils'
-import { SK, apiKeyKey, grantClaimedKey, mpuKey } from './storageKeys'
+import { SK, apiKeyKey, mpuKey, refBoundKey } from './storageKeys'
 import { modelsKeys } from '@/lib/resources/models'
 import type { Org } from '@/types/api'
 
@@ -54,20 +54,20 @@ describe('teardownSession', () => {
     expect(localStorage.getItem('unrelated_key')).toBe('keep')
   })
 
-  it('keeps prefs-class keys (theme/locale/grant latches) across teardown', () => {
+  it('keeps prefs-class keys (theme/locale/referral latch) across teardown', () => {
     localStorage.setItem(SK.theme, 'dark')
     localStorage.setItem(SK.locale, 'en')
     localStorage.setItem(SK.acquisitionEntry, 'partner')
-    localStorage.setItem(grantClaimedKey(ORG.id), 'stamp')
-    localStorage.setItem(SK.storeVersion, '1')
+    localStorage.setItem(refBoundKey(ORG.id), 'stamp')
+    localStorage.setItem(SK.storeVersion, '2')
 
     teardownSession()
 
     expect(localStorage.getItem(SK.theme)).toBe('dark')
     expect(localStorage.getItem(SK.locale)).toBe('en')
     expect(localStorage.getItem(SK.acquisitionEntry)).toBe('partner')
-    expect(localStorage.getItem(grantClaimedKey(ORG.id))).toBe('stamp')
-    expect(localStorage.getItem(SK.storeVersion)).toBe('1')
+    expect(localStorage.getItem(refBoundKey(ORG.id))).toBe('stamp')
+    expect(localStorage.getItem(SK.storeVersion)).toBe('2')
   })
 
   it('clears the query cache so no org data survives logout', () => {

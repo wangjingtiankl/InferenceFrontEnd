@@ -35,7 +35,7 @@ import { TickerTape } from '@/components/TickerTape'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 
-import { markAcquisitionEntry } from '@/lib/acquisition'
+import { captureReferralCode, markAcquisitionEntry } from '@/lib/acquisition'
 import { announcementsKeys, announcementTitle, announcementBody, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 
 type Feature = { n: string; title: string; desc: string; bold?: boolean }
@@ -340,9 +340,11 @@ export function Landing() {
     }
   })
 
-  // AuthGate 跳过公开路径 — landing 自己验一次会话，导航才能按登录态切换
+  // AuthGate 跳过公开路径 — landing 自己验一次会话，导航才能按登录态切换；
+  // 顺带收下邀请链接的 ?ref= 码（ADR-0042），组织落成后由 ReferralBind 绑定。
   useEffect(() => {
     void refresh()
+    captureReferralCode(window.location.search)
   }, [refresh])
 
   const closeAnnouncement = () => {
@@ -359,8 +361,9 @@ export function Landing() {
     ? dismissedAnnouncement !== topAnnouncement.id
     : dismissedAnnouncement !== 'static'
 
-  // 注册 CTA 归因：点注册时记下入口渠道与来源，供新组织落成后认领赠送额度。
-  // 已登录时这些 CTA 跳控制台，不记 —— 不替既有组织重复触发认领。
+  // 注册 CTA 归因：点注册时记下入口渠道与来源，供新组织落成后的 referral
+  // 绑定随事实上报（ADR-0042 —— 不再发无条件赠金）。已登录时这些 CTA 跳
+  // 控制台，不记 —— 不替既有组织重复触发绑定。
   const onSignupCta = () => {
     if (!user) markAcquisitionEntry('landing')
   }

@@ -10,7 +10,7 @@ import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { humanizeAuthError } from '@/lib/authErrors'
-import { ensureAcquisitionEntry } from '@/lib/acquisition'
+import { captureReferralCode, ensureAcquisitionEntry } from '@/lib/acquisition'
 
 // 暂时仅手机注册（防滥用），邮箱/密码注册路径保留休眠——打开此开关即可恢复。
 const ENABLE_EMAIL_REGISTER = false
@@ -25,10 +25,12 @@ export function Register() {
   const [err, setErr] = useState<{ message: string; debug?: string; field?: 'email' | 'password' | 'phone' } | null>(null)
   const [loading, setLoading] = useState(false)
 
-  // 直接进 /register（没走落地页 CTA）也要能领赠送额度：没有已记录的入口就按 wire
-  // 默认值 unknown 记一条，新组织落成后由 LaunchGrantClaim 认领一次。
+  // 直接进 /register（没走落地页 CTA）也要完成归因：没有已记录的入口就按 wire
+  // 默认值 unknown 记一条；邀请链接直达 /register?ref= 的码也在此收下，新组织
+  // 落成后由 ReferralBind 绑定一次（ADR-0042）。
   useEffect(() => {
     ensureAcquisitionEntry()
+    captureReferralCode(window.location.search)
   }, [])
 
   // 注册成功后默认进控制台

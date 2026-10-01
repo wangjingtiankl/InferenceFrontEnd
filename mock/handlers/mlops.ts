@@ -800,7 +800,7 @@ export const mlopsRoutes: Route[] = [
       // grantCents rides beside the paid balance as its OWN figure (ADR-0037
       // decision 6) — the console never blends the two, and the wire carries no
       // grant expiry date.
-      const grantCents = ctx.db.launchGrants
+      const grantCents = ctx.db.creditGrants
         .filter((g) => g.orgId === org.orgId)
         .reduce((sum, g) => sum + g.amountCents, 0)
       ok(ctx, 200, { balance: balance ? wireBalance(ctx, balance) : null, grantCents, receivableCents: 0 })
