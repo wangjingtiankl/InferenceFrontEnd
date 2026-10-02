@@ -3,7 +3,7 @@
 // ({usage: MeteredUsage} / {usage: {inference,training,storage}, advancedAccess}).
 
 import { fail, ok, type Ctx, type Route } from '../router'
-import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractBalanceRow } from '../db'
+import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractBalanceRow, type ContractBalanceEntryRow, type TradeRow } from '../db'
 import { setJobState, trainingProgress, setEvalRunState } from '../machines'
 import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from './util'
 
@@ -477,7 +477,7 @@ export const mlopsRoutes: Route[] = [
       if (!org.ok) return
       const q = ctx.query
       const kind = q.get('kind') ?? undefined
-      if (kind !== undefined && kind !== 'request' && kind !== 'occupancy_cycle') {
+      if (kind !== undefined && kind !== 'request' && kind !== 'occupancy_cycle' && kind !== 'media_job') {
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `Unknown kind ${kind}`, { param: 'kind' })
         return
       }
@@ -588,6 +588,77 @@ export const mlopsRoutes: Route[] = [
           marginPercent: 15,
         },
       })
+    },
+  },
+
+  // ── Billing topup (ADR-0041 wallet funding — the LIVE funding path) ──
+  // POST /billing/topup → 201 {checkout:{sessionId,url,customerId}}, mirroring
+  // billing-reconcile's route (amountCents bounds 1000..5_000_000 per
+  // walletTopupCheckoutSchema). Deliberate deviation: with no Alipay provider
+  // the mock settles the trade INSTANTLY — it records a confirmed
+  // billing_reconcile_trades row (invoice-requests can target it) and credits
+  // the org's pooled balance right away, so the ?topup=success return flow
+  // shows the new balance on the first poll instead of never.
+  {
+    method: 'POST',
+    pattern: '/billing/topup',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['amountCents', 'successUrl', 'cancelUrl'])) return
+      const amountCents = Number(b.amountCents)
+      if (!Number.isInteger(amountCents) || amountCents < 1_000 || amountCents > 5_000_000) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'amountCents must be an integer within ¥10..¥50,000')
+        return
+      }
+      const now = isoNow(ctx.db.now)
+      const outTradeNo = `mock_topup_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+      const trade: TradeRow = {
+        outTradeNo,
+        orgId: org.orgId,
+        userId: ctx.user?.id ?? 'usr_mock',
+        status: 'confirmed',
+        amountCents,
+        createdAt: now,
+      }
+      ctx.db.trades.push(trade)
+      // Credit the pooled prepaid balance (create-on-first-credit, like the
+      // reconcile sweep's confirm path), with an idempotent entry keyed on the
+      // trade so a retried checkout can't double-credit.
+      let balance = ctx.db.contractBalances.find((x) => x.orgId === org.orgId)
+      if (!balance) {
+        balance = {
+          id: newId('bal'),
+          orgId: org.orgId,
+          balanceCents: 0,
+          remainderMillicents: 0,
+          expiresAt: null,
+          state: 'active',
+          createdAt: now,
+          updatedAt: now,
+        }
+        ctx.db.contractBalances.push(balance)
+      }
+      balance.balanceCents += amountCents
+      balance.updatedAt = now
+      const idempotencyKey = `topup:${outTradeNo}`
+      if (!ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) {
+        const entry: ContractBalanceEntryRow = {
+          id: newId('ent'),
+          orgId: org.orgId,
+          balanceId: balance.id,
+          direction: 'credit',
+          amountCents,
+          meterKey: null,
+          idempotencyKey,
+          createdAt: now,
+        }
+        ctx.db.contractBalanceEntries.push(entry)
+      }
+      // Relative url — passes the console's safeCheckoutTarget allowlist and
+      // lands back on /billing where the balance poll shows the credit.
+      ok(ctx, 201, { checkout: { sessionId: `mock_cs_${Date.now().toString(36)}`, url: '/billing?topup=success', customerId: 'mock_cus_1' } })
     },
   },
 
@@ -715,7 +786,7 @@ export const mlopsRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['amountCents', 'plan', 'titleType', 'title'])) return
+      if (!requireFields(ctx, b, ['amountCents', 'titleType', 'title'])) return
       const amountCents = Number(b.amountCents)
       if (!Number.isInteger(amountCents) || amountCents < 1) {
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'amountCents must be a positive integer')
@@ -735,8 +806,6 @@ export const mlopsRoutes: Route[] = [
         id: newId('ord'),
         orgId: org.orgId,
         amountCents,
-        plan: String(b.plan),
-        reservationId: typeof b.reservationId === 'string' && b.reservationId.trim() ? b.reservationId : null,
         settlementPeriodDays: b.settlementPeriodDays != null ? Math.max(1, Math.floor(Number(b.settlementPeriodDays))) : null,
         titleType,
         title: String(b.title).trim(),

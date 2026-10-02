@@ -234,6 +234,9 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm', maxModelLen: 8192, gpuMemoryUtilization: 0.9 },
       idleTimeoutSeconds: 300,
       endpointUrl: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000',
+      billingMode: 'metered',
+      keepWarm: true, // the demo's warm deployment — streams immediately
+      reservedUntil: null,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 10 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000', at: iso(t - 10 * 864e5 + 90_000) },
@@ -257,6 +260,9 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm', maxModelLen: 4096 },
       idleTimeoutSeconds: 120,
       endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false, // scales to zero — that's the cold-start demo
+      reservedUntil: null,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_llamacold000000000000', at: iso(t - 2 * 864e5 + 80_000) },
@@ -280,6 +286,9 @@ export function seedDb(now: () => number = Date.now): Db {
       runtimeConfig: { runtime: 'vllm' },
       idleTimeoutSeconds: 300,
       endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
       failure: {
         code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
         cause: 'Model load timed out for deployment dep_faileddemo00000000000',
@@ -626,8 +635,6 @@ export function seedDb(now: () => number = Date.now): Db {
       id: 'ord_prepaysettled0000000',
       orgId: ORG,
       amountCents: 5_000_000, // ¥50,000 prepay — settled at confirm
-      plan: 'committed',
-      reservationId: null,
       settlementPeriodDays: null,
       titleType: 'company',
       title: '杭州某某科技有限公司',
@@ -640,8 +647,6 @@ export function seedDb(now: () => number = Date.now): Db {
       id: 'ord_termsconfirmed000000',
       orgId: ORG,
       amountCents: 12_000_000, // ¥120,000 on 30-day settlement terms
-      plan: 'committed',
-      reservationId: null,
       settlementPeriodDays: 30,
       titleType: 'company',
       title: '杭州某某科技有限公司',
@@ -654,8 +659,6 @@ export function seedDb(now: () => number = Date.now): Db {
       id: 'ord_termspastdue000000',
       orgId: ORG,
       amountCents: 8_000_000,
-      plan: 'committed',
-      reservationId: null,
       settlementPeriodDays: 30,
       titleType: 'company',
       title: '杭州某某科技有限公司',
@@ -668,8 +671,6 @@ export function seedDb(now: () => number = Date.now): Db {
       id: 'ord_draftnegotiating00000',
       orgId: ORG,
       amountCents: 3_000_000,
-      plan: 'trial',
-      reservationId: null,
       settlementPeriodDays: null,
       titleType: 'personal',
       title: '张三',
@@ -745,7 +746,7 @@ export function seedDb(now: () => number = Date.now): Db {
     },
   )
 
-  // ── Notifications / audit / webhooks (framework surfaces; the console's
+  // ── Notifications (framework surface; the console's
   //    /notifications inbox reads notifications) ──
   // One row carries an ACTION (`data.actionUrl`, the backend pool reminder's
   // shape: console-relative, pre-filled top-up); the others carry none, so
@@ -867,32 +868,9 @@ export function seedDb(now: () => number = Date.now): Db {
     },
   )
 
-  db.auditEvents.push(
-    {
-      id: 'aud_apikey00000000000000',
-      orgId: 'org_acme000000000000000000',
-      actor: DEMO.email,
-      action: 'api-key.create',
-      target: 'prod-demo',
-      createdAt: iso(t0 + 864e5),
-    },
-    {
-      id: 'aud_deploy00000000000000',
-      orgId: 'org_acme000000000000000000',
-      actor: DEMO.email,
-      action: 'deployment.create',
-      target: 'qwen-test',
-      createdAt: iso(t - 10 * 864e5),
-    },
-  )
-  db.webhooks.push({
-    id: 'whk_demo00000000000000000',
-    orgId: 'org_acme000000000000000000',
-    url: 'https://example.com/hooks/saaskit-mock',
-    events: ['deployment.ready', 'training.completed'],
-    active: true,
-    createdAt: iso(t0 + 864e5),
-  })
+  // No /audit or /webhooks seeds — neither route exists on the real backend
+  // (the framework's audit module ships no HTTP surface; webhook CRUD lives at
+  // /observability/sla-webhook), so the mock serves neither.
 
   void GPU_CATALOG
   void TIMINGS

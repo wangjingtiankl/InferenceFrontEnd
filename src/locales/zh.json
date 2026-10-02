@@ -2289,7 +2289,8 @@
       "openNav": "打开导航菜单",
       "closeNav": "关闭导航菜单",
       "mobileNav": "移动端导航",
-      "mainNav": "主导航"
+      "mainNav": "主导航",
+      "sectionRail": "分节导航"
     },
     "brand": {
       "enterprise": "· 企业版"
@@ -2433,7 +2434,8 @@
       "title": "准备好把模型交付上线了吗？",
       "subtitle": "自助注册立即可用；项目制需求微信聊。",
       "startUsing": "开始使用",
-      "bookDemo": "预约演示"
+      "bookDemo": "预约演示",
+      "streamReply": "端点 my-qwen-7b 已连接，流式响应正常。开始提问吧。"
     },
     "contact": {
       "title": "项目咨询 / 预约演示",

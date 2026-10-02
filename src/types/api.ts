@@ -89,8 +89,9 @@ export type DeploymentTimelineEvent = NonNullable<DeploymentTimeline['events']>[
 // reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
 export type InferenceBillingLine = {
   id: string
-  /** Billed-unit kind: one request charge or one cycle cold+idle increment. */
-  kind: 'request' | 'occupancy_cycle'
+  /** Billed-unit kind: one request charge, one cycle cold+idle increment, or
+  //  one async media job (backend media phase-2). */
+  kind: 'request' | 'occupancy_cycle' | 'media_job'
   deploymentId: string
   /** Gateway-issued request id (kind='request'). */
   requestId: string | null
@@ -278,5 +279,7 @@ export type OrgMemberUser = { id: string; name: string | null; email: string; av
 export type OrgMember = { userId: string; role: OrgMemberRole; joinedAt: string; user: OrgMemberUser | null }
 export type OrgSummary = { org: Org; memberCount: number; myRole: OrgMemberRole | null }
 
-export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; createdAt: string }
-export type CreatedApiKey = ApiKey & { key: string } // plaintext only on create
+// Wire parity with @saaskit/module-api-keys: list rows carry keyPrefix (no
+// `prefix` alias); create answers exactly {key, keyId, keyPrefix} — plaintext once.
+export type ApiKey = { id: string; name: string; keyPrefix: string; scopes: string[]; createdAt: string }
+export type CreatedApiKey = { key: string; keyId: string; keyPrefix: string }

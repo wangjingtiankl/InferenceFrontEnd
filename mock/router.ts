@@ -15,6 +15,9 @@ export type Ctx = {
   cookies: Record<string, string>
   db: Db
   user: UserRow | null
+  /** Gateway-issued request id (/v1/* only) — echoed into error.request_id
+   *  and the x-request-id header, mirroring the backend's requestIdMiddleware. */
+  requestId?: string
 }
 
 export type Route = {
@@ -104,19 +107,16 @@ export function ok(ctx: Ctx, status: number, data: unknown, headers?: Record<str
   json(ctx, status, { success: true, data }, headers)
 }
 
-export function gatewayError(ctx: Ctx, status: number, type: string, code: string, message: string, retryAfter?: number | null, param: string | null = null): void {
-  const body = {
-    error: {
-      type,
-      message,
-      code,
-      param,
-      retry_after: retryAfter ?? null,
-    },
-  }
+export function gatewayError(ctx: Ctx, status: number, type: string, code: string, message: string, retryAfter?: number | null, param?: string): void {
+  // Backend wire.ts omits undefined keys — only fields with a value cross the
+  // wire, and the gateway-issued request id rides along for client reports.
+  const error: Record<string, unknown> = { type, message, code }
+  if (param !== undefined) error.param = param
+  if (retryAfter != null) error.retry_after = retryAfter
+  if (ctx.requestId) error.request_id = ctx.requestId
   const headers: Record<string, string> = {}
   if (retryAfter != null) headers['Retry-After'] = String(retryAfter)
-  json(ctx, status, body, headers)
+  json(ctx, status, { error }, headers)
 }
 
 export function setSessionCookie(ctx: Ctx, token: string, maxAgeSeconds: number): void {

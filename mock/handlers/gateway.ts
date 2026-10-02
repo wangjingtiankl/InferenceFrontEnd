@@ -2,7 +2,7 @@
 // SSE for stream:true, Appendix-C error envelope + Retry-After, cold-start flow.
 // Token accounting appends to the same hourly usage rollups Billing reads.
 
-import { gatewayError, SseWriter, sleep, type Ctx, type Route } from '../router'
+import { fail, gatewayError, SseWriter, sleep, type Ctx, type Route } from '../router'
 import type { DeploymentRow } from '../db'
 import { setDeploymentState } from '../machines'
 import { bodyObject } from './util'
@@ -103,7 +103,7 @@ function coldStartOrReady(ctx: Ctx, deployment: DeploymentRow): boolean {
     return false
   }
   if (deployment.state === 'failed') {
-    gatewayError(ctx, 503, 'api_error', 'api-gateway.DEPLOYMENT_UNHEALTHY', `Deployment '${deployment.name}' is unhealthy (mock)`, null)
+    gatewayError(ctx, 503, 'overloaded_error', 'api-gateway.DEPLOYMENT_UNHEALTHY', `Deployment '${deployment.name}' is unhealthy (mock)`, null)
     return false
   }
   gatewayError(
@@ -171,7 +171,12 @@ export const gatewayRoutes: Route[] = [
 async function authorize(ctx: Ctx): Promise<{ orgId: string; deployment: DeploymentRow } | null> {
   const key = resolveKey(ctx)
   if (!key) {
-    gatewayError(ctx, 401, 'authentication_error', 'api-gateway.AUTH_MISSING', 'Missing or invalid API key — create one under API Keys (Bearer sk-…)')
+    // Backend parity (@saaskit/module-api-keys requireApiKey): the 401 throws
+    // into the framework's onError, so it leaves in the SaasKit envelope with
+    // the api-keys.* codes — NOT the Appendix-C gateway error shape.
+    const bearer = bearerToken(ctx)
+    if (!bearer) fail(ctx, 401, 'api-keys.KEY_MISSING', 'API key required')
+    else fail(ctx, 401, 'api-keys.KEY_INVALID', 'Invalid or revoked API key')
     return null
   }
   const b = bodyObject(ctx)
@@ -328,20 +333,20 @@ async function handleMessages(ctx: Ctx): Promise<void> {
     )
     return
   }
-  // Anthropic SSE event sequence (content_block_delta carries delta.text, which
-  // the console's readSSE consumer picks up).
+  // Stream leg: the backend forwards the runtime's OpenAI-compatible chunks
+  // verbatim (translateResponse only runs on the non-stream leg), so the mock
+  // emits the same chat.chunk frames as /v1/chat/completions — the Anthropic
+  // message_start/content_block_delta event names exist nowhere upstream.
   const sse = new SseWriter(ctx)
   accountUsage(ctx, deployment, usage.output_tokens)
-  sse.namedEvent('message_start', JSON.stringify({ type: 'message_start', message: { id: `msg_mock`, type: 'message', role: 'assistant', model: deployment.name, content: [], usage } }))
-  sse.namedEvent('content_block_start', JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }))
+  sse.event(chunkFrame(ctx, deployment, { role: 'assistant', content: '' }, null))
   for (const tok of tokenize(text)) {
     if (!sse.isOpen) return
-    sse.namedEvent('content_block_delta', JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: tok } }))
+    sse.event(chunkFrame(ctx, deployment, { content: tok }, null))
     await sleep(25)
   }
   if (!sse.isOpen) return
-  sse.namedEvent('content_block_stop', JSON.stringify({ type: 'content_block_stop', index: 0 }))
-  sse.namedEvent('message_delta', JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: usage.output_tokens } }))
-  sse.namedEvent('message_stop', JSON.stringify({ type: 'message_stop' }))
+  sse.event(chunkFrame(ctx, deployment, {}, 'stop'))
+  sse.event(JSON.stringify({ id: `chatcmpl-mock`, object: 'chat.completion.chunk', created: Math.floor(ctx.db.now() / 1000), model: deployment.name, choices: [], usage: { prompt_tokens: usage.input_tokens, completion_tokens: usage.output_tokens, total_tokens: usage.input_tokens + usage.output_tokens } }))
   sse.done()
 }

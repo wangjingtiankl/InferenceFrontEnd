@@ -1,7 +1,7 @@
 // Resource module — API keys (/api-keys). React-free.
-// Post-envelope wire shapes: list → { keys }; create → flat
-// { key, keyId, keyPrefix, id, name, prefix, … } (plaintext read at the call
-// site); revoke → { revoked, deleted }.
+// Post-envelope wire shapes (@saaskit/module-api-keys): list → { keys } with
+// keyPrefix rows; create → flat { key, keyId, keyPrefix } (plaintext read at
+// the call site); revoke → { revoked }.
 import { apiFetch } from '@/lib/api'
 import type { ApiKey, CreatedApiKey } from '@/types/api'
 

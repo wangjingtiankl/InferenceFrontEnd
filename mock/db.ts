@@ -121,10 +121,13 @@ export type DeploymentRow = {
   runtimeConfig?: Record<string, unknown>
   idleTimeoutSeconds: number
   endpointUrl: string | null
-  /** ADR-0041 Track B reserved-endpoint surface (absent on plain creates). */
-  billingMode?: 'metered' | 'internal' | 'prepaid'
-  keepWarm?: boolean
-  reservedUntil?: string | null
+  /** Billing surface (ADR-0041): 'metered' | 'internal' | 'prepaid' — required
+   *  on every wire row (backend deploymentSchema). */
+  billingMode: 'metered' | 'internal' | 'prepaid'
+  /** Idle-sweep pin (catalog warm set). */
+  keepWarm: boolean
+  /** Track B reservation window end (ISO 8601) — null for paygo rows. */
+  reservedUntil: string | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
   failure?: { code?: string; cause?: string; logTail?: string }
   events: DeploymentEventRow[]
@@ -252,7 +255,7 @@ export type UsageRecordRow = {
 export type InferenceBillingLineRow = {
   id: string
   orgId: string
-  kind: 'request' | 'occupancy_cycle'
+  kind: 'request' | 'occupancy_cycle' | 'media_job'
   deploymentId: string
   requestId: string | null
   cycleId: string | null
@@ -303,13 +306,12 @@ export type InvoiceRow = {
 // 'draft'; confirm → 'confirmed' on terms (settlementPeriodDays set) or
 // 'settled' for prepay (period NULL → synthetic 'prepay-confirm' full receipt in
 // the same transaction). `overdue` is computed at the wire boundary (a confirmed
-// terms order past its settlement interval), never stored.
+// terms order past its settlement interval), never stored. No plan/reservationId —
+// the backend's createContractOrderSchema/contractOrderSchema carry neither.
 export type ContractOrderRow = {
   id: string
   orgId: string
   amountCents: number
-  plan: string
-  reservationId: string | null
   settlementPeriodDays: number | null
   titleType: 'personal' | 'company'
   title: string
@@ -462,8 +464,6 @@ export type Db = {
   referralBindings: ReferralBindingRow[]
   notifications: NotificationRow[]
   announcements: AnnouncementRow[]
-  auditEvents: { id: string; orgId: string; actor: string; action: string; target: string; createdAt: string }[]
-  webhooks: { id: string; orgId: string; url: string; events: string[]; active: boolean; createdAt: string }[]
   now: () => number
 }
 
@@ -536,8 +536,6 @@ export function createDb(now: () => number = Date.now): Db {
 
     notifications: [],
     announcements: [],
-    auditEvents: [],
-    webhooks: [],
     now,
   }
 }

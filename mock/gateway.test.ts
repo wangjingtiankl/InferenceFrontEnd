@@ -18,17 +18,22 @@ function sseData(chunks: string[]): string[] {
 }
 
 describe('gateway auth & routing', () => {
-  it('missing key → 401 AUTH_MISSING; bad key → 401', async () => {
+  it('missing key → 401 api-keys.KEY_MISSING in the SaasKit envelope; bad key → 401 KEY_INVALID', async () => {
     const db = makeDb().db
     const noKey = await callAsync(db, 'POST', '/v1/chat/completions', { body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] } })
     expect(noKey.res.statusCode).toBe(401)
-    expect((noKey.res.json() as { error: { code: string } }).error.code).toBe('api-gateway.AUTH_MISSING')
+    // requireApiKey throws into the framework onError — the 401 leaves in the
+    // {success:false,error:{code}} envelope, NOT the Appendix-C gateway shape.
+    const raw = noKey.res.json() as { success: boolean; error: { code: string } }
+    expect(raw.success).toBe(false)
+    expect(raw.error.code).toBe('api-keys.KEY_MISSING')
 
     const badKey = await callAsync(db, 'POST', '/v1/chat/completions', {
       auth: 'Bearer sk-not-a-real-key',
       body: { model: 'qwen-test', messages: [{ role: 'user', content: 'hi' }] },
     })
     expect(badKey.res.statusCode).toBe(401)
+    expect((badKey.res.json() as { success: boolean; error: { code: string } }).error.code).toBe('api-keys.KEY_INVALID')
   })
 
   it('missing model → 400 MODEL_FIELD_MISSING; unknown deployment → 404', async () => {
@@ -141,7 +146,7 @@ describe('completions surface', () => {
     expect(ja.data[0]!.embedding).toEqual(jb.data[0]!.embedding)
   })
 
-  it('anthropic /v1/messages non-stream + stream shapes', async () => {
+  it('anthropic /v1/messages: non-stream is Anthropic-shaped; the stream leg forwards OpenAI chunks like the backend', async () => {
     const db = makeDb().db
     const nonStream = await callAsync(db, 'POST', '/v1/messages', {
       auth: KEY,
@@ -152,15 +157,26 @@ describe('completions surface', () => {
     expect(body.stop_reason).toBe('end_turn')
     expect(body.content[0]!.text).toContain('anthropic')
 
+    // Backend parity: the streaming leg pipes the runtime's OpenAI-compatible
+    // chat.chunk frames verbatim (translateResponse only runs non-stream), so
+    // no message_start/content_block_delta event names exist on the wire.
     const stream = await callAsync(db, 'POST', '/v1/messages', {
       auth: KEY,
       body: { model: 'qwen-test', messages: [{ role: 'user', content: 'anthropic stream' }], stream: true },
     })
     expect(stream.res.header('content-type')).toContain('text/event-stream')
-    const events = stream.res.chunks.join('').match(/event: ([a-z_]+)/g) ?? []
-    expect(events).toContain('event: message_start')
-    expect(events).toContain('event: content_block_delta')
-    expect(events).toContain('event: message_stop')
+    const joined = stream.res.chunks.join('')
+    expect(joined).not.toContain('event: message_start')
+    expect(joined).not.toContain('content_block_delta')
+    const frames = sseData(stream.res.chunks)
+    expect(frames[frames.length - 1]).toBe('[DONE]')
+    const text = frames
+      .slice(0, -1)
+      .map((f) => JSON.parse(f) as { choices?: { delta?: { content?: string } }[] })
+      .filter((p) => p.choices?.[0]?.delta?.content)
+      .map((p) => p.choices![0]!.delta!.content)
+      .join('')
+    expect(text).toContain('anthropic stream')
   })
 
   it('inference bills into the hourly usage rollup Billing reads', async () => {

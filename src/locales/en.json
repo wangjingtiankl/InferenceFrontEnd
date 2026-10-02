@@ -2289,7 +2289,8 @@
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
-      "mainNav": "Main navigation"
+      "mainNav": "Main navigation",
+      "sectionRail": "Section navigation"
     },
     "brand": {
       "enterprise": "· Enterprise"
@@ -2433,7 +2434,8 @@
       "title": "Ready to ship your model?",
       "subtitle": "Self-serve signup works today; project-based needs — chat with us on WeChat.",
       "startUsing": "Get started",
-      "bookDemo": "Book a demo"
+      "bookDemo": "Book a demo",
+      "streamReply": "Endpoint my-qwen-7b is live and streaming. Start asking."
     },
     "contact": {
       "title": "Project inquiry / Book a demo",

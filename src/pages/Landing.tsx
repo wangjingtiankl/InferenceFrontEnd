@@ -298,15 +298,16 @@ function useHeadReveal() {
   return { ref, inView }
 }
 
-// 图纸定位角标 — indigo L 形四角 + 呼吸脉冲（.landing-corner CSS 现成，reduce-motion 全局定格）。
+// 图纸定位角标 — indigo L 形四角 + 入场"画"上去（corner-in 以各角为原点 scale）+ 呼吸脉冲
+// （.landing-corner CSS 现成，reduce-motion 全局定格）。
 // 用法：放进 relative 容器，作为最后一个子元素压在内容上。与 AuthSplitLayout 的 LifecycleStrip 同款。
 function CornerMarks() {
   return (
     <>
-      <span className="landing-corner left-0 top-0 border-l border-t" aria-hidden="true" />
-      <span className="landing-corner right-0 top-0 border-r border-t" aria-hidden="true" />
-      <span className="landing-corner bottom-0 left-0 border-b border-l" aria-hidden="true" />
-      <span className="landing-corner bottom-0 right-0 border-b border-r" aria-hidden="true" />
+      <span className="landing-corner landing-corner--tl left-0 top-0 border-l border-t" aria-hidden="true" />
+      <span className="landing-corner landing-corner--tr right-0 top-0 border-r border-t" aria-hidden="true" />
+      <span className="landing-corner landing-corner--bl bottom-0 left-0 border-b border-l" aria-hidden="true" />
+      <span className="landing-corner landing-corner--br bottom-0 right-0 border-b border-r" aria-hidden="true" />
     </>
   )
 }
@@ -328,6 +329,137 @@ function RevealGrid({
   return (
     <div ref={ref} role={role} aria-label={ariaLabel} className={`${className} landing-cells-reveal${inView ? ' landing-head-in' : ''}`}>
       {children}
+    </div>
+  )
+}
+
+// 导航底边滚动进度线 — 独立小组件自带 scroll 监听（rAF 节流）：重渲染只发生在
+// 这 2px 上，不牵动整页；进度 = scrollY / 可滚动高，直接映射 scaleX（无过渡）。
+function ScrollProgress() {
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    const update = () => {
+      raf = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+  return <div aria-hidden="true" className="landing-scroll-progress" style={{ transform: `scaleX(${progress})` }} />
+}
+
+// 右缘分节导航轨 — 图纸图号 01–08 竖排刻度（xl+ 显示）：滚动高亮当前节、点击锚跳。
+// 同样独立成组件，高亮重渲染不外溢；anchor 原生跳转吃全局 scroll-behavior: smooth
+// （reduced-motion 时全局规则已降级为瞬时）。
+function SectionRail({
+  sections,
+  navLabel,
+}: {
+  sections: ReadonlyArray<{ id: string; index: string; label: string }>
+  navLabel: string
+}) {
+  const [active, setActive] = useState<string | null>(null)
+  useEffect(() => {
+    let raf = 0
+    const update = () => {
+      raf = 0
+      let current: string | null = null
+      for (const s of sections) {
+        // 视口上沿 40% 线压到的最后一个分节即当前节（与 sticky nav 遮住首屏的语义一致）
+        const el = document.getElementById(s.id)
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = s.id
+      }
+      setActive(current)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [sections])
+  return (
+    <nav aria-label={navLabel} className="fixed right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 xl:flex print:hidden">
+      {sections.map((s) => (
+        <a
+          key={s.id}
+          href={`#${s.id}`}
+          aria-label={s.label}
+          aria-current={active === s.id ? 'true' : undefined}
+          className="group flex items-center gap-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-enterprise-indigo"
+        >
+          <span
+            aria-hidden="true"
+            className={`h-px transition-all duration-200 ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}
+          />
+          <span
+            className={`font-mono text-[10px] tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
+          >
+            {s.index}
+          </span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+// CTA 代码卡的模拟 SSE 响应 — 页面里唯一"数据面"动态：hero 演示是控制面生命周期，
+// 这里逐 token 打出一条补全回复 + 闪烁光标 + tok/s 读数，播完停 3.8s 再循环。
+// 纯装饰（aria-hidden，卡内 curl 命令才是内容）；reduced-motion 直接给全文不动画。
+function CtaStream({ reply }: { reply: string }) {
+  const [prefersReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [chars, setChars] = useState(() => (prefersReduced ? reply.length : 0))
+  const streaming = chars < reply.length
+  useEffect(() => {
+    if (prefersReduced) return
+    let timer: number | undefined
+    let i = 0
+    const tick = () => {
+      // 步长 1–2 不均匀推进，读作 token 而非打字机
+      i = Math.min(i + (i % 4 === 0 ? 2 : 1), reply.length)
+      setChars(i)
+      if (i < reply.length) {
+        timer = window.setTimeout(tick, 50 + Math.random() * 110)
+      } else {
+        timer = window.setTimeout(() => {
+          i = 0
+          setChars(0)
+          timer = window.setTimeout(tick, 700)
+        }, 3800)
+      }
+    }
+    timer = window.setTimeout(tick, 1000)
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [reply, prefersReduced])
+  return (
+    <div className="border-t border-enterprise-border px-4 py-3 font-mono text-xs" aria-hidden="true">
+      <div className="flex items-center gap-2 text-enterprise-subtle">
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${streaming ? 'bg-enterprise-success landing-status-pulse' : 'bg-enterprise-dim'}`} />
+        <span>200 · text/event-stream</span>
+        <span className="ml-auto tabular-nums">{streaming ? `${38 + (chars % 17)} tok/s` : 'done'}</span>
+      </div>
+      <p className="mt-2 min-h-[1.5rem] leading-6 text-enterprise-text">
+        {reply.slice(0, chars)}
+        <span aria-hidden="true" className={`ml-0.5 inline-block ${streaming ? 'landing-cursor text-enterprise-indigo' : 'text-enterprise-dim'}`}>▌</span>
+      </p>
     </div>
   )
 }
@@ -455,6 +587,29 @@ export function Landing() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [planView, setPlanView] = useState<'tokens' | 'endpoint'>('tokens')
   const [tier, setTier] = useState<'day' | 'week' | 'month' | 'quarter'>('day')
+  // 图纸标题栏 REV 位 — 构建身份（SOURCE_COMMIT 经 vite define 注入），dev 回退字面量
+  const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
+  // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
+  const heroRef = useRef<HTMLElement | null>(null)
+  const crossRef = useRef<HTMLDivElement | null>(null)
+  const coordRef = useRef<HTMLSpanElement | null>(null)
+  const onHeroMouseMove = (e: React.MouseEvent) => {
+    const host = heroRef.current
+    const cross = crossRef.current
+    if (!host || !cross) return
+    const r = host.getBoundingClientRect()
+    const x = Math.round(e.clientX - r.left)
+    const y = Math.round(e.clientY - r.top)
+    cross.style.opacity = '1'
+    cross.style.setProperty('--cx', `${x}px`)
+    cross.style.setProperty('--cy', `${y}px`)
+    if (coordRef.current) {
+      coordRef.current.textContent = `X ${String(x).padStart(4, '0')} · Y ${String(y).padStart(4, '0')}`
+    }
+  }
+  const onHeroMouseLeave = () => {
+    if (crossRef.current) crossRef.current.style.opacity = '0'
+  }
   // 公告条内容来自平台公告板（公开端点，登录前可读）。失败/为空静默回退到
   // 静态文案 —— 落地页不在访客面前亮错误态。staleTime 给足：公告是天级变更。
   const announcementsQ = useQuery({
@@ -538,6 +693,21 @@ export function Landing() {
     t('landing.delivery.comp3'),
     t('landing.trust.sub'),
   ]
+
+  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）
+  const railSections = useMemo(
+    () => [
+      { id: 'proof', index: '01', label: String(t('landing.proof.title')) },
+      { id: 'how', index: '02', label: String(t('landing.how.title')) },
+      { id: 'features', index: '03', label: String(t('landing.features.title')) },
+      { id: 'compare', index: '04', label: String(t('landing.compare.title')) },
+      { id: 'pricing', index: '05', label: String(t('landing.pricing.title')) },
+      { id: 'delivery', index: '06', label: String(t('landing.delivery.title')) },
+      { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
+      { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
+    ],
+    [t],
+  )
 
   const handleTerminalCopy = async () => {
     try {
@@ -681,6 +851,8 @@ export function Landing() {
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </nav>
+          {/* 滚动进度线 — 贴 nav 底边，8 个分节的长页给个“读到哪了” */}
+          <ScrollProgress />
         </header>
         {mobileNavOpen ? (
           <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg sm:hidden">
@@ -705,15 +877,22 @@ export function Landing() {
         ) : null}
 
         {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:py-28">
+        <section
+          ref={heroRef}
+          onMouseMove={onHeroMouseMove}
+          onMouseLeave={onHeroMouseLeave}
+          className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:py-28"
+        >
+          {/* 制图坐标纸 — indigo 铅线扫入后常驻（landing-hero-grid CSS）；在 StreamAmbience 之下 */}
+          <div className="landing-hero-grid landing-grid-reveal" aria-hidden="true" />
           <StreamAmbience />
           <div className="min-w-0 max-w-[720px]">
             <div className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs text-enterprise-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.topBadge')}
             </div>
             <h1
-              className="mt-6 font-extrabold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
-              style={{ fontFamily: HEAD_FONT, fontSize: 'clamp(38px, 9vw, 72px)' }}
+              className="mt-6 font-serif font-extrabold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
+              style={{ fontSize: 'clamp(38px, 9vw, 72px)' }}
             >
               {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了
                   比字形宽的隐形遮挡带；字隙间露出彗尾正是想要的效果。
@@ -762,6 +941,10 @@ export function Landing() {
             ) : (
               <p className="mt-2 font-mono text-xs tracking-wide text-enterprise-muted" aria-hidden="true">{t('landing.hero.demoHint')}</p>
             )}
+          </div>
+          {/* 十字准星 — 桌面端鼠标跟随的测量线 + 坐标读数（事件直写 --cx/--cy，见 onHeroMouseMove） */}
+          <div ref={crossRef} className="landing-crosshair hidden lg:block" aria-hidden="true">
+            <span ref={coordRef} className="landing-crosshair-tag" />
           </div>
         </section>
 
@@ -821,7 +1004,7 @@ export function Landing() {
         </section>
 
         {/* ── 使用方式：四步 ──────────────────────────────────────────── */}
-        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.how.eyebrow'))}
@@ -945,7 +1128,7 @@ export function Landing() {
         </section>
 
         {/* ── 对比：三列表（公共 MaaS / 自己租卡 / Togence）────────────── */}
-        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
@@ -1078,7 +1261,7 @@ export function Landing() {
         </section>
 
         {/* ── 企业 / 私有化（交付团队）：要点 + 微信直连（含占位二维码）── */}
-        <section id="delivery" aria-labelledby="delivery-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+        <section id="delivery" aria-labelledby="delivery-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.delivery.eyebrow'))}
@@ -1194,7 +1377,7 @@ export function Landing() {
         </section>
 
         {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；浅色聚光 + 信息跑马灯 ── */}
-        <section aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-32">
+        <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-32">
           <div className="landing-spotlight" aria-hidden="true" />
           <TickerTape items={tickerItems} />
           <div className="mx-auto max-w-[760px] text-center">
@@ -1223,6 +1406,8 @@ export function Landing() {
                 </button>
               </div>
               <pre className="max-h-56 overflow-auto px-4 py-4 text-left font-mono text-xs leading-6 text-enterprise-text">{CURL_SNIPPET}</pre>
+              {/* 模拟 SSE 响应流 — 命令下面的“跑起来”的样子；占位回复文案见 landing.cta.streamReply */}
+              <CtaStream reply={String(t('landing.cta.streamReply'))} />
               <CornerMarks />
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -1286,15 +1471,39 @@ export function Landing() {
               </nav>
             ))}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-enterprise-border px-4 py-4 font-mono text-xs leading-5 text-enterprise-subtle sm:px-6">
-            <span>{t('landing.footer.copy')}</span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.icp')}</a>
-              <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.gongan')}</a>
+          {/* 图纸标题栏（title block）— 工程图右下角的签名格：TITLE / BUILD / SHEET / LEGAL，
+              发丝格分格，原备案底条收进 LEGAL 格（链接一项不少）。标签是图纸家具，
+              两语言统一 EN mono；© 与备案值仍走 i18n。 */}
+          <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5 lg:grid-cols-4">
+            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
+              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">TITLE</p>
+              <p className="mt-1 truncate text-enterprise-text">Togence Console</p>
+            </div>
+            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
+              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">BUILD</p>
+              <p className="mt-1 truncate text-enterprise-text">{buildId}</p>
+            </div>
+            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
+              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">SHEET</p>
+              <p className="mt-1 text-enterprise-text">01 / 01</p>
+            </div>
+            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
+              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LEGAL</p>
+              <p className="mt-1 text-enterprise-text">{t('landing.footer.copy')}</p>
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-enterprise-subtle">
+                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.icp')}</a>
+                <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.gongan')}</a>
+              </div>
             </div>
           </div>
         </footer>
       </div>
+      {/* 全页装置 — 纸纹 overlay（z-20，nav/rail 之下）、图纸注册角标（视口下缘两角，
+          lg+ 显示；上缘由 sticky nav 的底边线充当图纸顶规尺）、右缘分节导航轨 */}
+      <div className="landing-grain" aria-hidden="true" />
+      <div aria-hidden="true" className="pointer-events-none fixed bottom-2 left-2 z-30 hidden h-3.5 w-3.5 border-b border-l border-enterprise-border-strong lg:block print:hidden" />
+      <div aria-hidden="true" className="pointer-events-none fixed bottom-2 right-2 z-30 hidden h-3.5 w-3.5 border-b border-r border-enterprise-border-strong lg:block print:hidden" />
+      <SectionRail sections={railSections} navLabel={String(t('landing.nav.sectionRail'))} />
       <DemoVideoModal
         open={demoOpen}
         onClose={() => setDemoOpen(false)}

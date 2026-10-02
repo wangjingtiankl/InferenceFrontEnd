@@ -145,7 +145,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         void qc.invalidateQueries({ queryKey: apiKeysKeys.all(activeOrgId) })
         // If the revoked key is the one stored for this org, drop the local
         // slot too — otherwise Playground keeps sending a dead credential.
-        const revokedPrefix = keys.find((k) => k.id === id)?.prefix
+        const revokedPrefix = keys.find((k) => k.id === id)?.keyPrefix
         if (activeOrgId && revokedPrefix && storedKey?.startsWith(revokedPrefix)) {
           removeStoredApiKey(activeOrgId)
           setStoredKey(null)
@@ -178,7 +178,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
 
   const filtered = (() => {
     let out = [...keys].filter(
-      (k) => !q || k.name.toLowerCase().includes(q.toLowerCase()) || (k.prefix ?? '').toLowerCase().includes(q.toLowerCase()),
+      (k) => !q || k.name.toLowerCase().includes(q.toLowerCase()) || k.keyPrefix.toLowerCase().includes(q.toLowerCase()),
     )
     out.sort((a, b) => {
       if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -387,7 +387,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         <BlueprintGrid cols={1} className="gap-px bg-enterprise-border motion-list">
           {filtered.map((k, idx) => {
             const num = String(idx + 1).padStart(2, '0')
-            const prefix = k.prefix ?? 'sk-…'
+            const prefix = k.keyPrefix
             const created = (() => {
               try { return formatDateLocale(k.createdAt, locale) } catch { return k.createdAt }
             })()
@@ -467,7 +467,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         }
       }}
       title={t('keys.revokeTitle')}
-      description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.prefix ?? 'sk-…' })}
+      description={t('keys.revokeDesc', { name: confirmRevoke?.name ?? '', prefix: confirmRevoke?.keyPrefix ?? 'sk-…' })}
       confirmText={t('keys.revokeKey')}
       cancelText={t('common.cancel')}
       variant="destructive"

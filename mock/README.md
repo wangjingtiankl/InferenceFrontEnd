@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-30
-verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
+last-verified: 2026-10-01
+verified-against: 023e161a2afdbb7ce79e56e31a623a209ba75060
 agent-audience: context
 ---
 
@@ -41,7 +41,9 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 
 - **Cold start**: run inference against `llama-cold` → `503 COLD_START_IN_PROGRESS` + `Retry-After: 5`; the deployment turns ready after ~4s so the Playground's automatic retry succeeds. Deployments also cycle `ready → idle → scaling_down → scaled_to_zero` over ~10 minutes, so cold starts recur naturally.
 - **Rate limit**: put `/429` (or `/quota`) in the prompt → `429 TOKEN_RATE_LIMITED` (resp. `QUOTA_EXCEEDED`) + `Retry-After: 8`.
-- **Referral binding** (ADR-0042 — the unconditional launch grant is retired): an invite link `/?ref=<inviter org id>` stores a pending code, and the console POSTs `/acquisition/referral-bind` once on the org's first authenticated interaction → `bound:true, reason:"bound"`; later calls answer `reason:"existing"`, and `self_referral`/`unknown_inviter` are 200 decisions too. `GET /acquisition/referral` reports the org's state (the mock has no top-up flow, so `reward` stays `null`). A phantom inviter org `f47ac10b-58cc-4372-a567-0e02b2c3d479` is seeded so the bind resolves. First-top-up match and the ¥20/¥20 referral pair are backend-issued — the mock never mints grant rows itself; seed `creditGrants` directly to demo the 赠送额度 line.
+- **Referral binding** (ADR-0042 — the unconditional launch grant is retired): an invite link `/?ref=<inviter org id>` stores a pending code, and the console POSTs `/acquisition/referral-bind` once on the org's first authenticated interaction → `bound:true, reason:"bound"`; later calls answer `reason:"existing"`, and `self_referral`/`unknown_inviter` are 200 decisions too. `GET /acquisition/referral` reports the org's state. First-top-up match and the ¥20/¥20 referral pair are backend-issued — the mock never mints grant rows itself (the top-up credits the paid balance only); seed `creditGrants` directly to demo the 赠送额度 line.
+- **Wallet top-up**: Billing → top-up → `POST /billing/topup` validates the ¥10..¥50,000 window and answers `201 {checkout:{sessionId,url,customerId}}` with a same-origin `url` (`/billing?topup=success`), so the console's `safeCheckoutTarget` allows the redirect; the mock settles the trade instantly (see deviations) so the balance poll shows the credit on return.
+- **Serverless** (ADR-0041): Deploy wizard → `POST /sizing/serverless-estimate` / `POST /deployments/serverless` answer the four-field estimate view; a version that fails to resolve answers `200 {deploymentId:'pending', status:'needs_attention'}` and a model named `*soldout*` forces the sold-out branch (`status:'queuing'`, no row) so the wizard's pending state is demoable. Success creates a real `metered` deployment row the wizard can poll.
 - **Upload**: Models → upload file → init-upload hands out a same-origin `uploadUrl` (`/__mock/blob/{sha256}`); the middleware sink accepts the PUT and `complete` dedups by sha256. Files ≥ `MULTIPART_THRESHOLD` (128 MiB) exercise the `multipart/*` routes instead — `sign-parts` hands out `/__mock/blob-part/{uploadId}/{n}` URLs and the part sink stores etags until `complete`.
 - **Notifications inbox**: `/notifications` lists the seeded notice above; its action link renders from `data.actionUrl` and navigates to `/billing?topup=19.00` (pre-filled, clamped to the wallet's ¥10 minimum). The seed demonstrates the **carrier**, not live behaviour — the backend's refill reminder is switched off (`POOL_REMINDER_ENABLED = false`, 2026-09-26), so nothing generates a new notice. `inApp.url` is never the carrier: the hub drops it (backend `docs/frontend-contract.md` §8.3).
 
@@ -50,18 +52,25 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verified against module sources:
 
 - Success envelope `{success:true, data:T}`; errors `{success:false, error:{code,message,details?}}` with proper HTTP status (`@saaskit/shared ok/err`).
-- Gateway `/v1/*`: Appendix-C error shape `{error:{type,message,code,param,retry_after}}` + `Retry-After` header; OpenAI-compatible SSE frames ending `data: [DONE]`; Anthropic event stream on `/v1/messages`; Bearer `sk-*` auth only (cookie ignored).
-- State machines: deployment 9-state (§6.1) and training 10-state (§6.2) per `frontend-contract.md`, with compressed dwell times (`mock/db.ts:TIMINGS`); versions validate `validating→available` in 6s with detection filled.
+- Gateway `/v1/*`: Appendix-C error shape `{error:{type,message,code,…}}` — fields without a value are omitted and the gateway-issued request id rides as `error.request_id` + the `x-request-id` header — plus `Retry-After` where it applies; OpenAI-compatible SSE frames ending `data: [DONE]`; Bearer `sk-*` auth only (cookie ignored), and a missing/invalid key answers **401 in the SaasKit envelope** (`{success:false,error:{code:'api-keys.KEY_MISSING'|'api-keys.KEY_INVALID'}}`) exactly like the real `requireApiKey` throw — not Appendix-C.
+- `/v1/messages` non-stream is Anthropic-shaped; its **stream leg forwards OpenAI `chat.chunk` frames** like the real backend (`translateResponse` only runs non-stream) — no `message_start`/`content_block_delta` events exist on the wire.
+- State machines: deployment 9-state (§6.1) and training 10-state (§6.2) per `frontend-contract.md`, with compressed dwell times (`mock/db.ts:TIMINGS`); every deployment row — paygo creates included — carries the ADR-0041 billing surface `billingMode`/`keepWarm`/`reservedUntil` (backend `deploymentSchema` requires them); versions validate `validating→available` in 6s with detection filled.
 - Org isolation: cross-org reads return 404 with the domain code, same as missing.
+- Contract orders: no `plan`/`reservationId` — the backend's order schema carries neither. Inference billing lines accept `kind: request|occupancy_cycle|media_job`.
 - Counts: list endpoints (`/models` `/datasets` `/training/jobs` `/eval/runs` `/deployments`) emit `total` — the full org-scoped count honoring the same filters, not capped by `limit` — and `/notifications/inbox*` emits `unreadTotal` (two seeded notices are unread — the `billing.pool_reminder` row plus one more — so the bell badge shows 2).
 
 ### Deliberate deviations (each fixes a real console breakage or dev blocker)
 
 1. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
-2. **OTP `Retry-After`** — `send-code` 429 carries `Retry-After: <remaining s>` so the console can show the resend countdown; `@saaskit/module-auth`'s real `OTP_RATE_LIMITED` throws with no retry hint, so production degrades to the static "try again later" copy.
+2. **OTP `devCode`** — `send-code` 200 carries `devCode` (and the mock always succeeds where the backend answers `501 auth.SMS_NOT_CONFIGURED` without an SMS provider), so `PhoneAuthForm` can show the fill-in hint; the 429 `Retry-After` is NOT a deviation — the backend's limiter sets it too.
 3. **`GET /observability/capabilities` slots** — the mock reports static fully-configured slots (`mock:false`, `payment:['alipay']`) instead of the backend's resolved provider config.
+4. **Top-up settles instantly** — the real path is top-up → external Alipay cashier → async reconcile credit; the mock records a confirmed trade and credits the pooled balance inside the POST so the funding loop is demoable offline. The trade row is a first-class `billing_reconcile_trades` mirror, so invoice-requests work against it.
 
-Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body, and `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org — and `POST /sizing/quote` carries the ADR-0036 card-hour shape).
+### Not simulated (no console consumer, or demo-hostile)
+
+`/v1/images|audio|video/generations` + the video-job poll route (media phase-2 — the console doesn't call them yet), the requests/minute limiter, `413 PAYLOAD_TOO_LARGE`, `402 RESERVATION_EXPIRED`, 503 `catalog.MODEL_PROVISIONING`/`MODEL_UNAVAILABLE`, scope 403s, and organic `failed` transitions (mock deployments only fail via the seeded `failed-demo` row). Operator-gated `/admin/*` 403s are not modeled — any signed-in user is an operator. Former mock-only `/audit` and `/webhooks` stubs are removed: neither route exists upstream (webhook CRUD lives at `/observability/sla-webhook`).
+
+Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body, `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org — and `POST /sizing/quote` carries the ADR-0036 card-hour shape). 2026-10-01 audit round: `POST /billing/topup` + the serverless pair implemented (they were ADR-0041 gaps the console calls), api-key list/create/revoke trimmed to the exact backend wire (`keyPrefix` only — the old dual `prefix` field was masking a real-backend display gap), gateway 401 moved to the SaasKit envelope, `/v1/messages` streaming aligned to OpenAI chunk forwarding, and contract orders dropped their phantom `plan`/`reservationId`.
 
 ## Layout
 
@@ -76,7 +85,7 @@ mock/
 ├── testkit.ts          shared test harness (fake clock, seeded Db, request helpers)
 └── handlers/
     ├── util.ts         shared helpers (detectFromName, hashInt, org lookups)
-    ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox* /audit /webhooks
+    ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox*
     ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
     ├── acquisition.ts  /acquisition/referral-bind + /acquisition/referral (ADR-0042 deposit-gated referral, per-org idempotent)

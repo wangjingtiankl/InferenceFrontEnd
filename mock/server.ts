@@ -73,6 +73,13 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       const session = cookies['session'] ? db.sessions.get(cookies['session']) : undefined
       const user = session && session.expiresAt > db.now() ? (db.users.find((u) => u.id === session.userId) ?? null) : null
 
+      // requestIdMiddleware parity: every /v1/* response carries x-request-id,
+      // and gateway errors echo it back as error.request_id.
+      const requestId = pathname.startsWith('/v1/')
+        ? `req_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`
+        : undefined
+      if (requestId) res.setHeader('x-request-id', requestId)
+
       const ctx: Ctx = {
         req,
         res,
@@ -84,6 +91,7 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
         cookies,
         db,
         user,
+        requestId,
       }
       await match.route.handler(ctx)
       if (!res.writableEnded) {

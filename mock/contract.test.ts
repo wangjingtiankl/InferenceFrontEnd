@@ -69,25 +69,31 @@ describe('orgs & api keys', () => {
     expect(orgs.map((o) => o.name)).toContain('acme')
   })
 
-  it('api key list rows carry prefix (frontend type) and keyPrefix (backend type)', async () => {
+  it('api key list rows carry only keyPrefix (backend wire — the console type reads keyPrefix)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/api-keys?orgId=${ORG}`, { cookie })
-    const keys = dig<{ prefix?: string; keyPrefix?: string; name: string }[]>(res.json(), 'keys')
+    const keys = dig<{ prefix?: string; keyPrefix?: string; lastUsedAt?: string | null; revokedAt?: string | null; name: string }[]>(res.json(), 'keys')
     expect(keys.length).toBeGreaterThan(0)
     expect(keys[0]!.keyPrefix).toBeTruthy()
-    expect(keys[0]!.prefix).toBeTruthy()
+    // No `prefix` alias — the mock must not paper over a shape the console
+    // got wrong against the real backend.
+    expect(keys[0]).not.toHaveProperty('prefix')
+    expect(keys[0]).toHaveProperty('lastUsedAt')
+    expect(keys[0]).toHaveProperty('revokedAt')
   })
 
-  it('POST /api-keys returns plaintext sk-… once (ApiKeys.tsx stores data.key)', async () => {
+  it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk-… once (ApiKeys.tsx stores data.key)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
     expect(res.statusCode).toBe(201)
-    // apiFetch peels {success,data:{…flat…}} → the flat object passes through.
-    const data = peelEnvelope<{ key: string; id: string; name: string }>(res.json())
+    // apiFetch peels {success,data} → the flat object passes through.
+    const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(res.json())
     expect(data.key.startsWith('sk-')).toBe(true)
-    expect(data.name).toBe('ci-key')
+    expect(data.keyId).toBeTruthy()
+    expect(data.keyPrefix).toBeTruthy()
+    expect(Object.keys(data).sort()).toEqual(['key', 'keyId', 'keyPrefix'])
   })
 
   it('org-scoped calls without ?orgId= → 400 core.INVALID_ARGUMENT', async () => {
@@ -357,6 +363,72 @@ describe('upload flow', () => {
   })
 })
 
+describe('serverless (ADR-0041)', () => {
+  it('POST /sizing/serverless-estimate answers {estimate} with the four-field view', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/sizing/serverless-estimate?orgId=${ORG}`, {
+      cookie,
+      body: { detection: { family: 'qwen', parameterCount: 8, confidence: 'high' }, slo: { ttftSensitive: true, concurrency: 1 } },
+    })
+    expect(res.statusCode).toBe(200)
+    const est = dig<{ estimatedTps: number; ttftTier: string; tokenPriceCnyPerMTokens: number; status: string; warnings: string[] }>(res.json(), 'estimate')
+    expect(est.estimatedTps).toBe(100) // ~800/8B tokens/s single-stream
+    expect(est.ttftTier).toBe('low-latency')
+    expect(est.tokenPriceCnyPerMTokens).toBeGreaterThan(0)
+    expect(est.status).toBe('ready')
+    expect(Array.isArray(est.warnings)).toBe(true)
+  })
+
+  it('POST /deployments/serverless creates a pollable metered row; unknown version → 200 pending/needs_attention; a *soldout* model → pending/queuing', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const created = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
+      cookie,
+      body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'sl-wizard' },
+    })
+    expect(created.res.statusCode).toBe(200)
+    // Flat ServerlessDeployResponse — no wrapper key.
+    const okRes = peelEnvelope<{ deploymentId: string; estimatedTps: number; ttftTier: string; tokenPriceCnyPerMTokens: number; status: string; warnings: string[] }>(created.res.json())
+    expect(okRes.status).toBe('ready')
+    expect(okRes.estimatedTps).toBeGreaterThan(0)
+    expect(okRes.deploymentId).not.toBe('pending')
+    // The created row is pollable and carries the ADR-0041 billing surface.
+    const list = await callAsync(db, 'GET', `/deployments?orgId=${ORG}`, { cookie })
+    const rows = dig<{ name: string; billingMode: string; keepWarm: boolean; reservedUntil: string | null }[]>(list.res.json(), 'deployments')
+    const row = rows.find((d) => d.name === 'sl-wizard')!
+    expect(row.billingMode).toBe('metered')
+    expect(row.keepWarm).toBe(false)
+    expect(row.reservedUntil).toBeNull()
+
+    const missing = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
+      cookie,
+      body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_nope0000000000000000' },
+    })
+    expect(missing.res.statusCode).toBe(200)
+    const pending = peelEnvelope<{ deploymentId: string; status: string }>(missing.res.json())
+    expect(pending.deploymentId).toBe('pending')
+    expect(pending.status).toBe('needs_attention')
+
+    // Demo trigger: a model named *soldout* maps NO_CAPACITY to queuing — no row.
+    const modelRes = await callAsync(db, 'POST', `/models?orgId=${ORG}`, { cookie, body: { name: 'qwen-soldout-demo' } })
+    const model = dig<{ id: string }>(modelRes.res.json(), 'model')
+    const verRes = await callAsync(db, 'POST', `/models/${model!.id}/versions?orgId=${ORG}`, {
+      cookie,
+      body: { manifestUri: `models/x/1/manifest.json`, tag: 'v1' },
+    })
+    const version = dig<{ id: string }>(verRes.res.json(), 'version')
+    const soldout = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
+      cookie,
+      body: { modelId: model!.id, versionId: version!.id },
+    })
+    expect(soldout.res.statusCode).toBe(200)
+    const queued = peelEnvelope<{ deploymentId: string; status: string }>(soldout.res.json())
+    expect(queued.deploymentId).toBe('pending')
+    expect(queued.status).toBe('queuing')
+  })
+})
+
 describe('deployment timeline', () => {
   it('GET /deployments/:id/timeline peels to {state, events[]} with deployments.deployment.* kinds', async () => {
     const db = makeDb().db
@@ -468,6 +540,37 @@ describe('billing & observability', () => {
     const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     expect(peelEnvelope<{ canceled: boolean }>(res.json()).canceled).toBe(true)
+  })
+
+  it('POST /billing/topup answers 201 {checkout} with a same-origin url; the mock settles instantly (balance credited, bounds enforced)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const before = dig<{ balance: { balanceCents: number } | null }>(
+      (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),
+      'balance',
+    )
+    const base = before?.balanceCents ?? 0
+    const { res } = await callAsync(db, 'POST', `/billing/topup?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 1000_00, successUrl: 'http://localhost:5173/billing?topup=success', cancelUrl: 'http://localhost:5173/billing?topup=cancel' },
+    })
+    expect(res.statusCode).toBe(201)
+    // dig 'checkout' — resources/billing.createWalletTopup's apiFetch<{checkout}> generic.
+    const checkout = dig<{ sessionId: string; url: string; customerId: string }>(res.json(), 'checkout')
+    // Relative url keeps the demo redirect same-origin (safeCheckoutTarget).
+    expect(checkout.url).toBe('/billing?topup=success')
+    expect(checkout.sessionId).toBeTruthy()
+    const after = dig<{ balance: { balanceCents: number } | null }>(
+      (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),
+      'balance',
+    )
+    expect(after?.balanceCents).toBe(base + 1000_00)
+    // walletTopupCheckoutSchema bounds: amountCents outside ¥10..¥50,000 → 400.
+    const bad = await callAsync(db, 'POST', `/billing/topup?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 5, successUrl: 'http://localhost:5173/billing', cancelUrl: 'http://localhost:5173/billing' },
+    })
+    expect(bad.res.statusCode).toBe(400)
   })
 
   it('GET /training/limits carries only the single concurrency ceiling (no plan tier, no entitlement flags)', async () => {
@@ -676,6 +779,20 @@ describe('contract settlement (ADR-0030)', () => {
     expect(orders.length).toBe(4)
     expect(orders.find((o) => o.id === TERMS_PAST_DUE)?.overdue).toBe(true)
     expect(orders.find((o) => o.id === TERMS_CONFIRMED)?.overdue).toBe(false)
+  })
+
+  it('POST /orders requires no plan — the backend order schema carries neither plan nor reservationId', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/orders?orgId=${ORG}`, {
+      cookie,
+      body: { amountCents: 5_000_000, titleType: 'personal', title: '李四' },
+    })
+    expect(res.statusCode).toBe(201)
+    const order = dig<Record<string, unknown>>(res.json(), 'order')
+    expect(order).not.toHaveProperty('plan')
+    expect(order).not.toHaveProperty('reservationId')
+    expect(order.state).toBe('draft')
   })
 
   it('GET /balances wraps {balance} — fetcher digs the pooled row; {entries} digs to the ledger (credit+debit)', async () => {

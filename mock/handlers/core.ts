@@ -430,6 +430,9 @@ export const coreRoutes: Route[] = [
     handler: (ctx) => {
       const org = resolveOrgRef(ctx)
       if (!org) return
+      // Wire parity with @saaskit/module-api-keys: the row carries keyPrefix
+      // (no `prefix` alias) and null lastUsedAt/revokedAt — the console type
+      // reads keyPrefix.
       const keys = ctx.db.apiKeys
         .filter((k) => k.orgId === org && !k.revoked)
         .map((k) => ({
@@ -437,11 +440,11 @@ export const coreRoutes: Route[] = [
           orgId: k.orgId,
           name: k.name,
           keyPrefix: k.prefix,
-          prefix: k.prefix, // frontend ApiKey type reads `prefix`
           scopes: k.scopes,
           userId: ctx.user?.id ?? null,
           expiresAt: null,
-          revoked: false,
+          lastUsedAt: null,
+          revokedAt: null,
           createdAt: k.createdAt,
         }))
       ok(ctx, 200, { keys })
@@ -467,17 +470,8 @@ export const coreRoutes: Route[] = [
         createdAt: isoNow(ctx.db.now),
       }
       ctx.db.apiKeys.push(row)
-      // Backend shape {key, keyId, keyPrefix} + the fields ApiKeys.tsx renders inline.
-      ok(ctx, 201, {
-        key: row.key,
-        keyId: row.id,
-        keyPrefix: row.prefix,
-        id: row.id,
-        name: row.name,
-        prefix: row.prefix,
-        scopes: row.scopes,
-        createdAt: row.createdAt,
-      })
+      // Backend shape exactly: {key, keyId, keyPrefix} — plaintext shown once.
+      ok(ctx, 201, { key: row.key, keyId: row.id, keyPrefix: row.prefix })
     },
   },
   {
@@ -489,7 +483,7 @@ export const coreRoutes: Route[] = [
       const row = ctx.db.apiKeys.find((k) => k.id === ctx.params.id && k.orgId === org)
       if (!row) return void fail(ctx, 404, 'api-keys.KEY_NOT_FOUND', 'API key not found')
       row.revoked = true
-      ok(ctx, 200, { revoked: true, deleted: true })
+      ok(ctx, 200, { revoked: true })
     },
   },
 
@@ -542,25 +536,6 @@ export const coreRoutes: Route[] = [
       if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
       row.readAt ??= new Date(ctx.db.now()).toISOString()
       ok(ctx, 200, { read: true })
-    },
-  },
-  // ── Framework stubs (no console page consumes these yet; kept for parity) ──
-  {
-    method: 'GET',
-    pattern: '/audit',
-    handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
-      ok(ctx, 200, { records: ctx.db.auditEvents.filter((a) => a.orgId === org) })
-    },
-  },
-  {
-    method: 'GET',
-    pattern: '/webhooks',
-    handler: (ctx) => {
-      const org = resolveOrgRef(ctx)
-      if (!org) return
-      ok(ctx, 200, { webhooks: ctx.db.webhooks.filter((w) => w.orgId === org) })
     },
   },
 ]
