@@ -33,9 +33,13 @@ import { ACTIVE_ORG_KEY } from '@/lib/constants'
 
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 const ENDPOINT = `${API_BASE}/observability/client-events`
-const MOCK_ENABLED = ['true', '1', 'on', 'yes'].includes(
-  String(import.meta.env.VITE_MOCK ?? '').toLowerCase(),
-)
+// Read lazily (not a module-level const) so tests can pin VITE_MOCK via
+// vi.stubEnv — a static import would capture the ambient local .env instead.
+function mockEnabled(): boolean {
+  return ['true', '1', 'on', 'yes'].includes(
+    String(import.meta.env.VITE_MOCK ?? '').toLowerCase(),
+  )
+}
 
 const WINDOW_MS = 60_000
 const MAX_PER_WINDOW = 20
@@ -112,7 +116,7 @@ function send(payload: Record<string, unknown>): void {
 }
 
 export function reportClientEvent(input: ClientEventInput): void {
-  if (MOCK_ENABLED) return
+  if (mockEnabled()) return
   try {
     const now = Date.now()
     if (now - windowStart > WINDOW_MS) {
@@ -194,7 +198,7 @@ let installed = false
  * calls (HMR, tests) don't double-report.
  */
 export function installGlobalErrorReporters(): void {
-  if (installed || MOCK_ENABLED) return
+  if (installed || mockEnabled()) return
   installed = true
   window.addEventListener('error', (ev) => {
     reportError(ev.error ?? ev.message, 'window_error', {

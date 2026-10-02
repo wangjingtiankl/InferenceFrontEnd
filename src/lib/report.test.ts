@@ -42,12 +42,16 @@ function payloadStrings(body: Record<string, unknown>): string {
 }
 
 beforeEach(() => {
+  // Pin non-mock mode: the ambient local .env may set VITE_MOCK=true for
+  // mock-backend dev, which would no-op the whole module under test.
+  vi.stubEnv('VITE_MOCK', '')
   resetClientEventThrottleForTest()
   localStorage.clear()
 })
 
 afterEach(() => {
   globalThis.fetch = origFetch
+  vi.unstubAllEnvs()
   vi.restoreAllMocks()
   localStorage.clear()
 })
