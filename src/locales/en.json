@@ -2255,7 +2255,7 @@
         "desc": "Drop in a model and go — no config files to write."
       },
       "02": {
-        "title": "Always the right size",
+        "title": "Picks the right size, automatically",
         "desc": "Right GPU, right cost — previewed before you pay."
       },
       "03": {
@@ -2267,7 +2267,7 @@
         "desc": "Same API shape as the tools you use — switch with a URL."
       },
       "05": {
-        "title": "Second time is instant",
+        "title": "Redeploys ready in < 60s",
         "desc": "Repeat deploys reuse cache — usually tens of seconds; first cold start is shown upfront."
       },
       "06": {
@@ -2278,7 +2278,7 @@
       "title": "Upload in, API out — not just deploy.",
       "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
     },
-    "newUserGift": "First top-up matched up to ¥50 · invoicing supported",
+    "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Scales to zero when idle · wakes in tens of seconds",
     "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
     "nav": {
@@ -2372,6 +2372,7 @@
     },
     "bento": {
       "gpuCaption": "GPU options · relative cost",
+      "demoNote": "Simulated",
       "gpuValueBadge": "Value band",
       "versionArrow": "Fine-tune done — a new version appears",
       "v2Badge": "Redeploy ready",
@@ -2396,7 +2397,7 @@
     "pricing": {
       "tokens": "PER TOKEN · pay as you go",
       "tokensPrice": "From ¥1.0/1M tokens",
-      "tokensDesc": "Curated model catalog, kept warm · no deploy needed · ¥50 for new accounts",
+      "tokensDesc": "Curated model catalog, kept warm · no deploy needed",
       "tokensCta": "Get started",
       "reserved": "RESERVED ENDPOINT",
       "reservedDesc": "A dedicated endpoint for your model · day/week/month/quarter tiers · longer term, lower rate · staging, cold start and storage included",
@@ -2466,7 +2467,7 @@
     "closeAnnouncement": "Dismiss announcement",
     "compare": {
       "eyebrow": "before vs now",
-      "title": "Three pains, gone",
+      "title": "Four pains, gone",
       "subtitle": "Every row is verifiable in the console.",
       "colMaaS": "Public MaaS",
       "colSelf": "Rent your own cards",

@@ -683,10 +683,9 @@ export function Landing() {
 
   const wechatId = String(t('landing.contact.wechatId'))
 
-  // CTA 跑马灯 — 只放页面其他位置已出现过的平台事实（赠金/冷启动/模型/私有化/发票/可携带），
+  // CTA 跑马灯 — 只放页面其他位置已出现过的平台事实（冷启动/模型/私有化/发票/可携带），
   // 不复刻旧版拼接 feature 标题的空转内容；组件 aria-hidden，纯装饰。
   const tickerItems = [
-    t('landing.newUserGift'),
     t('landing.coldStart'),
     t('landing.supportedModels'),
     t('landing.delivery.comp1'),
@@ -1049,14 +1048,18 @@ export function Landing() {
             />
           </div>
           <RevealGrid className="mt-16 grid gap-6 px-4 sm:px-6 lg:grid-cols-2">
-            {/* 大瓦片 A — 永远选对配置：卡型 × 相对成本条（相对宽度 ∝ 目录单价） */}
+            {/* 大瓦片 A — features.02「自动选对配置」：卡型 × 相对成本条（相对宽度 ∝ 目录单价） */}
             <div className={cardCls + ' p-6 sm:p-8'}>
-              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
+              <div className="flex items-baseline justify-between gap-4">
+                <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
+                {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.02 */}
+                <span className="font-mono text-xs tabular-nums text-enterprise-indigo">02</span>
+              </div>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.02.desc')}</p>
               <div className="mt-6 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
                 <div className="flex items-center justify-between text-xs text-enterprise-subtle">
                   <span className="font-medium">{t('landing.bento.gpuCaption')}</span>
-                  <span className="font-mono">sizing/plan</span>
+                  <span className="font-mono">sizing/plan · {t('landing.bento.demoNote')}</span>
                 </div>
                 <div className="mt-3 flex flex-col gap-2.5">
                   {GPU_TIERS.map((g) => (
@@ -1075,11 +1078,17 @@ export function Landing() {
                 </div>
               </div>
             </div>
-            {/* 大瓦片 B — 训练完就是新版本：v1 → v2 差异（数字与 hero 演示同源） */}
+            {/* 大瓦片 B — features.03「训练完就是新版本」：v1 → v2 差异（数字与 hero 演示同源） */}
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
-              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
+              <div className="flex items-baseline justify-between gap-4">
+                <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
+                {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.03 */}
+                <span className="font-mono text-xs tabular-nums text-enterprise-indigo">03</span>
+              </div>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.03.desc')}</p>
               <div className="mt-6 flex flex-1 flex-col justify-center gap-2 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
+                {/* 模拟数据标注 — 与 A 卡 sizing/plan 行同一 i18n 键（landing.bento.demoNote） */}
+                <div className="text-right font-mono text-xs text-enterprise-subtle">{t('landing.bento.demoNote')}</div>
                 {VERSION_ROWS.map((v, i) => (
                   <Fragment key={v.label}>
                     {i > 0 ? (
@@ -1105,7 +1114,7 @@ export function Landing() {
               </div>
             </div>
           </RevealGrid>
-          {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES.n 此前未渲染） */}
+          {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES 数组 = features.01/04/05/06，加上方大瓦片的 02/03，六项全部渲染） */}
           <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-2 lg:grid-cols-4'}>
             {FEATURES.map((f) => {
               const Icon = f.icon
@@ -1215,8 +1224,8 @@ export function Landing() {
                     {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                   </Link>
                   <div className="mt-6 flex flex-wrap gap-1.5 font-mono text-xs text-enterprise-muted">
-                    <span className="border border-enterprise-border px-2 py-0.5">Llama3.1</span>
-                    <span className="border border-enterprise-border px-2 py-0.5">Qwen2.5</span>
+                    <span className="border border-enterprise-border px-2 py-0.5">Llama 3.1</span>
+                    <span className="border border-enterprise-border px-2 py-0.5">Qwen 2.5</span>
                     <span className="border border-enterprise-border px-2 py-0.5">DeepSeek-V3</span>
                   </div>
                 </div>
@@ -1240,7 +1249,9 @@ export function Landing() {
                   </div>
                   <div className="mt-6 flex flex-wrap items-baseline gap-3">
                     <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.pricing.tierPrice.${tier}`)}</span>
-                    <span className="text-sm text-enterprise-muted">{t(`landing.pricing.tierDesc.${tier}`)}</span>
+                    {tier !== 'day' ? (
+                      <span className="text-sm text-enterprise-muted">{t(`landing.pricing.tierDesc.${tier}`)}</span>
+                    ) : null}
                     {tier === 'quarter' ? (
                       <span className="border border-enterprise-indigo px-2 py-0.5 font-mono text-xs text-enterprise-indigo">{t('landing.pricing.quarterBadge')}</span>
                     ) : null}

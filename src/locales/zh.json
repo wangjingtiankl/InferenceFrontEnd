@@ -2255,7 +2255,7 @@
         "desc": "丢进模型就能跑，不用写配置。"
       },
       "02": {
-        "title": "永远选对配置",
+        "title": "自动选对配置",
         "desc": "用哪张卡、花多少钱，下单前先看到。"
       },
       "03": {
@@ -2267,7 +2267,7 @@
         "desc": "跟常用工具一样的接口，换个地址就能用。"
       },
       "05": {
-        "title": "第二次秒开",
+        "title": "再次部署 < 60s 就绪",
         "desc": "再次部署复用缓存，通常数十秒就绪；首次冷启动事前可见。"
       },
       "06": {
@@ -2278,8 +2278,8 @@
       "title": "上传即接口，不止是部署。",
       "subtitle": "识别、选卡、版本、计费，一条链走完，每步都在控制台可见。"
     },
-    "newUserGift": "首充等额赠送（上限 ¥50）· 支持对公发票",
-    "coldStart": "空闲休眠到零 · 唤醒数十秒起",
+    "newUserGift": "首充等额送，最高 ¥50（90 天有效）· 支持对公发票",
+    "coldStart": "空闲缩容到零 · 唤醒数十秒起",
     "supportedModels": "支持 Llama 3.1、Qwen 2.5、DeepSeek-V3",
     "nav": {
       "features": "功能",
@@ -2372,6 +2372,7 @@
     },
     "bento": {
       "gpuCaption": "可选卡型 · 相对成本",
+      "demoNote": "示意",
       "gpuValueBadge": "低价档",
       "versionArrow": "微调完成，自动生成新版本",
       "v2Badge": "可重新上线",
@@ -2396,7 +2397,7 @@
     "pricing": {
       "tokens": "TOKEN · 按量付费",
       "tokensPrice": "¥1.0/百万 token 起",
-      "tokensDesc": "精选模型目录 · 常驻已热即调 · ¥50 新账号赠送",
+      "tokensDesc": "精选模型目录 · 常驻已热即调",
       "tokensCta": "开始使用",
       "reserved": "专属端点",
       "reservedDesc": "私有/开源模型独占部署 · 包天/周/月/季 · 越久单价越低 · 上架、冷启动、存储全含",
@@ -2466,7 +2467,7 @@
     "closeAnnouncement": "关闭公告",
     "compare": {
       "eyebrow": "原来 vs 现在",
-      "title": "三个痛点，没了",
+      "title": "四个痛点，没了",
       "subtitle": "每一行都能在控制台里验证。",
       "colMaaS": "公共 MaaS",
       "colSelf": "自己租卡",
