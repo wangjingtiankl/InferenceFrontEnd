@@ -803,17 +803,17 @@
 }
 .aurora-blob--indigo {
   left: -12%; top: -28%;
-  background: radial-gradient(closest-side, rgba(79,70,229,0.17), transparent 72%);
+  background: radial-gradient(closest-side, rgba(79,70,229,0.26), transparent 72%);
   animation: aurora-a 75s ease-in-out infinite alternate;
 }
 .aurora-blob--green {
   right: -10%; bottom: -8%; /* 收进区块内 — 原先悬出底缘 32% 被裁成横带 */
-  background: radial-gradient(closest-side, rgba(34,197,94,0.13), transparent 72%);
+  background: radial-gradient(closest-side, rgba(34,197,94,0.2), transparent 72%);
   animation: aurora-b 95s ease-in-out infinite alternate;
 }
 /* 浅色减淡 — 暗色里的存在感在白底上发闷发脏 */
-.light .aurora-blob--indigo { opacity: 0.6; }
-.light .aurora-blob--green { opacity: 0.5; }
+.light .aurora-blob--indigo { opacity: 0.75; }
+.light .aurora-blob--green { opacity: 0.65; }
 
 /* 星点阵（Starfield）— features 区暗色环境层：两层视差星点，极慢漂移 + 部分闪烁，
    与 hero stream 的彗星完全不同的安静词汇。landing 默认即暗（:root 无 .light），
@@ -829,7 +829,7 @@
 :root:not(.light) .starfield, .dark .starfield { display: block; }
 .star {
   position: absolute; width: 2px; height: 2px; border-radius: 9999px;
-  background: rgba(79,70,229,0.9); opacity: 0.55;
+  background: rgba(79,70,229,0.9); opacity: 0.8;
   animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate;
 }
 .star--near { width: 3px; height: 3px; opacity: 0.95; background: rgba(79,70,229,1); box-shadow: 0 0 8px rgba(79,70,229,0.7); }
@@ -845,7 +845,7 @@
 .landing-dots {
   position: absolute; top: 0; left: 0; right: 0; height: min(48%, 440px);
   z-index: -1; pointer-events: none;
-  background-image: radial-gradient(rgba(79,70,229,0.16) 1px, transparent 1.4px);
+  background-image: radial-gradient(rgba(79,70,229,0.24) 1px, transparent 1.4px);
   background-size: 22px 22px;
   mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
   -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
@@ -856,9 +856,20 @@
 .landing-spotlight {
   position: absolute; inset: 0;
   z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.12), transparent 72%);
+  background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.18), transparent 72%);
 }
 :root:not(.light) .landing-spotlight, .dark .landing-spotlight { display: none; }
+
+/* 分节角部光晕 — 暗浅两用的静止单层径向（indigo 默认 / green 变体），给纯文字分节一个
+   可感知的环境色温；强度低于 aurora，避免与内容争夺注意力 */
+.landing-glow {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 46% 38% at 82% 4%, rgba(79,70,229,0.14), transparent 70%);
+}
+.landing-glow--green {
+  background: radial-gradient(ellipse 46% 42% at 8% 94%, rgba(34,197,94,0.12), transparent 70%);
+}
+.light .landing-glow { opacity: 0.8; }
 
 @media (prefers-reduced-motion: reduce) {
   .stream-ambience-track { animation: none !important; }
@@ -1028,16 +1039,16 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 .landing-hero-grid {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(79,70,229,0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79,70,229,0.09) 1px, transparent 1px);
+    linear-gradient(to right, rgba(79,70,229,0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79,70,229,0.12) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
   -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
 }
 .light .landing-hero-grid {
   background-image:
-    linear-gradient(to right, rgba(79,70,229,0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79,70,229,0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(79,70,229,0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79,70,229,0.09) 1px, transparent 1px);
 }
 
 /* hero 十字准星 — 鼠标跟随的测量线 + mono 坐标读数；--cx/--cy 由事件直写 style

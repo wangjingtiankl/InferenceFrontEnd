@@ -2170,6 +2170,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deployments/metered-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the current session may create a metered endpoint — 403 OPERATOR_ONLY is the hard boundary, this is the UI affordance so consoles can hide the option instead of discovering it at submit */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            meteredCreateAllowed: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deployments": {
         parameters: {
             query?: never;
@@ -2206,7 +2247,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create deployment (creates → bringUp provisioning→loading→ready) */
+        /** Create deployment (creates → bringUp provisioning→loading→ready) — OPERATOR-ONLY (ADR-0041): lands billingMode=metered; tenants buy POST /deployments/reserved */
         post: {
             parameters: {
                 query: {
@@ -2241,6 +2282,13 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 409: components["responses"]["Conflict"];
             };
         };
@@ -2259,7 +2307,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created */
+        /** Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created. OPERATOR-ONLY (ADR-0041): lands billingMode=metered */
         post: {
             parameters: {
                 query: {
@@ -2291,6 +2339,13 @@ export interface paths {
                             deploymentId: string;
                         };
                     };
+                };
+                /** @description deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };

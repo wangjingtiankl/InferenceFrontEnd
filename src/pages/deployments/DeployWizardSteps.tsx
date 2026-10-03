@@ -363,6 +363,7 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
     setIdleTimeout,
     billingChoice,
     setBillingChoice,
+    meteredAllowed,
     reservedDuration,
     setReservedDuration,
     plan,
@@ -424,7 +425,9 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
         <div className="space-y-1.5">
           <Label htmlFor="dep-billing">{t('deployments.deployConfig.billingLabel')}</Label>
           <Select id="dep-billing" value={billingChoice} onChange={(e) => setBillingChoice(e.target.value === 'reserved' ? 'reserved' : 'metered')} disabled={!canShowStep4} className="w-auto min-w-[12rem]">
-            <option value="metered">{t('deployments.deployConfig.billingMetered')}</option>
+            {/* ADR-0041: metered is operator-roster-gated — non-operators never see
+                the option (the 403 is a fallback for stale sessions, not guidance). */}
+            {meteredAllowed ? <option value="metered">{t('deployments.deployConfig.billingMetered')}</option> : null}
             <option value="reserved">{t('deployments.deployConfig.billingReserved')}</option>
           </Select>
         </div>
@@ -441,6 +444,9 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
         ) : null}
         {billingChoice === 'reserved' ? (
           <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.reservedHint')}</span>
+        ) : null}
+        {!meteredAllowed ? (
+          <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.meteredOperatorOnly')}</span>
         ) : null}
       </div>
 

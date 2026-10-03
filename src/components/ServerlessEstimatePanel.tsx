@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchServerlessEstimate, createServerlessDeployment, type ServerlessEstimate } from '@/lib/resources/sizing'
-import { fetchDeployment, startDeployment, deploymentsKeys } from '@/lib/resources/deployments'
+import { fetchDeployment, startDeployment, deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
+import { explainError } from '@/lib/error-taxonomy'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/input'
@@ -100,7 +101,7 @@ export function ServerlessEstimatePanel({
           toast({ variant: 'success', title: t('serverless.toast.deployedTitle'), description: t('serverless.toast.deployedDesc', { id: id.slice(0, 8) }) })
         }
       },
-      onError: (e) => setActionErr(formatApiError(e, t('serverless.error.deployFailed'))),
+      onError: (e) => setActionErr(explainError(e, { scope: 'deployments', fallback: t('serverless.error.deployFailed'), t }).message),
     },
   )
 
@@ -117,6 +118,12 @@ export function ServerlessEstimatePanel({
       pollMs: DEPLOYMENT_POLL_MS,
     },
   )
+
+  // ADR-0041: metered serverless deploys are operator-roster-gated — the
+  // eligibility read hides the one-click deploy instead of surfacing
+  // deployment-lifecycle.OPERATOR_ONLY at submit. Fail closed while loading.
+  const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
+  const meteredAllowed = meteredAllowedQ.data ?? false
 
   const busy = estimateM.isPending || deployM.isPending
   const working = busy
@@ -185,15 +192,19 @@ export function ServerlessEstimatePanel({
           >
             {t('serverless.estimate')}
           </Button>
-          <Button
-            size="sm"
-            loading={deployM.isPending}
-            disabled={!versionId || working || estimate?.status === 'undeployable'}
-            onClick={() => deployM.mutate()}
-            className="rounded-full text-xs"
-          >
-            {t('serverless.deploy')} <span aria-hidden="true" className="ml-1">→</span>
-          </Button>
+          {meteredAllowed ? (
+            <Button
+              size="sm"
+              loading={deployM.isPending}
+              disabled={!versionId || working || estimate?.status === 'undeployable'}
+              onClick={() => deployM.mutate()}
+              className="rounded-full text-xs"
+            >
+              {t('serverless.deploy')} <span aria-hidden="true" className="ml-1">→</span>
+            </Button>
+          ) : (
+            <span className="text-xs leading-4 text-enterprise-muted">{t('serverless.deployOperatorOnly')}</span>
+          )}
         </div>
 
         <div aria-live="polite" className="space-y-2">

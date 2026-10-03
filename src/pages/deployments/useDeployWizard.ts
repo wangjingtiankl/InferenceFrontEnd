@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { deploymentsKeys, createDeployment, startDeployment } from '@/lib/resources/deployments'
+import { deploymentsKeys, createDeployment, startDeployment, fetchMeteredEligibility } from '@/lib/resources/deployments'
 import { purchaseReservedDeployment, type ReservedDuration } from '@/lib/resources/catalog'
 import { fetchModels, fetchModelVersions, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
 import { gpuKeys, fetchGpuCatalogEntries, fetchGpuCatalogObject, type GpuCatalogEntry } from '@/lib/resources/gpu'
@@ -30,11 +31,11 @@ export function useDeployWizard() {
   const [idleTimeout, setIdleTimeout] = useState(300)
   // 'reserved' is the Track B prepaid dedicated-endpoint purchase (POST
   // /deployments/reserved, ADR-0041) — duration tier picker pairs with it.
-  // 'metered' is the card-hour paygo path (POST /deployments, ADR-0036
-  // mechanics): ADR-0041 demotes card-hour to the internal cost unit and sells
-  // Track A tokens + Track B reserved only, so this option's customer-facing
-  // exposure is pending a backend decision — the wire still accepts it.
-  const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('metered')
+  // 'metered' is the card-hour paygo path (POST /deployments): ADR-0041 gates
+  // it behind the operator roster (403 deployment-lifecycle.OPERATOR_ONLY),
+  // so it is only selectable while meteredCreateAllowed — tenants land on the
+  // reserved self-serve path by default.
+  const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('reserved')
   const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
   const [plan, setPlan] = useState<DeploymentPlan | null>(null)
   const [planErr, setPlanErr] = useState<string | null>(null)
@@ -83,6 +84,18 @@ export function useDeployWizard() {
     if (qm && qv) setStep((s) => (s < 3 ? 3 : s))
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
+
+  // ADR-0041: metered (card-hour) creates are operator-roster-gated —
+  // GET /deployments/metered-eligibility is the UI affordance so the wizard
+  // hides the option instead of discovering deployment-lifecycle.OPERATOR_ONLY
+  // at submit. Fail closed: while loading/errored, metered stays hidden.
+  const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
+  const meteredAllowed = meteredAllowedQ.data ?? false
+  // Stale-operator safety net: if the roster flips mid-session (or the read
+  // errored), pull the choice back to the tenant path.
+  useEffect(() => {
+    if (!meteredAllowed && billingChoice === 'metered') setBillingChoice('reserved')
+  }, [meteredAllowed, billingChoice])
 
   const catalogQ = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
 
@@ -253,7 +266,9 @@ export function useDeployWizard() {
         toast({ variant: 'success', title: t('deployments.toast.deployCreatedTitle'), description: t('deployments.toast.deployCreatedDesc') })
       },
       onError: (e: unknown) => {
-        const msg = formatApiError(e, t('deployments.error.deployFailed'))
+        // deployments scope maps a stale-session deployment-lifecycle.OPERATOR_ONLY
+        // to guidance copy; every other code keeps formatApiError rendering.
+        const msg = explainError(e, { scope: 'deployments', fallback: t('deployments.error.deployFailed'), t }).message
         setDeployErr(msg)
         toast({ variant: 'error', title: t('deployments.toast.deployFailedTitle'), description: msg })
       },
@@ -296,6 +311,7 @@ export function useDeployWizard() {
     setIdleTimeout,
     billingChoice,
     setBillingChoice,
+    meteredAllowed,
     reservedDuration,
     setReservedDuration,
     plan,

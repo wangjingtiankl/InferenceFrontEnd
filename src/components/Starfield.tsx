@@ -19,7 +19,7 @@ const seeded = (i: number, salt: number) => {
   return x - Math.floor(x)
 }
 
-const STARS: Star[] = Array.from({ length: 40 }, (_, i) => ({
+const STARS: Star[] = Array.from({ length: 56 }, (_, i) => ({
   left: `${(seeded(i, 1) * 94 + 3).toFixed(2)}%`,
   top:
     i % 10 < 7

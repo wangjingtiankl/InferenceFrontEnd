@@ -1266,6 +1266,12 @@ paths:
       responses: { "200": { description: capacity } }
 
   # ── Deployments ──
+  /deployments/metered-eligibility:
+    get:
+      tags: [Deployments]
+      summary: Whether the current session may create a metered endpoint — 403 OPERATOR_ONLY is the hard boundary, this is the UI affordance so consoles can hide the option instead of discovering it at submit
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [meteredCreateAllowed], properties: { meteredCreateAllowed: { type: boolean } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
   /deployments:
     get:
       tags: [Deployments]
@@ -1274,21 +1280,22 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, required: [deployments, total], properties: { deployments: { type: array, items: { $ref: "#/components/schemas/Deployment" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
     post:
       tags: [Deployments]
-      summary: Create deployment (creates → bringUp provisioning→loading→ready)
+      summary: "Create deployment (creates → bringUp provisioning→loading→ready) — OPERATOR-ONLY (ADR-0041): lands billingMode=metered; tenants buy POST /deployments/reserved"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
-      responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+      responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
   /deployments/serverless:
     post:
       tags: [Deployments]
-      summary: Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created
+      summary: 'Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created. OPERATOR-ONLY (ADR-0041): lands billingMode=metered'
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, slo: { $ref: "#/components/schemas/SloInput" } } } } } }
       responses:
         "200":
           description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
           content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
+        "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }
 
   /deployments/reserved:
     post:

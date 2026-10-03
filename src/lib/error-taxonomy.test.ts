@@ -129,6 +129,24 @@ describe('error taxonomy — invoices family', () => {
   })
 })
 
+describe('error taxonomy — deployments family', () => {
+  it('deployment-lifecycle.OPERATOR_ONLY maps to the ADR-0041 operator-gate guidance copy', () => {
+    const x = explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t })
+    expect(x.message).toBe('«deployments.error.operatorOnly»')
+    // the option is hidden for non-operators, so the 403 only reaches a stale
+    // session — no retry semantics, just the guidance copy
+    expect(explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb' }).message).toBe(
+      'This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.',
+    )
+    // a foreign namespace cannot borrow it; unmapped deployment codes keep
+    // formatApiError rendering
+    expect(explainError(api('other.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.OPERATOR_ONLY: boom')
+    expect(explainError(api('deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe(
+      'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN: boom',
+    )
+  })
+})
+
 describe('error taxonomy — inference family', () => {
   it('gateway codes classify to kinds/actions with retryAfter passthrough', () => {
     expect(explainError(api('api-gateway.MODEL_FIELD_MISSING', 400)).action).toBe('focus-model-field')
@@ -246,6 +264,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'invoices.errors.tradeNotFound',
     'invoices.errors.tradeNotConfirmed',
     'invoices.errors.alreadyRequested',
+    'deployments.error.operatorOnly',
   ]
 
   it('every mapped key resolves in both locales', () => {

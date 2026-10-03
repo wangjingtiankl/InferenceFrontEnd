@@ -29,7 +29,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'not-fo
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org' | 'pin-base-version'
 
 /** Message family — which page's copy table applies. Classification is family-agnostic. */
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices'
+export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -210,6 +210,7 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   members: ['org'],
   contracts: ['contractSettlement'],
   invoices: ['invoicing'],
+  deployments: ['deployment-lifecycle'],
 }
 
 // Rate-limited copy interpolates the retry seconds (auth.errors.rateLimitedRetry).
@@ -270,6 +271,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     { codes: ['TRADE_NOT_CONFIRMED'], copy: { key: 'invoices.errors.tradeNotConfirmed', en: 'The trade is not settled yet.' } },
     // real wire leaf is INVOICE_ALREADY_REQUESTED (invoicing.*); ALREADY_REQUESTED kept as the short form
     { codes: ['INVOICE_ALREADY_REQUESTED', 'ALREADY_REQUESTED'], copy: { key: 'invoices.errors.alreadyRequested', en: 'An invoice was already requested for this trade.' } },
+  ],
+  deployments: [
+    // ADR-0041: metered creates are operator-roster-gated; the console hides
+    // the option via GET /deployments/metered-eligibility, so this copy only
+    // surfaces for stale sessions (roster changed mid-flight) — no retry.
+    { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly', en: 'This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.' } },
   ],
 }
 

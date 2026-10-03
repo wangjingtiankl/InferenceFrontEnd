@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-03
-verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
+verified-against: dfbd6e26874a5cf7d2bd81cb531ce4c83b88076d
 agent-audience: contract
 paths-scope: backend
 ---
@@ -204,7 +204,7 @@ POST /sizing/validate-override {gpuType,gpuCount} → 422 gpu-sizing.INSUFFICIEN
 ```
 
 * `plan` is opaque — forward verbatim. Manual override must pass `validate-override` first.
-* **Billing fork (ADR-0041 two-track):** the console's deploy wizard branches on `billingChoice` — `metered` → `POST /deployments` (card-hour paygo, ADR-0036 mechanics; ADR-0041 demotes card-hour to the internal cost unit, so this option's customer-facing exposure is pending a backend decision) vs `reserved` → `POST /deployments/reserved {modelId,versionId,name,plan,duration,idempotencyKey}` (Track B prepaid dedicated endpoint: wallet debited **before** the row exists; the row lands `billingMode=prepaid` + `keepWarm` + `reservedUntil`; extend via `POST /deployments/:id/renew` — `duration` + `expectedReservedUntil` CAS, stale base answers `409`). `POST /deployments/serverless` (capacity-checked create — sold-out/unknown answers `200 {deploymentId:'pending'}` with a mapped status) is wrapped in `src/lib/resources/sizing.ts` but has no console caller yet. Track A catalog inference needs no caller-owned deployment: warm catalog entries serve any funded tenant through the gateway (`GET /catalog`).
+* **Billing fork (ADR-0041 two-track):** the console's deploy wizard branches on `billingChoice` — `reserved` → `POST /deployments/reserved {modelId,versionId,name,plan,duration,idempotencyKey}` (Track B prepaid dedicated endpoint: wallet debited **before** the row exists; the row lands `billingMode=prepaid` + `keepWarm` + `reservedUntil`; extend via `POST /deployments/:id/renew` — `duration` + `expectedReservedUntil` CAS, stale base answers `409`) vs `metered` → `POST /deployments` (card-hour paygo, ADR-0036 mechanics). Metered create is **operator-roster-gated** (ADR-0041 decision, landed): `POST /deployments` and `POST /deployments/serverless` answer `403 deployment-lifecycle.OPERATOR_ONLY` for non-operator sessions (empty roster fails closed), so the console reads `GET /deployments/metered-eligibility` → `{meteredCreateAllowed}` and hides the option instead of discovering it at submit — the wizard defaults to `reserved` and fails closed while the read is pending; `ServerlessEstimatePanel` hides its one-click deploy the same way. A 403 on a stale session (roster changed mid-flight) renders platform-operations-only guidance via the `deployments` error-taxonomy scope — no retry. `POST /deployments/serverless` (capacity-checked create — sold-out/unknown answers `200 {deploymentId:'pending'}` with a mapped status) is wrapped in `src/lib/resources/sizing.ts` and called by `ServerlessEstimatePanel`. Track A catalog inference needs no caller-owned deployment: warm catalog entries serve any funded tenant through the gateway (`GET /catalog`).
 
 ### 7.3 Inference (gateway, SSE, cold start)
 

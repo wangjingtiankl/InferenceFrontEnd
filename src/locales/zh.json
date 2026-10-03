@@ -796,6 +796,7 @@
       "durationQuarter": "包季",
       "reservedHint": "一次付清该时长全部费用（含冷启动/上架/存储），到期自动释放；权重保留 7 天",
       "reservedIdleHint": "专属端点常驻不缩容，无需空闲超时",
+      "meteredOperatorOnly": "按量（卡时）端点仅限平台运营；租户请购买预付的专属端点",
       "validatedRequired": "先预估花费（第 1 步）。"
     },
     "list": {
@@ -843,7 +844,8 @@
       "noDetection": "该版本还没有检测结果（未 available）",
       "noCatalog": "GPU 目录为空，无法预估",
       "needPlan": "请先完成资源预估",
-      "quoteFailed": "月度估算失败"
+      "quoteFailed": "月度估算失败",
+      "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。"
     },
     "fields": {
       "gpuType": "GPU 类型",
@@ -2346,9 +2348,9 @@
       "title": "交付团队怎么说。",
       "subtitle": "客户授权后公布的引述与实测指标。",
       "logosAria": "客户 Logo 占位（素材待接入）",
-      "m1Label": "累计部署",
-      "m2Label": "p50 冷启动",
-      "m3Label": "月度可用性",
+      "m1Label": "可选 GPU 卡型 · 24G–96G",
+      "m2Label": "重新部署就绪 · 冷启动可控",
+      "m3Label": "API 兼容 · OpenAI / Anthropic",
       "p1Quote": "权重随时带走，客户的边界要求用私有化许可兜住，验收直接用平台评测报告。",
       "p1Author": "某交付工作室",
       "p1Role": "占位引述 · 待客户授权",
@@ -2569,6 +2571,7 @@
     "sloTtft": "低延迟优先（ttft-sensitive）",
     "estimate": "刷新估价",
     "deploy": "一键 Serverless 部署",
+    "deployOperatorOnly": "按量 serverless 部署仅限平台运营；租户请购买预付的专属端点",
     "fields": {
       "tps": "预估 TPS",
       "tier": "TTFT 档位",

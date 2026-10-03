@@ -48,14 +48,17 @@ import { announcementsKeys, announcementTitle, announcementBody, announcementAct
 // ─── 占位素材（PLACEHOLDER）────────────────────────────────────────────────
 // 以下均为版面占位，不是真实统计或已获授权内容。运营替换点：
 //   · LOGO_SLOTS      → 客户 Logo 就位后换成 <img>（本区块删除虚线占位盒）
-//   · METRIC_VALUES   → 三项真实运营数字（部署数 / p50 冷启动 / 可用性）
 //   · PROOF_ITEMS     → 客户授权引述（作者/机构替换，去掉占位标记）
 //   · 等保徽章        → 资质文件核对后改 landing.delivery.comp2 文案
 //   · 二维码          → 真实 QR <img> 替换 <QrCode> 占位图标
 //   · MODEL_PRICE_ROWS → 卡1 价目表（必须替换）：输入/输出分价与上下文窗口就位后替换「待定」格
 //     —— openapi 现只有混合价 perMillionTokensCents，输入/输出拆分是后端后续字段
 const LOGO_SLOTS = 5
-const METRIC_VALUES = ['1,200+', '< 60s', '99.9%'] as const
+// 指标条 — 产品事实（非运营统计，可直接从 /gpu/catalog 与 API 契约核实）：
+// 6 档卡型（A100-80G/40G · L20-48G · L40S-48G · H20-96G · 4090-24G）、
+// <60s 重新部署（features.05 同源声称）、2 套 API 方言（OpenAI / Anthropic 兼容）。
+// 真实运营数字（部署数/可用性）就位后在此替换并回 m1-m3Label。
+const METRIC_VALUES = ['6 档', '< 60s', '2 套'] as const
 const METRIC_LABEL_KEYS = ['landing.proof.m1Label', 'landing.proof.m2Label', 'landing.proof.m3Label'] as const
 
 // 卡1「调用目录模型」价目表 — 模型名与输入/输出/上下文三列全部为占位（PLACEHOLDER，必须替换），
@@ -966,56 +969,62 @@ export function Landing() {
         </section>
 
         {/* ── 社会证明：Logo 位 + 指标 + 引述（占位素材，见 PLACEHOLDER 区）──
-            三段全为通铺发丝格（gap-px），图纸韵律：格子贴壳缘、上下 hairline 贯穿 */}
-        <section id="proof" aria-labelledby="proof-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+            左右分栏：指标竖排大数字在左（产品事实），Logo 位 + 引述在右；
+            与 compare/delivery 的左对齐头呼应，打破"居中头+通铺带"的重复 */}
+        <section id="proof" aria-labelledby="proof-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+          <div className="landing-glow" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.proof.eyebrow'))}
               index="01"
               title={String(t('landing.proof.title'))}
               subtitle={String(t('landing.proof.subtitle'))}
+              align="left"
               titleId="proof-title"
             />
           </div>
-          {/* Logo 位 ×5 — PLACEHOLDER：接入真实客户 Logo 后替换为 <img>（格子本身就是占位结构） */}
-          <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className={gridCls + ' mt-16 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}>
-            {Array.from({ length: LOGO_SLOTS }, (_, i) => (
-              <div
-                key={i}
-                className="flex h-16 min-w-0 items-center justify-center gap-2 bg-enterprise-surface text-enterprise-subtle"
-              >
-                <Building2 className="h-4 w-4" aria-hidden="true" />
-                <span className="font-mono text-xs font-medium">LOGO</span>
-              </div>
-            ))}
-          </RevealGrid>
-          {/* 指标 ×3 — PLACEHOLDER：数值在 METRIC_VALUES（非真实统计） */}
-          <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-3'}>
-            {METRIC_VALUES.map((value, i) => (
-              <div key={value} className="min-w-0 bg-enterprise-surface p-6 text-center">
-                <p className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{value}</p>
-                <p className="mt-2 font-mono text-xs text-enterprise-muted">{t(METRIC_LABEL_KEYS[i]!)}</p>
-              </div>
-            ))}
-          </RevealGrid>
-          {/* 引述 ×2 — PLACEHOLDER：客户授权后替换 */}
-          <RevealGrid className={gridCls + ' mt-10 md:grid-cols-2'}>
-            {PROOF_ITEMS.map((p) => (
-              <figure key={p.quoteKey} className="min-w-0 bg-enterprise-surface p-6 sm:p-8">
-                <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
-                <figcaption className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
-                  <span className="font-medium text-enterprise-text">{t(`landing.proof.${p.authorKey}`)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{t(`landing.proof.${p.roleKey}`)}</span>
-                  <span className="ml-auto text-enterprise-indigo">{t(`landing.proof.${p.metricKey}`)}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </RevealGrid>
+          <div className="mt-12 grid gap-10 px-4 sm:px-6 lg:grid-cols-[5fr_7fr] lg:gap-6">
+            {/* 左栏 指标 ×3 — 产品事实（PLACEHOLDER 注释区），竖排大数字，发丝分隔 */}
+            <RevealGrid className="grid content-start gap-px self-start border-y border-enterprise-border bg-enterprise-border sm:grid-cols-3 lg:grid-cols-1">
+              {METRIC_VALUES.map((value, i) => (
+                <div key={value} className="min-w-0 bg-enterprise-surface p-5 sm:p-6 lg:py-7">
+                  <p className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text lg:text-5xl" style={{ fontFamily: HEAD_FONT }}>{value}</p>
+                  <p className="mt-2 font-mono text-xs text-enterprise-muted">{t(METRIC_LABEL_KEYS[i]!)}</p>
+                </div>
+              ))}
+            </RevealGrid>
+            {/* 右栏 — Logo 位 ×5（PLACEHOLDER）+ 引述 ×2（占位，客户授权后替换） */}
+            <div className="min-w-0">
+              <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className={gridCls + ' grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}>
+                {Array.from({ length: LOGO_SLOTS }, (_, i) => (
+                  <div
+                    key={i}
+                    className="flex h-16 min-w-0 items-center justify-center gap-2 bg-enterprise-surface text-enterprise-subtle"
+                  >
+                    <Building2 className="h-4 w-4" aria-hidden="true" />
+                    <span className="font-mono text-xs font-medium">LOGO</span>
+                  </div>
+                ))}
+              </RevealGrid>
+              <RevealGrid className={gridCls + ' mt-6 grid-cols-1'}>
+                {PROOF_ITEMS.map((p) => (
+                  <figure key={p.quoteKey} className="min-w-0 bg-enterprise-surface p-6 sm:p-8">
+                    <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
+                    <figcaption className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
+                      <span className="font-medium text-enterprise-text">{t(`landing.proof.${p.authorKey}`)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{t(`landing.proof.${p.roleKey}`)}</span>
+                      <span className="ml-auto text-enterprise-indigo">{t(`landing.proof.${p.metricKey}`)}</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </RevealGrid>
+            </div>
+          </div>
         </section>
 
         {/* ── 使用方式：四步 ──────────────────────────────────────────── */}
-        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
+        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.how.eyebrow'))}
@@ -1025,21 +1034,30 @@ export function Landing() {
               titleId="how-title"
             />
           </div>
-          {/* 通铺发丝格 — hover 亮格，indigo mono 序号为 NumberedRow 词汇 */}
-          <RevealGrid className={gridCls + ' mt-16 sm:grid-cols-2 lg:grid-cols-4'}>
+          {/* 链条布局 — 卡片间显式箭头表达"一条链"（标题的同一句视觉话），桌面 → 竖排 ↓；
+              边框卡与相邻 proof/features 的发丝格区分开，打破通铺网格的连续感 */}
+          <RevealGrid className="mt-16 flex flex-col gap-3 px-4 sm:px-6 lg:flex-row lg:items-stretch lg:gap-0">
             {HOW_STEPS.map((s, i) => {
               const Icon = s.icon
               return (
-                <div key={s.titleKey} className={cellCls}>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
+                <Fragment key={s.titleKey}>
+                  <div className={`${cardCls} min-w-0 flex-1 p-6`}>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
+                    </div>
+                    <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{t(`landing.how.${s.titleKey}`)}</h3>
+                    <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.how.${s.descKey}`)}</p>
                   </div>
-                  <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{t(`landing.how.${s.titleKey}`)}</h3>
-                  <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.how.${s.descKey}`)}</p>
-                </div>
+                  {i < HOW_STEPS.length - 1 ? (
+                    <div aria-hidden="true" className="flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
+                      <span className="landing-chev hidden text-lg leading-none lg:inline">→</span>
+                      <span className="text-lg leading-none lg:hidden">↓</span>
+                    </div>
+                  ) : null}
+                </Fragment>
               )
             })}
           </RevealGrid>
@@ -1047,7 +1065,7 @@ export function Landing() {
 
         {/* ── 功能（bento：两大真实 UI 瓦片 + 四小瓦片）─────────────────
             环境层：暗色 Starfield 星点 / 浅色 landing-dots 点阵（CSS 按主题自动二选一） */}
-        <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+        <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <Starfield />
           <div className="landing-dots" aria-hidden="true" />
           <div className="px-4 sm:px-6">
@@ -1128,28 +1146,28 @@ export function Landing() {
           </RevealGrid>
           {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES 数组 = features.01/04/05/06，加上方大瓦片的 02/03，六项全部渲染） */}
           <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-2 lg:grid-cols-4'}>
-            {FEATURES.map((f) => {
-              const Icon = f.icon
-              return (
-                <div key={f.n} className={cellCls}>
-                  <div className="flex items-center justify-between">
-                    {Icon ? (
-                      <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                    ) : <span aria-hidden="true" />}
-                    <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.n}</span>
-                  </div>
-                  <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
+          {FEATURES.map((f) => {
+            const Icon = f.icon
+            return (
+              <div key={f.n} className={cellCls}>
+                <div className="flex items-center justify-between">
+                  {Icon ? (
+                    <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  ) : <span aria-hidden="true" />}
+                  <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.n}</span>
                 </div>
-              )
-            })}
+                <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
+              </div>
+            )
+          })}
           </RevealGrid>
         </section>
 
         {/* ── 对比：三列表（公共 MaaS / 自己租卡 / Togence）────────────── */}
-        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
+        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
@@ -1194,7 +1212,7 @@ export function Landing() {
         </section>
 
         {/* ── 价格：两张自足卡 — ADR-0041 双轨（目录按 token | 专属端点包时）──────── */}
-        <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
+        <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <Aurora />
           <div className="px-4 sm:px-6">
             <SectionHeader
@@ -1288,7 +1306,8 @@ export function Landing() {
         </section>
 
         {/* ── 企业 / 私有化（交付团队）：要点 + 微信直连（含占位二维码）── */}
-        <section id="delivery" aria-labelledby="delivery-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-32">
+        <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
+          <div className="landing-glow landing-glow--green" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.delivery.eyebrow'))}
@@ -1364,7 +1383,7 @@ export function Landing() {
         </section>
 
         {/* ── FAQ：左标题+联系（4 列） / 右手风琴（8 列）；浅色点阵环境层 ── */}
-        <section id="faq" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32" aria-labelledby="faq-title">
+        <section id="faq" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24" aria-labelledby="faq-title">
           <div className="landing-dots" aria-hidden="true" />
           <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-[4fr_8fr] lg:gap-6">
             <div>
@@ -1407,7 +1426,7 @@ export function Landing() {
         </section>
 
         {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；浅色聚光 + 静态规格条 ── */}
-        <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-32">
+        <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24">
           <div className="landing-spotlight" aria-hidden="true" />
           {/* 规格（原 44s 跑马灯改静态行）— 事实他处均出现，aria-hidden 纯装饰 */}
           <div

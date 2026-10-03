@@ -458,6 +458,16 @@ describe('serverless (ADR-0041)', () => {
     expect(queued.deploymentId).toBe('pending')
     expect(queued.status).toBe('queuing')
   })
+
+  it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:false} — the tenant view the wizard hides metered on (ADR-0041)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    // Bare boolean wrapper — no keyed dig; fetchMeteredEligibility reads the field directly.
+    const elig = peelEnvelope<{ meteredCreateAllowed: boolean }>(res.json())
+    expect(elig.meteredCreateAllowed).toBe(false)
+  })
 })
 
 describe('deployment timeline', () => {

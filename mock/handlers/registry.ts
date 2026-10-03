@@ -677,6 +677,19 @@ export const registryRoutes: Route[] = [
     },
   },
   {
+    // GET /deployments/metered-eligibility — ADR-0041 UI affordance: consoles
+    // read this to hide the metered option instead of hitting the roster 403
+    // at submit. The mock models the tenant view (false), same posture as the
+    // /admin surfaces — the roster 403 itself is not simulated.
+    method: 'GET',
+    pattern: '/deployments/metered-eligibility',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      ok(ctx, 200, { meteredCreateAllowed: false })
+    },
+  },
+  {
     method: 'POST',
     pattern: '/deployments',
     handler: (ctx) => {

@@ -1,7 +1,9 @@
 // useDeployWizard — the 4-step deploy state machine and its orchestration:
 // searchParams-seeded initial step, select→step transitions that reset
 // downstream state, handlePlan's detection+catalog→planSizing chain, and
-// create's plan→(override)→createDeployment→startDeployment order.
+// create's plan→(override)→(metered allowed ? createDeployment :
+// purchaseReservedDeployment)→startDeployment order under the ADR-0041
+// metered-eligibility gate (fail-closed default: reserved).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -12,7 +14,9 @@ import { useDeployWizard } from './useDeployWizard'
 import { fetchModelVersion, fetchModelVersions, fetchModels } from '@/lib/resources/models'
 import { fetchGpuCatalogEntries, fetchGpuCatalogObject } from '@/lib/resources/gpu'
 import { planSizing, fetchMonthlyQuote } from '@/lib/resources/sizing'
-import { createDeployment, startDeployment } from '@/lib/resources/deployments'
+import { createDeployment, startDeployment, fetchMeteredEligibility } from '@/lib/resources/deployments'
+import { purchaseReservedDeployment } from '@/lib/resources/catalog'
+import { ApiError } from '@/lib/api'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -35,7 +39,11 @@ vi.mock('@/lib/resources/sizing', async (importOriginal) => {
 })
 vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
-  return { ...actual, fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })), createDeployment: vi.fn(), startDeployment: vi.fn() }
+  return { ...actual, fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })), createDeployment: vi.fn(), startDeployment: vi.fn(), fetchMeteredEligibility: vi.fn(async () => false) }
+})
+vi.mock('@/lib/resources/catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/catalog')>()
+  return { ...actual, purchaseReservedDeployment: vi.fn() }
 })
 
 async function setup(entry = '/deployments') {
@@ -142,8 +150,8 @@ describe('useDeployWizard', () => {
     expect(fetchMonthlyQuote).not.toHaveBeenCalled()
   })
 
-  it('create runs createDeployment→startDeployment in order and invalidates on success', async () => {
-    vi.mocked(createDeployment).mockResolvedValue({ id: 'dep-1' } as never)
+  it('create (tenant default — metered roster-gated off) runs purchaseReservedDeployment→startDeployment in order and invalidates on success', async () => {
+    vi.mocked(purchaseReservedDeployment).mockResolvedValue({ deployment: { id: 'dep-1', state: 'creating' } } as never)
     vi.mocked(startDeployment).mockResolvedValue({} as never)
     const { result } = await reachStep4()
 
@@ -151,10 +159,56 @@ describe('useDeployWizard', () => {
       await result.current.create.mutateAsync()
     })
 
-    expect(createDeployment).toHaveBeenCalledWith(ORG.id, expect.objectContaining({ modelId: 'm1', versionId: 'v1', plan: PLAN }))
+    expect(result.current.meteredAllowed).toBe(false)
+    expect(result.current.billingChoice).toBe('reserved')
+    expect(purchaseReservedDeployment).toHaveBeenCalledWith(ORG.id, expect.objectContaining({ modelId: 'm1', versionId: 'v1', plan: PLAN }))
     expect(startDeployment).toHaveBeenCalledWith(ORG.id, 'dep-1')
+    expect(createDeployment).not.toHaveBeenCalled()
     expect(result.current.deployErr).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'deployments.toast.deployCreatedTitle' }))
+  })
+
+  it('create (operator — metered allowed) runs createDeployment→startDeployment in order and invalidates on success', async () => {
+    vi.mocked(fetchMeteredEligibility).mockResolvedValue(true)
+    vi.mocked(createDeployment).mockResolvedValue({ id: 'dep-1' } as never)
+    vi.mocked(startDeployment).mockResolvedValue({} as never)
+    const { result } = await reachStep4()
+    expect(result.current.meteredAllowed).toBe(true)
+
+    // separate acts: the mutation must observe the re-render with 'metered'
+    act(() => {
+      result.current.setBillingChoice('metered')
+    })
+    await act(async () => {
+      await result.current.create.mutateAsync()
+    })
+
+    expect(createDeployment).toHaveBeenCalledWith(ORG.id, expect.objectContaining({ modelId: 'm1', versionId: 'v1', plan: PLAN }))
+    expect(startDeployment).toHaveBeenCalledWith(ORG.id, 'dep-1')
+    expect(purchaseReservedDeployment).not.toHaveBeenCalled()
+    expect(result.current.deployErr).toBeNull()
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'deployments.toast.deployCreatedTitle' }))
+  })
+
+  it('create maps a stale-session deployment-lifecycle.OPERATOR_ONLY 403 to the guidance copy (no retry, no start)', async () => {
+    vi.mocked(fetchMeteredEligibility).mockResolvedValue(true)
+    vi.mocked(createDeployment).mockRejectedValue(
+      new ApiError({ code: 'deployment-lifecycle.OPERATOR_ONLY', message: 'operator session required', status: 403, retryAfter: null }),
+    )
+    const { result } = await reachStep4()
+
+    // separate acts: the mutation must observe the re-render with 'metered'
+    act(() => {
+      result.current.setBillingChoice('metered')
+    })
+    await act(async () => {
+      await result.current.create.mutateAsync().catch(() => {})
+    })
+
+    // t() echoes keys, so the taxonomy's tr() falls to the rule's English fallback
+    expect(result.current.deployErr).toBe('This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.')
+    expect(startDeployment).not.toHaveBeenCalled()
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'deployments.toast.deployFailedTitle' }))
   })
 
   it('create blocks without a plan', async () => {

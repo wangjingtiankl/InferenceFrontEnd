@@ -796,6 +796,7 @@
       "durationQuarter": "1 quarter",
       "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
       "reservedIdleHint": "Dedicated endpoints stay warm — no idle timeout",
+      "meteredOperatorOnly": "Metered (card-hour) endpoints are platform-operations only — tenants buy prepaid dedicated endpoints",
       "validatedRequired": "Estimate cost first (step 1)."
     },
     "list": {
@@ -843,7 +844,8 @@
       "noDetection": "This version has no detection result yet (not available)",
       "noCatalog": "GPU catalog is empty, cannot size",
       "needPlan": "Run the sizing plan first",
-      "quoteFailed": "Monthly estimate failed"
+      "quoteFailed": "Monthly estimate failed",
+      "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead."
     },
     "fields": {
       "gpuType": "GPU type",
@@ -2346,9 +2348,9 @@
       "title": "What shipping teams say.",
       "subtitle": "Quotes and measured numbers, published with customer permission.",
       "logosAria": "Customer logo placeholders (assets pending)",
-      "m1Label": "Deployments",
-      "m2Label": "p50 cold start",
-      "m3Label": "Monthly availability",
+      "m1Label": "GPU tiers · 24G–96G",
+      "m2Label": "redeploy ready · bounded cold start",
+      "m3Label": "API dialects · OpenAI / Anthropic",
       "p1Quote": "Weights stay portable, the client's boundary requirements are covered by the private-deployment license, and the platform eval report doubles as acceptance.",
       "p1Author": "A delivery studio",
       "p1Role": "Placeholder quote · pending customer approval",
@@ -2569,6 +2571,7 @@
     "sloTtft": "Low-latency (ttft-sensitive)",
     "estimate": "Refresh estimate",
     "deploy": "Deploy serverless",
+    "deployOperatorOnly": "Metered serverless deploys are platform-operations only — tenants buy prepaid dedicated endpoints",
     "fields": {
       "tps": "Est. TPS",
       "tier": "TTFT tier",

@@ -12,6 +12,7 @@ export type DeploymentListPage = { deployments: Deployment[]; total: number }
 export const deploymentsKeys = {
   all: (orgId: string | null) => ['deployments', orgId] as const,
   list: (orgId: string | null) => ['deployments', orgId, 'list'] as const,
+  meteredEligibility: (orgId: string | null) => ['deployments', orgId, 'metered-eligibility'] as const,
   recent: (orgId: string | null) => ['deployments', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['deployments', orgId, 'palette'] as const,
   detail: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'detail', deploymentId] as const,
@@ -22,6 +23,15 @@ export const deploymentsKeys = {
 
 export function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<DeploymentListPage> {
   return apiFetch<DeploymentListPage>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
+}
+
+// GET /deployments/metered-eligibility — the ADR-0041 UI affordance for the
+// operator-roster gate: metered creates answer 403
+// deployment-lifecycle.OPERATOR_ONLY at POST time; this read lets consoles
+// hide the option instead of discovering it at submit.
+export async function fetchMeteredEligibility(orgId: string): Promise<boolean> {
+  return (await apiFetch<{ meteredCreateAllowed: boolean }>('/deployments/metered-eligibility', { orgId }))
+    .meteredCreateAllowed
 }
 
 // GET /deployments/:id → { deployment }
