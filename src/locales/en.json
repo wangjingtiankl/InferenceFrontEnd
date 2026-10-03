@@ -2325,6 +2325,8 @@
         "deployLine1": "POST /v1/chat/completions",
         "deployLine2": "model: \"my-qwen-7b\"",
         "deployLine3": "→ 200 · streamed",
+        "coldLine": "→ 503 cold_start · Retry-After: 5",
+        "coldWait": "→ waking · retry in {{sec}}s",
         "trainLine1": "final loss",
         "trainLine2": "0.82 → 0.31",
         "trainLine3": "→ new model version v2",

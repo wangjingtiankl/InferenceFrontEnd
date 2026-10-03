@@ -68,9 +68,14 @@ const MODEL_PRICE_ROWS = ['Llama 3.1', 'Qwen 2.5', 'DeepSeek-V3'] as const
 type Feature = { n: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 
 // Hero 右栏：控制台生命周期切片 —— 不是终端（真实用户不进终端），复刻详情页的
-// 真实状态机：部署 creating→ready / 训练 queued→completed / 评测 queued→completed，
+// 真实状态机：部署 creating→ready（含首请求 503 cold_start→唤醒→200 的完整冷启动
+// 剧本，全部契约词汇 §4.3）/ 训练 queued→completed / 评测 queued→completed，
 // 三轮循环。状态徽章与点线步进全部来自 states.ts + badge.tsx 的真实词汇。
 type DemoDomain = 'deployment' | 'training' | 'eval'
+
+/** 剧本的一步：state 驱动徽章与步进点，lines 出现时结果区亮行（否则显示 pending 文案）。 */
+type DemoLine = { key: string; cls: string; sec?: true }
+type DemoPhase = { state: string; lines?: ReadonlyArray<DemoLine>; holdMs?: number }
 
 const DEMO_CYCLES: ReadonlyArray<{
   crumbKey: string
@@ -79,7 +84,9 @@ const DEMO_CYCLES: ReadonlyArray<{
   flow: readonly string[]
   specsKey: string
   pendingKey: string
-  result: ReadonlyArray<{ key: string; cls: string }>
+  result: ReadonlyArray<DemoLine>
+  /** 部署轮的冷启动剧本；训练/评测不给，按 flow 线性展开（见 linearPhases）。 */
+  phases?: ReadonlyArray<DemoPhase>
 }> = [
   {
     crumbKey: 'deployments.title',
@@ -92,6 +99,32 @@ const DEMO_CYCLES: ReadonlyArray<{
       { key: 'deployLine1', cls: 'text-enterprise-text' },
       { key: 'deployLine2', cls: 'text-enterprise-muted' },
       { key: 'deployLine3', cls: 'text-enterprise-success' },
+    ],
+    phases: [
+      { state: 'creating' },
+      { state: 'provisioning' },
+      { state: 'loading' },
+      // 首请求打向刚就绪的部署 —— 缩容至零的端点此刻正在唤醒，网关按 §4.3 答 503 + Retry-After
+      {
+        state: 'ready',
+        holdMs: 1500,
+        lines: [
+          { key: 'deployLine1', cls: 'text-enterprise-text' },
+          { key: 'deployLine2', cls: 'text-enterprise-muted' },
+        ],
+      },
+      { state: 'cold_starting', holdMs: 3400, lines: [
+        { key: 'coldLine', cls: 'text-enterprise-danger' },
+        { key: 'coldWait', cls: 'text-enterprise-muted', sec: true },
+      ] },
+      {
+        state: 'ready',
+        lines: [
+          { key: 'deployLine1', cls: 'text-enterprise-text' },
+          { key: 'deployLine2', cls: 'text-enterprise-muted' },
+          { key: 'deployLine3', cls: 'text-enterprise-success' },
+        ],
+      },
     ],
   },
   {
@@ -122,8 +155,21 @@ const DEMO_CYCLES: ReadonlyArray<{
   },
 ]
 
+/** 训练/评测轮的剧本：flow 逐步推进、终态亮结果行 —— 与旧版单步行为一致。 */
+function linearPhases(flow: readonly string[], result: ReadonlyArray<DemoLine>): ReadonlyArray<DemoPhase> {
+  return flow.map((state, i) => (i < flow.length - 1 ? { state } : { state, lines: result }))
+}
+
+/** 轮次的实际剧本 —— 显式 phases（部署冷启动）或按 flow 线性展开（训练/评测）。 */
+function cyclePhases(cycle: (typeof DEMO_CYCLES)[number]): ReadonlyArray<DemoPhase> {
+  return cycle.phases ?? linearPhases(cycle.flow, cycle.result)
+}
+
 const DEMO_STEP_MS = 1100
 const DEMO_HOLD_MS = 4000
+/** 冷启动唤醒段的压缩读秒：真机 Retry-After 是 5s，演示压到 ~3s（5→1，步进 650ms）。 */
+const DEMO_WAKE_FROM = 5
+const DEMO_WAKE_TICK_MS = 650
 
 // 大标题字体栈 — Geist（latin 展示体）后显式接 CJK：zh 字形不再落到无配对的
 // system-ui（中英混排字重跳变），与 index.css :lang(zh) 的标题配对同族。
@@ -160,17 +206,24 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
   const [cycleIdx, setCycleIdx] = useState(0)
   const [step, setStep] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [wakeSec, setWakeSec] = useState(DEMO_WAKE_FROM)
   const [prefersReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   const cycle = DEMO_CYCLES[cycleIdx % DEMO_CYCLES.length]!
-  const state = cycle.flow[Math.min(step, cycle.flow.length - 1)] ?? cycle.flow[0]!
-  const done = step >= cycle.flow.length - 1
-  const stateLabel = humanStateLabel(state, { t, domain: cycle.domain }).label
+  const phases = cyclePhases(cycle)
+  const phase = phases[Math.min(step, phases.length - 1)]!
+  const done = step >= phases.length - 1
+  const stateLabel = humanStateLabel(phase.state, { t, domain: cycle.domain }).label
+  // 步进点按 lifecycle flow 走；cold_starting 不在 flow 里（aux 态）→ 全部点亮、
+  // 末点改脉冲（部署已在，正在唤醒），与徽章的「正在唤醒」同一叙事。
+  const flowIdx = cycle.flow.indexOf(phase.state)
+  const wakingDots = flowIdx === -1
+  const waking = phase.state === 'cold_starting'
 
   useEffect(() => {
     if (prefersReduced) {
       setCycleIdx(0)
-      setStep(DEMO_CYCLES[0]!.flow.length - 1)
+      setStep(cyclePhases(DEMO_CYCLES[0]!).length - 1)
       return
     }
     setCycleIdx(0)
@@ -181,15 +234,28 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
   useEffect(() => {
     if (prefersReduced || paused) return
     const id = window.setTimeout(() => {
-      if (step < cycle.flow.length - 1) {
+      if (step < phases.length - 1) {
         setStep(step + 1)
       } else {
         setStep(0)
         setCycleIdx((c) => c + 1)
       }
-    }, done ? DEMO_HOLD_MS : DEMO_STEP_MS)
+    }, done ? DEMO_HOLD_MS : (phase.holdMs ?? DEMO_STEP_MS))
     return () => window.clearTimeout(id)
-  }, [step, cycle.flow.length, done, paused, prefersReduced])
+  }, [step, phases.length, done, paused, prefersReduced, phase.holdMs])
+
+  // 唤醒读秒 —— 把 Retry-After: 5 演成可数的倒计时；暂停时随 effect 清掉，恢复即重走
+  useEffect(() => {
+    if (!waking || prefersReduced || paused) return
+    let s = DEMO_WAKE_FROM
+    setWakeSec(s)
+    const id = window.setInterval(() => {
+      s -= 1
+      setWakeSec(Math.max(s, 1))
+      if (s <= 1) window.clearInterval(id)
+    }, DEMO_WAKE_TICK_MS)
+    return () => window.clearInterval(id)
+  }, [waking, prefersReduced, paused])
 
   const handleReplay = () => {
     setCycleIdx(0)
@@ -207,21 +273,21 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
           <span className="text-enterprise-muted">{t(cycle.crumbKey)}</span>
           <span className="text-enterprise-subtle">/</span>
           <span className="font-medium text-enterprise-text">{cycle.name}</span>
-          <span key={state} className={`ml-auto inline-flex items-center ${done ? 'landing-stamp' : ''}`}>
-            <Badge variant={stateBadge(state, cycle.domain)} className="font-mono text-xs">{stateLabel}</Badge>
+          <span key={phase.state} className={`ml-auto inline-flex items-center ${done ? 'landing-stamp' : ''}`}>
+            <Badge variant={stateBadge(phase.state, cycle.domain)} className="font-mono text-xs">{stateLabel}</Badge>
           </span>
         </div>
 
-        {/* 极简步进：圆点 + 连接线 —— 点数即步骤数，当前状态由徽章表达 */}
+        {/* 极简步进：圆点 + 连接线 —— 点数即 lifecycle 步数（aux 态全亮脉冲），当前状态由徽章表达 */}
         <div className="mt-4 flex items-center gap-1.5">
           {cycle.flow.map((s, i) => {
-            const reached = i <= step
+            const reached = wakingDots || i <= flowIdx
             const isLast = i === cycle.flow.length - 1
-            const active = i === step && !done
+            const active = (wakingDots ? isLast : i === flowIdx) && !done
             return (
               <Fragment key={s}>
                 {i > 0 ? <span className={`h-px min-w-2 flex-1 transition-colors duration-500 ${reached ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} /> : null}
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${reached ? (isLast ? 'bg-enterprise-success' : 'bg-enterprise-indigo') : 'bg-enterprise-border'} ${active ? 'landing-status-pulse' : ''}`} />
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${reached ? (isLast && !wakingDots ? 'bg-enterprise-success' : 'bg-enterprise-indigo') : 'bg-enterprise-border'} ${active ? 'landing-status-pulse' : ''}`} />
               </Fragment>
             )
           })}
@@ -229,12 +295,14 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
 
         <p className="mt-4 font-mono text-xs text-enterprise-muted">{t(`landing.hero.demo.${cycle.specsKey}`)}</p>
 
-        {/* 结果块 —— 终态揭示；固定高避免布局跳动 */}
+        {/* 结果块 —— 按剧本相位亮行（请求 → 503 唤醒 → 200）；固定高避免布局跳动 */}
         <div className="mt-3 flex h-[76px] flex-col justify-center border-t border-enterprise-border pt-3 font-mono text-xs">
-          {done ? (
-            <div className="landing-fade-in">
-              {cycle.result.map((row, i) => (
-                <div key={row.key} className={`${row.cls} ${i > 0 ? 'mt-1' : ''}`}>{t(`landing.hero.demo.${row.key}`)}</div>
+          {phase.lines ? (
+            <div key={step} className="landing-fade-in">
+              {phase.lines.map((row, i) => (
+                <div key={row.key} className={`${row.cls} ${i > 0 ? 'mt-1' : ''}`}>
+                  {row.sec ? t(`landing.hero.demo.${row.key}`, { sec: wakeSec }) : t(`landing.hero.demo.${row.key}`)}
+                </div>
               ))}
             </div>
           ) : (
