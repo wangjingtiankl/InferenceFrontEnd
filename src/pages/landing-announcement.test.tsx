@@ -41,7 +41,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
 vi.mock('@/components/StreamAmbience', () => ({ StreamAmbience: () => null }))
 vi.mock('@/components/Starfield', () => ({ Starfield: () => null }))
 vi.mock('@/components/Aurora', () => ({ Aurora: () => null }))
-vi.mock('@/components/TickerTape', () => ({ TickerTape: () => null }))
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))
