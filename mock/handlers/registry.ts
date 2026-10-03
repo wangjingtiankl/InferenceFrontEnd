@@ -137,8 +137,43 @@ export const registryRoutes: Route[] = [
       const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
       if (!model) return
       const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['manifestUri'])) return
+      // Two accepted bodies (frontend-contract §7.1 — the console sends the
+      // first: it cannot mint a manifestUri before the version id exists, the
+      // real backend assembles the manifest server-side from the uploaded blob
+      // list):
+      //   { blobs: [{sha256, size, originalPath}] } — manifest assembled here
+      //   { manifestUri } — explicit pre-staged manifest (hub/ops path)
+      const rawBlobs = Array.isArray(b.blobs) ? (b.blobs as unknown[]) : null
+      const explicitUri = typeof b.manifestUri === 'string' && b.manifestUri ? b.manifestUri : null
+      if ((!rawBlobs || rawBlobs.length === 0) && !explicitUri) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Provide blobs:[{sha256,size,originalPath}] or an explicit manifestUri')
+        return
+      }
+      const blobRows: Array<{ sha256: string; size: number; originalPath: string }> = []
+      if (rawBlobs) {
+        for (const raw of rawBlobs) {
+          const row = (raw ?? {}) as Record<string, unknown>
+          const sha = typeof row.sha256 === 'string' ? row.sha256 : ''
+          if (!/^[a-f0-9]{64}$/.test(sha)) {
+            fail(ctx, 400, 'core.INVALID_ARGUMENT', 'blobs[].sha256 must be 64 lowercase hex chars', { param: 'blobs' })
+            return
+          }
+          // Mirror backend semantics: the manifest is assembled from storage —
+          // an unknown blob means the upload flow's PUT/complete leg never ran.
+          const stored = ctx.db.blobs.get(sha)
+          if (!stored) {
+            fail(ctx, 404, 'artifact-storage.BLOB_NOT_FOUND', `Blob ${sha} not PUT yet — complete the upload before creating the version`)
+            return
+          }
+          blobRows.push({
+            sha256: sha,
+            size: Number(row.size) || stored.sizeBytes,
+            originalPath: typeof row.originalPath === 'string' ? row.originalPath : '',
+          })
+        }
+      }
       const siblings = ctx.db.versions.filter((v) => v.modelId === model.id)
+      const versionNumber = siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1
       const now = isoNow(ctx.db.now)
       // Detection runs synchronously (composition with detectionDeps): version is
       // born `available` with detectionResult filled, per the real module.
@@ -146,11 +181,11 @@ export const registryRoutes: Route[] = [
         id: newId('ver'),
         orgId: org.orgId,
         modelId: model.id,
-        versionNumber: siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1,
+        versionNumber,
         tag: typeof b.tag === 'string' ? b.tag : null,
         lifecycleState: 'available',
         visibility: 'private',
-        manifestUri: String(b.manifestUri),
+        manifestUri: explicitUri ?? `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
         detectionResult: detectFromName(model.name),
         lineageType: b.lineageType === 'fine_tune' || b.lineageType === 'quantize' ? b.lineageType : 'upload',
         parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,

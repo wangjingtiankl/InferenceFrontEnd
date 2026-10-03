@@ -16,6 +16,16 @@ export type ContractBalance = components['schemas']['ContractBalance']
 export type ContractBalanceEntry = components['schemas']['ContractBalanceEntry']
 export type CreateOrderInput = components['schemas']['CreateContractOrderInput']
 
+/**
+ * Credit-side classification (dogfood #6 — a promo grant must not render as a
+ * paid top-up). Additive wire field the mock already carries; the backend's
+ * openapi.yaml has not backfilled it yet, so it hangs off the generated schema
+ * as an intersection instead of a hand edit. Rows without `kind` fall back to
+ * the plain credit label.
+ */
+export type ContractBalanceEntryKind = 'topup' | 'order-payment' | 'grant'
+export type ContractBalanceEntryView = ContractBalanceEntry & { kind?: ContractBalanceEntryKind }
+
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 // Entries nest under 'balance' so the `balance` prefix refreshes the ledger too.
 export const contractsKeys = {
@@ -52,7 +62,8 @@ export async function fetchBalance(orgId: string): Promise<ContractBalance | nul
   return (await apiFetch<{ balance: ContractBalance | null }>('/balances', { orgId })).balance
 }
 
-/** GET /balances/:balanceId/entries — ledger, newest first (credit|debit). */
-export async function fetchBalanceEntries(orgId: string, balanceId: string): Promise<ContractBalanceEntry[]> {
-  return (await apiFetch<{ entries: ContractBalanceEntry[] }>(`/balances/${balanceId}/entries`, { orgId })).entries
+/** GET /balances/:balanceId/entries — ledger, newest first (credit|debit;
+ *  credits may carry a `kind` classification, see ContractBalanceEntryView). */
+export async function fetchBalanceEntries(orgId: string, balanceId: string): Promise<ContractBalanceEntryView[]> {
+  return (await apiFetch<{ entries: ContractBalanceEntryView[] }>(`/balances/${balanceId}/entries`, { orgId })).entries
 }

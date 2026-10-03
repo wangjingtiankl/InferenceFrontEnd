@@ -14,7 +14,7 @@ import {
   createOrder,
   cancelOrder,
 } from '@/lib/resources/contracts'
-import type { ContractOrder, ContractBalanceEntry, CreateOrderInput } from '@/lib/resources/contracts'
+import type { ContractOrder, ContractBalanceEntryView, CreateOrderInput } from '@/lib/resources/contracts'
 import { ORDER_ACTIONABLE_STATES, isOrderTerminal } from '@/lib/states'
 import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
@@ -274,11 +274,19 @@ export function Contracts() {
     },
   ]
 
-  const entryColumns: Column<ContractBalanceEntry>[] = [
+  const entryColumns: Column<ContractBalanceEntryView>[] = [
     {
       id: 'direction',
       header: t('contracts.entries.direction'),
-      cell: (en) => <span className="text-enterprise-text">{t(`contracts.entries.${en.direction}`)}</span>,
+      // Credit 三分：赠送 (grant) / 合同回款 (order-payment) / 充值 (topup)。
+      // kind 缺席（旧后端未下发）时保持原充值标签，不得把回款/赠送读成充值。
+      cell: (en) => (
+        <span className="text-enterprise-text">
+          {en.direction === 'credit'
+            ? t(`contracts.entries.${en.kind === 'grant' || en.kind === 'order-payment' ? en.kind : 'credit'}`)
+            : t('contracts.entries.debit')}
+        </span>
+      ),
     },
     {
       id: 'amount',
@@ -469,7 +477,7 @@ export function Contracts() {
                     <Skeleton variant="shimmer" className="h-4 w-3/4" />
                   </div>
                 ) : (entries.data ?? []).length > 0 ? (
-                  <Table<ContractBalanceEntry>
+                  <Table<ContractBalanceEntryView>
                     caption={t('contracts.entries.caption')}
                     ariaLabel={t('contracts.entries.caption')}
                     columns={entryColumns}

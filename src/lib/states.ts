@@ -176,5 +176,10 @@ export function isOrderTerminal(state: ContractOrderState): boolean {
  * Deployment states from which /v1/* inference may stream. Historical
  * page-local set copied verbatim — note `available` is a *version* lifecycle
  * value that was always part of this gate, not a deployment state.
+ *
+ * `scaled_to_zero` IS selectable: the gateway answers the first call with
+ * 503 COLD_START_IN_PROGRESS + Retry-After and flips the row to
+ * cold_starting→ready, and request-policy (§4.3) holds and retries exactly
+ * once — "调用即唤醒" only works if the UI offers the row.
  */
-export const STREAMABLE_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'available', 'cold_starting'])
+export const STREAMABLE_STATES: ReadonlySet<string> = new Set<string>(['ready', 'idle', 'scaled_to_zero', 'available', 'cold_starting'])

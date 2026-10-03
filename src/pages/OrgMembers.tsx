@@ -205,14 +205,15 @@ export function OrgMembers() {
       </Badge>
     )
 
-  /** 移除是破坏性操作 — 危险样式 + ConfirmDialog 二次确认；禁用原因挂在包裹 span 的 title 上（disabled button 不触发鼠标事件）。 */
+  /** 移除是破坏性操作 — 危险样式 + ConfirmDialog 二次确认。被闸门拦下的行
+   *  （owner 锁定 / 自己）干脆不渲染按钮：禁用按钮仍会被读成"可点但没反应"
+   *  （dogfood #7），锁定原因保留在角色徽标的 title 上。 */
   const removeButton = (m: OrgMember, className?: string) => {
-    const reason = removeBlockReason(m)
-    const btn = (
+    if (removeBlockReason(m)) return null
+    return (
       <Button
         variant="destructive"
         size="sm"
-        disabled={!!reason}
         onClick={() => {
           setConfirmRemove(m)
         }}
@@ -220,13 +221,6 @@ export function OrgMembers() {
       >
         {t('members.remove')}
       </Button>
-    )
-    return reason ? (
-      <span title={reason} className="inline-flex">
-        {btn}
-      </span>
-    ) : (
-      btn
     )
   }
 

@@ -73,6 +73,18 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       const session = cookies['session'] ? db.sessions.get(cookies['session']) : undefined
       const user = session && session.expiresAt > db.now() ? (db.users.find((u) => u.id === session.userId) ?? null) : null
 
+      // Session gate (frontend-contract §2 parity): every non-public route
+      // requires a live session — an anonymous curl used to read /models or
+      // /api-keys straight off the mock, where the real backend answers
+      // 401 auth.UNAUTHENTICATED. Routes flagged `public` opt out: /ready
+      // /health, /auth/*, the announcements board, and /v1/* (gateway routes
+      // do their own Bearer sk-* auth). The blob sinks above stay cookie-less
+      // by design — they are the presigned-PUT legs.
+      if (!match.route.public && !user) {
+        fail({ req, res } as Ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+        return
+      }
+
       // requestIdMiddleware parity: every /v1/* response carries x-request-id,
       // and gateway errors echo it back as error.request_id.
       const requestId = pathname.startsWith('/v1/')

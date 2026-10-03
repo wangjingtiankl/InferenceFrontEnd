@@ -907,6 +907,8 @@
     "polling": "updating · {{seconds}}s",
     "pollingAria": "Updating every {{seconds}} seconds",
     "idle": "Idle",
+    "monitorIdle": "monitor standby",
+    "pollPillHint": "This pill is the page's poll status, not the deployment state — the lifecycle badge is the source of truth",
     "modelFieldHint": "The deployment name is the model field for inference requests",
     "details": {
       "title": "Details",
@@ -1853,7 +1855,9 @@
       "kindAll": "All kinds",
       "kinds": {
         "request": "Request",
-        "occupancy_cycle": "Occupancy cycle"
+        "occupancy_cycle": "Occupancy cycle",
+        "media_job": "Media job",
+        "catalog_token": "Catalog tokens"
       },
       "coldStart": "cold start",
       "deploymentPlaceholder": "deployment id…",
@@ -1862,6 +1866,7 @@
       "partialWindow": "Detail lines exist only from {{from}} — earlier usage has no per-unit rows, so this list understates the period total.",
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
+      "tokens": "tokens: {{tokens}}",
       "cols": {
         "billedAt": "Billed at",
         "kind": "Kind",
@@ -2594,6 +2599,8 @@
       "meterKey": "Meter",
       "at": "At",
       "credit": "credit",
+      "grant": "grant",
+      "order-payment": "receipt",
       "debit": "debit"
     },
     "createTitle": "Record contract order",

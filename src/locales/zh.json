@@ -907,6 +907,8 @@
     "polling": "更新中 · {{seconds}}秒",
     "pollingAria": "每 {{seconds}} 秒更新",
     "idle": "空闲",
+    "monitorIdle": "监控待机",
+    "pollPillHint": "这是页面轮询状态，不是部署状态 —— 生命周期以状态徽标为准",
     "modelFieldHint": "部署名称即推理请求中的 model 字段",
     "details": {
       "title": "详情",
@@ -1853,7 +1855,9 @@
       "kindAll": "全部类型",
       "kinds": {
         "request": "请求",
-        "occupancy_cycle": "占用周期"
+        "occupancy_cycle": "占用周期",
+        "media_job": "媒体作业",
+        "catalog_token": "目录 Token"
       },
       "coldStart": "冷启动",
       "deploymentPlaceholder": "部署 ID…",
@@ -1862,6 +1866,7 @@
       "partialWindow": "明细行仅从 {{from}} 起存在 — 更早的用量没有逐单元记录，此列表会低估该区间总额。",
       "forwardPass": "前向 {{seconds}}s",
       "cycleBreakdown": "冷启动 {{cold}}s · 空闲 {{idle}}s",
+      "tokens": "Tokens: {{tokens}}",
       "cols": {
         "billedAt": "计费时间",
         "kind": "类型",
@@ -2594,6 +2599,8 @@
       "meterKey": "计量项",
       "at": "时间",
       "credit": "充值",
+      "grant": "赠送",
+      "order-payment": "回款",
       "debit": "扣减"
     },
     "createTitle": "录入合同订单",

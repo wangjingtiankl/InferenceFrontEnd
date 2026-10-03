@@ -1,6 +1,12 @@
 // Deterministic demo seed — mirrors the prod narrative in frontend-quickstart.md:
 // org "acme", user test@example.com / Test1234!, model qwen-test (available),
 // ready deployment "qwen-test" (warm), plus entities to exercise every state.
+//
+// The demo user ALSO carries a verified phone (+86 13900139000): phone OTP is
+// the only UI login path (email forms are dormant behind ENABLE_EMAIL_*), and
+// user-scoped seeds (notifications inbox) must stay reachable through it.
+// 13800138000 stays UNREGISTERED on purpose — mock/phone.test.ts uses it for
+// the 404 USER_NOT_FOUND path.
 
 import {
   createDb,
@@ -17,6 +23,8 @@ import { buildEvalReport } from './machines'
 export const DEMO = {
   email: 'test@example.com',
   password: 'Test1234!',
+  phone: '13900139000',
+  phoneE164: '+8613900139000',
   orgName: 'acme',
   apiKey: 'sk-demo-0123456789abcdef0123456789abcdef',
   deploymentName: 'qwen-test',
@@ -33,6 +41,7 @@ export function seedDb(now: () => number = Date.now): Db {
     email: DEMO.email,
     name: 'Test User',
     password: DEMO.password,
+    phone: DEMO.phoneE164, // phone-OTP login lands on the SAME account — all seeds reachable
     createdAt: iso(t0),
   })
   db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
@@ -718,6 +727,7 @@ export function seedDb(now: () => number = Date.now): Db {
       orgId: ORG,
       balanceId: 'bal_acme00000000000000',
       direction: 'credit',
+      kind: 'order-payment', // receipt, not a wallet top-up — the ledger labels it 回款
       amountCents: 5_000_000,
       meterKey: null,
       idempotencyKey: 'order-payment:ord_prepaysettled0000000:prepay-confirm',
@@ -728,6 +738,7 @@ export function seedDb(now: () => number = Date.now): Db {
       orgId: ORG,
       balanceId: 'bal_acme00000000000000',
       direction: 'credit',
+      kind: 'order-payment',
       amountCents: 4_000_000,
       meterKey: null,
       idempotencyKey: 'order-payment:ord_termsconfirmed000000:bank-20260915-001',

@@ -89,14 +89,19 @@ export type DeploymentTimelineEvent = NonNullable<DeploymentTimeline['events']>[
 // reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
 export type InferenceBillingLine = {
   id: string
-  /** Billed-unit kind: one request charge, one cycle cold+idle increment, or
-  //  one async media job (backend media phase-2). */
-  kind: 'request' | 'occupancy_cycle' | 'media_job'
+  /** Billed-unit kind: one request charge, one cycle cold+idle increment, one
+  //  async media job (backend media phase-2), or one catalog token charge
+  //  (ADR-0041 Track A). */
+  kind: 'request' | 'occupancy_cycle' | 'media_job' | 'catalog_token'
   deploymentId: string
-  /** Gateway-issued request id (kind='request'). */
+  /** Gateway-issued request id (kind='request' | 'catalog_token'). */
   requestId: string | null
   /** Deployment cycle id (kind='occupancy_cycle'). */
   cycleId: string | null
+  /** Runtime-side media job id (kind='media_job'). */
+  jobId: string | null
+  /** Catalog entry billed (kind='catalog_token'); null for the GPU kinds. */
+  modelKey: string | null
   gpuType: string
   gpuCount: number
   /** Metered GPU-seconds for this unit. */
@@ -106,6 +111,8 @@ export type InferenceBillingLine = {
   isColdStart: boolean
   /** Raw forward-pass seconds (kind='request'; the floor explains billed > raw). */
   forwardPassSeconds: number | null
+  /** Prompt+completion tokens billed (kind='catalog_token'); null for the GPU kinds. */
+  totalTokens: number | null
   /** Cycle breakdown (kind='occupancy_cycle'). */
   coldStartSeconds: number | null
   activeSeconds: number | null

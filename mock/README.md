@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-01
-verified-against: 023e161a2afdbb7ce79e56e31a623a209ba75060
+last-verified: 2026-10-02
+verified-against: cc3a8cdb0d9c75409042a4cfbed20cef8cea8fe6
 agent-audience: context
 ---
 
@@ -22,9 +22,10 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 
 | What | Value |
 |---|---|
-| Login | `test@example.com` / `Test1234!` (owner); `alice@example.com` / `Test1234!` (member — gives `/members` a non-owner row) |
+| Login (UI path) | 手机号 `13900139000` + SMS OTP — the mock has no SMS channel, so `send-code` answers `devCode` and `PhoneAuthForm` displays it. This is the **same account** as `test@example.com` / `Test1234!` (owner), so every user-scoped seed (notifications inbox, …) is reachable. The email forms are dormant (`ENABLE_EMAIL_LOGIN/REGISTER = false`) but the credentials still work over the API. `13800138000` stays deliberately UNREGISTERED — `mock/phone.test.ts` uses it for the 404 `USER_NOT_FOUND` path. |
 | Org | `acme` (`org_acme000000000000000000`) |
 | API key (plaintext) | `sk-demo-0123456789abcdef0123456789abcdef` |
+| Alice (second member) | `alice@example.com` / `Test1234!` (member — gives `/members` a non-owner row; no session until signed in) |
 | Deployment `qwen-test` | `ready`, warm — stream immediately |
 | Deployment `llama-cold` | `scaled_to_zero` — inference triggers the 503 cold-start flow |
 | Deployment `failed-demo` | `failed` terminal state |
@@ -39,7 +40,7 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 
 ## Demo triggers
 
-- **Cold start**: run inference against `llama-cold` → `503 COLD_START_IN_PROGRESS` + `Retry-After: 5`; the deployment turns ready after ~4s so the Playground's automatic retry succeeds. Deployments also cycle `ready → idle → scaling_down → scaled_to_zero` over ~10 minutes, so cold starts recur naturally.
+- **Cold start**: run inference against `llama-cold` → `503 COLD_START_IN_PROGRESS` + `Retry-After: 5`; the deployment turns ready after ~4s so the Playground's automatic retry succeeds. The Playground lists `scaled_to_zero` rows as selectable（"休眠中 · 调用即唤醒"）— the 503 → hold → single-retry path (§4.3) is live UI, not curl-only. Deployments also cycle `ready → idle → scaling_down → scaled_to_zero` over ~10 minutes, so cold starts recur naturally.
 - **Rate limit**: put `/429` (or `/quota`) in the prompt → `429 TOKEN_RATE_LIMITED` (resp. `QUOTA_EXCEEDED`) + `Retry-After: 8`.
 - **Referral binding** (ADR-0042 — the unconditional launch grant is retired): an invite link `/?ref=<inviter org id>` stores a pending code, and the console POSTs `/acquisition/referral-bind` once on the org's first authenticated interaction → `bound:true, reason:"bound"`; later calls answer `reason:"existing"`, and `self_referral`/`unknown_inviter` are 200 decisions too. `GET /acquisition/referral` reports the org's state. First-top-up match and the ¥20/¥20 referral pair are backend-issued — the mock never mints grant rows itself (the top-up credits the paid balance only); seed `creditGrants` directly to demo the 赠送额度 line.
 - **Wallet top-up**: Billing → top-up → `POST /billing/topup` validates the ¥10..¥50,000 window and answers `201 {checkout:{sessionId,url,customerId}}` with a same-origin `url` (`/billing?topup=success`), so the console's `safeCheckoutTarget` allows the redirect; the mock settles the trade instantly (see deviations) so the balance poll shows the credit on return.
@@ -56,6 +57,9 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 - `/v1/messages` non-stream is Anthropic-shaped; its **stream leg forwards OpenAI `chat.chunk` frames** like the real backend (`translateResponse` only runs non-stream) — no `message_start`/`content_block_delta` events exist on the wire.
 - State machines: deployment 9-state (§6.1) and training 10-state (§6.2) per `frontend-contract.md`, with compressed dwell times (`mock/db.ts:TIMINGS`); every deployment row — paygo creates included — carries the ADR-0041 billing surface `billingMode`/`keepWarm`/`reservedUntil` (backend `deploymentSchema` requires them); versions validate `validating→available` in 6s with detection filled.
 - Org isolation: cross-org reads return 404 with the domain code, same as missing.
+- Auth: every non-public prefix requires a live session cookie — an anonymous call answers `401 auth.UNAUTHENTICATED` (the real backend's `requireUser`), enforced once at the middleware gate, not per handler. Carve-outs: `/ready` `/health`, `/auth/*`, `GET /announcements` (the landing page reads it pre-auth), and `/v1/*` (Bearer `sk-*` only — the cookie is never consulted). The `/__mock/blob*` sinks stay cookie-less: they are the presigned-PUT legs.
+- Version create (`POST /models/:m/versions`) accepts both real wire bodies: the console's `{blobs:[{sha256,size,originalPath}]}` — the manifest is assembled server-side at `models/{org}/{model}/{n}/manifest.json`, and an unknown blob answers `404 artifact-storage.BLOB_NOT_FOUND` (the upload's PUT/complete leg never ran) — and an explicit `{manifestUri}` for pre-staged manifests.
+- Wallet ledger credits carry a reconciliation `kind` — `topup` (paid wallet funding), `order-payment` (contract receipt), `grant` (promotional) — so the console can render 赠送/回款 instead of reading every credit as 充值 (additive field; rows without it fall back to the plain credit label).
 - Contract orders: no `plan`/`reservationId` — the backend's order schema carries neither. Inference billing lines accept `kind: request|occupancy_cycle|media_job`.
 - Counts: list endpoints (`/models` `/datasets` `/training/jobs` `/eval/runs` `/deployments`) emit `total` — the full org-scoped count honoring the same filters, not capped by `limit` — and `/notifications/inbox*` emits `unreadTotal` (two seeded notices are unread — the `billing.pool_reminder` row plus one more — so the bell badge shows 2).
 
@@ -70,7 +74,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 
 `/v1/images|audio|video/generations` + the video-job poll route (media phase-2 — the console doesn't call them yet), the requests/minute limiter, `413 PAYLOAD_TOO_LARGE`, `402 RESERVATION_EXPIRED`, 503 `catalog.MODEL_PROVISIONING`/`MODEL_UNAVAILABLE`, scope 403s, and organic `failed` transitions (mock deployments only fail via the seeded `failed-demo` row). Operator-gated `/admin/*` 403s are not modeled — any signed-in user is an operator. Former mock-only `/audit` and `/webhooks` stubs are removed: neither route exists upstream (webhook CRUD lives at `/observability/sla-webhook`).
 
-Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body, `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org — and `POST /sizing/quote` carries the ADR-0036 card-hour shape). 2026-10-01 audit round: `POST /billing/topup` + the serverless pair implemented (they were ADR-0041 gaps the console calls), api-key list/create/revoke trimmed to the exact backend wire (`keyPrefix` only — the old dual `prefix` field was masking a real-backend display gap), gateway 401 moved to the SaasKit envelope, `/v1/messages` streaming aligned to OpenAI chunk forwarding, and contract orders dropped their phantom `plan`/`reservationId`.
+Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), `POST /sizing/plan` takes only the real `{detection, gpuCatalog, overrides?}` body, `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org — and `POST /sizing/quote` carries the ADR-0036 card-hour shape). 2026-10-01 audit round: `POST /billing/topup` + the serverless pair implemented (they were ADR-0041 gaps the console calls), api-key list/create/revoke trimmed to the exact backend wire (`keyPrefix` only — the old dual `prefix` field was masking a real-backend display gap), gateway 401 moved to the SaasKit envelope, `/v1/messages` streaming aligned to OpenAI chunk forwarding, and contract orders dropped their phantom `plan`/`reservationId`. 2026-10-02 dogfood round: middleware-level session enforcement (previously anonymous curls read org data), version-create accepts the console's `blobs` body with server-side manifest assembly, balance-ledger credits gained the reconciliation `kind`, and the demo user gained a phone-OTP identity so the phone-only UI login reaches the acme seeds.
 
 ## Layout
 

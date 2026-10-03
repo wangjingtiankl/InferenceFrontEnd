@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
@@ -34,6 +35,12 @@ export function DeploymentDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
+  // Hook-order safety: useOrgGuard runs unconditionally and its node renders
+  // only after ALL hooks below — a deep link arriving before the org store
+  // rehydrates used to short-circuit past useOrgMutation, and the hook count
+  // grew on the next render ("Rendered more hooks than during the previous
+  // render", caught by RouteErrorBoundary). Same pattern as ModelDetail.
+  const orgGuard = useOrgGuard({ titleKey: 'deploymentDetail.selectOrg', illustration: 'deployments', className: 'p-4' })
   const qc = useQueryClient()
   const { toast } = useToast()
   // Track B renewal state — a renew debits the wallet up front (ConfirmDialog).
@@ -67,10 +74,29 @@ export function DeploymentDetail() {
     },
   )
 
-  if (!activeOrgId)
+  const d: Deployment | undefined = q.data as Deployment | undefined
+  const renew = useOrgMutation(
+    // Track B renew is CAS on reservedUntil — pass the observed expiry so a
+    // stale view answers 409 (refetch) instead of silently double-extending.
+    (orgId, duration: ReservedDuration) =>
+      renewReservedDeployment(orgId, id ?? '', duration, (d as ReservedDeployment).reservedUntil ?? ''),
+    {
+      onSuccess: () => {
+        setRenewConfirm(false)
+        void qc.invalidateQueries({ queryKey: deploymentsKeys.detail(id ?? '')(activeOrgId) })
+        toast({ variant: 'success', title: t('deploymentDetail.reserved.renewedTitle'), description: t('deploymentDetail.reserved.renewedDesc') })
+      },
+      onError: (e: unknown) => {
+        setRenewConfirm(false)
+        toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: formatApiError(e, t('deploymentDetail.reserved.renewFailed')) })
+      },
+    },
+  )
+
+  if (orgGuard.state !== 'ready' || !activeOrgId)
     return (
       <BlueprintShell>
-        <div className="p-4 text-sm text-enterprise-muted">{t('deploymentDetail.selectOrg')}</div>
+        {orgGuard.node}
       </BlueprintShell>
     )
   if (q.isLoading)
@@ -117,25 +143,6 @@ export function DeploymentDetail() {
       </BlueprintShell>
     )
   }
-
-  const d: Deployment | undefined = q.data as Deployment | undefined
-  const renew = useOrgMutation(
-    // Track B renew is CAS on reservedUntil — pass the observed expiry so a
-    // stale view answers 409 (refetch) instead of silently double-extending.
-    (orgId, duration: ReservedDuration) =>
-      renewReservedDeployment(orgId, id ?? '', duration, (d as ReservedDeployment).reservedUntil ?? ''),
-    {
-      onSuccess: () => {
-        setRenewConfirm(false)
-        void qc.invalidateQueries({ queryKey: deploymentsKeys.detail(id ?? '')(activeOrgId) })
-        toast({ variant: 'success', title: t('deploymentDetail.reserved.renewedTitle'), description: t('deploymentDetail.reserved.renewedDesc') })
-      },
-      onError: (e: unknown) => {
-        setRenewConfirm(false)
-        toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: formatApiError(e, t('deploymentDetail.reserved.renewFailed')) })
-      },
-    },
-  )
 
   if (!d) {
     return (
@@ -184,10 +191,17 @@ export function DeploymentDetail() {
   // (javascript:, data:, …) degrades to inert muted text at the same spot.
   const endpointHref = d.endpointUrl ? safeHttpUrl(d.endpointUrl) : null
 
+  // Poll-status pill — deliberately NOT a second state display: the badge in
+  // the header is the deployment lifecycle, this pill only says whether the
+  // 5s poll loop is live. Copy + tooltip keep the two apart (#8 dogfood note).
   const pollPill = (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted" role="status">
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted"
+      role="status"
+      title={t('deploymentDetail.pollPillHint')}
+    >
       <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
-      <span className="text-center">{isPolling ? t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
+      <span className="text-center">{isPolling ? t('deploymentDetail.polling', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.monitorIdle')}</span>
     </span>
   )
 
@@ -216,7 +230,7 @@ export function DeploymentDetail() {
             <CopyableId id={d.id} len={8} />
           </span>
           <span className="ml-auto">{pollPill}</span>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.idle')}</span>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">{isPolling ? t('deploymentDetail.pollingAria', { seconds: DEPLOYMENT_POLL_MS / 1000 }) : t('deploymentDetail.monitorIdle')}</span>
           <p className="w-full text-xs text-enterprise-muted">{t('deploymentDetail.modelFieldHint')}</p>
         </div>
 
@@ -303,7 +317,7 @@ export function DeploymentDetail() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 to={`/playground?deployment=${encodeURIComponent(d.name)}`}
-                className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${['ready', 'idle'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
+                className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none ${['ready', 'idle', 'scaled_to_zero'].includes(d.state) ? 'bg-enterprise-indigo text-white shadow-none hover:bg-enterprise-strong' : 'border border-enterprise-border bg-enterprise-surface text-enterprise-muted cursor-not-allowed opacity-50'}`}
               >
                 {t('deploymentDetail.playground')}
               </Link>

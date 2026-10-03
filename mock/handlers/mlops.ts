@@ -649,6 +649,7 @@ export const mlopsRoutes: Route[] = [
           orgId: org.orgId,
           balanceId: balance.id,
           direction: 'credit',
+          kind: 'topup', // paid wallet funding — distinct from order receipts and grants
           amountCents,
           meterKey: null,
           idempotencyKey,

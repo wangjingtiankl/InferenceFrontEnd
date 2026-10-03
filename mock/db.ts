@@ -348,11 +348,17 @@ export type ContractBalanceRow = {
 
 // contract_balance_entries mirror — credit from payment receipts
 // (idempotency key `order-payment:<orderId>:<reference>`), debit from drawdowns.
+// `kind` classifies the credit side for reconciliation (dogfood #6): a promo
+// grant must not render as a paid top-up. Debits are named by meterKey instead.
 export type ContractBalanceEntryRow = {
   id: string
   orgId: string
   balanceId: string
   direction: 'credit' | 'debit'
+  /** Credit-side classification — topup (wallet funding), order-payment
+   *  (contract receipt), grant (promotional). Optional: rows without it fall
+   *  back to the plain credit label on the console. */
+  kind?: 'topup' | 'order-payment' | 'grant'
   amountCents: number
   meterKey: string | null
   idempotencyKey: string

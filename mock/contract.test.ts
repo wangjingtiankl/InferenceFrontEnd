@@ -3,11 +3,13 @@
 // key the matching resource fetcher digs — the shape console pages consume.
 
 import { describe, expect, it } from 'vitest'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { peelEnvelope } from '../src/lib/transport'
 import { peelGpuCatalog } from '../src/lib/resources/gpu'
-import { callAsync, makeDb, demoCookie, DEMO, ORG } from './testkit'
-import { allRoutes } from './server'
+import { callAsync, makeDb, demoCookie, DEMO, ORG, FakeRes } from './testkit'
+import { allRoutes, createMockMiddleware } from './server'
 import { matchRoute } from './router'
+import type { Db } from './db'
 
 // What each resource fetcher does under the new contract: peelEnvelope strips
 // {success,data}; the fetcher then digs its endpoint's documented key. Siblings
@@ -361,6 +363,35 @@ describe('upload flow', () => {
     expect(version?.lifecycleState).toBe('available')
     expect(version?.detectionResult?.family).toBe('qwen')
   })
+
+  it('console blob body creates the version: manifestUri assembled server-side (dogfood #2)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const sha = 'c'.repeat(64)
+    // The console uploads first (PUT + complete registers the blob)…
+    db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 4096, refcount: 1, createdAt: new Date().toISOString() })
+    // …then sends exactly this body (ModelDetail.handleUploadAndCreate) — no manifestUri.
+    const created = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
+      cookie,
+      body: { blobs: [{ sha256: sha, size: 4096, originalPath: 'weights.safetensors' }], tag: 'blob-v', lineageType: 'upload' },
+    })
+    expect(created.res.statusCode).toBe(200)
+    const version = dig<{ versionNumber: number; manifestUri: string; lifecycleState: string }>(created.res.json(), 'version')
+    expect(version.versionNumber).toBe(3) // two seeded versions already exist
+    expect(version.manifestUri).toBe(`models/${ORG}/mdl_qwentest000000000000000/3/manifest.json`)
+    expect(version.lifecycleState).toBe('available')
+
+    // Neither leg → 400; an unknown blob means the upload leg never ran → 404,
+    // mirroring the backend's assemble-from-storage semantics.
+    const empty = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, { cookie, body: { tag: 'x' } })
+    expect(empty.res.statusCode).toBe(400)
+    const missing = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
+      cookie,
+      body: { blobs: [{ sha256: 'd'.repeat(64), size: 1, originalPath: 'w' }] },
+    })
+    expect(missing.res.statusCode).toBe(404)
+    expect((missing.res.json() as { error: { code: string } }).error.code).toBe('artifact-storage.BLOB_NOT_FOUND')
+  })
 })
 
 describe('serverless (ADR-0041)', () => {
@@ -560,11 +591,17 @@ describe('billing & observability', () => {
     // Relative url keeps the demo redirect same-origin (safeCheckoutTarget).
     expect(checkout.url).toBe('/billing?topup=success')
     expect(checkout.sessionId).toBeTruthy()
-    const after = dig<{ balance: { balanceCents: number } | null }>(
+    const after = dig<{ id: string; balanceCents: number } | null>(
       (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),
       'balance',
     )
     expect(after?.balanceCents).toBe(base + 1000_00)
+    // The credited ledger row classifies itself as paid funding (dogfood #6).
+    const topupEntries = dig<{ direction: string; kind?: string; idempotencyKey: string }[]>(
+      (await callAsync(db, 'GET', `/balances/${after!.id}/entries?orgId=${ORG}`, { cookie })).res.json(),
+      'entries',
+    )
+    expect(topupEntries.find((e) => e.idempotencyKey.startsWith('topup:'))?.kind).toBe('topup')
     // walletTopupCheckoutSchema bounds: amountCents outside ¥10..¥50,000 → 400.
     const bad = await callAsync(db, 'POST', `/billing/topup?orgId=${ORG}`, {
       cookie,
@@ -806,9 +843,12 @@ describe('contract settlement (ADR-0030)', () => {
     expect(bal.overdue).toBe(true)
 
     const { res: r2 } = await callAsync(db, 'GET', `/balances/${bal.id}/entries?orgId=${ORG}`, { cookie })
-    const entries = dig<{ direction: string; meterKey: string | null }[]>(r2.json(), 'entries')
+    const entries = dig<{ direction: string; meterKey: string | null; kind?: string }[]>(r2.json(), 'entries')
     expect(entries.length).toBe(3)
     expect(entries.some((e) => e.direction === 'debit' && e.meterKey === 'inference_gpu_seconds')).toBe(true)
+    // Credit-side classification (dogfood #6): contract receipts ride kind
+    // 'order-payment' so the console never renders them as wallet top-ups.
+    expect(entries.filter((e) => e.direction === 'credit').every((e) => e.kind === 'order-payment')).toBe(true)
   })
 
   // Confirm / record-payment / licence issuance moved to operator-only /admin
@@ -1099,5 +1139,59 @@ describe('notifications inbox (hub §8.3)', () => {
     const cookie = await demoCookie(db)
     const noOrg = await callAsync(db, 'GET', '/notifications/inbox', { cookie })
     expect(noOrg.res.statusCode).toBe(400)
+  })
+})
+
+describe('session enforcement (mock middleware — dogfood #5)', () => {
+  /** Drives the REAL middleware — testkit's call() builds ctx directly and
+   *  would bypass the gate. The fake req is an empty async-iterable so
+   *  readBody() terminates on the POST legs. */
+  async function mwCall(db: Db, method: string, path: string, opts: { cookie?: Record<string, string> } = {}) {
+    const res = new FakeRes()
+    const headers: Record<string, string> = {}
+    if (opts.cookie) headers.cookie = Object.entries(opts.cookie).map(([k, v]) => `${k}=${v}`).join('; ')
+    const req = {
+      method,
+      url: path,
+      headers,
+      [Symbol.asyncIterator]: async function* () {},
+    } as unknown as IncomingMessage
+    const middleware = createMockMiddleware(db)
+    try {
+      let passthrough = false
+      await middleware(req, res as unknown as ServerResponse, () => {
+        passthrough = true
+      })
+      return { res, passthrough }
+    } finally {
+      middleware.stop()
+    }
+  }
+
+  it('protected prefixes 401 auth.UNAUTHENTICATED without a session (real-backend parity)', async () => {
+    const db = makeDb().db
+    for (const path of [`/models?orgId=${ORG}`, `/api-keys?orgId=${ORG}`, `/deployments?orgId=${ORG}`, `/balances?orgId=${ORG}`, '/orgs']) {
+      const { res } = await mwCall(db, 'GET', path)
+      expect(res.statusCode, path).toBe(401)
+      expect(res.json()).toMatchObject({ success: false, error: { code: 'auth.UNAUTHENTICATED' } })
+    }
+  })
+
+  it('the demo session passes, and the public carve-outs stay open', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const models = await mwCall(db, 'GET', `/models?orgId=${ORG}`, { cookie })
+    expect(models.res.statusCode).toBe(200)
+    expect(models.passthrough).toBe(false)
+
+    for (const path of ['/ready', '/health', '/announcements']) {
+      const { res } = await mwCall(db, 'GET', path)
+      expect(res.statusCode, path).toBe(200)
+    }
+    // /v1/* is public at the gate — the gateway enforces its own Bearer sk-*
+    // auth and answers in its own dialect (SaasKit envelope, api-keys.* code).
+    const gw = await mwCall(db, 'POST', '/v1/chat/completions')
+    expect(gw.res.statusCode).toBe(401)
+    expect((gw.res.json() as { error?: { code?: string } }).error?.code).toBe('api-keys.KEY_MISSING')
   })
 })

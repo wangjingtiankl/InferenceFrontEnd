@@ -58,24 +58,32 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'deploymentId',
         header: t('billing.lines.cols.deployment'),
-        cell: (l) => <CopyableId id={l.deploymentId} len={8} />,
+        cell: (l) =>
+          l.kind === 'catalog_token' ? (
+            <span className="font-mono">{l.modelKey}</span>
+          ) : (
+            <CopyableId id={l.deploymentId} len={8} />
+          ),
       },
       {
         id: 'ref',
         header: t('billing.lines.cols.ref'),
         cell: (l) => {
-          const ref = l.requestId ?? l.cycleId
+          const ref = l.requestId ?? l.jobId ?? l.cycleId
           return ref ? <CopyableId id={ref} len={12} /> : <span className="text-enterprise-muted">—</span>
         },
       },
       {
         id: 'gpu',
         header: t('billing.lines.cols.gpu'),
-        cell: (l) => (
-          <span className="whitespace-nowrap font-mono">
-            {l.gpuType} ×{l.gpuCount}
-          </span>
-        ),
+        cell: (l) =>
+          l.kind === 'catalog_token' ? (
+            <span className="text-enterprise-muted">—</span>
+          ) : (
+            <span className="whitespace-nowrap font-mono">
+              {l.gpuType} ×{l.gpuCount}
+            </span>
+          ),
       },
       {
         id: 'billedGpuSeconds',
@@ -86,7 +94,9 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
         id: 'detail',
         header: t('billing.lines.cols.detail'),
         cell: (l) =>
-          l.kind === 'request' ? (
+          l.kind === 'catalog_token' ? (
+            <span className="text-enterprise-muted">{t('billing.lines.tokens', { tokens: formatCount(l.totalTokens ?? 0, locale) })}</span>
+          ) : l.kind === 'request' ? (
             <span className="text-enterprise-muted">{t('billing.lines.forwardPass', { seconds: l.forwardPassSeconds ?? '—' })}</span>
           ) : (
             <span className="text-enterprise-muted">

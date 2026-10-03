@@ -1906,7 +1906,7 @@ paths:
         - { name: startDate, in: query, schema: { type: string, format: date-time } }
         - { name: endDate, in: query, schema: { type: string, format: date-time } }
         - { name: deploymentId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle] } }
+        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle, media_job, catalog_token] } }
         - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
         - { name: cursor, in: query, schema: { type: string }, description: "Last line id of the previous page (keyset)" }
         - { name: snapshotTime, in: query, schema: { type: string, format: date-time }, description: "Walk upper bound (billed_at <= snapshotTime). Echo the response's snapshotTime back with cursor on subsequent pages; absent on page 1, the server captures now()" }
@@ -1923,16 +1923,19 @@ paths:
                       type: object
                       properties:
                         id: { type: string }
-                        kind: { type: string, enum: [request, occupancy_cycle] }
+                        kind: { type: string, enum: [request, occupancy_cycle, media_job, catalog_token] }
                         deploymentId: { type: string }
                         requestId: { type: string, nullable: true }
                         cycleId: { type: string, nullable: true }
+                        jobId: { type: string, nullable: true }
+                        modelKey: { type: string, nullable: true, description: "Catalog entry billed (kind=catalog_token); null for the GPU kinds" }
                         gpuType: { type: string }
                         gpuCount: { type: integer }
                         billedGpuSeconds: { type: number }
                         costCny: { type: number }
                         isColdStart: { type: boolean, description: "Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3)" }
                         forwardPassSeconds: { type: number, nullable: true }
+                        totalTokens: { type: integer, nullable: true, description: "Prompt+completion tokens billed (kind=catalog_token); null for the GPU kinds" }
                         coldStartSeconds: { type: number, nullable: true, description: "Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3)" }
                         activeSeconds: { type: number, nullable: true, description: "Per-request serving seconds on the cycle — billed on the request line" }
                         idleSeconds: { type: number, nullable: true, description: "Idle inside the runtime `ready` window — the card is held warm for the org, so it is billed" }

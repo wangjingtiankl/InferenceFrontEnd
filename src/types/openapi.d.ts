@@ -5182,7 +5182,7 @@ export interface paths {
                     startDate?: string;
                     endDate?: string;
                     deploymentId?: string;
-                    kind?: "request" | "occupancy_cycle";
+                    kind?: "request" | "occupancy_cycle" | "media_job" | "catalog_token";
                     limit?: number;
                     /** @description Last line id of the previous page (keyset) */
                     cursor?: string;
@@ -5204,10 +5204,13 @@ export interface paths {
                             lines?: {
                                 id?: string;
                                 /** @enum {string} */
-                                kind?: "request" | "occupancy_cycle";
+                                kind?: "request" | "occupancy_cycle" | "media_job" | "catalog_token";
                                 deploymentId?: string;
                                 requestId?: string | null;
                                 cycleId?: string | null;
+                                jobId?: string | null;
+                                /** @description Catalog entry billed (kind=catalog_token); null for the GPU kinds */
+                                modelKey?: string | null;
                                 gpuType?: string;
                                 gpuCount?: number;
                                 billedGpuSeconds?: number;
@@ -5215,6 +5218,8 @@ export interface paths {
                                 /** @description Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3) */
                                 isColdStart?: boolean;
                                 forwardPassSeconds?: number | null;
+                                /** @description Prompt+completion tokens billed (kind=catalog_token); null for the GPU kinds */
+                                totalTokens?: number | null;
                                 /** @description Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3) */
                                 coldStartSeconds?: number | null;
                                 /** @description Per-request serving seconds on the cycle — billed on the request line */
