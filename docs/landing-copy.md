@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-09-30
-verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
+last-verified: 2026-10-03
+verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
 ---
 
 # Landing copy policy
@@ -29,7 +29,7 @@ verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
 | trust 条 | 权重可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
-| pricing | 花之前先看到价格（四档 + 计费规则） | `src/lib/gpuBands.ts` |
+| pricing | 花之前先看到价格（两卡双轨：目录按 token + 专属端点包时档位） | ADR-0041（后端仓 docs/adr）；价目占位表 `MODEL_PRICE_ROWS` |
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl |
@@ -37,13 +37,13 @@ verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
 
 ## 2. 声称必须与计费口径一致
 
-三处权威，改文案前逐条对照：
+**总口径是 ADR-0041（2026-09-29）双轨定价**：card-hour 已降级为内部成本单位，平台只卖两样——Track A 目录模型按 token（走量线）、Track B 专属端点包天/周/月/季一价全包（利润线，期内常驻保温）。改文案前逐条对照：
 
-- 计费规则：`pricing.billingRule`（在 `src/locales/en.json`）
-- 法务条款：`src/pages/legal.tsx`（GPU 自部署进入可服务状态起按秒计费，含空闲保活，与是否有请求无关）
-- 档位与费率：`src/lib/gpuBands.ts`
+- **Track A（按 token）**：`GET /catalog` 的 `perMillionTokensCents`（¥1.0/百万 token 起）；输入/输出分价与上下文窗口尚未公布，价目表占位 `MODEL_PRICE_ROWS`（`Landing.tsx` 文件头登记，目录上线必须回填）。目录成员即热集，冷启动不出现在调用路径上（对 Track A，冷启动只体现为目录上架时间）。
+- **Track B（包时全包）**：档位基准价 `src/lib/gpuBands.ts` × 时长档乘数（day 1.8 / week 1.4 / month 1.3 / quarter 1.15，越久越低）；条款以 `landing.pricing.tierNote` 为准（期内常驻保温、到期前可续费）。
+- **按卡时 metered 路径（仅控制台）**：`pricing.billingRule`（Billing 页与 GPU 选卡）+ 法务条款 `src/pages/legal.tsx`（自部署进入可服务状态起按秒计费，含空闲保活，直至触发空闲缩容）。ADR-0041 已把按小时端点移出售卖目录——这条路径的售卖去留待后端拍板（向导 `billingChoice` 仍提供 metered），**landing 不得再以它为口径来源**。
 
-已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突——只有缩容到零之后才是 ¥0。**任何价格或计费类声称，先在上列三处找到依据再写。**
+已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺，双轨下用户侧不存在「端点空闲归零」：Track A 根本没有端点，Track B 期内常驻保温。现行口号是「按 token 计费，不用不花钱」，依据是 Track A 无部署即无 GPU 计费、调用只按 token 扣费。**任何价格或计费类声称，先在上列来源找到依据再写。**
 
 ## 3. 押金门控赠送（ADR-0042；无条件注册赠额已于 2026-09-30 退休）
 
@@ -79,4 +79,4 @@ verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
     VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏=pinned 公告（mock seed 同为 ¥50 口径；空板时回退本表兜底文案）、
                                          # hero 徽章单行不截断、FAQ a2 三段、复制出的 curl 可跑
 
-未决：证明段素材、`landing.hero.metrics.deploy10x` 的实测数字、线上 API host 复核。
+未决：证明段素材、`landing.hero.metrics.deploy10x` 的实测数字、线上 API host 复核、价目表 12 个待定单元格回填（等 `/catalog` 公布分价）、向导 metered 选项与法务计费条款的 ADR-0041 对齐（待后端拍板）。

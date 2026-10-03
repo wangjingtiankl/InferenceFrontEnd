@@ -72,8 +72,9 @@ export function Billing() {
     )
 
   // Static rate card (ADR-0036): one published rate per capability band, quoted in
-  // card-hours. Every GPU-second the platform sells bills on this table; the storage
-  // rate is the one non-card-hour line.
+  // card-hours. ADR-0041 demotes card-hour to the internal cost unit — both sold
+  // tracks (catalog per-token / reserved all-inclusive windows) price off this
+  // table; the storage rate is the one non-card-hour line.
   const pricingTiers = [
     ...GPU_BAND_ORDER.map((key) => ({
       title: key,

@@ -28,9 +28,12 @@ export function useDeployWizard() {
   const [gpuCount, setGpuCount] = useState(1)
   const [name, setName] = useState('')
   const [idleTimeout, setIdleTimeout] = useState(300)
-  // ADR-0041: 'metered' is the card-hour paygo path (POST /deployments);
-  // 'reserved' is the prepaid dedicated-endpoint purchase (POST
-  // /deployments/reserved) — duration tier picker pairs with it.
+  // 'reserved' is the Track B prepaid dedicated-endpoint purchase (POST
+  // /deployments/reserved, ADR-0041) — duration tier picker pairs with it.
+  // 'metered' is the card-hour paygo path (POST /deployments, ADR-0036
+  // mechanics): ADR-0041 demotes card-hour to the internal cost unit and sells
+  // Track A tokens + Track B reserved only, so this option's customer-facing
+  // exposure is pending a backend decision — the wire still accepts it.
   const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('metered')
   const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
   const [plan, setPlan] = useState<DeploymentPlan | null>(null)

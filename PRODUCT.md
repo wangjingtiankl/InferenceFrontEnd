@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-30
-verified-against: 113c1d57ace8c41467cae75593dd165cee56cfcb
+last-verified: 2026-10-03
+verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
 agent-audience: context
 ---
 
@@ -38,7 +38,7 @@ Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compa
 
 **The control-plane that makes weights into versioned, costed, routable endpoints — and endpoints back into versions — with no config guesswork.**
 
-Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), sizing is derived not guessed (`DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}`), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is metered (`gpuSeconds = gpuCount*seconds`, hourly rollups, `pricePerSecondCny` on `pricing`).
+Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), sizing is derived not guessed (`DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}`), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is two-track per ADR-0041 (catalog per-token via `catalog_tokens`, reserved endpoints all-inclusive by duration; the card-hour table — `gpuSeconds = gpuCount*seconds`, hourly rollups, `pricePerSecondCny` on `pricing` — is the internal cost basis both tracks price off).
 
 ## Brand Personality
 

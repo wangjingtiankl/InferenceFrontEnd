@@ -39,7 +39,6 @@ import { Logo } from '@/components/Logo'
 import { StreamAmbience } from '@/components/StreamAmbience'
 import { Aurora } from '@/components/Aurora'
 import { Starfield } from '@/components/Starfield'
-import { TickerTape } from '@/components/TickerTape'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 
@@ -53,9 +52,15 @@ import { announcementsKeys, announcementTitle, announcementBody, announcementAct
 //   · PROOF_ITEMS     → 客户授权引述（作者/机构替换，去掉占位标记）
 //   · 等保徽章        → 资质文件核对后改 landing.delivery.comp2 文案
 //   · 二维码          → 真实 QR <img> 替换 <QrCode> 占位图标
+//   · MODEL_PRICE_ROWS → 卡1 价目表（必须替换）：输入/输出分价与上下文窗口就位后替换「待定」格
+//     —— openapi 现只有混合价 perMillionTokensCents，输入/输出拆分是后端后续字段
 const LOGO_SLOTS = 5
 const METRIC_VALUES = ['1,200+', '< 60s', '99.9%'] as const
 const METRIC_LABEL_KEYS = ['landing.proof.m1Label', 'landing.proof.m2Label', 'landing.proof.m3Label'] as const
+
+// 卡1「调用目录模型」价目表 — 模型名与输入/输出/上下文三列全部为占位（PLACEHOLDER，必须替换），
+// 价格/上下文格现渲染 landing.pricing.priceTbd，待后端目录给出分价与窗口字段后回填真实值。
+const MODEL_PRICE_ROWS = ['Llama 3.1', 'Qwen 2.5', 'DeepSeek-V3'] as const
 
 type Feature = { n: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 
@@ -298,8 +303,8 @@ function useHeadReveal() {
   return { ref, inView }
 }
 
-// 图纸定位角标 — indigo L 形四角 + 入场"画"上去（corner-in 以各角为原点 scale）+ 呼吸脉冲
-// （.landing-corner CSS 现成，reduce-motion 全局定格）。
+// 图纸定位角标 — indigo L 形四角 + 入场"画"上去一次后静止（corner-in 以各角为原点 scale，
+// .landing-corner CSS 现成，reduce-motion 全局定格）。
 // 用法：放进 relative 容器，作为最后一个子元素压在内容上。与 AuthSplitLayout 的 LifecycleStrip 同款。
 function CornerMarks() {
   return (
@@ -585,7 +590,6 @@ export function Landing() {
   const [contactOpen, setContactOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [planView, setPlanView] = useState<'tokens' | 'endpoint'>('tokens')
   const [tier, setTier] = useState<'day' | 'week' | 'month' | 'quarter'>('day')
   // 图纸标题栏 REV 位 — 构建身份（SOURCE_COMMIT 经 vite define 注入），dev 回退字面量
   const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
@@ -683,9 +687,9 @@ export function Landing() {
 
   const wechatId = String(t('landing.contact.wechatId'))
 
-  // CTA 跑马灯 — 只放页面其他位置已出现过的平台事实（冷启动/模型/私有化/发票/可携带），
-  // 不复刻旧版拼接 feature 标题的空转内容；组件 aria-hidden，纯装饰。
-  const tickerItems = [
+  // CTA 规格条 — 只放页面其他位置已出现过的平台事实（冷启动/模型/私有化/发票/可携带），
+  // 静态不滚动；aria-hidden，纯装饰。
+  const ctaFacts = [
     t('landing.coldStart'),
     t('landing.supportedModels'),
     t('landing.delivery.comp1'),
@@ -912,6 +916,14 @@ export function Landing() {
                 {t('landing.hero.watchDemo')}
               </button>
             </div>
+            {/* 项目咨询文字链 — 与 #cta 的微信入口同一个 ContactModal */}
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              className="mt-3 inline-flex font-mono text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('landing.hero.projectInquiry')}
+            </button>
 
             <div className="mt-8 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
               <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
@@ -1181,7 +1193,7 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ── 价格：toggle（按量 Token | 专属端点）────────────────────── */}
+        {/* ── 价格：两张自足卡 — ADR-0041 双轨（目录按 token | 专属端点包时）──────── */}
         <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-32">
           <Aurora />
           <div className="px-4 sm:px-6">
@@ -1194,80 +1206,84 @@ export function Landing() {
             />
           </div>
           <div className="mt-16 px-4 sm:px-6">
-            {/* 切换器 — 两种买法一屏说完，不再黑白双卡 */}
-            <div className="mx-auto flex w-fit rounded-pill border border-enterprise-border bg-enterprise-surface p-1" role="tablist" aria-label={String(t('landing.pricing.pricingTitle'))}>
-              {(['tokens', 'endpoint'] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={planView === v}
-                  onClick={() => setPlanView(v)}
-                  className={`rounded-pill px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${planView === v ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
-                >
-                  {t(v === 'tokens' ? 'landing.pricing.toggleTokens' : 'landing.pricing.toggleEndpoint')}
-                </button>
-              ))}
+            {/* 两张自足卡 — ADR-0041 双轨定价，一轨一卡：卡1 Track A 调用目录模型
+                （按 token 计费，目录成员即热集，冷启动不出现在调用路径上）；卡2 Track B
+                专属端点（包天/周/月/季全包，期内常驻保温）。按卡时计费的 metered 已被
+                ADR-0041 降级为内部成本单位，不再作为售卖单位上价格页。桌面 lg 两列
+                并排，移动端纵向堆叠；条款各随其卡（tierNote 进端点卡内），giftNote
+                仍是两卡下方的平台级条款。实心 indigo 顶标与主 CTA 只给卡1
+                （Track A 是获客线，hero 主推，每屏一个的原则）。 */}
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* 卡1 调用目录模型 */}
+              <div className={cardCls + ' relative p-6'}>
+                <span className="absolute -top-3 left-8 bg-enterprise-indigo px-3 py-1 font-mono text-xs font-medium text-white">{t('landing.pricing.scenarioTokens')}</span>
+                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.tokens')}</p>
+                <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                  <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.pricing.tokensPrice')}</span>
+                </div>
+                <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
+                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
+                  {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </Link>
+                {/* 模型价目表（PLACEHOLDER，必须替换）：输入/输出/上下文三列渲染占位值，
+                    分价与窗口就位后回填 —— 替换点见文件头 MODEL_PRICE_ROWS 注释 */}
+                <div className="mt-6 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg" role="table" aria-label={String(t('landing.pricing.tokens'))}>
+                  <div role="row" className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-px bg-enterprise-border font-mono text-xs">
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.model')}</div>
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.input')}</div>
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.output')}</div>
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.context')}</div>
+                  </div>
+                  {MODEL_PRICE_ROWS.map((name) => (
+                    <div role="row" key={name} className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs">
+                      <div role="cell" className="bg-enterprise-bg px-2 py-1.5 text-enterprise-muted">{name}</div>
+                      <div role="cell" className="bg-enterprise-bg px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceTbd')}</div>
+                      <div role="cell" className="bg-enterprise-bg px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceTbd')}</div>
+                      <div role="cell" className="bg-enterprise-bg px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceTbd')}</div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.priceTableNote')}</p>
+              </div>
+
+              {/* 卡2 专属端点 — tierNote 随卡内（此前在卡外下方统一渲染） */}
+              <div className={cardCls + ' relative p-6'}>
+                <span className="absolute -top-3 left-8 border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs font-medium text-enterprise-muted">{t('landing.pricing.scenarioReserved')}</span>
+                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.reserved')}</p>
+                {/* 时长档 segmented control — 单一价格展示，包季带「单价最低」；包天时隐藏 tierDesc */}
+                <div className="mt-4 grid grid-cols-4 gap-1 rounded-control border border-enterprise-border bg-enterprise-bg p-1" role="tablist" aria-label={String(t('landing.pricing.tierCaption'))}>
+                  {(['day', 'week', 'month', 'quarter'] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="tab"
+                      aria-selected={tier === k}
+                      onClick={() => setTier(k)}
+                      className={`rounded-control px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:text-sm ${tier === k ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
+                    >
+                      {t(`landing.pricing.tier.${k}`)}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-6 flex flex-wrap items-baseline gap-3">
+                  <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.pricing.tierPrice.${tier}`)}</span>
+                  {tier !== 'day' ? (
+                    <span className="text-sm text-enterprise-muted">{t(`landing.pricing.tierDesc.${tier}`)}</span>
+                  ) : null}
+                  {tier === 'quarter' ? (
+                    <span className="border border-enterprise-indigo px-2 py-0.5 font-mono text-xs text-enterprise-indigo">{t('landing.pricing.quarterBadge')}</span>
+                  ) : null}
+                </div>
+                <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
+                <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
+                <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${secondaryBtn} mt-8 w-full`}>
+                  {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </Link>
+              </div>
             </div>
 
-            <div className="relative mx-auto mt-10 max-w-[640px] rounded-none border border-enterprise-border bg-enterprise-surface p-6 ring-1 ring-enterprise-indigo sm:p-10">
-              <span className="absolute -top-3 left-8 bg-enterprise-indigo px-3 py-1 font-mono text-xs font-medium text-white">{t('landing.pricing.recommended')}</span>
-
-              {planView === 'tokens' ? (
-                <div className="landing-fade-in">
-                  <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.tokens')}</p>
-                  <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.pricing.tokensPrice')}</span>
-                  </div>
-                  <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
-                  <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
-                    {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                  </Link>
-                  <div className="mt-6 flex flex-wrap gap-1.5 font-mono text-xs text-enterprise-muted">
-                    <span className="border border-enterprise-border px-2 py-0.5">Llama 3.1</span>
-                    <span className="border border-enterprise-border px-2 py-0.5">Qwen 2.5</span>
-                    <span className="border border-enterprise-border px-2 py-0.5">DeepSeek-V3</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="landing-fade-in">
-                  <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.reserved')}</p>
-                  {/* 时长档 segmented control — 单一价格展示，包季带「单价最低」 */}
-                  <div className="mt-4 grid grid-cols-4 gap-1 rounded-control border border-enterprise-border bg-enterprise-bg p-1" role="tablist" aria-label={String(t('landing.pricing.tierCaption'))}>
-                    {(['day', 'week', 'month', 'quarter'] as const).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        role="tab"
-                        aria-selected={tier === k}
-                        onClick={() => setTier(k)}
-                        className={`rounded-control px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:text-sm ${tier === k ? 'bg-enterprise-indigo text-white' : 'text-enterprise-muted hover:text-enterprise-text'}`}
-                      >
-                        {t(`landing.pricing.tier.${k}`)}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-6 flex flex-wrap items-baseline gap-3">
-                    <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.pricing.tierPrice.${tier}`)}</span>
-                    {tier !== 'day' ? (
-                      <span className="text-sm text-enterprise-muted">{t(`landing.pricing.tierDesc.${tier}`)}</span>
-                    ) : null}
-                    {tier === 'quarter' ? (
-                      <span className="border border-enterprise-indigo px-2 py-0.5 font-mono text-xs text-enterprise-indigo">{t('landing.pricing.quarterBadge')}</span>
-                    ) : null}
-                  </div>
-                  <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
-                  <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
-                    {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                  </Link>
-                </div>
-              )}
-              <CornerMarks />
-            </div>
-
-            {/* 赠送细则只在这一处（另一处为公告栏兜底文案） */}
+            {/* 赠送细则只在这一处（另一处为公告栏兜底文案）—— 平台级条款，两卡共用 */}
             <p className="mx-auto mt-6 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.giftNote')}</p>
-            <p className="mx-auto mt-2 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
           </div>
         </section>
 
@@ -1307,6 +1323,8 @@ export function Landing() {
                   </span>
                 ))}
               </div>
+              {/* 数据边界口径脚注 — 托管与私有化的流量差异一行说清，细则指向 FAQ 第 2 条 */}
+              <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.delivery.boundaryNote')}</p>
             </div>
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
               <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>
@@ -1329,10 +1347,11 @@ export function Landing() {
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       {wechatCopied ? t('landing.contact.copied') : t('landing.contact.copy')}
                     </button>
+                    {/* 该卡主操作 — 实心 pill（对齐 header 注册按钮的层级） */}
                     <button
                       type="button"
                       onClick={() => setContactOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                     >
                       <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('landing.delivery.cta')}
@@ -1387,10 +1406,21 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；浅色聚光 + 信息跑马灯 ── */}
+        {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；浅色聚光 + 静态规格条 ── */}
         <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-32">
           <div className="landing-spotlight" aria-hidden="true" />
-          <TickerTape items={tickerItems} />
+          {/* 规格（原 44s 跑马灯改静态行）— 事实他处均出现，aria-hidden 纯装饰 */}
+          <div
+            aria-hidden="true"
+            className="mb-12 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 border-y border-enterprise-border px-4 py-3.5 text-center font-mono text-xs text-enterprise-subtle"
+          >
+            {ctaFacts.map((fact, i) => (
+              <Fragment key={fact}>
+                {i > 0 ? <span className="text-enterprise-dim">·</span> : null}
+                <span className="whitespace-nowrap">{fact}</span>
+              </Fragment>
+            ))}
+          </div>
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
               eyebrow={String(t('landing.cta.hosted'))}

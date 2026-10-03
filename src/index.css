@@ -679,7 +679,6 @@
 @keyframes status-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(79,70,229,0.7); } 50% { opacity: 0.85; box-shadow: 0 0 0 6px rgba(79,70,229,0); } }
 @keyframes chevron-slide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @keyframes ping-once { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
-@keyframes corner-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
 /* Utilities */
 .landing-grid-reveal { animation: grid-reveal 0.6s cubic-bezier(0.22,1,0.36,1) both; }
@@ -711,8 +710,8 @@
   background: linear-gradient(90deg, transparent, #4F46E5 55%, transparent);
   animation: data-stream 1.4s ease-in-out infinite;
 }
-.landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s cubic-bezier(0.22,1,0.36,1) both, corner-pulse 2s ease-in-out 0.45s infinite; }
-/* 角标以所在角为原点 scale(0→1)「画」上去，画完 pulse 才起 — 修饰类由 CornerMarks 按角挂 */
+.landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+/* 角标以所在角为原点 scale(0→1)「画」上去，画完即静止 — 修饰类由 CornerMarks 按角挂 */
 @keyframes corner-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .landing-corner--tl { transform-origin: top left; }
 .landing-corner--tr { transform-origin: top right; }
@@ -860,17 +859,6 @@
   background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.12), transparent 72%);
 }
 :root:not(.light) .landing-spotlight, .dark .landing-spotlight { display: none; }
-
-/* 跑马灯 — CTA 信息带（TickerTape 组件）：轨道双份内容 translateX(-50%) 无缝循环，
-   行内 indigo 圆点分隔，两端 mask 渐隐；动画时长由组件内联 44s 覆盖 */
-@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-.landing-marquee { overflow: hidden; white-space: nowrap; }
-.landing-marquee-track { display: inline-flex; animation: marquee 22s linear infinite; will-change: transform; }
-.ticker-tape {
-  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-}
-.ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
 
 @media (prefers-reduced-motion: reduce) {
   .stream-ambience-track { animation: none !important; }

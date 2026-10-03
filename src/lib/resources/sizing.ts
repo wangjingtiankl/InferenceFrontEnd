@@ -83,7 +83,8 @@ export function createServerlessDeployment(
 }
 
 /**
- * POST /sizing/quote — monthly metered estimate (ADR-0036).
+ * POST /sizing/quote — monthly card-hour estimate for the wizard's metered
+ * option (ADR-0036 mechanics; under ADR-0041 card-hour is the internal cost unit).
  * CONFIDENTIALITY: the wire carries no per-unit rate and no provider/source
  * cost — price is expressed as billed card-hours (1 card-hour = 1 GPU-hour)
  * times the deployment band's one published rate. `pricingBasis`,

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-01
-verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
+last-verified: 2026-10-03
+verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
 agent-audience: contract
 paths-scope: backend
 ---
@@ -204,6 +204,7 @@ POST /sizing/validate-override {gpuType,gpuCount} → 422 gpu-sizing.INSUFFICIEN
 ```
 
 * `plan` is opaque — forward verbatim. Manual override must pass `validate-override` first.
+* **Billing fork (ADR-0041 two-track):** the console's deploy wizard branches on `billingChoice` — `metered` → `POST /deployments` (card-hour paygo, ADR-0036 mechanics; ADR-0041 demotes card-hour to the internal cost unit, so this option's customer-facing exposure is pending a backend decision) vs `reserved` → `POST /deployments/reserved {modelId,versionId,name,plan,duration,idempotencyKey}` (Track B prepaid dedicated endpoint: wallet debited **before** the row exists; the row lands `billingMode=prepaid` + `keepWarm` + `reservedUntil`; extend via `POST /deployments/:id/renew` — `duration` + `expectedReservedUntil` CAS, stale base answers `409`). `POST /deployments/serverless` (capacity-checked create — sold-out/unknown answers `200 {deploymentId:'pending'}` with a mapped status) is wrapped in `src/lib/resources/sizing.ts` but has no console caller yet. Track A catalog inference needs no caller-owned deployment: warm catalog entries serve any funded tenant through the gateway (`GET /catalog`).
 
 ### 7.3 Inference (gateway, SSE, cold start)
 
