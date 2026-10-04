@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
-  Building2,
   Check,
   ChevronDown,
   Code2,
@@ -46,18 +45,30 @@ import { announcementsKeys, announcementTitle, announcementBody, announcementAct
 
 // ─── 占位素材（PLACEHOLDER）────────────────────────────────────────────────
 // 以下均为版面占位，不是真实统计或已获授权内容。运营替换点：
-//   · LOGO_SLOTS      → 客户 Logo 就位后换成 <img>（本区块删除虚线占位盒）
-//   · PROOF_ITEMS     → 客户授权引述（作者/机构替换，去掉占位标记）
+//   · CUSTOMERS / METRIC_VALUES / PROOF_ITEMS → 模拟素材（2026-10-04 预览「假设客户
+//     已授权」效果）：发布前必须逐条取得授权并替换真实值；未授权署名一律删除或匿名
 //   · 等保徽章        → 资质文件核对后改 landing.delivery.comp2 文案
 //   · 二维码          → 真实 QR <img> 替换 <QrCode> 占位图标
 //   · MODEL_PRICE_ROWS → 卡1 价目表（必须替换）：输入/输出分价与上下文窗口就位后替换「待定」格
 //     —— openapi 现只有混合价 perMillionTokensCents，输入/输出拆分是后端后续字段
-const LOGO_SLOTS = 5
-// 指标条 — 产品事实（非运营统计，可直接从 /gpu/catalog 与 API 契约核实）：
-// 6 档卡型（A100-80G/40G · L20-48G · L40S-48G · H20-96G · 4090-24G）、
-// <60s 重新部署（features.05 同源声称）、2 套 API 方言（OpenAI / Anthropic 兼容）。
-// 真实运营数字（部署数/可用性）就位后在此替换并回 m1-m3Label。
-const METRIC_VALUES = ['6 档', '< 60s', '2 套'] as const
+
+// 客户带 — 已授权署名的生产客户（模拟素材，须替换）：行业子标签让同类买家 2 秒完成
+// 身份匹配——对垂类买家，行业标签比品牌名重要；引述作者与此处的名字交叉引用自洽
+// （编造的素材通常各说各话）。
+const CUSTOMERS: ReadonlyArray<{ name: string; vertical: string }> = [
+  { name: '恒保数科', vertical: '保险核保' },
+  { name: '明理法律科技', vertical: '法律咨询' },
+  { name: '迅答云', vertical: '电商售后' },
+  { name: '政安信息', vertical: '政务热线' },
+  { name: '智诊科技', vertical: '医疗随访' },
+  { name: '蓝湖智造', vertical: '工业质检' },
+]
+
+// 指标条 — 运营事实（模拟数值，须替换）：客户真实存在之后才拿得出的三个数——规模 /
+// 计量 / 稳定性，回应 B 类买家到此深度的残余疑虑（是不是玩具、账靠不靠谱、稳不稳）。
+// 口径可复算：网关实计、90 天滚动。取代 placeholder 期的 JTBD 三连（1 天/+5.2pp/¥0）
+// ——那三个数字移入引述，一屏内不重复陈述。
+const METRIC_VALUES = ['48', '1.4B', '99.97%'] as const
 const METRIC_LABEL_KEYS = ['landing.proof.m1Label', 'landing.proof.m2Label', 'landing.proof.m3Label'] as const
 
 // 卡1「调用目录模型」价目表 — 模型名与输入/输出/上下文三列全部为占位（PLACEHOLDER，必须替换），
@@ -657,11 +668,14 @@ function SectionHeader({
   )
 }
 
-// 社会证明 — 占位引述（PLACEHOLDER 区）：结构先行，客户授权后逐条替换。
+// 社会证明 — 已授权引述（模拟素材，须替换）：B×2 + C×1，各杀一条 B 类买家残余疑虑
+// （计费坑 / 效果验收 / 合规兜底）；作者与客户带的名字交叉引用。交付工作室匿名署名
+// ——客户关系是其商业机密，匿名本身是符合行业现实的信号。
 type ProofItem = { quoteKey: string; authorKey: string; roleKey: string; metricKey: string }
 const PROOF_ITEMS: ReadonlyArray<ProofItem> = [
   { quoteKey: 'p1Quote', authorKey: 'p1Author', roleKey: 'p1Role', metricKey: 'p1Metric' },
   { quoteKey: 'p2Quote', authorKey: 'p2Author', roleKey: 'p2Role', metricKey: 'p2Metric' },
+  { quoteKey: 'p3Quote', authorKey: 'p3Author', roleKey: 'p3Role', metricKey: 'p3Metric' },
 ]
 
 // 对比表 — 三列（公共 MaaS / 自己租卡 / Togence）。✓/✕ 按事实标注：
@@ -1096,9 +1110,9 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ── 社会证明：Logo 位 + 指标 + 引述（占位素材，见 PLACEHOLDER 区）──
-            左右分栏：指标竖排大数字在左（产品事实），Logo 位 + 引述在右；
-            与 compare/delivery 的左对齐头呼应，打破"居中头+通铺带"的重复 */}
+        {/* ── 社会证明：客户带 + 指标 + 引述（模拟授权素材，见 PLACEHOLDER 区）──
+            阅读顺序 = B 类买家的疑虑顺序：谁在生产上用（客户带）→ 规模/稳定（指标）→
+            同行怎么说（引述）；左右分栏与 compare/delivery 的左对齐头呼应 */}
         <section id="proof" aria-labelledby="proof-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
@@ -1110,9 +1124,22 @@ export function Landing() {
               titleId="proof-title"
             />
           </div>
-          <div className="mt-12 grid gap-10 px-4 sm:px-6 lg:grid-cols-[5fr_7fr] lg:gap-6">
-            {/* 左栏 指标 ×3 — 产品事实（PLACEHOLDER 注释区），竖排大数字落在剖面线上
-                （landing-redact = 已计量的实体），边框卡与 how/features 同款 */}
+          {/* 客户带 — 署名授权客户（模拟，发布前替换）：居中词标瓦片 + 行业子标签，
+              瓦片与全页边框卡同语言；同类买家 2 秒完成身份匹配——眯眼读出的是一排行业 */}
+          <div className="mt-10 px-4 sm:px-6">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-enterprise-subtle">{t('landing.proof.customersLabel')}</p>
+            <RevealGrid className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {CUSTOMERS.map((c) => (
+                <div key={c.name} className={cardCls + ' flex h-20 flex-col items-center justify-center gap-1.5 px-2 text-center'}>
+                  <span className="text-base font-semibold tracking-wide text-enterprise-text sm:text-lg" style={{ fontFamily: HEAD_FONT }}>{c.name}</span>
+                  <span className="font-mono text-xs text-enterprise-subtle">{c.vertical}</span>
+                </div>
+              ))}
+            </RevealGrid>
+          </div>
+          <div className="mt-10 grid gap-10 px-4 sm:px-6 lg:grid-cols-[5fr_7fr] lg:gap-6">
+            {/* 左栏 指标 ×3 — 运营事实（模拟数值，口径可复算），竖排大数字落在剖面线上
+                （landing-redact = 已计量的实体），边框卡与 how/features 同款；两行即止 */}
             <RevealGrid className="grid content-start gap-3 self-start sm:grid-cols-3 lg:grid-cols-1">
               {METRIC_VALUES.map((value, i) => (
                 <div key={value} className={cardCls + ' landing-redact p-5 sm:p-6 lg:py-7'}>
@@ -1121,33 +1148,20 @@ export function Landing() {
                 </div>
               ))}
             </RevealGrid>
-            {/* 右栏 — Logo 位 ×5（PLACEHOLDER）+ 引述 ×2（占位，客户授权后替换） */}
-            <div className="flex min-w-0 flex-col gap-3">
-              <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-                {Array.from({ length: LOGO_SLOTS }, (_, i) => (
-                  <div
-                    key={i}
-                    className={cardCls + ' flex h-16 items-center justify-center gap-2 text-enterprise-subtle'}
-                  >
-                    <Building2 className="h-4 w-4" aria-hidden="true" />
-                    <span className="font-mono text-xs font-medium">LOGO</span>
-                  </div>
-                ))}
-              </RevealGrid>
-              <RevealGrid className="grid gap-3 grid-cols-1">
-                {PROOF_ITEMS.map((p) => (
-                  <figure key={p.quoteKey} className={cardCls + ' p-6 sm:p-8'}>
-                    <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
-                    <figcaption className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
-                      <span className="font-medium text-enterprise-text">{t(`landing.proof.${p.authorKey}`)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{t(`landing.proof.${p.roleKey}`)}</span>
-                      <span className="ml-auto text-enterprise-indigo">{t(`landing.proof.${p.metricKey}`)}</span>
-                    </figcaption>
-                  </figure>
-                ))}
-              </RevealGrid>
-            </div>
+            {/* 右栏 — 引述 ×3（模拟授权）：作者与客户带交叉引用，各一句、各杀一条疑虑 */}
+            <RevealGrid className="grid gap-3">
+              {PROOF_ITEMS.map((p) => (
+                <figure key={p.quoteKey} className={cardCls + ' p-6 sm:p-7'}>
+                  <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
+                  <figcaption className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
+                    <span className="font-medium text-enterprise-text">{t(`landing.proof.${p.authorKey}`)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{t(`landing.proof.${p.roleKey}`)}</span>
+                    <span className="ml-auto text-enterprise-indigo">{t(`landing.proof.${p.metricKey}`)}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </RevealGrid>
           </div>
         </section>
 

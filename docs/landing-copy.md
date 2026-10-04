@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-03
-verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
+last-verified: 2026-10-04
+verified-against: 6eefd51a105ff2c7dfdc13dd4378997f59e0d15b
 ---
 
 # Landing copy policy
@@ -33,7 +33,7 @@ verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl |
-| 证明位 | 客户引述与实测数字（`PROOF_ITEMS` 为空则整段不渲染） | 待补素材 |
+| 证明位 | 谁在生产上用它：授权署名客户带 + 规模/计量/稳定性三数 + 授权引述（B×2 + C×1，各杀一条疑虑） | `CUSTOMERS` + `METRIC_VALUES` + `PROOF_ITEMS`（模拟素材，见 `Landing.tsx` 文件头） |
 
 ## 2. 声称必须与计费口径一致
 
@@ -68,7 +68,7 @@ verified-against: 95bfc7ca329be23ad4cff3b8f7bc93d0a371f96b
 ## 4. 结构与固定件
 
 - `landing.trust.*`：权重可带走是钦定差异化，置顶一句话，不要在其他段重复。
-- 社会证明位：`Landing.tsx` 的 `PROOF_ITEMS`，空数组即整段不渲染（不留空壳）。填素材时用 `{ quote, author, role, metric? }`，中英各一份；标题键 `landing.proof.*` 已就位。
+- 社会证明位（2026-10-04 假设授权后的结构）：**客户带 → 指标 → 引述** 的阅读序 = B 类买家疑虑序（谁在用 → 稳不稳 → 同行怎么说）。① `CUSTOMERS` 客户带 ×6：无框词标 + 行业子标签（对垂类买家，行业标签 > 品牌名——身份匹配 2 秒完成）；② 左栏 `METRIC_VALUES` 运营事实三数（规模/网关实计/90 天滚动，**口径必须可复算**）；③ 右栏 `PROOF_ITEMS` 引述 ×3（B×2 + C×1，各杀一条残余疑虑：计费坑/效果验收/合规兜底；**作者与客户带名字交叉引用**，交付工作室匿名——客户关系是其商业机密）。数字不跨元素重复：JTBD 数字（部署时长/评测提升）住在引述里，左栏只放运营事实。**当前全部为模拟素材（预览「假设已授权」效果）——发布前必须逐条取得客户授权并替换真实值，未授权署名一律删除或匿名**（`src/i18n/locale.test.ts` 守 key 对称）；账单词汇不得回退到 §2 已退役口径。
 - `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，`model` 是**部署名**而非模型 id。
 - `landing.hero.metrics.deploy10x`：仍是裸 claim，等实测中位数替换；证明段同理。
 
