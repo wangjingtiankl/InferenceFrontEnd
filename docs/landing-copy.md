@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-04
-verified-against: 5185082d4e3de4c5b421d70764980f609ad99a2b
+verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
 ---
 
 # Landing copy policy
@@ -24,7 +24,7 @@ verified-against: 5185082d4e3de4c5b421d70764980f609ad99a2b
 | 段 | 唯一主张 | 实证 |
 |---|---|---|
 | hero | 上传模型 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET` |
-| hero 徽章 | 兼容 OpenAI / Anthropic · 按团队隔离 · 上传内容归属你 | `/v1/messages` 在 openapi 里 |
+| hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 上传内容归属你 | `/v1/messages` 在 openapi 里 |
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 权重可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |

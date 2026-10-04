@@ -82,6 +82,8 @@ type DemoDomain = 'deployment' | 'training' | 'eval'
 /** 剧本的一步：state 驱动徽章与步进点，lines 出现时结果区亮行（否则显示 pending 文案）。 */
 type DemoLine = { key: string; cls: string; sec?: true }
 type DemoPhase = { state: string; lines?: ReadonlyArray<DemoLine>; holdMs?: number }
+/** FAQ 答案的「自己验」出口：链到页面上怀疑者能亲自走通的那一块（docs/landing-copy.md 规则 1）。 */
+type FaqItem = { q: string; a: string; link?: { href: string; labelKey: string } }
 
 const DEMO_CYCLES: ReadonlyArray<{
   crumbKey: string
@@ -369,8 +371,9 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
 
         <p className="mt-4 font-mono text-xs text-enterprise-muted">{t(`landing.hero.demo.${cycle.specsKey}`)}</p>
 
-        {/* 结果块 —— 按剧本相位亮行（请求 → 503 唤醒 → 200）；固定高避免布局跳动 */}
-        <div className="mt-3 flex h-[76px] flex-col justify-center border-t border-enterprise-border pt-3 font-mono text-xs">
+        {/* 结果块 —— 按剧本相位亮行（请求 → 503 唤醒 → 200）；固定高避免布局跳动。
+            text-sm + h-24：整页最有说服力的证据行给足字号（评价采纳：payoff 块过小） */}
+        <div className="mt-3 flex h-24 flex-col justify-center border-t border-enterprise-border pt-3 font-mono text-sm leading-6">
           {phase.lines ? (
             <div key={step} className="landing-fade-in">
               {phase.lines.map((row, i) => (
@@ -811,14 +814,14 @@ export function Landing() {
     [t],
   )
 
-  const FAQS = useMemo(
+  const FAQS = useMemo<FaqItem[]>(
     () => [
-      { q: t('landing.faq.q1'), a: t('landing.faq.a1') },
-      { q: t('landing.faq.q2'), a: t('landing.faq.a2') },
-      { q: t('landing.faq.q3'), a: t('landing.faq.a3') },
+      { q: t('landing.faq.q1'), a: t('landing.faq.a1'), link: { href: '#compare', labelKey: 'landing.faq.verifyCompare' } },
+      { q: t('landing.faq.q2'), a: t('landing.faq.a2'), link: { href: '#delivery', labelKey: 'landing.faq.verifyDelivery' } },
+      { q: t('landing.faq.q3'), a: t('landing.faq.a3'), link: { href: '#how', labelKey: 'landing.faq.verifyHow' } },
       { q: t('landing.faq.q4'), a: t('landing.faq.a4') },
       { q: t('landing.faq.q5'), a: t('landing.faq.a5') },
-      { q: t('landing.faq.q6'), a: t('landing.faq.a6') },
+      { q: t('landing.faq.q6'), a: t('landing.faq.a6'), link: { href: '#pricing', labelKey: 'landing.faq.verifyPricing' } },
     ],
     [t],
   )
@@ -1540,8 +1543,17 @@ export function Landing() {
                       <span className="text-sm font-medium leading-6 text-enterprise-text sm:text-base">{f.q}</span>
                       <ChevronDown className={`h-4 w-4 shrink-0 text-enterprise-subtle transition-transform duration-150 ${open ? 'rotate-180 text-enterprise-text' : ''}`} />
                     </button>
-                    <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in whitespace-pre-line px-5 pb-5 text-sm leading-7 text-enterprise-muted' : 'hidden'}>
-                      {f.a}
+                    <div id={`faq-${i}`} hidden={!open} className={open ? 'landing-fade-in px-5 pb-5' : 'hidden'}>
+                      <div className="whitespace-pre-line text-sm leading-7 text-enterprise-muted">{f.a}</div>
+                      {f.link ? (
+                        <a
+                          href={f.link.href}
+                          className="mt-3 inline-flex items-center gap-1 font-mono text-xs text-enterprise-indigo underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                        >
+                          {t(f.link.labelKey)}
+                          <span aria-hidden="true">→</span>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 )

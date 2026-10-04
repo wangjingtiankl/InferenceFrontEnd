@@ -1908,7 +1908,7 @@
       "authBadges": [
         "Your uploads stay yours",
         "OpenAI / Anthropic compatible",
-        "Isolated per team"
+        "Data siloed per org"
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · L4 ×1",
@@ -2045,7 +2045,11 @@
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "Two ways to buy: curated catalog models bill per token (from ¥1.0/1M tokens, kept warm and instantly callable); a dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm."
+      "a6": "Two ways to buy: curated catalog models bill per token (from ¥1.0/1M tokens, kept warm and instantly callable); a dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm.",
+      "verifyCompare": "Check the row-by-row comparison",
+      "verifyDelivery": "See the private-deployment boundary",
+      "verifyHow": "Walk the detection flow yourself",
+      "verifyPricing": "Full pricing, previewed before you pay"
     },
     "cta": {
       "hosted": "OpenAI / Anthropic compatible",
