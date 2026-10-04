@@ -1,7 +1,7 @@
 ---
 last-verified: 2026-09-30
 verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
-status: point-in-time security review deliverable (untracked) — move to .scratch/ or delete after triage
+status: retired — point-in-time security review (2026-09-30); archived to docs/archive/ after triage, kept for reference, not a living spec
 scope: F:\InferenceFrontEnd only (backend boundary is F:\InferenceAndTrain, out of scope)
 ---
 

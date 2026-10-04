@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-30
-verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
+last-verified: 2026-10-04
+verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
 agent-audience: context
 paths-scope: backend
 ---
@@ -106,7 +106,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 - **List pages:** `BlueprintShell` + `PageHeader` (`titleKey`/`descriptionKey`, count `Badge` + primary `Button` in `actions`); collapsible create panel between header and list (auto-opens on empty list).
 - **Async trio:** `ListSkeleton` while loading; `ListError` + `formatApiError(e, t('…'))` + `onRetry={refetch}` on failure; `EmptyState`/`ListEmpty` for confirmed-empty (filtered-empty uses `variant="filtered"` + `onClearFilters`).
-- **No-org branch** (`!activeOrgId`): gate `useOrg().error` first → `ListError` + `refresh()` retry; else `EmptyState`/`NoOrgState` whose action dispatches `window.dispatchEvent(new CustomEvent('togence:open-org-picker'))` — Layout's listener opens the header picker, or the create-org form when `orgs` is empty. Never link select-org or back-nav to `/` (public landing); back-nav goes to the entity list (`/training`, `/eval`, …).
+- **No-org branch** (`!activeOrgId`): never hand-roll it — `useOrgGuard({ titleKey, descKey })` (`src/components/OrgGuard.tsx`) and render its `node` in place of the page body until `state === 'ready'`. The guard owns the predicate and the blocked states: `error` (orgs fetch failed with nothing cached) → `ListError` + `refresh()` retry; `missing` → `EmptyState` whose action calls `openOrgPicker()` — Layout's listener opens the header picker, or the create-org form when `orgs` is empty. Any other picker handoff calls `openOrgPicker()` (same module), never a raw `CustomEvent`. Never link select-org or back-nav to `/` (public landing); back-nav goes to the entity list (`/training`, `/eval`, …).
 - **Detail pages:** breadcrumb + back link to the entity list, `DetailList` for metadata, `CopyableId` for ids, `stateBadge()`/`humanStateLabel` for state pills.
 - **Actions:** `ConfirmDialog` for irreversible/billing/permission actions; `Field` for form rows; always `Button` (never raw `<button>`), `loading` prop for submits.
 
@@ -121,7 +121,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **36 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **40 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run
