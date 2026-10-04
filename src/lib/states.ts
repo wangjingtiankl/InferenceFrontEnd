@@ -55,20 +55,8 @@ export const DEPLOYMENT_POLLABLE_STATES: ReadonlySet<DeploymentState> = new Set<
   'scaling_down',
 ])
 
-/** States where polling stops — the exact complement of DEPLOYMENT_POLLABLE_STATES. */
-export const DEPLOYMENT_TERMINAL_STATES: ReadonlySet<DeploymentState> = new Set<DeploymentState>([
-  'ready',
-  'idle',
-  'scaled_to_zero',
-  'failed',
-])
-
 export function isDeploymentPollable(state: DeploymentState): boolean {
   return DEPLOYMENT_POLLABLE_STATES.has(state)
-}
-
-export function isDeploymentTerminal(state: DeploymentState): boolean {
-  return DEPLOYMENT_TERMINAL_STATES.has(state)
 }
 
 // ---------------------------------------------------------------------------
@@ -132,23 +120,16 @@ export function isTrainingTerminal(state: TrainingState): boolean {
 // Eval run roles (§6.3)
 // ---------------------------------------------------------------------------
 
-/** States that keep the client polling at EVAL_POLL_MS (queued | running). */
+/** States that keep the client polling at EVAL_POLL_MS (queued | running); the
+ *  complement (completed | failed) stops polling — `isEvalActive(s)` is false
+ *  exactly for those terminal states. */
 export const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['queued', 'running'])
-
-/** Terminal states — polling stops (completed | failed). Exact complement of
- *  EVAL_ACTIVE_STATES over the 4-state union, so `isEvalActive(s)` ≡
- *  `!isEvalTerminal(s)` for every wire state. */
-export const EVAL_TERMINAL_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['completed', 'failed'])
 
 /** Eval run UI flow order — queued → running → completed (failed excluded). */
 export const EVAL_MAIN_FLOW = ['queued', 'running', 'completed'] as const satisfies readonly EvalRunState[]
 
 export function isEvalActive(state: EvalRunState): boolean {
   return EVAL_ACTIVE_STATES.has(state)
-}
-
-export function isEvalTerminal(state: EvalRunState): boolean {
-  return EVAL_TERMINAL_STATES.has(state)
 }
 
 // ---------------------------------------------------------------------------

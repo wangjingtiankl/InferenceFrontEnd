@@ -14,14 +14,6 @@
     "integrationSub": "Try it live",
     "models": "Models",
     "modelsSub": "Models",
-    "deployments": "Deployments",
-    "deploymentsSub": "Deployments",
-    "playground": "Playground",
-    "playgroundSub": "Playground",
-    "datasets": "Datasets",
-    "datasetsSub": "Datasets",
-    "training": "Training",
-    "trainingSub": "Training",
     "quantization": "Quantization",
     "quantizationSub": "Quantization",
     "gpu": "GPU Catalog",
@@ -68,8 +60,6 @@
     "moreNav": "More navigation",
     "closeMoreNav": "Close more navigation",
     "mainContent": "Main content",
-    "orgIsolated": "Isolated · Secure",
-    "modelsDeploymentsTraining": "Models · Deployments · Training",
     "notificationsAria": "Notifications, {{count}} unread",
     "userMenu": {
       "label": "Account menu"
@@ -91,7 +81,6 @@
     "reload": "Reload",
     "search": "Search",
     "loading": "Loading…",
-    "noResults": "No matches",
     "healthStatus": {
       "status": "Backend health: {{status}}",
       "checking": "Checking…",
@@ -103,20 +92,11 @@
     "copied": "Copied",
     "confirm": "Confirm",
     "cancel": "Cancel",
-    "save": "Save",
-    "delete": "Delete",
-    "edit": "Edit",
-    "create": "Create",
     "searchPlaceholder": "Search…",
     "noData": "No data",
     "error": "Error",
-    "success": "Success",
     "failed": "Failed",
-    "all": "All",
-    "comingSoon": "Coming soon",
-    "select": "Select",
     "required": "Required",
-    "optional": "optional",
     "close": "Close",
     "language": "Language",
     "theme": {
@@ -128,49 +108,28 @@
     "refresh": "Refresh",
     "total": "{{count}} total",
     "details": "Details",
-    "value": "Value",
-    "field": "Field",
     "live": "Live",
     "idle": "Idle",
     "noOrgTitle": "No organization selected",
     "selectOrg": "Select org",
-    "baking": "Baking",
-    "fetching": "Fetching…",
     "dismiss": "Dismiss",
     "filter": "Filter",
     "searchJsonPlaceholder": "Search JSON…",
     "searchJsonAria": "Search JSON",
     "clearSearch": "Clear search",
     "rawJson": "Raw JSON",
-    "rawJsonWithCount": "Raw JSON — {{count}} options",
     "itemsCount": "{{count}} items",
     "keysCount": "{{count}} keys",
     "copyId": "Copy {{id}}",
-    "collapseDetails": "Collapse details",
-    "expandDetails": "Expand details",
     "yes": "Yes",
     "no": "No",
-    "demo": "DEMO",
     "itemCount": "{{count}} item",
     "keyCount": "{{count}} key",
     "labels": {
-      "periodStart": "Start",
-      "periodEnd": "End",
-      "qty": "Qty",
-      "costCny": "Cost (¥)",
-      "deploymentId": "Deployment ID",
       "cost": "Cost",
-      "totalCost": "Cost",
-      "totalCostCny": "Cost",
-      "records": "Records",
-      "count": "Records",
-      "gpuSeconds": "GPU·s",
-      "gpu": "GPU·s",
-      "tokens": "Tokens",
-      "totalTokens": "Tokens"
+      "gpuSeconds": "GPU·s"
     },
     "rawPayload": "Raw payload",
-    "createOrgFailed": "Failed to create organization",
     "table": {
       "density": "Density",
       "densityOptions": { "comfortable": "Comfortable", "compact": "Compact" },
@@ -201,9 +160,7 @@
   },
   "auth": {
     "login": "Sign in",
-    "loginSub": "Sign in",
     "register": "Create account",
-    "registerSub": "Create account",
     "email": "Email",
     "emailSub": "Email",
     "password": "Password",
@@ -215,8 +172,6 @@
     "passwordPlaceholder": "Choose a password",
     "passwordHint": "8+ characters. No complexity rules — use a generated password.",
     "capsLockOn": "Caps Lock is on",
-    "loggingIn": "Signing in…",
-    "creating": "Creating…",
     "noAccount": "No account yet?",
     "hasAccount": "Already have an account?",
     "goRegister": "Create account",
@@ -270,7 +225,6 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "enTitle": "Dashboard",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Create or select an organization to get started.",
     "glance": {
@@ -287,102 +241,11 @@
         "balanceHint": "Prepaid pool consumed / total credited"
       }
     },
-    "checklist": {
-      "upload": {
-        "title": "Upload model",
-        "desc": "Upload files — format detected automatically"
-      },
-      "version": {
-        "title": "Create version",
-        "desc": "Ready automatically after a quick check"
-      },
-      "deploy": {
-        "title": "Deploy",
-        "desc": "Get an API for your model"
-      },
-      "try": {
-        "title": "Try it",
-        "desc": "Send a test message in the Playground"
-      }
-    },
-    "quickStart": {
-      "uploadModel": "Upload model",
-      "uploadDesc": "Upload files with automatic checks",
-      "detect": "Detect & estimate",
-      "detectDesc": "Recognizes your model and previews cost",
-      "deployVerify": "Deploy & verify",
-      "deployDesc": "Deploy and verify in one click",
-      "billingView": "View billing",
-      "billingDesc": "Usage-based billing with daily breakdown",
-      "startFromZero": "Get started · From upload to live",
-      "fourSteps": "4 steps from upload to live",
-      "clickToSwitch": "Click a step to view",
-      "guide": "Quick start",
-      "checklistLabel": "Checklist · 0 to live",
-      "done": "Done",
-      "todo": "Todo"
-    },
     "actions": {
-      "uploadModel": "Upload model",
-      "goDeploy": "Go to deploy",
-      "viewBilling": "View billing",
-      "demoPreview": "Example data",
-      "preview": "Preview",
-      "demoNote": "Sample layout — replaced by live data after your first deployment"
-    },
-    "models": {
-      "title": "Models",
-      "subtitle": "All your models and versions in one place",
-      "loading": "Loading…",
-      "retry": "Retry",
-      "empty": "No models yet — upload to begin",
-      "goUpload": "Upload",
-      "countAria": "{{count}} models",
-      "manage": "Manage models"
-    },
-    "deployments": {
-      "title": "Deployments",
-      "subtitle": "Your models, live as APIs",
-      "loading": "Loading…",
-      "retry": "Retry",
-      "empty": "No deployments yet",
-      "viewDeployments": "View deployments",
-      "countAria": "{{count}} deployments"
+      "goDeploy": "Go to deploy"
     },
     "billing": {
-      "title": "Cost this month",
-      "subtitle": "So far this month",
-      "loading": "Loading…",
-      "retry": "Retry",
-      "viewBilling": "View billing",
-      "records": "{{count}} requests"
-    },
-    "distribution": {
-      "title": "Status",
-      "subtitle": "What's running, sleeping, or failing — live",
-      "loading": "Loading status…",
-      "loadFailed": "Failed to load, please retry.",
-      "empty": "No deployments yet — deploy once to see them here.",
-      "countNote": "{{count}} deployments"
-    },
-    "attention": {
-      "title": "Needs you",
-      "subtitle": "Things that may need a look",
-      "allGood": "All good",
-      "allGoodDesc": "Everything running, nothing failing.",
-      "scalingDown": "Falling asleep in 30s",
-      "idleSoon": "Sleeps in about {{n}}s",
-      "idleGeneric": "Idle — sleeps automatically when unused",
-      "failed": "Deployment failed — start a new one",
-      "scaledToZero": "Sleeping — first call wakes it up"
-    },
-    "quickStart2": {
-      "title": "Quick start",
-      "subtitle": "From upload to first answer in 4 steps",
-      "checklistLabel": "Checklist",
-      "goModels": "Go to models",
-      "goDeployments": "Go to deployments",
-      "goPlayground": "Go to playground"
+      "viewBilling": "View billing"
     },
     "cards": {
       "modelTitle": "Upload model",
@@ -468,7 +331,6 @@
   },
   "models": {
     "title": "Models",
-    "enTitle": "Models",
     "noModels": "No models yet",
     "noModelsDesc": "Create your first model, upload files, and you're on the way to deploy.",
     "createFirst": "Create first model",
@@ -487,12 +349,6 @@
       "successTitle": "Model created",
       "failed": "Failed to create model",
       "failedTitle": "Create failed"
-    },
-    "upload": {
-      "label": "Upload",
-      "putFailed": "Upload failed ({{status}}): {{message}}",
-      "initMissing": "Couldn't start the upload — please retry",
-      "createFailed": "Couldn't create the version — please retry"
     },
     "hubImport": {
       "title": "Import from ModelScope",
@@ -519,7 +375,6 @@
     "registryDescription": "All models and versions in one place",
     "list": {
       "title": "Your models",
-      "desc": "Versions and deployments per model.",
       "total": "{{count}} total"
     },
     "table": {
@@ -534,16 +389,12 @@
     "stateActive": "Active",
     "action": {
       "open": "Open"
-    },
-    "description": "Everything training and deploys point to lives here."
+    }
   },
   "modelDetail": {
-    "title": "Models",
     "modelsBreadcrumb": "Models",
-    "version": "Version",
     "noOrg": {
-      "text": "Select an organization to view model details.",
-      "goToModels": "Go to models"
+      "text": "Select an organization to view model details."
     },
     "overview": {
       "title": "Model",
@@ -631,16 +482,12 @@
     },
     "uploadFailed": {
       "toastTitle": "Upload failed",
-      "initMissing": "Couldn't start the upload — please retry",
-      "putFailed": "Upload failed ({{status}}): {{message}}",
       "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
       "createFailed": "Couldn't create the version — please retry"
-    },
-    "retry": "Retry"
+    }
   },
   "deployments": {
     "title": "Deployments",
-    "enTitle": "Deployments",
     "desc": "Serve a model version as an autoscaled API — sleeps when idle, wakes on call.",
     "idleHint": "Idle is free — sleeps after {{seconds}}s, wakes on next call",
     "selectModel": "Pick this model →",
@@ -658,16 +505,12 @@
       "pickVersion": "Pick version",
       "sizing": "Estimate",
       "deploy": "Deploy",
-      "validated": "✓ estimated",
-      "locked": "Finish the previous steps first",
-      "progressAria": "Deployment progress"
+      "locked": "Finish the previous steps first"
     },
     "stateMachine": {
       "title": "Status flow — creating → provisioning → loading → ready, plus sleep",
-      "polling": "updating · {{seconds}}s",
       "pollingAria": "Updating every {{seconds}} seconds",
       "idle": "Idle",
-      "mainFlow": "Main flow",
       "idleBranch": "sleep branch",
       "autoscale": "autoscale",
       "aux": "aux",
@@ -690,31 +533,16 @@
       "show": "Show all statuses"
     },
     "sizing": {
-      "title": "1 · Estimate cost",
-      "desc": "Preview resource requirements and cost before deploying.",
-      "modelId": "modelId",
-      "version": "Version",
-      "gpuType": "GPU type",
-      "gpuCount": "GPU count",
       "selectPlaceholder": "— select —",
       "pickModelFirst": "— pick model first —",
       "noAvailableVersions": "No ready versions",
-      "noGpuCatalog": "No GPU list",
-      "loadingCatalog": "Loading GPUs…",
-      "required": "Required",
-      "availableVersionsOnly": "Ready versions only",
-      "availableGpuTypes": "Available GPU types",
-      "selectCount": "Select count",
       "preview": "Preview cost",
       "fetching": "Estimating…",
-      "refresh": "Refresh",
       "previewHint": "Takes seconds, commits nothing",
       "validated": "estimated",
       "deploymentWillUse": "Your deployment will use exactly these resources.",
       "advanced": "Advanced",
       "skipPreview": "Skip — deploy directly",
-      "skipHint": "We check again during deploy and fail with a clear error if it doesn't fit.",
-      "versionPlaceholder": "ready version",
       "skipPreviewHint": "We check again during deploy and fail with a clear error if it doesn't fit."
     },
     "quote": {
@@ -729,29 +557,20 @@
       "coldStart": "{{seconds}} cold-start GPU-seconds (reported, not charged)"
     },
     "deploy": {
-      "title": "2 · Deploy",
-      "title2": "Deploy config",
-      "desc": "Name it, set the sleep timeout, launch.",
-      "desc2": "Name and sleep timeout — uses your estimate.",
-      "nameLabel": "Deployment name",
-      "nameHint": "Your code calls this name as the model",
       "idleLabel": "Sleep after idle (seconds)",
       "plannedResources": "Your estimate",
       "planned": "{{gpuType}}×{{gpuCount}}",
       "previewRequired": "Estimate required",
       "deploy": "Deploy",
       "deployNeedsPreview": "Deploy — estimate first",
-      "validatedHelp": "Complete step 1 (Estimate) first",
       "validatedRequired": "Step 1 (Estimate) required",
       "deployed": "Deployed — status updates itself",
-      "needsPreviewHelp": "Complete step 1 first.",
       "manual": "Manual",
       "edit": "Edit",
       "needsPreviewTitle": "Estimate cost first",
       "validatedRequiredHint": "Complete step 1, Estimate cost, first"
     },
     "pickModel": {
-      "title": "Pick model",
       "desc": "Select a model to continue.",
       "empty": "No models yet — create one first.",
       "goToModels": "Go to Models →",
@@ -760,7 +579,6 @@
       "next": "Next → Pick version"
     },
     "pickVersion": {
-      "title": "Pick version",
       "desc": "Only ready versions are listed.",
       "selectModelFirst": "Select a model to load versions.",
       "noAvailable": "No ready versions for this model.",
@@ -772,7 +590,6 @@
       "next": "Next → Estimate"
     },
     "sizingPreview": {
-      "title": "Your estimate",
       "desc": "Read-only — nothing is committed yet.",
       "pickFirst": "Pick a model and version to preview cost.",
       "hintValidated": "Estimate done — continue to Deploy ↓",
@@ -780,9 +597,7 @@
       "expertSkip": "Experts can skip this."
     },
     "deployConfig": {
-      "title": "Deploy config",
       "desc": "Name and sleep timeout — uses your estimate.",
-      "needsPreview": "Estimate cost first (step 1).",
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
       "nameHint": "Your code calls this name as the model",
@@ -805,7 +620,6 @@
       "version": "version",
       "idle": "idle {{seconds}}s",
       "noEndpoint": "No URL yet",
-      "endpoint": "endpoint {{url}}",
       "viewBilling": "View billing →",
       "viewLogs": "View logs →",
       "polling": "updating",
@@ -833,13 +647,11 @@
     "error": {
       "selectOrg": "Select an organization first",
       "needIds": "Pick a model and version first",
-      "needGpuType": "Pick a GPU type first",
       "planFailed": "Estimate failed",
       "deployFailed": "Deploy failed",
       "loadModelsFailed": "Failed to load models",
       "loadVersionsFailed": "Failed to load versions",
       "loadDeployments": "Failed to load deployments",
-      "loadGpuCatalog": "Failed to load GPU list",
       "gpuCatalogFailed": "GPU list failed — retry",
       "noDetection": "This version has no detection result yet (not available)",
       "noCatalog": "GPU catalog is empty, cannot size",
@@ -852,14 +664,12 @@
       "gpuTypeHint": "Available GPU types",
       "gpuCount": "GPU count",
       "gpuCountHint": "Select count",
-      "versionHint": "Required · ready versions only",
       "loadingCatalog": "Loading GPUs…",
       "noGpuCatalog": "No GPU list"
     },
     "placeholders": {
       "selectOrPaste": "Select or paste",
       "availableVersion": "Available version",
-      "filterVersions": "filter versions by id or tag",
       "availableOption": "— available —"
     },
     "aria": {
@@ -869,7 +679,6 @@
       "expertVersionId": "Expert versionId",
       "filterVersions": "Filter versions"
     },
-    "otherStates": "other states",
     "gpuSelect": {
       "title": "Pick GPU",
       "subtitle": "Recommended · ready in 2 min · switch below",
@@ -888,19 +697,15 @@
       "cardBalancedDesc": "Balanced cost and speed",
       "cardFastDesc": "Faster · more VRAM",
       "selected": "Selected",
-      "perHour": "/h",
       "hint": "Switching silently validates VRAM fit"
     }
   },
   "deploymentDetail": {
-    "title": "Deployments",
     "eyebrow": "Deployment",
-    "breadcrumbDeployments": "Deployments",
     "backToDeployments": "Back to deployments",
     "backAria": "Back to deployment list",
     "availableIds": "Copy available IDs from the deployments list",
     "selectOrg": "Select org.",
-    "loading": "Loading…",
     "notFoundHint": "Resource not found",
     "loadFailed": "Failed to load deployment.",
     "requested": "requested",
@@ -908,7 +713,6 @@
     "backToDeploymentsBtn": "Back to deployments",
     "polling": "updating · {{seconds}}s",
     "pollingAria": "Updating every {{seconds}} seconds",
-    "idle": "Idle",
     "monitorIdle": "monitor standby",
     "pollPillHint": "This pill is the page's poll status, not the deployment state — the lifecycle badge is the source of truth",
     "modelFieldHint": "The deployment name is the model field for inference requests",
@@ -984,25 +788,16 @@
   },
   "datasets": {
     "title": "Datasets",
-    "enTitle": "Datasets",
-    "noDatasets": "No datasets yet",
-    "noMatch": "No matches",
-    "createFirst": "Create first dataset",
-    "clearFilters": "Clear filters",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to manage datasets.",
-    "selectOrg": "Select org",
     "headerDesc": "Data for training and eval",
     "headerDescLong": "Manage datasets for training and eval — pick one when you train",
-    "live": "Live",
-    "idle": "Idle",
     "refreshing": "Refreshing…",
     "datasetsIdle": "Idle",
     "count": "{{count}} datasets",
     "create": {
       "title": "Create dataset",
-      "collapse": "Collapse",
-      "desc": "New data for future training"
+      "collapse": "Collapse"
     },
     "form": {
       "nameLabel": "Name *",
@@ -1018,7 +813,6 @@
       "uploadHelpDetail": "manifest is recorded as blobs/{sha256}",
       "uploading": "Uploading",
       "hashing": "Hashing",
-      "uploadPutFailed": "Storage upload failed ({{status}}): {{message}}",
       "fileTooLarge": "File exceeds the {{limit}} GiB upload limit",
       "uploadCancelled": "Upload cancelled.",
       "fixedFields": "Defaults: text input/output columns; row count auto-filled",
@@ -1037,15 +831,13 @@
       "all": "All"
     },
     "loadFailed": {
-      "title": "Failed to load datasets",
-      "desc": "Could not load datasets. Please try again."
+      "title": "Failed to load datasets"
     },
     "empty": {
       "desc": "No datasets yet — create one, then pick it when you train.",
       "noDatasets": "No datasets yet",
       "createFirst": "Create first dataset",
-      "noMatches": "No matches",
-      "clearFilters": "Clear filters"
+      "noMatches": "No matches"
     },
     "noMatchDesc": "Nothing matches — try another keyword or clear filters.",
     "rows": "{{count}} rows",
@@ -1054,70 +846,29 @@
   },
   "training": {
     "title": "Training",
-    "enTitle": "Training",
     "filter": {
       "all": "All",
       "active": "Active",
       "terminal": "Terminal"
     },
-    "all": "All",
-    "active": "Active",
-    "terminal": "Terminal",
-    "clientFilterNote": "Extra filters live under Advanced",
-    "baseModel": "Base model",
     "selectedWithVersions": "· {{id}} · {{count}} ready",
-    "selectModel": "— Select model —",
     "loading": "Loading…",
-    "modelsCount": "{{count}} models — select to see versions",
-    "baseVersion": "Base version · ready ones",
     "selectModelFirst": "Select a model to see ready versions",
     "loadingVersions": "Loading versions…",
-    "noAvailableVersions": "No ready versions yet",
     "selected": "Selected",
     "selectAvailableVersion": "Pick a ready version",
-    "dataset": "Dataset",
     "selectedDataset": "· Selected {{id}}",
     "datasetsCount": "{{count}} datasets",
-    "searchDataset": "Search datasets",
     "clear": "Clear",
     "loadFailed": "Load failed",
     "retry": "Retry",
-    "noDatasets": "No datasets — create one in Datasets first",
-    "noMatchDataset": "No match for “{{query}}”",
-    "selectedLabel": "Selected",
-    "clearSelected": "Clear",
-    "selectDatasetHint": "Pick a dataset — or enter one under Advanced",
-    "methodAndGpu": "Method + GPU",
-    "recommendedNotBlock": "Tips only — never block submit",
-    "selectMethod": "Pick a tuning method — it changes the GPU tip",
     "recommended": "{{base}} · Suggested",
-    "recommendedBadge": "Suggested",
-    "quickSubmitHint": "⌘+Enter submits · tips never block, the server re-checks quota",
     "advanced": "Advanced",
-    "manual": "Manual input",
-    "baseModelIdManual": "baseModelId (manual)",
-    "pasteUlid": "Paste an ID — clears the version",
-    "baseVersionIdManual": "baseVersionId (manual)",
     "availableVersionPaste": "Ready version · can paste",
-    "datasetIdManual": "datasetId (manual)",
     "pasteOrSelect": "Paste or select from above",
-    "gpuTypeFree": "Typing here overrides the choice above",
-    "epochsRange": "1–32 · shortcuts above",
-    "availableGpusFallback": "Available GPUs",
-    "expandFallback": "Show more",
-    "catalogFallbackNote": "Used only when the live list is empty",
-    "serverStateFilter": "Server filter",
-    "serverStateNote": "Server-side; combines with the quick filter",
     "noMatchingJobs": "No matching jobs",
-    "clearServerFilter": "Clear server filter",
-    "clearClientFilter": "Clear client filter",
-    "noJobsYet": "No jobs yet",
-    "goSubmit": "Submit first job",
-    "clientNoMatch": "Nothing matches “{{filter}}” · {{count}} jobs total",
-    "clearFilter": "Clear filter",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to manage training jobs.",
-    "selectOrg": "Select org",
     "jobsCount": "{{count}} jobs",
     "live": "Live",
     "idle": "Idle",
@@ -1153,7 +904,6 @@
     },
     "list": {
       "failedTitle": "Couldn't load jobs",
-      "failedDesc": "Please try again.",
       "noJobsDesc": "Pick a model and dataset to start — you get a new version when it finishes.",
       "detail": "Detail",
       "cancel": "Cancel",
@@ -1209,8 +959,7 @@
     "empty": {
       "noMatchingJobs": "No matching jobs",
       "noJobsYet": "No jobs yet",
-      "submitFirst": "Submit first job",
-      "clearFilter": "Clear filter"
+      "submitFirst": "Submit first job"
     },
     "recommend": {
       "t4Qlora": "T4 · good for QLoRA",
@@ -1220,7 +969,6 @@
       "matched": "Good match",
       "notRecommended": "Weak match for this GPU"
     },
-    "selectedModel": "· {{id}}",
     "selectModelPlaceholder": "— Select model —",
     "modelsAndVersions": "{{count}} models — select to see versions",
     "selectedVersion": "{{id}}",
@@ -1235,7 +983,6 @@
     "freeTextOverride": "Typing here overrides the choice above",
     "fullRange": "1–32 · shortcuts above",
     "clientFilterNoResult": "Nothing matches “{{filter}}” · {{count}} jobs total",
-    "filterLabel": "Filter",
     "placeholders": {
       "modelUlid": "model ULID",
       "versionUlid": "version ULID",
@@ -1278,12 +1025,8 @@
     "tabsAria": "Training tabs"
   },
   "trainingDetail": {
-    "breadcrumb": "Training",
-    "back": "Back to training",
-    "backAria": "Back to training list",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to view this training job",
-    "selectOrg": "Select org",
     "loadingJob": "Loading job…",
     "failedTitle": "Failed to load training job",
     "notFoundTitle": "Training job not found",
@@ -1325,7 +1068,6 @@
       "method": "method"
     },
     "nullUntilCompleted": "Appears when finished",
-    "title": "Training Detail",
     "breadcrumbTraining": "Training",
     "flow": {
       "queued": "queued",
@@ -1342,10 +1084,8 @@
   },
   "eval": {
     "title": "Eval",
-    "runsCount": "{{count}} runs",
     "polling": "Auto-refresh every {{s}}s",
     "pollingPaused": "No runs in progress",
-    "selectedVersion": "Selected {{id}}",
     "loadingVersions": "Loading versions…",
     "datasetsCount": "{{count}} datasets",
     "searchDatasetPlaceholder": "Search datasets",
@@ -1410,7 +1150,6 @@
       "emptyDesc": "Start one: pick candidate and base versions plus a dataset — a per-example and summary comparison report awaits."
     },
     "detail": {
-      "title": "Eval detail",
       "rerun": "Re-run",
       "export": "Export report",
       "failedTitle": "Evaluation failed",
@@ -1479,113 +1218,21 @@
     }
   },
   "quantization": {
-    "title": "Quantization",
-    "enTitle": "Quantization",
-    "description": "Shrink a version so it deploys cheaper.",
-    "selectModelHint": "Pick a model — ready versions appear after (any model ID can be pasted)",
-    "loading": "Loading…",
-    "noAvailableGoUpload": "Upload a model in Models first",
-    "available": "— ready —",
     "noAvailableVersions": "No ready versions",
-    "noAvailableVersionsDesc": "Upload a model in Models first",
-    "goSelectModel": "Go to select model",
-    "waitingVersion": "Waiting for version",
-    "waitingVersionDesc": "Select a model and ready version above to shrink",
     "noOrgTitle": "No organization selected",
     "noOrgDesc": "Select an organization to see shrinking options.",
-    "selectOrg": "Select org",
-    "headerDesc": "Smaller models, cheaper deploys",
-    "live": "Live",
-    "idle": "Idle",
-    "baking": "Baking",
-    "fetchingOptions": "Fetching options",
-    "optionsTitle": "Options",
-    "optionsDesc": "Ways to shrink the selected version, with memory estimates.",
-    "modelIdLabel": "Model",
-    "versionIdLabel": "Version",
-    "fetch": "Fetch",
-    "orgId": "Organization",
-    "provenance": "Derived versions keep a link to the source",
-    "failedFetchTitle": "Failed to fetch options",
-    "source": "Source ~{{size}} MB",
     "fetching": "Fetching options…",
-    "preQuantizeTitle": "Pre-quantize — derived version",
-    "preQuantizeMono": "(awq / gptq / gguf)",
-    "realtimeTitle": "Realtime — no derived version",
-    "realtimeMono": "(bitsandbytes / fp8)",
-    "noOptionsTitle": "No options",
-    "noOptionsDesc": "No options for this version — try another ready version.",
-    "tryAnotherVersion": "Try another version",
-    "quantizeTitle": "Quantize",
-    "quantizeDesc": "Two paths for the same source version.",
-    "preQuantizeHeading": "Pre-quantize",
-    "preQuantizeHeadingDesc": "Bakes a smaller copy as a new version.",
-    "selectHeading": "Select",
-    "selectHeadingDesc": "Shrinks at load time — no new version.",
-    "method": "Method",
-    "bits": "Bits",
-    "awq": "awq — activation-aware (GPU)",
-    "gptq": "gptq — weight-only (GPU)",
-    "gguf": "gguf — CPU/edge",
-    "halvesVram": "4 — halves VRAM",
-    "save30": "8 — ~30% save",
-    "awqGptqHelp": "awq/gptq for A100, gguf for CPU/edge",
-    "noOptionForVersion": "No {{method}} {{bits}}b option for this version — choose another combo or version.",
-    "preQuantizeButton": "Pre-quantize → derived version",
-    "bitsandbytes": "bitsandbytes_4bit — runtime 4bit",
-    "fp8": "fp8 — runtime 8bit",
-    "noDerived": "no derived version — quantizes on load",
-    "selectRealtime": "Select realtime quant",
     "resultTitle": "Result",
-    "derivedCreated": "Derived version created — lineage quantize",
-    "deployDerived": "Deploy derived",
-    "viewModel": "View model",
-    "dismiss": "Dismiss",
-    "bakeTitle": "Bake quantized weights?",
-    "bakeDesc": "Create derived version from {{versionId}} with {{method}} {{bits}}b. This bakes weights — confirm to proceed.",
     "toast": {
       "preQuantizeStarted": "Pre-quantize started",
       "derivedBaking": "Derived {{id}} baking",
       "preQuantizeDesc": "{{method}} {{bits}}b",
       "preQuantizeFailed": "Pre-quantize failed",
-      "realtimeApplied": "Realtime quant applied",
       "selectFailed": "Select failed",
-      "noOptionsForVersion": "No options for this version — try another available version.",
       "versionNotStaged": "This version's weights are still on ModelScope — open the model page and pin to storage first.",
       "goPin": "Open model to pin"
     },
-    "loadingVersions": "Loading Versions",
-    "loadingModels": "Loading Models",
-    "versionPlaceholder": "available version or derived",
-    "form": {
-      "preferredModel": "Preferred model — select to show available versions (any modelId can be pasted)"
-    },
-    "noModel": "Go to Models to upload model first",
-    "noVersion": "No available versions",
-    "waitVersion": "Waiting for version selection",
-    "waitVersionDesc": "Select model and available version above first to quantize",
     "selectModel": "Go select model",
-    "aria": {
-      "modelId": "Model ID",
-      "pickModel": "Pick model",
-      "pickVersion": "Pick version"
-    },
-    "confirm": {
-      "description": "Create a compressed version from {{versionId}} with {{method}} {{bits}}b. It can be deployed directly and cannot be undone.",
-      "confirmText": "Start compression",
-      "cancelText": "Cancel"
-    },
-    "noOptionForVersionRealtime": "No {{method}} option for this version — choose another combo or version.",
-    "bitsandbytes_4bit": "bitsandbytes_4bit — runtime 4bit",
-    "state": {
-      "validating": "Validating",
-      "available": "Available",
-      "failed": "Failed",
-      "deprecated": "Deprecated",
-      "deleted": "Deleted",
-      "pending": "Pending",
-      "active": "Active"
-    },
     "humanVram": "-{n}% VRAM",
     "humanSpeed": "{s} faster",
     "humanAcc": "{a} acc",
@@ -1598,7 +1245,6 @@
   },
   "keys": {
     "title": "API Keys",
-    "enTitle": "API Keys",
     "active": "active",
     "apiKeyCreatedDesc": "Saved? It won't be shown again.",
     "apiKeyCreatedTitle": "Key created",
@@ -1727,11 +1373,9 @@
   },
   "billing": {
     "title": "Billing",
-    "enTitle": "Billing",
     "description": "Select an organization to view billing.",
     "headerDescription": "Cost for one organization and date range, in ¥.",
     "cost": "Cost",
-    "records": "Records",
     "billingCurrency": "Billed in CNY (¥) · hourly price = per-second × 3600 · {{footnote}}",
     "viewByDeployment": "View by deployment → Observability",
     "priceFootnote": "1 CNY ≈ $0.14 · Estimate only",
@@ -1739,21 +1383,11 @@
       "storage": "Storage",
       "storageDesc": "per GB per month",
       "storagePrice": "¥0.12",
-      "dailyPeriod": "/day",
       "storagePeriod": "/GB·mo"
     },
     "endAfterStart": "End must be after start",
-    "costTokensRequests": "{{metric}}",
-    "dailyRange": "Daily · {{metric}} — {{count}} day{{plural}} in range",
-    "costLabel": "Cost",
-    "tokensLabel": "Tokens",
-    "requestsLabel": "Requests",
     "copyTotal": "Copy total",
-    "costLabelWithCurrency": "Cost (¥)",
-    "dailyOverview": "Daily overview",
-    "dailyRollupsTitle": "Daily breakdown · {{count}} days",
     "dateRangeLegend": "Date range",
-    "emptyObject": "Nothing here",
     "estimate": {
       "computeLegend": "Compute",
       "dataLegend": "Data",
@@ -1788,62 +1422,30 @@
     "fetching": "Fetching…",
     "fromBeforeTo": "From date must be before To date",
     "fromDate": "From date",
-    "inRangeSuffix": "in range",
-    "inRangeTotals": "In range totals · cost {{cost}} · tokens {{tokens}} · requests {{requests}}",
     "inferenceLabel": "Answers",
     "inferenceUsageDesc": "Metered GPU-seconds for answers in this range — charges settle per line below.",
     "inferenceUsageTitle": "Answer usage",
-    "itemsCount": "{{count}} items",
-    "keysCount": "{{count}} keys",
     "last30Days": "Last 30 days",
     "last7Days": "Last 7 days",
-    "metricSuffix": {
-      "costCny": "¥ costCny",
-      "requestCount": "request count",
-      "tokensQty": "tokens / qty"
-    },
-    "metricSwitch": "Metric",
-    "noDailyRollups": "No daily data in this range",
     "noInferenceUsage": "No answers in this range",
     "noOrgDescription": "Select an organization to view billing.",
     "noStorageUsage": "No storage in this range",
     "noTrainingUsage": "No training in this range",
-    "noUsageInRangeChart": "No usage in this range — widen the dates",
-    "noUsageYet": "No usage yet",
     "pricingTiersTitle": "Prices by tier",
-    "quickRefs": {
-      "costTitle": "¥ cost"
-    },
-    "quickRefsTitle": "Quick numbers",
-    "recordsSuffix": "records",
-    "rollupsVia": "{{count}} days total",
     "selectBothDates": "Select both dates",
     "storageLabel": "Storage",
-    "storageCostLabel": "Storage cost",
-    "billingPeriodLabel": "Billing period",
     "storageUsageDesc": "The settled storage charge (¥) for models and datasets in this range.",
     "storageUsageTitle": "Storage cost",
     "tiersNote": "Reference rates — charges settle per detail line at its metered quantity",
     "toDate": "To date",
-    "tokensCount": "{{count}} tokens",
-    "tokensWithCount": "{{count}} tokens",
     "trainingLabel": "Training",
     "trainingUsageDesc": "Metered GPU-seconds for training runs in this range.",
     "trainingUsageTitle": "Training usage",
     "tryWiderDateRange": "Widen the dates",
     "updatedAt": "Updated · {{time}}",
     "usageTitle": "Usage",
-    "formatSummary": {
-      "records": "records: {{count}}",
-      "items": "items: {{count}}",
-      "entries": "entries: {{count}}"
-    },
-    "recordsCount": "{{count}} records",
     "currencyCny": "CNY",
-    "requestsCount": "{{count}} requests",
-    "dailyCount": "daily {{count}} days",
     "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} on {{gpuCount}}×{{gpuType}} — not charged",
-    "chartAria": "Billing daily {{metricLabel}} from {{from}} to {{to}}",
     "lines": {
       "title": "Inference billing detail",
       "caption": "Per-billed-unit inference charges",
@@ -1980,7 +1582,6 @@
   },
   "observability": {
     "title": "Observability",
-    "enTitle": "Observability",
     "description": "Overview of deployments, training and usage",
     "headerDescription": "Monitor deployments, training progress and usage in one place",
     "labels": {
@@ -1990,9 +1591,6 @@
     "interface": "Endpoint",
     "startNotAfterEnd": "Start must not be after end",
     "filterByDeployment": "Filter by deployment name",
-    "usagePath": "/observability/usage",
-    "deploymentPath": "/observability/deployments/:id",
-    "trainingPath": "/observability/training/:id",
     "advancedGranted": "Advanced access granted",
     "advancedLimited": "Advanced access limited",
     "aggregatedUsage": "Usage totals for the selected range",
@@ -2010,7 +1608,6 @@
       "ariaEmpty": "{{title}} — no data",
       "ariaWith": "{{title}} — {{count}} statuses"
     },
-    "dataLabel": "Data",
     "datePresets": "Date presets",
     "dateRangeApplies": "Dates only change the Usage panel.",
     "deploymentIdLabel": "Deployment ID",
@@ -2043,7 +1640,6 @@
     "filterDeploymentsJobs": "Filter deployments & jobs",
     "findItOn": "Find it on",
     "from": "from",
-    "groupedTitle": "Status overview",
     "health": {
       "healthy": "Healthy",
       "idle": "Idle",
@@ -2059,7 +1655,6 @@
     "noOrgTitle": "No organization selected",
     "noTrainingJobsYet": "No training jobs yet",
     "noUsageInRange": "No usage in this range",
-    "noUsagePoints": "Nothing yet — usage adds up daily",
     "pickRecent": "Pick recent…",
     "queryDeploymentById": "Look up one deployment's status",
     "queryTrainingByJob": "Look up one training job's progress",
@@ -2079,17 +1674,13 @@
     "tryWiderDateRange": "Widen the dates.",
     "usageIsDateScoped": "Usage follows the dates above",
     "usageTitle": "Usage",
-    "usageTrend": "Usage trend",
     "viewDeployments": "View Deployments",
     "groupedSubtitle": "Recent items by status — updates live",
-    "recordsCount": "{{count}} records",
-    "keysCount": "{{count}} keys",
     "deploymentsStates": "Deployments ({{count}})",
     "trainingStates": "Training ({{count}})"
   },
   "notifications": {
     "title": "Notifications",
-    "enTitle": "Notifications",
     "description": "Notices the platform sent this organization — alerts, reminders and operational events. Opening one changes nothing; an item with an action links to the page that fixes it.",
     "listLabel": "Inbox",
     "unread": "Unread",
@@ -2115,18 +1706,14 @@
   },
   "playground": {
     "title": "Playground",
-    "enTitle": "Playground",
     "noApiKey": "No API key configured —",
     "goCreate": "Go create",
-    "afterCreateAutoFill": ", auto-filled after creation",
-    "usedAsModel": "Pick a ready deployment",
     "notStreamable": "That one isn't ready — pick a ready deployment",
     "org": "Organization ·",
     "secureInference": "Secure inference",
     "controlsTitle": "Controls",
     "controlsDesc": "Pick a deployment, paste your key, and chat.",
     "deploymentLabel": "Deployment",
-    "nonStreamable": "{{count}} unavailable",
     "deploymentPlaceholder": "e.g. my-qwen-7b",
     "deploymentHelp": "Only ready ones can answer.",
     "viewDeployments": "View deployments",
@@ -2165,7 +1752,6 @@
     "temperatureHelp": "Higher = more surprising (0–2, default 0.7)",
     "maxTokensLabel": "Max length",
     "maxTokensHelp": "Reply length cap (1–8192)",
-    "streamLabel": "Stream",
     "streamToggleAria": "Stream response toggle",
     "sseStreaming": "Word by word",
     "singleJson": "Whole reply at once",
@@ -2179,13 +1765,11 @@
     "cleared": "Cleared —",
     "undo": "Undo",
     "coldStartWarming": "Waking up",
-    "coldStartWarmingWithRetry": "Waking up — retry in {{sec}}s",
     "scalingFromZero": "Waking from sleep takes ~30s",
     "abort": "Abort",
     "retry": "Retry",
     "retryNow": "Retry now",
     "retryAfter": "Retry in {{sec}}s",
-    "rateLimited": "Rate limited",
     "rateLimitedShort": "Slow down",
     "viewUsageBilling": "View usage & billing",
     "retryingIn": "retrying in {{sec}}s…",
@@ -2197,7 +1781,6 @@
       "apiKeyRequired": "Please create an API key first",
       "coldStart": "Waking up — retrying by itself",
       "aborted": "Stopped — request was cancelled.",
-      "rateLimited": "Rate limited — retry after {{sec}}s",
       "demoKeyRestored": "Demo key restored (previous key was stale) — you can retry now."
     },
     "terminalTitle": "Reply — {{model}}",
@@ -2209,17 +1792,13 @@
     "jumpToBottom": "Jump to bottom",
     "paused": "· paused — scrolled up",
     "waitingForFirstByte": "· waiting for the first word…",
-    "streamingChars": "{{count}} chars so far, first word {{ttfb}}ms",
     "outputChars": "{{count}} chars in {{total}}ms",
     "eventsTitle": "Stream log",
-    "showEvents": "Show details",
     "rawSseAria": "Raw response events",
     "noEvents": "No events yet",
-    "streamingAppear": "Answers appear here as they arrive.",
     "activeDeployments": "{{active}} active · {{total}} total",
     "activeDeploymentsAria": "{{active}} active deployments, {{total}} total",
     "streamableTitle": "{{active}} ready of {{total}}",
-    "useDeployment": "Use {{name}}",
     "chars": "· {{count}} chars",
     "emptyResponse": "(empty response)",
     "streamResponse": "Stream answer",
@@ -2227,7 +1806,6 @@
     "apiKeyNeedPrefix": "Starts with sk-, 16+ characters",
     "advancedSummary": "{{path}} · creativity {{temp}} · {{tokens}} tokens · {{mode}}",
     "totalMs": "· total {{ms}}ms",
-    "readyCount": "{{count}} ready",
     "modeStreaming": "streaming",
     "modeNonStreaming": "at once",
     "aria": {
@@ -2288,7 +1866,6 @@
       "delivery": "For delivery teams",
       "pricing": "Pricing",
       "compare": "Compare",
-      "faq": "FAQ",
       "console": "Console",
       "register": "Sign up",
       "apiSpec": "API Spec",
@@ -2342,7 +1919,6 @@
       }
     },
     "trust": {
-      "line": "Your weights are yours — download them anytime and run them on your own cards.",
       "sub": "no lock-in · stop anytime, weights included"
     },
     "proof": {
@@ -2606,7 +2182,6 @@
   },
   "contracts": {
     "title": "Contracts & Settlement",
-    "enTitle": "Contracts & Settlement",
     "description": "Contract orders, payment receipts, and the prepaid balance pool.",
     "selectOrg": "Select an organization to view contracts",
     "selectOrgHint": "Contract settlement is org-scoped.",

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-03
-verified-against: dfbd6e26874a5cf7d2bd81cb531ce4c83b88076d
+last-verified: 2026-10-04
+verified-against: a7024fc9519dafd8df28d2e414a000410fe90914
 agent-audience: contract
 paths-scope: backend
 ---
@@ -148,7 +148,7 @@ The two rows below are kept because they are console behavior the backend copy d
 The diagram and the per-state UI/polling table live once, in the backend copy §6.1 — byte-identical to what used to be here, so they are not restated. Two things this copy must pin down, because the backend copy gets them wrong or states them differently:
 
 * **The machine has 9 states, not 8.** The backend copy's heading still reads "Deployment 8-state" while its own body lists all nine (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting`, plus `failed`). `openapi.yaml` is the machine-readable source and agrees on nine. Don't "correct" this repo to eight.
-* **This repo's authority for what the UI may do is code, not prose:** the enums, the pollable/active/terminal sets and the flow order live in `src/lib/states.ts` (`DEPLOYMENT_MAIN_FLOW`, `DEPLOYMENT_IDLE_BRANCH`, `DEPLOYMENT_AUX_STATES`, `DEPLOYMENT_POLLABLE_STATES`, `DEPLOYMENT_TERMINAL_STATES`); pages must import them, never re-declare a state set locally (`AGENTS.md` §Boundaries). The rendered state strip is `src/pages/deployments/DeploymentStateDiagram.tsx`; the 5s poll interval is `DEPLOYMENT_POLL_MS` in `src/lib/constants.ts`. `409 INVALID_STATE_TRANSITION` on an illegal `PATCH` is surfaced by `src/lib/error-taxonomy.ts`.
+* **This repo's authority for what the UI may do is code, not prose:** the enums, the pollable/active state sets and the flow order live in `src/lib/states.ts` (`DEPLOYMENT_MAIN_FLOW`, `DEPLOYMENT_IDLE_BRANCH`, `DEPLOYMENT_AUX_STATES`, `DEPLOYMENT_POLLABLE_STATES`); pages must import them, never re-declare a state set locally (`AGENTS.md` §Boundaries). The rendered state strip is `src/pages/deployments/DeploymentStateDiagram.tsx`; the 5s poll interval is `DEPLOYMENT_POLL_MS` in `src/lib/constants.ts`. `409 INVALID_STATE_TRANSITION` on an illegal `PATCH` is surfaced by `src/lib/error-taxonomy.ts`.
 
 ### 6.2 Training job 10-state (frozen `src/modules/training-lifecycle/service.ts`)
 

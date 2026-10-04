@@ -1,3 +1,3 @@
-export { BlueprintShell, type BlueprintShellProps } from './BlueprintShell'
-export { BlueprintGrid, BlueprintGridCell, type BlueprintGridProps, type BlueprintGridCellProps } from './BlueprintGrid'
-export { NumberedRow, type NumberedRowProps } from './NumberedRow'
+export { BlueprintShell } from './BlueprintShell'
+export { BlueprintGrid, BlueprintGridCell } from './BlueprintGrid'
+export { NumberedRow } from './NumberedRow'

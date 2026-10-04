@@ -14,14 +14,6 @@
     "integrationSub": "在线体验",
     "models": "模型",
     "modelsSub": "Models",
-    "deployments": "部署",
-    "deploymentsSub": "Deployments",
-    "playground": "演练场",
-    "playgroundSub": "Playground",
-    "datasets": "数据集",
-    "datasetsSub": "Datasets",
-    "training": "训练",
-    "trainingSub": "Training",
     "quantization": "量化",
     "quantizationSub": "Quantization",
     "gpu": "算力市场",
@@ -68,8 +60,6 @@
     "moreNav": "更多导航",
     "closeMoreNav": "关闭更多导航",
     "mainContent": "主内容",
-    "orgIsolated": "组织隔离 · 安全",
-    "modelsDeploymentsTraining": "模型 · 部署 · 训练",
     "notificationsAria": "通知，{{count}} 条未读",
     "userMenu": {
       "label": "账户菜单"
@@ -91,7 +81,6 @@
     "reload": "重新加载",
     "search": "搜索",
     "loading": "加载中…",
-    "noResults": "无匹配结果",
     "healthStatus": {
       "status": "当前后端健康：{{status}}",
       "checking": "检查中…",
@@ -103,20 +92,11 @@
     "copied": "已复制",
     "confirm": "确认",
     "cancel": "取消",
-    "save": "保存",
-    "delete": "删除",
-    "edit": "编辑",
-    "create": "创建",
     "searchPlaceholder": "搜索…",
     "noData": "暂无数据",
     "error": "出错了",
-    "success": "成功",
     "failed": "失败",
-    "all": "全部",
-    "comingSoon": "敬请期待",
-    "select": "请选择",
     "required": "必填",
-    "optional": "可选",
     "close": "关闭",
     "language": "语言",
     "theme": {
@@ -128,49 +108,28 @@
     "refresh": "刷新",
     "total": "共 {{count}} 项",
     "details": "详情",
-    "value": "值",
-    "field": "字段",
     "live": "实时",
     "idle": "空闲",
     "noOrgTitle": "未选择组织",
     "selectOrg": "选择组织",
-    "baking": "烘焙中",
-    "fetching": "获取中…",
     "dismiss": "关闭",
     "filter": "筛选",
     "searchJsonPlaceholder": "搜索 JSON…",
     "searchJsonAria": "搜索 JSON",
     "clearSearch": "清除搜索",
     "rawJson": "原始 JSON",
-    "rawJsonWithCount": "原始 JSON — {{count}} 个选项",
     "itemsCount": "{{count}} 项",
     "keysCount": "{{count}} 键",
     "copyId": "复制 {{id}}",
-    "collapseDetails": "收起详情",
-    "expandDetails": "展开详情",
     "yes": "是",
     "no": "否",
-    "demo": "DEMO",
     "itemCount": "{{count}} 项",
     "keyCount": "{{count}} 键",
     "labels": {
-      "periodStart": "开始时间",
-      "periodEnd": "结束时间",
-      "qty": "数量",
-      "costCny": "费用 (¥)",
-      "deploymentId": "部署 ID",
       "cost": "费用",
-      "totalCost": "费用",
-      "totalCostCny": "费用",
-      "records": "条目",
-      "count": "条目",
-      "gpuSeconds": "GPU·秒",
-      "gpu": "GPU·秒",
-      "tokens": "Tokens",
-      "totalTokens": "Tokens"
+      "gpuSeconds": "GPU·秒"
     },
     "rawPayload": "原始负载",
-    "createOrgFailed": "创建组织失败",
     "table": {
       "density": "密度",
       "densityOptions": { "comfortable": "宽松", "compact": "紧凑" },
@@ -201,9 +160,7 @@
   },
   "auth": {
     "login": "登录",
-    "loginSub": "Sign in",
     "register": "创建账户",
-    "registerSub": "Create account",
     "email": "邮箱",
     "emailSub": "邮箱",
     "password": "密码",
@@ -215,8 +172,6 @@
     "passwordPlaceholder": "设置密码",
     "passwordHint": "至少 8 位。不设复杂度限制 — 建议使用生成式密码。",
     "capsLockOn": "大写锁定已开启",
-    "loggingIn": "登录中…",
-    "creating": "创建中…",
     "noAccount": "还没有账户？",
     "hasAccount": "已有账户？",
     "goRegister": "创建账户",
@@ -270,7 +225,6 @@
   },
   "dashboard": {
     "title": "总览",
-    "enTitle": "Dashboard",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "创建或选择一个组织以开始。",
     "glance": {
@@ -287,102 +241,11 @@
         "balanceHint": "预付池已消耗 / 累计充值"
       }
     },
-    "checklist": {
-      "upload": {
-        "title": "上传模型",
-        "desc": "上传文件，格式自动识别"
-      },
-      "version": {
-        "title": "创建版本",
-        "desc": "快速检查后自动就绪"
-      },
-      "deploy": {
-        "title": "部署",
-        "desc": "给你的模型生成一个接口"
-      },
-      "try": {
-        "title": "试跑",
-        "desc": "在演练场发一条消息试试"
-      }
-    },
-    "quickStart": {
-      "uploadModel": "上传模型",
-      "uploadDesc": "上传文件，自动完成检查",
-      "detect": "识别与预估",
-      "detectDesc": "认出你的模型，提前算好花费",
-      "deployVerify": "部署并验证",
-      "deployDesc": "一键发布并验证可用性",
-      "billingView": "计费查看",
-      "billingDesc": "按使用量计费，支持按日查看",
-      "startFromZero": "开始使用 · 从上传到上线",
-      "fourSteps": "从上传到上线，共 4 步",
-      "clickToSwitch": "点击某一步查看",
-      "guide": "新手指引",
-      "checklistLabel": "上手清单 · 0 到上线",
-      "done": "已完成",
-      "todo": "待完成"
-    },
     "actions": {
-      "uploadModel": "上传模型",
-      "goDeploy": "去部署",
-      "viewBilling": "查看计费",
-      "demoPreview": "示例数据",
-      "preview": "预览",
-      "demoNote": "示例布局 — 首次部署后替换为实时数据"
-    },
-    "models": {
-      "title": "模型",
-      "subtitle": "所有模型与版本，一处管理",
-      "loading": "加载中…",
-      "retry": "重试",
-      "empty": "还没有模型 — 上传一个开始",
-      "goUpload": "去上传",
-      "countAria": "{{count}} 个模型",
-      "manage": "管理模型"
-    },
-    "deployments": {
-      "title": "部署",
-      "subtitle": "你的模型，变成可调用的接口",
-      "loading": "加载中…",
-      "retry": "重试",
-      "empty": "还没有部署",
-      "viewDeployments": "查看部署",
-      "countAria": "{{count}} 个部署"
+      "goDeploy": "去部署"
     },
     "billing": {
-      "title": "本月花费",
-      "subtitle": "本月目前为止",
-      "loading": "加载中…",
-      "retry": "重试",
-      "viewBilling": "查看账单",
-      "records": "{{count}} 次"
-    },
-    "distribution": {
-      "title": "状态",
-      "subtitle": "运行中、休眠中、失败的，实时可见",
-      "loading": "加载状态中",
-      "loadFailed": "加载失败，请重试。",
-      "empty": "还没有部署 — 部署一次就会显示在这里。",
-      "countNote": "{{count}} 个部署"
-    },
-    "attention": {
-      "title": "需要你看一眼",
-      "subtitle": "可能需要处理的事情",
-      "allGood": "一切正常",
-      "allGoodDesc": "都在运行，没有失败。",
-      "scalingDown": "30 秒后进入休眠",
-      "idleSoon": "约 {{n}} 秒后休眠",
-      "idleGeneric": "空闲中，不用会自动休眠",
-      "failed": "部署失败，开一个新的吧",
-      "scaledToZero": "休眠中，首次调用会自动唤醒"
-    },
-    "quickStart2": {
-      "title": "快速开始",
-      "subtitle": "从上传到第一个回答，只需四步",
-      "checklistLabel": "上手清单",
-      "goModels": "去模型",
-      "goDeployments": "去部署",
-      "goPlayground": "去演练场"
+      "viewBilling": "查看账单"
     },
     "cards": {
       "modelTitle": "上传模型",
@@ -468,7 +331,6 @@
   },
   "models": {
     "title": "模型",
-    "enTitle": "Models",
     "noModels": "暂无模型",
     "noModelsDesc": "创建第一个模型，上传文件，就可以部署了。",
     "createFirst": "创建首个模型",
@@ -487,12 +349,6 @@
       "successTitle": "模型已创建",
       "failed": "创建模型失败",
       "failedTitle": "创建失败"
-    },
-    "upload": {
-      "label": "上传",
-      "putFailed": "上传失败（{{status}}）：{{message}}",
-      "initMissing": "上传没能开始，请重试",
-      "createFailed": "版本没能创建，请重试"
     },
     "hubImport": {
       "title": "从 ModelScope 导入",
@@ -519,7 +375,6 @@
     "registryDescription": "所有模型与版本，一处管理",
     "list": {
       "title": "你的模型",
-      "desc": "每个模型的版本与部署。",
       "total": "{{count}} 个"
     },
     "table": {
@@ -534,16 +389,12 @@
     "stateActive": "已激活",
     "action": {
       "open": "打开"
-    },
-    "description": "训练和部署指向的东西都在这里。"
+    }
   },
   "modelDetail": {
-    "title": "模型",
     "modelsBreadcrumb": "模型",
-    "version": "版本",
     "noOrg": {
-      "text": "请选择组织以查看模型详情。",
-      "goToModels": "去模型列表"
+      "text": "请选择组织以查看模型详情。"
     },
     "overview": {
       "title": "模型",
@@ -631,16 +482,12 @@
     },
     "uploadFailed": {
       "toastTitle": "上传失败",
-      "initMissing": "上传没能开始，请重试",
-      "putFailed": "上传失败（{{status}}）：{{message}}",
       "fileTooLarge": "文件超过 {{limit}} GiB 上传上限",
       "createFailed": "版本没能创建，请重试"
-    },
-    "retry": "重试"
+    }
   },
   "deployments": {
     "title": "部署",
-    "enTitle": "Deployments",
     "desc": "把模型版本发布为接口 — 闲时休眠，调用自动唤醒。",
     "idleHint": "闲时免费 — {{seconds}} 秒无调用休眠，下次调用唤醒",
     "selectModel": "选择此模型 →",
@@ -658,16 +505,12 @@
       "pickVersion": "选择版本",
       "sizing": "预估",
       "deploy": "部署",
-      "validated": "✓ 已预估",
-      "locked": "先完成前面的步骤",
-      "progressAria": "部署进度"
+      "locked": "先完成前面的步骤"
     },
     "stateMachine": {
       "title": "状态流转 — 创建 → 准备显卡 → 加载 → 就绪，外加休眠",
-      "polling": "更新中 · {{seconds}}秒",
       "pollingAria": "每 {{seconds}} 秒更新",
       "idle": "空闲",
-      "mainFlow": "主流程",
       "idleBranch": "休眠分支",
       "autoscale": "自动扩缩容",
       "aux": "辅助",
@@ -690,31 +533,16 @@
       "show": "查看全部状态"
     },
     "sizing": {
-      "title": "1 · 预估花费",
-      "desc": "部署前预览资源需求与成本。",
-      "modelId": "modelId",
-      "version": "版本",
-      "gpuType": "GPU 类型",
-      "gpuCount": "GPU 数量",
       "selectPlaceholder": "— 请选择 —",
       "pickModelFirst": "— 请先选择模型 —",
       "noAvailableVersions": "没有就绪的版本",
-      "noGpuCatalog": "没有显卡列表",
-      "loadingCatalog": "加载显卡中…",
-      "required": "必填",
-      "availableVersionsOnly": "仅就绪版本",
-      "availableGpuTypes": "可用 GPU 类型",
-      "selectCount": "选择数量",
       "preview": "预览花费",
       "fetching": "预估中…",
-      "refresh": "刷新",
       "previewHint": "几秒钟，不产生任何提交",
       "validated": "已预估",
       "deploymentWillUse": "你的部署将使用这些资源。",
       "advanced": "高级",
       "skipPreview": "跳过 — 直接部署",
-      "skipHint": "部署时会再检查一次，不合适会给出清楚的报错。",
-      "versionPlaceholder": "就绪版本",
       "skipPreviewHint": "部署时会再检查一次，不合适会给出清楚的报错。"
     },
     "quote": {
@@ -729,29 +557,20 @@
       "coldStart": "冷启动 {{seconds}} GPU·秒（仅报告，不计费）"
     },
     "deploy": {
-      "title": "2 · 部署",
-      "title2": "部署配置",
-      "desc": "起个名，设好休眠时间，启动。",
-      "desc2": "名称与休眠时间 — 用刚才的预估。",
-      "nameLabel": "部署名称",
-      "nameHint": "你的代码用这个名字调用模型",
       "idleLabel": "空闲多久后休眠（秒）",
       "plannedResources": "你的预估",
       "planned": "{{gpuType}}×{{gpuCount}}",
       "previewRequired": "需要先预估",
       "deploy": "部署",
       "deployNeedsPreview": "部署 — 先预估",
-      "validatedHelp": "先完成第 1 步（预估）",
       "validatedRequired": "需要第 1 步（预估）",
       "deployed": "已部署 — 状态会自动更新",
-      "needsPreviewHelp": "先完成第 1 步。",
       "manual": "手动",
       "edit": "编辑",
       "needsPreviewTitle": "先预估花费",
       "validatedRequiredHint": "先完成第 1 步（预估花费）"
     },
     "pickModel": {
-      "title": "选择模型",
       "desc": "选一个模型继续。",
       "empty": "暂无模型 — 请先创建一个。",
       "goToModels": "去模型 →",
@@ -760,7 +579,6 @@
       "next": "下一步 → 选择版本"
     },
     "pickVersion": {
-      "title": "选择版本",
       "desc": "只列出就绪的版本。",
       "selectModelFirst": "选择模型以加载版本。",
       "noAvailable": "该模型暂无就绪版本。",
@@ -772,7 +590,6 @@
       "next": "下一步 → 预估"
     },
     "sizingPreview": {
-      "title": "你的预估",
       "desc": "只读 — 还不会提交任何东西。",
       "pickFirst": "选择模型与版本以预览花费。",
       "hintValidated": "预估完成 — 继续部署 ↓",
@@ -780,9 +597,7 @@
       "expertSkip": "专家可跳过这一步。"
     },
     "deployConfig": {
-      "title": "部署配置",
       "desc": "名称与休眠时间 — 用刚才的预估。",
-      "needsPreview": "先预估花费（第 1 步）。",
       "nameLabel": "部署名称",
       "namePlaceholder": "my-deployment",
       "nameHint": "你的代码用这个名字调用模型",
@@ -805,7 +620,6 @@
       "version": "版本",
       "idle": "空闲 {{seconds}}秒",
       "noEndpoint": "暂无地址",
-      "endpoint": "地址 {{url}}",
       "viewBilling": "查看账单 →",
       "viewLogs": "查看日志 →",
       "polling": "更新中",
@@ -833,13 +647,11 @@
     "error": {
       "selectOrg": "请先选择组织",
       "needIds": "先选模型和版本",
-      "needGpuType": "先选显卡类型",
       "planFailed": "预估失败",
       "deployFailed": "部署失败",
       "loadModelsFailed": "加载模型失败",
       "loadVersionsFailed": "加载版本失败",
       "loadDeployments": "加载部署失败",
-      "loadGpuCatalog": "加载显卡列表失败",
       "gpuCatalogFailed": "显卡列表加载失败 — 重试",
       "noDetection": "该版本还没有检测结果（未 available）",
       "noCatalog": "GPU 目录为空，无法预估",
@@ -852,14 +664,12 @@
       "gpuTypeHint": "可用 GPU 类型",
       "gpuCount": "GPU 数量",
       "gpuCountHint": "选择数量",
-      "versionHint": "必填 · 仅就绪版本",
       "loadingCatalog": "加载显卡中…",
       "noGpuCatalog": "没有显卡列表"
     },
     "placeholders": {
       "selectOrPaste": "选择或粘贴",
       "availableVersion": "可用版本",
-      "filterVersions": "按 ID 或标签筛选版本",
       "availableOption": "— 可用 —"
     },
     "aria": {
@@ -869,7 +679,6 @@
       "expertVersionId": "专家模式 versionId",
       "filterVersions": "筛选版本"
     },
-    "otherStates": "其他状态",
     "gpuSelect": {
       "title": "算力选择",
       "subtitle": "已推荐 · 2分钟就绪 · 可切换查看",
@@ -888,19 +697,15 @@
       "cardBalancedDesc": "均衡 · 性能与成本平衡",
       "cardFastDesc": "更快 · 推理快 · 显存大",
       "selected": "已选",
-      "perHour": "/时",
       "hint": "换算力将静默校验显存是否满足模型需求"
     }
   },
   "deploymentDetail": {
-    "title": "部署",
     "eyebrow": "部署",
-    "breadcrumbDeployments": "部署",
     "backToDeployments": "返回部署",
     "backAria": "返回部署列表",
     "availableIds": "可在部署列表中复制可用 ID",
     "selectOrg": "请选择组织。",
-    "loading": "加载中…",
     "notFoundHint": "未找到对应资源",
     "loadFailed": "加载部署失败。",
     "requested": "请求",
@@ -908,7 +713,6 @@
     "backToDeploymentsBtn": "返回部署",
     "polling": "更新中 · {{seconds}}秒",
     "pollingAria": "每 {{seconds}} 秒更新",
-    "idle": "空闲",
     "monitorIdle": "监控待机",
     "pollPillHint": "这是页面轮询状态，不是部署状态 —— 生命周期以状态徽标为准",
     "modelFieldHint": "部署名称即推理请求中的 model 字段",
@@ -984,25 +788,16 @@
   },
   "datasets": {
     "title": "数据集",
-    "enTitle": "Datasets",
-    "noDatasets": "暂无数据集",
-    "noMatch": "无匹配结果",
-    "createFirst": "创建首个数据集",
-    "clearFilters": "清除筛选",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以管理数据集。",
-    "selectOrg": "选择组织",
     "headerDesc": "训练与评测所用的数据",
     "headerDescLong": "管理训练与评测所用的数据集，训练任务可直接选用",
-    "live": "实时",
-    "idle": "空闲",
     "refreshing": "刷新中…",
     "datasetsIdle": "空闲",
     "count": "{{count}} 个数据集",
     "create": {
       "title": "创建数据集",
-      "collapse": "收起",
-      "desc": "为以后的训练准备新数据"
+      "collapse": "收起"
     },
     "form": {
       "nameLabel": "名称 *",
@@ -1018,7 +813,6 @@
       "uploadHelpDetail": "manifest 记为 blobs/{sha256}",
       "uploading": "上传中",
       "hashing": "计算哈希中",
-      "uploadPutFailed": "存储上传失败（{{status}}）：{{message}}",
       "fileTooLarge": "文件超过 {{limit}} GiB 上传上限",
       "uploadCancelled": "已取消上传。",
       "fixedFields": "默认字段：输入、输出为文本列；行数自动计数",
@@ -1037,15 +831,13 @@
       "all": "全部"
     },
     "loadFailed": {
-      "title": "加载数据集失败",
-      "desc": "无法加载数据集，请稍后重试。"
+      "title": "加载数据集失败"
     },
     "empty": {
       "desc": "还没有数据集 — 创建一个，训练时直接选用。",
       "noDatasets": "暂无数据集",
       "createFirst": "创建首个数据集",
-      "noMatches": "无匹配结果",
-      "clearFilters": "清除筛选"
+      "noMatches": "无匹配结果"
     },
     "noMatchDesc": "没有匹配的 — 换个关键词或清除筛选。",
     "rows": "{{count}} 行",
@@ -1054,70 +846,29 @@
   },
   "training": {
     "title": "训练",
-    "enTitle": "Training",
     "filter": {
       "all": "全部",
       "active": "活动中",
       "terminal": "已结束"
     },
-    "all": "全部",
-    "active": "活动中",
-    "terminal": "已结束",
-    "clientFilterNote": "更多筛选在高级里",
-    "baseModel": "基础模型",
     "selectedWithVersions": "· {{id}} · {{count}} 个就绪",
-    "selectModel": "— 选择模型 —",
     "loading": "加载中…",
-    "modelsCount": "{{count}} 个模型 · 选后看版本",
-    "baseVersion": "基础版本 · 就绪的",
     "selectModelFirst": "先选模型，再看就绪版本",
     "loadingVersions": "加载版本…",
-    "noAvailableVersions": "暂无就绪版本",
     "selected": "已选",
     "selectAvailableVersion": "选个就绪版本",
-    "dataset": "数据集",
     "selectedDataset": "· 已选 {{id}}",
     "datasetsCount": "共 {{count}} 个数据集",
-    "searchDataset": "搜索数据集",
     "clear": "清空",
     "loadFailed": "加载失败",
     "retry": "重试",
-    "noDatasets": "暂无数据集 — 先去数据集里创建一个",
-    "noMatchDataset": "无匹配 “{{query}}”",
-    "selectedLabel": "已选",
-    "clearSelected": "清除",
-    "selectDatasetHint": "选个数据集 — 高级里也可手动填",
-    "methodAndGpu": "方法与算力",
-    "recommendedNotBlock": "只是建议 — 从不拦提交",
-    "selectMethod": "选个调优方法 — 会改变配卡建议",
     "recommended": "{{base}} · 建议",
-    "recommendedBadge": "建议",
-    "quickSubmitHint": "⌘+Enter 直接提交 · 建议不拦，服务端会再查配额",
     "advanced": "高级",
-    "manual": "手动输入",
-    "baseModelIdManual": "baseModelId (手动)",
-    "pasteUlid": "粘贴 ID — 会清空版本",
-    "baseVersionIdManual": "baseVersionId (手动)",
     "availableVersionPaste": "就绪版本 · 可粘贴",
-    "datasetIdManual": "datasetId (手动)",
     "pasteOrSelect": "粘贴或从上方选择",
-    "gpuTypeFree": "在这里打字会覆盖上面的选择",
-    "epochsRange": "1–32 · 上方有快捷",
-    "availableGpusFallback": "可用显卡",
-    "expandFallback": "展开更多",
-    "catalogFallbackNote": "实时列表为空时才用它",
-    "serverStateFilter": "服务端筛选",
-    "serverStateNote": "服务端的；和上面的快捷筛选叠加",
     "noMatchingJobs": "无匹配任务",
-    "clearServerFilter": "清除服务端筛选",
-    "clearClientFilter": "清除客户端筛选",
-    "noJobsYet": "暂无训练任务",
-    "goSubmit": "去提交任务",
-    "clientNoMatch": "没有匹配 “{{filter}}” 的 · 共 {{count}} 个任务",
-    "clearFilter": "清除筛选",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以管理训练任务。",
-    "selectOrg": "选择组织",
     "jobsCount": "{{count}} 个任务",
     "live": "实时",
     "idle": "空闲",
@@ -1153,7 +904,6 @@
     },
     "list": {
       "failedTitle": "任务加载失败",
-      "failedDesc": "请稍后重试。",
       "noJobsDesc": "选个模型和数据集开始吧 — 跑完会得到一个新版本。",
       "detail": "详情",
       "cancel": "取消",
@@ -1209,8 +959,7 @@
     "empty": {
       "noMatchingJobs": "无匹配任务",
       "noJobsYet": "暂无训练任务",
-      "submitFirst": "去提交任务",
-      "clearFilter": "清除筛选"
+      "submitFirst": "去提交任务"
     },
     "recommend": {
       "t4Qlora": "T4 · 玩 QLoRA 好",
@@ -1220,7 +969,6 @@
       "matched": "搭配不错",
       "notRecommended": "这块卡不太合适"
     },
-    "selectedModel": "· {{id}}",
     "selectModelPlaceholder": "— 选择模型 —",
     "modelsAndVersions": "共 {{count}} 个模型 · 选后看版本",
     "selectedVersion": "{{id}}",
@@ -1235,7 +983,6 @@
     "freeTextOverride": "在这里打字会覆盖上面的选择",
     "fullRange": "1–32 · 上方有快捷",
     "clientFilterNoResult": "没有匹配 “{{filter}}” 的 · 共 {{count}} 个任务",
-    "filterLabel": "筛选",
     "placeholders": {
       "modelUlid": "模型 ULID",
       "versionUlid": "版本 ULID",
@@ -1278,12 +1025,8 @@
     "tabsAria": "训练页签"
   },
   "trainingDetail": {
-    "breadcrumb": "训练",
-    "back": "返回训练",
-    "backAria": "返回训练列表",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以查看此训练任务",
-    "selectOrg": "选择组织",
     "loadingJob": "加载任务中…",
     "failedTitle": "加载训练任务失败",
     "notFoundTitle": "未找到训练任务",
@@ -1325,7 +1068,6 @@
       "method": "方法"
     },
     "nullUntilCompleted": "完成后出现",
-    "title": "训练详情",
     "breadcrumbTraining": "训练",
     "flow": {
       "queued": "排队中",
@@ -1342,10 +1084,8 @@
   },
   "eval": {
     "title": "评测",
-    "runsCount": "{{count}} 次评测",
     "polling": "每 {{s}} 秒自动刷新",
     "pollingPaused": "暂无进行中的评测",
-    "selectedVersion": "已选 {{id}}",
     "loadingVersions": "版本加载中…",
     "datasetsCount": "{{count}} 个数据集",
     "searchDatasetPlaceholder": "搜索数据集",
@@ -1410,7 +1150,6 @@
       "emptyDesc": "发起一次评测：选候选与基座版本和数据集，跑完会得到逐例与汇总对比报告。"
     },
     "detail": {
-      "title": "评测详情",
       "rerun": "重新评测",
       "export": "导出报告",
       "failedTitle": "评测失败",
@@ -1479,113 +1218,21 @@
     }
   },
   "quantization": {
-    "title": "量化",
-    "enTitle": "Quantization",
-    "description": "把版本压小，部署更省。",
-    "selectModelHint": "选个模型 — 选后显示就绪版本（可粘贴任意模型 ID）",
-    "loading": "加载中…",
-    "noAvailableGoUpload": "先去模型页上传模型",
-    "available": "— 就绪 —",
     "noAvailableVersions": "暂无就绪版本",
-    "noAvailableVersionsDesc": "先去模型页上传模型",
-    "goSelectModel": "去选择模型",
-    "waitingVersion": "等待选择版本",
-    "waitingVersionDesc": "先在上方选模型与就绪版本，再压缩",
     "noOrgTitle": "未选择组织",
     "noOrgDesc": "选择一个组织以查看压缩选项。",
-    "selectOrg": "选择组织",
-    "headerDesc": "模型越小，部署越省",
-    "live": "实时",
-    "idle": "空闲",
-    "baking": "烘焙中",
-    "fetchingOptions": "正在获取选项",
-    "optionsTitle": "选项",
-    "optionsDesc": "压缩所选版本的方法，附带显存预估。",
-    "modelIdLabel": "模型",
-    "versionIdLabel": "版本",
-    "fetch": "获取",
-    "orgId": "组织",
-    "provenance": "派生版本将保留与源版本的关联",
-    "failedFetchTitle": "获取选项失败",
-    "source": "源 ~{{size}} MB",
     "fetching": "正在获取选项…",
-    "preQuantizeTitle": "Pre-quantize — 派生版本",
-    "preQuantizeMono": "(awq / gptq / gguf)",
-    "realtimeTitle": "Realtime — 无派生版本",
-    "realtimeMono": "(bitsandbytes / fp8)",
-    "noOptionsTitle": "无选项",
-    "noOptionsDesc": "此版本无选项 — 换个就绪版本试试。",
-    "tryAnotherVersion": "尝试其他版本",
-    "quantizeTitle": "量化",
-    "quantizeDesc": "同一版本的两种压缩路径。",
-    "preQuantizeHeading": "Pre-quantize",
-    "preQuantizeHeadingDesc": "生成一个更小的版本副本。",
-    "selectHeading": "Select",
-    "selectHeadingDesc": "加载时压缩 — 不产生新版本。",
-    "method": "方法",
-    "bits": "位数",
-    "awq": "awq — 激活感知 (GPU)",
-    "gptq": "gptq — 仅权重 (GPU)",
-    "gguf": "gguf — CPU/边缘",
-    "halvesVram": "4 — 显存减半",
-    "save30": "8 — 节省约 30%",
-    "awqGptqHelp": "awq/gptq 适用于 A100，gguf 适用于 CPU/边缘",
-    "noOptionForVersion": "此版本无 {{method}} {{bits}}b 选项 — 请选择其他组合或版本。",
-    "preQuantizeButton": "Pre-quantize → 派生版本",
-    "bitsandbytes": "bitsandbytes_4bit — 运行时 4bit",
-    "fp8": "fp8 — 运行时 8bit",
-    "noDerived": "无派生版本 — 加载时量化",
-    "selectRealtime": "选择实时量化",
     "resultTitle": "结果",
-    "derivedCreated": "派生版本已创建 — 血缘量化",
-    "deployDerived": "部署派生",
-    "viewModel": "查看模型",
-    "dismiss": "关闭",
-    "bakeTitle": "烘焙量化权重？",
-    "bakeDesc": "从 {{versionId}} 以 {{method}} {{bits}}b 创建派生版本。这将烘焙权重 — 请确认继续。",
     "toast": {
       "preQuantizeStarted": "Pre-quantize 已开始",
       "derivedBaking": "派生 {{id}} 烘焙中",
       "preQuantizeDesc": "{{method}} {{bits}}b",
       "preQuantizeFailed": "Pre-quantize 失败",
-      "realtimeApplied": "实时量化已应用",
       "selectFailed": "选择失败",
-      "noOptionsForVersion": "此版本无选项 — 换个就绪版本试试。",
       "versionNotStaged": "该版本的权重仍在 ModelScope — 请打开模型页，先 Pin 到存储。",
       "goPin": "打开模型去 Pin"
     },
-    "loadingVersions": "加载版本中…",
-    "loadingModels": "加载模型中…",
-    "versionPlaceholder": "就绪版本或派生版本",
-    "form": {
-      "preferredModel": "选个模型 — 选后显示就绪版本（可粘贴任意模型 ID）"
-    },
-    "noModel": "先去模型页上传模型",
-    "noVersion": "暂无就绪版本",
-    "waitVersion": "等待选择版本",
-    "waitVersionDesc": "先在上方选模型与就绪版本，再压缩",
     "selectModel": "去选择模型",
-    "aria": {
-      "modelId": "模型 ID",
-      "pickModel": "选择模型",
-      "pickVersion": "选择版本"
-    },
-    "confirm": {
-      "description": "将基于版本 {{versionId}} 使用 {{method}} {{bits}}b 创建压缩版本，完成后可直接部署，操作不可撤销。",
-      "confirmText": "开始压缩",
-      "cancelText": "取消"
-    },
-    "noOptionForVersionRealtime": "此版本暂无 {{method}} 选项 — 请选择其他组合或版本。",
-    "bitsandbytes_4bit": "bitsandbytes_4bit — 运行时 4bit",
-    "state": {
-      "validating": "校验中",
-      "available": "可用",
-      "failed": "失败",
-      "deprecated": "已弃用",
-      "deleted": "已删除",
-      "pending": "等待中",
-      "active": "已激活"
-    },
     "humanVram": "显存 -{n}%",
     "humanSpeed": "推理快 {s}",
     "humanAcc": "精度 {a}",
@@ -1598,7 +1245,6 @@
   },
   "keys": {
     "title": "密钥",
-    "enTitle": "API Keys",
     "active": "活跃",
     "apiKeyCreatedDesc": "存好了？以后不再显示。",
     "apiKeyCreatedTitle": "密钥已创建",
@@ -1727,11 +1373,9 @@
   },
   "billing": {
     "title": "账单",
-    "enTitle": "Billing",
     "description": "请选择组织以查看账单。",
     "headerDescription": "一个组织、一个时间范围的花费，以 ¥ 计。",
     "cost": "费用",
-    "records": "条目",
     "billingCurrency": "以 CNY（¥）计 · 小时价 = 每秒价 ×3600 · {{footnote}}",
     "viewByDeployment": "按部署查看 → 观测",
     "priceFootnote": "1 CNY ≈ $0.14 · 报价为估算",
@@ -1739,21 +1383,11 @@
       "storage": "存储",
       "storageDesc": "每 GB 每月",
       "storagePrice": "¥0.12",
-      "dailyPeriod": "/天",
       "storagePeriod": "/GB·月"
     },
     "endAfterStart": "结束需晚于开始",
-    "costTokensRequests": "{{metric}}",
-    "dailyRange": "按日 · {{metric}} — {{count}} 天{{plural}}范围内",
-    "costLabel": "花费",
-    "tokensLabel": "Tokens",
-    "requestsLabel": "Requests",
     "copyTotal": "复制总计",
-    "costLabelWithCurrency": "费用 (¥)",
-    "dailyOverview": "日概览",
-    "dailyRollupsTitle": "按日明细 · {{count}} 天",
     "dateRangeLegend": "日期范围",
-    "emptyObject": "这里空空如也",
     "estimate": {
       "computeLegend": "算力",
       "dataLegend": "数据",
@@ -1788,62 +1422,30 @@
     "fetching": "查询中…",
     "fromBeforeTo": "开始需早于结束",
     "fromDate": "开始日期",
-    "inRangeSuffix": "在范围内",
-    "inRangeTotals": "范围内合计 · 花费 {{cost}} · tokens {{tokens}} · 请求 {{requests}}",
     "inferenceLabel": "回答",
     "inferenceUsageDesc": "该范围内回答计量的 GPU·s — 费用按下方明细逐条结算。",
     "inferenceUsageTitle": "回答用量",
-    "itemsCount": "{{count}} 项",
-    "keysCount": "{{count}} 键",
     "last30Days": "近 30 天",
     "last7Days": "近 7 天",
-    "metricSuffix": {
-      "costCny": "¥ 费用",
-      "requestCount": "请求数",
-      "tokensQty": "Tokens / 数量"
-    },
-    "metricSwitch": "指标",
-    "noDailyRollups": "这段没有按日数据",
     "noInferenceUsage": "这段没有回答",
     "noOrgDescription": "选择组织以查看账单。",
     "noStorageUsage": "这段没有存储",
     "noTrainingUsage": "这段没有训练",
-    "noUsageInRangeChart": "这段没有用量 — 把日期拉大一点",
-    "noUsageYet": "暂无用量",
     "pricingTiersTitle": "按档计价",
-    "quickRefs": {
-      "costTitle": "¥ 费用"
-    },
-    "quickRefsTitle": "关键数字",
-    "recordsSuffix": "条目",
-    "rollupsVia": "共 {{count}} 天",
     "selectBothDates": "请选择起止日期",
     "storageLabel": "存储",
-    "storageCostLabel": "存储费用",
-    "billingPeriodLabel": "计费周期",
     "storageUsageDesc": "该范围内模型与数据集存储的结算费用（¥）。",
     "storageUsageTitle": "存储费用",
     "tiersNote": "参考价目 — 结算按下方明细行的计费量与适用单价计算",
     "toDate": "结束日期",
-    "tokensCount": "{{count}} Tokens",
-    "tokensWithCount": "{{count}} Tokens",
     "trainingLabel": "训练",
     "trainingUsageDesc": "该范围内训练计量的 GPU·s。",
     "trainingUsageTitle": "训练用量",
     "tryWiderDateRange": "把日期拉大一点",
     "updatedAt": "已更新 · {{time}}",
     "usageTitle": "用量",
-    "formatSummary": {
-      "records": "条目: {{count}}",
-      "items": "项目: {{count}}",
-      "entries": "条目: {{count}}"
-    },
-    "recordsCount": "{{count}} 条目",
     "currencyCny": "CNY",
-    "requestsCount": "{{count}} 请求",
-    "dailyCount": "按日 {{count}} 天",
     "estimateResult": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{epochs}} 轮{{plural}}于 {{gpuCount}}×{{gpuType}} — 未计费",
-    "chartAria": "账单每日 {{metricLabel}} 从 {{from}} 到 {{to}}",
     "lines": {
       "title": "推理计费明细",
       "caption": "逐计费单元推理费用",
@@ -1980,7 +1582,6 @@
   },
   "observability": {
     "title": "观测",
-    "enTitle": "Observability",
     "description": "查看部署、训练与用量概览",
     "headerDescription": "集中查看部署、训练与用量的运行状态",
     "labels": {
@@ -1990,9 +1591,6 @@
     "interface": "接口",
     "startNotAfterEnd": "开始时间不能晚于结束",
     "filterByDeployment": "按部署名筛选",
-    "usagePath": "/observability/usage",
-    "deploymentPath": "/observability/deployments/:id",
-    "trainingPath": "/observability/training/:id",
     "advancedGranted": "已授权高级访问",
     "advancedLimited": "高级访问受限",
     "aggregatedUsage": "所选日期范围的用量合计",
@@ -2010,7 +1608,6 @@
       "ariaEmpty": "{{title}} — 暂无数据",
       "ariaWith": "{{title}} — {{count}} 种状态"
     },
-    "dataLabel": "数据",
     "datePresets": "日期预设",
     "dateRangeApplies": "日期只影响用量面板。",
     "deploymentIdLabel": "部署 ID",
@@ -2043,7 +1640,6 @@
     "filterDeploymentsJobs": "筛选部署与任务",
     "findItOn": "前往",
     "from": "开始",
-    "groupedTitle": "状态总览",
     "health": {
       "healthy": "健康",
       "idle": "空闲",
@@ -2059,7 +1655,6 @@
     "noOrgTitle": "未选择组织",
     "noTrainingJobsYet": "暂无训练任务",
     "noUsageInRange": "这段没有用量",
-    "noUsagePoints": "还没有 — 用量按天累加",
     "pickRecent": "选择最近…",
     "queryDeploymentById": "查一个部署的状态",
     "queryTrainingByJob": "查一个训练任务的进度",
@@ -2079,17 +1674,13 @@
     "tryWiderDateRange": "把日期拉大一点。",
     "usageIsDateScoped": "用量跟着上面的日期走",
     "usageTitle": "用量",
-    "usageTrend": "用量趋势",
     "viewDeployments": "查看部署",
     "groupedSubtitle": "最近的项目按状态排 — 实时更新",
-    "recordsCount": "{{count}} 条记录",
-    "keysCount": "{{count}} 个密钥",
     "deploymentsStates": "部署（{{count}}）",
     "trainingStates": "训练（{{count}}）"
   },
   "notifications": {
     "title": "通知",
-    "enTitle": "Notifications",
     "description": "平台发给本组织的通知 — 告警、提醒与运维事件。打开通知本身不会改变任何状态；带操作的通知会链接到处理该情况的页面。",
     "listLabel": "收件箱",
     "unread": "未读",
@@ -2115,18 +1706,14 @@
   },
   "playground": {
     "title": "演练场",
-    "enTitle": "Playground",
     "noApiKey": "未配置 API 密钥 —",
     "goCreate": "去创建",
-    "afterCreateAutoFill": "，创建后自动填充",
-    "usedAsModel": "选择就绪的部署",
     "notStreamable": "这个还没就绪 — 换个就绪的部署",
     "org": "组织 ·",
     "secureInference": "安全推理",
     "controlsTitle": "控制",
     "controlsDesc": "选个部署，粘贴密钥，直接开聊。",
     "deploymentLabel": "部署",
-    "nonStreamable": "{{count}} 个暂不可用",
     "deploymentPlaceholder": "例如：my-qwen-7b",
     "deploymentHelp": "只有就绪的才能回答。",
     "viewDeployments": "查看部署",
@@ -2165,7 +1752,6 @@
     "temperatureHelp": "越高越出人意料（0–2，默认 0.7）",
     "maxTokensLabel": "最长回复",
     "maxTokensHelp": "回复长度上限（1–8192）",
-    "streamLabel": "流式",
     "streamToggleAria": "流式开关",
     "sseStreaming": "逐字输出",
     "singleJson": "一次给全文",
@@ -2179,13 +1765,11 @@
     "cleared": "已清空 —",
     "undo": "撤销",
     "coldStartWarming": "正在唤醒",
-    "coldStartWarmingWithRetry": "正在唤醒 — {{sec}} 秒后重试",
     "scalingFromZero": "从休眠唤醒约需 30 秒",
     "abort": "中止",
     "retry": "重试",
     "retryNow": "立即重试",
     "retryAfter": "{{sec}} 秒后重试",
-    "rateLimited": "请求过于频繁",
     "rateLimitedShort": "慢一点",
     "viewUsageBilling": "查看用量与账单",
     "retryingIn": "{{sec}} 秒后重试…",
@@ -2197,7 +1781,6 @@
       "apiKeyRequired": "请先创建 API 密钥",
       "coldStart": "正在唤醒 — 会自己重试",
       "aborted": "已停止 — 请求已取消。",
-      "rateLimited": "太频繁了 — {{sec}} 秒后重试",
       "demoKeyRestored": "已换上演示密钥（原密钥已失效），可直接重试。"
     },
     "terminalTitle": "回答 — {{model}}",
@@ -2209,17 +1792,13 @@
     "jumpToBottom": "跳至底部",
     "paused": "· 已暂停 — 已向上滚动",
     "waitingForFirstByte": "· 等第一个字…",
-    "streamingChars": "已出 {{count}} 字，首字 {{ttfb}}ms",
     "outputChars": "共 {{count}} 字，用时 {{total}}ms",
     "eventsTitle": "流式记录",
-    "showEvents": "显示详情",
     "rawSseAria": "原始响应事件",
     "noEvents": "暂无记录",
-    "streamingAppear": "回答一到就显示在这里。",
     "activeDeployments": "{{active}} 活跃 · 共 {{total}}",
     "activeDeploymentsAria": "{{active}} 个活跃部署，共 {{total}} 个",
     "streamableTitle": "{{active}} 个就绪，共 {{total}} 个",
-    "useDeployment": "用 {{name}}",
     "chars": "· {{count}} 字",
     "emptyResponse": "(空回复)",
     "streamResponse": "流式作答",
@@ -2227,7 +1806,6 @@
     "apiKeyNeedPrefix": "sk- 开头，至少 16 个字符",
     "advancedSummary": "{{path}} · 创意度 {{temp}} · {{tokens}} tokens · {{mode}}",
     "totalMs": "· 总计 {{ms}}ms",
-    "readyCount": "{{count}} 就绪",
     "modeStreaming": "流式",
     "modeNonStreaming": "一次给全文",
     "aria": {
@@ -2288,7 +1866,6 @@
       "delivery": "交付合作",
       "pricing": "价格",
       "compare": "对比",
-      "faq": "问答",
       "console": "控制台",
       "register": "注册",
       "apiSpec": "API 规范",
@@ -2342,7 +1919,6 @@
       }
     },
     "trust": {
-      "line": "你的权重是你的 —— 随时下载带走，放到自己的卡上照样能跑。",
       "sub": "无锁定 · 可随时停止，权重照带走"
     },
     "proof": {
@@ -2606,7 +2182,6 @@
   },
   "contracts": {
     "title": "合同结算",
-    "enTitle": "Contracts & Settlement",
     "description": "合同订单、收款回执与预付余额池。",
     "selectOrg": "请选择组织以查看合同",
     "selectOrgHint": "合同结算按组织隔离。",
