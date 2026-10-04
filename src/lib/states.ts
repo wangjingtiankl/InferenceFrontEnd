@@ -33,9 +33,6 @@ export type EvalRunState = NonNullable<components['schemas']['EvalRun']['state']
 /** ContractOrder 4-state — openapi.yaml components.schemas.ContractOrder.state. */
 export type ContractOrderState = NonNullable<components['schemas']['ContractOrder']['state']>
 
-/** ContractBalance 3-state — openapi.yaml components.schemas.ContractBalance.state. */
-export type ContractBalanceState = NonNullable<components['schemas']['ContractBalance']['state']>
-
 // ---------------------------------------------------------------------------
 // Deployment roles (§6.1)
 // ---------------------------------------------------------------------------

@@ -308,14 +308,14 @@ export function Dashboard() {
   // 模型壳（无版本）→ 待上传；全是未 pin 的 hub 版本 → 权重待 Pin；其余（校验中/失败/弃用）→ 无可用版本。
   const hasModels = models.length > 0
   const versionsSettled = versionChecks.every((q) => !q.isPending)
-  const hasUploadedModel = versionedModels.some((m, i) =>
+  const hasUploadedModel = versionedModels.some((_, i) =>
     (versionChecks[i]?.data ?? []).some(
       (v) => v.lifecycleState === 'available' && (v.source !== 'hub' || v.stagedAt != null),
     ),
   )
   // 待 Pin 只数「available 但未 staged」的 hub 版本 —— pin 只回写 stagedAt，
   // 救不回 failed/deprecated/validating 的版本，给它们推 Pin 是空动作。
-  const hasUnpinned = versionedModels.some((m, i) =>
+  const hasUnpinned = versionedModels.some((_, i) =>
     (versionChecks[i]?.data ?? []).some(
       (v) => v.lifecycleState === 'available' && v.source === 'hub' && v.stagedAt == null,
     ),

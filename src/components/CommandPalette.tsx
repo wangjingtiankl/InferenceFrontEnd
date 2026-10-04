@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import type { RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrg } from '@/stores/org'
-import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { modelsKeys, fetchModels } from '@/lib/resources/models'
 import { deploymentsKeys, fetchDeployments } from '@/lib/resources/deployments'
@@ -13,7 +12,6 @@ import { NAV_ITEMS } from '@/lib/nav'
 import type { NavItem } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
 import { Modal } from '@/components/ui/modal'
-import type { Model, Deployment, TrainingJob } from '@/types/api'
 
 type CommandItem = {
   id: string

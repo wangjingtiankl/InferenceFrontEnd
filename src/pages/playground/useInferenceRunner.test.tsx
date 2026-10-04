@@ -77,10 +77,6 @@ function sseNamedResponse(frames: Array<[event: string, data: string]>) {
   } as unknown as Response
 }
 
-function coldStartError() {
-  return new GatewayApiError({ type: 'api_error', message: 'warming', code: 'api-gateway.COLD_START', param: null, retry_after: 5 }, 503, 5)
-}
-
 function setup() {
   return renderHook(() =>
     useInferenceRunner({

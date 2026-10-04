@@ -92,27 +92,6 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
 )
 TerminalCard.displayName = 'TerminalCard'
 
-export type TerminalHeaderProps = React.HTMLAttributes<HTMLDivElement> & {
-  mono?: boolean
-}
-
-export function TerminalHeader({ className, mono = true, ...props }: TerminalHeaderProps) {
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-2 border-b border-enterprise-border bg-enterprise-raised px-3 py-2',
-        mono ? 'font-mono text-xs tabular-nums tracking-wide text-enterprise-muted' : 'text-xs text-enterprise-muted',
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
-export function TerminalBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('bg-enterprise-surface p-4 text-sm text-enterprise-text', className)} {...props} />
-}
-
 /**
  * Terminal surface variant — dark terminal chrome (bg-enterprise-terminal) for code/stream blocks.
  * Uses bg-enterprise-terminal for header/body when a dark terminal is needed, preserving

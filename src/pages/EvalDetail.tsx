@@ -23,7 +23,7 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
-import type { EvalExampleScore, EvalReport, EvalRun } from '@/types/api'
+import type { EvalExampleScore, EvalRun } from '@/types/api'
 
 type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
 

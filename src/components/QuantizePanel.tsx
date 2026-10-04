@@ -12,7 +12,7 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
-import type { QuantizationOption, ModelVersion, Model } from '@/types/api'
+import type { QuantizationOption, ModelVersion } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
 export function QuantizePanel() {

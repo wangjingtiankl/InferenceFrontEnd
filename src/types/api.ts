@@ -79,9 +79,6 @@ export type Deployment = components['schemas']['Deployment']
 // `state` shares the Deployment.state enum (= DeploymentState).
 export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 
-// The schema leaves the event item unnamed — derive it via indexed access.
-export type DeploymentTimelineEvent = NonNullable<DeploymentTimeline['events']>[number]
-
 // GET /billing/inference/lines — per-request / per-occupancy-cycle billing
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
 // providerId / source-cost / per-second-rate fields cross the wire.
@@ -136,14 +133,6 @@ export type InferenceBillingLinesPage = {
 export type EvalRunCharge = components['schemas']['EvalRunCharge']
 
 export type DeploymentPlan = components['schemas']['DeploymentPlan']
-
-// Hand-written: spec GpuType is the raw catalog spec ({id?, name?, vramGb?});
-// this is the console's normalized catalog entry — peelGpuCatalog converts
-// vramGb → vramMb (see lib/resources/gpu.ts).
-export type GpuType = {
-  id: string
-  vramMb: number
-}
 
 export type Dataset = components['schemas']['Dataset']
 

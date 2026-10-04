@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
-import { resolveInitialLocale, LOCALE_KEY, SUPPORTED_LOCALES, FALLBACK_LOCALE } from './config'
+import { resolveInitialLocale, LOCALE_KEY, FALLBACK_LOCALE } from './config'
 
 function flatten(obj: Record<string, unknown>, prefix = '', out: Record<string, unknown> = {}): Record<string, unknown> {
   for (const [k, v] of Object.entries(obj)) {

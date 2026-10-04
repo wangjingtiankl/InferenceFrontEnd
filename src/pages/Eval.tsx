@@ -24,7 +24,7 @@ import { useToast } from '@/components/ui/toast'
 import { PageHeader } from '@/components/PageHeader'
 import { StepShell } from '@/components/StepShell'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell, NumberedRow } from '@/components/blueprint'
-import type { EvalRun, Dataset, Model, ModelVersion } from '@/types/api'
+import type { EvalRun, ModelVersion } from '@/types/api'
 
 const SCORER_TYPES: Array<EvalRun['scorer']['type']> = ['exact_match', 'contains', 'judge']
 // Backend eval.maxExamples default (frontend-contract.md §7.6)

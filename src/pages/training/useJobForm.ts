@@ -5,7 +5,7 @@ import { fetchDatasets, datasetsKeys } from '@/lib/resources/datasets'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { useTranslation } from 'react-i18next'
-import type { TrainingJob, Dataset, Model, ModelVersion } from '@/types/api'
+import type { TrainingJob, ModelVersion } from '@/types/api'
 import { FALLBACK_GPU_TYPES, RECOMMENDED_GPUS } from './constants'
 import { SK } from '@/lib/storageKeys'
 

@@ -9,7 +9,6 @@ import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell } from '@/components/blueprint'
-import type { Deployment } from '@/types/api'
 import { STREAMABLE_STATES } from '@/lib/states'
 import { useTranslation } from 'react-i18next'
 import { useApiKeyField } from '@/pages/playground/useApiKeyField'
@@ -39,8 +38,7 @@ export function Playground() {
 
 function PlaygroundInner() {
   const { t } = useTranslation()
-  const { activeOrgId, orgs } = useOrg()
-  const active = orgs.find((o) => o.id === activeOrgId) ?? null
+  const { activeOrgId } = useOrg()
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
   const [modelRoute, setModelRoute] = useState<ModelRoute>('chat')

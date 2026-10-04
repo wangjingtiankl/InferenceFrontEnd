@@ -31,7 +31,6 @@ export type ContractBalanceEntryView = ContractBalanceEntry & { kind?: ContractB
 export const contractsKeys = {
   all: (orgId: string | null) => ['contracts', orgId] as const,
   orders: (orgId: string | null) => ['contracts', orgId, 'orders'] as const,
-  order: (orderId: string) => (orgId: string | null) => ['contracts', orgId, 'order', orderId] as const,
   balance: (orgId: string | null) => ['contracts', orgId, 'balance'] as const,
   entries: (balanceId: string) => (orgId: string | null) => ['contracts', orgId, 'balance', balanceId, 'entries'] as const,
 }
@@ -39,11 +38,6 @@ export const contractsKeys = {
 /** GET /orders — the org's orders, newest first. */
 export async function fetchOrders(orgId: string): Promise<ContractOrder[]> {
   return (await apiFetch<{ orders: ContractOrder[] }>('/orders', { orgId })).orders
-}
-
-/** GET /orders/:orderId — cross-org is 404 ORDER_NOT_FOUND (no existence leak). */
-export async function fetchOrder(orgId: string, orderId: string): Promise<ContractOrder> {
-  return (await apiFetch<{ order: ContractOrder }>(`/orders/${orderId}`, { orgId })).order
 }
 
 /** POST /orders — records a negotiated contract as a draft order. */

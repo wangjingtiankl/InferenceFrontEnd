@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-09-30
-verified-against: 5f363c58d936bd5262b374d85414509c3f75936b
+last-verified: 2026-10-04
+verified-against: a1aba67ef2556ebc288bdad7bb9708874c8f921b
 agent-audience: constraint
 ---
 
@@ -244,7 +244,6 @@ Product-UI vocabulary: one family of shape, one focus treatment, one nav pattern
 ### Signature Components
 - **BlueprintShell / BlueprintGrid:** Console page framing — `max-w-[1280px] rounded-none border-enterprise-border bg-enterprise-bg` shell, `gap-px` grid cells on `bg-enterprise-border` hairlines, hover `border-enterprise-border-strong`. Cells carry numbered mono labels.
 - **TerminalCard:** `border-enterprise-border bg-enterprise-surface` with `bg-enterprise-raised` header, `font-mono` — ambient `data-bar`/scan detail is a liveness indicator, not decoration. `pre` inside scrolls `overflow-x:auto; max-width:100%`.
-- **CornerMarker:** Absolute L-shaped `border-enterprise-border` brackets at card corners (`blueprint/CornerMarker.tsx`, aria-hidden) — blueprint registration marks.
 - **NumberedRow:** `mono n + title + desc + mono comment`, used in Landing `FEATURES` and `TRAIN_TABS`. Numbers earned (process order), never eyebrow scaffolding.
 - **HealthProbe:** Header liveness dot polling `GET /ready` every 30s via TanStack Query `refetchInterval: 30000` (HealthProbe.tsx); states `ok|checking|down` with `motion-status` crossfade.
 

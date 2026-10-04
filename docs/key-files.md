@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-09-30
-verified-against: d0f7ac4d012d07614488635e07e5ac77a0548929
+last-verified: 2026-10-04
+verified-against: a1aba67ef2556ebc288bdad7bb9708874c8f921b
 ---
 
 # Key Files & Directories
@@ -29,7 +29,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (digs `{orgs}`/`{org}` after the standard envelope peel) |
 | `src/types/api.ts` | Wire contracts: generated-type aliases where the spec matches + hand-written where it doesn't (per-type divergence comments; DetectionResult 14 families, eval union refinements, framework shapes) — state unions imported/re-exported from `src/lib/states.ts` |
 | `src/pages/` | 23 page modules wired in `src/App.tsx`'s `PAGES` map — **enumerate them from `App.tsx`, not from this row** (the map is the authority; tsc enforces the manifest↔`PAGES` pairing). Grouping: `Landing`, `Login`/`Register`, `legal.tsx` (the public `PrivacyPage`/`TermsPage`), `Dashboard`, `Models`/`ModelDetail`, `Datasets`, `Training`/`TrainingDetail`, `Eval`/`EvalDetail`, `Deployments`/`DeploymentDetail`, `Playground`, `Catalog`, `ApiKeys`, `Billing`, `Notifications` (the hub's in-app inbox — renders each notice's `data.actionUrl` as a link), `Contracts`, `Observability`, `OrgMembers`, `NotFound` (quantization UI lives in `src/components/QuantizePanel.tsx`, reached via `/training?tab=quantize`; `AdminAnnouncements` is a handwritten `admin/announcements` route — operator surface, deliberately absent from `ROUTE_MANIFEST`); page-local splits: `src/pages/billing/` `src/pages/deployments/` `src/pages/playground/` `src/pages/training/` hold each page's extracted hooks + views — the flat entry files keep the named exports `App.tsx` lazy-imports |
-| `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher, user menu, collapsible nav groups, notification bell → `/notifications` with `unreadTotal` badge, pinned announcement banner under the header — dismissal keyed by announcement id), `HealthProbe.tsx` (`GET /ready` 30s), `GpuSelectCards` (deploy GPU picker), `ServerlessEstimatePanel`, `QuantizePanel`, `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives (`DropdownMenu`, `UsageMeter`, `ListRow`, …) |
+| `src/components/` | `Layout.tsx` (header+rail+drawer, org switcher, user menu, collapsible nav groups, notification bell → `/notifications` with `unreadTotal` badge, pinned announcement banner under the header — dismissal keyed by announcement id), `HealthProbe.tsx` (`GET /ready` 30s), `GpuSelectCards` (deploy GPU picker), `ServerlessEstimatePanel`, `QuantizePanel`, `JsonViewer`, `CopyableId`, `ui/` + `blueprint/` primitives (`DropdownMenu`, `UsageMeter`, …) |
 | `src/lib/nav.ts` | **Route manifest** — `ROUTE_MANIFEST` is the only hand-kept route/nav list (to/labelKey/subKey/keywords + group/mobile); derives `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_PRIMARY`/`MOBILE_OVERFLOW`/`NavPath` for App routes, rail, mobile bar, palette; `nav.test.ts` asserts coverage |
 | `src/i18n/` + `src/locales/{en,zh}.json` | react-i18next zh/en — user-facing copy via `t()` and `labelKey`/`subKey` in `src/lib/nav.ts`; no hardcoded copy in pages |
 | `vite.config.ts` | Alias `@` + 30 proxy prefixes (**authoritative prefix list** in this repo's own proxy block) + `test:{jsdom,globals,include}` |
