@@ -114,6 +114,9 @@ export type InferenceBillingLine = {
   coldStartSeconds: number | null
   activeSeconds: number | null
   idleSeconds: number | null
+  /** Grant legs this charge retired, labelled by source programme
+   *  (ADR-0037 decision 6). Empty when the charge drew no grant. */
+  grantSources: { reason: string; cents: number }[]
   billedAt: string
 }
 

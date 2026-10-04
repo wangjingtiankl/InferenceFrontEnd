@@ -5281,6 +5281,13 @@ export interface paths {
                                 activeSeconds?: number | null;
                                 /** @description Idle inside the runtime `ready` window — the card is held warm for the org, so it is billed */
                                 idleSeconds?: number | null;
+                                /** @description Grant value this charge retired, labelled by source programme (ADR-0037 decision 6) — one entry per (charge, grant reason) draw leg; the sum is the line's grant-retired total. Empty when the charge drew no grant. */
+                                grantSources?: {
+                                    /** @description Issuing programme (org_credit_grants.reason: launch | licence | ops | first-topup | referral) */
+                                    reason?: string;
+                                    /** @description Integer CNY cents retired from grants of this reason */
+                                    cents?: number;
+                                }[];
                                 /** Format: date-time */
                                 billedAt?: string;
                             }[];
@@ -5926,6 +5933,111 @@ export interface paths {
                             data: {
                                 /** @enum {boolean} */
                                 read: true;
+                            };
+                        };
+                    };
+                };
+                /** @description notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. No request body. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The number of notifications this call marked read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                /** @description Notifications newly marked read (0 on an all-read inbox) */
+                                marked: number;
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/inbox/{notificationId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive one notification (sets archived_at — dismissal). Idempotent: an already-archived notification is a no-op. Scoped to the session user AND the org — another user's notification is a 404, indistinguishable from a nonexistent one. No request body: the target is the path param and the tenant is ?orgId=. Archived rows still list under ?status=archived. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */
+                    notificationId: components["parameters"]["NotificationIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The notification is archived */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                /** @enum {boolean} */
+                                archived: true;
                             };
                         };
                     };

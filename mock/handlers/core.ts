@@ -488,11 +488,11 @@ export const coreRoutes: Route[] = [
   },
 
   // ── Notifications — the hub's in-app inbox (GET /notifications/inbox +
-  //    POST /notifications/inbox/:notificationId/read), the two routes the
-  //    console's /notifications page consumes. Both are per-user AND per-org,
-  //    exactly like the vendored hub: the recipient comes from the session,
-  //    never from the caller. `status`/`limit`/`cursor` are honored the way
-  //    listInbox honors them (newest first, cursor = last id of the page). ──
+  //    POST /notifications/inbox/:notificationId/read) plus the two product-side
+  //    write routes (read-all + archive). All are per-user AND per-org, exactly
+  //    like the vendored hub: the recipient comes from the session, never from
+  //    the caller. `status`/`limit`/`cursor` are honored the way listInbox
+  //    honors them (newest first, cursor = last id of the page). ──
   {
     method: 'GET',
     pattern: '/notifications/inbox',
@@ -536,6 +536,39 @@ export const coreRoutes: Route[] = [
       if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
       row.readAt ??= new Date(ctx.db.now()).toISOString()
       ok(ctx, 200, { read: true })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/notifications/inbox/read-all',
+    handler: (ctx) => {
+      const org = resolveOrgRef(ctx)
+      if (!org) return
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
+      const now = new Date(ctx.db.now()).toISOString()
+      let marked = 0
+      for (const n of ctx.db.notifications) {
+        if (n.orgId === org && n.userId === ctx.user.id && n.readAt === null && n.archivedAt === null) {
+          n.readAt = now
+          marked += 1
+        }
+      }
+      ok(ctx, 200, { marked })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/notifications/inbox/:notificationId/archive',
+    handler: (ctx) => {
+      const org = resolveOrgRef(ctx)
+      if (!org) return
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Not authenticated')
+      const row = ctx.db.notifications.find(
+        (n) => n.id === ctx.params.notificationId && n.orgId === org && n.userId === ctx.user!.id,
+      )
+      if (!row) return void fail(ctx, 404, 'notifications.NOT_FOUND', 'Notification not found')
+      row.archivedAt ??= new Date(ctx.db.now()).toISOString()
+      ok(ctx, 200, { archived: true })
     },
   },
 ]

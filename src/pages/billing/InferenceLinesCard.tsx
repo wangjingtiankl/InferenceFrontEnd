@@ -107,7 +107,25 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'costCny',
         header: t('billing.lines.cols.cost'),
-        cell: (l) => <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>,
+        cell: (l) => {
+          const grantCents = l.grantSources.reduce((sum, s) => sum + s.cents, 0)
+          const reasons = l.grantSources
+            .map((s) => t(`billing.lines.grantReasons.${s.reason}`, { defaultValue: s.reason }))
+            .join(' · ')
+          return (
+            <span className="flex flex-col">
+              <span className="font-mono tabular-nums">{formatPrice(l.costCny, { locale })}</span>
+              {grantCents > 0 ? (
+                <span className="font-mono text-xs tabular-nums text-enterprise-muted">
+                  {t('billing.lines.grantRetired', {
+                    amount: formatPrice(grantCents / 100, { locale }),
+                    reasons,
+                  })}
+                </span>
+              ) : null}
+            </span>
+          )
+        },
       },
     ],
     [t, locale],

@@ -31,28 +31,61 @@ vi.mock('react-i18next', async () => {
 const state = vi.hoisted(() => ({
   items: [] as unknown[],
   readCalls: [] as Array<[string, string]>,
+  readAllCalls: [] as string[],
+  archiveCalls: [] as Array<[string, string]>,
+  // Page size the paginated scenarios get served in — smaller than the page's
+  // own INBOX_PAGE_SIZE so a two-page walk fits in a handful of fixtures.
+  pageSize: 50,
 }))
+
+const unreadTotalOf = () =>
+  state.items.filter((i) => (i as Notification).readAt === null && (i as Notification).archivedAt === null)
+    .length
 
 vi.mock('@/lib/resources/notifications', async (importOriginal) => {
   // The key factory and `notificationActionPath` stay real — the page builds
-  // its query key with them and derives the action through them; only the two
-  // network calls are stubbed.
+  // its query key with them and derives the action through them; only the
+  // network calls are stubbed. fetchInbox mirrors the hub's keyset walk:
+  // cursor = last id of the previous page, nextCursor null when the walk ends.
   const actual = await importOriginal<typeof import('@/lib/resources/notifications')>()
   return {
     ...actual,
-    fetchInbox: vi.fn(async () => ({
-      inbox: state.items,
-      nextCursor: null,
-      // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
-      // archived_at IS NULL), not a page statistic.
-      unreadTotal: state.items.filter((i) => (i as Notification).readAt === null && (i as Notification).archivedAt === null).length,
-    })),
+    fetchInbox: vi.fn(async (_orgId: string, params?: { cursor?: string }) => {
+      const items = state.items as Notification[]
+      const start = params?.cursor ? items.findIndex((i) => i.id === params.cursor) + 1 : 0
+      const page = items.slice(start, start + state.pageSize)
+      const nextCursor = start + state.pageSize < items.length ? (page[page.length - 1]?.id ?? null) : null
+      return {
+        inbox: page,
+        nextCursor,
+        // Mirrors the hub: the org-wide unread count (read_at IS NULL AND
+        // archived_at IS NULL), not a page statistic.
+        unreadTotal: unreadTotalOf(),
+      }
+    }),
     markNotificationRead: vi.fn(async (orgId: string, notificationId: string) => {
       state.readCalls.push([orgId, notificationId])
       // Mirrors the backend: the POST flips read_at, the next list read shows it.
       const found = state.items.find((i) => (i as Notification).id === notificationId) as Notification | undefined
       if (found) found.readAt = '2026-09-25T12:00:00.000Z'
       return { read: true }
+    }),
+    markAllNotificationsRead: vi.fn(async (orgId: string) => {
+      state.readAllCalls.push(orgId)
+      let marked = 0
+      for (const i of state.items as Notification[]) {
+        if (i.readAt === null && i.archivedAt === null) {
+          i.readAt = '2026-09-25T12:00:00.000Z'
+          marked += 1
+        }
+      }
+      return { marked }
+    }),
+    archiveNotification: vi.fn(async (orgId: string, notificationId: string) => {
+      state.archiveCalls.push([orgId, notificationId])
+      const found = state.items.find((i) => (i as Notification).id === notificationId) as Notification | undefined
+      if (found) found.archivedAt = '2026-09-25T13:00:00.000Z'
+      return { archived: true }
     }),
   }
 })
@@ -137,6 +170,9 @@ function buttonByText(container: HTMLElement, needle: string): HTMLButtonElement
 beforeEach(() => {
   state.items = []
   state.readCalls = []
+  state.readAllCalls = []
+  state.archiveCalls = []
+  state.pageSize = 50
   location = null
   localStorage.clear()
   resetOrg()
@@ -243,5 +279,79 @@ describe('Notifications inbox', () => {
     // the reminder's whole point (`useWallet` reads `?topup=` and pre-fills the
     // amount; see billing/useWalletTopupLink.test.tsx).
     expect(location).toEqual({ pathname: '/billing', search: '?topup=19.00' })
+  })
+
+  it('marks everything read through the bulk route, not a per-item loop', async () => {
+    state.items = [notice(), notice({ id: 'ntf_two' }), notice({ id: 'ntf_three', readAt: '2026-09-20T00:00:00.000Z' })]
+
+    const { container, text } = mount()
+    await settle()
+    expect(text()).toContain('notifications.unreadCount(count=2)')
+
+    const markAll = buttonByText(container, 'notifications.markAllRead')
+    expect(markAll).not.toBeNull()
+    await act(async () => {
+      markAll!.click()
+    })
+    await settle()
+
+    // One POST to the bulk route — NOT three calls to the per-item route.
+    expect(state.readAllCalls).toEqual(['org-1'])
+    expect(state.readCalls).toEqual([])
+    expect(text()).toContain('notifications.unreadCount(count=0)')
+    // Nothing unread left → the bulk affordance hides itself.
+    expect(buttonByText(container, 'notifications.markAllRead')).toBeNull()
+  })
+
+  it('archives a notice — it leaves the unread set and the archived filter shows it', async () => {
+    state.items = [notice()]
+
+    const { container, text } = mount()
+    await settle()
+
+    const archive = buttonByText(container, 'notifications.archive')
+    expect(archive).not.toBeNull()
+    await act(async () => {
+      archive!.click()
+    })
+    await settle()
+
+    expect(state.archiveCalls).toEqual([['org-1', 'ntf_poolreminder']])
+    // Archived rows are neither unread nor markable — the badge and both write
+    // buttons drop away, and the status chip reads 'archived'.
+    expect(text()).toContain('notifications.unreadCount(count=0)')
+    expect(text()).toContain('notifications.filters.archived')
+    expect(buttonByText(container, 'notifications.markRead')).toBeNull()
+    expect(buttonByText(container, 'notifications.archive')).toBeNull()
+  })
+
+  it('walks the keyset — load more appends page 2 until nextCursor is null', async () => {
+    state.pageSize = 2
+    state.items = [1, 2, 3, 4, 5].map((n) =>
+      notice({ id: `ntf_${n}`, title: `Notice ${n}`, readAt: '2026-09-20T00:00:00.000Z' }),
+    )
+
+    const { container, text } = mount()
+    await settle()
+    expect(container.querySelectorAll('li')).toHaveLength(2)
+    expect(text()).not.toContain('Notice 3')
+
+    const more = buttonByText(container, 'notifications.loadMore')
+    expect(more).not.toBeNull()
+    await act(async () => {
+      more!.click()
+    })
+    await settle()
+    expect(container.querySelectorAll('li')).toHaveLength(4)
+    expect(text()).toContain('Notice 4')
+
+    await act(async () => {
+      buttonByText(container, 'notifications.loadMore')!.click()
+    })
+    await settle()
+    expect(container.querySelectorAll('li')).toHaveLength(5)
+    expect(text()).toContain('Notice 5')
+    // Walk exhausted — the affordance is gone.
+    expect(buttonByText(container, 'notifications.loadMore')).toBeNull()
   })
 })

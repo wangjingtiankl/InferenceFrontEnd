@@ -548,6 +548,7 @@ export function seedDb(now: () => number = Date.now): Db {
       coldStartSeconds: null,
       activeSeconds: null,
       idleSeconds: null,
+      grantSources: [],
       billedAt: iso(at),
     })
   }
@@ -569,6 +570,7 @@ export function seedDb(now: () => number = Date.now): Db {
       coldStartSeconds: cold,
       activeSeconds: 300,
       idleSeconds: idle,
+      grantSources: [],
       billedAt: iso(at),
     })
   }
@@ -583,6 +585,10 @@ export function seedDb(now: () => number = Date.now): Db {
     if (h > 36 && h % 24 === 0) pushCycleLine(coldDep, at + 60_000, 0, 300)
     if (h <= 48 && h > 24 && h % 4 === 0) pushRequestLine(failDep, at, h * 5)
   }
+  // One line retired fully by an ops grant — exercises the per-line grant
+  // attribution cell (org_credit_grant_entries mirror, integer CNY cents).
+  const firstLine = db.billingLines[0]
+  firstLine.grantSources = [{ reason: 'ops', cents: Math.round(firstLine.costCny * 100) }]
 
   // ── Billing trades + invoice ledger (invoicing module demo) ──
   // Three trades so every POST /billing/invoice-requests error path is demoable:

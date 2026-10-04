@@ -268,6 +268,7 @@ export type InferenceBillingLineRow = {
   coldStartSeconds: number | null
   activeSeconds: number | null
   idleSeconds: number | null
+  grantSources: { reason: string; cents: number }[]
   billedAt: string
 }
 

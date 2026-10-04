@@ -1471,6 +1471,14 @@
       "forwardPass": "前向 {{seconds}}s",
       "cycleBreakdown": "冷启动 {{cold}}s · 空闲 {{idle}}s",
       "tokens": "Tokens: {{tokens}}",
+      "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
+      "grantReasons": {
+        "launch": "启动赠金",
+        "licence": "许可赠金",
+        "ops": "运营赠金",
+        "first-topup": "首充奖励",
+        "referral": "推荐奖励"
+      },
       "cols": {
         "billedAt": "计费时间",
         "kind": "类型",
@@ -1688,6 +1696,13 @@
     "unreadCount": "{{count}} 条未读",
     "markRead": "标记为已读",
     "markReadFailed": "标记已读失败",
+    "markAllRead": "全部标为已读",
+    "markAllReadFailed": "全部标为已读失败",
+    "archive": "归档",
+    "archiveFailed": "归档失败",
+    "loadMore": "加载更多",
+    "loadingMore": "加载中…",
+    "loadMoreFailed": "加载更多失败",
     "openAction": "前往处理",
     "loadFailed": "收件箱加载失败",
     "empty": "暂无通知",

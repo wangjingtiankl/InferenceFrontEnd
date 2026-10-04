@@ -5,10 +5,14 @@
 //
 // GET /notifications/inbox    → {inbox: Notification[], nextCursor: string|null}
 // POST /notifications/inbox/{notificationId}/read → {read: true}
+// POST /notifications/inbox/read-all → {marked: number}
+// POST /notifications/inbox/{notificationId}/archive → {archived: true}
 //
-// Both routes are org-scoped AND per-user: the hub filters user_id + org_id
+// All routes are org-scoped AND per-user: the hub filters user_id + org_id
 // from the authenticated session, so the console cannot (and must not) name a
 // recipient. `?orgId=` rides every call through apiFetch's `orgId` option.
+// read-all/archive are the product `notifications-inbox` module's routes —
+// the packaged hub ships the services but does not mount them.
 import { apiFetch } from '@/lib/api'
 import { toConsolePath } from '@/lib/consolePath'
 import type { components } from '@/types/openapi'
@@ -46,6 +50,23 @@ export function markNotificationRead(orgId: string, notificationId: string): Pro
     method: 'POST',
     orgId,
   })
+}
+
+/** Mark EVERY unread notification read in one call. Returns the count marked. */
+export function markAllNotificationsRead(orgId: string): Promise<{ marked: number }> {
+  return apiFetch<{ marked: number }>('/notifications/inbox/read-all', { method: 'POST', orgId })
+}
+
+/**
+ * Archive one notification (dismissal — the row stays listable under
+ * status=archived; there is no unarchive route). Idempotent; another
+ * user's id is a 404.
+ */
+export function archiveNotification(orgId: string, notificationId: string): Promise<{ archived: true }> {
+  return apiFetch<{ archived: true }>(
+    `/notifications/inbox/${encodeURIComponent(notificationId)}/archive`,
+    { method: 'POST', orgId },
+  )
 }
 
 /**

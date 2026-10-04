@@ -1471,6 +1471,14 @@
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
       "tokens": "tokens: {{tokens}}",
+      "grantRetired": "grant −{{amount}} ({{reasons}})",
+      "grantReasons": {
+        "launch": "launch grant",
+        "licence": "licence grant",
+        "ops": "ops grant",
+        "first-topup": "first top-up bonus",
+        "referral": "referral reward"
+      },
       "cols": {
         "billedAt": "Billed at",
         "kind": "Kind",
@@ -1688,6 +1696,13 @@
     "unreadCount": "{{count}} unread",
     "markRead": "Mark as read",
     "markReadFailed": "Couldn't mark the notification as read",
+    "markAllRead": "Mark all read",
+    "markAllReadFailed": "Couldn't mark all as read",
+    "archive": "Archive",
+    "archiveFailed": "Couldn't archive the notification",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "loadMoreFailed": "Couldn't load more",
     "openAction": "Open",
     "loadFailed": "Couldn't load the inbox",
     "empty": "Nothing to read",

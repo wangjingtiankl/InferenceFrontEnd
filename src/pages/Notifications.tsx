@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,9 @@ import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgMutation, useOrgQuery } from '@/lib/queries'
 import {
+  archiveNotification,
   fetchInbox,
+  markAllNotificationsRead,
   markNotificationRead,
   notificationActionPath,
   notificationsKeys,
@@ -24,8 +26,10 @@ import { useLocale } from '@/stores/locale'
 import { useOrg } from '@/stores/org'
 
 /** One page of the inbox. The hub caps a page at 100; 50 is one screen of
- *  notices and keeps the console's single-shot read honest (the hub's cursor
- *  is returned but the inbox page does not walk it — see the page note). */
+ *  notices and keeps the console's single-shot read honest. Page 1 rides
+ *  useOrgQuery per status filter; "load more" continues the SAME keyset walk
+ *  by echoing nextCursor back (the hub's cursor is the last notification id,
+ *  stable across pages) — same pattern as billing's inference lines. */
 const INBOX_PAGE_SIZE = 50
 
 /**
@@ -56,13 +60,60 @@ export function Notifications() {
     fetchInbox(orgId, { status, limit: INBOX_PAGE_SIZE }),
   )
 
+  // "Load more" walk state: page 1 is the query; appended pages live here.
+  // A refetched page 1 (new data, filter change, post-mutation invalidate)
+  // starts a fresh walk and drops the appended pages.
+  const [extraItems, setExtraItems] = useState<Notification[]>([])
+  const [walkCursor, setWalkCursor] = useState<string | null>(null)
+  const [moreLoading, setMoreLoading] = useState(false)
+  const [moreErr, setMoreErr] = useState<string | null>(null)
+
+  const firstData = inbox.data
+  useEffect(() => {
+    setExtraItems([])
+    setMoreErr(null)
+    setWalkCursor(firstData?.nextCursor ?? null)
+  }, [firstData])
+
+  const items = useMemo(
+    () => [...(firstData?.inbox ?? []), ...extraItems],
+    [firstData, extraItems],
+  )
+  const unreadCount = firstData?.unreadTotal ?? 0
+
+  const loadMore = async () => {
+    if (!activeOrgId || !walkCursor) return
+    setMoreLoading(true)
+    setMoreErr(null)
+    try {
+      const next = await fetchInbox(activeOrgId, {
+        status,
+        limit: INBOX_PAGE_SIZE,
+        cursor: walkCursor,
+      })
+      setExtraItems((prev) => [...prev, ...next.inbox])
+      setWalkCursor(next.nextCursor)
+    } catch (e) {
+      setMoreErr(formatApiError(e, t('notifications.loadMoreFailed')))
+    } finally {
+      setMoreLoading(false)
+    }
+  }
+
+  const invalidateInbox = () => {
+    if (activeOrgId) void qc.invalidateQueries({ queryKey: notificationsKeys.all(activeOrgId) })
+  }
+
   const markRead = useOrgMutation(
     (orgId, notificationId: string) => markNotificationRead(orgId, notificationId),
-    {
-      onSuccess: () => {
-        if (activeOrgId) void qc.invalidateQueries({ queryKey: notificationsKeys.all(activeOrgId) })
-      },
-    },
+    { onSuccess: invalidateInbox },
+  )
+  const markAll = useOrgMutation((orgId) => markAllNotificationsRead(orgId), {
+    onSuccess: invalidateInbox,
+  })
+  const archive = useOrgMutation(
+    (orgId, notificationId: string) => archiveNotification(orgId, notificationId),
+    { onSuccess: invalidateInbox },
   )
 
   if (guard.state !== 'ready') {
@@ -75,10 +126,6 @@ export function Notifications() {
       </BlueprintShell>
     )
   }
-
-  const items: Notification[] = inbox.data?.inbox ?? []
-  // 未读计数用服务端 unreadTotal — 组织级真实未读数，不受当前 status 筛选/分页窗口影响。
-  const unreadCount = inbox.data?.unreadTotal ?? 0
 
   const body = () => {
     if (inbox.isLoading) return <ListSkeleton count={3} />
@@ -109,58 +156,103 @@ export function Notifications() {
       )
     }
     return (
-      <ul className="divide-y divide-enterprise-border" aria-label={t('notifications.listLabel')}>
-        {items.map((item) => {
-          const actionPath = notificationActionPath(item)
-          const unread = item.readAt === null
-          const relative = formatRelativeTimeLocale(item.createdAt, locale)
-          return (
-            <li key={item.id} className="space-y-2 px-4 py-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {unread ? (
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full bg-enterprise-indigo"
-                  />
-                ) : null}
-                <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-enterprise-text">
-                  {item.title}
-                </span>
-                <Badge variant={unread ? 'info' : 'secondary'}>
-                  {unread ? t('notifications.unread') : t('notifications.read')}
-                </Badge>
-              </div>
-              <p className="whitespace-pre-wrap text-xs leading-5 text-enterprise-muted">{item.body}</p>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="font-mono text-xs text-enterprise-subtle" title={relative.title}>
-                  {relative.label}
-                </span>
-                {actionPath ? (
-                  <Link
-                    to={actionPath}
-                    className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-                  >
-                    {t('notifications.openAction')}
-                  </Link>
-                ) : null}
-                {unread ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    loading={markRead.isPending && markRead.variables === item.id}
-                    onClick={() => markRead.mutate(item.id)}
-                  >
-                    {t('notifications.markRead')}
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <>
+        <ul className="divide-y divide-enterprise-border" aria-label={t('notifications.listLabel')}>
+          {items.map((item) => {
+            const actionPath = notificationActionPath(item)
+            const archived = item.archivedAt !== null
+            const unread = item.readAt === null && !archived
+            const relative = formatRelativeTimeLocale(item.createdAt, locale)
+            return (
+              <li key={item.id} className="space-y-2 px-4 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {unread ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-enterprise-indigo"
+                    />
+                  ) : null}
+                  <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-enterprise-text">
+                    {item.title}
+                  </span>
+                  <Badge variant={unread ? 'info' : 'secondary'}>
+                    {archived
+                      ? t('notifications.filters.archived')
+                      : unread
+                        ? t('notifications.unread')
+                        : t('notifications.read')}
+                  </Badge>
+                </div>
+                <p className="whitespace-pre-wrap text-xs leading-5 text-enterprise-muted">{item.body}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-xs text-enterprise-subtle" title={relative.title}>
+                    {relative.label}
+                  </span>
+                  {actionPath ? (
+                    <Link
+                      to={actionPath}
+                      className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 font-mono text-xs text-enterprise-text hover:bg-enterprise-raised hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                    >
+                      {t('notifications.openAction')}
+                    </Link>
+                  ) : null}
+                  {unread ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      loading={markRead.isPending && markRead.variables === item.id}
+                      onClick={() => markRead.mutate(item.id)}
+                    >
+                      {t('notifications.markRead')}
+                    </Button>
+                  ) : null}
+                  {!archived ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      loading={archive.isPending && archive.variables === item.id}
+                      onClick={() => archive.mutate(item.id)}
+                    >
+                      {t('notifications.archive')}
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        {moreErr || walkCursor ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-enterprise-border bg-enterprise-raised px-4 py-2">
+            <span className="font-mono text-xs text-enterprise-muted">
+              {t('notifications.unreadCount', { count: unreadCount })}
+            </span>
+            {moreErr ? (
+              <span className="inline-flex items-center gap-2 text-xs text-enterprise-danger" role="alert">
+                {moreErr}
+                <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()}>
+                  {t('common.retry')}
+                </Button>
+              </span>
+            ) : walkCursor ? (
+              <Button variant="outline" size="sm" loading={moreLoading} onClick={() => void loadMore()}>
+                {moreLoading ? t('notifications.loadingMore') : t('notifications.loadMore')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </>
     )
   }
+
+  const actionError = markAll.isError
+    ? formatApiError(markAll.error, t('notifications.markAllReadFailed'))
+    : archive.isError
+      ? formatApiError(archive.error, t('notifications.archiveFailed'))
+      : markRead.isError
+        ? formatApiError(markRead.error, t('notifications.markReadFailed'))
+        : null
 
   return (
     <BlueprintShell>
@@ -188,9 +280,20 @@ export function Notifications() {
         <span className="font-mono text-xs text-enterprise-muted">
           {t('notifications.unreadCount', { count: unreadCount })}
         </span>
-        {markRead.isError ? (
+        {unreadCount > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={markAll.isPending}
+            onClick={() => markAll.mutate()}
+          >
+            {t('notifications.markAllRead')}
+          </Button>
+        ) : null}
+        {actionError ? (
           <span className="text-xs text-enterprise-danger" role="alert">
-            {formatApiError(markRead.error, t('notifications.markReadFailed'))}
+            {actionError}
           </span>
         ) : null}
       </div>

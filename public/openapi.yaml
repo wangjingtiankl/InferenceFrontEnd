@@ -1946,6 +1946,7 @@ paths:
                         coldStartSeconds: { type: number, nullable: true, description: "Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3)" }
                         activeSeconds: { type: number, nullable: true, description: "Per-request serving seconds on the cycle — billed on the request line" }
                         idleSeconds: { type: number, nullable: true, description: "Idle inside the runtime `ready` window — the card is held warm for the org, so it is billed" }
+                        grantSources: { type: array, description: "Grant value this charge retired, labelled by source programme (ADR-0037 decision 6) — one entry per (charge, grant reason) draw leg; the sum is the line's grant-retired total. Empty when the charge drew no grant.", items: { type: object, properties: { reason: { type: string, description: "Issuing programme (org_credit_grants.reason: launch | licence | ops | first-topup | referral)" }, cents: { type: integer, description: "Integer CNY cents retired from grants of this reason" } } } }
                         billedAt: { type: string, format: date-time }
                   nextCursor: { type: string, nullable: true }
                   linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
@@ -2059,6 +2060,52 @@ paths:
                     type: object
                     required: [read]
                     properties: { read: { type: boolean, enum: [true] } }
+        "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
+  # Product module `notifications-inbox` (composition/index.ts) — the inbox
+  # write surfaces the packaged hub does not mount. Same session+org scoping,
+  # same middleware chain as the hub routes.
+  /notifications/inbox/read-all:
+    post:
+      tags: [Notifications]
+      summary: "Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. No request body."
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+      responses:
+        "200":
+          description: The number of notifications this call marked read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    required: [marked]
+                    properties: { marked: { type: integer, description: "Notifications newly marked read (0 on an all-read inbox)" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /notifications/inbox/{notificationId}/archive:
+    post:
+      tags: [Notifications]
+      summary: "Archive one notification (sets archived_at — dismissal). Idempotent: an already-archived notification is a no-op. Scoped to the session user AND the org — another user's notification is a 404, indistinguishable from a nonexistent one. No request body: the target is the path param and the tenant is ?orgId=. Archived rows still list under ?status=archived."
+      parameters:
+        - { $ref: "#/components/parameters/NotificationIdPath" }
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+      responses:
+        "200":
+          description: The notification is archived
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    required: [archived]
+                    properties: { archived: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
 
   # ── Announcements (product module — platform broadcast board; the public
