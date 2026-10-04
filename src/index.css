@@ -792,84 +792,21 @@
 .stream-ambience-comet--rl::after { right: auto; left: -2px; }
 .stream-ambience-comet--green { --comet-c: 34,197,94; }
 
-/* 极光（Aurora）— pricing 区：两块超慢往返漂移的柔光色斑（radial-gradient 自带羽化，无 blur 开销） */
-@keyframes aurora-a { from { transform: translate3d(-3%, -2%, 0) rotate(-4deg); } to { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.1); } }
-@keyframes aurora-b { from { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.08); } to { transform: translate3d(-3%, -2%, 0) rotate(-4deg); } }
-.aurora-blob { position: absolute; width: 72%; height: 72%; border-radius: 9999px; }
-/* 纵向渐隐兜底 — 色斑悬出区块时 overflow 裁切会把渐变中段切成硬横带 */
-.aurora {
-  mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
+/* 剖面线（填料）— 图面数据区专用的小尺度填料：细密斜线读作「已被计量/已占用的
+   实体」，空白即余量（指标格、瓷砖切片带）。只画 background-image，底色由宿主
+   提供（surface/raised 皆可）；亮色主题换黑线。 */
+.landing-redact {
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 90% 70% at 28% 18%, rgba(255,255,255,0.055), transparent 62%),
+    radial-gradient(ellipse 80% 90% at 82% 92%, rgba(255,255,255,0.05), transparent 60%);
 }
-.aurora-blob--indigo {
-  left: -12%; top: -28%;
-  background: radial-gradient(closest-side, rgba(79,70,229,0.26), transparent 72%);
-  animation: aurora-a 75s ease-in-out infinite alternate;
+.light .landing-redact {
+  background-image:
+    repeating-linear-gradient(115deg, rgba(0,0,0,0.075) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 90% 70% at 28% 18%, rgba(0,0,0,0.05), transparent 62%),
+    radial-gradient(ellipse 80% 90% at 82% 92%, rgba(0,0,0,0.05), transparent 60%);
 }
-.aurora-blob--green {
-  right: -10%; bottom: -8%; /* 收进区块内 — 原先悬出底缘 32% 被裁成横带 */
-  background: radial-gradient(closest-side, rgba(34,197,94,0.2), transparent 72%);
-  animation: aurora-b 95s ease-in-out infinite alternate;
-}
-/* 浅色减淡 — 暗色里的存在感在白底上发闷发脏 */
-.light .aurora-blob--indigo { opacity: 0.75; }
-.light .aurora-blob--green { opacity: 0.65; }
-
-/* 星点阵（Starfield）— features 区暗色环境层：两层视差星点，极慢漂移 + 部分闪烁，
-   与 hero stream 的彗星完全不同的安静词汇。landing 默认即暗（:root 无 .light），
-   所以开启条件是 :root:not(.light) 或显式 .dark；浅色隐藏 — 白底上随机星点读作灰尘。 */
-@keyframes star-drift { from { transform: translate3d(-12px, -7px, 0); } to { transform: translate3d(12px, 7px, 0); } }
-@keyframes star-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-.starfield {
-  display: none;
-  opacity: 1;
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-}
-:root:not(.light) .starfield, .dark .starfield { display: block; }
-.star {
-  position: absolute; width: 2px; height: 2px; border-radius: 9999px;
-  background: rgba(79,70,229,0.9); opacity: 0.8;
-  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate;
-}
-.star--near { width: 3px; height: 3px; opacity: 0.95; background: rgba(79,70,229,1); box-shadow: 0 0 8px rgba(79,70,229,0.7); }
-.star--green { background: rgba(34,197,94,0.9); }
-.star--near.star--green { background: rgba(34,197,94,1); box-shadow: 0 0 8px rgba(34,197,94,0.7); }
-.star--twinkle {
-  animation: star-drift var(--d, 60s) ease-in-out var(--dl, 0s) infinite alternate,
-    star-twinkle var(--t, 4.5s) ease-in-out var(--dl, 0s) infinite;
-}
-
-/* 蓝图点阵（浅色环境层）— features/FAQ 标题带的坐标纸纹理，网格对齐的点阵才读作设计；
-   只在标题带可见（内容格均为实底），暗色关闭由星点接管 */
-.landing-dots {
-  position: absolute; top: 0; left: 0; right: 0; height: min(48%, 440px);
-  z-index: -1; pointer-events: none;
-  background-image: radial-gradient(rgba(79,70,229,0.24) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 80%, transparent);
-}
-:root:not(.light) .landing-dots, .dark .landing-dots { display: none; }
-
-/* 浅色 CTA 静态聚光 — 单层径向提亮中心、填充大留白（非动画）；暗色隐藏 */
-.landing-spotlight {
-  position: absolute; inset: 0;
-  z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 62% 58% at 50% 34%, rgba(79,70,229,0.18), transparent 72%);
-}
-:root:not(.light) .landing-spotlight, .dark .landing-spotlight { display: none; }
-
-/* 分节角部光晕 — 暗浅两用的静止单层径向（indigo 默认 / green 变体），给纯文字分节一个
-   可感知的环境色温；强度低于 aurora，避免与内容争夺注意力 */
-.landing-glow {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 46% 38% at 82% 4%, rgba(79,70,229,0.14), transparent 70%);
-}
-.landing-glow--green {
-  background: radial-gradient(ellipse 46% 42% at 8% 94%, rgba(34,197,94,0.12), transparent 70%);
-}
-.light .landing-glow { opacity: 0.8; }
 
 @media (prefers-reduced-motion: reduce) {
   .stream-ambience-track { animation: none !important; }
@@ -999,7 +936,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-cells-reveal > * { opacity: 1 !important; }
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > * { animation: none !important; }
-  .starfield, .landing-dots, .landing-spotlight, .landing-grain, .landing-hero-grid { display: none !important; }
+  .landing-paper, .landing-grain { display: none !important; }
 }
 
 /* — 梯队精修批次：选区/滚动条、导航滚动进度、hero 制图网格、十字准星、纸纹 —
@@ -1034,21 +971,28 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   pointer-events: none;
 }
 
-/* hero 制图网格 — 首屏底下的坐标纸，indigo 铅线；grid-reveal clip 扫入后常驻。
-   hero 有 isolate，负 z 不出块；向下渐隐避免压到信任条 */
-.landing-hero-grid {
+/* 制图坐标纸 — 全页唯一的底纸：44px indigo 铅线网格，暗浅同参数（0.12/0.09）。
+   底纸规则：透明底分节一律铺它（hero/proof/features/pricing/FAQ），不再有第二种环境纹理；
+   对称渐隐——入/出场各淡出一条无网带的谷，相邻纸节（hero→proof）也不连片。
+   分节有 isolate，负 z 不出块 */
+.landing-paper {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image:
     linear-gradient(to right, rgba(79,70,229,0.12) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(79,70,229,0.12) 1px, transparent 1px);
   background-size: 44px 44px;
-  mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
-  -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
+  mask-image: linear-gradient(to bottom, transparent, black 10%, black 82%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 82%, transparent);
 }
-.light .landing-hero-grid {
+.light .landing-paper {
   background-image:
     linear-gradient(to right, rgba(79,70,229,0.09) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(79,70,229,0.09) 1px, transparent 1px);
+}
+/* hero 变体 — 覆盖为底部强渐隐（首屏坐标纸托完内容即收，不顶进下一节）；扫入动画仍随元素 */
+.landing-hero-grid {
+  mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
+  -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 97%);
 }
 
 /* hero 十字准星 — 鼠标跟随的测量线 + mono 坐标读数；--cx/--cy 由事件直写 style
@@ -1079,3 +1023,17 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 .light .landing-grain { opacity: 0.04; }
+
+/* 跑马灯 — CTA 信息带（TickerTape 组件）：轨道双份内容 translateX(-50%) 无缝循环，
+   行内 indigo 圆点分隔，两端 mask 渐隐；动画时长由组件内联 44s 覆盖，减弱动效下静止 */
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+.landing-marquee { overflow: hidden; white-space: nowrap; }
+.landing-marquee-track { display: inline-flex; }
+.ticker-tape {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+.ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-marquee-track { animation: marquee 22s linear infinite; will-change: transform; }
+}

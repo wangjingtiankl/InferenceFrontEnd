@@ -37,8 +37,7 @@ import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Logo } from '@/components/Logo'
 import { StreamAmbience } from '@/components/StreamAmbience'
-import { Aurora } from '@/components/Aurora'
-import { Starfield } from '@/components/Starfield'
+import { TickerTape } from '@/components/TickerTape'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 
@@ -192,6 +191,74 @@ const VERSION_ROWS = [
   { label: 'v1.0', loss: '0.82', current: false },
   { label: 'v2.0', loss: '0.31', current: true },
 ] as const
+
+// 功能小瓦片切片 — 每格主张的「微缩证物」（纯图形，零新增文案；GPU 条/点线/状态色
+// 全部复用页面既有词汇，坐在剖面线带上）：
+//   01 模型识别 = 文件行 + ✓   04 代码接入 = 语法高亮色块
+//   05 冷启动   = 503→唤醒→200 时间轴（hero 剧本的静态版）   06 选卡 = 卡型条 + 选中格
+function StripDetect() {
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      {[86, 64, 74].map((w, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="h-1.5 min-w-0 bg-enterprise-border-strong" style={{ width: `${w}%` }} />
+          <Check className="h-3 w-3 shrink-0 text-enterprise-success" aria-hidden="true" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function StripCode() {
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        <span className="h-1.5 w-10 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-16 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-7 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-24 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-5 shrink-0 bg-enterprise-border" />
+      </div>
+      <div className="flex items-center gap-1 opacity-60">
+        <span className="h-1.5 w-6 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-20 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-12 shrink-0 bg-enterprise-border" />
+      </div>
+    </div>
+  )
+}
+
+function StripColdStart() {
+  return (
+    <div className="flex w-full items-center gap-1">
+      <span className="h-1.5 min-w-0 flex-1 bg-enterprise-border" />
+      <span className="h-1.5 w-4 shrink-0 bg-enterprise-danger/80" />
+      <span className="h-1.5 w-8 shrink-0 bg-enterprise-indigo" />
+      <span className="h-1.5 w-12 shrink-0 bg-enterprise-success/80" />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-success" />
+    </div>
+  )
+}
+
+function StripGpuPick() {
+  return (
+    <div className="flex w-full items-end gap-1.5">
+      <span className="h-3 w-8 bg-enterprise-border-strong" />
+      <span className="h-5 w-8 bg-enterprise-border-strong" />
+      <span className="h-4 w-8 bg-enterprise-border" />
+      <span className="h-6 w-8 bg-enterprise-indigo" />
+      <span className="ml-1 h-1.5 min-w-0 flex-1 bg-enterprise-border" />
+    </div>
+  )
+}
+
+// 小瓦片序号 → 该格主张的微缩证物组件
+const TILE_STRIPS: Record<string, () => ReactNode> = {
+  '01': StripDetect,
+  '04': StripCode,
+  '05': StripColdStart,
+  '06': StripGpuPick,
+}
 
 // Hero 复制按钮与 CTA 段共用的同一条命令 —— 单一来源，避免两处漂移；
 // 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
@@ -825,12 +892,11 @@ export function Landing() {
     'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
   const secondaryBtn =
     'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  // 全页格子统一「完整边框卡 + shadow-hairline 微影 + hover 亮框」— 微影与 hero/CTA 演示卡同款
+  // （1px 描边 + 2px 投影，图纸语言内唯一许可的立体感来源），不再混用开口发丝格
+  // hover 按 DESIGN.md 高程公式给双信号：边框加深一档 + 面纸提亮一档（bg-raised）
   const cardCls =
-    'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface transition-colors duration-150 hover:border-enterprise-border-strong'
-  // 发丝格线单元 — BlueprintGrid 词汇：gap-px 网格里 bg 才能显出 1px 线，hover 亮格
-  const gridCls = 'grid gap-px border-y border-enterprise-border bg-enterprise-border'
-  const cellCls =
-    'group min-w-0 bg-enterprise-surface p-6 transition-colors duration-150 hover:bg-enterprise-raised focus-within:bg-enterprise-raised'
+    'min-w-0 rounded-none border border-enterprise-border bg-enterprise-surface shadow-hairline transition-colors duration-150 hover:border-enterprise-border-strong hover:bg-enterprise-raised'
 
   return (
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
@@ -957,8 +1023,8 @@ export function Landing() {
           onMouseLeave={onHeroMouseLeave}
           className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:py-28"
         >
-          {/* 制图坐标纸 — indigo 铅线扫入后常驻（landing-hero-grid CSS）；在 StreamAmbience 之下 */}
-          <div className="landing-hero-grid landing-grid-reveal" aria-hidden="true" />
+          {/* 制图坐标纸 — 全页唯一底纸的 hero 变体（landing-paper + 扫入/渐隐修饰）；在 StreamAmbience 之下 */}
+          <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
           <StreamAmbience />
           <div className="min-w-0 max-w-[720px]">
             <div className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs text-enterprise-muted">
@@ -1030,17 +1096,10 @@ export function Landing() {
           </div>
         </section>
 
-        {/* 信任条 — 权重可带走是钦定差异化，置顶一句话 */}
-        <section className="border-b border-enterprise-border bg-enterprise-raised px-4 py-6 sm:px-6">
-          <p className="mx-auto max-w-[80ch] text-center text-base font-medium leading-7 text-enterprise-text">{t('landing.trust.line')}</p>
-          <p className="mt-1 text-center font-mono text-xs text-enterprise-subtle">{t('landing.trust.sub')}</p>
-        </section>
-
         {/* ── 社会证明：Logo 位 + 指标 + 引述（占位素材，见 PLACEHOLDER 区）──
             左右分栏：指标竖排大数字在左（产品事实），Logo 位 + 引述在右；
             与 compare/delivery 的左对齐头呼应，打破"居中头+通铺带"的重复 */}
         <section id="proof" aria-labelledby="proof-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
-          <div className="landing-glow" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.proof.eyebrow'))}
@@ -1052,31 +1111,32 @@ export function Landing() {
             />
           </div>
           <div className="mt-12 grid gap-10 px-4 sm:px-6 lg:grid-cols-[5fr_7fr] lg:gap-6">
-            {/* 左栏 指标 ×3 — 产品事实（PLACEHOLDER 注释区），竖排大数字，发丝分隔 */}
-            <RevealGrid className="grid content-start gap-px self-start border-y border-enterprise-border bg-enterprise-border sm:grid-cols-3 lg:grid-cols-1">
+            {/* 左栏 指标 ×3 — 产品事实（PLACEHOLDER 注释区），竖排大数字落在剖面线上
+                （landing-redact = 已计量的实体），边框卡与 how/features 同款 */}
+            <RevealGrid className="grid content-start gap-3 self-start sm:grid-cols-3 lg:grid-cols-1">
               {METRIC_VALUES.map((value, i) => (
-                <div key={value} className="min-w-0 bg-enterprise-surface p-5 sm:p-6 lg:py-7">
+                <div key={value} className={cardCls + ' landing-redact p-5 sm:p-6 lg:py-7'}>
                   <p className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text lg:text-5xl" style={{ fontFamily: HEAD_FONT }}>{value}</p>
                   <p className="mt-2 font-mono text-xs text-enterprise-muted">{t(METRIC_LABEL_KEYS[i]!)}</p>
                 </div>
               ))}
             </RevealGrid>
             {/* 右栏 — Logo 位 ×5（PLACEHOLDER）+ 引述 ×2（占位，客户授权后替换） */}
-            <div className="min-w-0">
-              <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className={gridCls + ' grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}>
+            <div className="flex min-w-0 flex-col gap-3">
+              <RevealGrid role="img" ariaLabel={String(t('landing.proof.logosAria'))} className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
                 {Array.from({ length: LOGO_SLOTS }, (_, i) => (
                   <div
                     key={i}
-                    className="flex h-16 min-w-0 items-center justify-center gap-2 bg-enterprise-surface text-enterprise-subtle"
+                    className={cardCls + ' flex h-16 items-center justify-center gap-2 text-enterprise-subtle'}
                   >
                     <Building2 className="h-4 w-4" aria-hidden="true" />
                     <span className="font-mono text-xs font-medium">LOGO</span>
                   </div>
                 ))}
               </RevealGrid>
-              <RevealGrid className={gridCls + ' mt-6 grid-cols-1'}>
+              <RevealGrid className="grid gap-3 grid-cols-1">
                 {PROOF_ITEMS.map((p) => (
-                  <figure key={p.quoteKey} className="min-w-0 bg-enterprise-surface p-6 sm:p-8">
+                  <figure key={p.quoteKey} className={cardCls + ' p-6 sm:p-8'}>
                     <blockquote className="text-base leading-7 text-enterprise-text">“{t(`landing.proof.${p.quoteKey}`)}”</blockquote>
                     <figcaption className="mt-4 flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-muted">
                       <span className="font-medium text-enterprise-text">{t(`landing.proof.${p.authorKey}`)}</span>
@@ -1092,7 +1152,7 @@ export function Landing() {
         </section>
 
         {/* ── 使用方式：四步 ──────────────────────────────────────────── */}
-        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
+        <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.how.eyebrow'))}
@@ -1132,10 +1192,9 @@ export function Landing() {
         </section>
 
         {/* ── 功能（bento：两大真实 UI 瓦片 + 四小瓦片）─────────────────
-            环境层：暗色 Starfield 星点 / 浅色 landing-dots 点阵（CSS 按主题自动二选一） */}
+            环境层：制图坐标纸（landing-paper，底纸规则的唯一纹理，暗浅同纸） */}
         <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
-          <Starfield />
-          <div className="landing-dots" aria-hidden="true" />
+          <div className="landing-paper" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.features.eyebrow'))}
@@ -1173,6 +1232,17 @@ export function Landing() {
                       )}
                     </div>
                   ))}
+                  {/* 基准轴 — 四条共用一个相对成本标尺（目录价归一化）；带端刻度的轴线是
+                      制图语法的尺寸标注，标尺唯一、数字不落在图上（价格下单前可预览） */}
+                  <div className="mt-1 flex items-center gap-3" aria-hidden="true">
+                    <span className="w-20 shrink-0" />
+                    <span className="flex min-w-0 flex-1 items-center">
+                      <span className="h-2 w-px bg-enterprise-border-strong" />
+                      <span className="h-px min-w-0 flex-1 bg-enterprise-border" />
+                      <span className="h-2 w-px bg-enterprise-border-strong" />
+                    </span>
+                    <span className="w-12 shrink-0" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1213,11 +1283,12 @@ export function Landing() {
             </div>
           </RevealGrid>
           {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES 数组 = features.01/04/05/06，加上方大瓦片的 02/03，六项全部渲染） */}
-          <RevealGrid className={gridCls + ' mt-10 sm:grid-cols-2 lg:grid-cols-4'}>
+          <RevealGrid className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f) => {
             const Icon = f.icon
+            const Strip = TILE_STRIPS[f.n]
             return (
-              <div key={f.n} className={cellCls}>
+              <div key={f.n} className={cardCls + ' group flex flex-col p-6'}>
                 <div className="flex items-center justify-between">
                   {Icon ? (
                     <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
@@ -1227,7 +1298,11 @@ export function Landing() {
                   <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.n}</span>
                 </div>
                 <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
+                <p className="mb-5 mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
+                {/* 数据切片 — 该格主张的微缩证物（见 TILE_STRIPS），坐在剖面线带上 */}
+                <div aria-hidden="true" className="landing-redact -mx-6 -mb-6 mt-auto flex h-14 items-center border-t border-enterprise-border px-5">
+                  {Strip ? <Strip /> : null}
+                </div>
               </div>
             )
           })}
@@ -1235,7 +1310,7 @@ export function Landing() {
         </section>
 
         {/* ── 对比：三列表（公共 MaaS / 自己租卡 / Togence）────────────── */}
-        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
+        <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.compare.eyebrow'))}
@@ -1247,23 +1322,34 @@ export function Landing() {
             />
           </div>
           <div className="table-wrap mt-16 px-4 sm:px-6">
-            <div className="min-w-[760px] overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface">
+            {/* 外框由格子自己画：左/上/下灰框，Togence 列整列 indigo 框（含上下沿封口）并独占右缘 ——
+                不再叠容器 border，避免右缘双线；行 hover 提亮 */}
+            <div className="min-w-[760px] overflow-hidden rounded-none bg-enterprise-surface">
               <div className="grid grid-cols-[150px_1fr_1fr_1.3fr] border-b border-enterprise-border bg-enterprise-surface-raised">
-                <div className="px-4 py-3" aria-hidden="true" />
-                <div className="px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colMaaS')}</div>
-                <div className="px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colSelf')}</div>
-                <div className="flex items-center gap-2 border-x border-enterprise-indigo bg-enterprise-indigo/10 px-4 py-3 text-sm font-semibold text-enterprise-text">
+                <div className="border-l border-t border-enterprise-border px-4 py-3" aria-hidden="true" />
+                <div className="border-l border-t border-enterprise-border px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colMaaS')}</div>
+                <div className="border-l border-t border-enterprise-border px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colSelf')}</div>
+                <div className="flex items-center gap-2 border-x border-t border-enterprise-indigo bg-enterprise-indigo/10 px-4 py-3 text-sm font-semibold text-enterprise-text">
                   {t('landing.compare.colTogence')}
                   <span className="bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-medium text-white">{t('landing.pricing.recommended')}</span>
                 </div>
               </div>
               {COMPARE_ROWS.map((row, rowIdx) => (
-                <div key={row.labelKey} className={`grid grid-cols-[150px_1fr_1fr_1.3fr] ${rowIdx < COMPARE_ROWS.length - 1 ? 'border-b border-enterprise-border' : ''}`}>
-                  <div className="px-4 py-4 text-xs font-medium leading-5 text-enterprise-subtle">{t(`landing.compare.${row.labelKey}`)}</div>
+                <div
+                  key={row.labelKey}
+                  className="grid grid-cols-[150px_1fr_1fr_1.3fr] transition-colors duration-150 hover:bg-enterprise-raised"
+                >
+                  <div className="border-b border-l border-enterprise-border px-4 py-4 text-xs font-medium leading-5 text-enterprise-subtle">{t(`landing.compare.${row.labelKey}`)}</div>
                   {row.cells.map((cell, i) => (
                     <div
                       key={cell.key}
-                      className={`flex items-start gap-2 px-4 py-4 text-sm leading-6 ${i === 2 ? 'border-x border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-text' : 'text-enterprise-muted'}`}
+                      className={`flex items-start gap-2 px-4 py-4 text-sm leading-6 ${
+                        i === 2
+                          ? `border-x border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-text ${
+                              rowIdx === COMPARE_ROWS.length - 1 ? 'border-b' : 'border-b border-b-enterprise-border'
+                            }`
+                          : 'border-b border-l border-enterprise-border text-enterprise-muted'
+                      }`}
                     >
                       {cell.kind === 'good' ? (
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-enterprise-success" aria-label="✓" />
@@ -1281,7 +1367,7 @@ export function Landing() {
 
         {/* ── 价格：两张自足卡 — ADR-0041 双轨（目录按 token | 专属端点包时）──────── */}
         <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
-          <Aurora />
+          <div className="landing-paper" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.pricing.pricingTitle'))}
@@ -1374,8 +1460,7 @@ export function Landing() {
         </section>
 
         {/* ── 企业 / 私有化（交付团队）：要点 + 微信直连（含占位二维码）── */}
-        <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border bg-enterprise-raised py-16 sm:py-24">
-          <div className="landing-glow landing-glow--green" aria-hidden="true" />
+        <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
           <div className="px-4 sm:px-6">
             <SectionHeader
               eyebrow={String(t('landing.delivery.eyebrow'))}
@@ -1450,9 +1535,9 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ── FAQ：左标题+联系（4 列） / 右手风琴（8 列）；浅色点阵环境层 ── */}
+        {/* ── FAQ：左标题+联系（4 列） / 右手风琴（8 列）；坐标纸底 ── */}
         <section id="faq" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24" aria-labelledby="faq-title">
-          <div className="landing-dots" aria-hidden="true" />
+          <div className="landing-paper" aria-hidden="true" />
           <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-[4fr_8fr] lg:gap-6">
             <div>
               <SectionHeader
@@ -1493,21 +1578,10 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；浅色聚光 + 静态规格条 ── */}
+        {/* ── 终章 CTA：完整 curl 独立代码卡（可复制）；实底带收尾 —— 纸/实交替的终节，
+            与 faq 的纸分界，避免两张纸连成一片 ── */}
         <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24">
-          <div className="landing-spotlight" aria-hidden="true" />
-          {/* 规格（原 44s 跑马灯改静态行）— 事实他处均出现，aria-hidden 纯装饰 */}
-          <div
-            aria-hidden="true"
-            className="mb-12 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 border-y border-enterprise-border px-4 py-3.5 text-center font-mono text-xs text-enterprise-subtle"
-          >
-            {ctaFacts.map((fact, i) => (
-              <Fragment key={fact}>
-                {i > 0 ? <span className="text-enterprise-dim">·</span> : null}
-                <span className="whitespace-nowrap">{fact}</span>
-              </Fragment>
-            ))}
-          </div>
+          <TickerTape items={ctaFacts} />
           <div className="mx-auto max-w-[760px] text-center">
             <SectionHeader
               eyebrow={String(t('landing.cta.hosted'))}
@@ -1550,7 +1624,7 @@ export function Landing() {
         </section>
 
         {/* ── 页脚：品牌 + 四栏 + 备案底条 ───────────────────────────── */}
-        <footer className="border-t border-enterprise-border bg-enterprise-raised">
+        <footer className="border-t border-enterprise-border">
           <div className="grid gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
             <div className="min-w-0">
               <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
