@@ -340,7 +340,7 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
     setPaused(false)
   }
 
-  const ghostBtn = 'inline-flex h-7 w-7 items-center justify-center text-enterprise-subtle transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  const ghostBtn = 'inline-flex h-9 w-9 items-center justify-center text-enterprise-subtle transition-colors hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:h-7 sm:w-7'
 
   return (
     <div className="flex flex-col gap-3" role="region" aria-label={String(t('landing.hero.demoHint'))}>
@@ -653,9 +653,11 @@ function SectionHeader({
         {index ? <span className="mr-2 text-enterprise-indigo">{index}</span> : null}
         {eyebrow}
       </div>
+      {/* keep-all：CJK 标题只在标点/空格处断行（防「控制/台」这类断词）；320px 下确实放不下的
+          无标点长题由 break-words 兜底。CTA 传 titleClassName 走自定义宽度/断行，不带此规则。 */}
       <h2
         id={titleId}
-        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? (centered ? 'text-3xl sm:text-5xl' : 'text-3xl sm:text-4xl')}`}
+        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? (centered ? 'text-3xl break-words [word-break:keep-all] sm:text-5xl' : 'text-3xl break-words [word-break:keep-all] sm:text-4xl')}`}
       >
         {title}
       </h2>
@@ -665,6 +667,21 @@ function SectionHeader({
         </p>
       ) : null}
     </div>
+  )
+}
+
+// 价目表头「输入 ¥/百万」在手机列宽(~72px)会被断成「输入 ¥/ | 百万」，单位被拆开 ——
+// 按最后一个空格拆成 标签+单位 两行（<sm）；sm+ 仍渲染原字符串一行，PC 不变。
+// 无空格的「模型 / 上下文」原样单行。
+function PriceColHeader({ label }: { label: string }) {
+  const i = label.lastIndexOf(' ')
+  if (i === -1) return <>{label}</>
+  return (
+    <>
+      <span className="sm:hidden">{label.slice(0, i)}</span>
+      <span className="hidden whitespace-nowrap sm:inline">{label}</span>
+      <span className="block whitespace-nowrap sm:hidden">{label.slice(i + 1)}</span>
+    </>
   )
 }
 
@@ -956,7 +973,7 @@ export function Landing() {
               type="button"
               onClick={closeAnnouncement}
               aria-label={t('landing.closeAnnouncement')}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-enterprise-subtle hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-enterprise-subtle hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:h-7 sm:w-7"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -1177,7 +1194,9 @@ export function Landing() {
                   </div>
                   {i < HOW_STEPS.length - 1 ? (
                     <div aria-hidden="true" className="flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
-                      <span className="landing-chev hidden text-lg leading-none lg:inline">→</span>
+                      {/* 显隐归外层、动画类归内层 —— .landing-chev 的 display:inline-block 与 .hidden 同特异性但声明更晚，
+                          放同一元素会盖掉 hidden，手机上 →↓ 同显 */}
+                      <span className="hidden lg:inline"><span className="landing-chev text-lg leading-none">→</span></span>
                       <span className="text-lg leading-none lg:hidden">↓</span>
                     </div>
                   ) : null}
@@ -1317,7 +1336,10 @@ export function Landing() {
               titleId="compare-title"
             />
           </div>
-          <div className="table-wrap mt-16 px-4 sm:px-6">
+          <div className="mt-16 px-4 sm:px-6">
+            {/* <sm 表格 760px 定宽，Togence 列在首屏之外 —— 给一行显式横滑提示；sm+ 单屏放得下，不渲染 */}
+            <p aria-hidden="true" className="mb-3 font-mono text-xs text-enterprise-subtle sm:hidden">{t('landing.compare.swipeHint')}</p>
+            <div className="table-wrap">
             {/* 外框由格子自己画：左/上/下灰框，Togence 列整列 indigo 框（含上下沿封口）并独占右缘 ——
                 不再叠容器 border，避免右缘双线；行 hover 提亮 */}
             <div className="min-w-[760px] overflow-hidden rounded-none bg-enterprise-surface">
@@ -1358,6 +1380,7 @@ export function Landing() {
                 </div>
               ))}
             </div>
+            </div>
           </div>
         </section>
 
@@ -1387,7 +1410,9 @@ export function Landing() {
                 <span className="absolute -top-3 left-8 bg-enterprise-indigo px-3 py-1 font-mono text-xs font-medium text-white">{t('landing.pricing.scenarioTokens')}</span>
                 <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.tokens')}</p>
                 <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                  <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.pricing.tokensPrice')}</span>
+                  {/* 手机 text-3xl 单行放下整句（text-4xl 会把「起」孤到第二行）；text-pretty 供 320px 兜底，
+                      PC sm:text-4xl 单行不受影响 */}
+                  <span className="text-3xl font-semibold tabular-nums tracking-tight text-enterprise-text text-pretty sm:text-4xl" style={{ fontFamily: HEAD_FONT }}>{t('landing.pricing.tokensPrice')}</span>
                 </div>
                 <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
                 {user || !AUTH_CLOSED ? (
@@ -1402,8 +1427,8 @@ export function Landing() {
                 <div className="mt-6 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg" role="table" aria-label={String(t('landing.pricing.tokens'))}>
                   <div role="row" className="grid grid-cols-[1.2fr_1fr_1fr_1fr] gap-px bg-enterprise-border font-mono text-xs">
                     <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.model')}</div>
-                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.input')}</div>
-                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.output')}</div>
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle"><PriceColHeader label={String(t('landing.pricing.priceCol.input'))} /></div>
+                    <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle"><PriceColHeader label={String(t('landing.pricing.priceCol.output'))} /></div>
                     <div role="columnheader" className="bg-enterprise-surface-raised px-2 py-1.5 text-enterprise-subtle">{t('landing.pricing.priceCol.context')}</div>
                   </div>
                   {MODEL_PRICE_ROWS.map((name) => (
@@ -1505,7 +1530,8 @@ export function Landing() {
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
               <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t('landing.delivery.cardDesc')}</p>
-              <div className="mt-6 flex flex-1 items-center gap-5 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
+              {/* 手机上 112px 二维码只给文案列留 ~130px，按钮会被压成竖排字 —— <sm 纵向堆叠，sm+ 横排同旧版 */}
+              <div className="mt-6 flex flex-1 flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-bg p-4 sm:flex-row sm:items-center sm:gap-5">
                 {/* 二维码占位（PLACEHOLDER）：真实 QR 素材到位后替换为 <img> */}
                 <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 border border-dashed border-enterprise-border text-enterprise-subtle" aria-label={String(t('landing.delivery.qrCaption'))} role="img">
                   <QrCode className="h-10 w-10" aria-hidden="true" />
@@ -1518,7 +1544,7 @@ export function Landing() {
                     <button
                       type="button"
                       onClick={handleWechatCopy}
-                      className="inline-flex items-center gap-1.5 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1.5 text-xs font-medium text-enterprise-text hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1.5 text-xs font-medium text-enterprise-text hover:border-enterprise-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                       {wechatCopied ? t('landing.contact.copied') : t('landing.contact.copy')}
@@ -1527,7 +1553,7 @@ export function Landing() {
                     <button
                       type="button"
                       onClick={() => setContactOpen(true)}
-                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
                     >
                       <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('landing.delivery.cta')}
@@ -1620,7 +1646,7 @@ export function Landing() {
                   {ctaCopied ? t('landing.hero.copied') : t('landing.hero.copyCommand')}
                 </button>
               </div>
-              <pre className="max-h-56 overflow-auto px-4 py-4 text-left font-mono text-xs leading-6 text-enterprise-text">{CURL_SNIPPET}</pre>
+              <pre className="scroll-hint-x max-h-56 overflow-auto px-4 py-4 text-left font-mono text-xs leading-6 text-enterprise-text">{CURL_SNIPPET}</pre>
               {/* 模拟 SSE 响应流 — 命令下面的“跑起来”的样子；占位回复文案见 landing.cta.streamReply */}
               <CtaStream reply={String(t('landing.cta.streamReply'))} />
               <CornerMarks />

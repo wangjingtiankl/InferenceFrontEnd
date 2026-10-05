@@ -1875,7 +1875,7 @@
       },
       "eyebrow": "功能 · 全流程",
       "title": "上传即接口，不止是部署。",
-      "subtitle": "识别、选卡、版本、计费，一条链走完，每步都在控制台可见。"
+      "subtitle": "识别、选卡、版本、计费，一条链走完。"
     },
     "newUserGift": "首充等额送，最高 ¥50（90 天有效）· 支持对公发票",
     "coldStart": "目录常驻已热 · 调用不等冷启动",
@@ -1903,7 +1903,7 @@
       "title2": "一行 curl 即 API。",
       "subtitle": "专注小模型：6 亿到 1200 亿参数，上传、微调、评测、上线，轻松跑完全程—权重始终是你的。",
       "topBadge": "训练到上线一条链 · 按 token 计费，不用不花钱 · 不用改代码",
-      "demoHint": "演示 · 控制台",
+      "demoHint": "控制台真实流程演示",
       "copyCommand": "复制命令",
       "copied": "✓ 已复制",
       "startUsing": "开始使用",
@@ -2057,7 +2057,7 @@
     },
     "cta": {
       "hosted": "OpenAI / Anthropic 兼容",
-      "title": "准备好把模型交付上线了吗？",
+      "title": "准备好把模型，交付上线了吗？",
       "subtitle": "自助注册立即可用；项目制需求微信聊。",
       "startUsing": "开始使用",
       "bookDemo": "微信咨询项目",
@@ -2089,6 +2089,7 @@
       "eyebrow": "原来 vs 现在",
       "title": "四个痛点，没了",
       "subtitle": "每一行都能在控制台里验证。",
+      "swipeHint": "← 左右滑动，看全三列对比 →",
       "colMaaS": "公共 MaaS",
       "colSelf": "自己租卡",
       "colTogence": "Togence",

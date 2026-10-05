@@ -1875,7 +1875,7 @@
       },
       "eyebrow": "features · end to end",
       "title": "Upload in, API out — not just deploy.",
-      "subtitle": "Detect, size, version, bill in one chain, every step visible in console."
+      "subtitle": "Detect, size, version, bill in one chain."
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Catalog models stay warm · no cold start on the call path",
@@ -1903,7 +1903,7 @@
       "title2": "one curl to API.",
       "subtitle": "Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
       "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle · Works with your code",
-      "demoHint": "demo · console",
+      "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
       "startUsing": "Get started",
@@ -2089,6 +2089,7 @@
       "eyebrow": "before vs now",
       "title": "Four pains, gone",
       "subtitle": "Every row is verifiable in the console.",
+      "swipeHint": "← Swipe to compare all three columns →",
       "colMaaS": "Public MaaS",
       "colSelf": "Rent your own cards",
       "colTogence": "Togence",
