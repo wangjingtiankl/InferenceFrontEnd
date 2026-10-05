@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-04
-verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
+last-verified: 2026-10-05
+verified-against: 20ad41a80c8fd236274c542f7bd6dc8a990a15c7
 ---
 
 # Deploy & Ops — Togence console
@@ -133,6 +133,7 @@ form-action 'self'; frame-ancestors 'none'
 | `VITE_API_BASE` | build ARG | `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS) |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
 | `VITE_DEMO` | build | `"true"` = Login pre-fills demo credentials (demo envs only, not a build secret) |
+| `VITE_AUTH_CLOSED` | build | `"true"` = temporarily close sign-up/login: Landing hides auth CTAs, `/login` + `/register` render a maintenance notice (`AuthClosedNotice`). UI-only — the `/auth/*` endpoints are NOT blocked; pair with nginx/backend enforcement if requests must be refused. Existing sessions keep working |
 | `SOURCE_COMMIT` | build ARG | commit sha stamped into the bundle as `__BUILD_ID__` (footer + `client-event` `buildId`); default `dev` |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |
 | `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |

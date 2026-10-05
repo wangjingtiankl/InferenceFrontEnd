@@ -31,6 +31,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '@/stores/auth'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { DEPLOYMENT_MAIN_FLOW, EVAL_MAIN_FLOW, TRAINING_STEPPER_FLOW } from '@/lib/states'
+import { AUTH_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -895,6 +896,12 @@ export function Landing() {
     'landing-lift inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
   const secondaryBtn =
     'inline-flex h-11 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text backdrop-blur hover:border-enterprise-border-strong hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+  // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）时替换注册向 CTA 的占位 —
+  // 非交互 span，不带 hover/focus 类，视觉同款降透明。恢复开关后原 Link 原样回来。
+  const closedCtaBtn =
+    'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white opacity-60'
+  const closedCtaBtnGhost =
+    'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text opacity-60'
   // 全页格子统一「完整边框卡 + shadow-hairline 微影 + hover 亮框」— 微影与 hero/CTA 演示卡同款
   // （1px 描边 + 2px 投影，图纸语言内唯一许可的立体感来源），不再混用开口发丝格
   // hover 按 DESIGN.md 高程公式给双信号：边框加深一档 + 面纸提亮一档（bg-raised）
@@ -977,7 +984,7 @@ export function Landing() {
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
               <Link to="/dashboard" className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.console')}</Link>
-            ) : (
+            ) : AUTH_CLOSED ? null : (
               <>
                 <Link to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</Link>
                 <Link to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
@@ -1008,7 +1015,7 @@ export function Landing() {
                 ),
               )}
               <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className="px-4 py-2.5 text-left font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.contact')}</button>
-              {user ? null : (
+              {user || AUTH_CLOSED ? null : (
                 <Link to="/login" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('auth.login')}</Link>
               )}
             </div>
@@ -1050,9 +1057,13 @@ export function Landing() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
-                {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </Link>
+              {user || !AUTH_CLOSED ? (
+                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
+                  {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </Link>
+              ) : (
+                <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
+              )}
               <button type="button" onClick={() => setDemoOpen(true)} className={secondaryBtn}>
                 {t('landing.hero.watchDemo')}
               </button>
@@ -1369,9 +1380,13 @@ export function Landing() {
                   <span className="text-4xl font-semibold tabular-nums tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t('landing.pricing.tokensPrice')}</span>
                 </div>
                 <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
-                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
-                  {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </Link>
+                {user || !AUTH_CLOSED ? (
+                  <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
+                    {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                  </Link>
+                ) : (
+                  <span aria-disabled="true" className={`${closedCtaBtn} mt-8 w-full`}>{t('landing.closedCta')}</span>
+                )}
                 {/* 模型价目表（PLACEHOLDER，必须替换）：输入/输出/上下文三列渲染占位值，
                     分价与窗口就位后回填 —— 替换点见文件头 MODEL_PRICE_ROWS 注释 */}
                 <div className="mt-6 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg" role="table" aria-label={String(t('landing.pricing.tokens'))}>
@@ -1423,9 +1438,13 @@ export function Landing() {
                 </div>
                 <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
                 <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
-                <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${secondaryBtn} mt-8 w-full`}>
-                  {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </Link>
+                {user || !AUTH_CLOSED ? (
+                  <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${secondaryBtn} mt-8 w-full`}>
+                    {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                  </Link>
+                ) : (
+                  <span aria-disabled="true" className={`${closedCtaBtnGhost} mt-8 w-full`}>{t('landing.closedCta')}</span>
+                )}
               </div>
             </div>
 
@@ -1597,9 +1616,13 @@ export function Landing() {
               <CornerMarks />
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
-                {t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </Link>
+              {user || !AUTH_CLOSED ? (
+                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
+                  {t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </Link>
+              ) : (
+                <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
+              )}
               <button type="button" onClick={() => setContactOpen(true)} className={secondaryBtn}>
                 {t('landing.cta.bookDemo')}
               </button>
@@ -1626,7 +1649,7 @@ export function Landing() {
               { titleKey: 'colResources', items: [
                 { label: t('landing.nav.apiSpec'), href: '/openapi.yaml', external: true },
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
-                { label: t('landing.nav.register'), href: '/register' },
+                ...(AUTH_CLOSED ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },
               { titleKey: 'colCompany', items: [
                 { label: t('landing.nav.contact'), action: 'contact' as const },

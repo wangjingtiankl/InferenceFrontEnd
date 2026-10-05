@@ -193,6 +193,9 @@
     "emailRegistered": "This email is already registered.",
     "loginTitle": "Sign in",
     "registerTitle": "Create account",
+    "closedTitle": "Sign-up & login temporarily closed",
+    "closedBody": "We're performing maintenance — new registrations and sign-ins are paused. Signed-in users are unaffected and can keep using the console as usual. Check the site announcement for when access reopens.",
+    "closedBackHome": "Back to home",
     "demoAccounts": "demo · test@example.com / Test1234! · only in dev/demo",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -1844,6 +1847,7 @@
     "rawData": "Raw data"
   },
   "landing": {
+    "closedCta": "Sign-ups paused",
     "features": {
       "01": {
         "title": "It recognizes your model",

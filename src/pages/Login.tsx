@@ -11,7 +11,9 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
+import { AuthClosedNotice } from '@/components/AuthClosedNotice'
 import { humanizeAuthError } from '@/lib/authErrors'
+import { AUTH_CLOSED } from '@/lib/constants'
 
 // 暂时仅手机登录（防滥用），邮箱路径保留休眠——打开此开关即可恢复邮箱/密码表单。
 const ENABLE_EMAIL_LOGIN = false
@@ -68,6 +70,9 @@ export function Login() {
       setLoading(false)
     }
   }
+
+  // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）— 只渲染维护提示，不挂表单。
+  if (AUTH_CLOSED) return <AuthClosedNotice />
 
   return (
     <AuthSplitLayout>

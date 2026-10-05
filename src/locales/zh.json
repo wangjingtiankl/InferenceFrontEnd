@@ -193,6 +193,9 @@
     "emailRegistered": "该邮箱已被注册。",
     "loginTitle": "登录",
     "registerTitle": "创建账户",
+    "closedTitle": "注册与登录暂时关闭",
+    "closedBody": "平台维护中，注册与登录暂停开放。已登录用户不受影响，控制台仍可正常使用；恢复时间请留意官网公告。",
+    "closedBackHome": "返回首页",
     "demoAccounts": "演示 · test@example.com / Test1234! · 仅开发/演示环境",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
@@ -1844,6 +1847,7 @@
     "rawData": "原始数据"
   },
   "landing": {
+    "closedCta": "注册暂时关闭",
     "features": {
       "01": {
         "title": "模型丢进来就能认",

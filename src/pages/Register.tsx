@@ -9,8 +9,10 @@ import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/Bluepri
 import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
+import { AuthClosedNotice } from '@/components/AuthClosedNotice'
 import { humanizeAuthError } from '@/lib/authErrors'
 import { captureReferralCode, ensureAcquisitionEntry } from '@/lib/acquisition'
+import { AUTH_CLOSED } from '@/lib/constants'
 
 // 暂时仅手机注册（防滥用），邮箱/密码注册路径保留休眠——打开此开关即可恢复。
 const ENABLE_EMAIL_REGISTER = false
@@ -27,8 +29,9 @@ export function Register() {
 
   // 直接进 /register（没走落地页 CTA）也要完成归因：没有已记录的入口就按 wire
   // 默认值 unknown 记一条；邀请链接直达 /register?ref= 的码也在此收下，新组织
-  // 落成后由 ReferralBind 绑定一次（ADR-0042）。
+  // 落成后由 ReferralBind 绑定一次（ADR-0042）。注册关闭时不记 —— 没有转化可言。
   useEffect(() => {
+    if (AUTH_CLOSED) return
     ensureAcquisitionEntry()
     captureReferralCode(window.location.search)
   }, [])
@@ -53,6 +56,9 @@ export function Register() {
       setLoading(false)
     }
   }
+
+  // 注册/登录临时关闭（VITE_AUTH_CLOSED，构建时烘焙）— 只渲染维护提示，不挂表单。
+  if (AUTH_CLOSED) return <AuthClosedNotice />
 
   return (
     <AuthSplitLayout>

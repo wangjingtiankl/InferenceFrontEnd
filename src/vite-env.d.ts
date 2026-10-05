@@ -4,6 +4,7 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE?: string
   readonly VITE_MOCK?: string
   readonly VITE_DEMO?: string
+  readonly VITE_AUTH_CLOSED?: string
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv

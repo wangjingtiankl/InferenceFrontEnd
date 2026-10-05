@@ -13,6 +13,13 @@ export const EVAL_POLL_MS = 3000
 // routes, human cadence); queries poll only while an order is non-terminal.
 export const CONTRACTS_POLL_MS = 15000
 
+// 注册/登录临时关闭开关 — 构建时烘焙（改 .env 后需重新构建）。true 时落地页
+// 隐藏注册/登录入口，/login 与 /register 只渲染维护提示（AuthClosedNotice）。
+// 注意：这只关 UI，不封 API —— 需要真正拦截请求时在 nginx/backend 侧配合。
+export const AUTH_CLOSED = ['true', '1', 'on', 'yes'].includes(
+  String(import.meta.env.VITE_AUTH_CLOSED ?? '').toLowerCase(),
+)
+
 // Upload pipeline (src/lib/upload.ts): hard gate, single-PUT → multipart cutover,
 // proposed part size (server res.partSize wins), part PUT fan-out.
 export const MAX_UPLOAD_BYTES = 100 * 1024 ** 3 // 100 GiB
