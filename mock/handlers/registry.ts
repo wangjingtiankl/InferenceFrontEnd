@@ -759,9 +759,9 @@ export const registryRoutes: Route[] = [
     handler: (ctx) => {
       ok(ctx, 200, {
         items: [
-          { modelKey: 'qwen2.5-7b-instruct', displayName: 'Qwen2.5 7B Instruct', perMillionTokensCents: 150, status: 'warm' },
-          { modelKey: 'qwen2.5-14b-instruct', displayName: 'Qwen2.5 14B Instruct', perMillionTokensCents: 280, status: 'warm' },
-          { modelKey: 'llama-3.1-8b-instruct', displayName: 'Llama 3.1 8B Instruct', perMillionTokensCents: 150, status: 'provisioning' },
+          { modelKey: 'qwen3.8-27b-instruct', displayName: 'Qwen3.8 27B Instruct', perMillionTokensCents: 280, status: 'warm' },
+          { modelKey: 'gpt-oss-120b', displayName: 'GPT-OSS 120B', perMillionTokensCents: 90, status: 'warm' },
+          { modelKey: 'llama-4-scout', displayName: 'Llama 4 Scout', perMillionTokensCents: 380, status: 'provisioning' },
         ],
       })
     },

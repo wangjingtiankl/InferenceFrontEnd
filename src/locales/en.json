@@ -311,7 +311,7 @@
     "training": {
       "value": "Make the model smarter with your data — avg +9% accuracy",
       "action": "Tune",
-      "example": "e.g. Qwen2-0.5B + 1k samples → loss 0.82→0.31"
+      "example": "e.g. Qwen3.8-0.6B + 1k samples → loss 0.82→0.31"
     },
     "evals": {
       "value": "Run a benchmark — tuned vs base at a glance",
@@ -354,7 +354,7 @@
       "title": "Import from ModelScope",
       "desc": "Paste a ModelScope URL or repo id — metadata is staged and detected; weights stay on the hub until pinned.",
       "sourceLabel": "ModelScope URL or repo id",
-      "sourcePlaceholder": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
       "sourceHint": "Full URL or repo id both work",
       "nameLabel": "Model name",
       "namePlaceholder": "Defaults to the hub repo name",
@@ -1875,7 +1875,7 @@
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Catalog models stay warm · no cold start on the call path",
-    "supportedModels": "Works with Llama 3.1, Qwen 2.5, DeepSeek-V3",
+    "supportedModels": "Works with Llama 4, Qwen 3.8, GPT-OSS",
     "nav": {
       "features": "Features",
       "delivery": "For delivery teams",
@@ -1912,7 +1912,7 @@
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · L4 ×1",
-        "specsTrain": "Qwen2-0.5B · LoRA · 1k samples",
+        "specsTrain": "Qwen3.8-0.6B · LoRA · 1k samples",
         "specsEval": "my-qwen-7b · MMLU",
         "deployLine1": "POST /v1/chat/completions",
         "deployLine2": "model: \"my-qwen-7b\"",
@@ -2039,7 +2039,7 @@
       "q2": "Is my data and model safe?",
       "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
-      "a3": "Llama 3.1, Qwen 2.5, DeepSeek-V3, GLM-4, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
+      "a3": "Llama 4, Qwen 3.8, GPT-OSS, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
       "q4": "Can I take my weights with me?",
       "a4": "Download anytime — run them on a rented card with vLLM if you like. We don't keep customers by lock-in.",
       "q5": "Can you issue invoices?",

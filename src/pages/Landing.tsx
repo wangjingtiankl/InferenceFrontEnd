@@ -69,7 +69,7 @@ const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: stri
 
 // 卡1「调用目录模型」价目表 — 模型名与输入/输出/上下文三列全部为占位（PLACEHOLDER，必须替换），
 // 价格/上下文格现渲染 landing.pricing.priceTbd，待后端目录给出分价与窗口字段后回填真实值。
-const MODEL_PRICE_ROWS = ['Llama 3.1', 'Qwen 2.5', 'DeepSeek-V3'] as const
+const MODEL_PRICE_ROWS = ['Llama 4', 'Qwen 3.8', 'GPT-OSS'] as const
 
 type Feature = { n: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 

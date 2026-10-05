@@ -16,14 +16,14 @@ function mockFetchJson(json: unknown) {
 const importPayload = {
   success: true,
   data: {
-    model: { id: 'mdl1', orgId: 'org1', name: 'Qwen2.5-0.5B-Instruct', defaultVersionId: null, lifecycleState: 'active', createdAt: 't', updatedAt: 't' },
+    model: { id: 'mdl1', orgId: 'org1', name: 'Qwen3.8-0.6B-Instruct', defaultVersionId: null, lifecycleState: 'active', createdAt: 't', updatedAt: 't' },
     version: {
       id: 'ver1', orgId: 'org1', modelId: 'mdl1', versionNumber: 1, lifecycleState: 'available', visibility: 'private',
       manifestUri: 'm', detectionResult: null, lineageType: 'upload', source: 'hub',
-      hubRef: 'Qwen/Qwen2.5-0.5B-Instruct@master', stagedAt: null, createdAt: 't', updatedAt: 't',
+      hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master', stagedAt: null, createdAt: 't', updatedAt: 't',
     },
     detection: null,
-    hubRef: 'Qwen/Qwen2.5-0.5B-Instruct@master',
+    hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
     stagedFiles: 3,
     hubFiles: 7,
     stagedBytes: 1024,
@@ -44,18 +44,18 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
     const f = mockFetchJson(importPayload)
     globalThis.fetch = f as unknown as typeof fetch
     const res: HubImportResult = await importFromHub('org1', {
-      source: 'https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct',
+      source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct',
       name: 'qwen-hub',
     })
     expect(f.mock.calls[0]![0]).toBe('/hub-import/models?orgId=org1')
     const init = f.mock.calls[0]![1] as RequestInit
     expect(init.method).toBe('POST')
-    expect(JSON.parse(String(init.body))).toEqual({ source: 'https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct', name: 'qwen-hub' })
+    expect(JSON.parse(String(init.body))).toEqual({ source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct', name: 'qwen-hub' })
     // apiFetch strips {success,data} only; the fetcher returns the whole
     // multi-part payload the import card renders — no sibling can be dropped.
     expect(res.model.id).toBe('mdl1')
     expect(res.version.source).toBe('hub')
-    expect(res.hubRef).toBe('Qwen/Qwen2.5-0.5B-Instruct@master')
+    expect(res.hubRef).toBe('Qwen/Qwen3.8-0.6B-Instruct@master')
     expect(res.stagedFiles).toBe(3)
     expect(res.hubFiles).toBe(7)
     expect(res.durationMs).toBe(1200)
@@ -64,8 +64,8 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
   it('importFromHub omits optional name when unset', async () => {
     const f = mockFetchJson(importPayload)
     globalThis.fetch = f as unknown as typeof fetch
-    await importFromHub('org1', { source: 'Qwen/Qwen2.5-0.5B-Instruct' })
-    expect(JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body))).toEqual({ source: 'Qwen/Qwen2.5-0.5B-Instruct' })
+    await importFromHub('org1', { source: 'Qwen/Qwen3.8-0.6B-Instruct' })
+    expect(JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body))).toEqual({ source: 'Qwen/Qwen3.8-0.6B-Instruct' })
   })
 
   it('pinVersion POSTs /hub-import/versions/:versionId/pin?orgId=… and returns the pin shape', async () => {

@@ -792,7 +792,7 @@ export function Dashboard() {
                 {t('empty.training.value', { defaultValue: '用你的数据让模型变聪明，平均准确率 +9%' })}
               </p>
               <p className="text-xs leading-4 text-enterprise-subtle">
-                {t('empty.training.example', { defaultValue: '示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31' })}
+                {t('empty.training.example', { defaultValue: '示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31' })}
               </p>
             </div>
           ) : hasJobs ? (

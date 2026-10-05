@@ -907,7 +907,7 @@ describe('hub import (ADR-0026)', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
-      body: { source: 'https://modelscope.cn/models/Qwen/Qwen2.5-0.5B-Instruct' },
+      body: { source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct' },
     })
     expect(res.statusCode).toBe(200)
     // {success,data:{model, version, hubRef, stagedFiles, …}} — the envelope peel
@@ -920,7 +920,7 @@ describe('hub import (ADR-0026)', () => {
       hubFiles: number
       durationMs: number
     }>(res.json())
-    expect(data.model.name).toBe('Qwen2.5-0.5B-Instruct')
+    expect(data.model.name).toBe('Qwen3.8-0.6B-Instruct')
     expect(data.version.source).toBe('hub')
     expect(data.version.stagedAt).toBeNull()
     expect(data.version.hubRef).toContain('@')
@@ -936,12 +936,12 @@ describe('hub import (ADR-0026)', () => {
     const cookie = await demoCookie(db)
     const okImport = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
-      body: { source: 'Qwen/Qwen2.5-0.5B-Instruct', name: 'hub-q' },
+      body: { source: 'Qwen/Qwen3.8-0.6B-Instruct', name: 'hub-q' },
     })
     expect(okImport.res.statusCode).toBe(200)
     const data = peelEnvelope<{ model: { name: string }; version: { hubRef?: string } }>(okImport.res.json())
     expect(data.model.name).toBe('hub-q')
-    expect(data.version.hubRef).toBe('Qwen/Qwen2.5-0.5B-Instruct@master')
+    expect(data.version.hubRef).toBe('Qwen/Qwen3.8-0.6B-Instruct@master')
 
     const bad = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, { cookie, body: { source: 'not-a-repo' } })
     expect(bad.res.statusCode).toBe(400)

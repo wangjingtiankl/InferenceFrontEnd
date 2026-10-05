@@ -311,7 +311,7 @@
     "training": {
       "value": "用你的数据让模型变聪明，平均准确率 +9%",
       "action": "去调优",
-      "example": "示例：Qwen2-0.5B · 1k 样本 → loss 0.82→0.31"
+      "example": "示例：Qwen3.8-0.6B · 1k 样本 → loss 0.82→0.31"
     },
     "evals": {
       "value": "跑一次基准，调优前后对比一目了然",
@@ -354,7 +354,7 @@
       "title": "从 ModelScope 导入",
       "desc": "粘贴 ModelScope 链接或仓库 id — 元数据入库并自动识别；权重保留在 hub，Pin 后才进入存储。",
       "sourceLabel": "ModelScope 链接或仓库 id",
-      "sourcePlaceholder": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sourcePlaceholder": "Qwen/Qwen3.8-0.6B-Instruct",
       "sourceHint": "支持完整链接或仓库 id",
       "nameLabel": "模型名称",
       "namePlaceholder": "默认使用 hub 仓库名",
@@ -1875,7 +1875,7 @@
     },
     "newUserGift": "首充等额送，最高 ¥50（90 天有效）· 支持对公发票",
     "coldStart": "目录常驻已热 · 调用不等冷启动",
-    "supportedModels": "支持 Llama 3.1、Qwen 2.5、DeepSeek-V3",
+    "supportedModels": "支持 Llama 4、Qwen 3.8、GPT-OSS",
     "nav": {
       "features": "功能",
       "delivery": "交付合作",
@@ -1912,7 +1912,7 @@
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · L4 ×1",
-        "specsTrain": "Qwen2-0.5B · LoRA · 1k 样本",
+        "specsTrain": "Qwen3.8-0.6B · LoRA · 1k 样本",
         "specsEval": "my-qwen-7b · MMLU",
         "deployLine1": "POST /v1/chat/completions",
         "deployLine2": "model: \"my-qwen-7b\"",
@@ -2039,7 +2039,7 @@
       "q2": "我的数据和模型安全吗？",
       "a2": "上传的内容只属于你，只用来跑你自己的服务，绝不用来训练公共模型；各组织之间互相隔离。\n托管服务下，prompt 与补全确实经过我们的网络。\n私有化部署许可（按环境年计价）把我们的控制面与数据面放在你的基础设施上，这部分流量不出你的边界。要让 prompt 与补全完全不经过我们的网络，需要「客户边界数据平面」形态（我们的算力节点与网关进入你的边界）——该形态尚未提供。",
       "q3": "支持哪些模型？",
-      "a3": "Llama 3.1、Qwen 2.5、DeepSeek-V3、GLM-4、Mistral、Yi 等，共 14 个家族。不支持的格式会清楚说明原因，从不静默失败。",
+      "a3": "Llama 4、Qwen 3.8、GPT-OSS、Mistral、Yi 等，共 14 个家族。不支持的格式会清楚说明原因，从不静默失败。",
       "q4": "权重能带走吗？",
       "a4": "随时下载。拿去自己租卡跑 vLLM 也能用——我们不靠锁定留客。",
       "q5": "能开发票吗？",

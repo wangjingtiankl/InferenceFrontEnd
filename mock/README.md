@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-02
-verified-against: cc3a8cdb0d9c75409042a4cfbed20cef8cea8fe6
+last-verified: 2026-10-05
+verified-against: 12f62f6f82c0e95ab43c0b9c395310de620e6313
 agent-audience: context
 ---
 
@@ -29,7 +29,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Deployment `qwen-test` | `ready`, warm — stream immediately |
 | Deployment `llama-cold` | `scaled_to_zero` — inference triggers the 503 cold-start flow |
 | Deployment `failed-demo` | `failed` terminal state |
-| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen2.5-hub` (hub import: v1 pinned, v2 still hub-referenced) |
+| Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen3.8-hub` (hub import: v1 pinned, v2 still hub-referenced) |
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), one `completed`, one `failed` (OOM → resume 409) |
 | Eval runs | two `completed` (contains-scored + judge-scored, fine-tune vs base, full comparison reports), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
