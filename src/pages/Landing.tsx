@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -278,7 +278,7 @@ const CURL_SNIPPET =
   `  -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \\\n` +
   `  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
 
-function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
+function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () => void; stateTagRef?: RefObject<HTMLSpanElement | null> }) {
   const { t } = useTranslation()
   const [cycleIdx, setCycleIdx] = useState(0)
   const [step, setStep] = useState(0)
@@ -333,6 +333,12 @@ function HeroDeployment({ onCopyEndpoint }: { onCopyEndpoint?: () => void }) {
     }, DEMO_WAKE_TICK_MS)
     return () => window.clearInterval(id)
   }, [waking, prefersReduced, paused])
+
+  // LIVE 标尺格镜像当前状态词 — ref 直写（十字准星同模式），不触发 Landing 整页重渲染；
+  // 空档仅挂载首帧，语言切换随 stateLabel 重算同步刷新
+  useEffect(() => {
+    if (stateTagRef?.current) stateTagRef.current.textContent = stateLabel
+  }, [stateTagRef, stateLabel])
 
   const handleReplay = () => {
     setCycleIdx(0)
@@ -618,6 +624,22 @@ function CtaStream({ reply }: { reply: string }) {
   )
 }
 
+// 标尺条 LOCAL TIME 格的本机时钟 — 逐秒走字给首屏一个"此刻"锚点；纯本地事实，
+// 不虚构任何服务端指标。独立组件：每秒重渲染只落在这一个 span 上。
+function LocalClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  const p = (n: number) => String(n).padStart(2, '0')
+  return (
+    <span className="tabular-nums">
+      {p(now.getHours())}:{p(now.getMinutes())}:{p(now.getSeconds())}
+    </span>
+  )
+}
+
 // 章节头统一式：胶囊 eyebrow + 大标题(Source Serif 4+CJK 配对) + subtitle，全章节居中或左对齐。
 function SectionHeader({
   eyebrow,
@@ -756,6 +778,8 @@ export function Landing() {
   const heroRef = useRef<HTMLElement | null>(null)
   const crossRef = useRef<HTMLDivElement | null>(null)
   const coordRef = useRef<HTMLSpanElement | null>(null)
+  // 标尺条 LIVE 格的状态词镜像靶点 — 由 HeroDeployment 的 ref 直写填充（见其 effect）
+  const liveStateRef = useRef<HTMLSpanElement | null>(null)
   const onHeroMouseMove = (e: React.MouseEvent) => {
     const host = heroRef.current
     const cross = crossRef.current
@@ -1049,14 +1073,15 @@ export function Landing() {
           ref={heroRef}
           onMouseMove={onHeroMouseMove}
           onMouseLeave={onHeroMouseLeave}
-          className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:py-28"
+          className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:pt-28"
         >
           {/* 制图坐标纸 — 全页唯一底纸的 hero 变体（landing-paper + 扫入/渐隐修饰）；在 StreamAmbience 之下 */}
           <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
           <StreamAmbience />
-          <div className="min-w-0 max-w-[720px]">
+          {/* 左列五件套（徽章/题/副题/CTA/咨询链）挂载错落上浮 — .landing-hero-stagger */}
+          <div className="landing-hero-stagger min-w-0 max-w-[720px]">
             <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs leading-5 text-enterprise-muted">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
               {/* 按 " · " 分段渲染 — 分隔点黏在前段尾部，换行不会把「·」甩到行首像串行符 */}
               {String(t('landing.hero.topBadge'))
                 .split(' · ')
@@ -1069,7 +1094,7 @@ export function Landing() {
                 )}
             </div>
             <h1
-              className="mt-6 font-serif font-extrabold leading-[1.0] tracking-[-0.03em] text-enterprise-text landing-grid-reveal [overflow-wrap:anywhere]"
+              className="mt-6 font-serif font-extrabold leading-[1.0] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
               style={{ fontSize: 'clamp(38px, 9vw, 72px)' }}
             >
               {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了
@@ -1103,16 +1128,10 @@ export function Landing() {
             >
               {t('landing.hero.projectInquiry')}
             </button>
-
-            <div className="mt-8 flex flex-wrap gap-x-4 gap-y-2 font-mono text-xs text-enterprise-muted">
-              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo" aria-hidden="true" /> {t('landing.hero.authBadges.0')}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.1')}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-muted" aria-hidden="true" /> {t('landing.hero.authBadges.2')}</span>
-            </div>
           </div>
 
           <div className="min-w-0 lg:block">
-            <div className="relative overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-hairline landing-grid-reveal landing-keep-dark text-white">
+            <div className="landing-hero-reveal-card relative overflow-hidden rounded-none border border-enterprise-border bg-enterprise-surface shadow-hairline landing-keep-dark text-white">
               <div className="relative flex h-8 items-center gap-1.5 border-b border-enterprise-border px-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-enterprise-border" aria-hidden="true" />
@@ -1120,7 +1139,7 @@ export function Landing() {
                 <span className="ml-auto font-mono text-xs text-enterprise-subtle" aria-hidden="true">console</span>
               </div>
               <div className="relative p-4">
-                <HeroDeployment onCopyEndpoint={handleTerminalCopy} />
+                <HeroDeployment onCopyEndpoint={handleTerminalCopy} stateTagRef={liveStateRef} />
               </div>
               <CornerMarks />
               {/* 全页唯一一处遥测线 — 卡底数据流扫过（landing-data-bar CSS 现成） */}
@@ -1128,9 +1147,32 @@ export function Landing() {
             </div>
             {terminalCopied ? (
               <p className="mt-2 font-mono text-xs text-enterprise-success landing-fade-in" role="status">{t('landing.hero.copied')}</p>
-            ) : (
-              <p className="mt-2 font-mono text-xs tracking-wide text-enterprise-muted" aria-hidden="true">{t('landing.hero.demoHint')}</p>
-            )}
+            ) : null}
+          </div>
+
+          {/* 图纸标题栏（hero 版）— 与页脚 TITLE/BUILD/SHEET/LEGAL 同语言的标尺条，首尾呼应：
+              LIVE 演示状态（脉冲点 + 原卡下提示行）/ LOCAL TIME 本机时钟（逐秒"此刻"锚点，
+              纯本地事实不虚构指标）/ NOTES 信任主张（原左列信任行移入）。标签是图纸家具
+              （EN mono，aria-hidden 同页脚先例），值走 i18n。全宽拉通坐在 hero 底边框上，
+              填掉首屏下部死区；grid-reveal 延迟擦入压轴。 */}
+          <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_auto_minmax(0,1fr)]">
+            <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5 lg:min-w-[11rem]">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+              <span aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LIVE</span>
+              {/* 值由 HeroDeployment 按 phase 直写当前状态词（humanStateLabel 同词汇）；aria-hidden：卡内徽章已承载同一信息 */}
+              <span ref={liveStateRef} aria-hidden="true" className="truncate text-enterprise-text" />
+            </div>
+            <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
+              <span aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LOCAL TIME</span>
+              <span className="text-enterprise-text"><LocalClock /></span>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5 sm:col-span-2 lg:col-span-1">
+              {/* 移动端标签独占一行（小标题），徽章自行 wrap 共享左缘 —— 不再顶到标签下方散点 */}
+              <span aria-hidden="true" className="w-full text-[10px] uppercase tracking-widest text-enterprise-subtle sm:w-auto">NOTES</span>
+              <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />{t('landing.hero.authBadges.0')}</span>
+              <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.1')}</span>
+              <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.2')}</span>
+            </div>
           </div>
           {/* 十字准星 — 桌面端鼠标跟随的测量线 + 坐标读数（事件直写 --cx/--cy，见 onHeroMouseMove） */}
           <div ref={crossRef} className="landing-crosshair hidden lg:block" aria-hidden="true">

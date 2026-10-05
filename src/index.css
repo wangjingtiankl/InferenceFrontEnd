@@ -751,9 +751,22 @@
 .landing-cells-reveal.landing-head-in > *:nth-child(7) { animation-delay: 420ms; }
 .landing-cells-reveal.landing-head-in > *:nth-child(8) { animation-delay: 490ms; }
 
+/* hero 首屏进场 — 左列五件套挂载错落上浮（landing-head-rise 同族，不走 IO：首屏本来就在视口内），
+   演示卡/标题栏标尺条用 grid-reveal 延迟擦入压轴；减弱动效与打印下直接显示 */
+.landing-hero-stagger > * { opacity: 0; animation: landing-head-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.landing-hero-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.landing-hero-stagger > *:nth-child(2) { animation-delay: 90ms; }
+.landing-hero-stagger > *:nth-child(3) { animation-delay: 180ms; }
+.landing-hero-stagger > *:nth-child(4) { animation-delay: 270ms; }
+.landing-hero-stagger > *:nth-child(5) { animation-delay: 360ms; }
+.landing-hero-reveal-card { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
+.landing-hero-reveal-ruler { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
+
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
   .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
+  .landing-hero-stagger > * { opacity: 1 !important; animation: none !important; }
+  .landing-hero-reveal-card, .landing-hero-reveal-ruler { animation: none !important; }
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-head-reveal.landing-head-in > * { animation: none !important; }
   .landing-cells-reveal > * { opacity: 1 !important; }
@@ -935,7 +948,9 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 @media print {
   .landing-head-reveal > * { opacity: 1 !important; }
   .landing-cells-reveal > * { opacity: 1 !important; }
-  .landing-grid-reveal, .landing-fade-in, .landing-stagger > * { animation: none !important; }
+  .landing-hero-stagger > * { opacity: 1 !important; }
+  .landing-grid-reveal, .landing-fade-in, .landing-stagger > *,
+  .landing-hero-stagger > *, .landing-hero-reveal-card, .landing-hero-reveal-ruler { animation: none !important; }
   .landing-paper, .landing-grain { display: none !important; }
 }
 
