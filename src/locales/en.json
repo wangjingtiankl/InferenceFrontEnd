@@ -1938,8 +1938,8 @@
     },
     "proof": {
       "eyebrow": "Use cases",
-      "title": "What it can do today.",
-      "subtitle": "Every scenario maps to a real console flow — sign up and walk it end to end.",
+      "title": "Six scenarios, runnable in the console.",
+      "subtitle": "Support-bot Q&A, underwriting triage, hotline guides, contract screening, client delivery, internal knowledge bases — every one maps to a real flow; sign up and run it yourself.",
       "uc1Tag": "E-commerce · Support",
       "uc1Title": "Ticket-answering bot",
       "uc1Desc": "Six months of tickets plus canonical answers become training data; pick an open base from the catalog (or bring your own weights), attach LoRA — it answers only the way your SOP says and hands off to a human when unsure.",
@@ -1988,8 +1988,8 @@
     },
     "delivery": {
       "eyebrow": "From quote to acceptance",
-      "title": "Delivering projects? Price per project here.",
-      "subtitle": "For delivery studios and independent consultants: copy the same recipe to the next client, hand over the report as acceptance, get a proper invoice.",
+      "title": "Deliver by the project, pay by the project.",
+      "subtitle": "For delivery studios and independent consultants: copy the same pipeline to the next client, hand over the report as acceptance, get a proper invoice.",
       "b1": "Billed per training job / per project — preview the cost before you quote",
       "b2": "The eval report is deliverable acceptance evidence for your client",
       "b3": "Contract orders + prepaid balance + general VAT invoice (发票)",
@@ -2030,8 +2030,8 @@
     },
     "faq": {
       "eyebrow": "FAQ · read before onboarding",
-      "title": "Questions, answered.",
-      "subtitle": "Everything teams usually ask before onboarding.",
+      "title": "Six questions to ask before you integrate.",
+      "subtitle": "Billing, data boundaries, model support, weight portability, invoices — each answered in plain terms.",
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
