@@ -1875,7 +1875,7 @@
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Catalog models stay warm · no cold start on the call path",
-    "supportedModels": "Works with Llama 4, Qwen 3.8, GPT-OSS",
+    "supportedModels": "Small models only · Llama 4 / Qwen 3.8 / GPT-OSS",
     "nav": {
       "features": "Features",
       "delivery": "For delivery teams",
@@ -1897,7 +1897,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Upload your model, get an API. Train, deploy, evaluate in one loop — and your weights stay yours.",
+      "subtitle": "Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
       "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle · Works with your code",
       "demoHint": "demo · console",
       "copyCommand": "Copy command",

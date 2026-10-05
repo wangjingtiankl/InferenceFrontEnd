@@ -1875,7 +1875,7 @@
     },
     "newUserGift": "首充等额送，最高 ¥50（90 天有效）· 支持对公发票",
     "coldStart": "目录常驻已热 · 调用不等冷启动",
-    "supportedModels": "支持 Llama 4、Qwen 3.8、GPT-OSS",
+    "supportedModels": "专注小模型 · Llama 4 / Qwen 3.8 / GPT-OSS",
     "nav": {
       "features": "功能",
       "delivery": "交付合作",
@@ -1897,7 +1897,7 @@
     "hero": {
       "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
-      "subtitle": "上传模型，得到接口。训练、部署、评测一条链走完——权重始终是你的。",
+      "subtitle": "专注小模型：6 亿到 1200 亿参数，上传、微调、评测、上线，轻松跑完全程——权重始终是你的。",
       "topBadge": "训练到上线一条链 · 按 token 计费，不用不花钱 · 不用改代码",
       "demoHint": "演示 · 控制台",
       "copyCommand": "复制命令",
