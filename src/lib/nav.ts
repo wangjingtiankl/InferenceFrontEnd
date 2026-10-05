@@ -30,7 +30,9 @@ export const ROUTE_MANIFEST = [
   { to: '/training', labelKey: 'nav.tuning', subKey: 'nav.tuningSub', keywords: 'moxing tiaoyou training tiaoyou lora 微调 训练', group: 'workflow', mobile: 'primary' },
   { to: '/eval', labelKey: 'nav.eval', subKey: 'nav.evalSub', keywords: 'pinggu eval evaluation benchmark dabi 评测 基准 对比', group: 'workflow', mobile: 'overflow' },
   { to: '/deployments', labelKey: 'nav.deploy', subKey: 'nav.deploySub', keywords: 'moxing shangxian deployments sx 模型上线 部署', group: 'workflow', mobile: 'primary' },
-  { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'integrate', mobile: 'primary' },
+  // playground mobile:'overflow' — 演练场胶囊是底栏最宽一项，留作 primary 会在
+  // 390px 视口被右端渐隐裁切、≤360px 整个滚出视野；收进「更多」抽屉保证可达。
+  { to: '/playground', labelKey: 'nav.integration', subKey: 'nav.integrationSub', keywords: 'yingyong jicheng playground jicheng 应用集成 演练场', group: 'integrate', mobile: 'overflow' },
   { to: '/catalog', labelKey: 'nav.catalog', subKey: 'nav.catalogSub', keywords: 'mulu catalog models token payg ml 目录 模型', group: 'integrate', mobile: 'overflow' },
   { to: '/api-keys', labelKey: 'nav.keys', subKey: 'nav.keysSub', keywords: 'miyue miyao keys apikeys my 密钥', group: 'integrate', mobile: 'overflow' },
   { to: '/observability', labelKey: 'nav.observability', subKey: 'nav.observabilitySub', keywords: 'guanche guance observability gc 观测 监控', group: 'observe', mobile: 'overflow' },

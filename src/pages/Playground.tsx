@@ -264,7 +264,6 @@ function PlaygroundInner() {
                 retryAfter={runner.retryAfter}
                 retryCountdown={runner.retryCountdown}
                 deployment={deployment}
-                onAbort={runner.abort}
                 onRun={onRun}
               />
             </ConfigCard>

@@ -64,16 +64,19 @@ export function Catalog() {
       {
         id: 'price',
         header: t('catalog.table.price'),
+        // 数字整体 nowrap，单位段允许换到下一行 — 手机上价格不被右缘裁切
         cell: (e) => (
-          <span className="whitespace-nowrap font-mono tabular-nums text-enterprise-text">
-            {formatPrice(e.perMillionTokensCents / 100, { locale })}
-            <span className="text-enterprise-muted">{t('catalog.perMillion')}</span>
+          <span className="font-mono tabular-nums text-enterprise-text">
+            <span className="whitespace-nowrap">{formatPrice(e.perMillionTokensCents / 100, { locale })}</span>{' '}
+            <span className="whitespace-nowrap text-enterprise-muted">{t('catalog.perMillion')}</span>
           </span>
         ),
       },
       {
         id: 'status',
         header: t('catalog.table.status'),
+        headerClassName: 'hidden sm:table-cell',
+        cellClassName: 'hidden sm:table-cell',
         cell: (e) => (
           <Badge variant="outline" className="px-1.5 py-0">
             <span className={STATE_PILL_TEXT[CATALOG_STATE_VARIANT[e.status] ?? stateBadge(e.status, 'catalog')]}>
@@ -85,6 +88,9 @@ export function Catalog() {
       {
         id: 'usage',
         header: t('catalog.table.usage'),
+        // 调用示例列整段 code 宽且模型 cell 已带 modelKey 复制 — 手机端隐藏
+        headerClassName: 'hidden md:table-cell',
+        cellClassName: 'hidden md:table-cell',
         cell: (e) => (
           <code className="rounded-control bg-enterprise-bg px-1.5 py-0.5 font-mono text-xs text-enterprise-muted">
             {`"model": "${e.modelKey}"`}

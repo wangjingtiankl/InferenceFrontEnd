@@ -150,7 +150,7 @@ export function ServerlessEstimatePanel({
                 setEstimate(null)
                 setActionErr(null)
               }}
-              className="w-full rounded-none border border-enterprise-border bg-enterprise-bg px-2 py-2 font-mono text-xs tabular-nums text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+              className="w-full rounded-none border border-enterprise-border bg-enterprise-bg px-2 py-2 font-mono text-xs [font-size:1rem] tabular-nums text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
             >
               <option value="">{t('serverless.versionPlaceholder')}</option>
               {available.map((v) => (

@@ -196,16 +196,22 @@ export function Contracts() {
     {
       id: 'id',
       header: t('contracts.table.order'),
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden sm:table-cell',
       cell: (o) => <CopyableId id={o.id} />,
     },
     {
       id: 'amount',
       header: t('contracts.table.amount'),
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (o) => <span className="font-mono tabular-nums text-enterprise-text">{formatPrice(o.amountCents / 100, { locale })}</span>,
     },
     {
       id: 'terms',
       header: t('contracts.table.terms'),
+      headerClassName: 'hidden md:table-cell',
+      cellClassName: 'hidden md:table-cell',
       cell: (o) => (
         <span className="text-enterprise-muted">
           {o.settlementPeriodDays ? t('contracts.termsPeriod', { days: o.settlementPeriodDays }) : t('contracts.termsPrepay')}
@@ -215,6 +221,8 @@ export function Contracts() {
     {
       id: 'title',
       header: t('contracts.table.title'),
+      headerClassName: 'hidden lg:table-cell',
+      cellClassName: 'hidden lg:table-cell',
       cell: (o) => (
         <span className="text-enterprise-muted">
           {o.title}
@@ -225,6 +233,7 @@ export function Contracts() {
     {
       id: 'state',
       header: t('contracts.table.state'),
+      cellClassName: 'whitespace-nowrap',
       cell: (o) => (
         <div className="flex items-center gap-1.5">
           <Badge variant="outline" className="px-1.5 py-0">
@@ -238,6 +247,8 @@ export function Contracts() {
     {
       id: 'created',
       header: t('contracts.table.created'),
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (o) => {
         const created = (() => {
           try {
@@ -278,6 +289,8 @@ export function Contracts() {
     {
       id: 'direction',
       header: t('contracts.entries.direction'),
+      // nowrap — td 自带 break-words 会把 auto 列宽压到 1ch，CJK 方向词被竖排
+      cellClassName: 'whitespace-nowrap',
       // Credit 三分：赠送 (grant) / 合同回款 (order-payment) / 充值 (topup)。
       // kind 缺席（旧后端未下发）时保持原充值标签，不得把回款/赠送读成充值。
       cell: (en) => (
@@ -292,7 +305,7 @@ export function Contracts() {
       id: 'amount',
       header: t('contracts.entries.amount'),
       headerClassName: 'text-right',
-      cellClassName: 'text-right',
+      cellClassName: 'whitespace-nowrap text-right',
       cell: (en) => (
         <span className={`font-mono ${en.direction === 'credit' ? 'text-enterprise-success' : 'text-enterprise-text'}`}>
           {en.direction === 'credit' ? '+' : '−'}{formatPrice(en.amountCents / 100, { locale })}
@@ -302,11 +315,16 @@ export function Contracts() {
     {
       id: 'meterKey',
       header: t('contracts.entries.meterKey'),
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap font-mono text-enterprise-muted sm:table-cell',
       cell: (en) => <span className="font-mono text-enterprise-muted">{en.meterKey ?? '—'}</span>,
     },
     {
       id: 'at',
       header: t('contracts.entries.at'),
+      // 时间是 zh 长格式（2026年10月5日 08:00），<sm 与计量项一并收起保两列零滚动
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (en) => <span className="font-mono text-enterprise-muted">{formatDateLocale(en.createdAt, locale)}</span>,
     },
   ]

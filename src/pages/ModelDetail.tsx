@@ -271,13 +271,16 @@ export function ModelDetail() {
     {
       id: 'number',
       header: t('modelDetail.versions.table.number'),
-      cellClassName: 'whitespace-nowrap',
+      // 手机端隐藏序号列 — 标签足以定位版本，给「部署」操作列让出首屏宽度
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (v) => <span className="font-mono text-xs tabular-nums">#{v.versionNumber ?? '—'}</span>,
     },
     {
       id: 'tag',
       header: t('modelDetail.versions.table.tag'),
-      cellClassName: 'min-w-[9rem]',
+      // 7rem 下限 — hub 徽章内容可换行；9rem 会把「部署」操作列挤出手机首屏
+      cellClassName: 'min-w-[7rem]',
       cell: (v) => (
         <div className="font-mono text-xs tabular-nums">
           <div>{v.tag ?? '—'}</div>
@@ -300,7 +303,9 @@ export function ModelDetail() {
     {
       id: 'state',
       header: t('modelDetail.versions.table.state'),
-      cellClassName: 'whitespace-nowrap',
+      // <sm 收起 — 操作列本身编码了状态（可用→部署 / 校验中→脉冲），给徽章行让宽
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (v) => (
         <Badge variant={stateBadge(v.lifecycleState)} className="font-mono text-xs tabular-nums" title={v.lifecycleState}>
           {versionStateLabel(v.lifecycleState)}
@@ -310,7 +315,8 @@ export function ModelDetail() {
     {
       id: 'detection',
       header: t('modelDetail.versions.table.detection'),
-      cellClassName: 'min-w-[11rem]',
+      headerClassName: 'hidden md:table-cell',
+      cellClassName: 'min-w-[11rem] hidden md:table-cell',
       cell: (v) => <DetectionCell dr={v.detectionResult} t={t} />,
     },
     {
@@ -323,7 +329,8 @@ export function ModelDetail() {
     {
       id: 'created',
       header: t('modelDetail.versions.table.created'),
-      cellClassName: 'whitespace-nowrap text-enterprise-muted',
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap text-enterprise-muted sm:table-cell',
       cell: (v) => (
         <span className="font-mono" title={v.createdAt ?? ''}>
           {formatDateLocale(v.createdAt, locale)}
@@ -379,10 +386,12 @@ export function ModelDetail() {
               <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('modelDetail.modelsBreadcrumb')}
             </Link>
-            <div className="min-w-0 flex-1">
+            {/* 无 flex-1：与 DeploymentDetail 同模式 — 标题按内容宽度参与 flex-wrap，
+                手机上整块换行而不是被 shrink-0 的徽章/按钮挤成逐字竖排 */}
+            <div className="min-w-0">
               <p className="text-xs font-mono text-enterprise-muted">{t('modelDetail.overview.title')}</p>
               <h1
-                className="mt-1 min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text"
+                className="mt-1 min-w-0 break-words font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text"
                 title={modelName}
               >
                 {modelName}
@@ -664,7 +673,7 @@ export function ModelDetail() {
                       data={filteredVersions}
                       getRowId={(v) => v.id}
                       emptyText={t('modelDetail.versions.emptyNoMatch')}
-                      className="min-w-[720px] border border-enterprise-border"
+                      className="border border-enterprise-border lg:min-w-[720px]"
                     />
                   </div>
                 )}

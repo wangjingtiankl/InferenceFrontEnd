@@ -128,7 +128,9 @@ export function Models() {
     {
       id: 'id',
       header: t('models.table.id'),
-      cellClassName: 'whitespace-nowrap',
+      headerClassName: 'hidden sm:table-cell',
+      // 手机端隐藏 ID 列 — 截断的 mdl_*… 加复制按钮占掉近半视口，id 在详情页可复制
+      cellClassName: 'hidden whitespace-nowrap sm:table-cell',
       cell: (m) => <CopyableId id={m.id} len={8} monoClassName="tabular-nums" />,
     },
     {
@@ -162,7 +164,8 @@ export function Models() {
     {
       id: 'created',
       header: t('models.table.created'),
-      cellClassName: 'whitespace-nowrap text-enterprise-muted',
+      headerClassName: 'hidden sm:table-cell',
+      cellClassName: 'hidden whitespace-nowrap text-enterprise-muted sm:table-cell',
       cell: (m) => <span title={m.createdAt ?? ''}>{formatDateLocale(m.createdAt, locale)}</span>,
     },
     {

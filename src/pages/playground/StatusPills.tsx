@@ -13,7 +13,6 @@ export type StatusPillsProps = {
   retryAfter: number | null
   retryCountdown: number | null
   deployment: string
-  onAbort: () => void
   onRun: () => void
 }
 
@@ -26,7 +25,6 @@ export function StatusPills({
   retryAfter,
   retryCountdown,
   deployment,
-  onAbort,
   onRun,
 }: StatusPillsProps) {
   const { t } = useTranslation()
@@ -37,6 +35,8 @@ export function StatusPills({
         <div
           className="flex flex-wrap items-center gap-2 rounded-none border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-3 py-2"
         >
+          {/* 纯信息卡 — 唤醒期中止在控制行的「停止」、重试在回答面板的 pills 里，
+              这里再放一对按钮会在手机上叠出三份同效控件 */}
           <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.coldStartWarming')}>
             {t('playground.coldStartWarming')}
             {' — '}
@@ -47,22 +47,6 @@ export function StatusPills({
                 : t('playground.errors.coldStart')}
           </AnnouncementPill>
           <span className="text-xs leading-4 text-enterprise-indigo">{t('playground.scalingFromZero')}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onAbort}
-            type="button"
-            className="ml-auto h-7 text-xs focus-visible:ring-enterprise-indigo"
-          >{t('playground.abort')}</Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onRun}
-            type="button"
-            className="h-7 text-xs focus-visible:ring-enterprise-indigo"
-          >
-            {coldStartRemaining !== null && coldStartRemaining > 0 ? t('playground.retryAfter', { sec: coldStartRemaining }) : t('playground.retryNow')}
-          </Button>
         </div>
       )}
 

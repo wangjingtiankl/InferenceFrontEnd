@@ -222,8 +222,9 @@ export function Layout() {
               value={activeOrgId ?? ''}
               onChange={(e) => switchOrg(e.target.value)}
               className={cn(
-                // 唯一允许被压缩的顶栏控件：极窄屏下 select 缩到 basis 之下，其余保持 shrink-0
-                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
+                // 唯一允许被压缩的顶栏控件：极窄屏下 select 缩到 basis 之下，其余保持 shrink-0。
+                // [font-size:1rem] — 原生 select <16px 聚焦会触发 iOS 页面缩放（同 ui/input 的下限约定）
+                'h-10 w-[104px] min-w-0 shrink truncate border border-enterprise-border bg-enterprise-surface pl-2 pr-7 font-mono text-sm [font-size:1rem] text-enterprise-text hover:border-enterprise-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:w-auto sm:min-w-[150px] xl:min-w-[160px] 2xl:min-w-[170px]',
                 // 无 membership 时 select 只剩 disabled placeholder —— 窄屏隐藏它给创建入口腾出视口内位置
                 orgs.length === 0 && 'hidden sm:flex',
               )}
@@ -393,7 +394,7 @@ export function Layout() {
             {announcementActionPath(pinnedAnnouncement) ? (
               <Link
                 to={announcementActionPath(pinnedAnnouncement)!}
-                className="hidden shrink-0 text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline"
+                className="shrink-0 text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
               >
                 {t('announcements.cta')}
               </Link>
@@ -513,6 +514,9 @@ export function Layout() {
         aria-label={t('layout.mobileNav')}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-enterprise-border bg-enterprise-bg lg:hidden"
       >
+        {/* 抽屉遮罩 — DOM 序在内容条之前，压暗页面但垫在底栏/抽屉之下；点击冒泡到
+            document 的 outside-down 处理器关闭抽屉（同 dropdown-menu 机制） */}
+        {mobileMoreOpen ? <div aria-hidden="true" className="fixed inset-0 z-0 bg-black/40" /> : null}
         <div className="relative flex min-h-10 items-center gap-1 px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <div className="flex min-h-10 flex-1 items-center gap-1 overflow-x-auto pr-8 scrollbar-none [-ms-overflow-style:none] [scrollbar-width:none]">
             {mobilePrimary.map((n) => (
@@ -598,12 +602,12 @@ export function Layout() {
                   })}
                   {/* 主题/语言在手机上进“更多”菜单 — 头部放不下，但移动端不能没有切换入口。 */}
                   <div className="h-px bg-enterprise-border" aria-hidden="true" />
-                  <div className="flex items-center justify-between px-2 py-1.5">
-                    <span className="text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
+                  <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                    <span className="shrink-0 text-xs tracking-wide text-enterprise-muted">{t('common.theme.label')}</span>
                     <ThemeToggle />
                   </div>
-                  <div className="flex items-center justify-between px-2 py-1.5">
-                    <span className="text-xs tracking-wide text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
+                  <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                    <span className="shrink-0 text-xs tracking-wide text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
                     <LanguageSwitch />
                   </div>
                 </div>
