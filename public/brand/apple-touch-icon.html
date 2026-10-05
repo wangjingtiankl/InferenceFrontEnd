@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Togence apple-touch-icon 180×180</title>
+<!--
+  apple-touch-icon 源文件 — 用无头浏览器以 180×180 视口截图导出 public/apple-touch-icon.png：
+    agent-browser set viewport 180 180
+    agent-browser open file:///F:/InferenceFrontEnd/public/brand/apple-touch-icon.html
+    agent-browser screenshot ../../apple-touch-icon.png
+  Apple 自己做圆角遮罩 → 全出血方tile，不预置 rx。tile 底色与 favicon.svg 同 #111113，
+  mark 直用 ../favicon.svg 内嵌几何（4.5/17 描边方 + 21/21 实心方）放大 4.7×。
+-->
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { width: 180px; height: 180px; overflow: hidden; background: #111113; }
+  svg { display: block; width: 180px; height: 180px; }
+</style>
+</head>
+<body>
+  <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="togence">
+    <rect width="32" height="32" fill="#111113"/>
+    <rect x="4.5" y="4.5" width="17" height="17" fill="none" stroke="#FAFAFA" stroke-width="4.5"/>
+    <rect x="21" y="21" width="8.5" height="8.5" fill="#6366F1"/>
+  </svg>
+</body>
+</html>
