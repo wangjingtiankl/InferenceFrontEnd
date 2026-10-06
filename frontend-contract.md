@@ -132,8 +132,8 @@ The two rows below are kept because they are console behavior the backend copy d
 ## 5. Domain models (wire → `components.schemas` in YAML)
 
 * **Model** `active|deprecated|deleted` — container, `defaultVersionId` nullable.
-* **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune|quantize`, `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
-* **DetectionResult** `family` (`llama…other`), `architecture` nullable, `parameterCount` (B), `confidence high|medium|low|very_low`, `quantizationState {none|prequantized}`, `compatibleRuntimes` priority-ordered, `minVramMb`, `detectedVia` 1-5 (see `src/modules/model-detection/service.ts`).
+* **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune`, `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
+* **DetectionResult** `family` (`llama…other`), `architecture` nullable, `parameterCount` (B), `confidence high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`, `detectedVia` 1-5 (see `src/modules/model-detection/service.ts`).
 * **Deployment** `state` 9-state, `gpuType/gpuCount/tp/pp`, `runtimeConfig`, `pricing {pricePerSecondCny}`, `idleTimeoutSeconds` (default 300), `endpointUrl` null until `ready`.
 * **DeploymentPlan** from `POST /sizing/plan` → feed to `POST /deployments`.
 * **Dataset** `jsonl|csv|parquet|hf_dataset`, `schema.fields`, `rowCount`, `manifestUri`.
@@ -226,10 +226,6 @@ GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, fea
 ```
 
 * Concurrency limited by `queue-policy` + `entitlements` plan (`FifoQueuePolicy` default); `QUOTA_EXCEEDED` / `NO_CAPACITY` on submit. The resolved cap is readable via `GET /training/limits` (plan→tier map: free→free, trial/payg→paid, committed→enterprise).
-
-### 7.5 Quantization
-
-Three routes, all field-for-field in the synced `openapi.yaml` (`/quantization/options/{versionId}` :1417, `/quantization/pre-quantize` :1411, `/quantization/select` :1423) and described identically in the backend copy §7.5 — not restated here. Console side: `src/lib/resources/quantization.ts` digs the keyed `{options}` envelope, and the only UI is `src/components/QuantizePanel.tsx` reached from `/training?tab=quantize` (there is no quantization route or page). `pre-quantize` returns a **derived version** with `lineageType: quantize`; `select` is the realtime bitsandbytes path and creates no version — the panel must not poll for one.
 
 ## 8. Conventions
 

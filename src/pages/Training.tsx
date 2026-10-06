@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from '@/components/ui/icon'
 import { BlueprintShell } from '@/components/blueprint'
-import { QuantizePanel } from '@/components/QuantizePanel'
 import { TRAINING_POLL_MS } from '@/lib/constants'
 import { useTranslation } from 'react-i18next'
 import { useJobForm } from './training/useJobForm'
@@ -27,14 +26,6 @@ export function Training() {
     const next = new URLSearchParams(searchParams)
     if (v) next.set('state', v)
     else next.delete('state')
-    setSearchParams(next, { replace: true })
-  }
-
-  const tab = searchParams.get('tab') ?? 'jobs'
-  const setTab = (v: string) => {
-    const next = new URLSearchParams(searchParams)
-    if (!v || v === 'jobs') next.delete('tab')
-    else next.set('tab', v)
     setSearchParams(next, { replace: true })
   }
 
@@ -82,63 +73,33 @@ export function Training() {
                 <span className="sr-only" aria-live="polite" aria-atomic="true">
                   {isPolling ? t('training.polling', { ms: TRAINING_POLL_MS }) : t('training.pollingPaused')}
                 </span>
-                {tab !== 'quantize' ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => (formOpen ? setFormOpen(false) : openForm())}
-                    aria-expanded={formOpen}
-                    aria-controls="training-form-panel"
-                    className="shrink-0 gap-1.5"
-                  >
-                    {formOpen ? t('training.submit.collapse') : t('training.submit.title')}
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
-                      aria-hidden="true"
-                    />
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => (formOpen ? setFormOpen(false) : openForm())}
+                  aria-expanded={formOpen}
+                  aria-controls="training-form-panel"
+                  className="shrink-0 gap-1.5"
+                >
+                  {formOpen ? t('training.submit.collapse') : t('training.submit.title')}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </Button>
               </>
             }
           />
         </div>
 
-        {/* tabs: 训练任务 | 模型瘦身 */}
-        <div className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4" role="tablist" aria-label={t('training.tabsAria')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab !== 'quantize'}
-            onClick={() => setTab('jobs')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab !== 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
-          >
-            {t('training.tabs.jobs')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'quantize'}
-            onClick={() => setTab('quantize')}
-            className={`relative inline-flex min-h-10 items-center border-b-2 px-3 text-xs font-medium tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ${tab === 'quantize' ? 'border-enterprise-indigo text-enterprise-text' : 'border-transparent text-enterprise-muted hover:text-enterprise-text'}`}
-          >
-            {t('training.tabs.quantize')}
-          </button>
-        </div>
-
-        {tab === 'quantize' ? (
-          <div className="p-4">
-            <QuantizePanel />
-          </div>
-        ) : (
-          <JobList jobsQ={jobsQ} filterState={filterState} setFilterState={setFilterState} groupFilter={groupFilter} setGroupFilter={setGroupFilter} actions={actions} onOpenForm={openForm}>
-            {formOpen ? (
-              <div id="training-form-panel">
-                <JobForm form={form} actions={actions} stateCounts={jobsQ.stateCounts} filterState={filterState} setFilterState={setFilterState} />
-              </div>
-            ) : null}
-          </JobList>
-        )}
+        <JobList jobsQ={jobsQ} filterState={filterState} setFilterState={setFilterState} groupFilter={groupFilter} setGroupFilter={setGroupFilter} actions={actions} onOpenForm={openForm}>
+          {formOpen ? (
+            <div id="training-form-panel">
+              <JobForm form={form} actions={actions} stateCounts={jobsQ.stateCounts} filterState={filterState} setFilterState={setFilterState} />
+            </div>
+          ) : null}
+        </JobList>
       </div>
     </BlueprintShell>
   )

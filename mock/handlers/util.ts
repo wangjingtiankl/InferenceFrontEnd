@@ -48,7 +48,6 @@ export function detectFromName(name: string): DetectionResultRow {
     family,
     architecture: family === 'other' ? null : `${family.charAt(0).toUpperCase()}${family.slice(1)}ForCausalLM`,
     parameterCount: base,
-    quantizationState: { kind: 'none', method: null, bits: null },
     confidence: family === 'other' ? 'low' : 'high',
     warnings: family === 'other' ? ['architecture not recognized — fell back to generic config'] : [],
     compatibleRuntimes: [

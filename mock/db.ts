@@ -51,7 +51,6 @@ export type DetectionResultRow = {
   family: string
   architecture?: string | null
   parameterCount?: number
-  quantizationState?: { kind: 'none' | 'prequantized'; method?: string | null; bits?: number | null }
   confidence: 'high' | 'medium' | 'low' | 'very_low'
   warnings?: string[]
   compatibleRuntimes?: { runtime: string; priority: number }[]
@@ -80,7 +79,7 @@ export type ModelVersionRow = {
   visibility: 'private' | 'public'
   manifestUri: string
   detectionResult: DetectionResultRow | null
-  lineageType: 'upload' | 'fine_tune' | 'quantize'
+  lineageType: 'upload' | 'fine_tune'
   parentModelId?: string | null
   parentVersionId?: string | null
   sourceJobId?: string | null

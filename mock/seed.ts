@@ -96,7 +96,6 @@ export function seedDb(now: () => number = Date.now): Db {
       family: 'qwen',
       architecture: 'Qwen3ForCausalLM',
       parameterCount: 0.6,
-      quantizationState: { kind: 'none', method: null, bits: null },
       confidence: 'high',
       warnings: [],
       compatibleRuntimes: [
@@ -150,7 +149,6 @@ export function seedDb(now: () => number = Date.now): Db {
       family: 'llama',
       architecture: 'Llama4ForCausalLM',
       parameterCount: 8,
-      quantizationState: { kind: 'none', method: null, bits: null },
       confidence: 'high',
       warnings: ['minVram estimated from FP16 weights'],
       compatibleRuntimes: [
@@ -191,7 +189,6 @@ export function seedDb(now: () => number = Date.now): Db {
         family: 'qwen',
         architecture: 'Qwen3ForCausalLM',
         parameterCount: 0.6,
-        quantizationState: { kind: 'none', method: null, bits: null },
         confidence: 'high',
         warnings: [],
         compatibleRuntimes: [

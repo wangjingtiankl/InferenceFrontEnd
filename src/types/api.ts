@@ -35,7 +35,6 @@ export type DetectionResult = {
   family: 'llama' | 'mistral' | 'qwen' | 'gemma' | 'phi' | 'chatglm' | 'baichuan' | 'yi' | 'deepseek' | 'mixtral' | 'stablelm' | 'falcon' | 'internlm' | 'other'
   architecture?: string | null
   parameterCount?: number
-  quantizationState?: { kind: 'none' | 'prequantized'; method?: string | null; bits?: number | null }
   confidence: 'high' | 'medium' | 'low' | 'very_low'
   warnings?: string[]
   compatibleRuntimes?: { runtime: string; priority: number }[]
@@ -57,7 +56,7 @@ export type ModelVersion = {
   manifestUri: string
   detectionResult: DetectionResult
   /** Wire is nullable (plain uploads carry no lineage) — spec: nullable enum. */
-  lineageType: 'upload' | 'fine_tune' | 'quantize' | null
+  lineageType: 'upload' | 'fine_tune' | null
   parentModelId?: string | null
   parentVersionId?: string | null
   sourceJobId?: string | null
@@ -228,14 +227,6 @@ export type EvalRun = {
   error: string | null
   createdAt: string
   updatedAt: string
-}
-
-// Hand-written: generated QuantizationOption marks every field optional — the
-// QuantizePanel calls o.method.toUpperCase() and does math on estimatedVramMb.
-export type QuantizationOption = {
-  method: 'awq' | 'gptq' | 'gguf' | 'bitsandbytes_4bit' | 'fp8'
-  bits: number
-  estimatedVramMb: number
 }
 
 // Hub import (ADR-0026) — POST /hub-import/models + POST /hub-import/versions/:versionId/pin.

@@ -236,16 +236,6 @@ describe('model registry & gpu', () => {
     expect(Object.keys(quote.breakdown)).not.toContain('cycleOverheadGpuSecondsPerMonth')
   })
 
-  it('GET /quantization/options/:v wraps {options}; the fetcher digs the bare QuantizationOption[] the panel consumes', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'GET', `/quantization/options/ver_qwenv10000000000000000?orgId=${ORG}`, { cookie })
-    expect(res.statusCode).toBe(200)
-    const options = dig<{ method: string; bits: number; estimatedVramMb: number }[]>(res.json(), 'options')
-    expect(Array.isArray(options)).toBe(true)
-    expect(options.length).toBe(5)
-    expect(options.every((o) => o.estimatedVramMb > 0)).toBe(true)
-  })
 })
 
 describe('upload flow', () => {
@@ -971,16 +961,9 @@ describe('hub import (ADR-0026)', () => {
     expect((na.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_PIN_NOT_APPLICABLE')
   })
 
-  it('unstaged hub versions 409 on pre-quantize and training submit until pinned (pin-first hint codes)', async () => {
+  it('unstaged hub versions 409 on training submit until pinned (pin-first hint code)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
-
-    const q = await callAsync(db, 'POST', `/quantization/pre-quantize?orgId=${ORG}`, {
-      cookie,
-      body: { versionId: 'ver_hubv2unpinned000000', method: 'awq', bits: 4 },
-    })
-    expect(q.res.statusCode).toBe(409)
-    expect((q.res.json() as { error: { code: string } }).error.code).toBe('quantization.VERSION_NOT_STAGED')
 
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,

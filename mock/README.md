@@ -6,7 +6,7 @@ agent-audience: context
 
 # Mock API — backend-less development
 
-Full in-process backend mock mounted by a Vite plugin (`mock/index.ts`). With it enabled, **every page, button and flow of the console works with zero real backend**: login/register, org switcher, model upload (presigned PUT), deployments with a live state machine, datasets/training with progress, quantization, billing, observability, and `/v1/*` SSE inference including cold-start and rate-limit behavior.
+Full in-process backend mock mounted by a Vite plugin (`mock/index.ts`). With it enabled, **every page, button and flow of the console works with zero real backend**: login/register, org switcher, model upload (presigned PUT), deployments with a live state machine, datasets/training with progress, billing, observability, and `/v1/*` SSE inference including cold-start and rate-limit behavior.
 
 ## Enable / disable
 
@@ -90,7 +90,7 @@ mock/
 └── handlers/
     ├── util.ts         shared helpers (detectFromName, hashInt, org lookups)
     ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox*
-    ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /quantization /pool /queue /dispatch /hub-import
+    ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /pool /queue /dispatch /hub-import
     ├── mlops.ts        /datasets /training /eval /billing /observability
     ├── acquisition.ts  /acquisition/referral-bind + /acquisition/referral (ADR-0042 deposit-gated referral, per-org idempotent)
     ├── announcements.ts /announcements (public board) + /admin/announcements (operator CRUD;

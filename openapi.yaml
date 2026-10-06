@@ -6,7 +6,7 @@ info:
     Product API for InferenceAndTrain (SaasKit + 17 product modules).
     Single source of truth for frontend. Generated from declarative routes in src/modules/*/module.ts + Zod schemas in service.ts.
     Framework modules (@saaskit/module-auth etc.) are summarized; product modules are exhaustive.
-    See docs/frontend-contract.md for auth/org/error/state-machine semantics.
+    See docs/api-contract.md for auth/org/error/state-machine semantics.
   contact:
     name: Backend Team
 servers:
@@ -32,12 +32,12 @@ tags:
   - name: Training
   - name: Datasets
   - name: Eval
-  - name: Quantization
   - name: Gateway
   - name: Billing
   - name: ContractSettlement
   - name: HubImport
   - name: Observability
+  - name: Audit
   - name: Notifications
   - name: Announcements
 
@@ -150,7 +150,6 @@ components:
         family: { type: string, enum: [llama, mistral, qwen, gemma, phi, chatglm, baichuan, yi, deepseek, mixtral, stablelm, falcon, internlm, other] }
         architecture: { type: string, nullable: true, example: "LlamaForCausalLM" }
         parameterCount: { type: number, example: 7 }
-        quantizationState: { type: object, properties: { kind: { type: string, enum: [none, prequantized] }, method: { type: string, nullable: true }, bits: { type: integer, nullable: true } } }
         confidence: { type: string, enum: [high, medium, low, very_low] }
         warnings: { type: array, items: { type: string } }
         compatibleRuntimes: { type: array, items: { type: object, properties: { runtime: { type: string }, priority: { type: integer } } } }
@@ -170,7 +169,7 @@ components:
         visibility: { type: string, enum: [private, public] }
         manifestUri: { type: string, example: "models/{org}/{model}/{version}/manifest.json" }
         detectionResult: { $ref: "#/components/schemas/DetectionResult", nullable: true }
-        lineageType: { type: string, enum: [upload, fine_tune, quantize], nullable: true }
+        lineageType: { type: string, enum: [upload, fine_tune], nullable: true }
         parentModelId: { type: string, nullable: true }
         parentVersionId: { type: string, nullable: true }
         sourceJobId: { type: string, nullable: true }
@@ -189,7 +188,7 @@ components:
         modelId: { type: string }
         versionId: { type: string }
         name: { type: string }
-        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "8-state + failed; see frontend-contract.md state machine" }
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "8-state + failed; see api-contract.md state machine" }
         gpuType: { type: string, example: "A100-80G" }
         gpuCount: { type: integer }
         tensorParallelSize: { type: integer }
@@ -370,13 +369,6 @@ components:
             limit: { type: integer, description: "Per-org concurrent-job cap (single platform ceiling, TRAINING_CONCURRENCY_LIMIT)" }
             running: { type: integer, description: "Org's current active (non-terminal) job count" }
 
-    QuantizationOption:
-      type: object
-      properties:
-        method: { type: string, enum: [awq, gptq, gguf, bitsandbytes_4bit, fp8] }
-        bits: { type: integer }
-        estimatedVramMb: { type: integer }
-
     MeteredUsage:
       type: object
       description: "metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage"
@@ -464,6 +456,24 @@ components:
           properties:
             state: { type: string }
             elapsedSeconds: { type: number }
+
+    # Framework @saaskit/module-audit row shape (dist/index.d.ts `AuditEntry`) —
+    # one audit_entries row: a framework domain event (org/member/user/
+    # subscription) or a mutation-audit row ('METHOD /route'). `details` is the
+    # writers' free-form sidecar: route params (*Id names only), status, ms,
+    # traceId/requestId — never request bodies.
+    AuditEntry:
+      type: object
+      required: [id, orgId, actorId, action, resourceType, resourceId, details, createdAt]
+      properties:
+        id: { type: string, description: "ULID — ledger order; the keyset cursor" }
+        orgId: { type: string, format: uuid }
+        actorId: { type: string, description: "The acting user id, or 'anonymous' for pre-session rows" }
+        action: { type: string, example: "POST /deployments" }
+        resourceType: { type: string, nullable: true, description: "Resource family ('deployments', 'member', 'org', …)" }
+        resourceId: { type: string, nullable: true, description: "The entity the row names" }
+        details: { type: object, nullable: true, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
 
     # ── Contract settlement (ADR-0030) ──
     ContractOrder:
@@ -767,7 +777,7 @@ components:
       required: [id, provider, providerPriceId, plan, amount, currency, interval, createdAt]
       properties:
         id: { type: string, format: uuid }
-        orgId: { type: string, format: uuid, nullable: true, description: "NULL = global catalog row; /billing/plans only returns org-scoped rows" }
+        orgId: { type: string, format: uuid, nullable: true, description: "NULL = global catalog row" }
         provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
         providerPriceId: { type: string, description: "Provider-side price id — same namespace as checkout's priceId" }
         plan: { type: string, description: "Internal plan name (free | payg | committed) — a legacy plan-price row; not a purchasable price list (ADR-0036)" }
@@ -1011,7 +1021,7 @@ paths:
       tags: [Auth]
       summary: Create API key (returns sk-... once)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, scopes: { type: array, items: { type: string } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, scopes: { type: array, items: { type: string }, description: "Resource scopes (e.g. inference:read, inference:*, **). Omitting scopes or sending [] stores the explicit unrestricted marker ['**'] — a stored [] list admits nothing (gh #106)" } } } } } }
       responses: { "201": { description: key with plaintext } }
 
   # ── Models ──
@@ -1050,7 +1060,7 @@ paths:
       tags: [Models]
       summary: Create version (validating) — provide manifestUri from artifact-storage
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, manifestUri], properties: { orgId: { type: string }, tag: { type: string }, manifestUri: { type: string }, lineageType: { type: string, enum: [upload, fine_tune, quantize] }, parentVersionId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, manifestUri], properties: { orgId: { type: string }, tag: { type: string }, manifestUri: { type: string }, lineageType: { type: string, enum: [upload, fine_tune] }, parentVersionId: { type: string } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
 
   /models/{modelId}/versions/{versionId}:
@@ -1557,26 +1567,6 @@ paths:
   /dispatch/frameworks/{frameworkId}/health:
     get: { tags: [Dispatch], summary: Framework health, parameters: [{ name: frameworkId, in: path, required: true, schema: { type: string } }], responses: { "200": { description: health } } }
 
-  # ── Quantization ──
-  /quantization/pre-quantize:
-    post:
-      tags: [Quantization]
-      summary: Pre-quantize version (AWQ/GPTQ/GGUF) → derived version
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, versionId, method, bits], properties: { orgId: { type: string }, versionId: { type: string }, method: { type: string, enum: [awq, gptq, gguf] }, bits: { type: integer, enum: [4, 8] } } } } } }
-      responses: { "201": { description: derived version } }
-  /quantization/options/{versionId}:
-    get:
-      tags: [Quantization]
-      summary: List quantization options for a version
-      parameters: [{ name: versionId, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { options: { type: array, items: { $ref: "#/components/schemas/QuantizationOption" } } } } } } } }
-  /quantization/select:
-    post:
-      tags: [Quantization]
-      summary: Select quantization (bitsandbytes realtime)
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, versionId: { type: string }, method: { type: string } } } } } }
-      responses: { "200": { description: selected } }
-
   # ── Gateway (API-key auth, SSE) ──
   /v1/chat/completions:
     post:
@@ -1791,39 +1781,14 @@ paths:
 
   # ── Billing ──
   # Framework @saaskit/module-billing surface (summarized) — console billing page calls these
-  # The subscription surface is RETIRED-IN-PLACE (ADR-0036 decision 5: no
+  # The subscription surface is RETIRED and UNMOUNTED (ADR-0036 decision 5: no
   # subscription and no plan-level pricing basis; ADR-0038 replaces recurring
-  # collection with an auto-top-up mandate on the prepaid balance). The routes
-  # stay routed so the console can read/cancel a legacy row.
-  /billing/subscription:
-    get:
-      tags: [Billing]
-      summary: "The org's legacy subscription row — { subscription: null } until the first checkout lands (a valid state, NOT a 404). RETIRED by ADR-0036: a subscription is not a pricing surface"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription", nullable: true } } } } } } }
-    patch:
-      tags: [Billing]
-      summary: "Change the org's plan (upgrade/downgrade) — RETIRED (ADR-0036): the plan carries no price and no rate; subscription resolved from session user + org"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, description: "Target internal plan name (payg | committed) — a legacy entitlement label, not a pricing basis (ADR-0036)" } } } } } }
-      responses:
-        "200": { content: { application/json: { schema: { type: object, required: [subscription], properties: { subscription: { $ref: "#/components/schemas/Subscription" } } } } } }
-        "400": { description: "billing.SUBSCRIPTION_CANCELED / billing.SAME_PLAN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /billing/checkout:
-    # RETIRED-IN-PLACE (ADR-0036 decision 5): the plan subscription is retired, so
-    # every priceId this route accepts names a retired plan price — NO plan price is
-    # purchasable, and nothing here is the funding path. Prepaid balance is the only
-    # funding instrument, funded by POST /billing/topup (price_topup_c<amountCents>,
-    # ¥10 – ¥50,000). The route is still routed by framework @saaskit/module-billing.
-    post:
-      tags: [Billing]
-      summary: "RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay in prod)"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [priceId, provider, successUrl, cancelUrl], properties: { priceId: { type: string, description: "Retired plan-price key namespace — planMap keys price_mock | price_mock_committed (mock) and price_payg_monthly | price_committed_monthly (alipay/wechat_pay) name plan prices retired by ADR-0036. The live funding route is POST /billing/topup with price_topup_c<amountCents>" }, provider: { type: string, description: "Wired provider key: mock | alipay | wechat_pay" }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
-      responses:
-        "201": { content: { application/json: { schema: { $ref: "#/components/schemas/CheckoutSession" } } } }
-        "400": { description: "billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in the retired planMap or billing_prices) — retired-path validation (ADR-0036)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  # collection with an auto-top-up mandate on the prepaid balance).
+  # `createRetiredBillingRouteOverrides` (src/modules/billing-reconcile)
+  # omits POST /billing/checkout, GET+PATCH /billing/subscription,
+  # POST /billing/cancel and GET /billing/plans at createServer mount time —
+  # they answer 404. /billing/topup, /billing/invoices and
+  # /billing/webhook/{provider} stay routed.
   /billing/topup:
     post:
       tags: [Billing]
@@ -1836,24 +1801,6 @@ paths:
         "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
         "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /billing/cancel:
-    post:
-      tags: [Billing]
-      summary: "Cancel the org's legacy subscription — RETIRED (ADR-0036); no body; the row is resolved from session user + org"
-      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      responses:
-        "200": { content: { application/json: { schema: { type: object, required: [canceled], properties: { canceled: { type: boolean, enum: [true] } } } } } }
-        "404": { description: "billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /billing/plans:
-    get:
-      tags: [Billing]
-      summary: "Org-scoped rows of billing_prices — NOTE: this is the admin-seeded plan-price table (empty until seeded), NOT the checkout planMap. RETIRED as a purchasable price list by ADR-0036 — the published prices are the per-band card-hour rates. Envelope meta carries {page,pageSize,total}"
-      parameters:
-        - { $ref: "#/components/parameters/OrgIdQuery" }
-        - { name: provider, in: query, schema: { type: string }, description: "Filter by provider key" }
-        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [plans], properties: { plans: { type: array, items: { $ref: "#/components/schemas/BillingPlan" } } } } } } } }
   /billing/invoices:
     get:
       tags: [Billing]
@@ -2004,6 +1951,39 @@ paths:
         "413": { description: payload too large }
         "429": { $ref: "#/components/responses/RateLimited" }
 
+  # ── Audit (gh #74 — tenant-facing read over audit_entries: framework domain
+  # events + mutation-audit rows; the packaged module mounts no read routes) ──
+  /audit/entries:
+    get:
+      tags: [Audit]
+      summary: "The org's audit trail, newest first — one row per mutating request plus framework org/member/subscription events. Keyset-paginated on the ULID id: pass the previous page's nextCursor back as ?cursor=. Member-visible (the org-guard membership gate); system-org rows are unreachable — the nil-org member list is empty."
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: actorId, in: query, schema: { type: string }, description: "Exact actor match — a user id, or 'anonymous' for pre-session rows" }
+        - { name: action, in: query, schema: { type: string }, description: "Exact action ('POST /deployments', 'member.added', …)" }
+        - { name: actionPrefix, in: query, schema: { type: string }, description: "Literal action prefix ('POST /deployments' covers that route's mutations; 'member.' covers member events) — LIKE metacharacters are escaped" }
+        - { name: resourceType, in: query, schema: { type: string }, description: "Exact resource type ('deployments', 'member', 'org', …)" }
+        - { name: resourceId, in: query, schema: { type: string }, description: "Exact resource id — the entity the row names" }
+        - { name: after, in: query, schema: { type: string, format: date-time }, description: "Entries recorded at/after" }
+        - { name: before, in: query, schema: { type: string, format: date-time }, description: "Entries recorded at/before" }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "Last entry id of the previous page (keyset)" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, nextCursor]
+                properties:
+                  entries:
+                    type: array
+                    items: { $ref: "#/components/schemas/AuditEntry" }
+                  nextCursor: { type: string, nullable: true, description: "Pass back as ?cursor= for the next page; null when this page is the last" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   # ── Notifications (framework @saaskit/module-notifications-hub surface — the
   # in-app inbox the console reads) ──
   # Mounted by createNotificationsHubModule (composition/index.ts) with
@@ -2107,6 +2087,37 @@ paths:
                     required: [archived]
                     properties: { archived: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
+  /notifications/preferences:
+    # Hub routes; PUT is overridden at mount (src/modules/notifications
+    # service.ts) with the gh #133 guard: billing-namespace event types are
+    # never user-disableable.
+    get:
+      tags: [Notifications]
+      summary: "The session user's channel preferences — sparse matrix; absent rows mean the event binding's default channels apply. ?orgId= scopes to org-level rows; without it only global (org_id IS NULL) rows return."
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [preferences], properties: { preferences: { type: array, items: { type: object, properties: { id: { type: string }, userId: { type: string }, orgId: { type: string, nullable: true }, eventType: { type: string }, channel: { type: string, enum: [email, in_app, sms, "*"] }, enabled: { type: boolean }, createdAt: { type: string, format: date-time }, updatedAt: { type: string, format: date-time } } } } } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [Notifications]
+      summary: "Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a billing-namespace event type (`billing.*`, `contractSettlement.*`) is refused — money notices are never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventType, channel, enabled]
+              properties:
+                orgId: { type: string, format: uuid, description: "Org-scope of the preference row; absent = global for this user" }
+                eventType: { type: string, example: "deployments.deployment.ready" }
+                channel: { type: string, enum: [email, in_app, sms, "*"] }
+                enabled: { type: boolean }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [saved], properties: { saved: { type: boolean, enum: [true] } } } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "notifications.PREFERENCE_PROTECTED — enabled:false on a billing-namespace event type", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.PREFERENCE_PROTECTED", status: 403 } } } } }
 
   # ── Announcements (product module — platform broadcast board; the public
   # list is read by the landing page AND the console, the /admin surface is

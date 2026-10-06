@@ -15,7 +15,7 @@ import { gatewayRoutes } from './handlers/gateway.js'
 export const API_PREFIXES = [
   '/auth', '/orgs', '/billing', '/orders', '/balances', '/acquisition', '/audit', '/notifications', '/api-keys', '/webhooks',
   '/health', '/ready', '/models', '/deployments', '/training', '/eval', '/datasets', '/gpu',
-  '/sizing', '/dispatch', '/pool', '/queue', '/quantization', '/v1', '/observability',
+  '/sizing', '/dispatch', '/pool', '/queue', '/v1', '/observability',
   '/artifacts', '/hub-import', '/catalog', '/announcements', '/admin',
 ] as const
 

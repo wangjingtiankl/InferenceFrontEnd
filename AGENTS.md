@@ -9,7 +9,7 @@ paths-scope: backend
 
 ## Project Overview
 
-Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval/quantization. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
+Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
 
 ## Development Commands
 
@@ -17,7 +17,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 
 ```bash
 corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, 30 prefixes → :3000
+pnpm dev                         # Vite :5173, 29 prefixes → :3000
 pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
@@ -28,7 +28,7 @@ pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
 pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + vitest + sync:openapi:check (needs ../InferenceAndTrain)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 30 prefixes
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 29 prefixes
 # in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
@@ -54,7 +54,7 @@ Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy 30 prefixes)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
+Browser :5173 --(Vite proxy 29 prefixes)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
          --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
 ```
 
@@ -72,7 +72,7 @@ Browser :5173 --(Vite proxy 30 prefixes)--> Backend :3000 --(SaasKit control-pla
 
 ## Key Files & Directories
 
-Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the 30 proxy prefixes are authoritative in `vite.config.ts` (mirrored in `nginx.conf`) — enumerate them from the config, not from any doc.
+Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the 29 proxy prefixes are authoritative in `vite.config.ts` (mirrored in `nginx.conf`) — enumerate them from the config, not from any doc.
 
 ## Code Conventions
 

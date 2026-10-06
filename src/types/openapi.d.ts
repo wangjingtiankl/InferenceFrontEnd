@@ -940,6 +940,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         name: string;
+                        /** @description Resource scopes (e.g. inference:read, inference:*, **). Omitting scopes or sending [] stores the explicit unrestricted marker ['**'] — a stored [] list admits nothing (gh #106) */
                         scopes?: string[];
                     };
                 };
@@ -1159,7 +1160,7 @@ export interface paths {
                         tag?: string;
                         manifestUri: string;
                         /** @enum {string} */
-                        lineageType?: "upload" | "fine_tune" | "quantize";
+                        lineageType?: "upload" | "fine_tune";
                         parentVersionId?: string;
                     };
                 };
@@ -3601,135 +3602,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/quantization/pre-quantize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pre-quantize version (AWQ/GPTQ/GGUF) → derived version */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        orgId: string;
-                        versionId: string;
-                        /** @enum {string} */
-                        method: "awq" | "gptq" | "gguf";
-                        /** @enum {integer} */
-                        bits: 4 | 8;
-                    };
-                };
-            };
-            responses: {
-                /** @description derived version */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/quantization/options/{versionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List quantization options for a version */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path: {
-                    versionId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            options?: components["schemas"]["QuantizationOption"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/quantization/select": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Select quantization (bitsandbytes realtime) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        orgId?: string;
-                        versionId?: string;
-                        method?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description selected */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/chat/completions": {
         parameters: {
             query?: never;
@@ -4602,155 +4474,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/billing/subscription": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The org's legacy subscription row — { subscription: null } until the first checkout lands (a valid state, NOT a 404). RETIRED by ADR-0036: a subscription is not a pricing surface */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            subscription: components["schemas"]["Subscription"];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Change the org's plan (upgrade/downgrade) — RETIRED (ADR-0036): the plan carries no price and no rate; subscription resolved from session user + org */
-        patch: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Target internal plan name (payg | committed) — a legacy entitlement label, not a pricing basis (ADR-0036) */
-                        plan: string;
-                    };
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            subscription: components["schemas"]["Subscription"];
-                        };
-                    };
-                };
-                /** @description billing.SUBSCRIPTION_CANCELED / billing.SAME_PLAN */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/billing/checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** RETIRED ROUTE — subscription checkout (ADR-0036): not a purchasable price. Funding a balance is POST /billing/topup. Still routed — upserts the org's legacy subscription row to pending; provider must be a wired key (mock locally, alipay in prod) */
-        post: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Retired plan-price key namespace — planMap keys price_mock | price_mock_committed (mock) and price_payg_monthly | price_committed_monthly (alipay/wechat_pay) name plan prices retired by ADR-0036. The live funding route is POST /billing/topup with price_topup_c<amountCents> */
-                        priceId: string;
-                        /** @description Wired provider key: mock | alipay | wechat_pay */
-                        provider: string;
-                        /** Format: uri */
-                        successUrl: string;
-                        /** Format: uri */
-                        cancelUrl: string;
-                    };
-                };
-            };
-            responses: {
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["CheckoutSession"];
-                    };
-                };
-                /** @description billing.INVALID_PROVIDER (unwired provider key) / billing.INVALID_PRICE (priceId not in the retired planMap or billing_prices) — retired-path validation (ADR-0036) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/billing/topup": {
         parameters: {
             query?: never;
@@ -4814,100 +4537,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel the org's legacy subscription — RETIRED (ADR-0036); no body; the row is resolved from session user + org */
-        post: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            canceled: true;
-                        };
-                    };
-                };
-                /** @description billing.SUBSCRIPTION_NOT_FOUND — no subscription row for this org+user */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Org-scoped rows of billing_prices — NOTE: this is the admin-seeded plan-price table (empty until seeded), NOT the checkout planMap. RETIRED as a purchasable price list by ADR-0036 — the published prices are the per-band card-hour rates. Envelope meta carries {page,pageSize,total} */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                    /** @description Filter by provider key */
-                    provider?: string;
-                    page?: number;
-                    pageSize?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            plans: components["schemas"]["BillingPlan"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5841,6 +5470,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's audit trail, newest first — one row per mutating request plus framework org/member/subscription events. Keyset-paginated on the ULID id: pass the previous page's nextCursor back as ?cursor=. Member-visible (the org-guard membership gate); system-org rows are unreachable — the nil-org member list is empty. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description Exact actor match — a user id, or 'anonymous' for pre-session rows */
+                    actorId?: string;
+                    /** @description Exact action ('POST /deployments', 'member.added', …) */
+                    action?: string;
+                    /** @description Literal action prefix ('POST /deployments' covers that route's mutations; 'member.' covers member events) — LIKE metacharacters are escaped */
+                    actionPrefix?: string;
+                    /** @description Exact resource type ('deployments', 'member', 'org', …) */
+                    resourceType?: string;
+                    /** @description Exact resource id — the entity the row names */
+                    resourceId?: string;
+                    /** @description Entries recorded at/after */
+                    after?: string;
+                    /** @description Entries recorded at/before */
+                    before?: string;
+                    limit?: number;
+                    /** @description Last entry id of the previous page (keyset) */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            entries: components["schemas"]["AuditEntry"][];
+                            /** @description Pass back as ?cursor= for the next page; null when this page is the last */
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/inbox": {
         parameters: {
             query?: never;
@@ -6053,6 +5744,115 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The session user's channel preferences — sparse matrix; absent rows mean the event binding's default channels apply. ?orgId= scopes to org-level rows; without it only global (org_id IS NULL) rows return. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                preferences: {
+                                    id?: string;
+                                    userId?: string;
+                                    orgId?: string | null;
+                                    eventType?: string;
+                                    /** @enum {string} */
+                                    channel?: "email" | "in_app" | "sms" | "*";
+                                    enabled?: boolean;
+                                    /** Format: date-time */
+                                    createdAt?: string;
+                                    /** Format: date-time */
+                                    updatedAt?: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /** Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a billing-namespace event type (`billing.*`, `contractSettlement.*`) is refused — money notices are never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description Org-scope of the preference row; absent = global for this user
+                         */
+                        orgId?: string;
+                        /** @example deployments.deployment.ready */
+                        eventType: string;
+                        /** @enum {string} */
+                        channel: "email" | "in_app" | "sms" | "*";
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                /** @enum {boolean} */
+                                saved: true;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description notifications.PREFERENCE_PROTECTED — enabled:false on a billing-namespace event type */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6309,12 +6109,6 @@ export interface components {
             architecture?: string | null;
             /** @example 7 */
             parameterCount?: number;
-            quantizationState?: {
-                /** @enum {string} */
-                kind?: "none" | "prequantized";
-                method?: string | null;
-                bits?: number | null;
-            };
             /** @enum {string} */
             confidence?: "high" | "medium" | "low" | "very_low";
             warnings?: string[];
@@ -6341,7 +6135,7 @@ export interface components {
             manifestUri: string;
             detectionResult?: components["schemas"]["DetectionResult"];
             /** @enum {string|null} */
-            lineageType?: "upload" | "fine_tune" | "quantize" | null;
+            lineageType?: "upload" | "fine_tune" | null;
             parentModelId?: string | null;
             parentVersionId?: string | null;
             sourceJobId?: string | null;
@@ -6370,7 +6164,7 @@ export interface components {
             versionId: string;
             name: string;
             /**
-             * @description 8-state + failed; see frontend-contract.md state machine
+             * @description 8-state + failed; see api-contract.md state machine
              * @enum {string}
              */
             state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "failed";
@@ -6583,12 +6377,6 @@ export interface components {
                 running: number;
             };
         };
-        QuantizationOption: {
-            /** @enum {string} */
-            method?: "awq" | "gptq" | "gguf" | "bitsandbytes_4bit" | "fp8";
-            bits?: number;
-            estimatedVramMb?: number;
-        };
         /** @description metering queryUsage aggregate for the requested window — value is GPU-seconds for the inference/training/eval meters and the CNY charge for storage */
         MeteredUsage: {
             value: number;
@@ -6669,6 +6457,25 @@ export interface components {
                 state: string;
                 elapsedSeconds: number;
             };
+        };
+        AuditEntry: {
+            /** @description ULID — ledger order; the keyset cursor */
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            /** @description The acting user id, or 'anonymous' for pre-session rows */
+            actorId: string;
+            /** @example POST /deployments */
+            action: string;
+            /** @description Resource family ('deployments', 'member', 'org', …) */
+            resourceType: string | null;
+            /** @description The entity the row names */
+            resourceId: string | null;
+            details: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         ContractOrder: {
             id: string;
@@ -7049,7 +6856,7 @@ export interface components {
             id: string;
             /**
              * Format: uuid
-             * @description NULL = global catalog row; /billing/plans only returns org-scoped rows
+             * @description NULL = global catalog row
              */
             orgId?: string | null;
             /** @description Payment provider key (mock | alipay | wechat_pay) */

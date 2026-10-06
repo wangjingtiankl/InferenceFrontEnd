@@ -396,13 +396,6 @@ export function Dashboard() {
       <Link to="/training" className={stepCtaClass}>
         {t('empty.training.action', { defaultValue: '去调优' })}
       </Link>
-      {/* 次级入口归一为文字链接 —— 不再引入第三种按钮 variant */}
-      <Link
-        to="/training?tab=quantize"
-        className="inline-flex min-h-9 items-center px-2 text-xs font-medium text-enterprise-muted underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg"
-      >
-        {t('training.tabs.quantize', { defaultValue: '模型瘦身' })}
-      </Link>
     </div>
   )
 

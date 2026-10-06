@@ -1,4 +1,4 @@
-// Model registry, artifact storage, sizing, GPU sourcing, deployments, quantization,
+// Model registry, artifact storage, sizing, GPU sourcing, deployments,
 // plus read-only pool/queue/dispatch ops. Shapes mirror F:/InferenceAndTrain modules
 // (ok() envelope = {success:true,data}); a few frontend-only gaps are filled and noted.
 
@@ -187,7 +187,7 @@ export const registryRoutes: Route[] = [
         visibility: 'private',
         manifestUri: explicitUri ?? `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
         detectionResult: detectFromName(model.name),
-        lineageType: b.lineageType === 'fine_tune' || b.lineageType === 'quantize' ? b.lineageType : 'upload',
+        lineageType: b.lineageType === 'fine_tune' ? 'fine_tune' : 'upload',
         parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,
         parentVersionId: typeof b.parentVersionId === 'string' ? b.parentVersionId : null,
         sourceJobId: typeof b.sourceJobId === 'string' ? b.sourceJobId : null,
@@ -930,110 +930,6 @@ export const registryRoutes: Route[] = [
       // in the real service; appended after setDeploymentState for the same order.
       d.events.push({ kind: 'deployments.deployment.deleted', at: isoNow(ctx.db.now) })
       ok(ctx, 200, { deleted: true })
-    },
-  },
-
-  // ── Quantization ──
-  {
-    method: 'GET',
-    pattern: '/quantization/options/:versionId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const version = ctx.db.versions.find((v) => v.id === ctx.params.versionId && v.orgId === org.orgId)
-      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      if (!version.detectionResult) {
-        fail(ctx, 409, 'quantization.VERSION_NOT_DETECTED', 'Version has no detection result — upload with detection first')
-        return
-      }
-      const minVram = version.detectionResult.minVramMb ?? 16384
-      const weights = minVram * 0.82
-      const overhead = minVram * 0.18 + 1536
-      ok(ctx, 200, {
-        options: [
-          { method: 'awq', bits: 4, estimatedVramMb: Math.round(weights * 0.3 + overhead) },
-          { method: 'gptq', bits: 4, estimatedVramMb: Math.round(weights * 0.3 + overhead) },
-          { method: 'gguf', bits: 4, estimatedVramMb: Math.round(weights * 0.35 + overhead) },
-          { method: 'bitsandbytes_4bit', bits: 4, estimatedVramMb: Math.round(weights * 0.35 + overhead) },
-          { method: 'fp8', bits: 8, estimatedVramMb: Math.round(weights * 0.55 + overhead) },
-        ],
-        // Bare backend shape — the peeler's lone-array rule strips {options} to the
-        // QuantizationOption[] the console panel consumes.
-      })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/quantization/pre-quantize',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const b = bodyObject(ctx)
-      const versionId = typeof b.versionId === 'string' ? b.versionId : typeof b.sourceVersionId === 'string' ? b.sourceVersionId : undefined
-      if (!requireFields(ctx, { ...b, versionId }, ['versionId', 'method', 'bits'])) return
-      const version = ctx.db.versions.find((v) => v.id === versionId && v.orgId === org.orgId)
-      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      if (version.source === 'hub' && !version.stagedAt) {
-        fail(ctx, 409, 'quantization.VERSION_NOT_STAGED', 'Version weights are still on the hub — pin to storage first (POST /hub-import/versions/:versionId/pin)')
-        return
-      }
-      const method = String(b.method)
-      const bits = Number(b.bits)
-      if (!['awq', 'gptq', 'gguf'].includes(method) || ![4, 8].includes(bits)) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'method must be awq|gptq|gguf and bits 4|8')
-        return
-      }
-      const siblings = ctx.db.versions.filter((v) => v.modelId === version.modelId)
-      const now = isoNow(ctx.db.now)
-      const derived: ModelVersionRow = {
-        id: newId('ver'),
-        orgId: org.orgId,
-        modelId: version.modelId,
-        versionNumber: siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1,
-        tag: `${method}${bits}`,
-        lifecycleState: 'available', // backend pre-quantize returns an available derived version
-        visibility: 'private',
-        manifestUri: `models/${org.orgId}/${version.modelId}/${siblings.length + 1}/manifest.json`,
-        detectionResult: version.detectionResult,
-        lineageType: 'quantize',
-        parentModelId: version.modelId,
-        parentVersionId: version.id,
-        sourceJobId: newId('qjob'),
-        createdAt: now,
-        updatedAt: now,
-      }
-      ctx.db.versions.push(derived)
-      ok(ctx, 200, { version: derived, manifest: fakeManifest(derived), jobId: derived.sourceJobId, costCny: 1.84 })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/quantization/select',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['versionId'])) return
-      const version = ctx.db.versions.find((v) => v.id === b.versionId && v.orgId === org.orgId)
-      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      if (version.source === 'hub' && !version.stagedAt) {
-        fail(ctx, 409, 'quantization.VERSION_NOT_STAGED', 'Version weights are still on the hub — pin to storage first (POST /hub-import/versions/:versionId/pin)')
-        return
-      }
-      const method = String(b.userPreference ?? b.method ?? 'bitsandbytes_4bit')
-      const minVram = version.detectionResult?.minVramMb ?? 16384
-      const weights = minVram * 0.82
-      const overhead = minVram * 0.18 + 1536
-      const est = (factor: number) => Math.round(weights * factor + overhead)
-      // bitsandbytes realtime — runtime selection only, no derived version.
-      ok(ctx, 200, {
-        selection: { method, bits: method === 'fp8' ? 8 : 4, estimatedVramMb: est(method === 'fp8' ? 0.55 : 0.35), quantized: true, source: typeof b.userPreference === 'string' ? 'user_preference' : 'auto' },
-        fallbackChain: [
-          { method: 'awq', bits: 4, reason: 'compatible', estimatedVramMb: est(0.3) },
-          { method: 'gguf', bits: 4, reason: 'universal', estimatedVramMb: est(0.35) },
-          { method: 'fp16', bits: 16, reason: 'fp16', estimatedVramMb: minVram },
-        ],
-      })
     },
   },
 

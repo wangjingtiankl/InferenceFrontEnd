@@ -71,7 +71,6 @@ export default defineConfig(({ mode }) => {
         '/dispatch': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/pool': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/queue': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/quantization': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
         '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },

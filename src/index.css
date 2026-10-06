@@ -762,6 +762,12 @@
 .landing-hero-reveal-card { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
 .landing-hero-reveal-ruler { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
 
+/* 用例目录（#proof）自动轮替进度线 — 与 JS 计时器同周期（UC_ROTATE_MS）线性充满当前
+   目录项；切项时组件以 key 重挂重启，悬停/聚焦/离屏时由组件加 animation-play-state:paused
+   与计时器同停。reduced-motion 下组件不渲染此线，此处再兜底一档 */
+@keyframes landing-uc-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.landing-uc-progress { animation: landing-uc-progress 5s linear both; transform-origin: left; will-change: transform; }
+
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
   .landing-status-pulse, .landing-scan-dot, .landing-data-bar::after, .landing-chev, .landing-cursor { animation: none !important; }
@@ -773,6 +779,7 @@
   .landing-cells-reveal.landing-head-in > * { animation: none !important; }
   .landing-head-pill::before { animation: none !important; }
   .landing-corner { animation: none !important; }
+  .landing-uc-progress { animation: none !important; }
 }
 
 /* hero「数据流」环境层（StreamAmbience）— lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环；stream 为 hero 独占签名 */

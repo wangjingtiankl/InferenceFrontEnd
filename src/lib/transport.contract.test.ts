@@ -232,14 +232,14 @@ describe('transport contract — parseError envelope discrimination', () => {
   it('SaasKit {success:false, error:{code,message,details}} → ApiError, not GatewayApiError', async () => {
     const body = {
       success: false,
-      error: { code: 'quantization.VERSION_NOT_STAGED', message: 'pin the version first', details: { versionId: 'v1' } },
+      error: { code: 'training-lifecycle.BASE_VERSION_NOT_STAGED', message: 'pin the version first', details: { versionId: 'v1' } },
     }
     globalThis.fetch = mockFetchError(body, 409) as unknown as typeof fetch
     const err = await apiFetch('/test').catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err).not.toBeInstanceOf(GatewayApiError)
     const e = err as ApiError
-    expect(e.code).toBe('quantization.VERSION_NOT_STAGED')
+    expect(e.code).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
     expect(e.message).toBe('pin the version first')
     expect(e.status).toBe(409)
     expect(e.details).toEqual({ versionId: 'v1' })

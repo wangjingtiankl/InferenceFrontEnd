@@ -14,8 +14,6 @@
     "integrationSub": "Try it live",
     "models": "Models",
     "modelsSub": "Models",
-    "quantization": "Quantization",
-    "quantizationSub": "Quantization",
     "gpu": "GPU Catalog",
     "gpuSub": "GPU Catalog",
     "keys": "API Keys",
@@ -364,7 +362,7 @@
       "submit": "Import",
       "successTitle": "Model imported",
       "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
-      "weightsHint": "Weights stay on ModelScope — open the model and pin to storage before training or quantizing.",
+      "weightsHint": "Weights stay on ModelScope — open the model and pin to storage before training.",
       "openModel": "Open model",
       "failed": "Import failed",
       "failedTitle": "Import failed"
@@ -1020,12 +1018,7 @@
       "terminal": "Terminal ({{count}})"
     },
     "stateWithCount": "{{state}} ({{count}})",
-    "rows": "{{count}} rows",
-    "tabs": {
-      "jobs": "Training jobs",
-      "quantize": "Quantization"
-    },
-    "tabsAria": "Training tabs"
+    "rows": "{{count}} rows"
   },
   "trainingDetail": {
     "noOrgTitle": "No organization selected",
@@ -1219,32 +1212,6 @@
       "searchDatasets": "Search datasets",
       "scorerType": "Select scorer type"
     }
-  },
-  "quantization": {
-    "noAvailableVersions": "No ready versions",
-    "noOrgTitle": "No organization selected",
-    "noOrgDesc": "Select an organization to see shrinking options.",
-    "fetching": "Fetching options…",
-    "resultTitle": "Result",
-    "toast": {
-      "preQuantizeStarted": "Pre-quantize started",
-      "derivedBaking": "Derived {{id}} baking",
-      "preQuantizeDesc": "{{method}} {{bits}}b",
-      "preQuantizeFailed": "Pre-quantize failed",
-      "selectFailed": "Select failed",
-      "versionNotStaged": "This version's weights are still on ModelScope — open the model page and pin to storage first.",
-      "goPin": "Open model to pin"
-    },
-    "selectModel": "Go select model",
-    "humanVram": "-{n}% VRAM",
-    "humanSpeed": "{s} faster",
-    "humanAcc": "{a} acc",
-    "humanDash": "—",
-    "cardTitle": "Quantize · in plain words",
-    "cardDesc": "From estimatedVramMb vs baseline · memory · speed · accuracy",
-    "picked": "Picked",
-    "pick": "Pick",
-    "selectedIs": "{method} · {bits}bit picked"
   },
   "keys": {
     "title": "API Keys",
