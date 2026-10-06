@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-04
-verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
+last-verified: 2026-10-06
+verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
 agent-audience: context
 paths-scope: backend
 ---
@@ -36,7 +36,7 @@ pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + 
 
 **Docker:** `docker compose up --build` → frontend `4173:80`, backend external via `BACKEND_UPSTREAM` (default `backend:3000`, resolved per request so the backend may start after the frontend; `host.docker.internal:3000` when the host runs `pnpm dev`). `docs/deploy.md` owns the topology and the two silent traps — `proxy_buffering off` (SSE stalls without it) and the shipped CSP (`script-src 'self'` requires `public/theme-init.js` to stay external; `connect-src 'self'` + `CSP_CONNECT_SRC` must list any cross-origin API or presigned-storage origin or uploads break) — **read it before editing `nginx.conf`/`docker-compose.yml`**, and mirror any new route prefix in both.
 
-**Real backend (`VITE_MOCK=false`):** `pnpm dev` in `F:/InferenceAndTrain` (:3000). The four integration gotchas (PG publishes host **5434** — override `DATABASE_URL`; `session` cookie is `Secure`, so curl/scripts must send `Cookie: session=…` by hand; real uploads need MinIO + `STORAGE_S3_*`; never run the backend's test suite while its dev server is up) are catalogued in `docs/deploy.md` §7 — check there before debugging "login works, uploads fail". Point-in-time log: `docs/archive/real-backend-integration-2026-09-05.md`.
+**Real backend (`VITE_MOCK=false`):** `pnpm dev` in `F:/InferenceAndTrain` (:3000). The four integration gotchas (PG publishes host **5434** — override `DATABASE_URL`; `session` cookie is `Secure`, so curl/scripts must send `Cookie: session=…` by hand; real uploads need MinIO + `STORAGE_S3_*`; never run the backend's test suite while its dev server is up) are catalogued in `docs/deploy.md` §7 — check there before debugging "login works, uploads fail".
 
 **Verify (CI gate):** `pnpm verify` (check:tokens → tsc → vitest → sync:openapi:check; the last leg needs the backend checkout at `../InferenceAndTrain`) + `pnpm build` + `curl http://localhost:5173/ready` (or `:3000/ready`).
 

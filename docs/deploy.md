@@ -1,25 +1,64 @@
 ---
 doc-type: runbook
-status: living — deployment topology; update when compose/nginx/env/auth surfaces change
+status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-05
-verified-against: 20ad41a80c8fd236274c542f7bd6dc8a990a15c7
+last-verified: 2026-10-06
+verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
 ---
 
 # Deploy & Ops — Togence console
 
-Scope: what the shipped image actually does, how to wire it to a real backend,
-and what a public deployment requires. Dev-mode details (`pnpm dev` proxy,
-`VITE_MOCK`, prod seeds) live in `frontend-quickstart.md` §1 / `mock/README.md`;
-wire semantics live in `frontend-contract.md`. This doc owns the **container
-topology and ops checklist**.
+Scope: how to run the console — the three run modes (prod / local full stack /
+embedded mock), the shipped container topology, and the public-deploy checklist.
+Wire semantics live in `frontend-contract.md`; mock internals and demo seeds
+live in `mock/README.md`.
+
+## Run modes
+
+**A. Prod** — `https://togence.com` (single env — real providers, real billing;
+`staging.togence.com` is a legacy alias and still resolves). Login: phone OTP —
+ask the owner for the current seeded-org handoff; `sk-*` keys transmit
+out-of-band, never committed. A first inference may return `503 + Retry-After`
+while a deployment wakes, then converges. `curl https://togence.com/ready` →
+`{"status":"ok"}`.
+
+**B. Local full stack** — backend + PG run in `InferenceAndTrain` (Docker PG →
+`pnpm db:setup` → `pnpm dev` :3000 — that repo's runbook owns the details).
+Console side: `pnpm dev` here (:5173, `VITE_MOCK="false"`) proxies the 29 API
+prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned
+uploads need real S3/MinIO even locally — the backend storage mock's presigned
+host is not reachable (§7).
+
+**C. Embedded mock** — `VITE_MOCK="true"` + `pnpm dev` (:5173, banner prints demo
+credentials). `mock/` serves all 29 prefixes in-process — every page and flow
+clickable with zero backend (OTP via the mock-only `devCode` field, cold-start
+via the `llama-cold` seed, rate limits via `/429` in the prompt). Demo login
+`test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`.
+Seeds, triggers and fidelity notes: `mock/README.md`.
+
+**Smoke test** (real backend; needs `AUTH_EMAIL_AUTH_ENABLED=true` for the
+email-only curl path):
+
+```bash
+BASE=http://localhost:3000
+curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}'
+curl -c jar.txt -X POST $BASE/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
+ORGID=$(curl -s -b jar.txt -X POST $BASE/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .data.org.id)
+curl -b jar.txt "$BASE/models?orgId=$ORGID" | jq .
+```
+
+Verify before handoff: `pnpm typecheck && npx vitest run` (there is no `pnpm
+test` script) + `curl http://localhost:3000/ready`; OpenAPI validity is checked
+backend-side (`npx swagger-cli validate docs/openapi.yaml` in
+`InferenceAndTrain`). Never log `config` (secrets unredacted); never pass
+`?orgId=` as `:id` — `resolveOrg` steals it (contract §3).
 
 ## 1. Topology
 
 ```
 browser ──TLS──> [TLS terminator] ──HTTP──> frontend nginx :80 ──> static SPA
                                                     │
-                                                    └─> 30 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
+                                                    └─> 29 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
                                                                                   └─> PG / S3 / GPU
 ```
 
@@ -39,7 +78,7 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 - **Upstream resolves at request time**, not startup: `resolver 127.0.0.11`
   (Docker embedded DNS) + `set $backend` + `proxy_pass $backend`. Unresolvable
   upstream → `502`, not an nginx emerg exit; backend may start after frontend.
-- **API location**: `^/(30 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
+- **API location**: `^/(29 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
   `/models?x`, `/ready`, `/health`) proxy correctly instead of falling into the
   SPA fallback.
 - **Accept-based bypass**: requests with `Accept: text/html` to API prefixes are
@@ -161,7 +200,7 @@ docker compose ps                                                      # healthy
 End-to-end login in a browser beats all of the above — it exercises cookie,
 proxy and backend in one shot.
 
-## 7. Known gotchas (still load-bearing; origin `real-backend-integration-2026-09-05.md`)
+## 7. Known gotchas (still load-bearing; origin: the 2026-09-05 real-backend integration session, git history)
 
 - **saaskit-pg publishes host 5434**, not 5432 (5432 is squatted by another
   project on the dev box). Backend `.env` default `DATABASE_URL` points at 5432 —

@@ -1,5 +1,5 @@
 // Mock API middleware — mounted inside Vite's dev/preview server before the
-// proxy, so with VITE_MOCK=true the 30 API prefixes never reach :3000.
+// proxy, so with VITE_MOCK=true the 29 API prefixes never reach :3000.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { matchRoute, parseCookies, readBody, fail, json, type Ctx, type Route } from './router.js'

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-04
-verified-against: a7024fc9519dafd8df28d2e414a000410fe90914
+last-verified: 2026-10-06
+verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
 agent-audience: contract
 paths-scope: backend
 ---
@@ -39,7 +39,7 @@ POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 4
 POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
-* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `30` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `29` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
@@ -88,7 +88,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 | `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
 
 * **Email/password path is dormant, not deleted:** both pages keep the email forms behind `const ENABLE_EMAIL_LOGIN = false` (`src/pages/Login.tsx`) and `const ENABLE_EMAIL_REGISTER = false` (`src/pages/Register.tsx`). Flip the flag to restore the email surface — no code was removed.
-* **`devCode` — mock only:** the embedded mock (`mock/`, quickstart §1C) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
+* **`devCode` — mock only:** the embedded mock (`mock/` — see `mock/README.md`) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
 
 ## 3. Org & tenant isolation
 
@@ -233,13 +233,13 @@ GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, fea
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** frontend repo `vite.config.ts` proxies `30` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `29` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
 * **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
 ## 9. Console run modes and surface map
 
-This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock) → `frontend-quickstart.md` §1; container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 30 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
+This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock), container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 29 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
 
 Console surface → the section that governs it: `Login`/`Register` + `Layout` org switcher → §2.1, §3 · `Models`/`ModelDetail` upload and versions → §7.1 · `Deployments` wizard → §6.1, §7.2 · `Playground` streaming → §2.2, §7.3 · `Training`/`Eval` → §6.2, §7.4 · `Billing` (wallet, top-up, 发票) → §4, §14, §15 · `Notifications` inbox → §16 · `OrgMembers` → §13 · Announcements board (Landing bar, Dashboard 最新动态, pinned banner, `AdminAnnouncements`) → §17 · error toasts and disabled CTAs → §4.1–§4.3.
 
@@ -285,7 +285,7 @@ Product-owned `invoicing` module routes consumed by the Billing page's 发票 se
 
 The funding path is `POST /billing/topup` — an Alipay cashier for a balance credit (`amountCents` ¥10–¥50,000, encoded `price_topup_c<amountCents>`, `503 billing.TOPUP_UNAVAILABLE` when no provider is wired; field-for-field in `openapi.yaml` `/billing/topup`) → poll `GET /balances` until the credit lands — plus the contract-order path (ADR-0030). Recurring collection is **not** a subscription: ADR-0038 replaces it with an auto-top-up **mandate on the prepaid balance**, contract-derived (the `overdue` computed fields in `openapi.yaml`) and not surfaced in the console. Normative billing rules and UI obligations: the backend copy of this contract (`F:/InferenceAndTrain/docs/frontend-contract.md` §8.1).
 
-The pre-cutover wire record — the four route rows, the `priceId`/planMap table and the renewal/lapse text — is archived at `docs/archive/subscription-billing-pre-cutover-2026-09-24.md` (retired 2026-09-24 by ADR-0036; history only, and the claim in it that "nothing is renewed" is corrected there against ADR-0038). Do not restore a `PLAN_PRICE` table in `src/lib/resources/billing.ts` or send a `priceId` from the console.
+The pre-cutover wire record — the four route rows, the `priceId`/planMap table and the renewal/lapse text — was archived at `docs/archive/subscription-billing-pre-cutover-2026-09-24.md`, deleted in the 2026-10-06 docs convergence and recoverable from git history (history only; its "nothing is renewed" claim was corrected there against ADR-0038). Do not restore a `PLAN_PRICE` table in `src/lib/resources/billing.ts` or send a `priceId` from the console.
 
 ## 16. Notifications inbox (console `/notifications` page)
 

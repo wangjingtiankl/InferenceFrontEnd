@@ -1,4 +1,4 @@
-// Deterministic demo seed — mirrors the prod narrative in frontend-quickstart.md:
+// Deterministic demo seed — mirrors the prod narrative in docs/deploy.md §Run modes:
 // org "acme", user test@example.com / Test1234!, model qwen-test (available),
 // ready deployment "qwen-test" (warm), plus entities to exercise every state.
 //

@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-10-04
-verified-against: a1aba67ef2556ebc288bdad7bb9708874c8f921b
+last-verified: 2026-10-06
+verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
 ---
 
 # Key Files & Directories
@@ -34,7 +34,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/i18n/` + `src/locales/{en,zh}.json` | react-i18next zh/en — user-facing copy via `t()` and `labelKey`/`subKey` in `src/lib/nav.ts`; no hardcoded copy in pages |
 | `vite.config.ts` | Alias `@` + 29 proxy prefixes (**authoritative prefix list** in this repo's own proxy block) + `test:{jsdom,globals,include}` |
 | `openapi.yaml` + `public/openapi.yaml` + `src/types/openapi.d.ts` | OpenAPI 3.1.0 — **never edit**; `pnpm sync:openapi` copies `F:/InferenceAndTrain/docs/openapi.yaml` → root → `public/` and regens types |
-| `frontend-contract.md` / `frontend-quickstart.md` | Semantics & runbook (state machines, error envelope, SSE/upload flows; prod vs local vs mock) |
+| `frontend-contract.md` / `docs/deploy.md` | Wire semantics & ops runbook (state machines, error envelope, SSE/upload flows; run modes, container topology, gotchas) |
 | `docs/landing-copy.md` | 落地页文案的编辑规则（每段一主张 / 主张挂实证 / 同一主张只出现两次）+ 押金门控赠送（首充匹配 + 邀请裂变，ADR-0042）声明的口径来源与写作约束 |
 | `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 29 prefixes `(?:/|$)` → `${BACKEND_UPSTREAM}` (default `backend:3000`, runtime-resolved via `resolver`; `Accept: text/html` → SPA like `bypassHtml`); `proxy_buffering off` for SSE; server-level security headers (CSP/`X-Content-Type-Options`/`Referrer-Policy`/`Permissions-Policy`/`X-Frame-Options`, `CSP_CONNECT_SRC` extends `connect-src`); `*.map` → 404 publicly; multi-stage `node:22→nginx:alpine` `4173:80`; healthcheck `GET /ready` via proxy |
 | `scripts/` + `.token-baseline.json` | `scripts/sync-openapi.mjs` (backend→root→public copy + types regen; sha256 8-char drift check), `scripts/check-tokens.mjs` (token guard baseline), `scripts/check-docs.mjs` (doc freshness + relative-link guard) |
