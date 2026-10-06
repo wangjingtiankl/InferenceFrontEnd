@@ -1841,7 +1841,7 @@
         "desc": "Defaults just work; experts can pin GPU or precision."
       },
       "eyebrow": "features · end to end",
-      "title": "Upload in, API out — not just deploy.",
+      "title": "Upload in, API out — deploy is only the start.",
       "subtitle": "Detect, size, version, bill in one chain."
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
@@ -1869,7 +1869,7 @@
       "title1": "Your model,",
       "title2": "one curl to API.",
       "subtitle": "Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
-      "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle · Works with your code",
+      "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",

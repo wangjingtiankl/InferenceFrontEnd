@@ -921,7 +921,7 @@ function UseCaseDirectory() {
         </span>
         <div key={active} className="landing-fade-in flex flex-1 flex-col">
           <p className="font-mono text-[10px] uppercase tracking-widest text-enterprise-subtle">{t(`landing.proof.${uc.tagKey}`)}</p>
-          <h3 className="mt-3 font-serif text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.proof.${uc.titleKey}`)}</h3>
+          <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.proof.${uc.titleKey}`)}</h3>
           <p className="mt-4 max-w-[58ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.proof.${uc.descKey}`)}</p>
           <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.proof.${uc.footKey}`)}</p>
         </div>
@@ -1424,7 +1424,7 @@ export function Landing() {
             {/* 大瓦片 A — features.02「自动选对配置」：卡型 × 相对成本条（相对宽度 ∝ 目录单价） */}
             <div className={cardCls + ' p-6 sm:p-8'}>
               <div className="flex items-baseline justify-between gap-4">
-                <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
+                <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
                 {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.02 */}
                 <span className="font-mono text-xs tabular-nums text-enterprise-indigo">02</span>
               </div>
@@ -1465,7 +1465,7 @@ export function Landing() {
             {/* 大瓦片 B — features.03「训练完就是新版本」：v1 → v2 差异（数字与 hero 演示同源） */}
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
               <div className="flex items-baseline justify-between gap-4">
-                <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
+                <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
                 {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.03 */}
                 <span className="font-mono text-xs tabular-nums text-enterprise-indigo">03</span>
               </div>
@@ -1533,7 +1533,6 @@ export function Landing() {
               index="04"
               title={String(t('landing.compare.title'))}
               subtitle={String(t('landing.compare.subtitle'))}
-              align="left"
               titleId="compare-title"
             />
           </div>
@@ -1729,7 +1728,7 @@ export function Landing() {
               <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.delivery.boundaryNote')}</p>
             </div>
             <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
-              <h3 className="font-serif text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>
+              <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>
               <p className="mt-2 text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t('landing.delivery.cardDesc')}</p>
               {/* 手机上 112px 二维码只给文案列留 ~130px，按钮会被压成竖排字 —— <sm 纵向堆叠，sm+ 横排同旧版 */}
               <div className="mt-6 flex flex-1 flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-bg p-4 sm:flex-row sm:items-center sm:gap-5">
