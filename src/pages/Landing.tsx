@@ -34,6 +34,7 @@ import { DEPLOYMENT_MAIN_FLOW, EVAL_MAIN_FLOW, TRAINING_STEPPER_FLOW } from '@/l
 import { AUTH_CLOSED } from '@/lib/constants'
 import { SK } from '@/lib/storageKeys'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
+import { PublicLink } from '@/components/PublicLink'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Logo } from '@/components/Logo'
 import { StreamAmbience } from '@/components/StreamAmbience'
@@ -1170,11 +1171,11 @@ export function Landing() {
 
         <header className="landing-nav flex h-16 min-w-0 items-center justify-between gap-4 border-b border-enterprise-border px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+            <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
                 <Logo className="h-9 w-auto sm:h-10" /> <span className="hidden text-enterprise-muted sm:inline">{t('landing.brand.enterprise')}</span>
               </span>
-            </Link>
+            </PublicLink>
           </div>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             {NAV_LINKS.map((l) =>
@@ -1191,8 +1192,8 @@ export function Landing() {
               <Link to="/dashboard" className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.console')}</Link>
             ) : AUTH_CLOSED ? null : (
               <>
-                <Link to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</Link>
-                <Link to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</Link>
+                <PublicLink to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</PublicLink>
+                <PublicLink to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</PublicLink>
               </>
             )}
             <button
@@ -1221,7 +1222,7 @@ export function Landing() {
               )}
               <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className="px-4 py-2.5 text-left font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.contact')}</button>
               {user || AUTH_CLOSED ? null : (
-                <Link to="/login" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('auth.login')}</Link>
+                <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('auth.login')}</PublicLink>
               )}
             </div>
             <div className="flex items-center px-4 py-3 border-t border-enterprise-border">
@@ -1274,9 +1275,9 @@ export function Landing() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               {user || !AUTH_CLOSED ? (
-                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
+                <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
                   {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </Link>
+                </PublicLink>
               ) : (
                 <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
               )}
@@ -1616,9 +1617,9 @@ export function Landing() {
                 </div>
                 <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.tokensDesc')}</p>
                 {user || !AUTH_CLOSED ? (
-                  <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
+                  <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
                     {t('landing.pricing.tokensCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                  </Link>
+                  </PublicLink>
                 ) : (
                   <span aria-disabled="true" className={`${closedCtaBtn} mt-8 w-full`}>{t('landing.closedCta')}</span>
                 )}
@@ -1674,9 +1675,9 @@ export function Landing() {
                 <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
                 <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
                 {user || !AUTH_CLOSED ? (
-                  <Link to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${secondaryBtn} mt-8 w-full`}>
+                  <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${secondaryBtn} mt-8 w-full`}>
                     {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                  </Link>
+                  </PublicLink>
                 ) : (
                   <span aria-disabled="true" className={`${closedCtaBtnGhost} mt-8 w-full`}>{t('landing.closedCta')}</span>
                 )}
@@ -1853,9 +1854,9 @@ export function Landing() {
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               {user || !AUTH_CLOSED ? (
-                <Link to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
+                <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
                   {t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </Link>
+                </PublicLink>
               ) : (
                 <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
               )}
@@ -1908,7 +1909,7 @@ export function Landing() {
                       ) : 'external' in item && item.external ? (
                         <a href={item.href} target="_blank" rel="noreferrer" className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</a>
                       ) : (
-                        <Link to={item.href!} className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</Link>
+                        <PublicLink to={item.href!} className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</PublicLink>
                       )}
                     </li>
                   ))}

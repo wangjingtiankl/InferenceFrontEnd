@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
+import { PublicLink } from '@/components/PublicLink'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -122,13 +123,13 @@ export function Register() {
                   {err?.field === 'email' && (
                     <p id="email-error" className="mt-1.5 text-xs leading-relaxed text-enterprise-danger">
                       {t('auth.emailRegistered')}{' '}
-                      <Link
+                      <PublicLink
                         to="/login"
                         state={{ email: email.trim() }}
                         className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                       >
                         {t('auth.goLogin')}
-                      </Link>
+                      </PublicLink>
                     </p>
                   )}
                 </div>
@@ -195,12 +196,12 @@ export function Register() {
             <div className="mt-6 space-y-3 text-center">
               <p className="text-sm text-enterprise-muted">
                 {t('auth.hasAccount')}{' '}
-                <Link
+                <PublicLink
                   to="/login"
                   className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                 >
                   {t('auth.goLogin')}
-                </Link>
+                </PublicLink>
               </p>
               <p className="text-xs text-enterprise-muted">
                 <span>{t('auth.needHelp')}</span>

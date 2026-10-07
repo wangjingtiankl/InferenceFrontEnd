@@ -3,9 +3,12 @@ import type { ComponentType, LazyExoticComponent } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
+import { useLocale } from '@/stores/locale'
+import { resolveInitialLocale } from '@/i18n/config'
 import { Layout } from '@/components/Layout'
 import { RouteErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTE_MANIFEST } from '@/lib/nav'
+import { isPublicPath, urlLocale } from '@/lib/publicLocale'
 import type { NavPath } from '@/lib/nav'
 
 // 15+ top-level routes are lazy-loaded so initial download is only shell + current route.
@@ -80,16 +83,29 @@ function Protected({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms']
-
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { refresh } = useAuth()
   const location = useLocation()
   useEffect(() => {
-    if (PUBLIC_PATHS.includes(location.pathname)) return
+    if (isPublicPath(location.pathname)) return
     void refresh()
   }, [refresh, location.pathname])
   return <>{children}</>
+}
+
+/**
+ * 公开页语言由 URL 决定（/en/* 强制 en，其余交给偏好 — 语义见 src/lib/publicLocale.ts，
+ * 这是 hreflang / og:locale:alternate 声明成立的前提），控制台跟随用户偏好。
+ * applyLocale 不落盘：路过 /en/ 深链不改写 localStorage 偏好，偏好只在用户显式
+ * 切换（LanguageSwitch → setLocale）时写入。
+ */
+function LocaleGate() {
+  const location = useLocation()
+  const applyLocale = useLocale((s) => s.applyLocale)
+  useEffect(() => {
+    applyLocale(urlLocale(location.pathname) ?? resolveInitialLocale())
+  }, [applyLocale, location.pathname])
+  return null
 }
 
 /**
@@ -132,6 +148,7 @@ function withSuspense(node: React.ReactNode) {
 export function App() {
   return (
     <BrowserRouter>
+      <LocaleGate />
       <AuthGate>
         <Routes>
           <Route path="/" element={withSuspense(<Landing />)} />
@@ -139,6 +156,13 @@ export function App() {
           <Route path="/register" element={withSuspense(<Register />)} />
           <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
+          {/* 英文公开页 — 与 zh 公开页同组件，语言由 LocaleGate 按 URL 强制；
+              文档头（og/hreflang）来自第二 HTML 入口 en/index.html */}
+          <Route path="/en" element={withSuspense(<Landing />)} />
+          <Route path="/en/login" element={withSuspense(<Login />)} />
+          <Route path="/en/register" element={withSuspense(<Register />)} />
+          <Route path="/en/privacy" element={withSuspense(<PrivacyPage />)} />
+          <Route path="/en/terms" element={withSuspense(<TermsPage />)} />
           <Route
             element={
               <Protected>

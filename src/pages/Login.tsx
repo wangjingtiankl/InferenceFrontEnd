@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/stores/auth'
+import { PublicLink } from '@/components/PublicLink'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { X } from 'lucide-react'
@@ -236,12 +237,12 @@ export function Login() {
             <div className="mt-6 space-y-3 text-center">
               <p className="text-sm text-enterprise-muted">
                 {t('auth.noAccount')}{' '}
-                <Link
+                <PublicLink
                   to="/register"
                   className="underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg rounded-full motion-reduce:transition-none"
                 >
                   {t('auth.goRegister')}
-                </Link>
+                </PublicLink>
               </p>
               <p className="text-xs text-enterprise-muted">
                 {ENABLE_EMAIL_LOGIN && (

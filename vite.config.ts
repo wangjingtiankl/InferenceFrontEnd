@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type PreviewServer, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,13 +23,40 @@ const bypassHtml = (
   return undefined
 }
 
+// en/index.html is the second HTML input (English public pages at /en/*). dev +
+// preview only know the root SPA fallback (→ /index.html, the zh document), so
+// document requests under /en are rewritten to /en/index.html here; nginx.conf
+// mirrors this with its /en/ locations. Asset URLs carry extensions and stay put.
+const rewriteEnEntry = (req: IncomingMessage): void => {
+  const raw = req.url ?? ''
+  const url = raw.split('?')[0]
+  if (url === '/en' || (url.startsWith('/en/') && !path.extname(url))) {
+    req.url = `/en/index.html${raw.slice(url.length)}`
+  }
+}
+const enEntryFallback = () => ({
+  name: 'en-entry-fallback',
+  configureServer(server: ViteDevServer) {
+    server.middlewares.use((req, _res, next) => {
+      rewriteEnEntry(req)
+      next()
+    })
+  },
+  configurePreviewServer(server: PreviewServer) {
+    server.middlewares.use((req, _res, next) => {
+      rewriteEnEntry(req)
+      next()
+    })
+  },
+})
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '')
   // VITE_MOCK=true → in-process backend mock (mock/), zero real backend needed.
   const mockEnabled = ['true', '1', 'on', 'yes'].includes(String(env.VITE_MOCK ?? '').toLowerCase())
 
   return {
-    plugins: [react(), mockApiPlugin({ enabled: mockEnabled })],
+    plugins: [react(), mockApiPlugin({ enabled: mockEnabled }), enEntryFallback()],
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
     // Mock 模式下把种子演示密钥注入 Playground（'' = 真后端时不注入），
     // 免得 dogfood 首跑拿着一个 mock 重启后必然失效的密钥撞 AUTH_MISSING。
@@ -91,6 +118,12 @@ export default defineConfig(({ mode }) => {
       sourcemap: true, // maps stay in the image for debugging; nginx returns 404 for *.map publicly
       chunkSizeWarningLimit: 500,
       rollupOptions: {
+        // Two HTML inputs share the SPA bundle: index.html (zh, /) and
+        // en/index.html (en, /en/) — the latter carries the English og/hreflang head.
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          en: path.resolve(__dirname, 'en/index.html'),
+        },
         output: {
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query', 'zustand'],

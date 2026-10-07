@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-06
-verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
+last-verified: 2026-10-07
+verified-against: 0d495c361571ea1d99aca5d9c6c9d1fac220fc77
 agent-audience: context
 paths-scope: backend
 ---
@@ -90,7 +90,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 **Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']`, `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
 
 **Boundaries (verifiable):**
 - Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.
@@ -121,7 +121,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **40 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **41 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts`), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run

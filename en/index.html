@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Togence — From model to token stream</title>
+    <!-- English entry — served at /en/ (second Vite input; dev/preview via the
+         en-entry-fallback middleware in vite.config.ts, prod via the /en/ locations
+         in nginx.conf). Routes /en/* render the same SPA; language is forced by URL
+         (src/lib/publicLocale.ts — the premise for the hreflang pair below).
+         Copy = published en hero verbatim (src/locales/en.json landing.hero);
+         og:image source file public/brand/og-card-en.html. -->
+    <meta name="description" content="Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0f" />
+    <link rel="alternate" hreflang="zh" href="https://togence.com/" />
+    <link rel="alternate" hreflang="en" href="https://togence.com/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://togence.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Togence" />
+    <meta property="og:url" content="https://togence.com/en/" />
+    <meta property="og:title" content="Your model, one curl to API." />
+    <meta property="og:description" content="Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours." />
+    <meta property="og:image" content="https://togence.com/og-card-en.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Togence — Your model, one curl to API. Terminal strip below: curl https://togence.com/v1/chat/completions returns 200 · text/event-stream" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- 20 暗色启动脚本：读 localStorage theme/matchMedia，在首绘前同步设置 html.dark/light + colorScheme，无闪烁。外链到 /theme-init.js（public/）以满足 CSP script-src 'self'；经典脚本仍在 head 顶部阻塞首绘，语义不变。 -->
+    <script src="/theme-init.js"></script>
+    <!-- 19 自托管：移除 Google Fonts 运行时依赖，字体由 /fonts/*.woff2 本地提供（见 src/index.css @font-face, 子集 46/58KB） -->
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

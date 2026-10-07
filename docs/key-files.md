@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-10-06
-verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
+last-verified: 2026-10-07
+verified-against: 0d495c361571ea1d99aca5d9c6c9d1fac220fc77
 ---
 
 # Key Files & Directories
@@ -13,7 +13,9 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | Path | Purpose |
 |------|---------|
 | `src/main.tsx` | Entry — `installGlobalErrorReporters()` (window.onerror + unhandledrejection → beacon) + `QueryClientProvider` (client in `src/lib/queryClient.ts`) + `ErrorBoundary` + `ToastProvider` → `App` |
-| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `Protected(Layout)`, index routes generated from `ROUTE_MANIFEST` (`PAGES: Record<NavPath>` enforces wiring), `PUBLIC_PATHS` + `withSuspense` (wraps every page in `RouteErrorBoundary` + `Suspense`) |
+| `src/App.tsx` | Router — `BrowserRouter`, `AuthGate`, `LocaleGate` (applies the URL→language rule on every navigation), `Protected(Layout)`, index routes generated from `ROUTE_MANIFEST` (`PAGES: Record<NavPath>` enforces wiring), public routes (zh + `/en` variants) + `withSuspense` (wraps every page in `RouteErrorBoundary` + `Suspense`) |
+| `src/lib/publicLocale.ts` | Public-surface URL/locale mapping — `PUBLIC_PATHS` + `/en` variants, `urlLocale` (`/en/*` forces `en` — the hreflang/OG premise), `toEnPath`/`toZhPath`, `localizedPublicPath`; consumed by App routes, `AuthGate`, `LanguageSwitch` (public switch = real navigation), `PublicLink` |
+| `index.html` + `en/index.html` | The two HTML entries sharing one SPA bundle — zh document at `/`, en document at `/en/` (English og/twitter head + hreflang pair; second Vite `input` + `en-entry-fallback` dev/preview middleware in `vite.config.ts`, `/en/` locations in `nginx.conf`). og:image sources: `public/brand/og-card{,-en}.html` → `public/og-card{,-en}.png` (1200×630 headless screenshots; copy = published hero verbatim per `docs/landing-copy.md`) |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError` (carry `requestId`/`traceId` off `error.request_id` + `x-request-id`/`x-trace-id` response headers; 5xx/network failures auto-report via `lib/report`), `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` (spec-level event frames → `SSEEvent {event,data,id?}`) |
 | `src/lib/report.ts` | Error beacon → `POST /observability/client-events` (unauthenticated by design — never `apiFetch`): `sendBeacon`→fetch-keepalive fallback, 60s window 20-cap + session 50-cap + (kind,message,path) dedup, field truncation, `VITE_MOCK` no-op, `crypto.randomUUID` event ids; `installGlobalErrorReporters` wires window handlers once |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` only (standard `{data}`/`{success,data}` layers; no key-name guessing — keyed shapes are dug in `src/lib/resources/*`) |
@@ -36,7 +38,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `openapi.yaml` + `public/openapi.yaml` + `src/types/openapi.d.ts` | OpenAPI 3.1.0 — **never edit**; `pnpm sync:openapi` copies `F:/InferenceAndTrain/docs/openapi.yaml` → root → `public/` and regens types |
 | `frontend-contract.md` / `docs/deploy.md` | Wire semantics & ops runbook (state machines, error envelope, SSE/upload flows; run modes, container topology, gotchas) |
 | `docs/landing-copy.md` | 落地页文案的编辑规则（每段一主张 / 主张挂实证 / 同一主张只出现两次）+ 押金门控赠送（首充匹配 + 邀请裂变，ADR-0042）声明的口径来源与写作约束 |
-| `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback + regex proxy 29 prefixes `(?:/|$)` → `${BACKEND_UPSTREAM}` (default `backend:3000`, runtime-resolved via `resolver`; `Accept: text/html` → SPA like `bypassHtml`); `proxy_buffering off` for SSE; server-level security headers (CSP/`X-Content-Type-Options`/`Referrer-Policy`/`Permissions-Policy`/`X-Frame-Options`, `CSP_CONNECT_SRC` extends `connect-src`); `*.map` → 404 publicly; multi-stage `node:22→nginx:alpine` `4173:80`; healthcheck `GET /ready` via proxy |
+| `nginx.conf` / `Dockerfile` / `docker-compose.yml` | Prod SPA fallback (`/` + `/en/` documents, both no-cache) + regex proxy 29 prefixes `(?:/|$)` → `${BACKEND_UPSTREAM}` (default `backend:3000`, runtime-resolved via `resolver`; `Accept: text/html` → SPA like `bypassHtml`); `proxy_buffering off` for SSE; server-level security headers (CSP/`X-Content-Type-Options`/`Referrer-Policy`/`Permissions-Policy`/`X-Frame-Options`, `CSP_CONNECT_SRC` extends `connect-src`); `*.map` → 404 publicly; multi-stage `node:22→nginx:alpine` `4173:80`; healthcheck `GET /ready` via proxy |
 | `scripts/` + `.token-baseline.json` | `scripts/sync-openapi.mjs` (backend→root→public copy + types regen; sha256 8-char drift check), `scripts/check-tokens.mjs` (token guard baseline), `scripts/check-docs.mjs` (doc freshness + relative-link guard) |
 | `mock/` | **In-process backend mock** (`VITE_MOCK=true`, dev+preview) — full API surface, state machines, SSE gateway, seed data; never imported by `src/`; see `mock/README.md` |
 

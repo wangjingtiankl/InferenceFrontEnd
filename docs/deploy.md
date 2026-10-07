@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-06
-verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
+last-verified: 2026-10-07
+verified-against: 0d495c361571ea1d99aca5d9c6c9d1fac220fc77
 ---
 
 # Deploy & Ops — Togence console
@@ -85,6 +85,13 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
   rewritten to `/index.html` (mirrors vite `bypassHtml`) — SPA routes colliding
   with prefixes (`/models`, `/deployments`, `/billing`, `/api-keys`,
   `/datasets`, `/training`, `/eval`, `/observability`, `/admin`) survive browser refresh.
+- **English entry**: the build emits a second document, `dist/en/index.html`
+  (English og/hreflang head; the SPA bundle is shared — only the head differs).
+  `location = /en/index.html` + `location /en/` serve `/en/*` under the same
+  no-cache contract as `/`; bare `/en` canonicalizes via 308 to `/en/`. The
+  URL→language rule lives in `src/lib/publicLocale.ts` (`/en/*` forces `en` —
+  the premise for the hreflang pair); dev/preview mirror the fallback via the
+  `en-entry-fallback` middleware in `vite.config.ts`.
 - **SSE**: `proxy_buffering off` + `proxy_cache off` + `proxy_read_timeout 300s`.
   Any additional proxy in front must not buffer either, or SSE stalls.
 - **Healthcheck**: `wget -qO- http://127.0.0.1/ready` — goes through the proxy to
@@ -191,6 +198,9 @@ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/          # 200 —
 curl -s http://127.0.0.1:4173/ready                                    # backend /ready passthrough (or 502 if down)
 curl -s http://127.0.0.1:4173/orgs                                     # 401/JSON — NOT index.html
 curl -s -H 'Accept: text/html' -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models  # 200 — SPA route survives
+curl -s http://127.0.0.1:4173/en/ | grep -o 'og:title" content="[^"]*"'   # "Your model, one curl to API." — en entry head
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/en/login     # 200 — en SPA fallback
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/og-card-en.png # 200 — en share card
 curl -sI http://127.0.0.1:4173/ | grep -i content-security-policy        # CSP header present
 # maps are unserved: pick any emitted map from dist/assets/*.js.map, then
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/assets/<name>.js.map  # 404

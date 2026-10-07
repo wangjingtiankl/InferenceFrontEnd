@@ -5,7 +5,7 @@
  * backend commit c333995) so the备案 footer links resolve to real pages.
  * Registered as public routes in App.tsx (PUBLIC_PATHS).
  */
-import { Link } from 'react-router-dom'
+import { PublicLink } from '@/components/PublicLink'
 
 interface LegalSection {
   heading: string
@@ -23,9 +23,9 @@ function LegalPage({ title, updated, intro, sections }: {
     <div className="min-h-screen bg-enterprise-bg text-enterprise-text">
       <header className="border-b border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-3xl items-center px-6 py-4">
-          <Link to="/" className="font-mono text-lg font-bold text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <PublicLink to="/" className="font-mono text-lg font-bold text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             Togence
-          </Link>
+          </PublicLink>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-12">
@@ -51,8 +51,8 @@ function LegalPage({ title, updated, intro, sections }: {
       <footer className="border-t border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 font-mono text-xs text-enterprise-subtle">
           <span>© 2026 Togence</span>
-          <Link to="/terms" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">服务条款</Link>
-          <Link to="/privacy" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">隐私政策</Link>
+          <PublicLink to="/terms" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">服务条款</PublicLink>
+          <PublicLink to="/privacy" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">隐私政策</PublicLink>
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">蜀ICP备2025171500号-2</a>
           <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">川公网安备51015602002020号</a>
         </div>
