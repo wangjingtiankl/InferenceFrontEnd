@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-04
-verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
+last-verified: 2026-10-07
+verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
 ---
 
 # Landing copy policy
@@ -30,6 +30,7 @@ verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
 | pricing | 花之前先看到价格（两卡双轨：目录按 token + 专属端点包时档位） | ADR-0041（后端仓 docs/adr）；价目占位表 `MODEL_PRICE_ROWS` |
+| pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl |
@@ -63,6 +64,7 @@ verified-against: 19f6b8251387a168f91a89241fd63b8450cae093
 - **不许写"注册即送"**——赠额与首充绑定，文案必须让"先充值"先于"赠送"出现（`landing.hero.grantNote` 是参照）。
 - 上限（¥50 / ¥20）与有效期（90 天）必须紧邻金额出现。
 - 邀请文案必须说清账龄条件："首充到账满 7 天且无退款后双方各得"——少任何一半都是误导。
+- 邀请主张在 landing 的归属段是 pricing 卡下的邀请奖励条（2026-10-07 起，`landing.referral.*`）；`pricing.giftNote` 内的半句降为条款回声，全页以这两处为限（§1 规则 3）。
 - ADR-0042 保留了这条渠道的关停讨论：若退款/邀请侧再出问题，landing 里的赠送文案同步删，并清理 `src/lib/acquisition.ts` 的归因入口与 `?ref=` 捕获。
 
 ## 4. 结构与固定件

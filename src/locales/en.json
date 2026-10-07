@@ -2000,6 +2000,11 @@
       "title": "Know the cost before you pay.",
       "subtitle": "Two ways to buy: per token on the shared catalog, or a dedicated endpoint by duration — preview every cost first."
     },
+    "referral": {
+      "title": "Referral credit",
+      "desc": "Invite a friend: seven days after their first top-up settles without a refund, you each get ¥20 in grant credit (valid 90 days).",
+      "terms": "Grant credit is platform credit, not paid balance — non-refundable, never invoiced. Generate your invite link on the console Billing page; your invitee binds to it at signup."
+    },
     "faq": {
       "eyebrow": "FAQ · read before onboarding",
       "title": "Seven questions to ask before you integrate.",

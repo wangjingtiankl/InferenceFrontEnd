@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Upload,
+  Users,
   Wallet,
   X,
   Zap,
@@ -1686,8 +1687,22 @@ export function Landing() {
               </div>
             </div>
 
+            {/* 邀请奖励条 — 邀请主张的归属段（docs/landing-copy.md §1/§3）；giftNote 内的半句
+                是该主张唯一的条款回声（主张 ≤2 次规则的 2/2）。不设按钮——两卡注册 CTA 紧邻
+                其上，单一目标规则（§1 规则 6）；账龄/上限/有效期口径与控制台 ReferralCard 同源。 */}
+            <div className="mt-6 flex flex-col items-start gap-4 rounded-control border border-enterprise-border bg-enterprise-surface p-5 sm:flex-row sm:items-center sm:p-6">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                <Users className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.referral.title')}</p>
+                <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.referral.desc')}</p>
+                <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.referral.terms')}</p>
+              </div>
+            </div>
+
             {/* 赠送细则只在这一处（另一处为公告栏兜底文案）—— 平台级条款，两卡共用 */}
-            <p className="mx-auto mt-6 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.giftNote')}</p>
+            <p className="mx-auto mt-4 max-w-[64ch] text-center font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.giftNote')}</p>
           </div>
         </section>
 
