@@ -15,8 +15,8 @@ live in `mock/README.md`.
 
 ## Run modes
 
-**A. Prod** — `https://togence.com` (single env — real providers, real billing;
-`staging.togence.com` is a legacy alias and still resolves). Login: phone OTP —
+**A. Prod** — `https://togence.com` (single env — real providers, real billing).
+Login: phone OTP —
 ask the owner for the current seeded-org handoff; `sk-*` keys transmit
 out-of-band, never committed. A first inference may return `503 + Retry-After`
 while a deployment wakes, then converges. `curl https://togence.com/ready` →
