@@ -1034,6 +1034,7 @@ export function Landing() {
       { q: t('landing.faq.q4'), a: t('landing.faq.a4') },
       { q: t('landing.faq.q5'), a: t('landing.faq.a5') },
       { q: t('landing.faq.q6'), a: t('landing.faq.a6'), link: { href: '#pricing', labelKey: 'landing.faq.verifyPricing' } },
+      { q: t('landing.faq.q7'), a: t('landing.faq.a7') },
     ],
     [t],
   )
@@ -1337,6 +1338,7 @@ export function Landing() {
               <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />{t('landing.hero.authBadges.0')}</span>
               <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.1')}</span>
               <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.2')}</span>
+              <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.3')}</span>
             </div>
           </div>
           {/* 十字准星 — 桌面端鼠标跟随的测量线 + 坐标读数（事件直写 --cx/--cy，见 onHeroMouseMove） */}

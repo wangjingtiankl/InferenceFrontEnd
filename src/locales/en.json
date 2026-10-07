@@ -1879,7 +1879,8 @@
       "authBadges": [
         "Your uploads stay yours",
         "OpenAI / Anthropic compatible",
-        "Data siloed per org"
+        "Data siloed per org",
+        "Weights on ModelScope? Paste a link to import"
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · L4 ×1",
@@ -1940,8 +1941,8 @@
       "eyebrow": "How it works · four steps",
       "title": "From weights to API, one loop.",
       "subtitle": "Every step visible in the console, every cost previewed before you order.",
-      "s1Title": "Upload & version",
-      "s1Desc": "Drop in weights — structure detected automatically, versions traceable anytime.",
+      "s1Title": "Upload or import",
+      "s1Desc": "Drop in weights, or paste a ModelScope link to import — structure detected automatically; pin to storage before training, versions traceable anytime.",
       "s2Title": "Detect & size",
       "s2Desc": "We detect VRAM needs and surface GPU options with cost previews.",
       "s3Title": "Deploy & call",
@@ -2001,8 +2002,8 @@
     },
     "faq": {
       "eyebrow": "FAQ · read before onboarding",
-      "title": "Six questions to ask before you integrate.",
-      "subtitle": "Billing, data boundaries, model support, weight portability, invoices — each answered in plain terms.",
+      "title": "Seven questions to ask before you integrate.",
+      "subtitle": "Billing, data boundaries, model support, weight import and portability, invoices — each answered in plain terms.",
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
@@ -2017,6 +2018,8 @@
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
       "a6": "Two ways to buy: curated catalog models bill per token (from ¥1.0/1M tokens, kept warm and instantly callable); a dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm.",
+      "q7": "My weights are on ModelScope — do I have to re-upload them?",
+      "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; pin the version to storage before training to copy them over, and nothing occupies your storage before that.",
       "verifyCompare": "Check the row-by-row comparison",
       "verifyDelivery": "See the private-deployment boundary",
       "verifyHow": "Walk the detection flow yourself",
