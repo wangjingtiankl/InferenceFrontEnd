@@ -51,6 +51,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     datasetOptions,
     modelOptions,
     versionOptions,
+    availableVersionCount,
     catalogTypes,
     filteredDatasets,
     recommendedForMethod,
@@ -182,7 +183,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                         <span className="text-xs text-enterprise-muted">{t('training.loadingVersions')}</span>
                       </div>
                     ) : versionOptions.length === 0 ? (
-                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">{t('training.form.noAvailableVersion')}</div>
+                      <div className="flex min-h-9 items-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg px-3 py-2 text-xs text-enterprise-muted">
+                        {availableVersionCount > 0 ? t('training.form.noEligibleBase') : t('training.form.noAvailableVersion')}
+                      </div>
                     ) : (
                       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.selectBaseVersion')}>
                         {versionOptions.map((v) => {

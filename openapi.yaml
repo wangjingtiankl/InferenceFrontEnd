@@ -3,7 +3,7 @@ info:
   title: InferenceAndTrain API
   version: 0.1.0
   description: |
-    Product API for InferenceAndTrain (SaasKit + 17 product modules).
+    Product API for InferenceAndTrain (SaasKit + product modules; see docs/module-manifest.json for the current set).
     Single source of truth for frontend. Generated from declarative routes in src/modules/*/module.ts + Zod schemas in service.ts.
     Framework modules (@saaskit/module-auth etc.) are summarized; product modules are exhaustive.
     See docs/api-contract.md for auth/org/error/state-machine semantics.
@@ -1058,10 +1058,14 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { versions: { type: array, items: { $ref: "#/components/schemas/ModelVersion" } } } } } } } }
     post:
       tags: [Models]
-      summary: Create version (validating) — provide manifestUri from artifact-storage
+      summary: "Create version — ADR-0045: tenant sessions may only produce fine_tune (LoRA adapter) versions via blobs (+parentVersionId); weight uploads and the manifestUri programmatic path are operator-only (403 model-registry.OPERATOR_ONLY)"
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, manifestUri], properties: { orgId: { type: string }, tag: { type: string }, manifestUri: { type: string }, lineageType: { type: string, enum: [upload, fine_tune] }, parentVersionId: { type: string } } } } } }
-      responses: { "201": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, tag: { type: string }, blobs: { type: array, minItems: 1, description: "direct-upload path — presigned-PUT'd blob refs (api-contract §7.1); presence switches the manifestUri branch off", items: { type: object, properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } }, manifestUri: { type: string, description: "legacy programmatic path — OPERATOR-ONLY since ADR-0045" }, lineageType: { type: string, enum: [upload, fine_tune], description: "tenant-allowed value is fine_tune only" }, parentVersionId: { type: string, description: "REQUIRED with lineageType fine_tune — the base version (same model, same org, available, carrying detectionResult); 422 model-registry.INVALID_BASE_VERSION otherwise" } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { version: { $ref: "#/components/schemas/ModelVersion" } } } } } }
+        "403": { description: "Non-operator session and the requested shape is a weight upload (blobs lineageType upload/absent, or the manifestUri path) — model-registry.OPERATOR_ONLY (ADR-0045)" }
+        "422": { description: "Adapter upload with an unusable base — model-registry.INVALID_BASE_VERSION (missing/cross-model/not-available/undetected parentVersionId)" }
+        "404": { description: "parentVersionId of a foreign org — model-registry.VERSION_NOT_FOUND (org-scoped not-found shape)" }
 
   /models/{modelId}/versions/{versionId}:
     get:
@@ -1468,10 +1472,11 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, required: [jobs, total], properties: { jobs: { type: array, items: { $ref: "#/components/schemas/TrainingJob" } }, total: { type: integer, description: "Count matching ?state= filter, not capped by limit" } } } } } } }
     post:
       tags: [Training]
-      summary: Submit training job (queued → provisioning...)
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }
+      summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" } } } } } }
       responses:
-        "201": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
+        "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
+        "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /training/jobs/{jobId}:

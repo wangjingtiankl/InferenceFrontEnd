@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-06
-verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
+last-verified: 2026-10-08
+verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
 agent-audience: contract
 paths-scope: backend
 ---
@@ -115,14 +115,15 @@ Gateway `POST /v1/*`:
 
 ### 4.2 Full code catalog (products — framework adds `auth.*`/`billing.*`/`core.*`)
 
-Full catalog lives once, in the backend copy (§4.2) — and that copy is the **superset**: 27 code rows versus the 16 this table used to carry, including every `eval.*` code. Do not maintain a second list here; `src/lib/error-taxonomy.ts` is this repo's single home for `code → kind/action/copy`, and it matches on the code leaf only.
+Full catalog lives once, in the backend copy (§4.2) — and that copy is the **superset**: it carries every `eval.*` code plus the ADR-0045 additions (`model-registry.INVALID_BASE_VERSION` + the now-operator-only weight-upload `OPERATOR_ONLY`, `training-lifecycle.METHOD_OUT_OF_SCOPE`/`BASE_MODEL_OUT_OF_SCOPE`, `deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE`). Do not maintain a second list here; `src/lib/error-taxonomy.ts` is this repo's single home for `code → kind/action/copy`, and it matches on the code leaf only.
 
-The two rows below are kept because they are console behavior the backend copy does not spell out:
+The rows below are kept because they are console behavior the backend copy does not spell out:
 
 | Code | Status | When | UI |
 |---|---|---|---|
 | `api-gateway.QUOTA_EXCEEDED` / `training-lifecycle.QUOTA_EXCEEDED` / `eval.QUOTA_EXCEEDED` (balance refusal) / `pool-management.RESERVATION_BALANCE_REFUSED` | 429 | consumption gate: overdue terms / receivables ≥ ¥500 / exhausted pool — refusal reason `balance` | "top up or settle outstanding invoice" copy; honor `Retry-After` |
 | `storage-billing.*` / `inference-billing.PRICING_NOT_FOUND` | 404 | priced catalog missing | contact ops |
+| `deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE` | failure detail (row `failed`) | deployed hub-linked version whose ModelScope repo is dead (ADR-0045: no OSS fallback — re-import is the fix) | `error-taxonomy` matches the code leaf and renders the remediation copy (`deployments.error.upstreamUnreachable`) — never string-match the message |
 
 ### 4.3 Rate limits & cold start
 
@@ -132,12 +133,12 @@ The two rows below are kept because they are console behavior the backend copy d
 ## 5. Domain models (wire → `components.schemas` in YAML)
 
 * **Model** `active|deprecated|deleted` — container, `defaultVersionId` nullable.
-* **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune`, `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
+* **ModelVersion** `validating|available|failed|deprecated|deleted`, `visibility private|public`, `lineageType upload|fine_tune|null` (null = pre-ADR-0045 rows), `parentVersionId` nullable (set on `fine_tune` adapters — they inherit the parent's `detectionResult` and land `available` in one call), `source upload|hub` (+ `hubRef` `{repoId}@{revision}` when hub), `manifestUri` = `models/{org}/{model}/{version}/manifest.json` (object storage), `detectionResult` nullable (see below).
 * **DetectionResult** `family` (`llama…other`), `architecture` nullable, `parameterCount` (B), `confidence high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`, `detectedVia` 1-5 (see `src/modules/model-detection/service.ts`).
 * **Deployment** `state` 9-state, `gpuType/gpuCount/tp/pp`, `runtimeConfig`, `pricing {pricePerSecondCny}`, `idleTimeoutSeconds` (default 300), `endpointUrl` null until `ready`.
 * **DeploymentPlan** from `POST /sizing/plan` → feed to `POST /deployments`.
 * **Dataset** `jsonl|csv|parquet|hf_dataset`, `schema.fields`, `rowCount`, `manifestUri`.
-* **TrainingJob** 10-state, `method sft|dpo|lora|qlora|full_ft|ppo`, `hyperparameters`, `gpuType/gpuCount`, `spec`, `outputVersionId` null until `completed`.
+* **TrainingJob** 10-state, `method sft|dpo|lora|qlora|full_ft|ppo` (wire enum kept for historical rows), `hyperparameters`, `gpuType/gpuCount`, `spec`, `outputVersionId` null until `completed`. **Submit accepts `lora|qlora` only, on bases with `parameterCount` ≤14 (billions — the `DetectionResult.parameterCount` unit; 7 means 7B) with a detection result (ADR-0045)** — anything else answers `400 training-lifecycle.METHOD_OUT_OF_SCOPE` / `training-lifecycle.BASE_MODEL_OUT_OF_SCOPE`; the console's method picker offers LoRA/QLoRA only.
 * **Checkpoint / Progress** `metrics {loss,…}`, `currentStep/totalSteps`.
 * All timestamps `ISO8601` strings (DB `Date` → wire `string`). IDs `ULID` (`@saaskit/shared`).
 
@@ -170,14 +171,15 @@ sequenceDiagram
   FE->>API: POST /artifacts/blobs/complete {sha256,size,originalPath} ?orgId=
   API-->>FE: {blobRef}
   FE->>API: POST /models {name} ?orgId= → {model}
-  FE->>API: POST /models/:modelId/versions {manifestUri, lineageType:upload} ?orgId= → {version: validating}
-  Note over API,REG: backend runs model-detection 5-level fallback → PATCH detectionResult, setVersionAvailable → available or failed
-  FE->>API: GET /models/:m/versions/:v?orgId= (poll until lifecycleState=available)
+  FE->>API: POST /models/:modelId/versions {blobs:[{sha256,size,originalPath}], lineageType:fine_tune, parentVersionId} ?orgId= → {version: available}
+  Note over API,REG: ADR-0045 — tenant create is the LoRA-adapter path ONLY (blobs + parentVersionId; the base must be same model/org, available, detected → 422 model-registry.INVALID_BASE_VERSION otherwise; foreign-org parent → 404). It lands `available` synchronously by INHERITING the base's detectionResult — no detection pass runs on adapter-only blobs.
+  FE->>API: GET /models/:m/versions/:v?orgId= (confirm; polling until available is only needed for hub-imported/operator-uploaded weights)
 ```
 
 * Compute `sha256` client-side (WebCrypto). `blobs/{sha256}` dedup — re-uploading same bytes is free (backend `complete` just increments refcount).
 * `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
-* `422 UNSUPPORTED_ARCHITECTURE` from detection → version `failed` with error; frontend surfaces `detectionResult.warnings`.
+* **ADR-0045 (2026-10-07): weight uploads are operator-only.** A tenant session committing `lineageType:upload`/absent via blobs, or the legacy `manifestUri` programmatic path, answers `403 model-registry.OPERATOR_ONLY` — hide/disable any "upload full model" affordance for tenants (`isOperator` is computed server-side; sending it from the client is ignored). Base weights enter via `POST /hub-import/models` (ModelScope public-repo link — the console's model-import page; there is no tenant weight upload anymore).
+* `422 UNSUPPORTED_ARCHITECTURE` from detection applies to hub/operator-imported weights only — the tenant adapter path never runs detection (it inherits the base's result).
 
 #### 7.1b Multipart upload (files ≥ multipart threshold — S3 single PUT caps at 5 GiB)
 
@@ -200,11 +202,11 @@ POST /sizing/plan {DetectionResult, catalog: GET /gpu/catalog?orgId= } → {Depl
 POST /deployments {modelId,versionId,name,plan} ?orgId= → {deployment: creating} // row only — bringUp is explicit
 PATCH /deployments/:id {action:"start"} ?orgId=   // drives provisioning → loading → ready
 GET /deployments/:id?orgId= (poll 3s until ready) // provisioning 30-120s, loading 20-60s
-POST /sizing/validate-override {gpuType,gpuCount} → 422 gpu-sizing.INSUFFICIENT_VRAM if too small
+POST /sizing/validate-override {gpuType,gpuCount} → {result:{valid:true,plan}} (re-planned — forward THIS plan to the purchase) | {valid:false,code,suggestions}; 422 gpu-sizing.INSUFFICIENT_VRAM if too small
 ```
 
 * `plan` is opaque — forward verbatim. Manual override must pass `validate-override` first.
-* **Billing fork (ADR-0041 two-track):** the console's deploy wizard branches on `billingChoice` — `reserved` → `POST /deployments/reserved {modelId,versionId,name,plan,duration,idempotencyKey}` (Track B prepaid dedicated endpoint: wallet debited **before** the row exists; the row lands `billingMode=prepaid` + `keepWarm` + `reservedUntil`; extend via `POST /deployments/:id/renew` — `duration` + `expectedReservedUntil` CAS, stale base answers `409`) vs `metered` → `POST /deployments` (card-hour paygo, ADR-0036 mechanics). Metered create is **operator-roster-gated** (ADR-0041 decision, landed): `POST /deployments` and `POST /deployments/serverless` answer `403 deployment-lifecycle.OPERATOR_ONLY` for non-operator sessions (empty roster fails closed), so the console reads `GET /deployments/metered-eligibility` → `{meteredCreateAllowed}` and hides the option instead of discovering it at submit — the wizard defaults to `reserved` and fails closed while the read is pending; `ServerlessEstimatePanel` hides its one-click deploy the same way. A 403 on a stale session (roster changed mid-flight) renders platform-operations-only guidance via the `deployments` error-taxonomy scope — no retry. `POST /deployments/serverless` (capacity-checked create — sold-out/unknown answers `200 {deploymentId:'pending'}` with a mapped status) is wrapped in `src/lib/resources/sizing.ts` and called by `ServerlessEstimatePanel`. Track A catalog inference needs no caller-owned deployment: warm catalog entries serve any funded tenant through the gateway (`GET /catalog`).
+* **Billing fork (ADR-0041 two-track):** the console's deploy wizard branches on `billingChoice` — `reserved` → `POST /deployments/reserved {modelId,versionId,name,plan,duration,idempotencyKey}` (Track B prepaid dedicated endpoint: wallet debited **before** the row exists; the ADR-0045 card-count override — 1–8 GPUs, single node — rides in `plan`: the wizard re-runs `validate-override` and purchases the returned re-planned plan, there is no top-level `gpuCount` field; the row lands `billingMode=prepaid` + `keepWarm` + `reservedUntil`; extend via `POST /deployments/:id/renew` — `duration` + `expectedReservedUntil` CAS, stale base answers `409`) vs `metered` → `POST /deployments` (card-hour paygo, ADR-0036 mechanics). Metered create is **operator-roster-gated** (ADR-0041 decision, landed): `POST /deployments` and `POST /deployments/serverless` answer `403 deployment-lifecycle.OPERATOR_ONLY` for non-operator sessions (empty roster fails closed), so the console reads `GET /deployments/metered-eligibility` → `{meteredCreateAllowed}` and hides the option instead of discovering it at submit — the wizard defaults to `reserved` and fails closed while the read is pending; `ServerlessEstimatePanel` hides its one-click deploy the same way. A 403 on a stale session (roster changed mid-flight) renders platform-operations-only guidance via the `deployments` error-taxonomy scope — no retry. `POST /deployments/serverless` (capacity-checked create — sold-out/unknown answers `200 {deploymentId:'pending'}` with a mapped status) is wrapped in `src/lib/resources/sizing.ts` and called by `ServerlessEstimatePanel`. Track A catalog inference needs no caller-owned deployment: warm catalog entries serve any funded tenant through the gateway (`GET /catalog`).
 
 ### 7.3 Inference (gateway, SSE, cold start)
 

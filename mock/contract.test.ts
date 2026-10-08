@@ -137,7 +137,7 @@ describe('model registry & gpu', () => {
     const jobs = await callAsync(db, 'GET', `/training/jobs?orgId=${ORG}&limit=1`, { cookie })
     const jPage = peelEnvelope<{ jobs: { state: string }[]; total: number }>(jobs.res.json())
     expect(jPage.jobs.length).toBe(1)
-    expect(jPage.total).toBe(3)
+    expect(jPage.total).toBe(4)
 
     // total honors the same ?state= filter — not the unfiltered org count.
     const failed = await callAsync(db, 'GET', `/training/jobs?orgId=${ORG}&state=failed`, { cookie })
@@ -154,7 +154,7 @@ describe('model registry & gpu', () => {
     const deps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&limit=1`, { cookie })
     const depPage = peelEnvelope<{ deployments: unknown[]; total: number }>(deps.res.json())
     expect(depPage.deployments.length).toBe(1)
-    expect(depPage.total).toBe(3)
+    expect(depPage.total).toBe(4)
   })
 
   it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb (tenant wire has no price fields)', async () => {
@@ -354,28 +354,52 @@ describe('upload flow', () => {
     expect(version?.detectionResult?.family).toBe('qwen')
   })
 
-  it('console blob body creates the version: manifestUri assembled server-side (dogfood #2)', async () => {
+  it('console adapter body creates the version: fine_tune + parentVersionId, inherited detection (ADR-0045)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const sha = 'c'.repeat(64)
     // The console uploads first (PUT + complete registers the blob)…
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 4096, refcount: 1, createdAt: new Date().toISOString() })
-    // …then sends exactly this body (ModelDetail.handleUploadAndCreate) — no manifestUri.
-    const created = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
+    // …then sends exactly this body (ModelDetail.handleUploadAdapter): the
+    // adapter version lands under the base model row, `available`, with the
+    // parent's detectionResult copied verbatim (detection cannot run on an
+    // adapter manifest) and parentVersionId persisted.
+    const created = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
       cookie,
-      body: { blobs: [{ sha256: sha, size: 4096, originalPath: 'weights.safetensors' }], tag: 'blob-v', lineageType: 'upload' },
+      body: {
+        blobs: [{ sha256: sha, size: 4096, originalPath: 'adapter.safetensors' }],
+        lineageType: 'fine_tune',
+        parentVersionId: 'ver_llamav100000000000000',
+        tag: 'lora-r8',
+      },
     })
     expect(created.res.statusCode).toBe(200)
-    const version = dig<{ versionNumber: number; manifestUri: string; lifecycleState: string }>(created.res.json(), 'version')
-    expect(version.versionNumber).toBe(3) // two seeded versions already exist
-    expect(version.manifestUri).toBe(`models/${ORG}/mdl_qwentest000000000000000/3/manifest.json`)
+    const version = dig<{ versionNumber: number; lifecycleState: string; lineageType: string; parentVersionId: string; detectionResult: { family: string; parameterCount: number } | null }>(created.res.json(), 'version')
     expect(version.lifecycleState).toBe('available')
+    expect(version.lineageType).toBe('fine_tune')
+    expect(version.parentVersionId).toBe('ver_llamav100000000000000')
+    const parent = db.versions.find((v) => v.id === 'ver_llamav100000000000000')!
+    expect(version.detectionResult).toEqual(parent.detectionResult)
+
+    // fine_tune without a parent → 422; a parent that is not an available,
+    // detected version of the same model → 422 (model-registry.INVALID_BASE_VERSION).
+    const noParent = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
+      cookie,
+      body: { blobs: [{ sha256: sha, size: 1, originalPath: 'a.safetensors' }], lineageType: 'fine_tune' },
+    })
+    expect(noParent.res.statusCode).toBe(422)
+    expect((noParent.res.json() as { error: { code: string } }).error.code).toBe('model-registry.INVALID_BASE_VERSION')
+    const badParent = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
+      cookie,
+      body: { blobs: [{ sha256: sha, size: 1, originalPath: 'a.safetensors' }], lineageType: 'fine_tune', parentVersionId: 'ver_qwenv10000000000000000' },
+    })
+    expect(badParent.res.statusCode).toBe(422)
 
     // Neither leg → 400; an unknown blob means the upload leg never ran → 404,
     // mirroring the backend's assemble-from-storage semantics.
-    const empty = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, { cookie, body: { tag: 'x' } })
+    const empty = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, { cookie, body: { tag: 'x' } })
     expect(empty.res.statusCode).toBe(400)
-    const missing = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
+    const missing = await callAsync(db, 'POST', `/models/mdl_llamademo0000000000000/versions?orgId=${ORG}`, {
       cookie,
       body: { blobs: [{ sha256: 'd'.repeat(64), size: 1, originalPath: 'w' }] },
     })

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-07
-verified-against: 0d495c361571ea1d99aca5d9c6c9d1fac220fc77
+last-verified: 2026-10-08
+verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
 agent-audience: context
 paths-scope: backend
 ---
@@ -9,7 +9,7 @@ paths-scope: backend
 
 ## Project Overview
 
-Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model upload/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
+Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model hub-import/versioning/detection (ADR-0045: weights enter only as ModelScope links; the only uploads are LoRA adapters + datasets) → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
 
 ## Development Commands
 
@@ -66,7 +66,7 @@ Browser :5173 --(Vite proxy 29 prefixes)--> Backend :3000 --(SaasKit control-pla
 
 **Envelope peeling:** Backend wraps `{data:T}` or `{success,data:T}` (sometimes nested); `{models:T[]}`-style keyed payloads are the endpoint's own shape, not an envelope. `src/lib/transport.ts` owns the ONE transform `apiFetch` runs: `peelEnvelope` strips standard `data` layers only — no key-name guessing (a heuristic peeler silently drops siblings and lets a new backend key flip a fetcher's return type). Each endpoint's post-envelope wire type is declared at the `apiFetch<T>` generic and unwrapped explicitly in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part `{job,progress,status}` returned whole).
 
-**Key flows:** Presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume → `POST /models/:id/versions`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator<SSEEvent>` — spec-level frames `{event,data,id?}` — with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
+**Key flows:** Hub import is the weights entry (`importFromHub` → `POST /hub-import/models` — the Models page's only create path, ADR-0045); presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume) now carries LoRA-adapter + dataset blobs → `POST /models/:id/versions {blobs, lineageType:'fine_tune', parentVersionId}` (adapter version inheriting the parent's detection, `ModelDetail`'s upload panel), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator<SSEEvent>` — spec-level frames `{event,data,id?}` — with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
 
 **State machines:** lifecycle enums, pollable/active/terminal sets and UI flow order live in `src/lib/states.ts` (pure leaf, no runtime imports) — pages, `src/types/api.ts` and `mock/db.ts` (type-only import) consume them; never re-declare a state set locally.
 
@@ -129,4 +129,4 @@ npx vitest run src/lib/transport.contract.test.ts
 pnpm typecheck && npx vitest run            # type + tests
 ```
 
-Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 19 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback.
+Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 20 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback.

@@ -1143,7 +1143,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create version (validating) — provide manifestUri from artifact-storage */
+        /** Create version — ADR-0045: tenant sessions may only produce fine_tune (LoRA adapter) versions via blobs (+parentVersionId); weight uploads and the manifestUri programmatic path are operator-only (403 model-registry.OPERATOR_ONLY) */
         post: {
             parameters: {
                 query?: never;
@@ -1156,17 +1156,28 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        orgId: string;
+                        orgId?: string;
                         tag?: string;
-                        manifestUri: string;
-                        /** @enum {string} */
+                        /** @description direct-upload path — presigned-PUT'd blob refs (api-contract §7.1); presence switches the manifestUri branch off */
+                        blobs?: {
+                            sha256?: string;
+                            size?: number;
+                            originalPath?: string;
+                        }[];
+                        /** @description legacy programmatic path — OPERATOR-ONLY since ADR-0045 */
+                        manifestUri?: string;
+                        /**
+                         * @description tenant-allowed value is fine_tune only
+                         * @enum {string}
+                         */
                         lineageType?: "upload" | "fine_tune";
+                        /** @description REQUIRED with lineageType fine_tune — the base version (same model, same org, available, carrying detectionResult); 422 model-registry.INVALID_BASE_VERSION otherwise */
                         parentVersionId?: string;
                     };
                 };
             };
             responses: {
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1175,6 +1186,27 @@ export interface paths {
                             version?: components["schemas"]["ModelVersion"];
                         };
                     };
+                };
+                /** @description Non-operator session and the requested shape is a weight upload (blobs lineageType upload/absent, or the manifestUri path) — model-registry.OPERATOR_ONLY (ADR-0045) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description parentVersionId of a foreign org — model-registry.VERSION_NOT_FOUND (org-scoped not-found shape) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Adapter upload with an unusable base — model-registry.INVALID_BASE_VERSION (missing/cross-model/not-available/undetected parentVersionId) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -2969,7 +3001,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Submit training job (queued → provisioning...) */
+        /** Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters */
         post: {
             parameters: {
                 query?: never;
@@ -2984,16 +3016,21 @@ export interface paths {
                         baseModelId: string;
                         baseVersionId: string;
                         datasetId: string;
-                        /** @enum {string} */
+                        /**
+                         * @description server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE
+                         * @enum {string}
+                         */
                         method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
                         hyperparameters?: Record<string, never>;
                         gpuType: string;
                         gpuCount: number;
+                        /** @description honest wall-clock estimate (ADR-0043), rides the acquire */
+                        expectedDurationSec?: number;
                     };
                 };
             };
             responses: {
-                201: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3001,6 +3038,15 @@ export interface paths {
                         "application/json": {
                             job?: components["schemas"]["TrainingJob"];
                         };
+                    };
+                };
+                /** @description Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
                 /** @description Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5) */

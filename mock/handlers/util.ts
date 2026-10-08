@@ -75,7 +75,9 @@ export function planFromDetection(detection: DetectionResultRow): { plan: Record
     plan: {
       gpuType: gpu.id,
       gpuCount,
-      tensorParallelSize: 1,
+      // ADR-0045 multi-GPU: vLLM spans the cards with TP — the topology the
+      // wizard surfaces (TP>1 renders in the plan summary).
+      tensorParallelSize: Math.max(1, gpuCount),
       pipelineParallelSize: 1,
       vramBreakdown: {
         weightsMb,
@@ -88,7 +90,7 @@ export function planFromDetection(detection: DetectionResultRow): { plan: Record
       },
       runtimeConfig: {
         runtime: 'vllm',
-        tensorParallelSize: 1,
+        tensorParallelSize: Math.max(1, gpuCount),
         pipelineParallelSize: 1,
         gpuMemoryUtilization: 0.9,
         extra: { maxModelLen: 8192 },

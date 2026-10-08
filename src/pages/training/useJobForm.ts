@@ -6,7 +6,7 @@ import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/mod
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
 import { useTranslation } from 'react-i18next'
 import type { TrainingJob, ModelVersion } from '@/types/api'
-import { FALLBACK_GPU_TYPES, RECOMMENDED_GPUS } from './constants'
+import { FALLBACK_GPU_TYPES, RECOMMENDED_GPUS, isTrainableBase } from './constants'
 import { SK } from '@/lib/storageKeys'
 
 export function useJobForm() {
@@ -15,7 +15,8 @@ export function useJobForm() {
   const [baseModelId, setBaseModelId] = useState('')
   const [baseVersionId, setBaseVersionId] = useState('')
   const [datasetId, setDatasetId] = useState('')
-  const [method, setMethod] = useState<TrainingJob['method']>('sft')
+  // ADR-0045: the picker offers LoRA/QLoRA only — lora is the default method.
+  const [method, setMethod] = useState<TrainingJob['method']>('lora')
   const [gpuType, setGpuType] = useState('A100-80G')
   const [gpuCount, setGpuCount] = useState<number | ''>(1)
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(() => {
@@ -55,9 +56,14 @@ export function useJobForm() {
 
   const datasetOptions = datasets.data?.datasets ?? []
   const modelOptions = modelsQ.data?.models ?? []
-  const versionOptions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
+  const availableVersions = ((versionsQ.data as unknown as ModelVersion[] | undefined) ?? []).filter(
     (v) => (v as unknown as Record<string, unknown>).lifecycleState === 'available',
   )
+  // ADR-0045 base admission: available AND detected ≤14B — missing detection
+  // hides the version (never guess). availableVersionCount keeps the raw
+  // available count so the form can distinguish "no versions at all" from
+  // "versions exist but none in training scope".
+  const versionOptions = availableVersions.filter((v) => isTrainableBase((v as unknown as Record<string, unknown>).detectionResult))
 
   const catalogTypes = useMemo((): Array<{ name: string; vramGb?: number }> => {
     // Canonical catalog entries from @/lib/resources/gpu — the tenant catalog
@@ -89,7 +95,6 @@ export function useJobForm() {
     if (isRecommendedGpu) {
       if (method === 'qlora' && gpuType === 'T4-16G') return t('training.recommend.t4Qlora')
       if (method === 'qlora') return t('training.recommend.qloraLow')
-      if (method === 'sft' && gpuType.startsWith('A100')) return t('training.recommend.sftLarge')
       if (method === 'lora') return t('training.recommend.loraLight')
       return t('training.recommend.matched')
     }
@@ -120,6 +125,7 @@ export function useJobForm() {
     datasetOptions,
     modelOptions,
     versionOptions,
+    availableVersionCount: availableVersions.length,
     catalogTypes,
     filteredDatasets,
     recommendedForMethod,

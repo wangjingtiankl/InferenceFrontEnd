@@ -308,6 +308,36 @@ export function seedDb(now: () => number = Date.now): Db {
       createdAt: iso(t - 864e5 - 600_000),
       updatedAt: iso(t - 864e5),
     },
+    {
+      // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
+      // is gone; the detail page renders the remediation copy, never a retry.
+      id: 'dep_deadlink000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionId: 'ver_hubv1pinned00000000',
+      name: 'hub-dead-link',
+      state: 'failed',
+      gpuType: 'A100-40G',
+      gpuCount: 1,
+      runtimeConfig: { runtime: 'vllm' },
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
+      failure: {
+        code: 'deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE',
+        cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)',
+        logTail: '[nodeagent] resolving hub repo…\n[nodeagent] upstream 404 — repo deleted or renamed',
+      },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1pinned00000000)', at: iso(t - 3 * 3600_000) },
+        { kind: 'deployments.deployment.failed', cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)', at: iso(t - 2 * 3600_000) },
+      ],
+      stateChangedAt: t - 2 * 3600_000,
+      createdAt: iso(t - 3 * 3600_000),
+      updatedAt: iso(t - 2 * 3600_000),
+    },
   ]
   db.deployments.push(...deployments)
 
@@ -399,6 +429,28 @@ export function seedDb(now: () => number = Date.now): Db {
       stateChangedAt: t - 2 * 864e5,
       createdAt: iso(t - 2 * 864e5 - 600_000),
       updatedAt: iso(t - 2 * 864e5),
+    },
+    {
+      // Pre-ADR-0045 history: the form offers lora/qlora only, but past rows may
+      // carry out-of-scope methods — the list renders their labels verbatim.
+      id: 'job_fullft00000000000000',
+      orgId: 'org_acme000000000000000000',
+      baseModelId: 'mdl_qwentest000000000000000',
+      baseVersionId: 'ver_qwenv10000000000000000',
+      datasetId: 'ds_sftdemo000000000000000',
+      method: 'full_ft',
+      hyperparameters: { epochs: 1, lr: 2e-5, batchSize: 4 },
+      gpuType: 'A100-80G',
+      gpuCount: 2,
+      state: 'completed',
+      spec: { framework: 'torchtune', maxSteps: 500 },
+      outputVersionId: null,
+      resumeCount: 0,
+      oom: false,
+      progressStep: 500,
+      stateChangedAt: t - 4 * 864e5,
+      createdAt: iso(t - 4 * 864e5 - 600_000),
+      updatedAt: iso(t - 4 * 864e5),
     },
   ]
   db.jobs.push(...jobs)

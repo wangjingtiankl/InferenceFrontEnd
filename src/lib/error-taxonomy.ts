@@ -94,6 +94,13 @@ function leafMatches(code: string, leaf: string): boolean {
 // matched by code rules, no namespace to guard.
 const SYNTHETIC_CODE = /^http\.\d+$/i
 
+/** True for the ADR-0045 dead-upstream-link failure code — surfaces that render
+ *  a raw failure record (deployment timeline) use the remediation copy instead
+ *  of `code: cause`. Same leaf contract as the message rules above. */
+export function isUpstreamUnreachableCode(code: string): boolean {
+  return leafMatches(code, 'UPSTREAM_MODEL_UNREACHABLE')
+}
+
 // Namespace guard for message rules: a namespaced code must carry the family's
 // namespace; a bare leaf defers family disambiguation to the caller's scope —
 // as does a synthetic transport code (it carries no wire namespace at all).
@@ -277,6 +284,10 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // the option via GET /deployments/metered-eligibility, so this copy only
     // surfaces for stale sessions (roster changed mid-flight) — no retry.
     { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly', en: 'This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.' } },
+    // ADR-0045: weights live on ModelScope — a deleted/unreachable upstream
+    // repo is terminal and user-fixable (fix the repo or re-import), so the
+    // copy names the remediation instead of a retry.
+    { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable', en: 'The model link is no longer reachable — fix the repo on ModelScope or re-import it.' } },
   ],
 }
 

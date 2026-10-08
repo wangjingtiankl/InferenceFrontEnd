@@ -37,7 +37,7 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
-const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'sft', gpuType: 'A100-80G', gpuCount: 2 }
+const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora', gpuType: 'A100-80G', gpuCount: 2 }
 
 function setup() {
   const qc = makeQueryClient()

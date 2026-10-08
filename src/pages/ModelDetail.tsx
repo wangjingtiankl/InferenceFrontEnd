@@ -5,14 +5,14 @@ import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, createModelVersion } from '@/lib/resources/models'
+import { modelsKeys, fetchModel, fetchModelVersions, fetchModelVersion, createAdapterVersion } from '@/lib/resources/models'
 import { pinVersion } from '@/lib/resources/hubImport'
 import { uploadBlob, UploadError } from '@/lib/upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Loader2, X, ChevronDown, ChevronLeft } from '@/components/ui/icon'
-import { Input, Label } from '@/components/ui/input'
+import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge, type BadgeVariant } from '@/components/ui/badge'
 import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell, BlueprintGrid, BlueprintGridCell } from '@/components/blueprint'
@@ -25,7 +25,7 @@ import { ListError, EmptyState } from '@/components/ui/list-row'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/components/ui/toast'
-import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale, formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
@@ -40,7 +40,7 @@ export function ModelDetail() {
   const { toast } = useToast()
 
   const [files, setFiles] = useState<File[]>([])
-  const [manifestUri, setManifestUri] = useState('')
+  const [parentVersionId, setParentVersionId] = useState('')
   const [tag, setTag] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
@@ -49,7 +49,6 @@ export function ModelDetail() {
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [tagFilter, setTagFilter] = useState('')
   const [uploadPct, setUploadPct] = useState<number | null>(null)
-  const [hubHintDismissed, setHubHintDismissed] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const uploadAbortRef = useRef<AbortController | null>(null)
 
@@ -132,12 +131,19 @@ export function ModelDetail() {
 
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
 
-  const totalFileBytes = files.reduce((sum, f) => sum + f.size, 0)
+  // Adapter bases (ADR-0045): this model's available versions carrying a
+  // detectionResult — the backend requires an available, detected parent.
+  const baseCandidates = versions.filter((v) => v.lifecycleState === 'available' && v.detectionResult)
+
   // Upload progress / validation status stays visible even when the form is collapsed.
   const hasUploadActivity = busy || progress !== null || uploadPct !== null || msg !== null || err !== null || createdVersionId !== null
 
-  async function handleUploadAndCreate() {
+  async function handleUploadAdapter() {
     if (!files.length || !modelId || !activeOrgId) return
+    if (!parentVersionId) {
+      setErr(t('modelDetail.adapter.pickBase'))
+      return
+    }
     setBusy(true)
     setErr(null)
     setMsg(null)
@@ -160,13 +166,14 @@ export function ModelDetail() {
       }
       setUploadPct(null)
 
-      // Real backend assembles the manifest server-side from the uploaded blob
-      // list — clients cannot mint a manifestUri before the version id exists.
-      // An explicit manifestUri is only for pre-staged manifests.
-      const explicitUri = manifestUri.trim()
-      const created = await createModelVersion(activeOrgId, modelId, explicitUri
-        ? { manifestUri: explicitUri, tag: tag || undefined, lineageType: 'upload' }
-        : { blobs, tag: tag || undefined, lineageType: 'upload' })
+      // ADR-0045 adapter path: fine_tune + parentVersionId — the backend copies
+      // the parent's detectionResult and lands the version `available` under
+      // this model row (adapter manifests cannot run detection).
+      const created = await createAdapterVersion(activeOrgId, modelId, {
+        blobs,
+        parentVersionId,
+        tag: tag || undefined,
+      })
       if (!created?.id) throw new Error(t('modelDetail.uploadFailed.createFailed'))
       setCreatedVersionId(created.id)
       setMsg(t('modelDetail.progress.versionCreated'))
@@ -324,7 +331,22 @@ export function ModelDetail() {
       header: t('modelDetail.versions.table.lineage'),
       headerClassName: 'hidden lg:table-cell',
       cellClassName: 'hidden whitespace-nowrap font-mono lg:table-cell',
-      cell: (v) => v.lineageType ?? '—',
+      // ADR-0045 lineage badge — fine_tune rows are BYO adapters mounted on a
+      // base version (tooltip names the parent), everything else is base weights.
+      cell: (v) =>
+        v.lineageType === 'fine_tune' ? (
+          <Badge
+            variant="info"
+            className="font-mono text-xs tabular-nums"
+            title={t('modelDetail.versions.lineageAdapterTip', { parent: v.parentVersionId ? shortId(v.parentVersionId) : '—' })}
+          >
+            {t('modelDetail.versions.lineageAdapter')}
+          </Badge>
+        ) : (
+          <Badge variant="secondary" className="font-mono text-xs tabular-nums" title={t('modelDetail.versions.lineageBaseTip')}>
+            {t('modelDetail.versions.lineageBase')}
+          </Badge>
+        ),
     },
     {
       id: 'created',
@@ -416,7 +438,7 @@ export function ModelDetail() {
               aria-expanded={createOpen}
               aria-controls="model-version-create"
             >
-              {createOpen ? t('modelDetail.createVersion.collapse') : t('modelDetail.createVersion.expand')}
+              {createOpen ? t('modelDetail.adapter.collapse') : t('modelDetail.adapter.expand')}
               <ChevronDown className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${createOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </Button>
           </div>
@@ -436,8 +458,8 @@ export function ModelDetail() {
 
           <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard
-              title={t('modelDetail.createVersion.title')}
-              subtitle={t('modelDetail.createVersion.subtitle')}
+              title={t('modelDetail.adapter.title')}
+              subtitle={t('modelDetail.adapter.subtitle')}
               className="rounded-none border-0 shadow-none"
               padded={false}
             >
@@ -447,76 +469,64 @@ export function ModelDetail() {
                 <>
                 <div className="grid gap-4 md:grid-cols-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="weight-file" className="text-xs tabular-nums">
-                      {t('modelDetail.createVersion.weightLabel')}
+                    <Label htmlFor="adapter-file" className="text-xs tabular-nums">
+                      {t('modelDetail.adapter.fileLabel')}
                     </Label>
                     <Input
-                      id="weight-file"
+                      id="adapter-file"
                       type="file"
-                      accept=".bin,.safetensors,.json,.pt,.gguf"
+                      accept=".safetensors,.bin,.pt,.json"
                       multiple
-                      aria-describedby="weight-help"
-                      onChange={(e) => {
-                        setFiles(e.target.files ? Array.from(e.target.files) : [])
-                        setHubHintDismissed(false)
-                      }}
+                      aria-describedby="adapter-help"
+                      onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p id="weight-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
-                      {t('modelDetail.createVersion.weightHelp')}
-                    </p>
-                    {totalFileBytes > 10 * 1024 ** 3 && !hubHintDismissed && (
-                      <p className="flex items-start gap-1 text-xs tabular-nums leading-4 text-enterprise-muted">
-                        <span className="min-w-0 flex-1">{t('modelDetail.createVersion.hubImportHint')}</span>
-                        <IconButton
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 w-6 shrink-0 text-enterprise-muted hover:bg-enterprise-raised"
-                          aria-label={t('common.close')}
-                          onClick={() => setHubHintDismissed(true)}
-                        >
-                          <X className="h-3 w-3" aria-hidden="true" />
-                        </IconButton>
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="manifest-uri" className="text-xs tabular-nums">
-                      {t('modelDetail.createVersion.manifestLabel')}
-                    </Label>
-                    <Input
-                      id="manifest-uri"
-                      value={manifestUri}
-                      onChange={(e) => setManifestUri(e.target.value)}
-                      placeholder={t('modelDetail.createVersion.manifestPlaceholder')}
-                      className="rounded-none font-mono text-xs tabular-nums"
-                      aria-describedby="manifest-help"
-                    />
-                    <p id="manifest-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
-                      {t('modelDetail.createVersion.manifestHelp')}
+                    <p id="adapter-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
+                      {t('modelDetail.adapter.fileHelp')}
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="tag-input" className="text-xs tabular-nums">
-                      {t('modelDetail.createVersion.tagLabel')}
+                    <Label htmlFor="adapter-base" className="text-xs tabular-nums">
+                      {t('modelDetail.adapter.baseLabel')}
+                    </Label>
+                    <Select
+                      id="adapter-base"
+                      value={parentVersionId}
+                      onChange={(e) => setParentVersionId(e.target.value)}
+                      aria-describedby="adapter-base-help"
+                      className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
+                    >
+                      <option value="">{t('modelDetail.adapter.basePlaceholder')}</option>
+                      {baseCandidates.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {shortId(v.id)}{v.tag ? ` · ${v.tag}` : ''}
+                        </option>
+                      ))}
+                    </Select>
+                    <p id="adapter-base-help" className="text-xs tabular-nums leading-none text-enterprise-muted">
+                      {t('modelDetail.adapter.baseHelp')}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="adapter-tag" className="text-xs tabular-nums">
+                      {t('modelDetail.adapter.tagLabel')}
                     </Label>
                     <Input
-                      id="tag-input"
+                      id="adapter-tag"
                       value={tag}
                       onChange={(e) => setTag(e.target.value)}
-                      placeholder={t('modelDetail.createVersion.tagPlaceholder')}
+                      placeholder={t('modelDetail.adapter.tagPlaceholder')}
                       className="rounded-none font-mono text-xs tabular-nums"
                     />
-                    <p className="text-xs tabular-nums leading-none text-enterprise-muted">{t('modelDetail.createVersion.tagHelp')}</p>
+                    <p className="text-xs tabular-nums leading-none text-enterprise-muted">{t('modelDetail.adapter.tagHelp')}</p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button onClick={handleUploadAndCreate} loading={busy} disabled={!files.length} className="rounded-full">
-                    {t('modelDetail.createVersion.upload')}
+                  <Button onClick={handleUploadAdapter} loading={busy} disabled={!files.length || !parentVersionId} className="rounded-full">
+                    {t('modelDetail.adapter.submit')}
                   </Button>
-                  <span className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.createVersion.hint')}</span>
+                  <span className="text-xs tabular-nums text-enterprise-muted">{t('modelDetail.adapter.hint')}</span>
                 </div>
                 </>
                 ) : null}
@@ -644,17 +654,12 @@ export function ModelDetail() {
                     illustration="models"
                     title={t('modelDetail.versions.emptyNoVersions')}
                     action={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 rounded-full px-5 text-sm font-medium"
-                        onClick={() => {
-                          setCreateOpen(true)
-                          window.setTimeout(() => document.getElementById('weight-file')?.focus(), 50)
-                        }}
+                      <Link
+                        to="/models"
+                        className="inline-flex min-h-11 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                       >
-                        {t('modelDetail.versions.uploadFirst')}
-                      </Button>
+                        {t('modelDetail.versions.goImport')}
+                      </Link>
                     }
                   />
                 ) : filteredVersions.length === 0 ? (

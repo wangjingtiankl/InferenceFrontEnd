@@ -5,7 +5,7 @@ import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { modelsKeys, fetchModels, createModel } from '@/lib/resources/models'
+import { modelsKeys, fetchModels } from '@/lib/resources/models'
 import { importFromHub } from '@/lib/resources/hubImport'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -31,50 +31,22 @@ export function Models() {
   const orgGuard = useOrgGuard({ titleKey: 'models.noOrg.title', descKey: 'models.noOrg.desc', illustration: 'models', className: 'm-4' })
   const qc = useQueryClient()
   const { toast } = useToast()
-  const [name, setName] = useState('')
-  const [desc, setDesc] = useState('')
-  const [err, setErr] = useState<string | null>(null)
   const [hubSource, setHubSource] = useState('')
   const [hubName, setHubName] = useState('')
+  const [hubTag, setHubTag] = useState('')
   const [hubResult, setHubResult] = useState<HubImportResult | null>(null)
   const [hubErr, setHubErr] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
 
   const list = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
-  const create = useOrgMutation(
-    (orgId) => {
-      const payload: { name: string; description?: string } = { name: name.trim() }
-      const trimmedDesc = desc.trim()
-      if (trimmedDesc) payload.description = trimmedDesc
-      return createModel(orgId, payload)
-    },
-    {
-      onSuccess: () => {
-        const createdName = name.trim()
-        setName('')
-        setDesc('')
-        setErr(null)
-        setFormOpen(false)
-        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
-        toast({ variant: 'success', title: t('models.create.successTitle'), description: createdName })
-      },
-      onError: (e: unknown) => {
-        const msg = formatApiError(e, t('models.create.failed'))
-        setErr(msg)
-        toast({ variant: 'error', title: t('models.create.failedTitle'), description: msg })
-      },
-    },
-  )
-
-  const createErrorFromMutation = create.isError ? formatApiError(create.error, t('models.create.failed')) : null
-  const errorMessage = err ?? createErrorFromMutation
-
   const hubImport = useOrgMutation(
     (orgId) => {
-      const payload: { source: string; name?: string } = { source: hubSource.trim() }
+      const payload: { source: string; name?: string; tag?: string } = { source: hubSource.trim() }
       const trimmedName = hubName.trim()
       if (trimmedName) payload.name = trimmedName
+      const trimmedTag = hubTag.trim()
+      if (trimmedTag) payload.tag = trimmedTag
       return importFromHub(orgId, payload)
     },
     {
@@ -82,6 +54,7 @@ export function Models() {
         setHubResult(data)
         setHubSource('')
         setHubName('')
+        setHubTag('')
         setHubErr(null)
         void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('models.hubImport.successTitle'), description: data.model.name })
@@ -97,7 +70,7 @@ export function Models() {
   const models = list.data?.models ?? []
   const count = list.data?.total ?? models.length
 
-  // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
+  // 列表为主任务：导入面板默认收起；空列表时自动展开给出明显入口
   useEffect(() => {
     if (list.isSuccess && count === 0) setFormOpen(true)
   }, [list.isSuccess, count])
@@ -186,7 +159,7 @@ export function Models() {
   return (
     <BlueprintShell>
       <div className="space-y-0">
-        {/* header — title + count badge + create toggle */}
+        {/* header — title + count badge + import toggle */}
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader
             titleKey="models.title"
@@ -205,7 +178,7 @@ export function Models() {
                   aria-controls="models-create-panel"
                   className="shrink-0 gap-1.5"
                 >
-                  {formOpen ? t('models.create.collapse') : t('models.createModel')}
+                  {formOpen ? t('models.hubImport.collapse') : t('models.importModel')}
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${formOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -216,68 +189,10 @@ export function Models() {
           />
         </div>
 
-        {/* create / hub import — collapsible panel between header and list */}
+        {/* import — the only create path (ADR-0045: weights enter as ModelScope links);
+            collapsible panel between header and list */}
         {formOpen ? (
           <BlueprintGrid id="models-create-panel" cols={1} className="gap-px bg-enterprise-border">
-            <BlueprintGridCell className="bg-enterprise-surface p-4">
-              <div className="space-y-1">
-                <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.create.title')}</h2>
-                <p className="text-xs tabular-nums text-enterprise-muted">{t('models.create.desc')}</p>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (!name.trim()) return
-                  create.mutate()
-                }}
-                className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-              >
-                <div className="space-y-1.5">
-                  <Label htmlFor="model-name">{t('models.create.nameLabel')}</Label>
-                  <Input
-                    id="model-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('models.create.namePlaceholder')}
-                    required
-                    maxLength={200}
-                    className="rounded-none"
-                  />
-                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">
-                    {t('models.create.nameHint')}
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="model-desc">{t('models.create.descLabel')}</Label>
-                  <Input
-                    id="model-desc"
-                    value={desc}
-                    onChange={(e) => setDesc(e.target.value)}
-                    placeholder={t('models.create.descPlaceholder')}
-                    className="rounded-none"
-                  />
-                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
-                </div>
-                {/* 隐形占位使按钮与输入框顶/底对齐（label 16px + hint 12px） */}
-                <div className="space-y-1.5">
-                  <span className="hidden h-4 sm:block" aria-hidden="true" />
-                  <Button type="submit" loading={create.isPending} disabled={!name.trim()} className="h-10 w-full rounded-full sm:w-auto">
-                    {t('models.create.submit')}
-                  </Button>
-                  <span className="hidden h-3 sm:block" aria-hidden="true" />
-                </div>
-              </form>
-              {errorMessage && <ListError message={errorMessage} className="mt-3" />}
-            </BlueprintGridCell>
-
-            <BlueprintGridCell className="bg-enterprise-bg px-4 py-2">
-              <div className="flex items-center gap-3" aria-hidden="true">
-                <span className="h-px flex-1 bg-enterprise-border" />
-                <span className="text-xs text-enterprise-muted">{t('models.create.orDivider')}</span>
-                <span className="h-px flex-1 bg-enterprise-border" />
-              </div>
-            </BlueprintGridCell>
-
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.hubImport.title')}</h2>
@@ -289,7 +204,7 @@ export function Models() {
                   if (!hubSource.trim()) return
                   hubImport.mutate()
                 }}
-                className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                className="mt-4 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
               >
                 <div className="space-y-1.5">
                   <Label htmlFor="hub-source">{t('models.hubImport.sourceLabel')}</Label>
@@ -314,8 +229,20 @@ export function Models() {
                     placeholder={t('models.hubImport.namePlaceholder')}
                     className="rounded-none"
                   />
-                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.create.optionalHint')}</span>
+                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.hubImport.optionalHint')}</span>
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="hub-tag">{t('models.hubImport.tagLabel')}</Label>
+                  <Input
+                    id="hub-tag"
+                    value={hubTag}
+                    onChange={(e) => setHubTag(e.target.value)}
+                    placeholder={t('models.hubImport.tagPlaceholder')}
+                    className="rounded-none"
+                  />
+                  <span className="block text-xs tabular-nums leading-none text-enterprise-muted">{t('models.hubImport.optionalHint')}</span>
+                </div>
+                {/* 隐形占位使按钮与输入框顶/底对齐（label 16px + hint 12px） */}
                 <div className="space-y-1.5">
                   <span className="hidden h-4 sm:block" aria-hidden="true" />
                   <Button type="submit" loading={hubImport.isPending} disabled={!hubSource.trim()} className="h-10 w-full rounded-full sm:w-auto">
@@ -369,13 +296,13 @@ export function Models() {
                 onClick={() => {
                   setFormOpen(true)
                   window.setTimeout(() => {
-                    const el = document.getElementById('model-name') as HTMLInputElement | null
+                    const el = document.getElementById('hub-source') as HTMLInputElement | null
                     el?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
                     el?.focus()
                   }, 60)
                 }}
               >
-                {t('models.createFirst')}
+                {t('models.importFirst')}
               </Button>
             }
           />

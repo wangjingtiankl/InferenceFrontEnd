@@ -208,9 +208,11 @@ export function useDeployWizard() {
       if (!plan) throw new Error(t('deployments.error.needPlan'))
       // Real backend requires the full plan (vramBreakdown + runtimeConfig);
       // a bare {gpuType, gpuCount} body is a 400. Manual GPU overrides must go
-      // through /sizing/validate-override first — do that here when they diverge.
+      // through /sizing/validate-override first — do that here whenever the
+      // selection diverges from the validated plan (type OR card count, so the
+      // multi-GPU stepper's choice reaches the purchase body, ADR-0045).
       let effectivePlan = plan
-      if (gpuType && gpuType !== plan.gpuType) {
+      if (gpuType && (gpuType !== plan.gpuType || gpuCount !== plan.gpuCount)) {
         const [version, gpuCatalog] = await Promise.all([
           fetchModelVersion(orgId, modelId, versionId),
           fetchGpuCatalogObject(orgId),

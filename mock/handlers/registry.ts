@@ -175,6 +175,25 @@ export const registryRoutes: Route[] = [
       const siblings = ctx.db.versions.filter((v) => v.modelId === model.id)
       const versionNumber = siblings.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1
       const now = isoNow(ctx.db.now)
+      // ADR-0045 adapter path (mirrors backend T1): fine_tune versions are BYO
+      // LoRA adapters — they require an available, detected parent of THIS
+      // model and inherit its detectionResult verbatim (adapter manifests hold
+      // only safetensors, detection cannot run on them). The manifest/upload
+      // machinery itself stays — operator-only on the real backend.
+      let detection = detectFromName(model.name)
+      const parentVersionId = typeof b.parentVersionId === 'string' ? b.parentVersionId : null
+      if (b.lineageType === 'fine_tune') {
+        if (!parentVersionId) {
+          fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'fine_tune versions require parentVersionId')
+          return
+        }
+        const parent = ctx.db.versions.find((v) => v.id === parentVersionId && v.modelId === model.id && v.orgId === org.orgId)
+        if (!parent || parent.lifecycleState !== 'available' || parent.detectionResult == null) {
+          fail(ctx, 422, 'model-registry.INVALID_BASE_VERSION', 'parentVersionId must resolve to an available, detected version of this model')
+          return
+        }
+        detection = parent.detectionResult
+      }
       // Detection runs synchronously (composition with detectionDeps): version is
       // born `available` with detectionResult filled, per the real module.
       const version: ModelVersionRow = {
@@ -186,10 +205,10 @@ export const registryRoutes: Route[] = [
         lifecycleState: 'available',
         visibility: 'private',
         manifestUri: explicitUri ?? `models/${org.orgId}/${model.id}/${versionNumber}/manifest.json`,
-        detectionResult: detectFromName(model.name),
+        detectionResult: detection,
         lineageType: b.lineageType === 'fine_tune' ? 'fine_tune' : 'upload',
         parentModelId: typeof b.parentModelId === 'string' ? b.parentModelId : null,
-        parentVersionId: typeof b.parentVersionId === 'string' ? b.parentVersionId : null,
+        parentVersionId,
         sourceJobId: typeof b.sourceJobId === 'string' ? b.sourceJobId : null,
         createdAt: now,
         updatedAt: now,
@@ -627,12 +646,13 @@ export const registryRoutes: Route[] = [
       }))
       const offerings: Record<string, unknown> = {}
       for (const g of ctx.db.gpuTypes) {
-        offerings[g.id] = [
-          {
-            spec: { id: g.id, name: g.id, vramGb: Math.round(g.vramMb / 1024) },
-            preemptible: false,
-          },
-        ]
+        const entries: Array<Record<string, unknown>> = [{ spec: { id: g.id, name: g.id, vramGb: Math.round(g.vramMb / 1024) }, preemptible: false }]
+        // ADR-0045 multi-GPU fixture: the H20 fleet stocks an 8-card chassis —
+        // a second offering per gpuType is how a multi-card formation shows up.
+        if (g.id === 'H20-96G') {
+          entries.push({ spec: { id: g.id, name: `${g.id} 8-card`, vramGb: Math.round(g.vramMb / 1024) }, preemptible: false })
+        }
+        offerings[g.id] = entries
       }
       ok(ctx, 200, { catalog: { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) } })
     },

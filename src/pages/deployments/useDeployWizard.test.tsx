@@ -13,7 +13,7 @@ import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush } from '../t
 import { useDeployWizard } from './useDeployWizard'
 import { fetchModelVersion } from '@/lib/resources/models'
 import { fetchGpuCatalogObject } from '@/lib/resources/gpu'
-import { planSizing, fetchMonthlyQuote } from '@/lib/resources/sizing'
+import { planSizing, fetchMonthlyQuote, validateOverride } from '@/lib/resources/sizing'
 import { createDeployment, startDeployment, fetchMeteredEligibility } from '@/lib/resources/deployments'
 import { purchaseReservedDeployment } from '@/lib/resources/catalog'
 import { ApiError } from '@/lib/api'
@@ -209,6 +209,45 @@ describe('useDeployWizard', () => {
     expect(result.current.deployErr).toBe('This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.')
     expect(startDeployment).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'deployments.toast.deployFailedTitle' }))
+  })
+
+  it('gpuCount diverging from the plan re-validates and the override plan reaches the reserved purchase body (ADR-0045)', async () => {
+    const PLAN4 = { ...PLAN, gpuCount: 4, tensorParallelSize: 4 }
+    vi.mocked(purchaseReservedDeployment).mockResolvedValue({ deployment: { id: 'dep-1', state: 'creating' } } as never)
+    vi.mocked(startDeployment).mockResolvedValue({} as never)
+    vi.mocked(validateOverride).mockResolvedValue({ valid: true, plan: PLAN4 } as never)
+    const { result } = await reachStep4()
+
+    // the multi-GPU stepper picks 4 against the validated plan's 2
+    act(() => {
+      result.current.setGpuCount(4)
+    })
+    await act(async () => {
+      await result.current.create.mutateAsync()
+    })
+
+    expect(validateOverride).toHaveBeenCalledWith(ORG.id, {
+      detection: VERSION_WITH_DETECTION.detectionResult,
+      gpuCatalog: { gpus: [] },
+      overrides: { gpuType: 'A100-80G', gpuCount: 4 },
+    })
+    // the stepper's card count (via the re-validated plan) is what gets purchased
+    expect(purchaseReservedDeployment).toHaveBeenCalledWith(ORG.id, expect.objectContaining({ plan: PLAN4 }))
+    expect(startDeployment).toHaveBeenCalledWith(ORG.id, 'dep-1')
+    expect(result.current.deployErr).toBeNull()
+  })
+
+  it('an on-plan purchase never re-validates (straight reserved purchase)', async () => {
+    vi.mocked(purchaseReservedDeployment).mockResolvedValue({ deployment: { id: 'dep-1', state: 'creating' } } as never)
+    vi.mocked(startDeployment).mockResolvedValue({} as never)
+    const { result } = await reachStep4()
+
+    await act(async () => {
+      await result.current.create.mutateAsync()
+    })
+
+    expect(validateOverride).not.toHaveBeenCalled()
+    expect(purchaseReservedDeployment).toHaveBeenCalledWith(ORG.id, expect.objectContaining({ plan: PLAN }))
   })
 
   it('create blocks without a plan', async () => {

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
 import { QuoteForm } from './QuoteForm'
+import { CARD_COUNTS, interconnectForGpuType, planTopology } from './constants'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
 
@@ -277,9 +278,7 @@ function StepSizing({ w }: { w: DeployWizard }) {
           {plan ? (
             <div className="space-y-2 rounded-none border border-enterprise-border bg-enterprise-surface p-4">
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-enterprise-text">
-                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />{plan.gpuType}×{plan.gpuCount}</span>
-                <span className="text-enterprise-muted">tp:{plan.tensorParallelSize}</span>
-                <span className="text-enterprise-muted">pp:{plan.pipelineParallelSize}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />{planTopology(plan)}</span>
                 <span className="text-enterprise-muted" aria-hidden="true">·</span>
                 <span>{plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}</span>
                 <span className="rounded-full bg-enterprise-success px-2 py-0.5 font-mono text-xs font-semibold text-white">{t('deployments.sizing.validated')}</span>
@@ -309,13 +308,40 @@ function StepSizing({ w }: { w: DeployWizard }) {
               <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuTypeHint')}</span>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="sizing-gpuCount">{t('deployments.fields.gpuCount')}</Label>
-              <Select id="sizing-gpuCount" value={String(gpuCount)} onChange={(e) => setGpuCount(Number(e.target.value))} disabled={!canShowStep3}>
-                {[1, 2, 4, 8].map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </Select>
+              <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('deployments.fields.gpuCount')}</span>
+              <div className="flex flex-wrap gap-1" role="group" aria-label={t('deployments.aria.gpuCount')}>
+                {CARD_COUNTS.map((n) => {
+                  const isSelected = gpuCount === n
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setGpuCount(n)}
+                      aria-pressed={isSelected}
+                      disabled={!canShowStep3}
+                      className={`inline-flex min-h-7 items-center justify-center rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:border-enterprise-dim hover:bg-enterprise-raised hover:text-enterprise-text'}`}
+                    >
+                      {n}
+                    </button>
+                  )
+                })}
+              </div>
               <span className="block text-xs leading-none text-enterprise-muted">{t('deployments.fields.gpuCountHint')}</span>
+              {gpuCount > 1 ? (
+                <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.sizing.multiCardFirstLoad')}</span>
+              ) : null}
+              {(() => {
+                // ADR-0045 decision 5 — interconnect is a frontend label matched
+                // on the gpuType; multi-card PCIe pays real TP throughput.
+                const ic = interconnectForGpuType(effectiveGpuType)
+                if (!ic) return null
+                return (
+                  <span className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-enterprise-muted">
+                    <Badge variant="secondary" className="font-mono text-xs uppercase">{ic === 'nvlink' ? 'NVLink' : 'PCIe'}</Badge>
+                    {ic === 'pcie' && gpuCount > 1 ? <span>{t('deployments.sizing.pcieWarning')}</span> : null}
+                  </span>
+                )
+              })()}
             </div>
           </div>
 
@@ -401,7 +427,7 @@ function StepDeployConfig({ w, list }: { w: DeployWizard; list: DeploymentsList[
           <div className="flex items-center gap-2 rounded-none border border-enterprise-border bg-enterprise-surface px-3 py-2.5 font-mono text-xs">
             <span className="inline-flex items-center gap-1.5 truncate">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-              <span className="truncate">{plan ? `${plan.gpuType}×${plan.gpuCount} · TP:${plan.tensorParallelSize} PP:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
+              <span className="truncate">{plan ? `${planTopology(plan)} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}` : `${effectiveGpuType || '—'}×${gpuCount} · ${t('deployments.deploy.manual')}`}</span>
             </span>
             <Button
               size="sm"
@@ -505,7 +531,7 @@ export function DeployWizardSteps({ w, list }: { w: DeployWizard; list: Deployme
   const versionTag = selectedVersion ? String((selectedVersion as unknown as Record<string, unknown>).tag ?? '') : ''
   const versionSummary = versionId.trim() ? `${shortId(versionId)}${versionTag ? ` · ${versionTag}` : ''}` : undefined
   const planSummary = plan
-    ? `${plan.gpuType}×${plan.gpuCount} · tp:${plan.tensorParallelSize} pp:${plan.pipelineParallelSize} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}`
+    ? `${planTopology(plan)} · ${plan.costPreview?.hourlyCostCny != null ? formatPrice(Number(plan.costPreview.hourlyCostCny), { per: 'h', locale }) : '—'}`
     : undefined
   const createdName = create.isSuccess
     ? String((create.data as unknown as Record<string, unknown> | undefined)?.name ?? '')

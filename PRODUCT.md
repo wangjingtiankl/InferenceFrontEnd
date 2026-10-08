@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-06
-verified-against: 5eff48eb2440395da5efdb55e9e6c6a08ab38a29
+last-verified: 2026-10-08
+verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
 agent-audience: context
 ---
 
@@ -18,7 +18,7 @@ web
 
 **Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 17-route console:
 
-- **ML / platform engineers** — model upload/versioning, detection (14 families), sizing & deploy planning, autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
+- **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), sizing & deploy planning, autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
 - **Researchers / fine-tuners** — datasets (`jsonl|csv|parquet|hf_dataset`), training jobs (10-state `queued → provisioning → initializing → running → checkpointing → finalizing → completed` + `cancelling/cancelled/failed`), derived versions (`lineageType: upload|fine_tune`).
 - **Ops / org admins** — org switcher (`ACTIVE_ORG_KEY` in localStorage, `?orgId=` on every org-scoped call), API keys (`sk-*` Bearer for `/v1/*`), billing rollups (hourly, `metering.queryUsage`), observability, health probes.
 
@@ -30,7 +30,7 @@ Hybrid note: architecture confirms `product` register with a brand-grade landing
 
 **Togence console — own the full LLM lifecycle in one place.** Backend is the SaasKit control-plane (`F:/InferenceAndTrain` — HttpOnly cookie auth, org-scoped `WHERE org_id=$1` isolation), reached over the same-origin Vite proxy; `AGENTS.md` §Architecture & Data Flow owns the prefix list and the dual-auth rule, `frontend-contract.md` owns the wire. The frontend itself is read-heavy, org-isolated and SSE-streaming.
 
-Job to be done: take a local weight folder to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Upload is content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions`); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
+Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Weights import from the hub (`POST /hub-import/models`, ADR-0045); uploads (LoRA adapters, datasets) are content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions` as `fine_tune` under a base version); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
 **Success = model live in <2 min, endpoint returns tokens.** `POST /deployments` → poll `provisioning→ready` (BlobCache 1.1s hit path) → `gatewayFetch('/v1/chat/completions', key, {model: deployment.name, stream:true})` → streamed deltas in Playground. Everything else (datasets, jobs, billing rollups) is the return path that produces a new `ModelVersion` (`outputVersionId`) re-deployable at 1.1s.
 

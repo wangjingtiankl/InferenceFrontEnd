@@ -29,10 +29,6 @@ export async function fetchModel(orgId: string, modelId: string): Promise<Model>
   return (await apiFetch<{ model: Model }>(`/models/${modelId}`, { orgId })).model
 }
 
-export async function createModel(orgId: string, payload: { name: string; description?: string }): Promise<Model> {
-  return (await apiFetch<{ model: Model }>('/models', { method: 'POST', orgId, body: JSON.stringify(payload) })).model
-}
-
 export async function fetchModelVersions(orgId: string, modelId: string): Promise<ModelVersion[]> {
   return (await apiFetch<{ versions: ModelVersion[] }>(`/models/${modelId}/versions`, { orgId })).versions
 }
@@ -41,16 +37,33 @@ export async function fetchModelVersion(orgId: string, modelId: string, versionI
   return (await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions/${versionId}`, { orgId })).version
 }
 
-// POST /models/:m/versions — body is either {manifestUri, tag?, lineageType?} for
-// pre-staged manifests or {blobs, tag?, lineageType?} (backend assembles the manifest).
-export async function createModelVersion(
+// BYO-adapter version create (ADR-0045): the only tenant blobs path left on
+// POST /models/:m/versions. The adapter version lands `available` under the
+// BASE model row with the parent's detectionResult copied by the backend
+// (adapter manifests hold only safetensors — detection cannot run on them).
+// Weight-file/manifest creation is operator-only now (403
+// model-registry.OPERATOR_ONLY) and has no console caller.
+export type AdapterVersionInput = {
+  blobs: Array<{ sha256: string; size: number; originalPath: string }>
+  /** Parent = an `available` version of THIS model carrying a detectionResult. */
+  parentVersionId: string
+  tag?: string
+}
+
+export async function createAdapterVersion(
   orgId: string,
   modelId: string,
-  payload: Record<string, unknown>,
+  input: AdapterVersionInput,
 ): Promise<ModelVersion> {
+  const body: Record<string, unknown> = {
+    blobs: input.blobs,
+    lineageType: 'fine_tune',
+    parentVersionId: input.parentVersionId,
+  }
+  if (input.tag) body.tag = input.tag
   return (await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions`, {
     method: 'POST',
     orgId,
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   })).version
 }

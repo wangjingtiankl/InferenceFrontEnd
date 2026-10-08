@@ -3,7 +3,7 @@
 // and the single rendering convention (formatApiError semantics).
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
-import { classifyCode, explainError } from '@/lib/error-taxonomy'
+import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import { humanizeAuthError } from '@/lib/authErrors'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
@@ -145,6 +145,23 @@ describe('error taxonomy — deployments family', () => {
       'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN: boom',
     )
   })
+
+  it('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE maps to the ADR-0045 remediation copy', () => {
+    // ADR-0045: weights live on ModelScope — a dead link is terminal and
+    // user-fixable, so the copy names the remediation, never a retry.
+    const x = explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb', t })
+    expect(x.message).toBe('«deployments.error.upstreamUnreachable»')
+    expect(explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb' }).message).toBe(
+      'The model link is no longer reachable — fix the repo on ModelScope or re-import it.',
+    )
+    // the timeline predicate matches the same leaf contract — full code, bare
+    // leaf, case-insensitive — and nothing else
+    expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
+    expect(isUpstreamUnreachableCode('upstream_model_unreachable')).toBe(true)
+    expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE_SOON')).toBe(false)
+    expect(isUpstreamUnreachableCode('RUNTIME_LOAD_FAILED')).toBe(false)
+    expect(isUpstreamUnreachableCode('')).toBe(false)
+  })
 })
 
 describe('error taxonomy — inference family', () => {
@@ -265,6 +282,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'invoices.errors.tradeNotConfirmed',
     'invoices.errors.alreadyRequested',
     'deployments.error.operatorOnly',
+    'deployments.error.upstreamUnreachable',
   ]
 
   it('every mapped key resolves in both locales', () => {

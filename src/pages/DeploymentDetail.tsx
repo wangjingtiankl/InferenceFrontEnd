@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
+import { isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
 import { renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/catalog'
@@ -178,9 +179,15 @@ export function DeploymentDetail() {
   const isPolling = isDeploymentPollable(d.state)
   const activeState = d.state
 
-  // formatApiError-style "code: message" from the timeline failure record, when present.
+  // formatApiError-style "code: message" from the timeline failure record, when
+  // present — except the ADR-0045 dead-upstream-link code, which renders the
+  // remediation copy (fix the repo on ModelScope or re-import) instead.
   const failure = timelineQ.data?.failure
-  const failureText = failure ? [failure.code, failure.cause].filter(Boolean).join(': ') : ''
+  const failureText = failure
+    ? isUpstreamUnreachableCode(failure.code ?? '')
+      ? t('deployments.error.upstreamUnreachable')
+      : [failure.code, failure.cause].filter(Boolean).join(': ')
+    : ''
   const parallelValue =
     d.tensorParallelSize == null && d.pipelineParallelSize == null
       ? '—'
