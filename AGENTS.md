@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-08
-verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
+verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
 agent-audience: context
 paths-scope: backend
 ---
@@ -17,7 +17,7 @@ Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packa
 
 ```bash
 corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, 29 prefixes → :3000
+pnpm dev                         # Vite :5173, /api + /health /ready → :3000
 pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
 pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
@@ -28,11 +28,11 @@ pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
 pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + vitest + sync:openapi:check (needs ../InferenceAndTrain)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves all 29 prefixes
-# in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
+# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves the /api
+# namespace (+ /health /ready) in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
 ```
 
-**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (same-origin via the proxy; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000) + `VITE_DEMO` (`"true"` prefills mock demo creds on /login — never set on a real-backend build) + `SOURCE_COMMIT` (compose/build ARG → vite `__BUILD_ID__`: console footer + client-event reports). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
+**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (API origin/base only — same-origin via the proxy; the transport appends `/api`; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000) + `VITE_DEMO` (`"true"` prefills mock demo creds on /login — never set on a real-backend build) + `SOURCE_COMMIT` (compose/build ARG → vite `__BUILD_ID__`: console footer + client-event reports). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
 
 **Docker:** `docker compose up --build` → frontend `4173:80`, backend external via `BACKEND_UPSTREAM` (default `backend:3000`, resolved per request so the backend may start after the frontend; `host.docker.internal:3000` when the host runs `pnpm dev`). `docs/deploy.md` owns the topology and the two silent traps — `proxy_buffering off` (SSE stalls without it) and the shipped CSP (`script-src 'self'` requires `public/theme-init.js` to stay external; `connect-src 'self'` + `CSP_CONNECT_SRC` must list any cross-origin API or presigned-storage origin or uploads break) — **read it before editing `nginx.conf`/`docker-compose.yml`**, and mirror any new route prefix in both.
 
@@ -54,11 +54,11 @@ Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy 29 prefixes)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
-         --(Bearer sk-* /v1/* via gatewayFetch)--> Gateway SSE
+Browser :5173 --(Vite proxy /api + /health /ready)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
+         --(Bearer sk-* /api/v1/* via gatewayFetch)--> Gateway SSE
 ```
 
-**Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id.
+**Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id. Call-site paths stay unprefixed — `buildUrl` joins `VITE_API_BASE` + `/api` once (`/models` → `/api/models` on the wire); the only root-level endpoints are the `/health` `/ready` probes, which skip the prefix.
 
 **State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `togence:active-org`, gateway `sk-*` keys (sessionStorage `togence:api-key:{orgId}`, explicit-Save/create only, never on run), `togence:mpu:*`. All persisted keys are registered in `src/lib/storageKeys.ts` (tenant/prefs retention split + `migrateLegacyStorage` version seam). TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
 
@@ -72,7 +72,7 @@ Browser :5173 --(Vite proxy 29 prefixes)--> Backend :3000 --(SaasKit control-pla
 
 ## Key Files & Directories
 
-Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the 29 proxy prefixes are authoritative in `vite.config.ts` (mirrored in `nginx.conf`) — enumerate them from the config, not from any doc.
+Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the proxy surface is just `/api` + root probes `/health` `/ready` in `vite.config.ts` (mirrored in `nginx.conf`).
 
 ## Code Conventions
 
@@ -90,7 +90,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 **Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. Mirror proxy prefixes in `vite.config.ts` + `nginx.conf` when adding routes.
+**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. New API routes need no proxy work — everything under `/api` is already covered; a new page path must never collide with `/api`.
 
 **Boundaries (verifiable):**
 - Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.

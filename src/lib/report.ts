@@ -31,8 +31,11 @@
  */
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
 
+// Same VITE_API_BASE env read as api.ts (this module cannot import it —
+// api.ts imports reportError). The transport appends '/api'; the beacon is
+// a raw fetch/sendBeacon so it joins the namespace itself.
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
-const ENDPOINT = `${API_BASE}/observability/client-events`
+const ENDPOINT = `${API_BASE}/api/observability/client-events`
 // Read lazily (not a module-level const) so tests can pin VITE_MOCK via
 // vi.stubEnv — a static import would capture the ambient local .env instead.
 function mockEnabled(): boolean {

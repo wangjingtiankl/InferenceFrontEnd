@@ -1,5 +1,7 @@
 // Mock API middleware — mounted inside Vite's dev/preview server before the
-// proxy, so with VITE_MOCK=true the 29 API prefixes never reach :3000.
+// proxy, so with VITE_MOCK=true /api/* (plus the root /health /ready probes)
+// never reach :3000. No console page path collides with /api, so there is no
+// Accept-header disambiguation here — the route registry below stays unprefixed.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { matchRoute, parseCookies, readBody, fail, json, type Ctx, type Route } from './router.js'
@@ -12,25 +14,14 @@ import { acquisitionRoutes } from './handlers/acquisition.js'
 import { announcementsRoutes } from './handlers/announcements.js'
 import { gatewayRoutes } from './handlers/gateway.js'
 
-export const API_PREFIXES = [
-  '/auth', '/orgs', '/billing', '/orders', '/balances', '/acquisition', '/audit', '/notifications', '/api-keys', '/webhooks',
-  '/health', '/ready', '/models', '/deployments', '/training', '/eval', '/datasets', '/gpu',
-  '/sizing', '/dispatch', '/pool', '/queue', '/v1', '/observability',
-  '/artifacts', '/hub-import', '/catalog', '/announcements', '/admin',
-] as const
-
 const BLOB_PREFIX = '/__mock/blob/'
 const BLOB_PART_PREFIX = '/__mock/blob-part/'
 
 function isApiPath(pathname: string): boolean {
   if (pathname.startsWith(BLOB_PREFIX) || pathname.startsWith(BLOB_PART_PREFIX)) return true
-  return (API_PREFIXES as readonly string[]).some((p) => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(`${p}?`))
-}
-
-function isDocumentNavigation(req: IncomingMessage): boolean {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return false
-  const accept = req.headers.accept
-  return typeof accept === 'string' && accept.includes('text/html')
+  // All CP API lives under /api (backend basePath); /health /ready are the
+  // core probes left at root.
+  return pathname === '/api' || pathname.startsWith('/api/') || pathname === '/health' || pathname === '/ready'
 }
 
 export type MockMiddleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
@@ -43,7 +34,7 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
     const url = new URL(req.url ?? '/', 'http://mock.local')
     const pathname = url.pathname
 
-    if (!isApiPath(pathname) || isDocumentNavigation(req)) {
+    if (!isApiPath(pathname)) {
       next()
       return
     }
@@ -61,7 +52,10 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
       }
 
       const method = (req.method ?? 'GET').toUpperCase()
-      const match = matchRoute(routes, method, pathname)
+      // Strip the /api namespace — the route registry mirrors the backend's
+      // unprefixed module paths; /health /ready arrive already at root.
+      const routePath = pathname === '/api' ? '/' : pathname.startsWith('/api/') ? pathname.slice('/api'.length) : pathname
+      const match = matchRoute(routes, method, routePath)
       if (!match) {
         json(resToCtx(req, res, url), 404, { success: false, error: { code: 'core.NOT_FOUND', message: `No mock route for ${method} ${pathname}` } })
         return
@@ -87,7 +81,7 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
 
       // requestIdMiddleware parity: every /v1/* response carries x-request-id,
       // and gateway errors echo it back as error.request_id.
-      const requestId = pathname.startsWith('/v1/')
+      const requestId = routePath.startsWith('/v1/')
         ? `req_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`
         : undefined
       if (requestId) res.setHeader('x-request-id', requestId)
@@ -96,7 +90,7 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
         req,
         res,
         method,
-        path: pathname,
+        path: routePath,
         query: url.searchParams,
         params: match.params,
         body,

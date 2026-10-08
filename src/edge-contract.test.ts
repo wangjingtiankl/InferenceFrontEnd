@@ -8,6 +8,9 @@
 //
 // nginx.conf is the prod edge for the console container; vite.config.ts holds
 // the authoritative dev proxy table — they must not drift from each other.
+// Since the API namespace migration the whole CP API lives under /api
+// (backend basePath); /health /ready are root probes. No page path collides
+// with an API prefix anymore, so no Accept-header disambiguation survives.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,22 +18,10 @@ import { join } from 'node:path'
 const NGINX = readFileSync(join(import.meta.dirname, '../nginx.conf'), 'utf8')
 const VITE = readFileSync(join(import.meta.dirname, '../vite.config.ts'), 'utf8')
 
-/** Prefixes the console actually calls — the incident-driven floor. */
-const REQUIRED_PREFIXES = [
-  'auth',
-  'orgs',
-  'billing',
-  'balances',
-  'models',
-  'deployments',
-  'sizing',
-  'gpu',
-  'pool',
-  'training',
-  'eval',
-  'observability',
-  'v1',
-]
+/** Prefixes the console actually calls — the incident-driven floor. After the
+ *  namespace migration that floor is exactly the /api namespace plus the two
+ *  root probes; the module routes (/models, /v1/*, …) all live under it. */
+const REQUIRED_PREFIXES = ['api', 'health', 'ready']
 
 /** The alternation out of `location ~ ^/(a|b|c)(?:/|$)`. */
 function nginxApiPrefixes(): Set<string> {
@@ -82,11 +73,16 @@ describe('nginx API proxy table', () => {
     ).toEqual([])
   })
 
-  it('keeps the Accept: text/html → index.html discriminator (vite bypassHtml parity)', () => {
+  it('proxies exactly the /api namespace + root probes — page paths stay on the SPA', () => {
+    // A stray re-added prefix (e.g. 'models') would swallow the console page
+    // of the same name; a dropped one would leak API calls into the fallback.
+    expect([...proxied].sort()).toEqual(['api', 'health', 'ready'])
     const api = locationBlocks(NGINX).find((b) => b.match.startsWith('~ ^/('))
     expect(api).toBeDefined()
-    expect(api!.body).toContain('text/html')
-    expect(api!.body).toContain('/index.html')
+    // No Accept: text/html → index.html disambiguation survives: no page path
+    // collides with an API prefix anymore.
+    expect(api!.body).not.toContain('text/html')
+    expect(api!.body).not.toContain('index.html')
   })
 })
 

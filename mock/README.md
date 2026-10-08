@@ -1,12 +1,12 @@
 ---
 last-verified: 2026-10-08
-verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
+verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
 agent-audience: context
 ---
 
 # Mock API — backend-less development
 
-Full in-process backend mock mounted by a Vite plugin (`mock/index.ts`). With it enabled, **every page, button and flow of the console works with zero real backend**: login/register, org switcher, model import from the hub + adapter uploads (presigned PUT), deployments with a live state machine, datasets/training with progress, billing, observability, and `/v1/*` SSE inference including cold-start and rate-limit behavior.
+Full in-process backend mock mounted by a Vite plugin (`mock/index.ts`). With it enabled, **every page, button and flow of the console works with zero real backend**: login/register, org switcher, model import from the hub + adapter uploads (presigned PUT), deployments with a live state machine, datasets/training with progress, billing, observability, and `/v1/*` SSE inference including cold-start and rate-limit behavior. It answers the whole `/api` namespace (matching the backend's `basePath`) plus the root probes `/health` `/ready` — the route registry itself stays unprefixed, the middleware strips `/api` before matching.
 
 ## Enable / disable
 
@@ -58,7 +58,7 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 - `/v1/messages` non-stream is Anthropic-shaped; its **stream leg forwards OpenAI `chat.chunk` frames** like the real backend (`translateResponse` only runs non-stream) — no `message_start`/`content_block_delta` events exist on the wire.
 - State machines: deployment 9-state (§6.1) and training 10-state (§6.2) per `frontend-contract.md`, with compressed dwell times (`mock/db.ts:TIMINGS`); every deployment row — paygo creates included — carries the ADR-0041 billing surface `billingMode`/`keepWarm`/`reservedUntil` (backend `deploymentSchema` requires them); versions validate `validating→available` in 6s with detection filled.
 - Org isolation: cross-org reads return 404 with the domain code, same as missing.
-- Auth: every non-public prefix requires a live session cookie — an anonymous call answers `401 auth.UNAUTHENTICATED` (the real backend's `requireUser`), enforced once at the middleware gate, not per handler. Carve-outs: `/ready` `/health`, `/auth/*`, `GET /announcements` (the landing page reads it pre-auth), and `/v1/*` (Bearer `sk-*` only — the cookie is never consulted). The `/__mock/blob*` sinks stay cookie-less: they are the presigned-PUT legs.
+- Auth: every non-public route requires a live session cookie — an anonymous call answers `401 auth.UNAUTHENTICATED` (the real backend's `requireUser`), enforced once at the middleware gate, not per handler. Carve-outs (registry paths, after the `/api` strip): `/ready` `/health`, `/auth/*`, `GET /announcements` (the landing page reads it pre-auth), and `/v1/*` (Bearer `sk-*` only — the cookie is never consulted). The `/__mock/blob*` sinks stay cookie-less: they are the presigned-PUT legs.
 - Version create (`POST /models/:m/versions`) implements the ADR-0045 tenant surface: `{blobs:[{sha256,size,originalPath}], lineageType:'fine_tune', parentVersionId}` — the manifest is assembled server-side at `models/{org}/{model}/{n}/manifest.json`, an unknown blob answers `404 artifact-storage.BLOB_NOT_FOUND` (the upload's PUT/complete leg never ran), and the parent is validated like the real backend (missing / cross-model / not `available` / undetected → `422 model-registry.INVALID_BASE_VERSION`); the adapter inherits the parent's `detectionResult` and lands `available`. The `{manifestUri}` weight-upload path is operator-only upstream and not modeled here.
 - Wallet ledger credits carry a reconciliation `kind` — `topup` (paid wallet funding), `order-payment` (contract receipt), `grant` (promotional) — so the console can render 赠送/回款 instead of reading every credit as 充值 (additive field; rows without it fall back to the plain credit label).
 - Contract orders: no `plan`/`reservationId` — the backend's order schema carries neither. Inference billing lines accept `kind: request|occupancy_cycle|media_job`.
@@ -82,7 +82,7 @@ Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` mat
 ```
 mock/
 ├── index.ts            Vite plugin (configureServer + configurePreviewServer), banner
-├── server.ts           middleware: prefix gating, SPA passthrough, sessions, blob sink, 404s
+├── server.ts           middleware: /api gating + prefix strip, SPA passthrough, sessions, blob sink, 404s
 ├── router.ts           method+pattern router, ok()/fail() envelopes, SSE writer, cookies
 ├── db.ts               entity types, GPU catalog, TIMINGS, in-memory Db
 ├── machines.ts         deployment/training/eval/version tick functions (pure, testable)

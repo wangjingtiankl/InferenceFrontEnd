@@ -2,7 +2,16 @@ import type { ErrorEnvelope, GatewayError } from '@/types/api'
 import { peelEnvelope } from '@/lib/transport'
 import { reportError } from '@/lib/report'
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
+// Backend serves every module route under the /api namespace
+// (createServer({ basePath: '/api' })) — the join happens here, once, so
+// call-site literals stay unprefixed (apiFetch('/models') → /api/models).
+// VITE_API_BASE is the API origin/base only ('' = same-origin via proxy).
+const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '') + '/api'
+
+// /health and /ready are core probes mounted at ROOT — the only endpoints
+// outside the /api namespace (vite/nginx proxy them bare). Callers pass them
+// unprefixed and they stay unprefixed on the wire.
+const ROOT_PROBE_PATHS = new Set(['/health', '/ready'])
 
 export class ApiError extends Error {
   code: string
@@ -73,7 +82,7 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
   if (/^(https?:)?\/\//i.test(path)) {
     throw new Error(`buildUrl: relative resource paths only — refusing absolute URL target "${path}"`)
   }
-  const url = `${API_BASE}${path}`
+  const url = `${ROOT_PROBE_PATHS.has(path) ? '' : API_BASE}${path}`
   if (!params) return url
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {

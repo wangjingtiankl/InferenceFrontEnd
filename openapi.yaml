@@ -869,7 +869,7 @@ paths:
   # Phone-OTP is the ONLY auth on this deployment: the email routes below
   # answer 403 auth.FORBIDDEN unless the operator sets AUTH_EMAIL_AUTH_ENABLED.
   # The phone flow is: send-code → register-or-login (either mints the session).
-  /auth/phone/send-code:
+  /api/auth/phone/send-code:
     post:
       tags: [Auth]
       security: []
@@ -879,7 +879,7 @@ paths:
         "200": { description: code sent, content: { application/json: { schema: { type: object, properties: { phone: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
         "429": { $ref: "#/components/responses/RateLimited" }
         "501": { description: "auth.SMS_NOT_CONFIGURED — no SMS provider wired on this deployment" }
-  /auth/phone/register:
+  /api/auth/phone/register:
     post:
       tags: [Auth]
       security: []
@@ -889,7 +889,7 @@ paths:
         "201": { description: user created; Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "429": { $ref: "#/components/responses/RateLimited" }
-  /auth/phone/login:
+  /api/auth/phone/login:
     post:
       tags: [Auth]
       security: []
@@ -899,40 +899,40 @@ paths:
         "200": { description: Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "429": { $ref: "#/components/responses/RateLimited" }
-  /auth/phone/verify:
+  /api/auth/phone/verify:
     post:
       tags: [Auth]
       security: []
       summary: Verify a phone OTP without starting a session (pre-bind check)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string } } } } } }
       responses: { "200": { description: verification result }, "429": { $ref: "#/components/responses/RateLimited" } }
-  /auth/phone/bind:
+  /api/auth/phone/bind:
     post:
       tags: [Auth]
       security: [cookieAuth: []]
       summary: Bind a verified phone to the session user
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [phone, code], properties: { phone: { type: string }, code: { type: string } } } } } }
       responses: { "200": { description: updated user, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
-  /auth/register:
+  /api/auth/register:
     post:
       tags: [Auth]
       security: []
       summary: "Email register — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string, format: email }, password: { type: string, minLength: 8 }, name: { type: string } } } } } }
       responses: { "201": { description: user created }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
-  /auth/login:
+  /api/auth/login:
     post:
       tags: [Auth]
       security: []
       summary: "Email login — 403 auth.FORBIDDEN unless AUTH_EMAIL_AUTH_ENABLED (phone-only deployment)"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } } }
       responses: { "200": { description: sets Set-Cookie session, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { description: "auth.FORBIDDEN — email auth gated off on this deployment" } }
-  /auth/refresh:
+  /api/auth/refresh:
     post:
       tags: [Auth]
       summary: Rotate the session cookie (sliding renewal)
       responses: { "200": { description: refreshed Set-Cookie }, "401": { $ref: "#/components/responses/Unauthorized" } }
-  /auth/sessions:
+  /api/auth/sessions:
     get:
       tags: [Auth]
       security: [cookieAuth: []]
@@ -943,20 +943,20 @@ paths:
       security: [cookieAuth: []]
       summary: Revoke every session except the current one ("sign out all devices")
       responses: { "200": { description: revoked } }
-  /auth/sessions/{jti}:
+  /api/auth/sessions/{jti}:
     delete:
       tags: [Auth]
       security: [cookieAuth: []]
       summary: Revoke one session by jti
       parameters: [{ name: jti, in: path, required: true, schema: { type: string } }]
       responses: { "200": { description: revoked }, "404": { $ref: "#/components/responses/NotFound" } }
-  /auth/logout:
+  /api/auth/logout:
     post:
       tags: [Auth]
       security: [cookieAuth: []]
       summary: Logout
       responses: { "200": { description: cleared } }
-  /auth/me:
+  /api/auth/me:
     get:
       tags: [Auth]
       security: [cookieAuth: []]
@@ -964,7 +964,7 @@ paths:
       responses: { "200": { description: session user, content: { application/json: { schema: { type: object, properties: { user: { type: object } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
 
   # ── Org (SaasKit) ──
-  /orgs:
+  /api/orgs:
     get:
       tags: [Org]
       summary: List my orgs
@@ -974,7 +974,7 @@ paths:
       summary: Create org
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, slug: { type: string } } } } } }
       responses: { "201": { description: org } }
-  /orgs/{id}:
+  /api/orgs/{id}:
     get:
       tags: [Org]
       summary: Get org
@@ -991,7 +991,7 @@ paths:
       summary: "Delete org — drains first: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; cascade revokes API keys, soft-deletes models/versions, deletes manifest objects"
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { "200": { description: deleted }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
-  /orgs/{orgId}/members:
+  /api/orgs/{orgId}/members:
     get:
       tags: [Org]
       summary: List org members
@@ -1003,7 +1003,7 @@ paths:
       parameters: [{ name: orgId, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { userId: { type: string }, role: { type: string, enum: [admin, member] } } } } } }
       responses: { "201": { description: member added }, "403": { description: "org-guard.FORBIDDEN" } }
-  /orgs/{orgId}/members/{userId}:
+  /api/orgs/{orgId}/members/{userId}:
     delete:
       tags: [Org]
       summary: Remove member (owner/admin only)
@@ -1011,7 +1011,7 @@ paths:
       responses: { "200": { description: removed }, "403": { description: "org-guard.FORBIDDEN" }, "404": { $ref: "#/components/responses/NotFound" } }
 
   # ── API Keys (SaasKit) ──
-  /api-keys:
+  /api/api-keys:
     get:
       tags: [Auth]
       summary: List API keys (org-scoped)
@@ -1025,7 +1025,7 @@ paths:
       responses: { "201": { description: key with plaintext } }
 
   # ── Models ──
-  /models:
+  /api/models:
     get:
       tags: [Models]
       summary: List models (total = full org-scoped count, independent of limit)
@@ -1038,7 +1038,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 200 }, description: { type: string } } } } } }
       responses: { "201": { description: created, content: { application/json: { schema: { type: object, properties: { model: { $ref: "#/components/schemas/Model" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" } }
 
-  /models/{modelId}:
+  /api/models/{modelId}:
     get:
       tags: [Models]
       summary: Get model
@@ -1050,7 +1050,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
-  /models/{modelId}/versions:
+  /api/models/{modelId}/versions:
     get:
       tags: [Models]
       summary: List versions of a model
@@ -1067,7 +1067,7 @@ paths:
         "422": { description: "Adapter upload with an unusable base — model-registry.INVALID_BASE_VERSION (missing/cross-model/not-available/undetected parentVersionId)" }
         "404": { description: "parentVersionId of a foreign org — model-registry.VERSION_NOT_FOUND (org-scoped not-found shape)" }
 
-  /models/{modelId}/versions/{versionId}:
+  /api/models/{modelId}/versions/{versionId}:
     get:
       tags: [Models]
       summary: Get version
@@ -1086,21 +1086,21 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
   # ── Artifacts (content-addressed blobs + manifest) ──
-  /artifacts/blobs/init-upload:
+  /api/artifacts/blobs/init-upload:
     post:
       tags: [Artifacts]
       summary: Step 1/3 — get presigned PUT URL for blobs/{sha256}
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, description: "Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey}" } } } } } }
       responses: { "200": { description: presigned url, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string, format: uri }, blobKey: { type: string } } } } } } }
-  /artifacts/blobs/complete:
+  /api/artifacts/blobs/complete:
     post:
       tags: [Artifacts]
       summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer, minimum: 0 }, originalPath: { type: string } } } } } }
       responses: { "200": { description: blob ref } }
-  /artifacts/blobs/multipart/init:
+  /api/artifacts/blobs/multipart/init:
     post:
       tags: [Artifacts]
       summary: Multipart step 1 — begin an S3 multipart upload (for blobs past the 5 GiB single-shot cap)
@@ -1110,7 +1110,7 @@ paths:
         "200": { description: multipart session, content: { application/json: { schema: { type: object, required: [uploadId, key, partSize], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partSize: { type: integer } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
-  /artifacts/blobs/multipart/sign-parts:
+  /api/artifacts/blobs/multipart/sign-parts:
     post:
       tags: [Artifacts]
       summary: Multipart step 2 — presign UploadPart URLs (≤64 partNumbers per call)
@@ -1120,7 +1120,7 @@ paths:
         "200": { description: presigned part URLs, content: { application/json: { schema: { type: object, required: [urls], properties: { urls: { type: array, items: { type: object, required: [partNumber, url], properties: { partNumber: { type: integer }, url: { type: string, format: uri } } } } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
-  /artifacts/blobs/multipart/list-parts:
+  /api/artifacts/blobs/multipart/list-parts:
     post:
       tags: [Artifacts]
       summary: Multipart resume — list parts S3 has received for an in-flight upload
@@ -1131,7 +1131,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
-  /artifacts/blobs/multipart/complete:
+  /api/artifacts/blobs/multipart/complete:
     post:
       tags: [Artifacts]
       summary: Multipart step 4 — assemble the blob and meter it (same storage_bytes path as single-shot complete)
@@ -1142,7 +1142,7 @@ paths:
         "400": { description: "Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART" }
         "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
-  /artifacts/blobs/multipart/abort:
+  /api/artifacts/blobs/multipart/abort:
     post:
       tags: [Artifacts]
       summary: "Multipart cleanup — abort an in-flight upload (idempotent: gone still answers aborted:true)"
@@ -1152,7 +1152,7 @@ paths:
         "200": { description: aborted, content: { application/json: { schema: { type: object, required: [aborted], properties: { aborted: { type: boolean, enum: [true] } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
-  /artifacts/manifests/{modelId}/{versionId}:
+  /api/artifacts/manifests/{modelId}/{versionId}:
     get:
       tags: [Artifacts]
       summary: Get manifest.json for a version
@@ -1165,7 +1165,7 @@ paths:
       responses: { "200": { description: deleted } }
 
   # ── Hub Import (ModelScope) ──
-  /hub-import/models:
+  /api/hub-import/models:
     post:
       tags: [HubImport]
       summary: Import a hub repo as a model + version (stages weight files, runs detection, emits hub-import.import.completed)
@@ -1175,7 +1175,7 @@ paths:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/HubImportResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "422": { description: "Repo unusable (too many files, no weight files)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "hub-import.HUB_TOO_MANY_FILES", status: 422 } } } } }
-  /hub-import/versions/{versionId}/pin:
+  /api/hub-import/versions/{versionId}/pin:
     post:
       tags: [HubImport]
       summary: Pin a hub-imported version's remaining blobs to object storage (no request body)
@@ -1186,18 +1186,18 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Sizing ──
-  /sizing/plan:
+  /api/sizing/plan:
     post:
       tags: [Sizing]
       summary: Compute DeploymentPlan from DetectionResult + catalog
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, detectionResult: { $ref: "#/components/schemas/DetectionResult" }, gpuTypeCatalog: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } }
       responses: { "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentPlan" } } } } }
-  /sizing/validate-override:
+  /api/sizing/validate-override:
     post:
       tags: [Sizing]
       summary: Validate manual gpuType/gpuCount override
       responses: { "200": { description: ok or error } }
-  /sizing/serverless-estimate:
+  /api/sizing/serverless-estimate:
     post:
       tags: [Sizing]
       summary: Free serverless estimate from catalog cache (no live refresh; never 4xx for domain errors — mapped into estimate.status)
@@ -1207,7 +1207,7 @@ paths:
         "200":
           description: Serverless estimate (status ready|queuing|needs_attention|undeployable)
           content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, estimate: { $ref: "#/components/schemas/ServerlessEstimate" } } } } }
-  /sizing/quote:
+  /api/sizing/quote:
     post:
       tags: [Sizing]
       # ADR-0036: the published price is one rate per capability band in card-hours
@@ -1264,7 +1264,7 @@ paths:
                       warnings: { type: array, items: { type: string } }
 
   # ── GPU ──
-  /gpu/catalog:
+  /api/gpu/catalog:
     get:
       tags: [GPU]
       # issue 11 item 3: tenant view — offerings carry {spec, preemptible}
@@ -1272,7 +1272,7 @@ paths:
       summary: List GPU types (catalog specs + offerings)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { catalog: { type: object, properties: { specs: { type: array, items: { $ref: "#/components/schemas/GpuType" } }, offerings: { type: object }, lastRefreshedAt: { type: string } } } } } } } } }
-  /gpu/capacity/{gpuType}:
+  /api/gpu/capacity/{gpuType}:
     get:
       tags: [GPU]
       summary: Capacity report for a type
@@ -1280,13 +1280,13 @@ paths:
       responses: { "200": { description: capacity } }
 
   # ── Deployments ──
-  /deployments/metered-eligibility:
+  /api/deployments/metered-eligibility:
     get:
       tags: [Deployments]
       summary: Whether the current session may create a metered endpoint — 403 OPERATOR_ONLY is the hard boundary, this is the UI affordance so consoles can hide the option instead of discovering it at submit
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [meteredCreateAllowed], properties: { meteredCreateAllowed: { type: boolean } } } } } }, "401": { $ref: "#/components/responses/Unauthorized" } }
-  /deployments:
+  /api/deployments:
     get:
       tags: [Deployments]
       summary: List deployments (total = full org-scoped count, independent of limit)
@@ -1299,7 +1299,7 @@ paths:
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
-  /deployments/serverless:
+  /api/deployments/serverless:
     post:
       tags: [Deployments]
       summary: 'Paid serverless deploy — live capacity check + max-3 next-best failover; response is the four-field user view (never gpuType); deploymentId "pending" when no row was created. OPERATOR-ONLY (ADR-0041): lands billingMode=metered'
@@ -1311,7 +1311,7 @@ paths:
           content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
         "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }
 
-  /deployments/reserved:
+  /api/deployments/reserved:
     post:
       tags: [Deployments]
       summary: >-
@@ -1344,7 +1344,7 @@ paths:
         "404": { description: "BALANCE_NOT_FOUND — the org has no wallet row", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: "BALANCE_INSUFFICIENT or DEPLOYMENT_NAME_TAKEN", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
-  /deployments/{deploymentId}/renew:
+  /api/deployments/{deploymentId}/renew:
     post:
       tags: [Deployments]
       summary: >-
@@ -1371,7 +1371,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
-  /deployments/{deploymentId}:
+  /api/deployments/{deploymentId}:
     get:
       tags: [Deployments]
       summary: Get deployment
@@ -1389,13 +1389,13 @@ paths:
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
-  /catalog:
+  /api/catalog:
     get:
       tags: [Deployments]
       summary: "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org."
       responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicCatalogEntry" } } } } } } } }
 
-  /admin/catalog:
+  /api/admin/catalog:
     get:
       tags: [Deployments]
       summary: "Operator: full catalog rows incl. system version/deployment links (admin-guarded /admin/*)"
@@ -1421,7 +1421,7 @@ paths:
         "201": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }
         "409": { $ref: "#/components/responses/Conflict" }
 
-  /admin/catalog/{modelKey}:
+  /api/admin/catalog/{modelKey}:
     patch:
       tags: [Deployments]
       summary: "Operator: update price / display / ordering / status (deployment linkage is NOT patchable — use /warm)"
@@ -1434,7 +1434,7 @@ paths:
       parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
 
-  /admin/catalog/{modelKey}/warm:
+  /api/admin/catalog/{modelKey}/warm:
     post:
       tags: [Deployments]
       summary: "Operator: link {versionId, deploymentId} + admit 'warm' once provisioning finished; a bare call flips 'cold' → 'provisioning'"
@@ -1442,7 +1442,7 @@ paths:
       requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { versionId: { type: string }, deploymentId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } }
 
-  /deployments/{deploymentId}/timeline:
+  /api/deployments/{deploymentId}/timeline:
     get:
       tags: [Deployments]
       summary: Bring-up/failure timeline (deployment row + persisted lifecycle events; failure block only when the row carries it)
@@ -1452,7 +1452,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
   # ── Datasets & Training ──
-  /datasets:
+  /api/datasets:
     get:
       tags: [Datasets]
       summary: List datasets (total = full org-scoped count, independent of limit)
@@ -1464,7 +1464,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, name, format, manifestUri], properties: { orgId: { type: string }, name: { type: string }, format: { type: string, enum: [jsonl, csv, parquet, hf_dataset] }, schema: { type: object }, rowCount: { type: integer }, manifestUri: { type: string } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { dataset: { $ref: "#/components/schemas/Dataset" } } } } } } }
 
-  /training/jobs:
+  /api/training/jobs:
     get:
       tags: [Training]
       summary: List jobs (filter by state; total counts the same filtered set, independent of limit)
@@ -1479,14 +1479,14 @@ paths:
         "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
-  /training/jobs/{jobId}:
+  /api/training/jobs/{jobId}:
     get:
       tags: [Training]
       summary: Get job + progress
       parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" }, progress: { type: object }, status: { type: object } } } } } } }
 
-  /training/jobs/{jobId}/cancel:
+  /api/training/jobs/{jobId}/cancel:
     post:
       tags: [Training]
       summary: Cancel (queued→cancelled, running→cancelling→cancelled)
@@ -1494,7 +1494,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } } }
 
-  /training/jobs/{jobId}/resume:
+  /api/training/jobs/{jobId}/resume:
     post:
       tags: [Training]
       summary: Resume failed job from last checkpoint (failed→initializing, OOM is non-recoverable)
@@ -1502,7 +1502,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }, "409": { $ref: "#/components/responses/Conflict" } }
 
-  /training/limits:
+  /api/training/limits:
     get:
       tags: [Training]
       summary: Org's training concurrency limit/running count — read surface for usage meters
@@ -1510,7 +1510,7 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { limits: { $ref: "#/components/schemas/TrainingLimits" } } } } } } }
 
   # ── Eval ──
-  /eval/runs:
+  /api/eval/runs:
     post:
       tags: [Eval]
       summary: Submit a candidate-vs-base run (queued → executes async; poll GET /eval/runs/{runId})
@@ -1525,7 +1525,7 @@ paths:
       summary: List the org's eval runs, newest first (total = full org-scoped count, independent of limit)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [runs, total], properties: { runs: { type: array, items: { $ref: "#/components/schemas/EvalRun" } }, total: { type: integer, description: "Full org-scoped count, not capped by limit" } } } } } } }
-  /eval/runs/{runId}:
+  /api/eval/runs/{runId}:
     get:
       tags: [Eval]
       summary: Poll one run; embeds the full report once completed (report null until then)
@@ -1533,7 +1533,7 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [run, report], properties: { run: { $ref: "#/components/schemas/EvalRun" }, report: { $ref: "#/components/schemas/EvalReport", nullable: true } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-  /eval/runs/{runId}/export:
+  /api/eval/runs/{runId}/export:
     get:
       tags: [Eval]
       summary: Export the completed run's report as a downloadable Markdown handover (attachment eval-report-{runId}.md)
@@ -1554,75 +1554,75 @@ paths:
         "502": { description: "Completed run's stored report blob is missing or unreadable", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "eval.EVAL_REPORT_UNAVAILABLE", message: "Stored report is unreadable", status: 502 } } } } }
 
   # ── Pool / Queue / Dispatch (read-only ops) ──
-  /pool/state:
+  /api/pool/state:
     get: { tags: [Pool], summary: Pool state (warm pool directives), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: pool } } }
   # /pool/reservations was REMOVED 2026-09-30 (ADR-0036): Reserved Capacity is
   # no longer a purchasable product — the purchase/list/cancel routes were
   # deleted. Held capacity survives as an internal mechanism (pin mode +
   # on-demand-only sourcing, ADR-0036 decision 4); legacy active rows are
   # honored until their windows lapse.
-  /queue/state:
+  /api/queue/state:
     get: { tags: [Queue], summary: Queue depth + FIFO order, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: queue } } }
-  /dispatch/runtimes:
+  /api/dispatch/runtimes:
     get: { tags: [Dispatch], summary: List serving runtimes, responses: { "200": { description: runtimes } } }
-  /dispatch/runtimes/{runtimeId}/health:
+  /api/dispatch/runtimes/{runtimeId}/health:
     get: { tags: [Dispatch], summary: Runtime health, parameters: [{ name: runtimeId, in: path, required: true, schema: { type: string } }], responses: { "200": { description: health } } }
-  /dispatch/frameworks:
+  /api/dispatch/frameworks:
     get: { tags: [Dispatch], summary: List training frameworks, responses: { "200": { description: frameworks } } }
-  /dispatch/frameworks/{frameworkId}/health:
+  /api/dispatch/frameworks/{frameworkId}/health:
     get: { tags: [Dispatch], summary: Framework health, parameters: [{ name: frameworkId, in: path, required: true, schema: { type: string } }], responses: { "200": { description: health } } }
 
   # ── Gateway (API-key auth, SSE) ──
-  /v1/chat/completions:
+  /api/v1/chat/completions:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: "OpenAI chat completions (SSE if stream:true). Every response carries x-request-id (the gateway-issued ULID — join key into analytics/billing); error envelopes additionally carry error.request_id"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string, description: "Deployment name, routes to pinned version" }, messages: { type: array, items: { type: object } }, stream: { type: boolean, default: false }, max_tokens: { type: integer }, temperature: { type: number } } } } } }
       responses: { "200": { description: "JSON or text/event-stream", content: { "application/json": { schema: { type: object } }, "text/event-stream": { schema: { type: string } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "429": { $ref: "#/components/responses/RateLimited" }, "503": { description: cold start, headers: { Retry-After: { schema: { type: integer } } } } }
-  /v1/completions:
+  /api/v1/completions:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: OpenAI completions
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, stream: { type: boolean } } } } } }
       responses: { "200": { description: ok } }
-  /v1/embeddings:
+  /api/v1/embeddings:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: OpenAI embeddings (non-stream)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, input], properties: { model: { type: string }, input: { type: string } } } } } }
       responses: { "200": { description: ok } }
-  /v1/messages:
+  /api/v1/messages:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: Anthropic messages (translated to OpenAI upstream)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string }, messages: { type: array, items: { type: object } }, stream: { type: boolean } } } } } }
       responses: { "200": { description: ok } }
-  /v1/images/generations:
+  /api/v1/images/generations:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: OpenAI images (passthrough to custom-protocol media runtimes; model names a media deployment)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, n: { type: integer }, size: { type: string }, response_format: { type: string } } } } } }
       responses: { "200": { description: "JSON {created, data:[{b64_json|url}]}" } }
-  /v1/audio/generations:
+  /api/v1/audio/generations:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: OpenAI audio generations (passthrough to custom-protocol media runtimes; model names a media deployment)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, n: { type: integer }, response_format: { type: string } } } } } }
       responses: { "200": { description: "JSON {created, data:[{b64_json, format}]}" } }
-  /v1/video/generations:
+  /api/v1/video/generations:
     post:
       tags: [Gateway]
       security: [bearerAuth: []]
       summary: Async video generation submit (ADR-0040 Phase 2; model names a media deployment; `image` selects image-to-video where the pipeline supports it)
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, prompt], properties: { model: { type: string }, prompt: { type: string }, negative_prompt: { type: string }, image: { type: string, description: "URL / data URI / base64 — required on i2v pipelines" }, size: { type: string }, num_frames: { type: integer }, fps: { type: integer }, seed: { type: integer }, steps: { type: integer }, guidance_scale: { type: number } } } } } }
       responses: { "202": { description: "JSON {id, status:'queued'}" }, "429": { description: "queue_full or busy" } }
-  /v1/video/generations/{jobId}:
+  /api/v1/video/generations/{jobId}:
     get:
       tags: [Gateway]
       security: [bearerAuth: []]
@@ -1633,7 +1633,7 @@ paths:
       responses: { "200": { description: "Job row {id, status, duration_s?, has_result, result_url?…}" }, "404": { description: "job_not_found" } }
 
   # ── Contract Settlement (ADR-0030: contract → order → prepaid balance → drawdown → settlement → 发票) ──
-  /orders:
+  /api/orders:
     post:
       tags: [ContractSettlement]
       summary: Record a negotiated contract as a draft order
@@ -1647,7 +1647,7 @@ paths:
       summary: List the org's orders, newest first
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { orders: { type: array, items: { $ref: "#/components/schemas/ContractOrder" } } } } } } } }
-  /orders/{orderId}:
+  /api/orders/{orderId}:
     get:
       tags: [ContractSettlement]
       summary: Get one order in the org's scope (cross-org is 404, no existence leak)
@@ -1655,7 +1655,7 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
         "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "contractSettlement.ORDER_NOT_FOUND", status: 404 } } } } }
-  /orders/{orderId}/cancel:
+  /api/orders/{orderId}/cancel:
     post:
       tags: [ContractSettlement]
       summary: "draft|confirmed → cancelled (settled/cancelled are terminal)"
@@ -1664,13 +1664,13 @@ paths:
         "200": { content: { application/json: { schema: { type: object, properties: { order: { $ref: "#/components/schemas/ContractOrder" } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "ORDER_INVALID_STATE", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /balances:
+  /api/balances:
     get:
       tags: [ContractSettlement]
       summary: "The org's pooled prepaid balance — {balance: null} until the first credit lands (a valid state, NOT a 404). grantCents = the drawable GRANT balance, reported as its OWN figure and never blended into the paid balance (ADR-0037 decision 6: granted value expires, is never refundable and is never invoiced); grants are always drawn before the paid pool. receivableCents = legacy unfunded remainder; the grace and receivable-cap branches are retired (ADR-0036 decision 5: under zero advance a receivable is capacity the platform already paid for)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, required: [balance, grantCents, receivableCents], properties: { balance: { $ref: "#/components/schemas/ContractBalance", nullable: true }, grantCents: { type: integer, description: "Drawable grant remainder in CNY cents — Σ(active grant face value − its ledger debits), lazy expiry applied. Drawn FIRST by the next settled charge; never refundable, never invoiced, and a lapsed grant reads as zero with its unconsumed value recorded as breakage (ADR-0037 decisions 2, 6, 7)" }, receivableCents: { type: integer, description: "Σ (charge_cents − grant_debited_cents) − Σ credit amount_cents, floored at 0 — the wallet '欠费' figure. The grant leg is excluded (granted value is owed by nobody: ADR-0037 decision 6). No new receivable accrues under zero advance (ADR-0036 decision 5): legacy rows only" } } } } } } }
-  /balances/{balanceId}/entries:
+  /api/balances/{balanceId}/entries:
     get:
       tags: [ContractSettlement]
       summary: The balance's ledger entries, newest first (credits from payment receipts, debits from drawdowns)
@@ -1689,13 +1689,13 @@ paths:
   # delivery gate is the order's SETTLED payment, deliberately NOT the prepaid
   # balance: an org holding zero balance and zero grants can take delivery
   # (the documented exception to ADR-0036 decision 5 — ADR-0039 decision 5).
-  /licences:
+  /api/licences:
     get:
       tags: [ContractSettlement]
       summary: List the org's licences, newest first (lazy expiry applied on read — no sweeper writes the table)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { licences: { type: array, items: { $ref: "#/components/schemas/ContractLicence" } } } } } } } }
-  /licences/{licenceId}:
+  /api/licences/{licenceId}:
     get:
       tags: [ContractSettlement]
       summary: Get one licence in the org's scope (cross-org is 404, no existence leak); a licence past term_end READS as status 'expired'
@@ -1715,7 +1715,7 @@ paths:
   # once that trade has aged 7 days without refund. The POST lives in
   # auth-policy (the module owning the signup gates); the GET lives in
   # billing-reconcile (the module owning the reward rows it reports).
-  /acquisition/referral-bind:
+  /api/acquisition/referral-bind:
     post:
       tags: [Acquisition]
       summary: "Bind this org (the invitee) to the inviter org the invite code names — once, ever (ADR-0042 decision 3). Idempotent per org: a retry or a page reload returns the same verdict and writes nothing. Refusals are recorded analytics facts, never a 5xx — self-referral and unresolvable codes are refused, an org that is already bound gets the idempotent no-op reason=existing."
@@ -1752,7 +1752,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /acquisition/referral:
+  /api/acquisition/referral:
     get:
       tags: [Acquisition]
       summary: "The org's referral state (ADR-0042 decision 3): whom it is bound to as invitee, its own reward row's state, and how many rewards it has earned as inviter. Owned by billing-reconcile — the module that holds the referral_rewards rows."
@@ -1794,7 +1794,7 @@ paths:
   # POST /billing/cancel and GET /billing/plans at createServer mount time —
   # they answer 404. /billing/topup, /billing/invoices and
   # /billing/webhook/{provider} stay routed.
-  /billing/topup:
+  /api/billing/topup:
     post:
       tags: [Billing]
       # The live funding route (ADR-0036 decision 5; ADR-0038 replaces subscription
@@ -1806,7 +1806,7 @@ paths:
         "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
         "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /billing/invoices:
+  /api/billing/invoices:
     get:
       tags: [Billing]
       summary: "Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total}"
@@ -1818,7 +1818,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
       responses: { "200": { content: { application/json: { schema: { type: object, required: [invoices], properties: { invoices: { type: array, items: { $ref: "#/components/schemas/BillingInvoice" } } } } } } } }
-  /billing/webhook/{provider}:
+  /api/billing/webhook/{provider}:
     post:
       tags: [Billing]
       summary: "Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific"
@@ -1826,7 +1826,7 @@ paths:
         - { name: provider, in: path, required: true, schema: { type: string }, description: "Wired provider key (mock | alipay | wechat_pay)" }
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [received], properties: { received: { type: boolean, enum: [true] } } } } } }
-  /billing/invoice-requests:
+  /api/billing/invoice-requests:
     post:
       tags: [Billing]
       summary: "Request an invoice for a settled obligation — a confirmed checkout trade (outTradeNo) OR a contract order (orderId), XOR. The order path injects the session user as requester and uses the contract's recorded invoicing details"
@@ -1842,21 +1842,21 @@ paths:
       summary: "This org's invoice ledger, newest first. amountCents/invoiceNumber/issuedAt stay null until the human invoicing flow issues the invoice"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { invoices: { type: array, items: { $ref: "#/components/schemas/InvoiceRequest" } } } } } } } }
-  /billing/eval/usage:
+  /api/billing/eval/usage:
     get:
       tags: [Billing]
       summary: "Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } }
-  /billing/eval/charges:
+  /api/billing/eval/charges:
     get:
       tags: [Billing]
       summary: "The org's per-run charge line items (backlog 14-S3): one priced row per settled run — costCny total, gpuSeconds footnote. Totals only; no per-unit rate or provider identity"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
-  /billing/inference/usage:
+  /api/billing/inference/usage:
     get: { tags: [Billing], summary: "Inference GPU-seconds aggregate (inference_gpu_seconds meter, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
-  /billing/inference/lines:
+  /api/billing/inference/lines:
     get:
       tags: [Billing]
       summary: Per-request / per-cycle inference billing detail (reconcilable lines; no upstream cost or provider identity)
@@ -1903,29 +1903,29 @@ paths:
                   nextCursor: { type: string, nullable: true }
                   linesAvailableFrom: { type: string, format: date-time, description: "First instant lines can exist (table deploy marker); a window starting earlier is partial vs the usage aggregate" }
                   snapshotTime: { type: string, format: date-time, description: "The billed_at upper bound this page walked; pass back as ?snapshotTime= with cursor" }
-  /billing/training/usage:
+  /api/billing/training/usage:
     get: { tags: [Billing], summary: "Training GPU-seconds aggregate (training_gpu_seconds meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
-  /billing/training/estimate:
+  /api/billing/training/estimate:
     post: { tags: [Billing], summary: Estimate training cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs, gpuType, gpuCount], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, epochs: { type: integer }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } } } }
-  /billing/storage/usage:
+  /api/billing/storage/usage:
     get: { tags: [Billing], summary: "Storage charge aggregate in CNY (storage_billing_snapshots, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
 
   # ── Observability (tenant reads, not OTel direct) ──
-  /observability/deployments/{deploymentId}:
+  /api/observability/deployments/{deploymentId}:
     get: { tags: [Observability], summary: "Deployment status (deployments row + derived health)", parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [deployment], properties: { deployment: { $ref: "#/components/schemas/ObservabilityDeploymentStatus" } } } } } } } }
-  /observability/training/{jobId}:
+  /api/observability/training/{jobId}:
     get: { tags: [Observability], summary: "Training progress (training_jobs row + state-machine position; live step metrics are not persisted)", parameters: [{ $ref: "#/components/parameters/JobIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { content: { application/json: { schema: { type: object, required: [job], properties: { job: { $ref: "#/components/schemas/ObservabilityTrainingProgress" } } } } } } } }
-  /observability/usage:
+  /api/observability/usage:
     get: { tags: [Observability], summary: "Cost usage breakdown (inference/training GPU-seconds + storage CNY); advancedAccess is granted to every org (ADR-0036 decision 4)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, required: [usage, advancedAccess], properties: { usage: { type: object, required: [inference, training, storage], properties: { inference: { $ref: "#/components/schemas/UsageBreakdown" }, training: { $ref: "#/components/schemas/UsageBreakdown" }, storage: { $ref: "#/components/schemas/UsageBreakdown" } } }, advancedAccess: { type: object, required: [granted], properties: { granted: { type: boolean } } } } } } } } } }
-  /observability/sla-webhook:
+  /api/observability/sla-webhook:
     put: { tags: [Observability], summary: Upsert cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string }, secret: { type: string }, thresholdMs: { type: integer } } } } } }, responses: { "200": { description: webhook } } }
     get: { tags: [Observability], summary: Read cold-start SLA webhook config (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: webhook or null } } }
     delete: { tags: [Observability], summary: Delete cold-start SLA webhook (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: deleted }, "404": { description: webhook not found } } }
-  /observability/cold-start-sla:
+  /api/observability/cold-start-sla:
     get: { tags: [Observability], summary: Per-deployment cold-start SLA report (free to every consuming org — ADR-0036 decision 4 / issue 29), parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], responses: { "200": { description: report } } }
-  /observability/capabilities:
+  /api/observability/capabilities:
     get: { tags: [Observability], summary: "Resolved provider truth per injectable slot (B-01): providers list + mock flag; the gpu slot reports providerCount only — upstream provider identity is confidential", responses: { "200": { content: { application/json: { schema: { type: object, required: [capabilities], properties: { capabilities: { type: object, required: [storage, gpu, serving, training, payment], properties: { storage: { $ref: "#/components/schemas/CapabilitySlot" }, gpu: { type: object, required: [providerCount, mock], properties: { providerCount: { type: integer }, mock: { type: boolean } } }, serving: { $ref: "#/components/schemas/CapabilitySlot" }, training: { $ref: "#/components/schemas/CapabilitySlot" }, payment: { $ref: "#/components/schemas/CapabilitySlot" } } } } } } } }, "503": { description: capability report not injected } } }
-  /observability/client-events:
+  /api/observability/client-events:
     post:
       tags: [Observability]
       summary: "Console error beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
@@ -1958,7 +1958,7 @@ paths:
 
   # ── Audit (gh #74 — tenant-facing read over audit_entries: framework domain
   # events + mutation-audit rows; the packaged module mounts no read routes) ──
-  /audit/entries:
+  /api/audit/entries:
     get:
       tags: [Audit]
       summary: "The org's audit trail, newest first — one row per mutating request plus framework org/member/subscription events. Keyset-paginated on the ULID id: pass the previous page's nextCursor back as ?cursor=. Member-visible (the org-guard membership gate); system-org rows are unreachable — the nil-org member list is empty."
@@ -1996,7 +1996,7 @@ paths:
   # per-user: the hub filters user_id AND org_id from the authenticated session,
   # never from the caller. The notice's call to action travels in the item's
   # `data.actionUrl` (there is no url column in the hub's schema).
-  /notifications/inbox:
+  /api/notifications/inbox:
     get:
       tags: [Notifications]
       summary: "The session user's notifications in the org, newest first. Cursor-paginated on the notification id — pass the previous page's nextCursor back as ?cursor= for the next page. status=all returns read and unread together, which is what the console's inbox shows; unread is a visual state of the item (readAt IS NULL), not a separate resource."
@@ -2024,7 +2024,7 @@ paths:
                       unreadTotal: { type: integer, description: "Unread count for the whole inbox — the session user's notifications in this org with read_at IS NULL AND archived_at IS NULL (the status=unread scoping). A badge number, not a page statistic: unaffected by ?status= or ?cursor=." }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /notifications/inbox/{notificationId}/read:
+  /api/notifications/inbox/{notificationId}/read:
     post:
       tags: [Notifications]
       summary: "Mark one notification read (sets read_at). Idempotent: an already-read notification is a no-op, not an error. Scoped to the session user AND the org — another user's notification is a 404, indistinguishable from a nonexistent one. No request body: the target is the path param and the tenant is ?orgId=."
@@ -2049,7 +2049,7 @@ paths:
   # Product module `notifications-inbox` (composition/index.ts) — the inbox
   # write surfaces the packaged hub does not mount. Same session+org scoping,
   # same middleware chain as the hub routes.
-  /notifications/inbox/read-all:
+  /api/notifications/inbox/read-all:
     post:
       tags: [Notifications]
       summary: "Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. No request body."
@@ -2070,7 +2070,7 @@ paths:
                     required: [marked]
                     properties: { marked: { type: integer, description: "Notifications newly marked read (0 on an all-read inbox)" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /notifications/inbox/{notificationId}/archive:
+  /api/notifications/inbox/{notificationId}/archive:
     post:
       tags: [Notifications]
       summary: "Archive one notification (sets archived_at — dismissal). Idempotent: an already-archived notification is a no-op. Scoped to the session user AND the org — another user's notification is a 404, indistinguishable from a nonexistent one. No request body: the target is the path param and the tenant is ?orgId=. Archived rows still list under ?status=archived."
@@ -2092,7 +2092,7 @@ paths:
                     required: [archived]
                     properties: { archived: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
-  /notifications/preferences:
+  /api/notifications/preferences:
     # Hub routes; PUT is overridden at mount (src/modules/notifications
     # service.ts) with the gh #133 guard: billing-namespace event types are
     # never user-disableable.
@@ -2127,7 +2127,7 @@ paths:
   # ── Announcements (product module — platform broadcast board; the public
   # list is read by the landing page AND the console, the /admin surface is
   # operator-only via the global admin-guard) ──
-  /announcements:
+  /api/announcements:
     get:
       tags: [Announcements]
       summary: "The live platform board — announcements where the publish window is open (starts_at IS NULL OR <= now; ends_at IS NULL OR > now), pinned first then newest, capped at 20. UNAUTHENTICATED (per-IP rate limited): the landing page reads it before login. No orgId — the board is platform-level, identical for every reader."
@@ -2135,7 +2135,7 @@ paths:
         "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicAnnouncement" } } } } } } }
         "429": { $ref: "#/components/responses/RateLimited" }
 
-  /admin/announcements:
+  /api/admin/announcements:
     get:
       tags: [Announcements]
       summary: "Operator: every announcement row including not-yet-live and expired (admin-guarded /admin/*)"
@@ -2167,7 +2167,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
-  /admin/announcements/{announcementId}:
+  /api/admin/announcements/{announcementId}:
     patch:
       tags: [Announcements]
       summary: "Operator: update any content/window/pin field; explicit null clears a nullable column, absent leaves it"

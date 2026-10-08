@@ -10,7 +10,7 @@ import { apiFetch } from '@/lib/api'
 import type { AcquisitionChannel, ReferralBindReason } from '@/lib/acquisition'
 import type { paths } from '@/types/openapi'
 
-type ReferralBindWire = paths['/acquisition/referral-bind']['post']['responses'][200]['content']['application/json']
+type ReferralBindWire = paths['/api/acquisition/referral-bind']['post']['responses'][200]['content']['application/json']
 
 /** Peeled decision payload — {success,data:{…}} loses both envelope layers. */
 export type ReferralBindDecision = ReferralBindWire['data']
@@ -19,7 +19,7 @@ export type ReferralBindDecision = ReferralBindWire['data']
 // types-only), so pin it against the wire enum: tsc fails the moment the
 // backend's enum moves and the two drift apart.
 type WireChannel = NonNullable<
-  NonNullable<paths['/acquisition/referral-bind']['post']['requestBody']>['content']['application/json']['channel']
+  NonNullable<paths['/api/acquisition/referral-bind']['post']['requestBody']>['content']['application/json']['channel']
 >
 type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never
 const CHANNEL_PARITY: AssertEqual<AcquisitionChannel, WireChannel> = true
@@ -39,7 +39,7 @@ export function bindReferral(
   })
 }
 
-type ReferralStateWire = paths['/acquisition/referral']['get']['responses'][200]['content']['application/json']
+type ReferralStateWire = paths['/api/acquisition/referral']['get']['responses'][200]['content']['application/json']
 
 /** Peeled referral state — {success,data:{…}} loses both envelope layers. */
 export type ReferralState = ReferralStateWire['data']

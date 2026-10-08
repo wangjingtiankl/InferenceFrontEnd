@@ -2,26 +2,17 @@ import { defineConfig, loadEnv, type PreviewServer, type ViteDevServer } from 'v
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage } from 'node:http'
 import { mockApiPlugin } from './mock/index'
 import { DEMO } from './mock/seed'
 
-// Authoritative proxy table — the backend no longer ships a bundled web/
-// console; nginx.conf mirrors this list for the Docker image. HttpOnly
-// `session` cookie flows same-origin via `credentials:"include"`.
-// In production, serve frontend and API same-origin or set CORS + Allow-Credentials.
+// Proxy invariant: every CP API lives under /api (backend basePath); /health
+// and /ready are core probes at root. No console page path collides with an
+// API prefix anymore, so no Accept-header disambiguation is needed. nginx.conf
+// mirrors this for the Docker image. HttpOnly `session` cookie flows
+// same-origin via `credentials:"include"`. In production, serve frontend and
+// API same-origin or set CORS + Allow-Credentials.
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-
-const bypassHtml = (
-  req: IncomingMessage,
-  _res: ServerResponse<IncomingMessage> | undefined,
-  _opts: unknown,
-): string | undefined => {
-  const accept = req.headers.accept
-  const isHtml = typeof accept === 'string' && accept.includes('text/html')
-  if (isHtml) return '/index.html'
-  return undefined
-}
 
 // en/index.html is the second HTML input (English public pages at /en/*). dev +
 // preview only know the root SPA fallback (→ /index.html, the zh document), so
@@ -70,47 +61,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        '/auth': 'http://localhost:3000',
-        '/orgs': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/billing': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/orders': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/balances': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/acquisition': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/audit': 'http://localhost:3000',
-        // /notifications is a CONSOLE ROUTE now (the inbox page), on top of the
-        // API prefix — so it needs the same bypass as /billing and friends: a
-        // document navigation (Accept: text/html) must fall through to the SPA,
-        // while the inbox's fetch calls still proxy. Without it a reload of
-        // /notifications is proxied to the backend (nginx.conf already rewrites
-        // text/html navigations for this prefix the same way).
-        '/notifications': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/api-keys': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/webhooks': 'http://localhost:3000',
+        '/api': 'http://localhost:3000',
         '/health': 'http://localhost:3000',
         '/ready': 'http://localhost:3000',
-        '/models': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/deployments': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/training': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/eval': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/datasets': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/gpu': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/sizing': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/dispatch': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/pool': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/queue': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/v1': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/observability': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/artifacts': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/hub-import': { target: 'http://localhost:3000', bypass: bypassHtml },
-        // /catalog is a CONSOLE ROUTE too (the catalog page) — needs the same
-        // bypassHtml treatment as /notifications so document navigations fall
-        // through to the SPA while /catalog API fetches still proxy.
-        '/catalog': { target: 'http://localhost:3000', bypass: bypassHtml },
-        // /announcements is the public platform board (unauthenticated GET);
-        // /admin hosts the operator API AND the SPA page /admin/announcements —
-        // bypassHtml keeps document navigations on the SPA while fetches proxy.
-        '/announcements': { target: 'http://localhost:3000', bypass: bypassHtml },
-        '/admin': { target: 'http://localhost:3000', bypass: bypassHtml },
       },
     },
     build: {

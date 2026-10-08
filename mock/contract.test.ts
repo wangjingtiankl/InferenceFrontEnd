@@ -1187,7 +1187,7 @@ describe('session enforcement (mock middleware — dogfood #5)', () => {
 
   it('protected prefixes 401 auth.UNAUTHENTICATED without a session (real-backend parity)', async () => {
     const db = makeDb().db
-    for (const path of [`/models?orgId=${ORG}`, `/api-keys?orgId=${ORG}`, `/deployments?orgId=${ORG}`, `/balances?orgId=${ORG}`, '/orgs']) {
+    for (const path of [`/api/models?orgId=${ORG}`, `/api/api-keys?orgId=${ORG}`, `/api/deployments?orgId=${ORG}`, `/api/balances?orgId=${ORG}`, '/api/orgs']) {
       const { res } = await mwCall(db, 'GET', path)
       expect(res.statusCode, path).toBe(401)
       expect(res.json()).toMatchObject({ success: false, error: { code: 'auth.UNAUTHENTICATED' } })
@@ -1197,17 +1197,17 @@ describe('session enforcement (mock middleware — dogfood #5)', () => {
   it('the demo session passes, and the public carve-outs stay open', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
-    const models = await mwCall(db, 'GET', `/models?orgId=${ORG}`, { cookie })
+    const models = await mwCall(db, 'GET', `/api/models?orgId=${ORG}`, { cookie })
     expect(models.res.statusCode).toBe(200)
     expect(models.passthrough).toBe(false)
 
-    for (const path of ['/ready', '/health', '/announcements']) {
+    for (const path of ['/ready', '/health', '/api/announcements']) {
       const { res } = await mwCall(db, 'GET', path)
       expect(res.statusCode, path).toBe(200)
     }
     // /v1/* is public at the gate — the gateway enforces its own Bearer sk-*
     // auth and answers in its own dialect (SaasKit envelope, api-keys.* code).
-    const gw = await mwCall(db, 'POST', '/v1/chat/completions')
+    const gw = await mwCall(db, 'POST', '/api/v1/chat/completions')
     expect(gw.res.statusCode).toBe(401)
     expect((gw.res.json() as { error?: { code?: string } }).error?.code).toBe('api-keys.KEY_MISSING')
   })

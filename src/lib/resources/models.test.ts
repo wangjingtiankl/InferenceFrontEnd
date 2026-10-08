@@ -45,7 +45,7 @@ describe('resources/models — createAdapterVersion (ADR-0045 adapter path)', ()
       parentVersionId: 'ver1',
       tag: 'lora-r8',
     })
-    expect(f.mock.calls[0]![0]).toBe('/models/mdl1/versions?orgId=org1')
+    expect(f.mock.calls[0]![0]).toBe('/api/models/mdl1/versions?orgId=org1')
     const init = f.mock.calls[0]![1] as RequestInit
     expect(init.method).toBe('POST')
     expect(JSON.parse(String(init.body))).toEqual({

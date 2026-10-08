@@ -2,8 +2,8 @@
 doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
-last-verified: 2026-10-07
-verified-against: 0d495c361571ea1d99aca5d9c6c9d1fac220fc77
+last-verified: 2026-10-08
+verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
 ---
 
 # Deploy & Ops — Togence console
@@ -24,13 +24,15 @@ while a deployment wakes, then converges. `curl https://togence.com/ready` →
 
 **B. Local full stack** — backend + PG run in `InferenceAndTrain` (Docker PG →
 `pnpm db:setup` → `pnpm dev` :3000 — that repo's runbook owns the details).
-Console side: `pnpm dev` here (:5173, `VITE_MOCK="false"`) proxies the 29 API
-prefixes to :3000, so cookie auth flows same-origin. Gotcha: browser presigned
+Console side: `pnpm dev` here (:5173, `VITE_MOCK="false"`) proxies `/api` +
+the root probes `/health` `/ready` to :3000, so cookie auth flows same-origin.
+Gotcha: browser presigned
 uploads need real S3/MinIO even locally — the backend storage mock's presigned
 host is not reachable (§7).
 
 **C. Embedded mock** — `VITE_MOCK="true"` + `pnpm dev` (:5173, banner prints demo
-credentials). `mock/` serves all 29 prefixes in-process — every page and flow
+credentials). `mock/` serves the whole `/api` namespace (+ `/health` `/ready`)
+in-process — every page and flow
 clickable with zero backend (OTP via the mock-only `devCode` field, cold-start
 via the `llama-cold` seed, rate limits via `/429` in the prompt). Demo login
 `test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`.
@@ -41,10 +43,10 @@ email-only curl path):
 
 ```bash
 BASE=http://localhost:3000
-curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}'
-curl -c jar.txt -X POST $BASE/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
-ORGID=$(curl -s -b jar.txt -X POST $BASE/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .data.org.id)
-curl -b jar.txt "$BASE/models?orgId=$ORGID" | jq .
+curl -s -X POST $BASE/api/auth/register -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!","name":"FE"}'
+curl -c jar.txt -X POST $BASE/api/auth/login -H "Content-Type: application/json" -d '{"email":"fe-test@example.com","password":"Test1234!"}'
+ORGID=$(curl -s -b jar.txt -X POST $BASE/api/orgs -H "Content-Type: application/json" -d '{"name":"acme-fe"}' | jq -r .data.org.id)
+curl -b jar.txt "$BASE/api/models?orgId=$ORGID" | jq .
 ```
 
 Verify before handoff: `pnpm typecheck && npx vitest run` (there is no `pnpm
@@ -58,8 +60,8 @@ backend-side (`npx swagger-cli validate docs/openapi.yaml` in
 ```
 browser ──TLS──> [TLS terminator] ──HTTP──> frontend nginx :80 ──> static SPA
                                                     │
-                                                    └─> 29 API prefixes ──> BACKEND_UPSTREAM (default backend:3000)
-                                                                                  └─> PG / S3 / GPU
+                                                    └─> /api/* + /health /ready ──> BACKEND_UPSTREAM (default backend:3000)
+                                                                                            └─> PG / S3 / GPU
 ```
 
 Dual auth passes straight through the proxy untouched: control-plane calls carry
@@ -78,13 +80,11 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 - **Upstream resolves at request time**, not startup: `resolver 127.0.0.11`
   (Docker embedded DNS) + `set $backend` + `proxy_pass $backend`. Unresolvable
   upstream → `502`, not an nginx emerg exit; backend may start after frontend.
-- **API location**: `^/(29 prefixes)(?:/|$)` — bare prefixes (`/orgs`,
-  `/models?x`, `/ready`, `/health`) proxy correctly instead of falling into the
-  SPA fallback.
-- **Accept-based bypass**: requests with `Accept: text/html` to API prefixes are
-  rewritten to `/index.html` (mirrors vite `bypassHtml`) — SPA routes colliding
-  with prefixes (`/models`, `/deployments`, `/billing`, `/api-keys`,
-  `/datasets`, `/training`, `/eval`, `/observability`, `/admin`) survive browser refresh.
+- **API location**: `^/(api|health|ready)(?:/|$)` — the whole CP API lives
+  under `/api` (backend `basePath`); `/health` `/ready` are the only core
+  probes left at root. No console page path collides with an API prefix
+  anymore, so the old `Accept: text/html` → `/index.html` disambiguation is
+  gone — a bare page URL like `/models` is pure SPA now.
 - **English entry**: the build emits a second document, `dist/en/index.html`
   (English og/hreflang head; the SPA bundle is shared — only the head differs).
   `location = /en/index.html` + `location /en/` serve `/en/*` under the same
@@ -176,7 +176,7 @@ form-action 'self'; frame-ancestors 'none'
 
 | Var | Where | Meaning |
 |---|---|---|
-| `VITE_API_BASE` | build ARG | `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS) |
+| `VITE_API_BASE` | build ARG | API origin/base only — `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS). The transport appends `/api`; never include it here |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
 | `VITE_DEMO` | build | `"true"` = Login pre-fills demo credentials (demo envs only, not a build secret) |
 | `VITE_AUTH_CLOSED` | build | `"true"` = temporarily close sign-up/login: Landing hides auth CTAs, `/login` + `/register` render a maintenance notice (`AuthClosedNotice`). UI-only — the `/auth/*` endpoints are NOT blocked; pair with nginx/backend enforcement if requests must be refused. Existing sessions keep working |
@@ -196,8 +196,8 @@ docker compose config                     # validates (depends_on targets must e
 docker compose up -d --build
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/          # 200 — SPA
 curl -s http://127.0.0.1:4173/ready                                    # backend /ready passthrough (or 502 if down)
-curl -s http://127.0.0.1:4173/orgs                                     # 401/JSON — NOT index.html
-curl -s -H 'Accept: text/html' -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models  # 200 — SPA route survives
+curl -s http://127.0.0.1:4173/api/orgs                                 # 401/JSON — NOT index.html
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models     # 200 — SPA page path (no proxy collision)
 curl -s http://127.0.0.1:4173/en/ | grep -o 'og:title" content="[^"]*"'   # "Your model, one curl to API." — en entry head
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/en/login     # 200 — en SPA fallback
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/og-card-en.png # 200 — en share card

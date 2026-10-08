@@ -47,7 +47,7 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
       source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct',
       name: 'qwen-hub',
     })
-    expect(f.mock.calls[0]![0]).toBe('/hub-import/models?orgId=org1')
+    expect(f.mock.calls[0]![0]).toBe('/api/hub-import/models?orgId=org1')
     const init = f.mock.calls[0]![1] as RequestInit
     expect(init.method).toBe('POST')
     expect(JSON.parse(String(init.body))).toEqual({ source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct', name: 'qwen-hub' })
@@ -76,7 +76,7 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
     const f = mockFetchJson(payload)
     globalThis.fetch = f as unknown as typeof fetch
     const res: HubPinResult = await pinVersion('org1', 'ver1')
-    expect(f.mock.calls[0]![0]).toBe('/hub-import/versions/ver1/pin?orgId=org1')
+    expect(f.mock.calls[0]![0]).toBe('/api/hub-import/versions/ver1/pin?orgId=org1')
     expect((f.mock.calls[0]![1] as RequestInit).method).toBe('POST')
     expect(res.alreadyPinned).toBe(false)
     expect(res.newlyStaged.files).toBe(2)

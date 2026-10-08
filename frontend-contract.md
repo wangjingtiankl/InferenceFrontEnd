@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-08
-verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
+verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
 agent-audience: contract
 paths-scope: backend
 ---
@@ -10,6 +10,7 @@ paths-scope: backend
 > **Audience:** separate frontend team, black-box. Works without cloning the repo — `openapi.yaml` is the machine-readable source (the backend repo keeps it under `docs/`; the frontend repo has a synced copy at its root); this doc is the semantics the YAML can't capture.
 > **Repo paths:** `docs/…`, `src/index.ts`, `src/composition/index.ts` below refer to the **backend** repo (`F:/InferenceAndTrain`). The frontend repo (`F:/InferenceFrontEnd`) syncs `openapi.yaml` to its root (`pnpm sync:openapi`) and generates types via `pnpm gen:types` → `src/types/openapi.d.ts`.
 > **Servers:** `http://localhost:3000` (dev, `pnpm dev`) proxied by Vite `:5173` → same-origin; prod `https://togence.com`.
+> **API namespace:** every endpoint this document names is served under `/api` (backend `createServer({ basePath: '/api' })`) — a table row `GET /models` means wire `GET /api/models`, gateway `POST /v1/chat/completions` means `POST /api/v1/chat/completions`, and an OpenAI-compatible client points at `base_url = https://togence.com/api/v1`. The only exceptions are the core probes `/health` `/ready`, which stay at root. Console code never writes the prefix — `apiFetch`/`gatewayFetch` join `VITE_API_BASE` + `/api` in `src/lib/api.ts` (`VITE_API_BASE` is the origin/base only).
 
 ## 1. How to consume
 
@@ -39,19 +40,19 @@ POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 4
 POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
 ```
 
-* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `29` prefixes to `:3000`) makes `fetch("/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
+* Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `/api` + `/health` + `/ready` to `:3000`) makes `fetch("/api/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
 * **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
 ```ts
-// console pattern — src/lib/api.ts apiFetch wraps this
+// console pattern — src/lib/api.ts apiFetch wraps this (and prefixes /api)
 // login (session cookie set by response; browser stores it)
-await fetch("/auth/login", { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body: JSON.stringify({email,password}) })
+await fetch("/api/auth/login", { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body: JSON.stringify({email,password}) })
 // every subsequent call: cookie auto-sent
-const { models } = await (await fetch("/models?orgId="+orgId, {credentials:"include"})).json()
+const { models } = await (await fetch("/api/models?orgId="+orgId, {credentials:"include"})).json()
 ```
 
-Raw fetch equivalent: `fetch("/models?orgId="+orgId, {credentials:"include"})`
+Raw fetch equivalent: `fetch("/api/models?orgId="+orgId, {credentials:"include"})`
 
 ### 2.2 Inference gateway (`POST /v1/*`) — API key only
 
@@ -61,7 +62,7 @@ Normative text lives once in the backend copy (§2.2 — the `POST /api-keys` is
 
 ### 2.2.1 The one unauthenticated non-auth endpoint
 
-`POST /observability/client-events` — the error beacon (`src/lib/report.ts`) deliberately bypasses `apiFetch`: bare `fetch`/`sendBeacon`, `credentials:'omit'`, no cookie, no `?orgId=` (self-reported `orgId` field is attribution only, never authorization). Login-page crashes must still land. Server bounds: 120/min per IP, 32 KiB body cap, per-field truncation → `202`; `4xx/429/413` responses are ignored client-side.
+`POST /api/observability/client-events` — the error beacon (`src/lib/report.ts`) deliberately bypasses `apiFetch`: bare `fetch`/`sendBeacon`, `credentials:'omit'`, no cookie, no `?orgId=` (self-reported `orgId` field is attribution only, never authorization). Login-page crashes must still land. Server bounds: 120/min per IP, 32 KiB body cap, per-field truncation → `202`; `4xx/429/413` responses are ignored client-side.
 
 ### 2.3 Phone OTP auth (SMS code — the primary login surface)
 
@@ -235,13 +236,13 @@ GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, fea
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
 * **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
-* **CORS/proxy:** frontend repo `vite.config.ts` proxies `29` prefixes to `:3000` (mirrored in `nginx.conf`; enumerate both from the config). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
+* **CORS/proxy:** frontend repo `vite.config.ts` proxies `/api` + `/health` + `/ready` to `:3000` (mirrored in `nginx.conf`). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".
 * **Billing reads:** `GET /billing/*/usage?orgId=&startDate=&endDate=` — hourly rollups via `metering.queryUsage`. `POST /billing/training/estimate` is preview only.
 
 ## 9. Console run modes and surface map
 
-This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock), container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies the 29 prefixes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
+This contract owns **wire semantics only**. Where else to look: run modes (prod / local full stack / embedded mock), container topology, env table, security headers, real-backend gotchas → `docs/deploy.md`; backend bring-up (`cp .env.example .env` → `pnpm db:setup` → `pnpm dev` on :3000) → the **backend repo's own runbook** (`F:/InferenceAndTrain/README.md`), which this file deliberately does not restate. With `VITE_MOCK=false` the console proxies `/api` + the root probes (§8 CORS/proxy) to :3000, so cookie auth stays same-origin.
 
 Console surface → the section that governs it: `Login`/`Register` + `Layout` org switcher → §2.1, §3 · `Models`/`ModelDetail` upload and versions → §7.1 · `Deployments` wizard → §6.1, §7.2 · `Playground` streaming → §2.2, §7.3 · `Training`/`Eval` → §6.2, §7.4 · `Billing` (wallet, top-up, 发票) → §4, §14, §15 · `Notifications` inbox → §16 · `OrgMembers` → §13 · Announcements board (Landing bar, Dashboard 最新动态, pinned banner, `AdminAnnouncements`) → §17 · error toasts and disabled CTAs → §4.1–§4.3.
 
