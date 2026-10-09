@@ -30,6 +30,7 @@ import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
+import { useCountUp } from '@/lib/use-count-up'
 
 // 六步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
 const stepCtaClass =
@@ -149,11 +150,13 @@ function UsageMeter({
   )
 }
 
-// 调优增量卡 — before 保持静态，after 与 delta 直出计算值。
+// 调优增量卡 — 数字滚动 hook 必须住在自己的组件里：Dashboard 主体在 activeOrgId
+// 早退 return 之后不能再挂 hook（rules of hooks）。before 保持静态，只有 after 与
+// delta 滚动；两者同一条 easeOutCubic 曲线，动画任意时刻互相自洽。
 function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: TuningMetrics | null }) {
   const { t } = useTranslation()
-  const afterPct = metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0
-  const deltaPct = metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0
+  const afterPct = useCountUp(metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0)
+  const deltaPct = useCountUp(metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0)
   return (
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-6">
