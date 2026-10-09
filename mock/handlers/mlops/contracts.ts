@@ -3,7 +3,7 @@
 
 import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
-import type { ContractBalanceRow, ContractBalanceEntryRow, ContractOrderRow } from '../../rows'
+import type { ContractBalanceRow, ContractOrderRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from '../util'
 
 // ── Contract-settlement wire helpers ──

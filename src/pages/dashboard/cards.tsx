@@ -12,13 +12,6 @@ import { useCountUp } from '@/lib/use-count-up'
 export const stepCtaClass =
   'inline-flex min-h-9 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-sm font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
 
-function monthRangeIso(now: Date): { start: string; end: string; label: string } {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)).toISOString()
-  const end = now.toISOString()
-  const label = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
-  return { start, end, label }
-}
-
 export function CapabilityCard({
   index,
   title,

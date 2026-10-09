@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import { callAsync, makeDb, demoCookie, ORG } from './testkit'
 
 describe('acquisition — deposit-gated referral (ADR-0042)', () => {
   const INVITER = 'f47ac10b-58cc-4372-a567-0e02b2c3d479' // seeded phantom org

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
@@ -11,7 +11,6 @@ import { Input, Label } from '@/components/ui/input'
 import { Badge, stateColorHex } from '@/components/ui/badge'
 import { defaultRange, toDateInput } from '@/lib/utils'
 import { JsonViewer } from '@/components/JsonViewer'
-import { DetailList } from '@/components/DetailList'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { formatDateLocale } from '@/lib/unwrap'
 import { CopyableId } from '@/components/CopyableId'
@@ -38,8 +37,6 @@ export function Observability() {
   const defaultR = useMemo(() => defaultRange(), [])
   const committedFrom = searchParams.get('from') ?? defaultR.from
   const committedTo = searchParams.get('to') ?? defaultR.to
-  const committedDeploymentId = searchParams.get('deploymentId') ?? ''
-  const committedJobId = searchParams.get('jobId') ?? ''
 
   const [fromDraft, setFromDraft] = useState(committedFrom)
   const [toDraft, setToDraft] = useState(committedTo)
