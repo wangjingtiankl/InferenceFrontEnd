@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "react-hooks", "unicorn", "import"],
+  "plugins": [
+    "typescript",
+    "react",
+    "react-hooks",
+    "unicorn",
+    "import"
+  ],
   "categories": {
     "correctness": "error"
   },
@@ -8,11 +14,18 @@
     "browser": true,
     "es2022": true
   },
-  "ignorePatterns": ["dist", "demo/out", "src/types/openapi.d.ts"],
+  "ignorePatterns": [
+    "dist",
+    "demo/out",
+    "src/types/openapi.d.ts"
+  ],
   "rules": {
     "no-unused-vars": [
       "warn",
-      { "argsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
+      {
+        "argsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
     ],
     "no-restricted-globals": [
       "error",
@@ -27,7 +40,12 @@
     "react/refs": "warn",
     "react/set-state-in-effect": "warn",
     "react-hooks/exhaustive-deps": "warn",
-    "max-lines": ["warn", { "max": 500 }]
+    "max-lines": [
+      "warn",
+      {
+        "max": 500
+      }
+    ]
   },
   "overrides": [
     {
@@ -35,16 +53,23 @@
         "src/lib/api.ts",
         "src/lib/report.ts",
         "src/pages/Docs.tsx",
+        "src/pages/docs/spec.ts",
         "mock/**",
         "demo/**",
         "src/test/**",
         "**/*.test.ts",
         "**/*.test.tsx"
       ],
-      "rules": { "no-restricted-globals": "off" }
+      "rules": {
+        "no-restricted-globals": "off"
+      }
     },
     {
-      "files": ["src/test/**", "**/*.test.ts", "**/*.test.tsx"],
+      "files": [
+        "src/test/**",
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
       "rules": {
         "react/globals": "off",
         "react/immutability": "off",
@@ -64,7 +89,9 @@
         "tailwind.config.js",
         "postcss.config.js"
       ],
-      "env": { "node": true }
+      "env": {
+        "node": true
+      }
     }
   ]
 }
