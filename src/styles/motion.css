@@ -1,0 +1,119 @@
+
+@keyframes motion-route-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-list-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-status-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 路由切换 — transform+opacity，非仅颜色 */
+.motion-route {
+  animation: motion-route-enter var(--motion-duration-base) var(--motion-ease-enter) both;
+  will-change: opacity, transform;
+}
+/* 列表进入 — staggered transform+opacity */
+.motion-list > * {
+  animation: motion-list-enter var(--motion-duration-base) var(--motion-ease-enter) both;
+  will-change: opacity, transform;
+}
+.motion-list > *:nth-child(2) { animation-delay: var(--motion-stagger-step); }
+.motion-list > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.motion-list > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.motion-list > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.motion-list > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.motion-list > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.motion-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+.motion-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+
+/* 表格行入场 — opacity-only：<tr> 上 transform 跨浏览器不稳（Safari 忽略/错位），
+   表格用这组纯透明度阶梯；delay 档位与 motion-list 一致 */
+.motion-fade-list > * {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-enter) both;
+}
+.motion-fade-list > *:nth-child(2) { animation-delay: var(--motion-stagger-step); }
+.motion-fade-list > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.motion-fade-list > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.motion-fade-list > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.motion-fade-list > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.motion-fade-list > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.motion-fade-list > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+.motion-fade-list > *:nth-child(n+9) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+
+/* 状态切换 — crossfade via opacity+scale */
+.motion-status {
+  animation: motion-status-in var(--motion-duration-fast) var(--motion-ease-default) both;
+  will-change: opacity, transform;
+}
+.motion-fade {
+  animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-default) both;
+}
+
+/* 关键过渡覆盖 transform+opacity 而非仅颜色 — 可复用的 transition 档位 */
+.motion-transition {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-default);
+}
+.motion-transition-fast {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-default);
+}
+
+/* 全局减弱动效兜底 — 压缩动画与过渡到不可感知，平滑滚动降级 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  html { scroll-behavior: auto !important; }
+}
+
+/* P3: duration-150 ease-out + fadeIn 180ms + translateY(4px) 仅首次 + badge crossfade + clay 进度条 */
+@keyframes landing-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.landing-fade-once {
+  animation: landing-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-fade-once { animation: none !important; }
+}
+/* 顶栏 2px clay 路由进度条 */
+@keyframes route-progress { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.route-progress-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; background: var(--clay);
+  transform-origin: left; animation: route-progress 400ms ease-out;
+  z-index: 60;
+}
+@media (prefers-reduced-motion: reduce) { .route-progress-bar { animation: none !important; } }
+
+/* — Landing handoff · CommandCode keyframes（--section-gap/rhythm 随节奏分隔移除） — */
+
+/* CommandCode verbatim + extended */
+@keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes stagger-fade { 0% { opacity: 0; transform: translateX(-8px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes typewriter { 0% { width: 0; } 100% { width: 100%; } }
+@keyframes cursor-blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@keyframes landing-scan { 0% { transform: translateY(-100%); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(200%); opacity: 0; } }
+@keyframes landing-scan-x { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@keyframes data-stream { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.3) rotate(-3deg); } 60% { opacity: 1; transform: scale(0.95) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes grid-reveal { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes status-pulse { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(79,70,229,0.7); } 50% { opacity: 0.85; box-shadow: 0 0 0 6px rgba(79,70,229,0); } }
+@keyframes chevron-slide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes ping-once { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
