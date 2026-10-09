@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
+
+// 功能小瓦片切片 — 每格主张的「微缩证物」（纯图形，零新增文案；GPU 条/点线/状态色
+// 全部复用页面既有词汇，坐在剖面线带上）：
+//   01 模型识别 = 文件行 + ✓   04 代码接入 = 语法高亮色块
+//   05 冷启动   = 503→唤醒→200 时间轴（hero 剧本的静态版）   06 选卡 = 卡型条 + 选中格
+export function StripDetect() {
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      {[86, 64, 74].map((w, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="h-1.5 min-w-0 bg-enterprise-border-strong" style={{ width: `${w}%` }} />
+          <Check className="h-3 w-3 shrink-0 text-enterprise-success" aria-hidden="true" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function StripCode() {
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        <span className="h-1.5 w-10 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-16 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-7 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-24 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-5 shrink-0 bg-enterprise-border" />
+      </div>
+      <div className="flex items-center gap-1 opacity-60">
+        <span className="h-1.5 w-6 shrink-0 bg-enterprise-indigo/70" />
+        <span className="h-1.5 w-20 shrink-0 bg-enterprise-border-strong" />
+        <span className="h-1.5 w-12 shrink-0 bg-enterprise-border" />
+      </div>
+    </div>
+  )
+}
+
+export function StripColdStart() {
+  return (
+    <div className="flex w-full items-center gap-1">
+      <span className="h-1.5 min-w-0 flex-1 bg-enterprise-border" />
+      <span className="h-1.5 w-4 shrink-0 bg-enterprise-danger/80" />
+      <span className="h-1.5 w-8 shrink-0 bg-enterprise-indigo" />
+      <span className="h-1.5 w-12 shrink-0 bg-enterprise-success/80" />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-success" />
+    </div>
+  )
+}
+
+export function StripGpuPick() {
+  return (
+    <div className="flex w-full items-end gap-1.5">
+      <span className="h-3 w-8 bg-enterprise-border-strong" />
+      <span className="h-5 w-8 bg-enterprise-border-strong" />
+      <span className="h-4 w-8 bg-enterprise-border" />
+      <span className="h-6 w-8 bg-enterprise-indigo" />
+      <span className="ml-1 h-1.5 min-w-0 flex-1 bg-enterprise-border" />
+    </div>
+  )
+}
+
+// 小瓦片序号 → 该格主张的微缩证物组件
+export const TILE_STRIPS: Record<string, () => ReactNode> = {
+  '01': StripDetect,
+  '04': StripCode,
+  '05': StripColdStart,
+  '06': StripGpuPick,
+}
