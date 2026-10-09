@@ -1,7 +1,8 @@
 // Shared helpers for mock handlers: org scoping, deterministic detection, sizing.
 
 import { fail, type Ctx } from '../router'
-import { findOrg, GPU_CATALOG, type DetectionResultRow, type GpuTypeRow } from '../db'
+import { findOrg, GPU_CATALOG } from '../db'
+import type { DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow } from '../rows'
 
 export function bodyObject(ctx: Ctx): Record<string, unknown> {
   return ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? (ctx.body as Record<string, unknown>) : {}
@@ -126,4 +127,61 @@ export function requireFields(ctx: Ctx, obj: Record<string, unknown>, fields: st
 export function notFoundInOrg(ctx: Ctx, code: string, what: string): void {
   // Cross-org access is invisible: same 404 shape as a missing entity (§3).
   fail(ctx, 404, code, `${what} not found`)
+}
+
+// ── Registry-domain helpers (moved from handlers/registry.ts on split, #37) ──
+export function orgModel(ctx: Ctx, orgId: string, modelId: string): ModelRow | null {
+  const m = ctx.db.models.find((x) => x.id === modelId && x.orgId === orgId && x.lifecycleState !== 'deleted')
+  if (!m) notFoundInOrg(ctx, 'model-registry.MODEL_NOT_FOUND', 'Model')
+  return m ?? null
+}
+
+export function orgVersion(ctx: Ctx, orgId: string, modelId: string | undefined, versionId: string): ModelVersionRow | null {
+  const v = ctx.db.versions.find((x) => x.id === versionId && x.orgId === orgId && (modelId ? x.modelId === modelId : true) && x.lifecycleState !== 'deleted')
+  if (!v) notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+  return v ?? null
+}
+
+export function fakeManifest(version: ModelVersionRow): Record<string, unknown> {
+  return {
+    orgId: version.orgId,
+    modelId: version.modelId,
+    versionId: version.id,
+    blobs: [{ sha256: 'a'.repeat(64), size: 988_000_000, originalPath: `${version.tag ?? 'weights'}.safetensors` }],
+    manifestUri: version.manifestUri,
+    createdAt: version.createdAt,
+  }
+}
+
+// Serverless four-field user view (gpu-sizing serverlessEstimateSchema /
+// frontend-contract §7.2) — the mock's throughput heuristic over the tenant
+// catalog band price. parameterCount is in billions (detectFromName convention).
+export function serverlessEstimate(
+  detection: { parameterCount?: number } | undefined,
+  slo: { ttftSensitive?: boolean } | undefined,
+): { estimatedTps: number; ttftTier: 'standard' | 'low-latency'; tokenPriceCnyPerMTokens: number; status: 'ready' | 'queuing' | 'needs_attention' | 'undeployable'; warnings: string[] } {
+  const paramsB = Math.max(0.5, detection?.parameterCount ?? 7)
+  return {
+    estimatedTps: Math.max(5, Math.round(800 / paramsB)),
+    ttftTier: slo?.ttftSensitive ? 'low-latency' : 'standard',
+    tokenPriceCnyPerMTokens: Number((1.5 * 1.3).toFixed(2)), // /catalog 150 cents/M × 1.3 redundancy
+    status: 'ready',
+    warnings: [],
+  }
+}
+
+export function clampLimit(raw: string | null): number {
+  const n = Number(raw ?? 20)
+  if (!Number.isFinite(n) || n <= 0) return 20
+  return Math.min(100, Math.floor(n))
+}
+
+export function slugify(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'org'
+  )
 }

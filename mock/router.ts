@@ -2,7 +2,7 @@
 // Runs inside Vite's dev/preview server (Node connect), before the proxy.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { Db, UserRow } from './db'
+import type { Db, UserRow } from './rows'
 
 export type Ctx = {
   req: IncomingMessage

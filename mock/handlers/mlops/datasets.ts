@@ -1,0 +1,50 @@
+// Datasets — list/create. Split from handlers/mlops.ts (#37).
+
+import { fail, ok, type Route } from '../../router'
+import { newId, isoNow } from '../../db'
+import type { DatasetRow } from '../../rows'
+import { bodyObject, requireFields, resolveOrg } from '../util'
+
+export const mlopsDatasetRoutes: Route[] = [
+  // ── Datasets ──
+  {
+    method: 'GET',
+    pattern: '/datasets',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const limit = Math.min(100, Number(ctx.query.get('limit') ?? 20) || 20)
+      const rows = ctx.db.datasets.filter((d) => d.orgId === org.orgId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      ok(ctx, 200, { datasets: rows.slice(0, limit), total: rows.length })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: '/datasets',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['name', 'format', 'manifestUri'])) return
+      const format = String(b.format)
+      if (!['jsonl', 'csv', 'parquet', 'hf_dataset'].includes(format)) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', `format must be jsonl|csv|parquet|hf_dataset (got ${format})`)
+        return
+      }
+      const now = isoNow(ctx.db.now)
+      const dataset: DatasetRow = {
+        id: newId('ds'),
+        orgId: org.orgId,
+        name: String(b.name),
+        format: format as DatasetRow['format'],
+        schema: (b.schema as DatasetRow['schema'] | undefined) ?? { fields: {} },
+        rowCount: Number(b.rowCount ?? 0) || 0,
+        manifestUri: String(b.manifestUri),
+        createdAt: now,
+        updatedAt: now,
+      }
+      ctx.db.datasets.push(dataset)
+      ok(ctx, 200, { dataset })
+    },
+  },
+]

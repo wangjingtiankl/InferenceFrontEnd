@@ -3,7 +3,7 @@
 // Token accounting appends to the same hourly usage rollups Billing reads.
 
 import { fail, gatewayError, SseWriter, sleep, type Ctx, type Route } from '../router'
-import type { DeploymentRow } from '../db'
+import type { DeploymentRow } from '../rows'
 import { setDeploymentState } from '../machines'
 import { bodyObject } from './util'
 
@@ -291,7 +291,7 @@ async function handleEmbeddings(ctx: Ctx): Promise<void> {
 // Deterministic 64-dim embedding from a string hash — stable across calls.
 function embed(text: string): number[] {
   const dim = 64
-  const out = new Array<number>(dim)
+  const out: number[] = Array.from({ length: dim })
   let h = 2166136261
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i)

@@ -1,0 +1,171 @@
+// Contract tests (auth/org slice — split from contract.test.ts, #37): every mock
+// response must survive the frontend's own standard envelope peel (the exact
+// function apiFetch runs), then yield the documented key the matching resource
+// fetcher digs — the shape console pages consume.
+
+import { describe, expect, it } from 'vitest'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { peelEnvelope } from '../src/lib/transport'
+import { callAsync, makeDb, demoCookie, DEMO, ORG, FakeRes, dig } from './testkit'
+import { createMockMiddleware } from './server'
+import type { Db } from './rows'
+
+describe('system & auth', () => {
+  it('GET /ready is a bare {status:"ok"} object', async () => {
+    const { res } = await callAsync(makeDb().db, 'GET', '/ready')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ status: 'ok' })
+  })
+
+  it('POST /auth/login wraps {user} in the success envelope and sets the session cookie', async () => {
+    const { res } = await callAsync(makeDb().db, 'POST', '/auth/login', {
+      body: { email: DEMO.email, password: DEMO.password },
+    })
+    expect(res.statusCode).toBe(200)
+    const raw = res.json() as { success: boolean; data: { user: { email: string } } }
+    expect(raw.success).toBe(true)
+    expect(peelEnvelope<{ user: { email: string } }>(raw).user.email).toBe(DEMO.email)
+    expect(res.header('set-cookie')).toContain('HttpOnly')
+  })
+
+  it('bad credentials → 401 auth.INVALID_CREDENTIALS in the error envelope', async () => {
+    const { res } = await callAsync(makeDb().db, 'POST', '/auth/login', { body: { email: DEMO.email, password: 'nope-nope' } })
+    expect(res.statusCode).toBe(401)
+    const raw = res.json() as { success: boolean; error: { code: string } }
+    expect(raw.success).toBe(false)
+    expect(raw.error.code).toBe('auth.INVALID_CREDENTIALS')
+  })
+
+  it('register → 201 + session cookie + personal org', async () => {
+    const db = makeDb().db
+    const { res } = await callAsync(db, 'POST', '/auth/register', {
+      body: { email: 'new@example.com', password: 'Password1!', name: 'New User' },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.header('set-cookie')).toContain('session=')
+    const cookie = { session: /session=([^;]+)/.exec(res.header('set-cookie') ?? '')?.[1] ?? '' }
+    const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie })
+    const orgs = dig<{ name: string }[]>(orgsRes.json(), 'orgs')
+    expect(orgs.length).toBeGreaterThan(0)
+  })
+
+  it('GET /auth/me without session → 401 (frontend then redirects to login)', async () => {
+    const { res } = await callAsync(makeDb().db, 'GET', '/auth/me')
+    expect(res.statusCode).toBe(401)
+  })
+})
+
+describe('orgs & api keys', () => {
+  it('GET /orgs wraps {orgs} — fetcher digs Org[] with role', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', '/orgs', { cookie })
+    const orgs = dig<{ id: string; name: string; role?: string }[]>(res.json(), 'orgs')
+    expect(orgs.map((o) => o.name)).toContain('acme')
+  })
+
+  it('api key list rows carry only keyPrefix (backend wire — the console type reads keyPrefix)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/api-keys?orgId=${ORG}`, { cookie })
+    const keys = dig<{ prefix?: string; keyPrefix?: string; lastUsedAt?: string | null; revokedAt?: string | null; name: string }[]>(res.json(), 'keys')
+    expect(keys.length).toBeGreaterThan(0)
+    expect(keys[0]!.keyPrefix).toBeTruthy()
+    // No `prefix` alias — the mock must not paper over a shape the console
+    // got wrong against the real backend.
+    expect(keys[0]).not.toHaveProperty('prefix')
+    expect(keys[0]).toHaveProperty('lastUsedAt')
+    expect(keys[0]).toHaveProperty('revokedAt')
+  })
+
+  it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk-… once (ApiKeys.tsx stores data.key)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
+    expect(res.statusCode).toBe(201)
+    // apiFetch peels {success,data} → the flat object passes through.
+    const data = peelEnvelope<{ key: string; keyId: string; keyPrefix: string }>(res.json())
+    expect(data.key.startsWith('sk-')).toBe(true)
+    expect(data.keyId).toBeTruthy()
+    expect(data.keyPrefix).toBeTruthy()
+    expect(Object.keys(data).sort()).toEqual(['key', 'keyId', 'keyPrefix'])
+  })
+
+  it('org-scoped calls without ?orgId= → 400 core.INVALID_ARGUMENT', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', '/models', { cookie })
+    expect(res.statusCode).toBe(400)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
+  })
+})
+
+describe('org isolation', () => {
+  it('cross-org reads are invisible (404, same as missing)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    // create a second user+org
+    const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
+    const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
+    const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: otherCookie })
+    const otherOrg = dig<{ id: string }[]>(orgsRes.json(), 'orgs')[0]!.id
+
+    const { res } = await callAsync(db, 'GET', `/models/mdl_qwentest000000000000000?orgId=${otherOrg}`, { cookie })
+    expect(res.statusCode).toBe(404)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('model-registry.MODEL_NOT_FOUND')
+  })
+})
+
+describe('session enforcement (mock middleware — dogfood #5)', () => {
+  /** Drives the REAL middleware — testkit's call() builds ctx directly and
+   *  would bypass the gate. The fake req is an empty async-iterable so
+   *  readBody() terminates on the POST legs. */
+  async function mwCall(db: Db, method: string, path: string, opts: { cookie?: Record<string, string> } = {}) {
+    const res = new FakeRes()
+    const headers: Record<string, string> = {}
+    if (opts.cookie) headers.cookie = Object.entries(opts.cookie).map(([k, v]) => `${k}=${v}`).join('; ')
+    const req = {
+      method,
+      url: path,
+      headers,
+      [Symbol.asyncIterator]: async function* () {},
+    } as unknown as IncomingMessage
+    const middleware = createMockMiddleware(db)
+    try {
+      let passthrough = false
+      await middleware(req, res as unknown as ServerResponse, () => {
+        passthrough = true
+      })
+      return { res, passthrough }
+    } finally {
+      middleware.stop()
+    }
+  }
+
+  it('protected prefixes 401 auth.UNAUTHENTICATED without a session (real-backend parity)', async () => {
+    const db = makeDb().db
+    for (const path of [`/api/models?orgId=${ORG}`, `/api/api-keys?orgId=${ORG}`, `/api/deployments?orgId=${ORG}`, `/api/balances?orgId=${ORG}`, '/api/orgs']) {
+      const { res } = await mwCall(db, 'GET', path)
+      expect(res.statusCode, path).toBe(401)
+      expect(res.json()).toMatchObject({ success: false, error: { code: 'auth.UNAUTHENTICATED' } })
+    }
+  })
+
+  it('the demo session passes, and the public carve-outs stay open', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const models = await mwCall(db, 'GET', `/api/models?orgId=${ORG}`, { cookie })
+    expect(models.res.statusCode).toBe(200)
+    expect(models.passthrough).toBe(false)
+
+    for (const path of ['/ready', '/health', '/api/announcements']) {
+      const { res } = await mwCall(db, 'GET', path)
+      expect(res.statusCode, path).toBe(200)
+    }
+    // /v1/* is public at the gate — the gateway enforces its own Bearer sk-*
+    // auth and answers in its own dialect (SaasKit envelope, api-keys.* code).
+    const gw = await mwCall(db, 'POST', '/api/v1/chat/completions')
+    expect(gw.res.statusCode).toBe(401)
+    expect((gw.res.json() as { error?: { code?: string } }).error?.code).toBe('api-keys.KEY_MISSING')
+  })
+})

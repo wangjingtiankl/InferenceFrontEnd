@@ -9,7 +9,8 @@
 // page is demoable; the 401 unauthenticated boundary IS modeled.
 
 import { fail, ok, type Route } from '../router'
-import { newId, isoNow, type AnnouncementRow } from '../db'
+import { newId, isoNow } from '../db'
+import type { AnnouncementRow } from '../rows'
 import { bodyObject, requireFields } from './util'
 
 const PUBLIC_LIST_LIMIT = 20

@@ -6,10 +6,22 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { matchRoute, parseCookies, readBody, fail, json, type Ctx, type Route } from './router.js'
 import { startTicker } from './machines.js'
-import type { Db } from './db.js'
-import { coreRoutes } from './handlers/core.js'
-import { registryRoutes } from './handlers/registry.js'
-import { mlopsRoutes } from './handlers/mlops.js'
+import type { Db } from './rows.js'
+import { coreAuthRoutes } from './handlers/core/auth.js'
+import { coreOrgRoutes } from './handlers/core/orgs.js'
+import { coreKeyNotifyRoutes } from './handlers/core/keysNotify.js'
+import { registryModelRoutes } from './handlers/registry/models.js'
+import { registryArtifactRoutes } from './handlers/registry/artifacts.js'
+import { registrySizingRoutes } from './handlers/registry/sizing.js'
+import { registryDeploymentRoutes } from './handlers/registry/deployments.js'
+import { registryHubImportRoutes } from './handlers/registry/hubImport.js'
+import { registryOpsRoutes } from './handlers/registry/ops.js'
+import { mlopsDatasetRoutes } from './handlers/mlops/datasets.js'
+import { mlopsTrainingRoutes } from './handlers/mlops/training.js'
+import { mlopsEvalRoutes } from './handlers/mlops/eval.js'
+import { mlopsBillingRoutes } from './handlers/mlops/billing.js'
+import { mlopsContractRoutes } from './handlers/mlops/contracts.js'
+import { mlopsObservabilityRoutes } from './handlers/mlops/observability.js'
 import { acquisitionRoutes } from './handlers/acquisition.js'
 import { announcementsRoutes } from './handlers/announcements.js'
 import { gatewayRoutes } from './handlers/gateway.js'
@@ -115,7 +127,26 @@ export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): Moc
 }
 
 export function allRoutes(): Route[] {
-  return [...coreRoutes, ...registryRoutes, ...mlopsRoutes, ...acquisitionRoutes, ...announcementsRoutes, ...gatewayRoutes]
+  return [
+    ...coreAuthRoutes,
+    ...coreOrgRoutes,
+    ...coreKeyNotifyRoutes,
+    ...registryModelRoutes,
+    ...registryArtifactRoutes,
+    ...registrySizingRoutes,
+    ...registryDeploymentRoutes,
+    ...registryHubImportRoutes,
+    ...registryOpsRoutes,
+    ...mlopsDatasetRoutes,
+    ...mlopsTrainingRoutes,
+    ...mlopsEvalRoutes,
+    ...mlopsBillingRoutes,
+    ...mlopsContractRoutes,
+    ...mlopsObservabilityRoutes,
+    ...acquisitionRoutes,
+    ...announcementsRoutes,
+    ...gatewayRoutes,
+  ]
 }
 
 async function handleBlob(db: Db, req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {

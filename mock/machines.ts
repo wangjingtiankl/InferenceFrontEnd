@@ -2,7 +2,8 @@
 // functions. tick(db, now) advances every entity whose dwell time elapsed; called
 // on a 1s interval by the middleware and directly by tests with a synthetic clock.
 
-import { TIMINGS, PROGRESS_TOTAL, GPU_CATALOG, type Db, type DeploymentRow, type TrainingJobRow, type EvalRunRow, type EvalExampleScoreRow, type EvalLegSummaryRow, type EvalReportRow } from './db'
+import { TIMINGS, PROGRESS_TOTAL, GPU_CATALOG } from './db'
+import type { Db, DeploymentRow, TrainingJobRow, EvalRunRow, EvalExampleScoreRow, EvalLegSummaryRow, EvalReportRow } from './rows'
 import { detectFromName, hashInt } from './handlers/util'
 
 function advanceDeployment(db: Db, d: DeploymentRow, now: number): void {

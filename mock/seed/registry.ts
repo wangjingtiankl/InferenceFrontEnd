@@ -1,0 +1,303 @@
+// Registry seeds — models & versions (incl. hub-sourced), deployments, datasets.
+// Split from seed.ts (#37).
+
+import type { DeploymentRow } from '../rows'
+import type { SeedCtx } from './ctx'
+
+export function seedRegistry(ctx: SeedCtx): void {
+  const { db, t, t0, iso } = ctx
+  // ── Models & versions ──
+  db.models.push({
+    id: 'mdl_qwentest000000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'qwen-test',
+    description: 'Qwen3.8-0.6B-Instruct demo model (seeded)',
+    defaultVersionId: 'ver_qwenv10000000000000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 2 * 864e5),
+    updatedAt: iso(t0 + 2 * 864e5),
+  })
+  db.versions.push({
+    id: 'ver_qwenv10000000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_qwentest000000000000000',
+    versionNumber: 1,
+    tag: 'instruct',
+    lifecycleState: 'available',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/1/manifest.json',
+    detectionResult: {
+      family: 'qwen',
+      architecture: 'Qwen3ForCausalLM',
+      parameterCount: 0.6,
+      confidence: 'high',
+      warnings: [],
+      compatibleRuntimes: [
+        { runtime: 'vllm', priority: 1 },
+        { runtime: 'sglang', priority: 2 },
+        { runtime: 'tgi', priority: 3 },
+      ],
+      minVramMb: 2048,
+      detectedVia: 2,
+    },
+    lineageType: 'upload',
+    createdAt: iso(t0 + 2 * 864e5),
+    updatedAt: iso(t0 + 2 * 864e5),
+  })
+  // Second version left in `validating` so the versions poll (validating→available) is observable.
+  db.versions.push({
+    id: 'ver_qwenv20000000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_qwentest000000000000000',
+    versionNumber: 2,
+    tag: 'instruct-awq',
+    lifecycleState: 'validating',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_qwentest000000000000000/2/manifest.json',
+    detectionResult: null,
+    lineageType: 'upload',
+    createdAt: iso(t - 60_000),
+    updatedAt: iso(t - 60_000),
+  })
+
+  db.models.push({
+    id: 'mdl_llamademo0000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'llama-demo',
+    description: 'Llama-4-8B-Instruct demo model (seeded)',
+    defaultVersionId: 'ver_llamav100000000000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 3 * 864e5),
+    updatedAt: iso(t0 + 3 * 864e5),
+  })
+  db.versions.push({
+    id: 'ver_llamav100000000000000',
+    orgId: 'org_acme000000000000000000',
+    modelId: 'mdl_llamademo0000000000000',
+    versionNumber: 1,
+    tag: '8b-instruct',
+    lifecycleState: 'available',
+    visibility: 'private',
+    manifestUri: 'models/org_acme000000000000000000/mdl_llamademo0000000000000/1/manifest.json',
+    detectionResult: {
+      family: 'llama',
+      architecture: 'Llama4ForCausalLM',
+      parameterCount: 8,
+      confidence: 'high',
+      warnings: ['minVram estimated from FP16 weights'],
+      compatibleRuntimes: [
+        { runtime: 'vllm', priority: 1 },
+        { runtime: 'tgi', priority: 2 },
+      ],
+      minVramMb: 17408,
+      detectedVia: 1,
+    },
+    lineageType: 'upload',
+    createdAt: iso(t0 + 3 * 864e5),
+    updatedAt: iso(t0 + 3 * 864e5),
+  })
+
+  // Hub-sourced model (ADR-0026) — one version already pinned to storage, one still
+  // hub-referenced, so both ModelDetail hub states (badge/pin CTA vs pinned) render.
+  db.models.push({
+    id: 'mdl_hubqwen00000000000000',
+    orgId: 'org_acme000000000000000000',
+    name: 'qwen3.8-hub',
+    description: 'Qwen/Qwen3.8-0.6B-Instruct imported from ModelScope (seeded)',
+    defaultVersionId: 'ver_hubv1pinned00000000',
+    lifecycleState: 'active',
+    createdAt: iso(t0 + 4 * 864e5),
+    updatedAt: iso(t0 + 4 * 864e5),
+  })
+  db.versions.push(
+    {
+      id: 'ver_hubv1pinned00000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionNumber: 1,
+      tag: 'instruct',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/1/manifest.json',
+      detectionResult: {
+        family: 'qwen',
+        architecture: 'Qwen3ForCausalLM',
+        parameterCount: 0.6,
+        confidence: 'high',
+        warnings: [],
+        compatibleRuntimes: [
+          { runtime: 'vllm', priority: 1 },
+          { runtime: 'sglang', priority: 2 },
+        ],
+        minVramMb: 2048,
+        detectedVia: 2,
+      },
+      lineageType: 'upload',
+      source: 'hub',
+      hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
+      stagedAt: iso(t0 + 4 * 864e5 + 3600_000),
+      createdAt: iso(t0 + 4 * 864e5),
+      updatedAt: iso(t0 + 4 * 864e5 + 3600_000),
+    },
+    {
+      id: 'ver_hubv2unpinned000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionNumber: 2,
+      tag: 'instruct-bf16',
+      lifecycleState: 'available',
+      visibility: 'private',
+      manifestUri: 'models/org_acme000000000000000000/mdl_hubqwen00000000000000/2/manifest.json',
+      detectionResult: null,
+      lineageType: 'upload',
+      source: 'hub',
+      hubRef: 'Qwen/Qwen3.8-0.6B-Instruct@master',
+      stagedAt: null,
+      createdAt: iso(t - 120_000),
+      updatedAt: iso(t - 120_000),
+    },
+  )
+
+  // ── Deployments ──
+  const deployments: DeploymentRow[] = [
+    {
+      id: 'dep_qwentest0000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_qwentest000000000000000',
+      versionId: 'ver_qwenv10000000000000000',
+      name: 'qwen-test',
+      state: 'ready',
+      gpuType: 'A100-80G',
+      gpuCount: 1,
+      tensorParallelSize: 1,
+      pipelineParallelSize: 1,
+      runtimeConfig: { runtime: 'vllm', maxModelLen: 8192, gpuMemoryUtilization: 0.9 },
+      idleTimeoutSeconds: 300,
+      endpointUrl: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000',
+      billingMode: 'metered',
+      keepWarm: true, // the demo's warm deployment — streams immediately
+      reservedUntil: null,
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 10 * 864e5) },
+        { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000', at: iso(t - 10 * 864e5 + 90_000) },
+      ],
+      stateChangedAt: t - 5000, // freshly ready — stays streamable for the demo session (idleAfterMs window)
+      createdAt: iso(t - 10 * 864e5),
+      updatedAt: iso(t - 10 * 864e5),
+    },
+    {
+      // scaled_to_zero — inference on it triggers the 503 cold_start flow (§4.3)
+      id: 'dep_llamacold000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_llamademo0000000000000',
+      versionId: 'ver_llamav100000000000000',
+      name: 'llama-cold',
+      state: 'scaled_to_zero',
+      gpuType: 'A100-40G',
+      gpuCount: 1,
+      tensorParallelSize: 1,
+      pipelineParallelSize: 1,
+      runtimeConfig: { runtime: 'vllm', maxModelLen: 4096 },
+      idleTimeoutSeconds: 120,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false, // scales to zero — that's the cold-start demo
+      reservedUntil: null,
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
+        { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_llamacold000000000000', at: iso(t - 2 * 864e5 + 80_000) },
+        { kind: 'deployments.deployment.idle', at: iso(t - 2 * 864e5 + 700_000) },
+        { kind: 'deployments.deployment.scaled_to_zero', at: iso(t - 3600_000) },
+      ],
+      stateChangedAt: t - 3600_000,
+      createdAt: iso(t - 2 * 864e5),
+      updatedAt: iso(t - 3600_000),
+    },
+    {
+      // failed terminal state — UI shows the "create replacement" CTA path
+      id: 'dep_faileddemo00000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_llamademo0000000000000',
+      versionId: 'ver_llamav100000000000000',
+      name: 'failed-demo',
+      state: 'failed',
+      gpuType: 'L20-48G',
+      gpuCount: 2,
+      runtimeConfig: { runtime: 'vllm' },
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
+      failure: {
+        code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
+        cause: 'Model load timed out for deployment dep_faileddemo00000000000',
+        logTail: '[nodeagent] pulling layers…\n[nodeagent] load model weights: 0%\n[nodeagent] deadline exceeded waiting for runtime ready',
+      },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 864e5 - 600_000) },
+        { kind: 'deployments.deployment.failed', cause: 'Model load timed out for deployment dep_faileddemo00000000000', at: iso(t - 864e5) },
+      ],
+      stateChangedAt: t - 864e5,
+      createdAt: iso(t - 864e5 - 600_000),
+      updatedAt: iso(t - 864e5),
+    },
+    {
+      // ADR-0045 dead-link terminal failure — the hub version's ModelScope repo
+      // is gone; the detail page renders the remediation copy, never a retry.
+      id: 'dep_deadlink000000000000',
+      orgId: 'org_acme000000000000000000',
+      modelId: 'mdl_hubqwen00000000000000',
+      versionId: 'ver_hubv1pinned00000000',
+      name: 'hub-dead-link',
+      state: 'failed',
+      gpuType: 'A100-40G',
+      gpuCount: 1,
+      runtimeConfig: { runtime: 'vllm' },
+      idleTimeoutSeconds: 300,
+      endpointUrl: null,
+      billingMode: 'metered',
+      keepWarm: false,
+      reservedUntil: null,
+      failure: {
+        code: 'deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE',
+        cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)',
+        logTail: '[nodeagent] resolving hub repo…\n[nodeagent] upstream 404 — repo deleted or renamed',
+      },
+      events: [
+        { kind: 'deployments.deployment.created', cause: 'model mdl_hubqwen00000000000000 (ver_hubv1pinned00000000)', at: iso(t - 3 * 3600_000) },
+        { kind: 'deployments.deployment.failed', cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)', at: iso(t - 2 * 3600_000) },
+      ],
+      stateChangedAt: t - 2 * 3600_000,
+      createdAt: iso(t - 3 * 3600_000),
+      updatedAt: iso(t - 2 * 3600_000),
+    },
+  ]
+  db.deployments.push(...deployments)
+
+  // ── Datasets ──
+  db.datasets.push(
+    {
+      id: 'ds_sftdemo000000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'sft-demo-chat',
+      format: 'jsonl',
+      schema: { fields: { input: 'text', output: 'text' } },
+      rowCount: 1200,
+      manifestUri: 's3://mock-bucket/datasets/sft-demo-chat/manifest.json',
+      createdAt: iso(t - 5 * 864e5),
+      updatedAt: iso(t - 5 * 864e5),
+    },
+    {
+      id: 'ds_dpopairs00000000000000',
+      orgId: 'org_acme000000000000000000',
+      name: 'dpo-preference-pairs',
+      format: 'jsonl',
+      schema: { fields: { prompt: 'text', chosen: 'text', rejected: 'text' } },
+      rowCount: 860,
+      manifestUri: 's3://mock-bucket/datasets/dpo-preference-pairs/manifest.json',
+      createdAt: iso(t - 4 * 864e5),
+      updatedAt: iso(t - 4 * 864e5),
+    },
+  )
+}

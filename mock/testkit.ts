@@ -5,9 +5,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { seedDb, DEMO } from './seed.js'
 import { allRoutes } from './server.js'
 import { matchRoute, type Ctx } from './router.js'
-import type { Db } from './db.js'
+import type { Db } from './rows.js'
+import { peelEnvelope } from '../src/lib/transport'
 
 export { DEMO }
+
+// What each resource fetcher does under the new contract: peelEnvelope strips
+// {success,data}; the fetcher then digs its endpoint's documented key. Siblings
+// can never flip or drop fields the way the old key-name peeler did.
+export const dig = <T>(body: unknown, key: string): T =>
+  (peelEnvelope<Record<string, unknown>>(body))[key] as T
 
 export class FakeRes {
   statusCode = 200
@@ -65,7 +72,7 @@ export function call(
   const req = {
     method,
     url: path,
-    headers: { ...(opts.headers ?? {}), ...(opts.auth ? { authorization: opts.auth } : {}), ...(opts.cookie ? { cookie: Object.entries(opts.cookie).map(([k, v]) => `${k}=${v}`).join('; ') } : {}) },
+    headers: { ...opts.headers, ...(opts.auth ? { authorization: opts.auth } : {}), ...(opts.cookie ? { cookie: Object.entries(opts.cookie).map(([k, v]) => `${k}=${v}`).join('; ') } : {}) },
     on: (_: string, __: () => void) => {},
   } as unknown as IncomingMessage
 
