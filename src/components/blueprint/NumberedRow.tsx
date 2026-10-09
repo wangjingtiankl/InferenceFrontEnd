@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2 } from '@/components/ui/icon'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type NumberedRowProps = {

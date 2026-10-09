@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
-import { Input, Select, Textarea } from '@/components/ui/input'
+import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { ApiError, formatApiError } from '@/lib/api'
@@ -97,6 +97,29 @@ function formToInput(f: FormState): CreateAnnouncementInput {
     startsAt: fromLocalInput(f.startsAt),
     endsAt: fromLocalInput(f.endsAt),
   }
+}
+
+/** Label + control + hint — the form's one field row (the form-level error renders below, never per-field). */
+function Field({ label, hint, required, children }: { label: string; hint?: string; required?: boolean; children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-1.5">
+      <Label>
+        {label}
+        {required ? (
+          <>
+            {' '}
+            <span aria-hidden="true" className="text-enterprise-danger">
+              *
+            </span>
+            <span className="sr-only">{t('common.required')}</span>
+          </>
+        ) : null}
+      </Label>
+      {children}
+      {hint ? <p className="text-sm text-enterprise-muted">{hint}</p> : null}
+    </div>
+  )
 }
 
 function AnnouncementForm({

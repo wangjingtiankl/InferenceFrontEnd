@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
-import { renderHook, ORG } from '../testkit'
+import { renderHook, ORG } from '@/test/testkit'
 import { useApiKeyField } from './useApiKeyField'
 
 vi.mock('./shared', async (importOriginal) => {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Sun, Moon, Monitor } from '@/components/ui/icon'
+import { Sun, Moon, Monitor } from 'lucide-react'
 import { useTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'

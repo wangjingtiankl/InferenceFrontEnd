@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-08
-verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
+last-verified: 2026-10-09
+verified-against: e7d77f8fde51ec1b9f3e3974faa98181ddd84ae9
 agent-audience: contract
 paths-scope: backend
 ---
@@ -79,7 +79,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 * **Phone format:** E.164 (`+86…`) or an 11-digit mainland number (`138…`, `+86` prepended server-side); anything else → `400 auth.INVALID_PHONE`.
 * **One OTP per verify.** Every successful verify — login, register, bind, verify — CONSUMES the code. A login attempt against an unregistered number therefore burns the code before the 404 lands; auto-falling back from login to register inside one form would force a fresh send and hit the 60s resend interval (`429 auth.OTP_RATE_LIMITED`). The console splits the two surfaces up front instead: `/login` posts to `login`, `/register` posts to `register` (shared `src/components/PhoneAuthForm.tsx`, `mode` prop); a wrong-surface attempt surfaces the mapped error below and needs a new code.
 * **Rate limits (module-auth defaults):** 60s resend interval per phone and 5 sends/hour per phone (`auth.OTP_RATE_LIMITED`, 429), 5 wrong attempts per OTP (`auth.OTP_ATTEMPTS_EXCEEDED`, 429), 20 phone-route requests/min per client IP. Codes are 6 digits (configurable), expire after 300s.
-* **Console error mapping** (`src/lib/authErrors.ts`, matched before the generic 401/400 branches):
+* **Console error mapping** (`src/lib/error-taxonomy.ts`, scope `auth` — matched before the generic 401/400 branches):
 
 | Code | Status | Console copy |
 |---|---|---|

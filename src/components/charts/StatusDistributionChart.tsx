@@ -1,4 +1,4 @@
-import { PieChart, Activity } from '@/components/ui/icon'
+import { PieChart, Activity } from 'lucide-react'
 import { stateBadge, stateColorHex, humanStateLabel, type StateDomain } from '@/components/ui/badge'
 import { useTranslation } from 'react-i18next'
 

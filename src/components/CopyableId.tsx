@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { copyText, shortId, shortIdMiddle, idDisplayProps } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
-import { Copy, Check } from '@/components/ui/icon'
+import { Copy, Check } from 'lucide-react'
 
 type CopyableIdProps = {
   id?: unknown

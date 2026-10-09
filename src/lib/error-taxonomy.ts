@@ -1,6 +1,6 @@
 // error-taxonomy — ONE home for "what does this error mean and what do we
 // show/do", for any ApiError | GatewayApiError | unknown. Folds the five
-// humanize* tables (authErrors, Contracts, OrgMembers,
+// humanize* tables (Login/Register/PhoneAuthForm, Contracts, OrgMembers,
 // useInvoiceRequest) and the behavioral code sniffers (Playground,
 // useInferenceRunner, useJobActions) into two entry points:
 //
@@ -234,7 +234,7 @@ function rateLimitedCopy(f: RawFields): Copy {
   return { key: 'auth.errors.rateLimited', en: 'Too many attempts. Please wait a moment and try again.' }
 }
 
-// Auth rows keep humanizeAuthError's precedence: phone-OTP codes first (an
+// Auth rows: phone-OTP codes first (an
 // INVALID_OTP is a 401, INVALID_PHONE a 400 — the copy must talk about the
 // code/phone, not email+password), then the generic status branches.
 const AUTH_RULES: readonly MessageRule[] = [

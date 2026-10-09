@@ -11,7 +11,7 @@ import { AuthSplitLayout } from '@/components/AuthSplitLayout'
 import { Logo } from '@/components/Logo'
 import { PhoneAuthForm } from '@/components/PhoneAuthForm'
 import { AuthClosedNotice } from '@/components/AuthClosedNotice'
-import { humanizeAuthError } from '@/lib/authErrors'
+import { explainError } from '@/lib/error-taxonomy'
 import { captureReferralCode, ensureAcquisitionEntry } from '@/lib/acquisition'
 import { AUTH_CLOSED } from '@/lib/constants'
 
@@ -51,7 +51,7 @@ export function Register() {
       await register(trimmedEmail, password, name || undefined)
       navigateAfterRegister()
     } catch (ex) {
-      const { message, debugCode, field } = humanizeAuthError(ex, t('auth.errors.registerFailed'), t)
+      const { message, debugCode, field } = explainError(ex, { scope: 'auth', fallback: t('auth.errors.registerFailed'), t })
       setErr({ message, debug: debugCode, field })
     } finally {
       setLoading(false)

@@ -11,7 +11,7 @@ import {
   Search,
   Package,
   SearchX,
-} from '@/components/ui/icon'
+} from 'lucide-react'
 
 export type EmptyStateVariant = 'empty' | 'filtered'
 

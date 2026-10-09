@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { ChevronDown, ChevronsUpDown, ChevronUp } from '@/components/ui/icon'
+import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
 
 export type Density = 'comfortable' | 'compact'
 export type SortDir = 'asc' | 'desc'

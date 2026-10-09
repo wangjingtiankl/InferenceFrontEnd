@@ -4,7 +4,7 @@
 // and that drafts never leak into the committed key.
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
-import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg, flush } from '../testkit'
+import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg, flush } from '@/test/testkit'
 import { useUsageRange } from './useUsageRange'
 import { toDateInput } from '@/lib/utils'
 

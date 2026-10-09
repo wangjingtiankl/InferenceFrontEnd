@@ -4,7 +4,7 @@
 
 // Relative (not '@') so mock/eval.test.ts → this file also resolves under
 // tsconfig.node.json, which has no paths mapping.
-import type { components } from './openapi'
+import type { components, paths } from './openapi'
 import type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState } from '../lib/states'
 
 export type { DeploymentState, EvalRunState, ModelState, ModelVersionState, TrainingState }
@@ -81,53 +81,16 @@ export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 // GET /billing/inference/lines — per-request / per-occupancy-cycle billing
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
 // providerId / source-cost / per-second-rate fields cross the wire.
-// Hand-written: the spec's inline response marks every field optional; the
+// Hand-refined: the spec's inline response marks every field optional; the
 // reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
-export type InferenceBillingLine = {
-  id: string
-  /** Billed-unit kind: one request charge, one cycle cold+idle increment, one
-  //  async media job (backend media phase-2), or one catalog token charge
-  //  (ADR-0041 Track A). */
-  kind: 'request' | 'occupancy_cycle' | 'media_job' | 'catalog_token'
-  deploymentId: string
-  /** Gateway-issued request id (kind='request' | 'catalog_token'). */
-  requestId: string | null
-  /** Deployment cycle id (kind='occupancy_cycle'). */
-  cycleId: string | null
-  /** Runtime-side media job id (kind='media_job'). */
-  jobId: string | null
-  /** Catalog entry billed (kind='catalog_token'); null for the GPU kinds. */
-  modelKey: string | null
-  gpuType: string
-  gpuCount: number
-  /** Metered GPU-seconds for this unit. */
-  billedGpuSeconds: number
-  /** Customer-facing billed amount (CNY). */
-  costCny: number
-  isColdStart: boolean
-  /** Raw forward-pass seconds (kind='request'; the floor explains billed > raw). */
-  forwardPassSeconds: number | null
-  /** Prompt+completion tokens billed (kind='catalog_token'); null for the GPU kinds. */
-  totalTokens: number | null
-  /** Cycle breakdown (kind='occupancy_cycle'). */
-  coldStartSeconds: number | null
-  activeSeconds: number | null
-  idleSeconds: number | null
+type GenInferenceLinesPage = paths['/api/billing/inference/lines']['get']['responses'][200]['content']['application/json']
+export type InferenceBillingLine = Omit<Required<NonNullable<GenInferenceLinesPage['lines']>[number]>, 'grantSources'> & {
   /** Grant legs this charge retired, labelled by source programme
    *  (ADR-0037 decision 6). Empty when the charge drew no grant. */
   grantSources: { reason: string; cents: number }[]
-  billedAt: string
 }
 
-export type InferenceBillingLinesPage = {
-  lines: InferenceBillingLine[]
-  /** Keyset cursor for the next page; null when this page is the last. */
-  nextCursor: string | null
-  /** First instant lines can exist — a window starting before it is PARTIAL. */
-  linesAvailableFrom: string
-  /** The billed_at upper bound this page walked; pass back as ?snapshotTime=. */
-  snapshotTime: string
-}
+export type InferenceBillingLinesPage = Omit<Required<GenInferenceLinesPage>, 'lines'> & { lines: InferenceBillingLine[] }
 
 // GET /billing/eval/charges — one priced line item per settled eval run
 // (backlog 14-S3). Totals only on the wire — never a per-unit rate, source
@@ -161,31 +124,14 @@ export type EvalScorerConfig =
       rubric: string
     }
 
-// Hand-written: generated EvalLegSummary marks every field optional — the eval
+// Hand-refined: generated EvalLegSummary marks every field optional — the eval
 // pages do arithmetic on avgScore/passRate (Eval.tsx, EvalDetail.tsx).
-export type EvalLegSummary = {
-  leg: 'candidate' | 'base'
-  versionId: string
-  gpuType: string
-  gpuSeconds: number
-  gpuCount: number
-  costCny: number
-  avgScore: number
-  passRate: number
-  passedCount: number
-  totalCount: number
-}
+export type EvalLegSummary = Required<components['schemas']['EvalLegSummary']>
 
-// Hand-written: the generated EvalReport inlines these and marks every nested
-// field optional — report rendering (EvalDetail) dereferences them unconditionally.
-export type EvalExampleScore = {
-  index: number
-  input: string
-  expected: string
-  actual: string
-  score: 0 | 1
-  detail: string
-}
+// Hand-refined: the generated EvalReport inlines these all-optional — report
+// rendering (EvalDetail) dereferences them unconditionally.
+type GenEvalReport = components['schemas']['EvalReport']
+export type EvalExampleScore = Required<NonNullable<NonNullable<GenEvalReport['candidate']>['examples']>[number]>
 
 export type EvalLegReport = {
   versionId: string
@@ -193,19 +139,10 @@ export type EvalLegReport = {
   examples: EvalExampleScore[]
 }
 
-export type EvalReport = {
-  runId: string
-  datasetId: string
+export type EvalReport = Omit<GenEvalReport, 'candidate' | 'base' | 'scorer'> & {
   scorer: EvalScorerConfig
-  gpuType: string
   candidate: EvalLegReport
   base: EvalLegReport
-  comparison: {
-    candidateAvgScore: number
-    baseAvgScore: number
-    delta: number
-    winner: 'candidate' | 'base' | 'tie'
-  }
 }
 
 // Hand-written: embeds the refined EvalScorerConfig union (run.scorer.type
@@ -232,27 +169,20 @@ export type EvalRun = {
 // Hub import (ADR-0026) — POST /hub-import/models + POST /hub-import/versions/:versionId/pin.
 // Multi-part payloads the generic peeler would collapse to their lone 'model'/'version'
 // singleton — see src/lib/resources/hubImport.ts for the documented resource-owned peel.
-// Hand-written: generated HubImportResult marks every field optional; the import
-// card dereferences result.model.id / result.version.source.
-export type HubImportResult = {
-  model: Model
+// Hand-refined: generated HubImportResult marks every field optional; the import
+// card dereferences result.model.id / result.version.source — version/detection
+// take the console's refined shapes, not the schema's.
+export type HubImportResult = Omit<Required<components['schemas']['HubImportResult']>, 'version' | 'detection'> & {
   version: ModelVersion
   detection: DetectionResult
-  hubRef: string
-  stagedFiles: number
-  hubFiles: number
-  stagedBytes: number
-  hubBytes: number
-  durationMs: number
 }
 
-// Hand-written: the spec's inline pin response marks every field optional —
+// Hand-refined: the spec's inline pin response marks every field optional —
 // the console dereferences them (res.version.id in hubImport).
-export type HubPinResult = {
-  alreadyPinned: boolean
+type GenHubPinResult = paths['/api/hub-import/versions/{versionId}/pin']['post']['responses'][200]['content']['application/json']
+export type HubPinResult = Omit<Required<GenHubPinResult>, 'newlyStaged' | 'version'> & {
   newlyStaged: { files: number; bytes: number }
   version: ModelVersion
-  durationMs: number
 }
 
 // ---------------------------------------------------------------------------

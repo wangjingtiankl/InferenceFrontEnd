@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
 import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
-import { humanizeAuthError } from '@/lib/authErrors'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
 
@@ -87,11 +86,6 @@ describe('error taxonomy — auth family', () => {
     const e = await transportError(wireResponse('Bad request body', 400, 'text/plain'))
     expect((e as ApiError).code).toBe('http.400')
     expect(explainError(e, { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkEmailPassword»')
-  })
-
-  it('humanizeAuthError compat adapter keeps its shape', () => {
-    const h = humanizeAuthError(api('auth.INVALID_PHONE', 400), 'fb', t)
-    expect(h).toEqual({ message: '«auth.errors.invalidPhone»', debugCode: 'auth.INVALID_PHONE: boom', field: 'phone' })
   })
 })
 

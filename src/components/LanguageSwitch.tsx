@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Globe } from '@/components/ui/icon'
+import { Globe } from 'lucide-react'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
 import { isEnPublicPath, isPublicPath, toEnPath, toZhPath } from '@/lib/publicLocale'

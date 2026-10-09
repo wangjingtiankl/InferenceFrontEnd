@@ -7,7 +7,7 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { seedOrg, resetOrg, flush } from './testkit'
+import { seedOrg, resetOrg, flush } from '@/test/testkit'
 import { Dashboard } from './Dashboard'
 import type { PublicAnnouncement } from '@/lib/resources/announcements'
 

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
-import { AlertTriangle } from '@/components/ui/icon'
+import { AlertTriangle } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 
 type ConfirmDialogProps = {

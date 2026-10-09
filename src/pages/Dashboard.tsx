@@ -24,14 +24,12 @@ import {
 } from '@/lib/resources/announcements'
 import { Badge, humanStateLabel, stateBadge, stateColorHex } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { UsageMeter } from '@/components/ui/usage-meter'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { PageHeader } from '@/components/PageHeader'
-import { useCountUp } from '@/lib/use-count-up'
 
 // 六步工作流 CTA 同一层级 —— 并列步骤统一 secondary 描边风格，不再混用实心/幽灵/虚线
 const stepCtaClass =
@@ -106,13 +104,56 @@ type TuningMetrics = {
   hasLoss: boolean
 }
 
-// 调优增量卡 — 数字滚动 hook 必须住在自己的组件里：Dashboard 主体在 activeOrgId
-// 早退 return 之后不能再挂 hook（rules of hooks）。before 保持静态，只有 after 与
-// delta 滚动；两者同一条 easeOutCubic 曲线，动画任意时刻互相自洽。
+// UsageMeter — label + mini bar + `used / limit` quota row. Neutral fill until
+// it matters: >=0.8 → warning, >=1 → danger. `limit: null` → numbers only.
+function UsageMeter({
+  label,
+  used,
+  limit,
+  format = (n: number) => String(n),
+  hint,
+}: {
+  label: string
+  used: number
+  limit: number | null
+  format?: (n: number) => string
+  hint?: string
+}) {
+  const ratio = limit && limit > 0 ? Math.min(1, used / limit) : 0
+  const fill = limit && ratio >= 1 ? 'bg-enterprise-danger' : limit && ratio >= 0.8 ? 'bg-enterprise-warning' : 'bg-enterprise-text'
+  return (
+    <div className="space-y-1.5" title={hint}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-xs font-medium tracking-tight text-enterprise-muted">{label}</span>
+        <span className="shrink-0 font-mono text-xs tabular-nums text-enterprise-text">
+          {format(used)}
+          {limit != null ? <span className="text-enterprise-subtle"> / {format(limit)}</span> : null}
+        </span>
+      </div>
+      {limit != null ? (
+        <div
+          role="progressbar"
+          aria-valuenow={used}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-label={label}
+          className="h-1 w-full bg-enterprise-border"
+        >
+          <div
+            className={`h-full w-full origin-left motion-safe:transition-transform motion-safe:duration-slow ${fill}`}
+            style={{ transform: `scaleX(${ratio})` }}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// 调优增量卡 — before 保持静态，after 与 delta 直出计算值。
 function TuningIncrementCard({ jobId, metrics }: { jobId?: unknown; metrics: TuningMetrics | null }) {
   const { t } = useTranslation()
-  const afterPct = useCountUp(metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0)
-  const deltaPct = useCountUp(metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0)
+  const afterPct = metrics?.hasAcc ? Math.round((metrics.after ?? 0) * 100) : 0
+  const deltaPct = metrics?.hasAcc ? Math.round(((metrics.after ?? 0) - (metrics.before ?? 0)) * 100) : 0
   return (
     <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-6">

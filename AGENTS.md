@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-09
-verified-against: 8b95b2349dc1577cc9969675ef7ad6e9563e20ce
+verified-against: e7d77f8fde51ec1b9f3e3974faa98181ddd84ae9
 agent-audience: context
 paths-scope: backend
 ---
@@ -100,6 +100,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
 - Never hand-write query-key arrays — keys are `[domain, orgId, ...leaf/params]` tuples built by `*Keys` factories in `src/lib/resources/*` (contract: `OrgQueryKey` in `src/lib/queries.ts`; orgId always at index 1). Invalidate via the same factories: `qc.invalidateQueries({ queryKey: xxxKeys.all(activeOrgId) })` covers the whole domain for that org; leaf factories give narrower prefixes. Non-org keys (e.g. `systemKeys.health`) stay plain `as const` tuples on raw `useQuery`.
 - Never write raw storage-key literals — every `localStorage`/`sessionStorage` key is declared once in `src/lib/storageKeys.ts` (`SK` + `*Key` factories; `theme-init.js` duplicates `togence:theme` by necessity, CSP-forbidden from importing). Renaming a key or reshaping a value = bump `STORE_VERSION` + add a `migrateLegacyStorage()` branch. Retention split (pinned in `session.test.ts`): tenant keys (`activeOrg`, `api-key:*`, `mpu:*`) die at `teardownSession`; everything else survives account switch.
+- No re-export barrels — icons import straight from `lucide-react`, `ui/`/`blueprint/` primitives from their own file (`@/components/blueprint/BlueprintShell`); don't add directory `index.ts` re-exports.
 - No `eslint`/`prettier` — `pnpm lint`/`format` do not exist.
 
 ## UX Conventions
@@ -108,7 +109,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - **Async trio:** `ListSkeleton` while loading; `ListError` + `formatApiError(e, t('…'))` + `onRetry={refetch}` on failure; `EmptyState`/`ListEmpty` for confirmed-empty (filtered-empty uses `variant="filtered"` + `onClearFilters`).
 - **No-org branch** (`!activeOrgId`): never hand-roll it — `useOrgGuard({ titleKey, descKey })` (`src/components/OrgGuard.tsx`) and render its `node` in place of the page body until `state === 'ready'`. The guard owns the predicate and the blocked states: `error` (orgs fetch failed with nothing cached) → `ListError` + `refresh()` retry; `missing` → `EmptyState` whose action calls `openOrgPicker()` — Layout's listener opens the header picker, or the create-org form when `orgs` is empty. Any other picker handoff calls `openOrgPicker()` (same module), never a raw `CustomEvent`. Never link select-org or back-nav to `/` (public landing); back-nav goes to the entity list (`/training`, `/eval`, …).
 - **Detail pages:** breadcrumb + back link to the entity list, `DetailList` for metadata, `CopyableId` for ids, `stateBadge()`/`humanStateLabel` for state pills.
-- **Actions:** `ConfirmDialog` for irreversible/billing/permission actions; `Field` for form rows; always `Button` (never raw `<button>`), `loading` prop for submits.
+- **Actions:** `ConfirmDialog` for irreversible/billing/permission actions; `Label` + control + hint/error line for form rows; always `Button` (never raw `<button>`), `loading` prop for submits.
 
 ## Git Workflow & Boundaries
 
@@ -116,7 +117,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - **The remote is 阿里云 Codeup** (`codeup.aliyun.com/…/IaaS/Frontend.git`) — there is no GitHub remote, so `gh`-based issue/PR workflows do not apply here; keep ticket work as local files (`.scratch/`, gitignored).
 - **No CI workflows** (`.github/workflows` absent). Closest CI gate: `pnpm verify` — optional enforcement via the shipped hook: `git config core.hooksPath .githooks` (runs `pnpm verify` on pre-push).
 - **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
-- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/critique/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
+- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
 - **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA

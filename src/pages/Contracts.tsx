@@ -29,11 +29,11 @@ import type { Column } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyableId } from '@/components/CopyableId'
-import { BlueprintShell } from '@/components/blueprint'
+import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChevronDown } from '@/components/ui/icon'
+import { ChevronDown } from 'lucide-react'
 
 /** Yuan string → integer cents (>=1) or null when empty/invalid. */
 function yuanToCents(raw: string): number | null {

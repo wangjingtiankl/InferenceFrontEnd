@@ -12,7 +12,7 @@ import type { BadgeVariant } from '@/components/ui/badge'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { CopyableId } from '@/components/CopyableId'
-import { BlueprintShell } from '@/components/blueprint'
+import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 

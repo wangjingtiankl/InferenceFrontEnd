@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { gatewayFetch, GatewayApiError } from '@/lib/api'
-import { renderHook, seedOrg, resetOrg } from '../testkit'
+import { renderHook, seedOrg, resetOrg } from '@/test/testkit'
 import { useInferenceRunner } from './useInferenceRunner'
 import type { InferenceRunParams } from './useInferenceRunner'
 

@@ -10,7 +10,7 @@ import { shortId } from '@/lib/unwrap'
 import { useTranslation } from 'react-i18next'
 import { NAV_ITEMS } from '@/lib/nav'
 import type { NavItem } from '@/lib/nav'
-import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from '@/components/ui/icon'
+import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 
 type CommandItem = {

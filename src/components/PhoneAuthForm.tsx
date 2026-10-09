@@ -4,7 +4,7 @@ import { useAuth } from '@/stores/auth'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { ApiError } from '@/lib/api'
-import { humanizeAuthError } from '@/lib/authErrors'
+import { explainError } from '@/lib/error-taxonomy'
 
 /**
  * Shared SMS-OTP form behind /login (mode="login") and /register
@@ -12,7 +12,7 @@ import { humanizeAuthError } from '@/lib/authErrors'
  * /auth/phone/login|register — the backend consumes the OTP on every
  * verify, so a wrong-surface attempt burns the code; the two pages pick
  * the right surface up front instead of guessing (see frontend-contract
- * §2.1 and the USER_NOT_FOUND handling in authErrors). In VITE_MOCK mode
+ * §2.1 and the USER_NOT_FOUND handling in error-taxonomy). In VITE_MOCK mode
  * send-code returns `devCode` (the mock has no SMS channel) and the form
  * surfaces it for dev runs.
  */
@@ -56,7 +56,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
       setResendIn(60)
       codeRef.current?.focus()
     } catch (ex) {
-      const { message, debugCode } = humanizeAuthError(ex, t('auth.errors.sendCodeFailed'), t)
+      const { message, debugCode } = explainError(ex, { scope: 'auth', fallback: t('auth.errors.sendCodeFailed'), t })
       setErr({ message, debug: debugCode })
       if (ex instanceof ApiError && typeof ex.retryAfter === 'number' && ex.retryAfter > 0) {
         setResendIn(Math.ceil(ex.retryAfter))
@@ -77,7 +77,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
       onDone()
     } catch (ex) {
       const fallback = mode === 'register' ? t('auth.errors.registerFailed') : t('auth.errors.loginFailed')
-      const { message, debugCode } = humanizeAuthError(ex, fallback, t)
+      const { message, debugCode } = explainError(ex, { scope: 'auth', fallback, t })
       setErr({ message, debug: debugCode })
     } finally {
       setLoading(false)

@@ -7,7 +7,7 @@ import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { flush, makeQueryClient } from './testkit'
+import { flush, makeQueryClient } from '@/test/testkit'
 import { Docs } from './Docs'
 
 vi.mock('react-i18next', async () => {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { OrgRouteGate, useOrgRouteSync } from '@/components/OrgRouteGate'
 import { useOrg } from '@/stores/org'
-import { flush, renderHook } from '@/pages/testkit'
+import { flush, renderHook } from '@/test/testkit'
 import type { Org } from '@/types/api'
 
 const ORG_A: Org = { id: 'org-aaaaaaaa', name: 'Org A', slug: 'org-a' }

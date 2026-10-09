@@ -11,7 +11,7 @@ import { act } from 'react'
 import { ApiError } from '@/lib/api'
 import type * as TrainingResource from '@/lib/resources/training'
 import { trainingKeys, createTrainingJob, cancelTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
-import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg } from '../testkit'
+import { renderHook, makeQueryClient, withQueryClient, seedOrg, resetOrg } from '@/test/testkit'
 import { useJobActions, type JobSubmitPayload } from './useJobActions'
 
 const mocks = vi.hoisted(() => ({
