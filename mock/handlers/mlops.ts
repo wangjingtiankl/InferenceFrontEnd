@@ -4,7 +4,7 @@
 
 import { fail, ok, type Ctx, type Route } from '../router'
 import { newId, isoNow, PROGRESS_TOTAL, type DatasetRow, type TrainingJobRow, type EvalRunRow, type EvalScorerRow, type InvoiceRow, type ContractOrderRow, type ContractBalanceRow, type ContractBalanceEntryRow, type TradeRow } from '../db'
-import { setJobState, trainingProgress, setEvalRunState } from '../machines'
+import { setJobState, trainingProgress } from '../machines'
 import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from './util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']

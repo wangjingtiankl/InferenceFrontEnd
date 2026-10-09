@@ -2,7 +2,7 @@
 // plus read-only pool/queue/dispatch ops. Shapes mirror F:/InferenceAndTrain modules
 // (ok() envelope = {success:true,data}); a few frontend-only gaps are filled and noted.
 
-import { fail, ok, json, sleep, type Ctx, type Route } from '../router'
+import { fail, ok, sleep, type Ctx, type Route } from '../router'
 import { newId, isoNow, GPU_CATALOG, type DeploymentRow, type ModelRow, type ModelVersionRow } from '../db'
 import { setDeploymentState } from '../machines'
 import { bodyObject, detectFromName, hashInt, notFoundInOrg, planFromDetection, requireFields, resolveOrg } from './util'

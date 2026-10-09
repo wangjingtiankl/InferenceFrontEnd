@@ -494,7 +494,7 @@ export function seedDb(now: () => number = Date.now): Db {
     createdAt: iso(t - 2 * 864e5 - 60_000),
     updatedAt: iso(t - 2 * 864e5),
   }
-  evalCompleted.report = buildEvalReport(db, evalCompleted, t - 2 * 864e5)
+  evalCompleted.report = buildEvalReport(evalCompleted)
   evalCompleted.candidateSummary = evalCompleted.report.candidate.summary
   evalCompleted.baseSummary = evalCompleted.report.base.summary
   evalCompleted.reportUri = `models/${evalCompleted.orgId}/eval-runs/${evalCompleted.id}/report.json`
@@ -527,7 +527,7 @@ export function seedDb(now: () => number = Date.now): Db {
     createdAt: iso(t - 12 * 3600_000 - 60_000),
     updatedAt: iso(t - 12 * 3600_000),
   }
-  evalJudge.report = buildEvalReport(db, evalJudge, t - 12 * 3600_000)
+  evalJudge.report = buildEvalReport(evalJudge)
   evalJudge.candidateSummary = evalJudge.report.candidate.summary
   evalJudge.baseSummary = evalJudge.report.base.summary
   evalJudge.reportUri = `models/${evalJudge.orgId}/eval-runs/${evalJudge.id}/report.json`

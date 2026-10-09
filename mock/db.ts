@@ -17,7 +17,7 @@ export type UserRow = {
 }
 
 /** Stored OTP for /auth/phone/* — mirrors module-auth's auth_phone_otps. */
-export type PhoneOtpRow = {
+type PhoneOtpRow = {
   code: string
   sentAt: number
   expiresAt: number
@@ -25,7 +25,7 @@ export type PhoneOtpRow = {
   consumed?: boolean // kept after consume so the 60s resend interval still applies
 }
 
-export type OrgRow = {
+type OrgRow = {
   id: string
   name: string
   slug: string
@@ -34,7 +34,7 @@ export type OrgRow = {
 
 export type OrgMember = { orgId: string; userId: string; role: 'owner' | 'admin' | 'member'; joinedAt?: string }
 
-export type SessionRow = { token: string; userId: string; expiresAt: number }
+type SessionRow = { token: string; userId: string; expiresAt: number }
 
 export type ApiKeyRow = {
   id: string
@@ -99,7 +99,7 @@ export type GpuTypeRow = { id: string; vramMb: number; pricePerSecondCny: number
 // timeline route reads (kind = `deployments.deployment.*`, cause = the derived
 // human-readable detail). Only emitted kinds land here (created/ready/idle/
 // scaled_to_zero/failed/deleted), never the transient state names.
-export type DeploymentEventRow = {
+type DeploymentEventRow = {
   kind: string
   code?: string
   cause?: string
@@ -234,14 +234,14 @@ export type EvalRunRow = {
   updatedAt: string
 }
 
-export type BlobRow = { sha256: string; orgId: string; sizeBytes: number; refcount: number; createdAt: string }
+type BlobRow = { sha256: string; orgId: string; sizeBytes: number; refcount: number; createdAt: string }
 
 // Multipart upload session (artifact-storage multipart/*). Parts are keyed
 // `${uploadId}:${partNumber}` in mpuParts; both maps are cleared on complete/abort.
-export type MpuUploadRow = { uploadId: string; key: string; partSize: number; sizeBytes: number; orgId: string; createdAt: string }
-export type MpuPartRow = { partNumber: number; etag: string; size: number }
+type MpuUploadRow = { uploadId: string; key: string; partSize: number; sizeBytes: number; orgId: string; createdAt: string }
+type MpuPartRow = { partNumber: number; etag: string; size: number }
 
-export type UsageRecordRow = {
+type UsageRecordRow = {
   periodStart: string
   periodEnd: string
   qty: number
@@ -323,7 +323,7 @@ export type ContractOrderRow = {
 
 // contract_payments mirror — receipts are the ONLY credit driver of the pooled
 // balance; idempotent per (org, order, reference).
-export type ContractPaymentRow = {
+type ContractPaymentRow = {
   id: string
   orgId: string
   orderId: string
@@ -373,7 +373,7 @@ export type ContractBalanceEntryRow = {
 // invitee's top-up ages seven days without a refund — no unconditional
 // launch grant exists anymore. `sourceOrgId` names the counterparty on a
 // referral grant (the invitee on the inviter's row and vice versa).
-export type CreditGrantRow = {
+type CreditGrantRow = {
   id: string
   orgId: string
   amountCents: number
@@ -388,7 +388,7 @@ export type CreditGrantRow = {
 // inviter edge. The invite code is the inviter's org id; a binding issues
 // NO money — it is the fact the referral reward rows hang off once the
 // invitee's first top-up settles and ages seven refund-free days.
-export type ReferralBindingRow = {
+type ReferralBindingRow = {
   id: string
   orgId: string
   inviterOrgId: string
@@ -401,7 +401,7 @@ export type ReferralBindingRow = {
 // serves, copied from the vendored hub's own declaration (camelCase, nullable
 // timestamps). `data` is the free-form jsonb payload; a notice's call to
 // action travels in `data.actionUrl` (there is no url column).
-export type NotificationRow = {
+type NotificationRow = {
   id: string
   orgId: string
   userId: string
@@ -549,24 +549,4 @@ export function createDb(now: () => number = Date.now): Db {
 export function findOrg(db: Db, orgId: string | undefined): OrgRow | null {
   if (!orgId) return null
   return db.orgs.find((o) => o.id === orgId) ?? null
-}
-
-export function orgModels(db: Db, orgId: string): ModelRow[] {
-  return db.models.filter((m) => m.orgId === orgId && m.lifecycleState !== 'deleted')
-}
-
-export function modelVersions(db: Db, orgId: string, modelId: string): ModelVersionRow[] {
-  return db.versions.filter((v) => v.orgId === orgId && v.modelId === modelId && v.lifecycleState !== 'deleted')
-}
-
-export function orgDeployments(db: Db, orgId: string): DeploymentRow[] {
-  return db.deployments.filter((d) => d.orgId === orgId)
-}
-
-export function orgDatasets(db: Db, orgId: string): DatasetRow[] {
-  return db.datasets.filter((d) => d.orgId === orgId)
-}
-
-export function orgJobs(db: Db, orgId: string): TrainingJobRow[] {
-  return db.jobs.filter((j) => j.orgId === orgId)
 }

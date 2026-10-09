@@ -962,7 +962,6 @@
     "recommend": {
       "t4Qlora": "T4 · good for QLoRA",
       "qloraLow": "QLoRA · needs less memory",
-      "sftLarge": "SFT · full tuning, big memory",
       "loraLight": "LoRA · lightweight",
       "matched": "Good match",
       "notRecommended": "Weak match for this GPU"

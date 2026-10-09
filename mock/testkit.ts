@@ -40,7 +40,7 @@ export class FakeRes {
   }
 }
 
-export type CallOptions = {
+type CallOptions = {
   body?: unknown
   cookie?: Record<string, string>
   auth?: string // Authorization header value (gateway)

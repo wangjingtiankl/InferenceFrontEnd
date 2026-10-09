@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { tick } from './machines'
-import { callAsync, makeDb, demoCookie, DEMO, ORG } from './testkit'
+import { callAsync, makeDb, DEMO } from './testkit'
 
 const KEY = `Bearer ${DEMO.apiKey}`
 

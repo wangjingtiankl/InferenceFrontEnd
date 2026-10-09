@@ -224,7 +224,7 @@ function buildLegSummary(leg: 'candidate' | 'base', run: EvalRunRow, examples: E
 }
 
 /** Deterministic comparison report for a completed run — candidate edges out base. */
-export function buildEvalReport(db: Db, run: EvalRunRow, now: number): EvalReportRow {
+export function buildEvalReport(run: EvalRunRow): EvalReportRow {
   const gpu = GPU_CATALOG.find((g) => g.id === run.gpuType) ?? GPU_CATALOG[0]!
   const count = Math.max(1, run.examplesCount)
   const candidateExamples: EvalExampleScoreRow[] = []
@@ -261,7 +261,7 @@ export function buildEvalReport(db: Db, run: EvalRunRow, now: number): EvalRepor
   }
 }
 
-export function setEvalRunState(db: Db, r: EvalRunRow, state: EvalRunRow['state'], now: number): void {
+function setEvalRunState(db: Db, r: EvalRunRow, state: EvalRunRow['state'], now: number): void {
   r.state = state
   r.stateChangedAt = now
   r.updatedAt = new Date(now).toISOString()
@@ -275,7 +275,7 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
     return
   }
   if (r.state === 'running' && held >= TIMINGS.eval.running) {
-    r.report = buildEvalReport(db, r, now)
+    r.report = buildEvalReport(r)
     r.candidateSummary = r.report.candidate.summary
     r.baseSummary = r.report.base.summary
     r.examplesCount = r.report.candidate.summary.totalCount

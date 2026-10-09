@@ -24,8 +24,8 @@ function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/') || pathname === '/health' || pathname === '/ready'
 }
 
-export type MockMiddleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
-export type MockMiddlewareWithStop = MockMiddleware & { stop: () => void }
+type MockMiddleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
+type MockMiddlewareWithStop = MockMiddleware & { stop: () => void }
 
 export function createMockMiddleware(db: Db, routes: Route[] = allRoutes()): MockMiddlewareWithStop {
   const stopTicker = startTicker(db)

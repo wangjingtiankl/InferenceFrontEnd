@@ -36,7 +36,7 @@ export function matchRoute(routes: Route[], method: string, path: string): { rou
   return null
 }
 
-export function matchPattern(pattern: string, path: string): Record<string, string> | null {
+function matchPattern(pattern: string, path: string): Record<string, string> | null {
   const pParts = pattern.split('/').filter(Boolean)
   const aParts = path.split('/').filter(Boolean)
   if (pParts.length !== aParts.length) return null

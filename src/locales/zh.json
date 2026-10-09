@@ -962,7 +962,6 @@
     "recommend": {
       "t4Qlora": "T4 · 玩 QLoRA 好",
       "qloraLow": "QLoRA · 省显存",
-      "sftLarge": "SFT · 全量调，要大显存",
       "loraLight": "LoRA · 轻量",
       "matched": "搭配不错",
       "notRecommended": "这块卡不太合适"

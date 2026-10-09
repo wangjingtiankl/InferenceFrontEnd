@@ -4,10 +4,10 @@
 // machines, billing, observability, and /v1/* SSE inference all work offline.
 
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
-import { createMockMiddleware, allRoutes, type MockMiddleware } from './server.js'
+import { createMockMiddleware, allRoutes } from './server.js'
 import { seedDb, DEMO } from './seed.js'
 
-export type MockApiOptions = { enabled?: boolean }
+type MockApiOptions = { enabled?: boolean }
 
 type MountableServer = Pick<ViteDevServer, 'middlewares' | 'config' | 'httpServer'> & Partial<Pick<PreviewServer, 'httpServer'>>
 
