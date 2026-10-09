@@ -1,0 +1,35 @@
+# Source files are text, always LF.
+#
+# Why this exists (2026-10-09): the generated OpenAPI artifacts
+# (openapi.yaml / public/openapi.yaml / public/openapi.json /
+# src/types/openapi.d.ts) are sha256-compared byte-exact by
+# `scripts/sync-openapi.mjs --check` — a CRLF working copy under
+# `core.autocrlf=true` reads as false drift. `eol=lf` pins them.
+# Same hazard class as the backend repo's .gitattributes (raw NUL /
+# CRLF in text files).
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.js    text eol=lf
+*.mjs   text eol=lf
+*.json  text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.svg   text eol=lf
+*.md    text eol=lf
+*.toml  text eol=lf
+*.conf  text eol=lf
+*.sh    text eol=lf
+# Extensionless text files — the githook is a shell script; a CRLF
+# checkout breaks `#!/bin/sh` (`\r` lands in the interpreter path).
+Dockerfile            text eol=lf
+.gitignore            text eol=lf
+.dockerignore         text eol=lf
+.zcodeignore          text eol=lf
+.env.example          text eol=lf
+githooks/pre-push     text eol=lf
+# Binary payloads — never normalize.
+*.png   binary
+*.mp4   binary
+*.woff2 binary

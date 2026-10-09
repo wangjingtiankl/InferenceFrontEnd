@@ -2314,5 +2314,74 @@
       "listLabel": "公告列表",
       "empty": "暂无公告，上方表单可直接发布第一条。"
     }
+  },
+  "docs": {
+    "title": "API 文档",
+    "intro": "面向开发者的调用指南：从创建密钥到发出第一个请求，理解流式响应与错误重试，以及完整的端点参考。",
+    "nav": {
+      "console": "控制台"
+    },
+    "actions": {
+      "createKey": "在控制台创建密钥",
+      "downloadYaml": "下载 openapi.yaml",
+      "downloadJson": "下载 openapi.json"
+    },
+    "quickstart": {
+      "title": "快速开始",
+      "step1Title": "创建 API 密钥",
+      "step1Body": "控制台 → API 密钥页创建 sk-* 密钥。密钥按组织（org）隔离，只对它所属的组织生效；orgId 永远不传给网关。",
+      "step2Title": "选择模型",
+      "step2Body": "model 字段填部署名（专属部署，不是 id 也不是 versionId）或目录 modelKey（共享按量模型）——GET /api/catalog（Bearer）列出可调用的共享模型。",
+      "step3Title": "发出第一个请求",
+      "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk-* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
+      "requestLabel": "首发请求"
+    },
+    "examples": {
+      "title": "代码示例",
+      "curl": "curl",
+      "python": "Python · openai SDK",
+      "node": "Node.js · fetch + SSE"
+    },
+    "concepts": {
+      "title": "核心概念",
+      "authTitle": "认证与模型寻址",
+      "authP1": "所有 /api/v1/* 调用使用 Authorization: Bearer sk-* 鉴权，不携带 Cookie（credentials: 'omit' 语义）。密钥在控制台 → API 密钥页创建，按组织隔离。",
+      "authP2": "model 字段 = 部署名（专属端点）或目录 modelKey（共享按量模型）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
+      "streamTitle": "流式响应",
+      "streamP1": "请求带 stream:true 时响应为 text/event-stream（SSE），帧形如 {event, data, id?}，以 data: [DONE] 结束。",
+      "streamP2": "流中途的失败会以 data: {\"error\":…} 出现在 HTTP 200 的流上 —— 读取端必须按帧内容分支，不能只看状态码。",
+      "errorsTitle": "错误与重试",
+      "errorsP1": "错误响应是统一信封 {error:{type,message,code,param,retry_after,request_id}}；type ∈ invalid_request_error | authentication_error | not_found_error | overloaded_error | rate_limit_error | api_error。每个响应都携带 x-request-id（ULID）—— 报障时附上它。",
+      "errorsP2": "503 = 冷启动，按 Retry-After（5s）重试即可；429 = 限流或额度拒绝，同样遵守 Retry-After。调用从组织预付钱包扣费，余额耗尽会被 429 拒绝。",
+      "asyncTitle": "异步任务",
+      "asyncP1": "视频生成是异步的：POST /api/v1/video/generations 返回 202 {id, status:'queued'}，随后轮询 GET /api/v1/video/generations/{jobId}?model=<部署名> 直至 status 到达终态，从 result_url 取结果。"
+    },
+    "reference": {
+      "title": "端点参考",
+      "intro": "以下为平台公开发布的 API 端点（运行时取自 GET /openapi.json，原始规范可在页脚下载）。",
+      "loading": "正在加载接口文档…",
+      "loadFailed": "接口文档加载失败 —— 可直接下载原始规范：",
+      "empty": "规范中暂无端点。",
+      "parameters": "参数",
+      "requestBody": "请求体",
+      "responses": "响应",
+      "colName": "名称",
+      "colIn": "位置",
+      "colRequired": "必填",
+      "colType": "类型",
+      "colDescription": "说明",
+      "requiredYes": "必填",
+      "requiredNo": "可选",
+      "other": "其他",
+      "groups": {
+        "gateway": "推理网关",
+        "catalog": "模型目录",
+        "system": "健康探针"
+      }
+    },
+    "footer": {
+      "rawSpec": "原始规范：",
+      "backConsole": "返回控制台"
+    }
   }
 }

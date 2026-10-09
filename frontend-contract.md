@@ -24,7 +24,7 @@ npx openapi-typescript docs/openapi.yaml -o src/api.d.ts
 npm i @saaskit/client   # framework typed client
 ```
 
-* `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug. The console keeps a synced copy at its repo root (`pnpm sync:openapi`, drift-checked by `pnpm sync:openapi:check`), so this file never restates schemas.
+* `openapi.yaml` generated from `src/modules/*/module.ts` declarative `routes[]` + `service.ts` Zod. Do not hand-edit — CI regenerates. Drift = bug. The console keeps a synced copy at its repo root (`pnpm sync:openapi`, drift-checked by `pnpm sync:openapi:check`), so this file never restates schemas. The `public/` pair is a separate FILTERED artifact the same sync emits — `public/openapi.yaml` + `public/openapi.json` carry only the external-consumable surface (`/api/v1/*` + `/api/catalog` + `/health`/`/ready`, bearerAuth-only) and feed the public `/docs` page; the repo-root copy stays the full contract + types source.
 * Framework modules (`@saaskit/module-auth/org/billing/api-keys`) are summarized in YAML; product modules are exhaustive. Ask backend if a path is missing — not `interface-contracts.md` (internal provider contracts, not HTTP).
 
 ## 2. Auth — two surfaces, do not mix
@@ -53,6 +53,8 @@ const { models } = await (await fetch("/api/models?orgId="+orgId, {credentials:"
 ```
 
 Raw fetch equivalent: `fetch("/api/models?orgId="+orgId, {credentials:"include"})`
+
+* **Exception (2026-10-09): `GET /api/catalog` is dual-auth** — session cookie OR `Authorization: Bearer sk-*` (backend `requireSessionOrApiKey`; a present Bearer header picks the key lane). It exists so external API consumers can discover callable catalog `modelKey`s — the public `/docs` page documents it. Every other control-plane route stays cookie-only; the console never sends `Authorization`, so its catalog calls keep taking the session lane.
 
 ### 2.2 Inference gateway (`POST /v1/*`) — API key only
 

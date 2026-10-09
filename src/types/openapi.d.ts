@@ -2624,7 +2624,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. */
+        /** Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers). */
         get: {
             parameters: {
                 query?: never;

@@ -1,0 +1,679 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Togence Inference API",
+    "version": "0.1.0",
+    "description": "Public inference + model-catalog API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local dev (pnpm dev)"
+    },
+    {
+      "url": "https://togence.com",
+      "description": "Production (single host; API under proxy paths, console at /)"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "System"
+    },
+    {
+      "name": "Deployments"
+    },
+    {
+      "name": "Gateway"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "status"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "core.INVALID_ARGUMENT"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "details": {
+            "type": "object",
+            "nullable": true
+          }
+        }
+      },
+      "GatewayError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "type",
+              "message",
+              "code"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "invalid_request_error",
+                  "authentication_error",
+                  "not_found_error",
+                  "overloaded_error",
+                  "rate_limit_error",
+                  "api_error"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string",
+                "example": "api-gateway.MODEL_FIELD_MISSING"
+              },
+              "param": {
+                "type": "string",
+                "nullable": true
+              },
+              "retry_after": {
+                "type": "integer",
+                "nullable": true,
+                "description": "seconds"
+              }
+            }
+          }
+        }
+      },
+      "PublicCatalogEntry": {
+        "type": "object",
+        "description": "Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here.",
+        "required": [
+          "modelKey",
+          "displayName",
+          "perMillionTokensCents",
+          "status"
+        ],
+        "properties": {
+          "modelKey": {
+            "type": "string",
+            "description": "Callable key — the OpenAI `model` field value; shadows a same-named private deployment"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "perMillionTokensCents": {
+            "type": "integer",
+            "description": "CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "provisioning",
+              "warm",
+              "cold",
+              "paused"
+            ],
+            "description": "Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing/invalid session or API key",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error",
+              "example": {
+                "code": "auth.UNAUTHENTICATED",
+                "message": "Not authenticated",
+                "status": 401
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Token or request bucket exceeded",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds to retry"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GatewayError"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sk-*",
+        "description": "Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway and is an alternative to the session cookie on GET /catalog."
+      }
+    }
+  },
+  "paths": {
+    "/ready": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health (alias)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/api/catalog": {
+      "get": {
+        "tags": [
+          "Deployments"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers).",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicCatalogEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "OpenAI chat completions (SSE if stream:true). Every response carries x-request-id (the gateway-issued ULID — join key into analytics/billing); error envelopes additionally carry error.request_id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "messages"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string",
+                    "description": "Deployment name, routes to pinned version"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "stream": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "max_tokens": {
+                    "type": "integer"
+                  },
+                  "temperature": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON or text/event-stream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "deployment not found"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "cold start",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/completions": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "OpenAI completions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "prompt"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "stream": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/api/v1/embeddings": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "OpenAI embeddings (non-stream)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "input"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/api/v1/messages": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Anthropic messages (translated to OpenAI upstream)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "messages"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "stream": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    },
+    "/api/v1/images/generations": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "OpenAI images (passthrough to custom-protocol media runtimes; model names a media deployment)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "prompt"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "n": {
+                    "type": "integer"
+                  },
+                  "size": {
+                    "type": "string"
+                  },
+                  "response_format": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON {created, data:[{b64_json|url}]}"
+          }
+        }
+      }
+    },
+    "/api/v1/audio/generations": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "OpenAI audio generations (passthrough to custom-protocol media runtimes; model names a media deployment)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "prompt"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "n": {
+                    "type": "integer"
+                  },
+                  "response_format": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON {created, data:[{b64_json, format}]}"
+          }
+        }
+      }
+    },
+    "/api/v1/video/generations": {
+      "post": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Async video generation submit (ADR-0040 Phase 2; model names a media deployment; `image` selects image-to-video where the pipeline supports it)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "prompt"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "negative_prompt": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "URL / data URI / base64 — required on i2v pipelines"
+                  },
+                  "size": {
+                    "type": "string"
+                  },
+                  "num_frames": {
+                    "type": "integer"
+                  },
+                  "fps": {
+                    "type": "integer"
+                  },
+                  "seed": {
+                    "type": "integer"
+                  },
+                  "steps": {
+                    "type": "integer"
+                  },
+                  "guidance_scale": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "JSON {id, status:'queued'}"
+          },
+          "429": {
+            "description": "queue_full or busy"
+          }
+        }
+      }
+    },
+    "/api/v1/video/generations/{jobId}": {
+      "get": {
+        "tags": [
+          "Gateway"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Poll a video job — proxies the runtime job row, overlays a signed result_url once the finalization sweep has persisted the artifact",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Media deployment name (resolves the deployment, same as the submit body field)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job row {id, status, duration_s?, has_result, result_url?…}"
+          },
+          "404": {
+            "description": "job_not_found"
+          }
+        }
+      }
+    }
+  }
+}

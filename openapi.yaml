@@ -51,7 +51,7 @@ securitySchemes:
     type: http
     scheme: bearer
     bearerFormat: sk-*
-    description: Org-scoped API key (POST /api-keys). Used ONLY for POST /v1/* gateway.
+    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway and is an alternative to the session cookie on GET /catalog.
 
 components:
   parameters:
@@ -1392,7 +1392,8 @@ paths:
   /api/catalog:
     get:
       tags: [Deployments]
-      summary: "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org."
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      summary: "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers)."
       responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicCatalogEntry" } } } } } } } }
 
   /api/admin/catalog:

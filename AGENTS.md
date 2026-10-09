@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-08
-verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
+last-verified: 2026-10-09
+verified-against: 8b95b2349dc1577cc9969675ef7ad6e9563e20ce
 agent-audience: context
 paths-scope: backend
 ---
@@ -23,8 +23,8 @@ pnpm preview                     # serve dist
 pnpm typecheck                   # tsc --noEmit (CI gate)
 pnpm check:tokens                # Paper×Clay×Sage guard vs .token-baseline.json
 pnpm check:docs                  # doc freshness (verified-against staleness) + relative-link guard
-pnpm sync:openapi                # sync backend openapi.yaml → root + public/, regen src/types/openapi.d.ts
-pnpm sync:openapi:check          # CI drift check — all 3 artifacts (sha256 8-char + types regen diff, exit 1)
+pnpm sync:openapi                # sync backend openapi.yaml → root (full, types source) + FILTERED public spec → public/openapi.yaml + public/openapi.json; regen src/types/openapi.d.ts
+pnpm sync:openapi:check          # CI drift check — all 4 artifacts (sha256 8-char; public pair compared against regen'd filter output, exit 1)
 pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
 npx vitest run                   # tests (no "test" script — run via npx)
 pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + vitest + sync:openapi:check (needs ../InferenceAndTrain)
@@ -90,10 +90,10 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 **Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. New API routes need no proxy work — everything under `/api` is already covered; a new page path must never collide with `/api`.
+**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms','/docs']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. New API routes need no proxy work — everything under `/api` is already covered; a new page path must never collide with `/api`.
 
 **Boundaries (verifiable):**
-- Never edit `openapi.yaml`/`public/openapi.yaml`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root → `public/` + types regen); `pnpm sync:openapi:check` fails on drift.
+- Never edit `openapi.yaml`/`public/openapi.yaml`/`public/openapi.json`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root verbatim for types + types regen; the `public/` pair is the FILTERED public spec — `/api/v1/*` + `/api/catalog` + probes only, bearerAuth-only — `/docs` fetches `openapi.json`); `pnpm sync:openapi:check` fails on drift.
 - Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
 - Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
 - Never duplicate envelope unwrapping — `apiFetch` runs the only transport transform (`src/lib/transport.ts` `peelEnvelope`, standard `{data}` layers); endpoint-specific keyed shapes/URLs live in `src/lib/resources/*` (one documented dig per endpoint). Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.

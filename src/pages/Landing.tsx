@@ -1102,7 +1102,7 @@ export function Landing() {
     { href: '#features', label: t('landing.nav.features') },
     { href: '#pricing', label: t('landing.nav.pricing') },
     { href: '#delivery', label: t('landing.nav.delivery') },
-    { href: '/openapi.yaml', label: t('landing.nav.apiSpec'), external: true },
+    { href: '/docs', label: t('landing.nav.apiSpec') },
   ]
 
   const primaryBtn =
@@ -1901,7 +1901,7 @@ export function Landing() {
                 { label: t('landing.nav.delivery'), href: '#delivery' },
               ] },
               { titleKey: 'colResources', items: [
-                { label: t('landing.nav.apiSpec'), href: '/openapi.yaml', external: true },
+                { label: t('landing.nav.apiSpec'), href: '/docs' },
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
                 ...(AUTH_CLOSED ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },

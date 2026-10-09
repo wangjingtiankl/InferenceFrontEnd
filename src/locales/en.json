@@ -2314,5 +2314,74 @@
       "listLabel": "Announcement list",
       "empty": "No announcements yet — the form above publishes the first."
     }
+  },
+  "docs": {
+    "title": "API Documentation",
+    "intro": "A developer's guide to calling the platform end to end: from issuing a key to your first request, streaming and retries, plus the full endpoint reference.",
+    "nav": {
+      "console": "Console"
+    },
+    "actions": {
+      "createKey": "Create an API key in the console",
+      "downloadYaml": "Download openapi.yaml",
+      "downloadJson": "Download openapi.json"
+    },
+    "quickstart": {
+      "title": "Quickstart",
+      "step1Title": "Create an API key",
+      "step1Body": "Issue an sk-* key under Console → API Keys. Keys are org-scoped — they only work for the org that owns them, and orgId is never sent to the gateway.",
+      "step2Title": "Pick a model",
+      "step2Body": "The model field takes a deployment name (dedicated endpoints — the name, not the id or versionId) or a catalog modelKey (shared pay-per-token models) — GET /api/catalog (Bearer) lists the shared models you can call.",
+      "step3Title": "Send your first request",
+      "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk-* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
+      "requestLabel": "First request"
+    },
+    "examples": {
+      "title": "Code examples",
+      "curl": "curl",
+      "python": "Python · openai SDK",
+      "node": "Node.js · fetch + SSE"
+    },
+    "concepts": {
+      "title": "Concepts",
+      "authTitle": "Auth & model addressing",
+      "authP1": "All /api/v1/* calls authenticate with Authorization: Bearer sk-* and send no cookies (credentials: 'omit' semantics). Keys are created in Console → API Keys and are org-scoped.",
+      "authP2": "The model field is a deployment name (dedicated endpoint) or a catalog modelKey (shared pay-per-token). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
+      "streamTitle": "Streaming",
+      "streamP1": "With stream:true the response is text/event-stream (SSE): frames look like {event, data, id?} and the stream ends with data: [DONE].",
+      "streamP2": "Mid-stream failures arrive as data: {\"error\":…} on an HTTP 200 stream — readers must branch on frame content, not just the status code.",
+      "errorsTitle": "Errors & retries",
+      "errorsP1": "Errors share one envelope: {error:{type,message,code,param,retry_after,request_id}} where type ∈ invalid_request_error | authentication_error | not_found_error | overloaded_error | rate_limit_error | api_error. Every response carries x-request-id (a ULID) — include it when reporting issues.",
+      "errorsP2": "503 means cold start — retry after Retry-After (5s). 429 means rate-limited or quota refused — honor Retry-After as well. Calls debit the org's prepaid wallet; an empty wallet is refused with 429.",
+      "asyncTitle": "Async jobs",
+      "asyncP1": "Video generation is asynchronous: POST /api/v1/video/generations returns 202 {id, status:'queued'}; poll GET /api/v1/video/generations/{jobId}?model=<deploymentName> until status reaches a terminal state, then fetch the result from result_url."
+    },
+    "reference": {
+      "title": "Endpoint reference",
+      "intro": "The platform's public API endpoints, rendered at runtime from GET /openapi.json (raw spec linked in the footer).",
+      "loading": "Loading API specification…",
+      "loadFailed": "Failed to load the API reference — download the raw spec instead:",
+      "empty": "The spec declares no endpoints yet.",
+      "parameters": "Parameters",
+      "requestBody": "Request body",
+      "responses": "Responses",
+      "colName": "Name",
+      "colIn": "In",
+      "colRequired": "Required",
+      "colType": "Type",
+      "colDescription": "Description",
+      "requiredYes": "required",
+      "requiredNo": "optional",
+      "other": "Other",
+      "groups": {
+        "gateway": "Inference gateway",
+        "catalog": "Model catalog",
+        "system": "Health probes"
+      }
+    },
+    "footer": {
+      "rawSpec": "Raw spec:",
+      "backConsole": "Back to console"
+    }
   }
 }
