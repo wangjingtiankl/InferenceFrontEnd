@@ -1,5 +1,5 @@
 // 用例目录（#proof）— 左目录右详情的自动轮替（替代六张同构卡）：
-// 自动切换、悬停暂停、可点击，reduced-motion 只留点击。从 Landing.tsx 拆出（#37）。
+// 自动切换、悬停暂停、鼠标点击即停、可点击，reduced-motion 只留点击。从 Landing.tsx 拆出（#37）。
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,14 +12,16 @@ export const UC_ROTATE_MS = 5000
 // 用例目录 — 左目录右详情的轮替形态（替代六张同构卡）：目录项 = 图纸序号 + 行业标签
 // （uc*Tag）+ serif 任务名（uc*Title），详情卡 = 标签/任务名/一句配方（uc*Desc）/mono
 // 产物行（uc*Foot）+ 大图号水印。全部复用既有 i18n 键，零新增文案。
-// 自动轮替：悬停/聚焦暂停、滚出视口停摆、点击即切并从该项重新计时；prefers-reduced-motion
-// 停用自动轮换与进度线，只留点击。ARIA tabs：roving tabindex + 方向键/Home/End 换项。
+// 自动轮替：悬停/聚焦暂停、滚出视口停摆、鼠标点击即切并停掉本轮挂载的自动轮替（进度线同停）；
+// prefers-reduced-motion 停用自动轮换与进度线，只留点击。ARIA tabs：roving tabindex + 方向键/Home/End 换项。
 export function UseCaseDirectory() {
   const { t } = useTranslation()
   const [active, setActive] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [inView, setInView] = useState(false)
+  // 鼠标点击过任一目录项即置位：本轮挂载内不再自动轮替（悬停/聚焦/离屏之外的持久暂停）
+  const [userPaused, setUserPaused] = useState(false)
   const [prefersReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const tablistRef = useRef<HTMLDivElement | null>(null)
@@ -46,9 +48,9 @@ export function UseCaseDirectory() {
     box.scrollTo({ left: Math.max(target, 0), behavior: prefersReduced ? 'auto' : 'smooth' })
   }, [active, prefersReduced])
 
-  const timerPaused = hovered || focused || !inView
+  const timerPaused = hovered || focused || !inView || userPaused
 
-  // 自动轮替 — 计时器挂在 active 上：手动点击即从新项重新计时
+  // 自动轮替 — 计时器挂在 active 上：鼠标点击会置位 userPaused，此后本轮挂载不再重新计时
   useEffect(() => {
     if (prefersReduced || timerPaused) return
     const id = window.setTimeout(() => setActive((a) => (a + 1) % USE_CASES.length), UC_ROTATE_MS)
@@ -103,9 +105,12 @@ export function UseCaseDirectory() {
               tabIndex={selected ? 0 : -1}
               onClick={(e) => {
                 setActive(i)
-                // 鼠标点击后不保留焦点：焦点留在目录内会让「聚焦暂停」冻结轮替；
-                // 键盘激活（detail===0）保留焦点，暂停行为不变
-                if (e.detail > 0) e.currentTarget.blur()
+                // 鼠标点击（detail>0）：置位 userPaused，本轮挂载内自动轮替与进度线一并停住，
+                // 并 blur 掉焦点（不留点击产生的 focus ring）；键盘激活（detail===0）不暂停、保留焦点
+                if (e.detail > 0) {
+                  setUserPaused(true)
+                  e.currentTarget.blur()
+                }
               }}
               className={
                 'group relative shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-2 font-mono text-xs leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo ' +
@@ -129,7 +134,7 @@ export function UseCaseDirectory() {
               >
                 {t(`landing.proof.${item.titleKey}`)}
               </span>
-              {/* 激活项的轮替进度线 — key=active 重挂重启；悬停/聚焦/离屏与计时器同停 */}
+              {/* 激活项的轮替进度线 — key=active 重挂重启；悬停/聚焦/离屏/点击后与计时器同停 */}
               {selected && !prefersReduced ? (
                 <span
                   key={active}

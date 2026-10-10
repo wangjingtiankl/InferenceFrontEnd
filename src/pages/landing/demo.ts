@@ -10,6 +10,11 @@ export type DemoLine = { key: string; cls: string; sec?: true }
 export type DemoPhase = { state: string; lines?: ReadonlyArray<DemoLine>; holdMs?: number }
 /** FAQ 答案的「自己验」出口：链到页面上怀疑者能亲自走通的那一块（docs/landing-copy.md 规则 1）。 */
 
+/** 部署轮前导三相（creating/provisioning/loading）的压缩停留 —— 首个 ready 相位须在
+ *  ~1.4s 内到达，真实请求/响应行才能赶在开场 ~2s 内出现（验收：payoff 不许慢）。
+ *  声明在 DEMO_CYCLES 之前（剧本初始化即读它，晚声明会踩 TDZ）。 */
+export const DEMO_LEAD_MS = 450
+
 export const DEMO_CYCLES: ReadonlyArray<{
   crumbKey: string
   name: string
@@ -34,22 +39,26 @@ export const DEMO_CYCLES: ReadonlyArray<{
       { key: 'deployLine3', cls: 'text-enterprise-success' },
     ],
     phases: [
-      { state: 'creating' },
-      { state: 'provisioning' },
-      { state: 'loading' },
-      // 首请求打向刚就绪的部署 —— 缩容至零的端点此刻正在唤醒，网关按 §4.3 答 503 + Retry-After
+      // 前导三相压缩停留 → 首个 ready 相位落在 ~1.4s；徽章仍逐格走 creating→provisioning→loading
+      { state: 'creating', holdMs: DEMO_LEAD_MS },
+      { state: 'provisioning', holdMs: DEMO_LEAD_MS },
+      { state: 'loading', holdMs: DEMO_LEAD_MS },
+      // 首次就绪即亮完整三行（POST → model → 200 streamed）—— 开场最快给出「真能调通」的证据
       {
         state: 'ready',
         holdMs: 1500,
         lines: [
           { key: 'deployLine1', cls: 'text-enterprise-text' },
           { key: 'deployLine2', cls: 'text-enterprise-muted' },
+          { key: 'deployLine3', cls: 'text-enterprise-success' },
         ],
       },
+      // 缩容至零的端点被唤醒：网关按 §4.3 答 503 + Retry-After，读秒到 1 再转回 ready
       { state: 'cold_starting', holdMs: 3400, lines: [
         { key: 'coldLine', cls: 'text-enterprise-danger' },
         { key: 'coldWait', cls: 'text-enterprise-muted', sec: true },
       ] },
+      // 重试后的成功收尾 —— 与首组响应同文案（同一部署，两次 200 之间的冷启动插曲）
       {
         state: 'ready',
         lines: [

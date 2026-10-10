@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 
-// 功能小瓦片切片 — 每格主张的「微缩证物」（纯图形，零新增文案；GPU 条/点线/状态色
-// 全部复用页面既有词汇，坐在剖面线带上）：
-//   01 模型识别 = 文件行 + ✓   04 代码接入 = 语法高亮色块
+// 功能小瓦片切片 — 每格主张的「微缩证物」（零新增 i18n 文案；GPU 条/点线/状态色
+// 全部复用页面既有词汇，04 用代码字面量而非文案，都坐在剖面线带上）：
+//   01 模型识别 = 文件行 + ✓   04 代码接入 = 两行真实配置片段（base_url / api_key）
 //   05 冷启动   = 503→唤醒→200 时间轴（hero 剧本的静态版）   06 选卡 = 卡型条 + 选中格
 export function StripDetect() {
   return (
@@ -18,20 +18,21 @@ export function StripDetect() {
   )
 }
 
+// 04 — 两行真实接入配置（等宽字 + enterprise 令牌色）：键名 muted、赋值符 subtle、
+// 字符串值 indigo。片段是语言无关的代码字面量，不进 i18n；与其余切片同占地
+// （剖面线带内两行，超宽截断），纯装饰、由宿主带 aria-hidden 兜住
 export function StripCode() {
   return (
-    <div className="flex w-full flex-col gap-1.5">
-      <div className="flex items-center gap-1">
-        <span className="h-1.5 w-10 shrink-0 bg-enterprise-indigo/70" />
-        <span className="h-1.5 w-16 shrink-0 bg-enterprise-border-strong" />
-        <span className="h-1.5 w-7 shrink-0 bg-enterprise-indigo/70" />
-        <span className="h-1.5 w-24 shrink-0 bg-enterprise-border-strong" />
-        <span className="h-1.5 w-5 shrink-0 bg-enterprise-border" />
+    <div className="flex w-full flex-col gap-1.5 font-mono text-[10px] leading-4">
+      <div className="truncate">
+        <span className="text-enterprise-muted">base_url</span>
+        <span className="text-enterprise-subtle"> = </span>
+        <span className="text-enterprise-indigo">"https://togence.com/api/v1"</span>
       </div>
-      <div className="flex items-center gap-1 opacity-60">
-        <span className="h-1.5 w-6 shrink-0 bg-enterprise-indigo/70" />
-        <span className="h-1.5 w-20 shrink-0 bg-enterprise-border-strong" />
-        <span className="h-1.5 w-12 shrink-0 bg-enterprise-border" />
+      <div className="truncate">
+        <span className="text-enterprise-muted">api_key</span>
+        <span className="text-enterprise-subtle"> = </span>
+        <span className="text-enterprise-indigo">"sk-..."</span>
       </div>
     </div>
   )
@@ -61,7 +62,8 @@ export function StripGpuPick() {
   )
 }
 
-// 小瓦片序号 → 该格主张的微缩证物组件
+// 内容键（landing.features.NN 的后缀）→ 该格主张的微缩证物组件。键跟内容走而非
+// 版面序号：显示序号由 sections 的 Feature.num 分配（大瓦片占 01/02）
 export const TILE_STRIPS: Record<string, () => ReactNode> = {
   '01': StripDetect,
   '04': StripCode,

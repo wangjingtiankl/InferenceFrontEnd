@@ -2047,6 +2047,8 @@
       "shTitle": "自建（同容量，一个月）",
       "shTotalLabel": "自建现金合计",
       "oursLabel": "我们（同容量包月）",
+      "differenceLabel": "每月差额",
+      "breakdownTitle": "明细与口径",
       "sh": {
         "rent": "GPU 月租",
         "labor": "运维人力",

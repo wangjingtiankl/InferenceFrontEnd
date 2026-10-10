@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChevronDown } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -63,8 +64,9 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
   const monthlyCents = rec.band && rec.cards ? reservedPackagePriceCents(rec.band, rec.cards, 'month') : undefined
   const ratio = selfHost && monthlyCents ? selfHost.cashTotalCny / (monthlyCents / 100) : null
 
-  // 价格一律以「分」进出（与 @/lib/reservedPackages 同单位），只在渲染处折成元。
-  const priceOfCents = (cents: number) => formatPrice(cents / 100, { locale })
+  // 金额显示一律取整到「元」：分项之和 == 合计、差额 == 合计 − 包价，屏上算术自洽。
+  // 复用 @/lib/format 的货币格式器（货币词汇单一来源），只去掉固定的小数位（.00）。
+  const yuan = (cny: number) => formatPrice(Math.round(cny), { locale }).replace(/\.00$/, '')
   const tierLabel = (tier: (typeof RESERVED_TIER_ORDER)[number]) => String(t(`landing.calc.tier.${tier}`))
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
@@ -85,6 +87,22 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
     incident: t('landing.calc.shDetail.incident', { days: a.incidentManDays, rate: num(a.manDayCny) }),
     coldStart: t('landing.calc.shDetail.coldStart', { starts: a.coldStartsPerDay, minutes: a.coldStartMinutes }),
   }
+
+  // 屏上自洽：闲置行是 GPU 月租的拆解（derived），不参与合计；合计 = 各分项取整后之和，
+  // 差额 = 显示合计 − 显示包价 —— 两个数都由这里产出，读者按屏幕数字即可复算。
+  const selfHostDisplayTotal = selfHost
+    ? selfHost.lines.reduce((sum, line) => (line.derived ? sum : sum + Math.round(line.cny)), 0)
+    : 0
+  const ourDisplayPrice = monthlyCents != null ? Math.round(monthlyCents / 100) : 0
+  const differenceCny = selfHostDisplayTotal - ourDisplayPrice
+  // 明细顺序：GPU 月租 → 其拆解（闲置，缩进子行，不参与合计）→ 其余四项。
+  const breakdownLines = selfHost
+    ? [
+        ...selfHost.lines.filter((l) => l.key === 'rent'),
+        ...selfHost.lines.filter((l) => l.key === 'idle'),
+        ...selfHost.lines.filter((l) => l.key !== 'rent' && l.key !== 'idle'),
+      ]
+    : []
 
   return (
     <section
@@ -185,7 +203,7 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
                     {rec.band} · {rec.cards} {t('landing.calc.cardsUnit', { count: rec.cards })} · {tierLabel(rec.tier)}
                   </span>
                   <span className="font-mono text-sm text-enterprise-muted">
-                    {t('landing.calc.priceLabel')} {priceOfCents(rec.packagePriceCents)}
+                    {t('landing.calc.priceLabel')} {yuan(rec.packagePriceCents / 100)}
                   </span>
                 </div>
                 <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.calc.priceNote')}</p>
@@ -210,10 +228,10 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
                 {rec.tier !== 'day' && rec.thirtyDayBurstCents != null ? (
                   <div className="mt-5 border-t border-enterprise-border pt-4">
                     <p className="font-mono text-xs text-enterprise-subtle">
-                      {t('landing.calc.burstLabel')} {priceOfCents(rec.thirtyDayBurstCents)}
+                      {t('landing.calc.burstLabel')} {yuan(rec.thirtyDayBurstCents / 100)}
                     </p>
                     <p className="mt-1 font-mono text-xs text-enterprise-indigo">
-                      {t('landing.calc.saveLabel')} {priceOfCents(rec.thirtyDayBurstCents - rec.packagePriceCents)}
+                      {t('landing.calc.saveLabel')} {yuan((rec.thirtyDayBurstCents - rec.packagePriceCents) / 100)}
                     </p>
                   </div>
                 ) : null}
@@ -259,37 +277,63 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
                 <div>
                   <p className="font-mono text-xs text-enterprise-subtle">{t('landing.calc.shTotalLabel')}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-enterprise-text">
-                    {priceOfCents(selfHost.cashTotalCny * 100)}
+                    {yuan(selfHostDisplayTotal)}
                   </p>
                 </div>
                 <div>
                   <p className="font-mono text-xs text-enterprise-subtle">{t('landing.calc.oursLabel')}</p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums text-enterprise-indigo">{priceOfCents(monthlyCents)}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-enterprise-indigo">{yuan(ourDisplayPrice)}</p>
                 </div>
               </div>
 
-              <dl className="mt-4 flex flex-col divide-y divide-enterprise-border">
-                {selfHost.lines.map((line) => (
-                  <div key={line.key} className="flex items-baseline justify-between gap-4 py-2.5">
-                    <dt className="min-w-0 text-sm text-enterprise-muted">
-                      {t(`landing.calc.sh.${line.key}`)}
-                      {line.derived ? (
-                        <span className="ml-2 border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
-                          {t('landing.calc.shIdleTag')}
-                        </span>
-                      ) : null}
-                      <span className="mt-0.5 block font-mono text-xs text-enterprise-subtle">{shDetail[line.key]}</span>
-                    </dt>
-                    <dd className="shrink-0 tabular-nums text-sm text-enterprise-text">{priceOfCents(line.cny * 100)}</dd>
-                  </div>
-                ))}
-              </dl>
-
               {ratio != null ? (
-                <p className="mt-4 border-t border-enterprise-border pt-4 text-sm leading-7 text-enterprise-muted">
+                <p className="mt-3 text-sm leading-7 text-enterprise-muted">
                   {t('landing.calc.ratioNote', { x: ratio.toFixed(1) })}
                 </p>
               ) : null}
+
+              {/* 差额 = 显示合计 − 显示包价（与上面两个总计同源自洽）。 */}
+              <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-enterprise-border pt-3 text-sm">
+                <span className="text-enterprise-muted">{t('landing.calc.differenceLabel')}</span>
+                <span className="shrink-0 font-medium tabular-nums text-enterprise-text">{yuan(differenceCny)}</span>
+              </p>
+
+              {/* 六项明细与口径脚注收进折叠区（默认收起）：要复算的读者再展开。 */}
+              <details className="group mt-4 border-t border-enterprise-border pt-4">
+                <summary className="flex cursor-pointer list-none items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+                  <span className="font-mono text-xs tracking-wide text-enterprise-subtle">
+                    {t('landing.calc.breakdownTitle')}
+                  </span>
+                  <ChevronDown
+                    className="ml-auto h-3.5 w-3.5 text-enterprise-subtle transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                </summary>
+
+                <dl className="mt-4 flex flex-col divide-y divide-enterprise-border">
+                  {breakdownLines.map((line) => (
+                    <div
+                      key={line.key}
+                      className={cn('flex items-baseline justify-between gap-4 py-2.5', line.derived && 'pl-5')}
+                    >
+                      <dt className="min-w-0 text-sm text-enterprise-muted">
+                        {t(`landing.calc.sh.${line.key}`)}
+                        {line.derived ? (
+                          <span className="ml-2 border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
+                            {t('landing.calc.shIdleTag')}
+                          </span>
+                        ) : null}
+                        <span className="mt-0.5 block font-mono text-xs text-enterprise-subtle">{shDetail[line.key]}</span>
+                      </dt>
+                      <dd className="shrink-0 tabular-nums text-sm text-enterprise-text">{yuan(line.cny)}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-4 border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-subtle">
+                  {t('landing.calc.footnote')}
+                </p>
+              </details>
             </div>
           ) : null}
 
@@ -312,8 +356,6 @@ export function CalculatorSection({ onOpenContact }: { onOpenContact: () => void
               {t('landing.closedCta')}
             </span>
           )}
-
-          <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.calc.footnote')}</p>
         </div>
       </div>
     </section>

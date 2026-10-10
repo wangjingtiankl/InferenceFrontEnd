@@ -30,7 +30,10 @@ import { TILE_STRIPS } from './strips'
 import { GPU_TIERS, VERSION_ROWS } from './content'
 import { cardCls } from './shared'
 
-type Feature = { n: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
+// key = 内容键（i18n 后缀 landing.features.NN，语义固定，同时是 TILE_STRIPS 的查表键）；
+// num = 版面上显示的序号，按阅读序 01..06 分配 —— 两者解耦：大瓦片占走 01/02 后，
+// 小瓦片的显示序整体顺延，而各自引用的文案不变。
+type Feature = { key: string; num: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 
 type CompareCellKind = 'good' | 'bad'
 const COMPARE_ROWS: ReadonlyArray<{ labelKey: string; cells: ReadonlyArray<{ kind: CompareCellKind; key: string }> }> = [
@@ -166,10 +169,10 @@ export function FeaturesSection() {
   const { t } = useTranslation()
   const FEATURES: ReadonlyArray<Feature> = useMemo(
     () => [
-      { n: '01', title: t('landing.features.01.title'), desc: t('landing.features.01.desc'), icon: Database },
-      { n: '04', title: t('landing.features.04.title'), desc: t('landing.features.04.desc'), icon: Code2 },
-      { n: '05', title: t('landing.features.05.title'), desc: t('landing.features.05.desc'), icon: Zap },
-      { n: '06', title: t('landing.features.06.title'), desc: t('landing.features.06.desc'), icon: SlidersHorizontal },
+      { key: '01', num: '03', title: t('landing.features.01.title'), desc: t('landing.features.01.desc'), icon: Database },
+      { key: '04', num: '04', title: t('landing.features.04.title'), desc: t('landing.features.04.desc'), icon: Code2 },
+      { key: '05', num: '05', title: t('landing.features.05.title'), desc: t('landing.features.05.desc'), icon: Zap },
+      { key: '06', num: '06', title: t('landing.features.06.title'), desc: t('landing.features.06.desc'), icon: SlidersHorizontal },
     ],
     [t],
   )
@@ -190,8 +193,8 @@ export function FeaturesSection() {
         <div className={cardCls + ' p-6 sm:p-8'}>
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.02.title')}</h3>
-            {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.02 */}
-            <span className="font-mono text-xs tabular-nums text-enterprise-indigo">02</span>
+            {/* 序号 = 版面阅读序（本卡位第 1 格 → 01），内容仍取 i18n 键 landing.features.02 */}
+            <span className="font-mono text-xs tabular-nums text-enterprise-indigo">01</span>
           </div>
           <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.02.desc')}</p>
           <div className="mt-6 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
@@ -231,8 +234,8 @@ export function FeaturesSection() {
         <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.features.03.title')}</h3>
-            {/* 序号与小瓦片同款 — 对应 i18n 键 landing.features.03 */}
-            <span className="font-mono text-xs tabular-nums text-enterprise-indigo">03</span>
+            {/* 序号 = 版面阅读序（本卡位第 2 格 → 02），内容仍取 i18n 键 landing.features.03 */}
+            <span className="font-mono text-xs tabular-nums text-enterprise-indigo">02</span>
           </div>
           <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('landing.features.03.desc')}</p>
           <div className="mt-6 flex flex-1 flex-col justify-center gap-2 rounded-control border border-enterprise-border bg-enterprise-bg p-4">
@@ -263,20 +266,22 @@ export function FeaturesSection() {
           </div>
         </div>
       </RevealGrid>
-      {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号（FEATURES 数组 = features.01/04/05/06，加上方大瓦片的 02/03，六项全部渲染） */}
+      {/* 小瓦片四格 — 通铺发丝格，hover 亮格，indigo mono 序号。FEATURES 按内容键
+          取文案与切片证物（features.01/04/05/06，TILE_STRIPS 也按内容键查表），
+          但显示序号顺延上方两大瓦片（01/02），故为 03/04/05/06：六格显示序 01..06 无缺口 */}
       <RevealGrid className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {FEATURES.map((f) => {
         const Icon = f.icon
-        const Strip = TILE_STRIPS[f.n]
+        const Strip = TILE_STRIPS[f.key]
         return (
-          <div key={f.n} className={cardCls + ' group flex flex-col p-6'}>
+          <div key={f.key} className={cardCls + ' group flex flex-col p-6'}>
             <div className="flex items-center justify-between">
               {Icon ? (
                 <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               ) : <span aria-hidden="true" />}
-              <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.n}</span>
+              <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{f.num}</span>
             </div>
             <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
             <p className="mb-5 mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>

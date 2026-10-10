@@ -101,29 +101,31 @@ export function Landing() {
   return (
     <div className="landing-shell min-h-screen overflow-x-clip bg-enterprise-bg text-enterprise-text antialiased">
       <div className="mx-auto max-w-[1200px] border-x border-enterprise-border bg-enterprise-bg">
-        {/* 公告栏 — 移动端只保留一句并整体截断，关闭按钮按惯例置于右侧。
-            有运营公告时渲染置顶条目（kind 徽章 + 标题 + 可选 CTA），否则沿用
-            静态文案兜底；同一容器两种内容高度相近，不引入 CLS。 */}
+        {/* 公告栏 — 关闭按钮按惯例置于右侧。有运营公告时渲染置顶条目（kind 徽章 +
+            标题 + 可选正文 + 可选 CTA），否则沿用静态文案兜底。
+            <sm 仍是单行整体截断；sm 起文案块折行、最多两行（line-clamp 结尾省略），
+            长正文不再从句子中间被腰斩。两个分支共用同一换行结构，并在 sm 起预留
+            两行高度（sm:min-h-14），两种内容条高相近，公告异步到达时不引入 CLS。 */}
         {announcementVisible ? (
-          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted">
-            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
+          <div className="flex min-w-0 items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-raised px-4 py-2 font-mono text-xs leading-5 text-enterprise-muted sm:min-h-14">
+            <div className="min-w-0 flex-1 truncate sm:whitespace-normal sm:line-clamp-2">
               {topAnnouncement ? (
                 <>
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                  <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                     <span className="text-enterprise-dim">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
-                    <span className="truncate text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
+                    <span className="text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
                   </span>
                   {announcementBody(topAnnouncement, i18n.language ?? 'zh') ? (
                     <>
-                      <span className="hidden text-enterprise-dim sm:inline" aria-hidden="true">·</span>
-                      <span className="hidden truncate sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
+                      <span className="hidden mx-2 text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                      <span className="hidden sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
                     </>
                   ) : null}
                   {announcementActionPath(topAnnouncement) ? (
                     <Link
                       to={announcementActionPath(topAnnouncement)!}
-                      className="hidden shrink-0 text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo md:inline"
+                      className="hidden text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo md:ml-2 md:inline"
                     >
                       {t('announcements.cta')}
                     </Link>
@@ -131,14 +133,14 @@ export function Landing() {
                 </>
               ) : (
                 <>
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                  <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                     <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
                   </span>
-                  <span className="hidden text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                  <span className="hidden mx-2 text-enterprise-dim sm:inline" aria-hidden="true">·</span>
                   <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-                  <span className="hidden text-enterprise-dim md:inline" aria-hidden="true">·</span>
-                  <span className="hidden truncate md:inline">{t('landing.supportedModels')}</span>
+                  <span className="hidden mx-2 text-enterprise-dim md:inline" aria-hidden="true">·</span>
+                  <span className="hidden md:inline">{t('landing.supportedModels')}</span>
                 </>
               )}
             </div>

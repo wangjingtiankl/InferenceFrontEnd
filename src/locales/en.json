@@ -2047,6 +2047,8 @@
       "shTitle": "Self-hosted (same capacity, one month)",
       "shTotalLabel": "Self-host cash total",
       "oursLabel": "Ours (same capacity, monthly tier)",
+      "differenceLabel": "Monthly difference",
+      "breakdownTitle": "Breakdown & basis",
       "sh": {
         "rent": "GPU rental",
         "labor": "Ops labour",

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Copy, Pause, Play, RotateCcw } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { StreamAmbience } from '@/components/StreamAmbience'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
@@ -113,7 +114,8 @@ function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () =
 
         <p className="mt-4 font-mono text-xs text-enterprise-muted">{t(`landing.hero.demo.${cycle.specsKey}`)}</p>
 
-        {/* 结果块 —— 按剧本相位亮行（请求 → 503 唤醒 → 200）；固定高避免布局跳动。
+        {/* 结果块 —— 按剧本相位亮行（部署：请求/响应 → 503 唤醒 → 重试 200）；无 lines 的相位
+            铺装饰骨架条，h-24 区永不留白（训练/评测前导相位同享）。固定高避免布局跳动。
             text-sm + h-24：整页最有说服力的证据行给足字号（评价采纳：payoff 块过小） */}
         <div className="mt-3 flex h-24 flex-col justify-center border-t border-enterprise-border pt-3 font-mono text-sm leading-6">
           {phase.lines ? (
@@ -125,7 +127,16 @@ function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () =
               ))}
             </div>
           ) : (
-            <div className="text-enterprise-subtle">{t(cycle.pendingKey)}</div>
+            <div>
+              {/* 装饰性活动态 —— Skeleton 自带 aria-hidden + enterprise 底色，伴 pending 文案
+                  （不新增文案）；脉冲由 primitive 的 motion-safe 管，reduced-motion 下静止 */}
+              <div className="flex flex-col gap-1.5">
+                <Skeleton className="h-3 w-3/5" />
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-3 w-2/5" />
+              </div>
+              <div className="mt-2 text-enterprise-subtle">{t(cycle.pendingKey)}</div>
+            </div>
           )}
         </div>
       </div>
