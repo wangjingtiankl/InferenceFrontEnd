@@ -1,24 +1,11 @@
-// Resource module — model catalog + reserved endpoints (ADR-0041). React-free.
+// Resource module — reserved endpoints (ADR-0041 Track B). React-free.
 //
-// Track A (shared catalog paygo): GET /catalog lists the platform-curated
-// models callable through /v1 with `model` = modelKey. Public projection only
-// — perMillionTokensCents is CNY-CENTS per 1M prompt+completion tokens.
-//
-// Track B (reserved endpoints): POST /deployments/reserved purchases a
-// prepaid, always-on dedicated endpoint for a duration tier — cold start,
-// upload and storage are all inside the one price (no separate line items).
-// POST /deployments/:id/renew extends the paid window by another tier.
+// POST /deployments/reserved purchases a prepaid, always-on dedicated endpoint
+// for a duration tier — cold start, upload and storage are all inside the one
+// price (no separate line items). POST /deployments/:id/renew extends the paid
+// window by another tier.
 import { apiFetch } from '@/lib/api'
 import type { Deployment } from '@/types/api'
-
-/** GET /catalog public projection — the fields a caller needs to pick a model. */
-export type CatalogEntry = {
-  modelKey: string
-  displayName: string
-  /** CNY-CENTS per 1M prompt+completion tokens. */
-  perMillionTokensCents: number
-  status: 'provisioning' | 'warm' | 'cold' | 'paused'
-}
 
 /** ADR-0041 duration tiers — the only purchasable reserved windows. */
 export type ReservedDuration = 'day' | 'week' | 'month' | 'quarter'
@@ -36,17 +23,6 @@ export type ReservedEndpointPurchase = {
   paidCents: number
   reservedUntil: string
   duration: ReservedDuration
-}
-
-export const catalogKeys = {
-  all: (orgId: string | null) => ['catalog', orgId] as const,
-  list: (orgId: string | null) => ['catalog', orgId, 'list'] as const,
-}
-
-/** GET /catalog → { items } — platform-controlled list; not org-scoped data,
- *  but apiFetch's orgId injection is harmless and keeps the key contract. */
-export async function fetchCatalog(orgId: string): Promise<CatalogEntry[]> {
-  return (await apiFetch<{ items: CatalogEntry[] }>('/catalog', { orgId })).items
 }
 
 /** POST /deployments/reserved — prepaid purchase; the wallet is debited

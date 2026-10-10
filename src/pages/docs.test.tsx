@@ -56,23 +56,15 @@ const SPEC = {
         },
       },
     },
-    '/api/catalog': {
+    '/ready': {
       get: {
-        tags: ['Catalog'],
-        summary: 'Shared model catalog',
+        tags: ['System'],
+        summary: 'Readiness probe',
         responses: {
-          '200': {
-            description: 'catalog',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    items: { type: 'array', items: { $ref: '#/components/schemas/PublicCatalogEntry' } },
-                  },
-                },
-              },
-            },
+          '200': { description: 'ready' },
+          '503': {
+            description: 'not ready',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
           },
         },
       },
@@ -80,7 +72,7 @@ const SPEC = {
   },
   components: {
     schemas: {
-      PublicCatalogEntry: { type: 'object', properties: { modelKey: { type: 'string' } } },
+      Error: { type: 'object', properties: { code: { type: 'string' } } },
     },
   },
 }
@@ -151,7 +143,8 @@ describe('Docs 公开文档页', () => {
     expect(text()).toContain('/api/v1/chat/completions')
     expect(text()).toContain('Chat completions (SSE when stream:true)')
     expect(text()).toContain('GET')
-    expect(text()).toContain('/api/catalog')
+    expect(text()).toContain('/ready')
+    expect(text()).toContain('Readiness probe')
     expect(text()).toContain('503')
 
     // 建密钥动作指向控制台 /api-keys
@@ -169,6 +162,6 @@ describe('Docs 公开文档页', () => {
     expect(text()).toContain('docs.reference.loadFailed')
     // 端点参考不渲染（代码片段字面量里的路径不算 —— 断言只在规范数据里出现的文案）
     expect(text()).not.toContain('Chat completions (SSE when stream:true)')
-    expect(text()).not.toContain('/api/catalog')
+    expect(text()).not.toContain('/ready')
   })
 })

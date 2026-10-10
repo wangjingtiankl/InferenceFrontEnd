@@ -8,7 +8,7 @@ import { markAcquisitionEntry } from '@/lib/acquisition'
 // 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
 // host 取 openapi.yaml servers 的线上单 host。
 export const CURL_SNIPPET =
-  `curl https://togence.com/v1/chat/completions \\\n` +
+  `curl https://togence.com/api/v1/chat/completions \\\n` +
   `  -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \\\n` +
   `  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
 

@@ -112,8 +112,8 @@ export const registrySizingRoutes: Route[] = [
   // The four-field user view (gpu-sizing serverlessEstimateSchema): errors
   // never cross the wire raw — the backend maps SaasKitErrors into a
   // {status, warnings} estimate (mapServerlessError), so the sold-out demo
-  // trigger below answers 200 too. 1.3× redundancy over the /catalog band
-  // price; ~800/paramB tokens/s single-stream (parameterCount is in billions).
+  // trigger below answers 200 too. 1.3× redundancy over the internal token cost
+  // unit; ~800/paramB tokens/s single-stream (parameterCount is in billions).
   {
     method: 'POST',
     pattern: '/sizing/serverless-estimate',

@@ -28,6 +28,7 @@ export function StepSizing({ w }: { w: DeployWizard }) {
     gpus,
     effectiveGpuType,
     setGpuType,
+    meteredAllowed,
     create,
     handlePlan,
     canShowStep3,
@@ -79,7 +80,9 @@ export function StepSizing({ w }: { w: DeployWizard }) {
                   // Each offered card carries its capability band and that band's
                   // published card-hour rate (ADR-0036) — never a per-card price.
                   const band = resolveGpuBand(g.id, g.vramMb)
-                  const bandRate = band
+                  // Band card-hour rate is the internal cost unit (ADR-0041) —
+                  // shown to operators only (same gate as billingChoice).
+                  const bandRate = meteredAllowed && band
                     ? ` · ${t('pricing.band', { band: band.key })} ${formatPrice(band.rateCnyPerCardHour, { locale })}${t('pricing.rateUnit')}`
                     : ''
                   return <option key={g.id} value={g.id}>{g.id} · {g.vramMb}MB{bandRate}</option>

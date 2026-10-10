@@ -13,7 +13,7 @@ const BASELINE_PATH = path.join(ROOT, '.token-baseline.json');
 const CATEGORY_KEYS = ['bareRounded', 'oklch', 'tailwind', 'jsonStringify', 'hex'];
 
 const PATTERNS = {
-  bareRounded: /\brounded(?![-\w\[])/g,
+  bareRounded: /\brounded(?![-\w[])/g,
   oklch: /oklch\(/g,
   tailwind: /\b(zinc|emerald|amber|red|blue|slate|gray)-(50|100|200|300|400|500|600|700|800|900|950)\b/g,
   jsonStringify: /JSON\.stringify/g,

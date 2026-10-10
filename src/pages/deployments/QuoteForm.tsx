@@ -19,8 +19,13 @@ export function QuoteForm({ w }: { w: DeployWizard }) {
     quoteErr,
     quoteLoading,
     handleQuote,
+    meteredAllowed,
   } = w
 
+  // ADR-0036's monthly quote is a documented tenant-facing surface (monthly
+  // CNY figures + billed GPU-hours, no per-unit rate). ADR-0041 demoted the
+  // card-hour rate itself to the internal ledger, so the band-rate line is
+  // the only part a tenant must not see (same operator gate as billingChoice).
   return (
     <>
       {/* Monthly quote (ADR-0036) — billed card-hours × the deployment band's
@@ -57,7 +62,9 @@ export function QuoteForm({ w }: { w: DeployWizard }) {
               <span className="text-enterprise-subtle">· {quote.deployment.gpuType}×{quote.deployment.gpuCount} · {t('deployments.quote.cardHours', { hours: quote.billedGpuHoursPerMonth })}</span>
             </div>
             <div className="flex flex-wrap gap-3 text-enterprise-muted">
-              <span>{t('deployments.quote.bandRate', { gpuType: quote.deployment.gpuType })}</span>
+              {meteredAllowed ? (
+                <span>{t('deployments.quote.bandRate', { gpuType: quote.deployment.gpuType })}</span>
+              ) : null}
               <span>{t('deployments.quote.coldStart', { seconds: Math.round(quote.breakdown.coldStartGpuSecondsPerMonth) })}</span>
             </div>
             {quote.warnings.length ? <p className="leading-5 text-enterprise-subtle">{quote.warnings.join(' ')}</p> : null}

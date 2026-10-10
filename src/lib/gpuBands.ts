@@ -1,6 +1,9 @@
-// GPU capability bands — the published rate card (ADR-0036, docs/pricing.md §2).
+// GPU capability bands — the ADR-0036 rate card, demoted by ADR-0041 to the
+// **internal cost ledger** + Track B price basis (NOT a customer-facing unit;
+// every tenant-facing display here is gated on `metered-eligibility`). The
+// customer-facing unit is the reserved endpoint package (band × duration).
 // React-free leaf (same contract as @/lib/states): pages, the deploy picker and
-// the pricing surfaces read every band figure from here.
+// the operator pricing surfaces read every band figure from here.
 //
 // The tenant catalog wire carries {id,name,vramGb} only (issue 11 — no provider
 // identity, no source cost, and the published rate is per band, never per card).

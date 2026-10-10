@@ -2,7 +2,7 @@
 // Sync openapi.yaml backend -> root -> public/, then regen src/types/openapi.d.ts.
 // Usage: node scripts/sync-openapi.mjs [--check]
 // root openapi.yaml = verbatim full backend contract (source of truth for types).
-// public/openapi.{yaml,json} = FILTERED public spec: /api/v1/* + /api/catalog + /health + /ready,
+// public/openapi.{yaml,json} = FILTERED public spec: /api/v1/* + /health + /ready,
 //   bearerAuth only, components pruned to what kept paths transitively $ref.
 // --check sha8-compares all artifacts (public pair: regen filtered in-memory; types regen -> temp); exit 1 on drift.
 import { copyFileSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
@@ -27,12 +27,12 @@ const h8 = (path) => {
   try { return sha8(readFileSync(path)) } catch (e) { if (e.code === 'ENOENT') return 'missing'; throw e }
 }
 
-const PUBLIC_PATHS = new Set(['/api/catalog', '/health', '/ready'])
+const PUBLIC_PATHS = new Set(['/health', '/ready'])
 const METHODS = new Set(['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace'])
 const PUBLIC_INFO = {
   title: 'Togence Inference API',
   description:
-    'Public inference + model-catalog API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page).',
+    'Public inference API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page).',
 }
 
 // collect '#/components/<sec>/<name>' refs found anywhere under node into out (Set of 'sec/name')

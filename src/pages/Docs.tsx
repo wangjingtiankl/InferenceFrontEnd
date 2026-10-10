@@ -36,7 +36,7 @@ client = OpenAI(
 )
 
 resp = client.chat.completions.create(
-    model="my-deployment",  # deployment name or catalog modelKey
+    model="my-deployment",  # deployment name
     messages=[{"role": "user", "content": "hi"}],
 )
 print(resp.choices[0].message.content)`

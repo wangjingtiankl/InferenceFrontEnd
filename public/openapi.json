@@ -3,7 +3,7 @@
   "info": {
     "title": "Togence Inference API",
     "version": "0.1.0",
-    "description": "Public inference + model-catalog API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page)."
+    "description": "Public inference API. Authenticate with `Authorization: Bearer sk-*`; issue keys in the Togence console (API Keys page)."
   },
   "servers": [
     {
@@ -23,9 +23,6 @@
   "tags": [
     {
       "name": "System"
-    },
-    {
-      "name": "Deployments"
     },
     {
       "name": "Gateway"
@@ -102,39 +99,6 @@
             }
           }
         }
-      },
-      "PublicCatalogEntry": {
-        "type": "object",
-        "description": "Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here.",
-        "required": [
-          "modelKey",
-          "displayName",
-          "perMillionTokensCents",
-          "status"
-        ],
-        "properties": {
-          "modelKey": {
-            "type": "string",
-            "description": "Callable key — the OpenAI `model` field value; shadows a same-named private deployment"
-          },
-          "displayName": {
-            "type": "string"
-          },
-          "perMillionTokensCents": {
-            "type": "integer",
-            "description": "CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "provisioning",
-              "warm",
-              "cold",
-              "paused"
-            ],
-            "description": "Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE"
-          }
-        }
       }
     },
     "responses": {
@@ -177,7 +141,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sk-*",
-        "description": "Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway and is an alternative to the session cookie on GET /catalog."
+        "description": "Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway."
       }
     }
   },
@@ -219,41 +183,6 @@
         "responses": {
           "200": {
             "description": "ok"
-          }
-        }
-      }
-    },
-    "/api/catalog": {
-      "get": {
-        "tags": [
-          "Deployments"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers).",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "items"
-                  ],
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/PublicCatalogEntry"
-                      }
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }

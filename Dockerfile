@@ -4,6 +4,9 @@ WORKDIR /app
 # pnpm-workspace.yaml must be present at install time: its allowBuilds
 # approves esbuild's build script, and pnpm ≥11 hard-errors on ignored builds
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# prepare script target — runs during install; must exist in the image (it
+# no-ops here: no .git in context, no git binary in alpine)
+COPY scripts/install-hooks.mjs scripts/
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_API_BASE=""

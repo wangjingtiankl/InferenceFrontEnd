@@ -122,7 +122,7 @@ export type DeploymentRow = {
   /** Billing surface (ADR-0041): 'metered' | 'internal' | 'prepaid' — required
    *  on every wire row (backend deploymentSchema). */
   billingMode: 'metered' | 'internal' | 'prepaid'
-  /** Idle-sweep pin (catalog warm set). */
+  /** Idle-sweep pin (platform warm set). */
   keepWarm: boolean
   /** Track B reservation window end (ISO 8601) — null for paygo rows. */
   reservedUntil: string | null

@@ -182,7 +182,7 @@ export function Dashboard() {
         <span className="h-px flex-1 border-t border-dashed border-enterprise-border" aria-hidden="true" />
       </div>
 
-      {/* 步骤卡 = 真实任务路径（上传模型 → 数据 → 训练 → 评测 → 部署 → 集成），
+      {/* 步骤卡 = 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
           与侧栏 workflow 组同序；lg 三列两行，dashedAfter 只连同行相邻卡（③⑥不收边）。 */}
       <WorkflowGrid
         modelsQ={modelsQ}

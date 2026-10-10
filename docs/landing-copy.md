@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-07
-verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
+last-verified: 2026-10-10
+verified-against: 19f385475700f45f57d9a3c0de5b79c8efd5dc8f
 ---
 
 # Landing copy policy
@@ -30,7 +30,7 @@ verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
 | trust 条 | 适配器与已 Pin 版本可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
-| pricing | 花之前先看到价格（两卡双轨：目录按 token + 专属端点包时档位） | ADR-0041（后端仓 docs/adr）；价目占位表 `MODEL_PRICE_ROWS` |
+| pricing | 花之前先看到价格（专属端点包时档位） | ADR-0041（后端仓 docs/adr） |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
@@ -39,13 +39,12 @@ verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
 
 ## 2. 声称必须与计费口径一致
 
-**总口径是 ADR-0041（2026-09-29）双轨定价**：card-hour 已降级为内部成本单位，平台只卖两样——Track A 目录模型按 token（走量线）、Track B 专属端点包天/周/月/季一价全包（利润线，期内常驻保温）。改文案前逐条对照：
+**总口径是 ADR-0041（2026-09-29）定价，Track A 已由 ADR-0046（2026-10-10）退役**：card-hour 已降级为内部成本单位，平台只卖一样——Track B 专属端点包天/周/月/季一价全包（期内常驻保温）。共享目录模型按 token 的售卖线（含 `GET /catalog`、`catalog_tokens` 计量与 `catalog_token` 账单行）连同其页面/导航/文案一并删除，landing 不得再出现按 token 计费口径。改文案前逐条对照：
 
-- **Track A（按 token）**：`GET /catalog` 的 `perMillionTokensCents`（¥1.0/百万 token 起）；输入/输出分价与上下文窗口尚未公布，价目表占位 `MODEL_PRICE_ROWS`（`Landing.tsx` 文件头登记，目录上线必须回填）。目录成员即热集，冷启动不出现在调用路径上（对 Track A，冷启动只体现为目录上架时间）。
 - **Track B（包时全包）**：档位基准价 `src/lib/gpuBands.ts` × 时长档乘数（day 1.8 / week 1.4 / month 1.3 / quarter 1.15，越久越低）；条款以 `landing.pricing.tierNote` 为准（期内常驻保温、到期前可续费）。
-- **按卡时 metered 路径（仅控制台）**：`pricing.billingRule`（Billing 页与 GPU 选卡）+ 法务条款 `src/pages/legal.tsx`（自部署进入可服务状态起按秒计费，含空闲保活，直至触发空闲缩容）。ADR-0041 已把按小时端点移出售卖目录——这条路径的售卖去留待后端拍板（向导 `billingChoice` 仍提供 metered），**landing 不得再以它为口径来源**。
+- **按卡时 metered 路径（仅控制台 · operator-only）**：`pricing.billingRule`（Billing 页与 GPU 选卡）+ 法务条款 `src/pages/legal.tsx`。ADR-0041 已把按小时端点移出售卖目录；**去留已定（gh #188 第 4 条，2026-10-10）：保持 operator-only 内部路径**——向导 `billingChoice` 的 metered 选项仍由 `GET /deployments/metered-eligibility` 门控、非 operator 隐藏；法务条款已删客户向「按秒计费（含空闲保活）」改为专属端点包时一价。**landing 与法务不得再以 metered 为口径来源**。残余待决见 §5。
 
-已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺，双轨下用户侧不存在「端点空闲归零」：Track A 根本没有端点，Track B 期内常驻保温。现行口号是「按 token 计费，不用不花钱」，依据是 Track A 无部署即无 GPU 计费、调用只按 token 扣费。**任何价格或计费类声称，先在上列来源找到依据再写。**
+已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺；Track B 期内常驻保温，用户侧不存在「端点空闲归零」。**按 token 计费的口号（「按 token 计费，不用不花钱」）随 Track A 于 ADR-0046 一并退役**——landing 现只讲专属端点包时一价。**任何价格或计费类声称，先在上列来源找到依据再写。**
 
 ## 3. 押金门控赠送（ADR-0042；无条件注册赠额已于 2026-09-30 退休）
 
@@ -71,16 +70,16 @@ verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
 ## 4. 结构与固定件
 
 - `landing.trust.*`：可带走的是我们托管过的物件（LoRA 适配器 + 已 Pin 版本）；底座权重（MS 链接版）字节从不落我们这里，无「我们的副本」可下。此条是钦定差异化，置顶一句话，不要在其他段重复。
-- 证明位（2026-10-04 用例形态）：判据「**买家只为结果买单**」——引述（无客户可引，编造即广告法红线）与真诚姿态（复算位 5185082 / 招募位，先后被否）都不构成购买理由；抽象能力分类也不算 use case（被否一版）。改为**具体 use-case 合集**：六条场景卡（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = mono 行业标签（ICP 身份匹配入口）+ serif 任务名 + 配方一句（谁/什么数据/训什么/接到哪）+ mono 脚注「拿到手 · 具体产物」。**能力声称必须对应产品既有流程**（导入底座/数据集上传/LoRA SFT/评测/部署/版本切换/适配器导出），新增用例先核对流程再写；属他段的差异化（权重可带走/报告即验收/按 token 计费）只作脚注回声，不展开（同一主张 ≤2 次规则）。客户带/引述/指标管道整体退场，回填操作见下一条**回填指南**。`src/i18n/locale.test.ts` 守 key 对称；账单词汇不得回退到 §2 已退役口径。
+- 证明位（2026-10-04 用例形态）：判据「**买家只为结果买单**」——引述（无客户可引，编造即广告法红线）与真诚姿态（复算位 5185082 / 招募位，先后被否）都不构成购买理由；抽象能力分类也不算 use case（被否一版）。改为**具体 use-case 合集**：六条场景卡（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = mono 行业标签（ICP 身份匹配入口）+ serif 任务名 + 配方一句（谁/什么数据/训什么/接到哪）+ mono 脚注「拿到手 · 具体产物」。**能力声称必须对应产品既有流程**（导入底座/数据集上传/LoRA SFT/评测/部署/版本切换/适配器导出），新增用例先核对流程再写；属他段的差异化（权重可带走/报告即验收/专属端点包时）只作脚注回声，不展开（同一主张 ≤2 次规则）。客户带/引述/指标管道整体退场，回填操作见下一条**回填指南**。`src/i18n/locale.test.ts` 守 key 对称；账单词汇不得回退到 §2 已退役口径。
 - **证明位回填指南**（第一条真实客户授权到位时照此操作；历史版式与素材形态都在 git 里，不用考古）：
   ① **版式来源**——`ba4fede` = 模拟授权完整版（客户带瓦片 + 运营指标大数 + 引述 ×3，作者与客户带交叉引用），照抄结构、只换素材；`5185082` = 空置管道版（`CUSTOMERS`/`PROOF_ITEMS` 非空才渲染对应子块），适合只回填引述、不动版面；
   ② **素材形态**——客户带 `{ name, vertical }`（行业子标签必需，垂类买家靠它做身份匹配，比品牌名重要）；引述 `{ quoteKey, authorKey, roleKey, metricKey }` 中英各一份，作者与客户带名字交叉引用、一句以内、不带页面他处已出现的数字；运营大数（团队数/日均 tokens/可用性）必须先有**真实计数来源**（公开统计端点或运营事实），口径写进 §1 主张分配表——没有来源就继续不渲染；
   ③ **红线**——未授权署名/引述一律不得上线（广告法）；交付商类保持匿名（客户关系是商业机密）；`ba4fede` 里的指标值（48 团队/1.4B/99.97%）是模拟占位，绝不能随版式一起照抄；
   ④ **别走回头路**——真诚姿态（「别信文案自己复算」的复算位、「前 10 家条件好谈」的招募位）已被判据否掉：买家只为结果买单，回填后的证明位仍然只放「谁 + 用出了什么结果」；
   ⑤ 回填后跑 `pnpm verify` 与 `pnpm check:docs`（locale key 对称 + 文档戳新鲜度）。
-- `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，`model` 是**部署名**而非模型 id。
+- `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，且**路径必须带 `/api` 前缀**（`https://togence.com/api/v1/chat/completions`——裸 `/v1/*` 命中控制台 SPA `file_server`，POST 返 405，复制出的命令不可运行）；`model` 是**部署名**而非模型 id。`public/brand/og-card{,-en}.html` 与两份 `index.html` 的 `og:image:alt` 逐字镜像此命令，改 host 必须五处同改并重出 OG 卡（`public/og-card{,-en}.png`）。
 - **网页 head 是副标题的第二份拷贝**：`index.html` / `en/index.html` 的 `meta description` 与 `og:description` 逐字等于对应语言的 `landing.hero.subtitle`——改副标题必须同步这两处，否则搜索摘要与分享卡仍带旧口径；OG 卡 `public/brand/og-card{,-en}.html`（→ `public/og-card{,-en}.png`）只镜像 hero title1/title2 + curl 命令，副标题不在其中（只有改标题/curl 才需重出卡）。
-- `landing.hero.metrics.deploy10x`：仍是裸 claim，等实测中位数替换；证明段同理。
+- hero 指标位（曾为 `landing.hero.metrics.deploy10x`「Repeat deploys in seconds」）已随 `efdca2d`（2026-10-01）删除，现无裸指标 claim；证明段见上「证明位 → 用例位」。
 
 ## 5. 验证
 
@@ -89,4 +88,21 @@ verified-against: 1b638e7f90358354177d9bf3bdc33124152e45d6
     VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏=pinned 公告（mock seed 同为 ¥50 口径；空板时回退本表兜底文案）、
                                          # hero 徽章单行不截断、FAQ a2 三段、复制出的 curl 可跑
 
-未决：证明段素材、`landing.hero.metrics.deploy10x` 的实测数字、线上 API host 复核、价目表 12 个待定单元格回填（等 `/catalog` 公布分价）、向导 metered 选项与法务计费条款的 ADR-0041 对齐（待后端拍板）。
+## gh #188 进展（2026-10-10）
+
+① **证明段素材** — 版式已改为用例目录（`USE_CASES`，见 §1/§4），无客户引述可填；真实客户授权到位后再按 §4 回填指南处理，不阻塞上线。
+② **`landing.hero.metrics.deploy10x`** — 指标已删除（`efdca2d` 2026-10-01），无遗留裸 claim。
+③ **线上 API host** — `https://togence.com/api/v1/*` 实测可用（未带 key → 401 `api-keys.KEY_MISSING`；`GET /api/announcements` → 200）；落地页/OG 的 curl 已从漏 `/api` 的旧路径（POST → 405 命中 SPA）修正为 `/api/v1`，五处同源 + OG 卡重出。
+④ **向导 metered 与法务** — 决定保持 operator-only 内部路径（见 §2）；`src/pages/legal.tsx` 已删客户向「按秒计费（含空闲保活）」，改为专属端点包时一价。
+
+**卡时单价全面收敛（2026-10-10 三度续办）**：内部卡时表不是客户面价格（ADR-0041 scoped ADR-0036 头部；后端 issue 11 亦把费率字段移出租户面响应）。前端已把**全部租户面卡时显示**按 `GET /deployments/metered-eligibility` 门控（fail-closed）——`pricing.billingRule`、Billing 档位单价表（`Billing.tsx`）、`GpuSelectCards` 档位卡时价 + `bandNote`、`StepSizing` GPU 选项卡时价、`QuoteForm` 卡时月度报价、钱包文案；`src/lib/gpuBands.ts` 头注改为「internal cost ledger」。实测：租户面 Billing 与部署向导 GPU 选择器已无 `/卡片小时`，operator 仍有。
+
+**gh #192 已实现并把价格面接回来（2026-10-10 四度续办）**：后端新增 `GET /api/deployments/reserved/packages`（4 档 × 4 时长的 CNY 包价，与购买**同一条算式**，preview ≡ 实扣 `paidCents`；`gpuType` 按卡型收窄到所属档、`gpuCount` 按卡数定价；未定价 gpuType → 400；路由声明在 `/deployments/:deploymentId` 之前；openapi + `F:/InferenceAndTrain/docs/api-contract.md` 同步；`F:/InferenceAndTrain/test/reserved-endpoints.test.ts` 覆盖量表=实扣与不泄露 source cost）。
+
+前端据表恢复租户面价格：
+- `Billing` 价格面 = 档位 × 时长包价表（实测 24G：¥81.22 / ¥442.18 / ¥1,759.68 / ¥4,669.92，与落地页「¥81 起」口径一致），operator 仍看内部卡时台账；页脚口径改为 `pricing.packageRule`；
+- 部署向导第 4 步显示所选 **卡型 × 卡数 × 时长** 包价（实测 24G 周/月/季 = ¥442.18 / ¥1,759.68 / ¥4,669.92；3 卡季付 ¥14,009.76 —— 均由后端算出，前端不复算）；
+- 第 3 步 `QuoteForm` 保留 ADR-0036 月度估算（公开面：月度总额 + 计费 GPU 小时），只隐藏「按档位公开卡片小时单价计费」一行 —— 三度续办的 `return null` 属过度收敛，已改回；
+- `/sizing/quote` **未改动**：ADR-0036 §65、`docs/product.md` §2、`F:/InferenceAndTrain/docs/api-contract.md` §8.1 都把它记为租户面成本透明面，且它返回的是月度总额与计费 GPU 小时（非单价），故与 #192 里「门控为 operator」的备选建议不同 —— 已在 issue 上说明。
+
+门：后端 `tsc` + `F:/InferenceAndTrain/test/reserved-endpoints.test.ts`（17/17）；前端 `pnpm typecheck` / `check:docs` / `lint` / `sync:openapi:check` / `npx vitest run`（50 文件 385 用例）全绿。

@@ -33,9 +33,7 @@
       "account": "Org & Billing"
     },
     "contracts": "Contracts",
-    "contractsSub": "Contracts",
-    "catalog": "Catalog",
-    "catalogSub": "Curated pay-per-token models"
+    "contractsSub": "Contracts"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -249,10 +247,10 @@
       "viewBilling": "View billing"
     },
     "cards": {
-      "modelTitle": "Upload model",
-      "modelDesc": "Step one — upload weights or import from a hub",
+      "modelTitle": "Import model",
+      "modelDesc": "Step one — import a base model from ModelScope",
       "modelReady": "Ready",
-      "modelAwaitingUpload": "Awaiting weights",
+      "modelAwaitingUpload": "Awaiting a version",
       "modelAwaitingPin": "Awaiting pin",
       "modelNoUsable": "No usable version",
       "dataPrepTitle": "Data Prep",
@@ -300,9 +298,9 @@
   },
   "empty": {
     "models": {
-      "value": "Start with your model — upload weights or import from a hub",
-      "action": "Upload model",
-      "example": "e.g. qwen-7b.safetensors · resumable · auto-checked"
+      "value": "Start with your model — import it from ModelScope (weights stay on the hub)",
+      "action": "Import model",
+      "example": "e.g. Qwen/Qwen3.8-0.6B-Instruct · auto-detected · weights stay on ModelScope"
     },
     "datasets": {
       "value": "Upload your customer chats — the model will learn your business",
@@ -605,6 +603,7 @@
       "durationMonth": "1 month",
       "durationQuarter": "1 quarter",
       "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
+      "packagePrice": "Package {{price}}",
       "reservedIdleHint": "Dedicated endpoints stay warm — no idle timeout",
       "meteredOperatorOnly": "Metered (card-hour) endpoints are platform-operations only — tenants buy prepaid dedicated endpoints",
       "validatedRequired": "Estimate cost first (step 1)."
@@ -1329,6 +1328,16 @@
     "rateUnit": "/card-hour",
     "band": "Band {{band}}",
     "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
+    "packageRule": "Reserved endpoints settle as one package price: staging, cold start and storage included, kept warm inside the window — renew before expiry to extend",
+    "packagesNote": "Reserved endpoint packages · one all-inclusive price per card (staging, cold start and storage included, kept warm inside the window)",
+    "bandColumn": "Band",
+    "perCard": "per card",
+    "duration": {
+      "day": "per day",
+      "week": "per week",
+      "month": "per month",
+      "quarter": "per quarter"
+    },
     "desc": {
       "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
       "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
@@ -1426,8 +1435,7 @@
       "kinds": {
         "request": "Request",
         "occupancy_cycle": "Occupancy cycle",
-        "media_job": "Media job",
-        "catalog_token": "Catalog tokens"
+        "media_job": "Media job"
       },
       "coldStart": "cold start",
       "deploymentPlaceholder": "deployment id…",
@@ -1436,7 +1444,6 @@
       "partialWindow": "Detail lines exist only from {{from}} — earlier usage has no per-unit rows, so this list understates the period total.",
       "forwardPass": "fwd {{seconds}}s",
       "cycleBreakdown": "cold {{cold}}s · idle {{idle}}s",
-      "tokens": "tokens: {{tokens}}",
       "grantRetired": "grant −{{amount}} ({{reasons}})",
       "grantReasons": {
         "launch": "launch grant",
@@ -1472,7 +1479,7 @@
     },
     "wallet": {
       "title": "Usage Wallet",
-      "description": "Prepaid balance: inference, training and storage consumption draw down from it at the published card-hour rate. Consumption stops at zero balance — top up to resume.",
+      "description": "Prepaid balance: inference, training and storage consumption draw down from it. Consumption stops at zero balance — top up to resume.",
       "balanceLabel": "Available balance",
       "grantLabel": "Grant credit",
       "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
@@ -1841,7 +1848,7 @@
       "subtitle": "Detect, size, version, bill in one chain."
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
-    "coldStart": "Catalog models stay warm · no cold start on the call path",
+    "coldStart": "Dedicated endpoints stay warm for the term",
     "supportedModels": "Small models only · Llama 4 / Qwen 3.8 / GPT-OSS",
     "nav": {
       "features": "Features",
@@ -1865,7 +1872,7 @@
       "title1": "Your model,",
       "title2": "one curl to API.",
       "subtitle": "Small models only — from 0.6B to 120B, import, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
-      "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle",
+      "topBadge": "Train-to-serve in one loop",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
       "copied": "✓ Copied",
@@ -1910,7 +1917,7 @@
       "subtitle": "Support-bot Q&A, underwriting triage, hotline guides, contract screening, client delivery, internal knowledge bases — every one maps to a real flow; sign up and run it yourself.",
       "uc1Tag": "E-commerce · Support",
       "uc1Title": "Ticket-answering bot",
-      "uc1Desc": "Six months of tickets plus canonical answers become training data; pick an open base from the catalog (or bring your own weights), attach LoRA — it answers only the way your SOP says and hands off to a human when unsure.",
+      "uc1Desc": "Six months of tickets plus canonical answers become training data; pick an open base model (or bring your own weights), attach LoRA — it answers only the way your SOP says and hands off to a human when unsure.",
       "uc1Foot": "You get · OpenAI-compatible endpoint + eval report",
       "uc2Tag": "Insurance · Underwriting",
       "uc2Title": "Underwriting pre-screening",
@@ -1972,17 +1979,9 @@
       "qrCaption": "Scan or search to add"
     },
     "pricing": {
-      "tokens": "Catalog models · billed per token",
-      "tokensPrice": "From ¥1.0/1M tokens",
-      "tokensDesc": "Curated model catalog, kept warm · no deploy needed",
-      "tokensCta": "Get started",
-      "priceCol": { "model": "Model", "input": "In ¥/1M", "output": "Out ¥/1M", "context": "Context" },
-      "priceTbd": "TBC",
-      "priceTableNote": "Per-token input/output split and context windows will be published with the catalog.",
       "reserved": "Dedicated endpoint · all-inclusive by duration",
       "reservedDesc": "A dedicated endpoint for your model · day/week/month/quarter tiers · longer term, lower rate · staging, cold start and storage included",
       "reservedCta": "Deploy now",
-      "scenarioTokens": "Prototyping",
       "scenarioReserved": "Dedicated delivery",
       "recommended": "Recommended",
       "quarterBadge": "Lowest unit rate",
@@ -1994,7 +1993,7 @@
       "tierNote": "Higher bands price up proportionally · the endpoint stays warm for the term · renew anytime before expiry",
       "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
-      "subtitle": "Two ways to buy: per token on the shared catalog, or a dedicated endpoint by duration — preview every cost first."
+      "subtitle": "A dedicated endpoint by duration — preview every cost first."
     },
     "referral": {
       "title": "Referral credit",
@@ -2008,7 +2007,7 @@
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
-      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you import a model and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilization, calling the catalog per token is usually cheaper than keeping a card; when you're not calling, you pay nothing.",
+      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you import a model and get an API — sizing and scaling are handled, costs previewed upfront.",
       "q2": "Is my data and model safe?",
       "a2": "Your model and data stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
@@ -2018,7 +2017,7 @@
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "Two ways to buy: curated catalog models bill per token (from ¥1.0/1M tokens, kept warm and instantly callable); a dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm.",
+      "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm.",
       "q7": "My weights are on ModelScope — do I have to re-upload them?",
       "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; pin the version to storage before training to copy them over, and nothing occupies your storage before that.",
       "verifyCompare": "Check the row-by-row comparison",
@@ -2073,7 +2072,7 @@
       "cellDT": "Hosted mode with a clear boundary; the private-deployment license runs on your infrastructure",
       "cellIM": "Pay per token — no idle cost",
       "cellIS": "Idle hours still bill",
-      "cellIT": "Pay nothing when idle — below sustained utilization, calling the catalog beats keeping a card",
+      "cellIT": "Idle included — one all-inclusive price by duration",
       "cellOM": "No ops",
       "cellOS": "GPUs, scaling and bills all self-managed",
       "cellOT": "Automatic sizing and scaling — overridable when needed",
@@ -2139,12 +2138,6 @@
       "active": "Active",
       "expired": "Expired",
       "breakage": "Breakage"
-    },
-    "catalog": {
-      "warm": "Warm",
-      "provisioning": "Provisioning",
-      "cold": "Cold",
-      "paused": "Paused"
     }
   },
   "serverless": {
@@ -2246,26 +2239,6 @@
       "failedToCancel": "Failed to cancel order"
     }
   },
-  "catalog": {
-    "title": "Model catalog",
-    "description": "Platform-curated shared models billed per token — set the modelKey as the `model` field in your /v1 request.",
-    "selectOrg": "Select an organization to view the model catalog",
-    "count": "{{count}} models",
-    "listTitle": "Curated models",
-    "listSubtitle": "Per-token billing · non-warm entries answer an explicit unavailable response",
-    "perMillion": "/1M tokens",
-    "empty": "The catalog has no models yet",
-    "tableCaption": "Shared model catalog",
-    "table": {
-      "model": "Model",
-      "price": "Price",
-      "status": "Status",
-      "usage": "Call shape"
-    },
-    "errors": {
-      "failedToLoad": "Failed to load the model catalog"
-    }
-  },
   "announcements": {
     "kind": {
       "activity": "Activity",
@@ -2330,7 +2303,7 @@
       "step1Title": "Create an API key",
       "step1Body": "Issue an sk-* key under Console → API Keys. Keys are org-scoped — they only work for the org that owns them, and orgId is never sent to the gateway.",
       "step2Title": "Pick a model",
-      "step2Body": "The model field takes a deployment name (dedicated endpoints — the name, not the id or versionId) or a catalog modelKey (shared pay-per-token models) — GET /api/catalog (Bearer) lists the shared models you can call.",
+      "step2Body": "The model field takes a deployment name (dedicated endpoints — the name, not the id or versionId).",
       "step3Title": "Send your first request",
       "step3Body": "Every /api/v1/* call carries an Authorization: Bearer sk-* header and no cookies. Production base URL is https://togence.com; paths already include the /api prefix.",
       "requestLabel": "First request"
@@ -2345,7 +2318,7 @@
       "title": "Concepts",
       "authTitle": "Auth & model addressing",
       "authP1": "All /api/v1/* calls authenticate with Authorization: Bearer sk-* and send no cookies (credentials: 'omit' semantics). Keys are created in Console → API Keys and are org-scoped.",
-      "authP2": "The model field is a deployment name (dedicated endpoint) or a catalog modelKey (shared pay-per-token). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
+      "authP2": "The model field is a deployment name (dedicated endpoint). For the OpenAI SDK set base_url / baseURL to https://togence.com/api/v1; Anthropic-compatible calls go to /api/v1/messages.",
       "streamTitle": "Streaming",
       "streamP1": "With stream:true the response is text/event-stream (SSE): frames look like {event, data, id?} and the stream ends with data: [DONE].",
       "streamP2": "Mid-stream failures arrive as data: {\"error\":…} on an HTTP 200 stream — readers must branch on frame content, not just the status code.",
@@ -2374,7 +2347,6 @@
       "other": "Other",
       "groups": {
         "gateway": "Inference gateway",
-        "catalog": "Model catalog",
         "system": "Health probes"
       }
     },

@@ -5,6 +5,8 @@ import { motionSafeScrollBehavior } from '@/lib/motion'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatPrice } from '@/lib/format'
+import { useOrgQuery } from '@/lib/queries'
+import { deploymentsKeys, fetchReservedPackages } from '@/lib/resources/deployments'
 import { planTopology } from './constants'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
@@ -35,6 +37,17 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     canShowStep3,
     canShowStep4,
   } = w
+
+  // ADR-0041 Track B: the reserved package price for the selected band + card
+  // count + duration, read from the backend's published list — the same figure
+  // the purchase debits (preview ≡ bill). The list is priced per band, so a
+  // member card narrows it server-side instead of the console guessing.
+  const packagesQ = useOrgQuery(
+    deploymentsKeys.reservedPackages({ gpuType: effectiveGpuType, gpuCount }),
+    (orgId) => fetchReservedPackages(orgId, { gpuType: effectiveGpuType, gpuCount }),
+    { enabled: billingChoice === 'reserved' && effectiveGpuType !== '' && canShowStep4 },
+  )
+  const packagePriceCents = packagesQ.data?.packages.find((p) => p.duration === reservedDuration)?.priceCents
 
   return (
     <div className="space-y-4">
@@ -104,6 +117,11 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         ) : null}
         {billingChoice === 'reserved' ? (
           <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.reservedHint')}</span>
+        ) : null}
+        {billingChoice === 'reserved' && packagePriceCents !== undefined ? (
+          <span className="pb-2 font-mono text-sm leading-4 tabular-nums text-enterprise-text">
+            {t('deployments.deployConfig.packagePrice', { price: formatPrice(packagePriceCents / 100, { locale }) })}
+          </span>
         ) : null}
         {!meteredAllowed ? (
           <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.meteredOperatorOnly')}</span>

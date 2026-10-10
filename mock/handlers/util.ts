@@ -154,8 +154,8 @@ export function fakeManifest(version: ModelVersionRow): Record<string, unknown> 
 }
 
 // Serverless four-field user view (gpu-sizing serverlessEstimateSchema /
-// frontend-contract §7.2) — the mock's throughput heuristic over the tenant
-// catalog band price. parameterCount is in billions (detectFromName convention).
+// frontend-contract §7.2) — the mock's throughput heuristic over the internal
+// token cost unit. parameterCount is in billions (detectFromName convention).
 export function serverlessEstimate(
   detection: { parameterCount?: number } | undefined,
   slo: { ttftSensitive?: boolean } | undefined,
@@ -164,7 +164,7 @@ export function serverlessEstimate(
   return {
     estimatedTps: Math.max(5, Math.round(800 / paramsB)),
     ttftTier: slo?.ttftSensitive ? 'low-latency' : 'standard',
-    tokenPriceCnyPerMTokens: Number((1.5 * 1.3).toFixed(2)), // /catalog 150 cents/M × 1.3 redundancy
+    tokenPriceCnyPerMTokens: Number((1.5 * 1.3).toFixed(2)), // internal token cost unit × 1.3 redundancy
     status: 'ready',
     warnings: [],
   }

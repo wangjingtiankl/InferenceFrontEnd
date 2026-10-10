@@ -1924,7 +1924,10 @@ export interface paths {
         /** Compute DeploymentPlan from DetectionResult + catalog */
         post: {
             parameters: {
-                query?: never;
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1932,9 +1935,19 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        orgId?: string;
-                        detectionResult?: components["schemas"]["DetectionResult"];
-                        gpuTypeCatalog?: components["schemas"]["GpuType"][];
+                        detection: components["schemas"]["DetectionResult"];
+                        gpuCatalog: components["schemas"]["GpuCatalog"];
+                        /** @description Manual plan overrides — all fields optional (runtime schema `sizingOverridesSchema`) */
+                        overrides?: {
+                            gpuType?: string;
+                            gpuCount?: number;
+                            tensorParallelSize?: number;
+                            gpuMemoryUtilization?: number;
+                            maxModelLen?: number;
+                            maxNumBatchedTokens?: number;
+                            maxNumSeqs?: number;
+                        };
+                        slo?: components["schemas"]["SloInput"];
                     };
                 };
             };
@@ -1944,9 +1957,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["DeploymentPlan"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                plan: components["schemas"]["DeploymentPlan"];
+                            };
+                        };
                     };
                 };
+                400: components["responses"]["BadRequest"];
             };
         };
         delete?: never;
@@ -2047,7 +2067,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the published per-band card-hour rate on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); no provider identity and no source cost */
+        /** Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the band's internal card-hour rate (ADR-0041 ledger) on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); the response carries totals, never the rate — no provider identity and no source cost */
         post: {
             parameters: {
                 query: {
@@ -2089,7 +2109,7 @@ export interface paths {
                         "application/json": {
                             success?: boolean;
                             quote?: {
-                                /** @description Billed card-hours × the deployment band's published card-hour rate (CNY/month) */
+                                /** @description Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month) */
                                 gpuUsageCnyPerMonth?: number;
                                 /** @description Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036) */
                                 monthlyTotalCny?: number;
@@ -2388,6 +2408,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/reserved/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published reserved-endpoint price list (ADR-0041 Track B): one row per (band, duration) at the requested card count, in CNY cents. Every row is priced by the purchase path's own function, so a quoted package is exactly what POST /deployments/reserved debits (`preview ≡ bill`). Tenant-facing: no source cost, sale rate or markup on the wire (issue 11 item 3). Declared before /api/deployments/{deploymentId}. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description A band key (24G|48G|80G|80G-H) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list. */
+                    gpuType?: string;
+                    /** @description Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs). */
+                    gpuCount?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The published package list (bands × tiers) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedPackages"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deployments/reserved": {
         parameters: {
             query?: never;
@@ -2583,10 +2648,13 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Update name/idleTimeout or action (scale) */
+        /** Update name/idleTimeout, or run a lifecycle action in the body */
         patch: {
             parameters: {
-                query?: never;
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
                 header?: never;
                 path: {
                     deploymentId: components["parameters"]["DeploymentIdPath"];
@@ -2596,7 +2664,13 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        orgId?: string;
+                        /**
+                         * @description start = async bring-up admission (poll GET for ready/failed); fail = synchronous terminal failure
+                         * @enum {string}
+                         */
+                        action?: "start" | "fail";
+                        /** @description Optional failure message for action=fail */
+                        error?: string;
                         name?: string;
                         idleTimeoutSeconds?: number;
                     };
@@ -2613,238 +2687,10 @@ export interface paths {
                         };
                     };
                 };
-            };
-        };
-        trace?: never;
-    };
-    "/api/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items: components["schemas"]["PublicCatalogEntry"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Operator: full catalog rows incl. system version/deployment links (admin-guarded /admin/*) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            items: components["schemas"]["CatalogEntry"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Operator: add a catalog entry (insert-only; shared deployment provisioning is a deliberate ops follow-up) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        modelKey: string;
-                        displayName?: string;
-                        /** @description ModelScope repo id `{ns}/{name}` */
-                        repoId: string;
-                        revision?: string;
-                        perMillionTokensCents: number;
-                        /** @default 0 */
-                        sortOrder?: number;
-                    };
-                };
-            };
-            responses: {
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            entry?: components["schemas"]["CatalogEntry"];
-                        };
-                    };
-                };
+                400: components["responses"]["BadRequest"];
                 409: components["responses"]["Conflict"];
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/catalog/{modelKey}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Operator: remove the catalog row only (the shared deployment survives — it is platform capacity) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    modelKey: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            deleted?: boolean;
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Operator: update price / display / ordering / status (deployment linkage is NOT patchable — use /warm) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    modelKey: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        displayName?: string;
-                        perMillionTokensCents?: number;
-                        /** @enum {string} */
-                        status?: "warm" | "provisioning" | "cold" | "paused" | "unavailable";
-                        sortOrder?: number;
-                    };
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            entry?: components["schemas"]["CatalogEntry"];
-                        };
-                    };
-                };
-                404: components["responses"]["NotFound"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/admin/catalog/{modelKey}/warm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Operator: link {versionId, deploymentId} + admit 'warm' once provisioning finished; a bare call flips 'cold' → 'provisioning' */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    modelKey: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        versionId?: string;
-                        deploymentId?: string;
-                    };
-                };
-            };
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            entry?: components["schemas"]["CatalogEntry"];
-                        };
-                    };
-                };
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/deployments/{deploymentId}/timeline": {
@@ -4912,7 +4758,7 @@ export interface paths {
                     startDate?: string;
                     endDate?: string;
                     deploymentId?: string;
-                    kind?: "request" | "occupancy_cycle" | "media_job" | "catalog_token";
+                    kind?: "request" | "occupancy_cycle" | "media_job";
                     limit?: number;
                     /** @description Last line id of the previous page (keyset) */
                     cursor?: string;
@@ -4934,13 +4780,11 @@ export interface paths {
                             lines?: {
                                 id?: string;
                                 /** @enum {string} */
-                                kind?: "request" | "occupancy_cycle" | "media_job" | "catalog_token";
+                                kind?: "request" | "occupancy_cycle" | "media_job";
                                 deploymentId?: string;
                                 requestId?: string | null;
                                 cycleId?: string | null;
                                 jobId?: string | null;
-                                /** @description Catalog entry billed (kind=catalog_token); null for the GPU kinds */
-                                modelKey?: string | null;
                                 gpuType?: string;
                                 gpuCount?: number;
                                 billedGpuSeconds?: number;
@@ -4948,8 +4792,6 @@ export interface paths {
                                 /** @description Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3) */
                                 isColdStart?: boolean;
                                 forwardPassSeconds?: number | null;
-                                /** @description Prompt+completion tokens billed (kind=catalog_token); null for the GPU kinds */
-                                totalTokens?: number | null;
                                 /** @description Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3) */
                                 coldStartSeconds?: number | null;
                                 /** @description Per-request serving seconds on the cycle — billed on the request line */
@@ -6224,11 +6066,11 @@ export interface components {
             idleTimeoutSeconds?: number;
             endpointUrl?: string | null;
             /**
-             * @description metered = paygo card-hours; internal = platform-owned (shared catalog); prepaid = reserved endpoint (wallet already paid the window)
+             * @description metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)
              * @enum {string}
              */
             billingMode?: "metered" | "internal" | "prepaid";
-            /** @description Pinned out of the idle sweep (catalog warm set / prepaid reserved endpoints) */
+            /** @description Pinned out of the idle sweep (platform warm set / prepaid reserved endpoints) */
             keepWarm?: boolean;
             /**
              * Format: date-time
@@ -6251,41 +6093,6 @@ export interface components {
             costPreview?: {
                 hourlyCostCny: number;
             };
-        };
-        /** @description Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here. */
-        PublicCatalogEntry: {
-            /** @description Callable key — the OpenAI `model` field value; shadows a same-named private deployment */
-            modelKey: string;
-            displayName: string;
-            /** @description CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter */
-            perMillionTokensCents: number;
-            /**
-             * @description Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE
-             * @enum {string}
-             */
-            status: "provisioning" | "warm" | "cold" | "paused";
-        };
-        /** @description Operator-facing catalog row (platform internals included) */
-        CatalogEntry: {
-            id: string;
-            modelKey: string;
-            displayName: string;
-            upstreamRepo: {
-                /** @enum {string} */
-                provider: "modelscope";
-                repoId: string;
-                revision?: string;
-            };
-            systemVersionId: string | null;
-            deploymentId: string | null;
-            perMillionTokensCents: number;
-            /** @enum {string} */
-            status: "provisioning" | "warm" | "cold" | "paused";
-            sortOrder: number;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
         };
         /** @description Reader-facing announcement — the fields the landing bar / console dashboard / banner render. Operator internals (createdBy, updatedAt) never appear here. */
         PublicAnnouncement: {
@@ -6348,6 +6155,25 @@ export interface components {
             /** @enum {string} */
             duration: "day" | "week" | "month" | "quarter";
         };
+        /** @description The published reserved-endpoint price list (ADR-0041 Track B), priced by the purchase path's own function — a quoted package is exactly what POST /api/deployments/reserved debits. CNY figures only: no source cost, no sale rate, no markup. */
+        ReservedPackages: {
+            gpuCount: number;
+            packages: {
+                /** @example 24G */
+                gpuBand: string;
+                /** @enum {string} */
+                duration: "day" | "week" | "month" | "quarter";
+                /** @example 86400 */
+                seconds: number;
+                /** @example 1.8 */
+                multiplier: number;
+                /**
+                 * @description All-inclusive price for gpuCount cards over the window, CNY cents
+                 * @example 8122
+                 */
+                priceCents: number;
+            }[];
+        };
         /** @description SLO inputs for serverless estimates. Absence means current behavior. */
         SloInput: {
             targetTps?: number;
@@ -6372,6 +6198,16 @@ export interface components {
             id?: string;
             name?: string;
             vramGb?: number;
+        };
+        GpuCatalog: {
+            specs: components["schemas"]["GpuType"][];
+            offerings: {
+                [key: string]: {
+                    spec: components["schemas"]["GpuType"];
+                    preemptible: boolean;
+                }[];
+            };
+            lastRefreshedAt: string;
         };
         Dataset: {
             id: string;

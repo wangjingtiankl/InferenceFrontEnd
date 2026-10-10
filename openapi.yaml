@@ -51,7 +51,7 @@ securitySchemes:
     type: http
     scheme: bearer
     bearerFormat: sk-*
-    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway and is an alternative to the session cookie on GET /catalog.
+    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway.
 
 components:
   parameters:
@@ -199,8 +199,8 @@ components:
         idleTimeoutSeconds: { type: integer, example: 300 }
         endpointUrl: { type: string, nullable: true }
         # ADR-0041 billing surface (added 2026-09-29):
-        billingMode: { type: string, enum: [metered, internal, prepaid], description: "metered = paygo card-hours; internal = platform-owned (shared catalog); prepaid = reserved endpoint (wallet already paid the window)" }
-        keepWarm: { type: boolean, description: "Pinned out of the idle sweep (catalog warm set / prepaid reserved endpoints)" }
+        billingMode: { type: string, enum: [metered, internal, prepaid], description: "metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)" }
+        keepWarm: { type: boolean, description: "Pinned out of the idle sweep (platform warm set / prepaid reserved endpoints)" }
         reservedUntil: { type: string, format: date-time, nullable: true, description: "Track B reservation window end — null on metered/internal rows" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -220,33 +220,7 @@ components:
         # object — upstream cost/markup are internal-only (issue 11).
         costPreview: { type: object, required: [hourlyCostCny], properties: { hourlyCostCny: { type: number } } }
 
-    # ── ADR-0041: curated catalog (Track A) + reserved endpoints (Track B) ──
-    PublicCatalogEntry:
-      type: object
-      description: "Tenant-facing catalog projection — the fields needed to pick a model. Platform internals (system version/deployment ids, upstream pin) never appear here."
-      required: [modelKey, displayName, perMillionTokensCents, status]
-      properties:
-        modelKey: { type: string, description: "Callable key — the OpenAI `model` field value; shadows a same-named private deployment" }
-        displayName: { type: string }
-        perMillionTokensCents: { type: integer, description: "CNY cents per 1M tokens (prompt + completion), charged via the catalog_tokens meter" }
-        status: { type: string, enum: [provisioning, warm, cold, paused], description: "Only 'warm' serves; provisioning/cold → 503 catalog.MODEL_PROVISIONING, paused (or warm-with-dead-link) → 503 catalog.MODEL_UNAVAILABLE" }
-
-    CatalogEntry:
-      type: object
-      description: "Operator-facing catalog row (platform internals included)"
-      required: [id, modelKey, displayName, upstreamRepo, systemVersionId, deploymentId, perMillionTokensCents, status, sortOrder, createdAt, updatedAt]
-      properties:
-        id: { type: string }
-        modelKey: { type: string }
-        displayName: { type: string }
-        upstreamRepo: { type: object, required: [provider, repoId], properties: { provider: { type: string, enum: [modelscope] }, repoId: { type: string }, revision: { type: string } } }
-        systemVersionId: { type: string, nullable: true }
-        deploymentId: { type: string, nullable: true }
-        perMillionTokensCents: { type: integer }
-        status: { type: string, enum: [provisioning, warm, cold, paused] }
-        sortOrder: { type: integer }
-        createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time }
+    # ── ADR-0041 Track B: reserved endpoints (the Track A catalog retired 2026-10-10, ADR-0046) ──
 
     # ── Platform announcements board ──
     PublicAnnouncement:
@@ -294,6 +268,28 @@ components:
         reservedUntil: { type: string, format: date-time }
         duration: { type: string, enum: [day, week, month, quarter] }
 
+    ReservedPackages:
+      type: object
+      required: [gpuCount, packages]
+      description: >-
+        The published reserved-endpoint price list (ADR-0041 Track B), priced
+        by the purchase path's own function — a quoted package is exactly what
+        POST /api/deployments/reserved debits. CNY figures only: no source
+        cost, no sale rate, no markup.
+      properties:
+        gpuCount: { type: integer, minimum: 1 }
+        packages:
+          type: array
+          items:
+            type: object
+            required: [gpuBand, duration, seconds, multiplier, priceCents]
+            properties:
+              gpuBand: { type: string, example: "24G" }
+              duration: { type: string, enum: [day, week, month, quarter] }
+              seconds: { type: integer, example: 86400 }
+              multiplier: { type: number, example: 1.8 }
+              priceCents: { type: integer, minimum: 0, example: 8122, description: "All-inclusive price for gpuCount cards over the window, CNY cents" }
+
     SloInput:
       type: object
       description: SLO inputs for serverless estimates. Absence means current behavior.
@@ -322,6 +318,26 @@ components:
         id: { type: string, example: "A100-80G" }
         name: { type: string }
         vramGb: { type: integer }
+
+    # Tenant-facing catalog OBJECT — gh #185: the sizing request takes this
+    # envelope (the GET /api/gpu/catalog `catalog` value verbatim), not a bare
+    # GpuType array.
+    GpuCatalog:
+      type: object
+      required: [specs, offerings, lastRefreshedAt]
+      properties:
+        specs: { type: array, items: { $ref: "#/components/schemas/GpuType" } }
+        offerings:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              required: [spec, preemptible]
+              properties:
+                spec: { $ref: "#/components/schemas/GpuType" }
+                preemptible: { type: boolean }
+        lastRefreshedAt: { type: string }
 
     Dataset:
       type: object
@@ -1189,9 +1205,35 @@ paths:
   /api/sizing/plan:
     post:
       tags: [Sizing]
+      # gh #185: wire fields are `detection` + `gpuCatalog` (an OBJECT —
+      # specs/offerings/lastRefreshedAt, i.e. GET /api/gpu/catalog's catalog
+      # verbatim). orgId rides ?orgId= like every org-scoped route; it is not
+      # part of the body schema.
       summary: Compute DeploymentPlan from DetectionResult + catalog
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, detectionResult: { $ref: "#/components/schemas/DetectionResult" }, gpuTypeCatalog: { type: array, items: { $ref: "#/components/schemas/GpuType" } } } } } } }
-      responses: { "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentPlan" } } } } }
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [detection, gpuCatalog]
+              properties:
+                detection: { $ref: "#/components/schemas/DetectionResult" }
+                gpuCatalog: { $ref: "#/components/schemas/GpuCatalog" }
+                overrides:
+                  type: object
+                  description: Manual plan overrides — all fields optional (runtime schema `sizingOverridesSchema`)
+                  properties:
+                    gpuType: { type: string }
+                    gpuCount: { type: integer }
+                    tensorParallelSize: { type: integer }
+                    gpuMemoryUtilization: { type: number, maximum: 1, exclusiveMinimum: 0 }
+                    maxModelLen: { type: integer }
+                    maxNumBatchedTokens: { type: integer }
+                    maxNumSeqs: { type: integer }
+                slo: { $ref: "#/components/schemas/SloInput" }
+      responses: { "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [plan], properties: { plan: { $ref: "#/components/schemas/DeploymentPlan" } } } } } } } }, "400": { $ref: "#/components/responses/BadRequest" } }
   /api/sizing/validate-override:
     post:
       tags: [Sizing]
@@ -1210,10 +1252,13 @@ paths:
   /api/sizing/quote:
     post:
       tags: [Sizing]
-      # ADR-0036: the published price is one rate per capability band in card-hours
-      # (24G ¥2.6 | 48G ¥5.5 | 80G ¥18 | 80G-H ¥33) — no platform fee and no
-      # per-plan pricing basis. This estimate is the metered charge only.
-      summary: Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the published per-band card-hour rate on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); no provider identity and no source cost
+      # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 48G ¥5.5
+      # | 80G ¥18 | 80G-H ¥33) — no platform fee and no per-plan pricing basis.
+      # This estimate is the metered charge only.
+      # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
+      # returns monthly totals + billed hours and never the rate itself; the
+      # tenant-facing price surface is GET /api/deployments/reserved/packages.
+      summary: Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the band's internal card-hour rate (ADR-0041 ledger) on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); the response carries totals, never the rate — no provider identity and no source cost
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody:
         required: true
@@ -1255,7 +1300,7 @@ paths:
                       # retired (one rate table, no platform fee, no subscription),
                       # and `plan` goes with them — the quote resolves no plan for
                       # pricing, so no plan label is returned.
-                      gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's published card-hour rate (CNY/month)" }
+                      gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
                       deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H, ADR-0036)" }, gpuCount: { type: integer } } }
@@ -1310,6 +1355,27 @@ paths:
           description: Deploy outcome (estimate fields + deploymentId; status ready|queuing|needs_attention|undeployable)
           content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/ServerlessEstimate" }, { type: object, required: [deploymentId], properties: { deploymentId: { type: string } } }] } } }
         "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }
+
+  /api/deployments/reserved/packages:
+    get:
+      tags: [Deployments]
+      summary: >-
+        The published reserved-endpoint price list (ADR-0041 Track B): one row
+        per (band, duration) at the requested card count, in CNY cents. Every
+        row is priced by the purchase path's own function, so a quoted package
+        is exactly what POST /deployments/reserved debits (`preview ≡ bill`).
+        Tenant-facing: no source cost, sale rate or markup on the wire
+        (issue 11 item 3). Declared before /api/deployments/{deploymentId}.
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: gpuType, in: query, schema: { type: string }, description: "A band key (24G|48G|80G|80G-H) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list." }
+        - { name: gpuCount, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }, description: "Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs)." }
+      responses:
+        "200":
+          description: The published package list (bands × tiers)
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservedPackages" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/deployments/reserved:
     post:
@@ -1379,69 +1445,32 @@ paths:
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "404": { $ref: "#/components/responses/NotFound" } }
     patch:
       tags: [Deployments]
-      summary: Update name/idleTimeout or action (scale)
-      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { orgId: { type: string }, name: { type: string }, idleTimeoutSeconds: { type: integer } } } } } }
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } } }
-    delete:
-      tags: [Deployments]
-      summary: Delete (→ failed, releases nodes)
+      # gh #185: `action` is a JSON-BODY field — `?action=` on the query string
+      # is ignored (a query-only request falls through to the field-update
+      # schema and 400s). gh #184: `start` is a BOUNDED admission — the
+      # response returns promptly with the deployment in `provisioning` (or
+      # its current in-flight state); poll GET until `ready`/`failed`.
+      # `fail` terminal-fails synchronously (optional `error` message).
+      # No `action` = plain field update (name / idleTimeoutSeconds).
+      summary: Update name/idleTimeout, or run a lifecycle action in the body
       parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
-
-  /api/catalog:
-    get:
-      tags: [Deployments]
-      security: [{cookieAuth: []}, {bearerAuth: []}]
-      summary: "Public curated model catalog (ADR-0041 Track A): the fixed, platform-selected shared model set callable through the OpenAI-compatible surface and billed per token (catalog_tokens meter). Membership is the product — identical for every org. Auth: console session cookie OR an sk-* API key (external API consumers)."
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicCatalogEntry" } } } } } } } }
-
-  /api/admin/catalog:
-    get:
-      tags: [Deployments]
-      summary: "Operator: full catalog rows incl. system version/deployment links (admin-guarded /admin/*)"
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CatalogEntry" } } } } } } } }
-    post:
-      tags: [Deployments]
-      summary: "Operator: add a catalog entry (insert-only; shared deployment provisioning is a deliberate ops follow-up)"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [modelKey, repoId, perMillionTokensCents]
               properties:
-                modelKey: { type: string }
-                displayName: { type: string, maxLength: 200 }
-                repoId: { type: string, description: "ModelScope repo id `{ns}/{name}`" }
-                revision: { type: string }
-                perMillionTokensCents: { type: integer }
-                sortOrder: { type: integer, default: 0 }
-      responses:
-        "201": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }
-        "409": { $ref: "#/components/responses/Conflict" }
-
-  /api/admin/catalog/{modelKey}:
-    patch:
-      tags: [Deployments]
-      summary: "Operator: update price / display / ordering / status (deployment linkage is NOT patchable — use /warm)"
-      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { displayName: { type: string }, perMillionTokensCents: { type: integer }, status: { type: string, enum: [warm, provisioning, cold, paused, unavailable] }, sortOrder: { type: integer } } } } } }
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }, "404": { $ref: "#/components/responses/NotFound" } }
+                action: { type: string, enum: [start, fail], description: "start = async bring-up admission (poll GET for ready/failed); fail = synchronous terminal failure" }
+                error: { type: string, description: "Optional failure message for action=fail" }
+                name: { type: string }
+                idleTimeoutSeconds: { type: integer }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
     delete:
       tags: [Deployments]
-      summary: "Operator: remove the catalog row only (the shared deployment survives — it is platform capacity)"
-      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
+      summary: Delete (→ failed, releases nodes)
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } } }
-
-  /api/admin/catalog/{modelKey}/warm:
-    post:
-      tags: [Deployments]
-      summary: "Operator: link {versionId, deploymentId} + admit 'warm' once provisioning finished; a bare call flips 'cold' → 'provisioning'"
-      parameters: [{ name: modelKey, in: path, required: true, schema: { type: string } }]
-      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { versionId: { type: string }, deploymentId: { type: string } } } } } }
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { entry: { $ref: "#/components/schemas/CatalogEntry" } } } } } }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" } }
 
   /api/deployments/{deploymentId}/timeline:
     get:
@@ -1866,7 +1895,7 @@ paths:
         - { name: startDate, in: query, schema: { type: string, format: date-time } }
         - { name: endDate, in: query, schema: { type: string, format: date-time } }
         - { name: deploymentId, in: query, schema: { type: string } }
-        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle, media_job, catalog_token] } }
+        - { name: kind, in: query, schema: { type: string, enum: [request, occupancy_cycle, media_job] } }
         - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
         - { name: cursor, in: query, schema: { type: string }, description: "Last line id of the previous page (keyset)" }
         - { name: snapshotTime, in: query, schema: { type: string, format: date-time }, description: "Walk upper bound (billed_at <= snapshotTime). Echo the response's snapshotTime back with cursor on subsequent pages; absent on page 1, the server captures now()" }
@@ -1883,19 +1912,17 @@ paths:
                       type: object
                       properties:
                         id: { type: string }
-                        kind: { type: string, enum: [request, occupancy_cycle, media_job, catalog_token] }
+                        kind: { type: string, enum: [request, occupancy_cycle, media_job] }
                         deploymentId: { type: string }
                         requestId: { type: string, nullable: true }
                         cycleId: { type: string, nullable: true }
                         jobId: { type: string, nullable: true }
-                        modelKey: { type: string, nullable: true, description: "Catalog entry billed (kind=catalog_token); null for the GPU kinds" }
                         gpuType: { type: string }
                         gpuCount: { type: integer }
                         billedGpuSeconds: { type: number }
                         costCny: { type: number }
                         isColdStart: { type: boolean, description: "Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3)" }
                         forwardPassSeconds: { type: number, nullable: true }
-                        totalTokens: { type: integer, nullable: true, description: "Prompt+completion tokens billed (kind=catalog_token); null for the GPU kinds" }
                         coldStartSeconds: { type: number, nullable: true, description: "Bring-up seconds on the cycle: measured and recorded, contributes nothing to costCny (ADR-0036 decision 3)" }
                         activeSeconds: { type: number, nullable: true, description: "Per-request serving seconds on the cycle — billed on the request line" }
                         idleSeconds: { type: number, nullable: true, description: "Idle inside the runtime `ready` window — the card is held warm for the org, so it is billed" }

@@ -1,4 +1,4 @@
-// 六步工作流卡阵 — 真实任务路径（上传模型 → 数据 → 训练 → 评测 → 部署 → 集成），
+// 六步工作流卡阵 — 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
 // 与侧栏 workflow 组同序；各卡状态徽/CTA 派生全部自持。从 Dashboard.tsx 拆出（#37）。
 
 import { Link } from 'react-router-dom'
@@ -43,7 +43,7 @@ export function WorkflowGrid({
   const evalRuns = evalsQ.data?.runs ?? []
   const deploymentsList = deployments.data?.deployments ?? []
 
-  // ① models —— 生命周期真正的第一步是上传模型（注册 + 权重/Hub 导入在模型页完成）。
+  // ① models —— 生命周期真正的第一步是导入模型（ModelScope 链接导入在模型页完成，ADR-0045）。
   // 就绪 = 存在训练/部署可用的版本：与后端 409 VERSION_NOT_AVAILABLE / VERSION_NOT_STAGED
   // 同款谓词 —— lifecycleState==='available' 且权重已入平台存储（source!=hub 或已 pin）。
   // 模型壳（无版本）→ 待上传；全是未 pin 的 hub 版本 → 权重待 Pin；其余（校验中/失败/弃用）→ 无可用版本。
@@ -67,7 +67,7 @@ export function WorkflowGrid({
   ) : modelsQ.isError ? (
     errorChip(t, modelsQ.error, () => void modelsQ.refetch())
   ) : !hasModels ? null : versionedModels.length === 0 ? (
-    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待上传权重' })}</Badge>
+    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingUpload', { defaultValue: '待添加版本' })}</Badge>
   ) : hasUploadedModel ? (
     <Badge variant="success" className="font-mono text-xs">{t('dashboard.cards.modelReady', { defaultValue: '已就绪' })}</Badge>
   ) : !versionsSettled ? (
@@ -82,7 +82,7 @@ export function WorkflowGrid({
 
   const modelsAction = (
     <Link to="/models" className={stepCtaClass}>
-      {t('empty.models.action', { defaultValue: '上传模型' })}
+      {t('empty.models.action', { defaultValue: '导入模型' })}
     </Link>
   )
 
@@ -251,14 +251,14 @@ export function WorkflowGrid({
     </Link>
   )
 
-  // 步骤卡 = 真实任务路径（上传模型 → 数据 → 训练 → 评测 → 部署 → 集成），
+  // 步骤卡 = 真实任务路径（导入模型 → 数据 → 训练 → 评测 → 部署 → 集成），
   // 与侧栏 workflow 组同序；lg 三列两行，dashedAfter 只连同行相邻卡（③⑥不收边）。
   return (
   <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border motion-list">
     <CapabilityCard
       index="①"
-      title={t('dashboard.cards.modelTitle', { defaultValue: '上传模型' })}
-      desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 上传权重文件或从 Hub 导入' })}
+      title={t('dashboard.cards.modelTitle', { defaultValue: '导入模型' })}
+      desc={t('dashboard.cards.modelDesc', { defaultValue: '第一步 — 从 ModelScope 导入底座模型' })}
       status={modelsStatus}
       action={modelsAction}
       dashedAfter
@@ -266,10 +266,10 @@ export function WorkflowGrid({
       {!modelsQ.isLoading && !modelsQ.isError && !hasModels ? (
         <div className="space-y-2">
           <p className="text-sm font-medium leading-5 text-enterprise-text">
-            {t('empty.models.value', { defaultValue: '先把模型传上来 — 本地权重文件或 Hub 导入' })}
+            {t('empty.models.value', { defaultValue: '先把模型接进来 — 从 ModelScope 导入（权重留在 hub）' })}
           </p>
           <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.models.example', { defaultValue: '示例：qwen-7b.safetensors · 断点续传 · 自动校验' })}
+            {t('empty.models.example', { defaultValue: '示例：Qwen/Qwen3.8-0.6B-Instruct · 自动识别 · 权重留在 ModelScope' })}
           </p>
         </div>
       ) : hasModels ? (

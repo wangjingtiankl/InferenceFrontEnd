@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { gpuKeys, fetchGpuCatalogEntries, type GpuCatalogEntry } from '@/lib/resources/gpu'
+import { deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
 import { resolveGpuBand } from '@/lib/gpuBands'
 import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
@@ -21,6 +22,12 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
     (orgId) => fetchGpuCatalogEntries(orgId),
     { retry: 1 },
   )
+
+  // ADR-0041: the card-hour window rule governs the metered path only, which is
+  // operator-roster-gated — non-operators never see it. Fail closed while
+  // loading/errored (same affordance the deploy wizard gates billingChoice on).
+  const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
+  const meteredAllowed = meteredAllowedQ.data ?? false
 
   // Canonical catalog entries (id/vramMb) — shape knowledge lives in
   // @/lib/resources/gpu. The tenant catalog carries no price fields (issue 11);
@@ -119,7 +126,7 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
             {t('deployments.gpuSelect.recommendedDetail', { name: recName })}
           </span>
           {recVram ? <span className="font-mono text-enterprise-muted">{recVram}MB</span> : null}
-          {recBand ? (
+          {meteredAllowed && recBand ? (
             <span className="font-mono text-enterprise-muted">
               {t('pricing.band', { band: recBand.key })} {formatPrice(recBand.rateCnyPerCardHour, { locale })}{t('pricing.rateUnit')}
             </span>
@@ -128,8 +135,10 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
         <p className="mt-1 text-sm leading-5 text-enterprise-muted">{t('deployments.gpuSelect.kept')}</p>
       </div>
 
-      {/* Billing rule in one line — the offered cards bill on the ADR-0036 window. */}
-      <p className="text-sm leading-5 text-enterprise-muted">{t('pricing.billingRule')}</p>
+      {/* Card-hour window rule (ADR-0036) — metered-only, operator-gated (ADR-0041). */}
+      {meteredAllowed ? (
+        <p className="text-sm leading-5 text-enterprise-muted">{t('pricing.billingRule')}</p>
+      ) : null}
 
       <BlueprintGrid cols={3} className="gap-px bg-enterprise-border">
         {uniq.slice(0, 3).map((c) => {
@@ -153,9 +162,9 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
               <div className="mt-2 font-mono text-sm font-medium text-enterprise-text">{name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-sm text-enterprise-muted">
                 {vram ? <span>{vram}MB</span> : null}
-                {band ? <Badge variant="outline" className="px-1.5 py-0 text-xs">{t('pricing.band', { band: band.key })}</Badge> : null}
+                {meteredAllowed && band ? <Badge variant="outline" className="px-1.5 py-0 text-xs">{t('pricing.band', { band: band.key })}</Badge> : null}
               </div>
-              {band ? (
+              {meteredAllowed && band ? (
                 <div className="mt-1 font-mono text-sm font-medium text-enterprise-text">
                   {formatPrice(band.rateCnyPerCardHour, { locale })}{t('pricing.rateUnit')}
                 </div>
@@ -168,7 +177,9 @@ export function GpuSelectCards({ selectedGpuType, onSelect }: Props) {
         })}
       </BlueprintGrid>
 
-      <p className="text-sm leading-5 text-enterprise-subtle">{t('pricing.bandNote')}</p>
+      {meteredAllowed ? (
+        <p className="text-sm leading-5 text-enterprise-subtle">{t('pricing.bandNote')}</p>
+      ) : null}
       <p className="text-sm leading-5 text-enterprise-subtle">{t('deployments.gpuSelect.hint')}</p>
     </div>
   )

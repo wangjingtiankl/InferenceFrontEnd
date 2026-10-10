@@ -33,9 +33,7 @@
       "account": "组织与计费"
     },
     "contracts": "合同结算",
-    "contractsSub": "合同结算",
-    "catalog": "模型目录",
-    "catalogSub": "按 token 计费的精选模型"
+    "contractsSub": "合同结算"
   },
   "layout": {
     "skipToContent": "跳至主内容",
@@ -249,10 +247,10 @@
       "viewBilling": "查看账单"
     },
     "cards": {
-      "modelTitle": "上传模型",
-      "modelDesc": "第一步 — 上传权重文件或从 Hub 导入",
+      "modelTitle": "导入模型",
+      "modelDesc": "第一步 — 从 ModelScope 导入底座模型",
       "modelReady": "已就绪",
-      "modelAwaitingUpload": "待上传权重",
+      "modelAwaitingUpload": "待添加版本",
       "modelAwaitingPin": "权重待 Pin",
       "modelNoUsable": "暂无可用版本",
       "dataPrepTitle": "数据准备",
@@ -300,9 +298,9 @@
   },
   "empty": {
     "models": {
-      "value": "先把模型传上来 — 本地权重文件或 Hub 导入",
-      "action": "上传模型",
-      "example": "示例：qwen-7b.safetensors · 断点续传 · 自动校验"
+      "value": "先把模型接进来 — 从 ModelScope 导入（权重留在 hub）",
+      "action": "导入模型",
+      "example": "示例：Qwen/Qwen3.8-0.6B-Instruct · 自动识别 · 权重留在 ModelScope"
     },
     "datasets": {
       "value": "上传你的客服对话，模型才会懂你的业务",
@@ -605,6 +603,7 @@
       "durationMonth": "包月",
       "durationQuarter": "包季",
       "reservedHint": "一次付清该时长全部费用（含冷启动/上架/存储），到期自动释放；权重保留 7 天",
+      "packagePrice": "包价 {{price}}",
       "reservedIdleHint": "专属端点常驻不缩容，无需空闲超时",
       "meteredOperatorOnly": "按量（卡时）端点仅限平台运营；租户请购买预付的专属端点",
       "validatedRequired": "先预估花费（第 1 步）。"
@@ -1329,6 +1328,16 @@
     "rateUnit": "/卡片小时",
     "band": "档位 {{band}}",
     "billingRule": "自就绪（ready）到释放按卡片小时计费 · 冷启动免费 · 窗口内空闲照常计费",
+    "packageRule": "专属端点按包期一价结算：含上架 / 冷启动 / 存储，期内常驻保温，到期前续费即可延长",
+    "packagesNote": "专属端点包价 · 单卡一价，含上架 / 冷启动 / 存储，期内常驻保温",
+    "bandColumn": "档位",
+    "perCard": "单卡",
+    "duration": {
+      "day": "包天",
+      "week": "包周",
+      "month": "包月",
+      "quarter": "包季"
+    },
     "desc": {
       "24G": "≥24GB 显存 · RTX-40 级 · RTX 4090 / RTX 4090D / A10G",
       "48G": "≥48GB 显存 · 专业级 · RTX 4090 48GB / RTX A6000 48GB / L20 / L40S",
@@ -1426,8 +1435,7 @@
       "kinds": {
         "request": "请求",
         "occupancy_cycle": "占用周期",
-        "media_job": "媒体作业",
-        "catalog_token": "目录 Token"
+        "media_job": "媒体作业"
       },
       "coldStart": "冷启动",
       "deploymentPlaceholder": "部署 ID…",
@@ -1436,7 +1444,6 @@
       "partialWindow": "明细行仅从 {{from}} 起存在 — 更早的用量没有逐单元记录，此列表会低估该区间总额。",
       "forwardPass": "前向 {{seconds}}s",
       "cycleBreakdown": "冷启动 {{cold}}s · 空闲 {{idle}}s",
-      "tokens": "Tokens: {{tokens}}",
       "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
       "grantReasons": {
         "launch": "启动赠金",
@@ -1472,7 +1479,7 @@
     },
     "wallet": {
       "title": "用量钱包",
-      "description": "预付余额：推理/训练/存储消费从这里扣，按卡片小时单价结算。余额耗尽即停止新消费，充值即可恢复。",
+      "description": "预付余额：推理/训练/存储消费从这里扣。余额耗尽即停止新消费，充值即可恢复。",
       "balanceLabel": "可用余额",
       "grantLabel": "赠送额度",
       "grantNote": "平台赠送，不是充值余额：消费时先于充值余额抵扣，有效期内未用完即失效。",
@@ -1841,7 +1848,7 @@
       "subtitle": "识别、选卡、版本、计费，一条链走完。"
     },
     "newUserGift": "首充等额送，最高 ¥50（90 天有效）· 支持对公发票",
-    "coldStart": "目录常驻已热 · 调用不等冷启动",
+    "coldStart": "专属端点期内常驻保温",
     "supportedModels": "专注小模型 · Llama 4 / Qwen 3.8 / GPT-OSS",
     "nav": {
       "features": "功能",
@@ -1865,7 +1872,7 @@
       "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
       "subtitle": "专注小模型：6 亿到 1200 亿参数，导入、微调、评测、上线，轻松跑完全程—权重始终是你的。",
-      "topBadge": "训练到上线一条链 · 按 token 计费，不用不花钱",
+      "topBadge": "训练到上线一条链",
       "demoHint": "控制台真实流程演示",
       "copyCommand": "复制命令",
       "copied": "✓ 已复制",
@@ -1910,7 +1917,7 @@
       "subtitle": "客服问答、核保初筛、政务热线、合同预筛、项目交付、内部知识库—每一条都对应一条真实流程，注册之后就能自己跑一遍。",
       "uc1Tag": "电商 · 客服",
       "uc1Title": "工单问答机器人",
-      "uc1Desc": "半年的工单加标准答案整理成训练数据，选个目录里的开源底座（或带自己的权重）挂 LoRA 微调—只按你们的话术答，答不准就提示转人工。",
+      "uc1Desc": "半年的工单加标准答案整理成训练数据，选个开源底座模型（或带自己的权重）挂 LoRA 微调—只按你们的话术答，答不准就提示转人工。",
       "uc1Foot": "拿到手 · OpenAI 兼容端点 + 评测报告",
       "uc2Tag": "保险 · 核保",
       "uc2Title": "核保规则初筛",
@@ -1972,17 +1979,9 @@
       "qrCaption": "扫码或搜索添加"
     },
     "pricing": {
-      "tokens": "目录模型 · 按 token 计费",
-      "tokensPrice": "¥1.0/百万 token 起",
-      "tokensDesc": "精选模型目录 · 常驻已热即调",
-      "tokensCta": "开始使用",
-      "priceCol": { "model": "模型", "input": "输入 ¥/百万", "output": "输出 ¥/百万", "context": "上下文" },
-      "priceTbd": "待定",
-      "priceTableNote": "输入/输出分价与上下文窗口以目录上线时公布。",
       "reserved": "专属端点 · 包时全含",
       "reservedDesc": "私有/开源模型独占部署 · 包天/周/月/季 · 越久单价越低 · 上架、冷启动、存储全含",
       "reservedCta": "立即部署",
-      "scenarioTokens": "原型试用",
       "scenarioReserved": "专属交付",
       "recommended": "推荐",
       "quarterBadge": "单价最低",
@@ -1994,7 +1993,7 @@
       "tierNote": "档位价随 GPU 档位上浮 · 期内端点常驻保温 · 到期前可续费",
       "pricingTitle": "价格",
       "title": "花之前，先看到价格。",
-      "subtitle": "两种买法：按 token 调共享目录模型，或按时长包一个专属端点 — 下单前都可预览。"
+      "subtitle": "按时长包一个专属端点 — 下单前都可预览。"
     },
     "referral": {
       "title": "邀请奖励",
@@ -2008,7 +2007,7 @@
       "contactTitle": "还有问题？",
       "contactCta": "联系我们",
       "q1": "和自己租卡搭服务有什么不同？",
-      "a1": "自己搭要选卡、写配置、做扩缩容、盯账单。这里导入模型就能得到接口，选卡和扩缩容自动完成，花费下单前先看到。用量不到一张卡的持续负载时，调目录按 token 通常比养卡便宜；不用的时候一分不花。",
+      "a1": "自己搭要选卡、写配置、做扩缩容、盯账单。这里导入模型就能得到接口，选卡和扩缩容自动完成，花费下单前先看到。",
       "q2": "我的数据和模型安全吗？",
       "a2": "模型与数据只属于你，只用来跑你自己的服务，绝不用来训练公共模型；各组织之间互相隔离。\n托管服务下，prompt 与补全确实经过我们的网络。\n私有化部署许可（按环境年计价）把我们的控制面与数据面放在你的基础设施上，这部分流量不出你的边界。要让 prompt 与补全完全不经过我们的网络，需要「客户边界数据平面」形态（我们的算力节点与网关进入你的边界）—该形态尚未提供。",
       "q3": "支持哪些模型？",
@@ -2018,7 +2017,7 @@
       "q5": "能开发票吗？",
       "a5": "支持对公合同、预付余额与增值税普通发票；项目制交付可按项目结算。微信咨询开通。",
       "q6": "价格如何？",
-      "a6": "两种买法：共享目录的精选模型按 token 计费（¥1.0/百万 token 起，常驻已热即调）；专属端点按时长全包（24G 档包天 ¥81 起，包天/周/月/季越久单价越低，上架、冷启动、存储都含）。所有花费确认前都可预览。",
+      "a6": "专属端点按时长全包（24G 档包天 ¥81 起，包天/周/月/季越久单价越低，上架、冷启动、存储都含）。所有花费确认前都可预览。",
       "q7": "权重在 ModelScope 上，还要重新上传一遍吗？",
       "a7": "不用。粘贴 ModelScope 公开仓库的链接或仓库 id 即可导入——元数据入库并自动识别结构，权重仍留在 ModelScope，训练前 Pin 到存储才会复制过来，Pin 之前不占你的存储空间。",
       "verifyCompare": "逐行对比自己核",
@@ -2073,7 +2072,7 @@
       "cellDT": "托管模式边界说清；私有化许可可放进你的基础设施",
       "cellIM": "按量付费，无闲置",
       "cellIS": "闲时也在烧钱",
-      "cellIT": "不用不花钱；利用率不高时调目录比养卡便宜",
+      "cellIT": "空闲含在窗口价内 — 按时长一口价",
       "cellOM": "免运维",
       "cellOS": "选卡、扩缩容、盯账单全自管",
       "cellOT": "自动选卡扩缩容，也可手动指定",
@@ -2139,12 +2138,6 @@
       "active": "有效",
       "expired": "已过期",
       "breakage": "残值结转"
-    },
-    "catalog": {
-      "warm": "已热备",
-      "provisioning": "上架中",
-      "cold": "未热备",
-      "paused": "已暂停"
     }
   },
   "serverless": {
@@ -2246,26 +2239,6 @@
       "failedToCancel": "取消订单失败"
     }
   },
-  "catalog": {
-    "title": "模型目录",
-    "description": "平台精选共享模型，按 token 用量计费——将 modelKey 填入 /v1 请求的 model 字段即可调用。",
-    "selectOrg": "请选择组织以查看模型目录",
-    "count": "{{count}} 个模型",
-    "listTitle": "精选模型",
-    "listSubtitle": "按 token 计费 · 非热备状态会返回明确的暂不可用响应",
-    "perMillion": "/百万 token",
-    "empty": "目录暂无模型",
-    "tableCaption": "共享模型目录",
-    "table": {
-      "model": "模型",
-      "price": "单价",
-      "status": "状态",
-      "usage": "调用方式"
-    },
-    "errors": {
-      "failedToLoad": "模型目录加载失败"
-    }
-  },
   "announcements": {
     "kind": {
       "activity": "活动",
@@ -2330,7 +2303,7 @@
       "step1Title": "创建 API 密钥",
       "step1Body": "控制台 → API 密钥页创建 sk-* 密钥。密钥按组织（org）隔离，只对它所属的组织生效；orgId 永远不传给网关。",
       "step2Title": "选择模型",
-      "step2Body": "model 字段填部署名（专属部署，不是 id 也不是 versionId）或目录 modelKey（共享按量模型）——GET /api/catalog（Bearer）列出可调用的共享模型。",
+      "step2Body": "model 字段填部署名（专属部署，不是 id 也不是 versionId）。",
       "step3Title": "发出第一个请求",
       "step3Body": "每个 /api/v1/* 调用带 Authorization: Bearer sk-* 头，不发送 Cookie。生产基础地址为 https://togence.com，路径自带 /api 前缀。",
       "requestLabel": "首发请求"
@@ -2345,7 +2318,7 @@
       "title": "核心概念",
       "authTitle": "认证与模型寻址",
       "authP1": "所有 /api/v1/* 调用使用 Authorization: Bearer sk-* 鉴权，不携带 Cookie（credentials: 'omit' 语义）。密钥在控制台 → API 密钥页创建，按组织隔离。",
-      "authP2": "model 字段 = 部署名（专属端点）或目录 modelKey（共享按量模型）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
+      "authP2": "model 字段 = 部署名（专属端点）。OpenAI SDK 的 base_url / baseURL 填 https://togence.com/api/v1；Anthropic 兼容调用走 /api/v1/messages。",
       "streamTitle": "流式响应",
       "streamP1": "请求带 stream:true 时响应为 text/event-stream（SSE），帧形如 {event, data, id?}，以 data: [DONE] 结束。",
       "streamP2": "流中途的失败会以 data: {\"error\":…} 出现在 HTTP 200 的流上 —— 读取端必须按帧内容分支，不能只看状态码。",
@@ -2374,7 +2347,6 @@
       "other": "其他",
       "groups": {
         "gateway": "推理网关",
-        "catalog": "模型目录",
         "system": "健康探针"
       }
     },

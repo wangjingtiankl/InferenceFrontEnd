@@ -20,6 +20,8 @@ import { WalletCard } from './billing/WalletCard'
 import { ReferralCard } from './billing/ReferralCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
+import { useOrgQuery } from '@/lib/queries'
+import { deploymentsKeys, fetchMeteredEligibility, fetchReservedPackages, RESERVED_PACKAGE_DURATIONS } from '@/lib/resources/deployments'
 
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -47,6 +49,32 @@ export function Billing() {
     handlePreset,
   } = useUsageRange()
 
+  // ADR-0041: the card-hour window rule is metered-only (operator-roster gated)
+  // — non-operators never see it. Fail closed while loading/errored.
+  const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
+  const meteredAllowed = meteredAllowedQ.data ?? false
+
+  // The tenant price surface (ADR-0041 Track B): the published package list,
+  // priced by the backend's own purchase path — the figure shown here is the
+  // figure a purchase debits. Operators read the internal card-hour ledger
+  // instead, so the read stays off for them.
+  const packagesQ = useOrgQuery(
+    deploymentsKeys.reservedPackages({ gpuCount: 1 }),
+    (orgId) => fetchReservedPackages(orgId, { gpuCount: 1 }),
+    { enabled: !meteredAllowed },
+  )
+  const packagePriceCents = new Map(
+    (packagesQ.data?.packages ?? []).map((p) => [`${p.gpuBand}\u0000${p.duration}`, p.priceCents]),
+  )
+  const packageBands = [...new Set((packagesQ.data?.packages ?? []).map((p) => p.gpuBand))]
+  const packageRows = packageBands.map((band) => ({
+    band,
+    cells: RESERVED_PACKAGE_DURATIONS.map((duration) => {
+      const cents = packagePriceCents.get(`${band}\u0000${duration}`)
+      return cents === undefined ? '—' : formatPrice(cents / 100, { locale })
+    }),
+  }))
+
   const handleCopyTotal = async () => {
     const text = [
       `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s`,
@@ -71,18 +99,22 @@ export function Billing() {
       </BlueprintShell>
     )
 
-  // Static rate card (ADR-0036): one published rate per capability band, quoted in
-  // card-hours. ADR-0041 demotes card-hour to the internal cost unit — both sold
-  // tracks (catalog per-token / reserved all-inclusive windows) price off this
-  // table; the storage rate is the one non-card-hour line.
+  // Reference rows. Operators see the internal card-hour ledger (ADR-0036
+  // rate card, demoted by ADR-0041); every tenant sees the reserved package
+  // table plus the storage line (not a card-hour rate).
   const pricingTiers = [
-    ...GPU_BAND_ORDER.map((key) => ({
-      title: key,
-      description: t(`pricing.desc.${key}`),
-      price: formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale }),
-      period: t('pricing.rateUnit'),
-      badge: '¥',
-    })),
+    // ADR-0041: the card-hour band rates are the internal cost ledger, not a
+    // customer-facing unit — the band rows are operator-gated (band rows only;
+    // the storage line is not card-hour and stays for every tenant).
+    ...(meteredAllowed
+      ? GPU_BAND_ORDER.map((key) => ({
+          title: key,
+          description: t(`pricing.desc.${key}`),
+          price: formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale }),
+          period: t('pricing.rateUnit'),
+          badge: '¥',
+        }))
+      : []),
     {
       title: t('billing.pricing.storage'),
       description: t('billing.pricing.storageDesc'),
@@ -269,6 +301,34 @@ export function Billing() {
             {t('billing.pricingTiersTitle')}
           </div>
           <div>
+            {!meteredAllowed && packageRows.length > 0 ? (
+              // Tenant price list (ADR-0041 Track B): band × duration, priced
+              // by the backend's purchase path (1 card). No unit rate appears —
+              // the cell IS the all-inclusive package price.
+              <table className="w-full text-sm">
+                <caption className="px-4 py-2 text-left font-normal text-enterprise-muted">{t('pricing.packagesNote')}</caption>
+                <thead>
+                  <tr className="text-enterprise-muted">
+                    <th scope="col" className="px-4 pb-2 text-left font-medium">{t('pricing.bandColumn')}</th>
+                    {RESERVED_PACKAGE_DURATIONS.map((d) => (
+                      <th key={d} scope="col" className="whitespace-nowrap px-4 pb-2 text-right font-medium">{t(`pricing.duration.${d}`)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                  {packageRows.map((row) => (
+                    <tr key={row.band} className="border-t border-enterprise-border">
+                      <th scope="row" className="px-4 py-2 text-left font-sans font-normal text-enterprise-text">
+                        {row.band} <span className="text-enterprise-muted">{t('pricing.perCard')}</span>
+                      </th>
+                      {row.cells.map((cell, i) => (
+                        <td key={RESERVED_PACKAGE_DURATIONS[i]} className="px-4 py-2 text-right text-enterprise-text">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
             {pricingTiers.map((t) => (
               <PricingRow
                 key={t.title}
@@ -283,7 +343,7 @@ export function Billing() {
           </div>
           <div className="border-t border-enterprise-border bg-enterprise-raised px-3 py-2 text-sm text-enterprise-muted">
             {t('billing.tiersNote')}
-            <span className="mt-1 block">{t('pricing.billingRule')}</span>
+            <span className="mt-1 block">{meteredAllowed ? t('pricing.billingRule') : t('pricing.packageRule')}</span>
           </div>
         </BlueprintGridCell>
       </BlueprintGrid>

@@ -27,7 +27,6 @@ const DeploymentDetail = lazy(
   () => import('@/pages/DeploymentDetail').then((m) => ({ default: m.DeploymentDetail })),
 )
 const Playground = lazy(() => import('@/pages/Playground').then((m) => ({ default: m.Playground })))
-const Catalog = lazy(() => import('@/pages/Catalog').then((m) => ({ default: m.Catalog })))
 const Datasets = lazy(() => import('@/pages/Datasets').then((m) => ({ default: m.Datasets })))
 const Training = lazy(() => import('@/pages/Training').then((m) => ({ default: m.Training })))
 const TrainingDetail = lazy(
@@ -56,7 +55,6 @@ const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/eval': Eval,
   '/deployments': Deployments,
   '/playground': Playground,
-  '/catalog': Catalog,
   '/models': Models,
   '/api-keys': ApiKeys,
   '/billing': Billing,

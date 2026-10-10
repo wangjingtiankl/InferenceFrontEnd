@@ -168,12 +168,9 @@ export function groupByTag(ops: OperationEntry[]): Array<{ tag: string; ops: Ope
   return [...groups.entries()].map(([tag, g]) => ({ tag, ops: g }))
 }
 
-/** 已知 tag 的组名键；未知 tag 原样显示（规范数据）。公共规范里 /api/catalog
- *  挂在后端的 Deployments tag 下 —— 在这张开发者视角的表上它就是模型目录组。 */
+/** 已知 tag 的组名键；未知 tag 原样显示（规范数据）。 */
 export const GROUP_LABEL_KEYS: Record<string, string> = {
   gateway: 'docs.reference.groups.gateway',
-  catalog: 'docs.reference.groups.catalog',
-  deployments: 'docs.reference.groups.catalog',
   system: 'docs.reference.groups.system',
 }
 
