@@ -1870,7 +1870,7 @@
     "hero": {
       "title1": "你的模型，",
       "title2": "一行 curl 即 API。",
-      "subtitle": "单节点内服务（最大 180B），LoRA/QLoRA 微调（≤14B 底座）——权重始终是你的。",
+      "subtitle": "单节点内服务（最大 180B），LoRA/QLoRA 微调（≤14B 底座）：导入、评测、上线都在一处——权重始终是你的。",
       "topBadge": "训练到上线一条链",
       "demoHint": "控制台真实流程演示",
       "copyCommand": "复制命令",
@@ -1959,7 +1959,6 @@
       "eyebrow": "怎么用 · 四步",
       "title": "从权重到接口，一条链路。",
       "subtitle": "每一步都在控制台可见，下单前先看到成本。",
-      "loopNote": "训练闭环：微调出的 v2 直接回到部署。",
       "s1Title": "导入模型",
       "s1Desc": "粘贴 ModelScope 公开仓库链接导入——自动识别结构，训练前 Pin 到存储，版本随时回溯。",
       "s2Title": "检测与选型",
@@ -2005,10 +2004,7 @@
       "tier": { "day": "包天", "week": "包周", "month": "包月", "quarter": "包季" },
       "tierPrice": { "day": "¥81 起", "week": "¥442 起", "month": "¥1,760 起", "quarter": "¥4,670 起" },
       "tierDesc": { "day": "≈ ¥81/天", "week": "≈ ¥63/天", "month": "≈ ¥59/天", "quarter": "≈ ¥52/天" },
-      "tierNote": "档位价随 GPU 档位上浮。期内端点常驻保温；到期前可续费。",
-      "tableCaption": "专属端点包价——按卡带宽与时长",
-      "tableBand": "卡带宽",
-      "tableNote": "单卡价、全含：上架、冷启动、存储与期内保温；2 卡与 4 卡包价在部署向导里给出。",
+      "tierNote": "档位价随 GPU 档位上浮 · 期内端点常驻保温 · 到期前可续费",
       "pricingTitle": "价格",
       "title": "花之前，先看到价格。",
       "subtitle": "按时长包一个专属端点——下单前都可预览。"

@@ -218,7 +218,7 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <HeroSection onOpenContact={() => setContactOpen(true)} />
+        <HeroSection onOpenDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
         <ProofSection />
         <HowSection />
         <FeaturesSection />

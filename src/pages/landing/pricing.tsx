@@ -6,9 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
-import { formatPrice } from '@/lib/format'
-import { PACKAGE_BAND_ORDER, RESERVED_TIER_ORDER, reservedPackagePriceCents } from '@/lib/reservedPackages'
-import { useLocale } from '@/stores/locale'
 import { SectionHeader } from './chrome'
 import { HEAD_FONT } from './content'
 import { cardCls, primaryBtn, closedCtaBtn, useSignupCta } from './shared'
@@ -17,7 +14,6 @@ import { cardCls, primaryBtn, closedCtaBtn, useSignupCta } from './shared'
 export function PricingSection() {
   const { t } = useTranslation()
   const { user, onSignupCta } = useSignupCta()
-  const { locale } = useLocale()
   const [tier, setTier] = useState<'day' | 'week' | 'month' | 'quarter'>('day')
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
@@ -66,51 +62,6 @@ export function PricingSection() {
               ) : null}
             </div>
             <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
-            {/* 单卡价目表 — 已发布包价的静态镜像（@/lib/reservedPackages），按卡带宽 × 时长
-                展开四列；当前时长档整列提亮并与上方 segmented control 同步。真 <table> 语义，
-                <sm 由 .table-wrap 横滑兜底（不撑破 390）。 */}
-            <div className="mt-6 overflow-hidden rounded-none border border-enterprise-border">
-              <div className="table-wrap">
-                <table className="w-full min-w-[420px] border-collapse font-mono text-xs">
-                  <caption className="sr-only">{t('landing.pricing.tableCaption')}</caption>
-                  <thead>
-                    <tr className="bg-enterprise-surface-raised">
-                      <th scope="col" className="px-3 py-2 text-left font-medium text-enterprise-muted">{t('landing.pricing.tableBand')}</th>
-                      {RESERVED_TIER_ORDER.map((k) => (
-                        <th
-                          key={k}
-                          scope="col"
-                          aria-current={tier === k ? 'true' : undefined}
-                          className={`px-3 py-2 text-right font-medium ${tier === k ? 'bg-enterprise-indigo/10 text-enterprise-text' : 'text-enterprise-muted'}`}
-                        >
-                          {t(`landing.pricing.tier.${k}`)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {PACKAGE_BAND_ORDER.map((band) => (
-                      <tr key={band} className="border-t border-enterprise-border">
-                        <th scope="row" className="px-3 py-2 text-left font-medium text-enterprise-subtle">{band}</th>
-                        {RESERVED_TIER_ORDER.map((k) => {
-                          const cents = reservedPackagePriceCents(band, 1, k)
-                          return (
-                            <td
-                              key={k}
-                              aria-current={tier === k ? 'true' : undefined}
-                              className={`px-3 py-2 text-right tabular-nums ${tier === k ? 'bg-enterprise-indigo/10 text-enterprise-text' : 'text-enterprise-muted'}`}
-                            >
-                              {cents === undefined ? '—' : formatPrice(cents / 100, { locale })}
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="border-t border-enterprise-border px-3 py-2 font-mono text-xs text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
-            </div>
             <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
             {user || !AUTH_CLOSED ? (
               <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>

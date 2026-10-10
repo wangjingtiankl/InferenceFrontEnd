@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next'
 import { Copy, Pause, Play, RotateCcw } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StreamAmbience } from '@/components/StreamAmbience'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
 import { DEMO_CYCLES, cyclePhases, DEMO_STEP_MS, DEMO_HOLD_MS, DEMO_WAKE_FROM, DEMO_WAKE_TICK_MS } from './demo'
 import { HEAD_FONT } from './content'
 import { CornerMarks, LocalClock } from './chrome'
-import { CURL_SNIPPET, primaryBtn, closedCtaBtn, useSignupCta } from './shared'
+import { CURL_SNIPPET, primaryBtn, secondaryBtn, closedCtaBtn, useSignupCta } from './shared'
 
 function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () => void; stateTagRef?: RefObject<HTMLSpanElement | null> }) {
   const { t } = useTranslation()
@@ -179,7 +180,7 @@ function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () =
 
 
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
-export function HeroSection({ onOpenContact }: { onOpenContact: () => void }) {
+export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => void; onOpenContact: () => void }) {
   const { t } = useTranslation()
   const { user, onSignupCta } = useSignupCta()
   const [terminalCopied, setTerminalCopied] = useState(false)
@@ -224,9 +225,9 @@ export function HeroSection({ onOpenContact }: { onOpenContact: () => void }) {
       onMouseLeave={onHeroMouseLeave}
       className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:pt-28"
     >
-      {/* 制图坐标纸 — 全页唯一底纸的 hero 变体（landing-paper + 扫入/渐隐修饰）。
-          评价采纳：环境纹理只留网格一处（grid × streak 择一，见 docs/landing-copy.md §4） */}
+      {/* 制图坐标纸 — 全页唯一底纸的 hero 变体（landing-paper + 扫入/渐隐修饰）；在 StreamAmbience 之下 */}
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
+      <StreamAmbience />
       {/* 左列五件套（徽章/题/副题/CTA/咨询链）挂载错落上浮 — .landing-hero-stagger */}
       <div className="landing-hero-stagger min-w-0 max-w-[720px]">
         <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs leading-5 text-enterprise-muted">
@@ -257,8 +258,6 @@ export function HeroSection({ onOpenContact }: { onOpenContact: () => void }) {
           {t('landing.hero.subtitle')}
         </p>
 
-        {/* CTA 收敛为两个（评价采纳）：注册主按钮 + 项目咨询文字链；演示视频保留在页脚
-            Resources（DemoVideoModal 入口仍在），hero 内的实时演示卡本身即「看它跑」 */}
         <div className="mt-8 flex flex-wrap gap-3">
           {user || !AUTH_CLOSED ? (
             <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
@@ -267,6 +266,9 @@ export function HeroSection({ onOpenContact }: { onOpenContact: () => void }) {
           ) : (
             <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
           )}
+          <button type="button" onClick={() => onOpenDemo()} className={secondaryBtn}>
+            {t('landing.hero.watchDemo')}
+          </button>
         </div>
         {/* 项目咨询文字链 — 与 #cta 的微信入口同一个 ContactModal */}
         <button

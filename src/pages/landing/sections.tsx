@@ -133,6 +133,7 @@ export function HowSection() {
                   <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
+                  <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
                 </div>
                 <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{t(`landing.how.${s.titleKey}`)}</h3>
                 <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.how.${s.descKey}`)}</p>
@@ -149,29 +150,6 @@ export function HowSection() {
           )
         })}
       </RevealGrid>
-      {/* 回程闭环 — 第四步（训练/评测）产出的新版本折回部署：两条竖引线自首末卡底心
-          落到回程线，左端箭头收回第一步；中央压一句闭环注（训练证据留在 bento B，
-          同组数字不第三次出现）。首末卡底心 ≈ 12.5% / 87.5%（卡间细箭头占宽可忽略） */}
-      <div className="mt-0 hidden px-4 sm:px-6 lg:block">
-        <div className="relative h-12">
-          <span aria-hidden="true" className="absolute left-[12.5%] top-0 bottom-0 w-px bg-enterprise-border" />
-          <span aria-hidden="true" className="absolute right-[12.5%] top-0 bottom-0 w-px bg-enterprise-border" />
-          <span aria-hidden="true" className="absolute bottom-0 left-[12.5%] right-[12.5%] h-px bg-enterprise-border" />
-          {/* 左引线顶端的向上箭头 — 旋转放外层、动画归内层（.landing-chev 的 display 会盖掉同层类） */}
-          <span aria-hidden="true" className="absolute left-[12.5%] -top-1.5 -translate-x-1/2 rotate-[-90deg] text-enterprise-indigo">
-            <span className="landing-chev text-sm leading-none">→</span>
-          </span>
-          <div className="absolute inset-x-0 bottom-0 flex -translate-y-1/2 justify-center">
-            <div className="bg-enterprise-bg px-3">
-              <span className="font-mono text-xs text-enterprise-subtle">{t('landing.how.loopNote')}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* 窄屏回程 — 画不下闭合线，退化为居中的闭环一句 */}
-      <div className="mt-3 flex justify-center lg:hidden">
-        <span className="text-center font-mono text-xs text-enterprise-subtle">{t('landing.how.loopNote')}</span>
-      </div>
     </section>
   )
 }
