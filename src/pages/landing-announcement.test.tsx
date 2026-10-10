@@ -38,7 +38,6 @@ vi.mock('@/lib/resources/announcements', async (importOriginal) => {
 })
 
 // 视觉层效果组件不进 jsdom —— canvas/WebGL 没有实现，stub 为 null。
-vi.mock('@/components/StreamAmbience', () => ({ StreamAmbience: () => null }))
 vi.mock('@/components/DemoVideoModal', () => ({ DemoVideoModal: () => null }))
 vi.mock('@/components/ContactModal', () => ({ ContactModal: () => null }))
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }))

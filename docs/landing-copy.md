@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-10
-verified-against: 32e8343cbc4554a679127881a927e89db8e16f3b
+verified-against: 3800dbb49518a1e3192a721388f970dc675ddce1
 ---
 
 # Landing copy policy
@@ -29,15 +29,15 @@ verified-against: 32e8343cbc4554a679127881a927e89db8e16f3b
 | hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 的 4 项） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限 |
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 适配器与已 Pin 版本可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
-| features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
+| features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
-| pricing | 花之前先看到价格（专属端点包时档位） | ADR-0041（后端仓 docs/adr） |
+| pricing | 花之前先看到价格（专属端点包时档位） | 档位×时长单卡价目表 = `src/lib/reservedPackages.ts`（`GET /deployments/reserved/packages` 的静态镜像；选中时长列高亮）；ADR-0041（后端仓 docs/adr） |
 | calc（gh #189） | 同容量下，自己拼链路的月成本约是专属端点档的 N 倍——成本只作佐证，主张仍是省心/全流程 | 假设块 `src/lib/tcoCalculator.ts` + `docs/landing-calculator.md` |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
-| compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 运维/闲置/组织隔离控制台可核，私有化与验收为合同承诺 |
+| compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 闲置+运维已并成一行（成本量化归计算器，副标题末句指路）；运维/闲置/组织隔离控制台可核，私有化与验收为合同承诺 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl |
-| 证明位 → 用例位 | 这些事做得到：六条**具体** use case（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`；新增用例先核对既有流程） |
+| 证明位 → 用例位 | 这些事做得到：六条**具体** use case（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 包月起价行（`landing.proof.priceFrom`，数值 = 24G 包月 ¥1,759.68 取整，链到 `#calculator`） |
 
 ## 2. 声称必须与计费口径一致
 
@@ -81,6 +81,10 @@ verified-against: 32e8343cbc4554a679127881a927e89db8e16f3b
   ③ **红线**——未授权署名/引述一律不得上线（广告法）；交付商类保持匿名（客户关系是商业机密）；`ba4fede` 里的指标值（48 团队/1.4B/99.97%）是模拟占位，绝不能随版式一起照抄；
   ④ **别走回头路**——真诚姿态（「别信文案自己复算」的复算位、「前 10 家条件好谈」的招募位）已被判据否掉：买家只为结果买单，回填后的证明位仍然只放「谁 + 用出了什么结果」；
   ⑤ 回填后跑 `pnpm verify` 与 `pnpm check:docs`（locale key 对称 + 文档戳新鲜度）。
+- **大瓦片素材（2026-10-10 决定）**：bento 两大瓦片保持**示意图 + `landing.bento.demoNote`「Simulated」标注**。曾评估用真实控制台截图替换（mock 下 8 张 1120×700@2x、中文/英文 × 亮/暗），因取景裁切与叙事匹配不达标被否——素材维持示意形态，`public/shots/` 不存在；如再启动，素材必须无半截文本/被裁边框，且与瓦片主张一一对应。
+- **合规徽章行**：`landing.delivery.comp*` 只挂既有能力（私有化许可 / 对公发票）。**等保（MLPS 三级）不出现**——未做认证，2026-10-10 决定删除占位徽章；任何合规主张进页面前先有资质文件。
+- **hero CTA 收敛（2026-10-10）**：hero 只留两个动作——注册主按钮 + 「接项目？微信咨询」文字链；「观看演示」按钮移出 hero，演示视频入口保留在页脚 Resources（`landing.hero.watchDemo` → DemoVideoModal）。hero 内的实时演示卡本身即「看它跑」，不再叠视频入口。
+- **环境纹理与编号（2026-10-10）**：环境纹理全页只留制图坐标纸一处（hero 彗星层 StreamAmbience 已删，grid × streak 择一）；编号只保留分节图号 01–09（SectionHeader index + SectionRail），features 大/小瓦片、how 步骤、用例目录与详情水印的卡号一律删（节号 × 卡号择一）。
 - `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，且**路径必须带 `/api` 前缀**（`https://togence.com/api/v1/chat/completions`——裸 `/v1/*` 命中控制台 SPA `file_server`，POST 返 405，复制出的命令不可运行）；`model` 是**部署名**而非模型 id。`public/brand/og-card{,-en}.html` 与两份 `index.html` 的 `og:image:alt` 逐字镜像此命令，改 host 必须五处同改并重出 OG 卡（`public/og-card{,-en}.png`）。
 - **网页 head 是副标题的第二份拷贝**：`index.html` / `en/index.html` 的 `meta description` 与 `og:description` 逐字等于对应语言的 `landing.hero.subtitle`——改副标题必须同步这两处，否则搜索摘要与分享卡仍带旧口径；OG 卡 `public/brand/og-card{,-en}.html`（→ `public/og-card{,-en}.png`）只镜像 hero title1/title2 + curl 命令，副标题不在其中（只有改标题/curl 才需重出卡）。
 - hero 指标位（曾为 `landing.hero.metrics.deploy10x`「Repeat deploys in seconds」）已随 `efdca2d`（2026-10-01）删除，现无裸指标 claim；证明段见上「证明位 → 用例位」。

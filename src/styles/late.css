@@ -100,35 +100,8 @@
   .landing-uc-progress { animation: none !important; }
 }
 
-/* hero「数据流」环境层（StreamAmbience）— lane 细线 + 彗星包 + 脉冲点，纯 CSS 循环；stream 为 hero 独占签名 */
-.stream-ambience {
-  opacity: 0.72;
-  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
-}
-/* 起止预留彗星全长(200px)+头部圆点(≈24px)：保证从屏外飞入/飞出，不做半程瞬移 */
-@keyframes stream-ambience-lr { from { transform: translateX(-224px); } to { transform: translateX(calc(100% + 24px)); } }
-@keyframes stream-ambience-rl { from { transform: translateX(calc(100% + 24px)); } to { transform: translateX(-224px); } }
-.stream-ambience-track {
-  position: absolute; left: 0; right: 0; height: 0;
-  animation: stream-ambience-lr ease-in-out infinite;
-  will-change: transform;
-}
-.stream-ambience-track--rl { animation-name: stream-ambience-rl; }
-.stream-ambience-comet {
-  --comet-c: 79,70,229;
-  position: absolute; left: 0; top: 0; width: 200px; height: 4px; margin-top: -2px;
-  /* 尾端收窄成尖：等宽渐隐条读作进度条，楔形才是 streak */
-  clip-path: polygon(0 50%, 100% 0, 100% 100%);
-  background: linear-gradient(to right, transparent, rgba(var(--comet-c),0.75));
-}
-.stream-ambience-comet::after {
-  content: ""; position: absolute; right: -2px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
-  border-radius: 9999px; background: rgba(var(--comet-c),0.95);
-}
-.stream-ambience-comet--rl { clip-path: polygon(100% 50%, 0 0, 0 100%); background: linear-gradient(to left, transparent, rgba(var(--comet-c),0.75)); }
-.stream-ambience-comet--rl::after { right: auto; left: -2px; }
-.stream-ambience-comet--green { --comet-c: 34,197,94; }
+/* 评价采纳（grid × streak 择一）：hero 的彗星「数据流」层已移除 —— 环境纹理全页只留
+   制图坐标纸一处（.landing-paper）；原 StreamAmbience 组件与其 CSS 一并删除。 */
 
 /* 剖面线（填料）— 图面数据区专用的小尺度填料：细密斜线读作「已被计量/已占用的
    实体」，空白即余量（指标格、瓷砖切片带）。只画 background-image，底色由宿主
@@ -144,10 +117,6 @@
     repeating-linear-gradient(115deg, rgba(0,0,0,0.075) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse 90% 70% at 28% 18%, rgba(0,0,0,0.05), transparent 62%),
     radial-gradient(ellipse 80% 90% at 82% 92%, rgba(0,0,0,0.05), transparent 60%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stream-ambience-track { animation: none !important; }
 }
 
 /* Skeleton shimmer — token 底条上的高光扫过（用 inverse-bg 混合，深浅主题自动反向：暗色提亮、浅色压暗） */

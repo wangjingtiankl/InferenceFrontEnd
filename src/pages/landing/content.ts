@@ -2,21 +2,21 @@
 // 以下均为版面占位，不是真实统计或已获授权内容。运营替换点：
 //   · USE_CASES      → 用例合集：新增/删改用例前，先核对该能力对应产品既有流程
 //     （上传/数据集/SFT/评测/部署/版本），做得到才写；能力属他段（权重可带走/报告
-//     即验收）只作脚注回声，不展开——主张 ≤2 次规则见 docs/landing-copy.md
-//   · 等保徽章        → 资质文件核对后改 landing.delivery.comp2 文案
+//     即验收）只作脚注回声，不展开——主张 ≤2 次规则见 docs/landing-copy.md；
+//     每条另配「示例输入 → 示例输出」（uc*In/uc*Out），只演示行为口径，不带指标
 //   · 二维码          → 真实 QR <img> 替换 <QrCode> 占位图标
 // 用例位（具体 use-case 合集，2026-10-04）——判据「买家只为结果买单」，且场景必须
 // 具体到行业+任务：谁、拿什么数据、训什么、接到哪。每条 = mono 行业标签 + serif 任务
 // 名 + 一句配方 + mono 脚注「拿到手 · 产物」。全部对应产品既有流程（上传/数据集/
 // LoRA SFT/评测/部署/版本切换/权重导出），无一虚构能力；他段主张（权重可带走/
 // 报告即验收）只作脚注回声。客户带/引述/指标管道整体退场（历史版式 ba4fede / 5185082）。
-export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: string; footKey: string }> = [
-  { tagKey: 'uc1Tag', titleKey: 'uc1Title', descKey: 'uc1Desc', footKey: 'uc1Foot' },
-  { tagKey: 'uc2Tag', titleKey: 'uc2Title', descKey: 'uc2Desc', footKey: 'uc2Foot' },
-  { tagKey: 'uc3Tag', titleKey: 'uc3Title', descKey: 'uc3Desc', footKey: 'uc3Foot' },
-  { tagKey: 'uc4Tag', titleKey: 'uc4Title', descKey: 'uc4Desc', footKey: 'uc4Foot' },
-  { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot' },
-  { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot' },
+export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: string; footKey: string; inKey: string; outKey: string }> = [
+  { tagKey: 'uc1Tag', titleKey: 'uc1Title', descKey: 'uc1Desc', footKey: 'uc1Foot', inKey: 'uc1In', outKey: 'uc1Out' },
+  { tagKey: 'uc2Tag', titleKey: 'uc2Title', descKey: 'uc2Desc', footKey: 'uc2Foot', inKey: 'uc2In', outKey: 'uc2Out' },
+  { tagKey: 'uc3Tag', titleKey: 'uc3Title', descKey: 'uc3Desc', footKey: 'uc3Foot', inKey: 'uc3In', outKey: 'uc3Out' },
+  { tagKey: 'uc4Tag', titleKey: 'uc4Title', descKey: 'uc4Desc', footKey: 'uc4Foot', inKey: 'uc4In', outKey: 'uc4Out' },
+  { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot', inKey: 'uc5In', outKey: 'uc5Out' },
+  { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot', inKey: 'uc6In', outKey: 'uc6Out' },
 ]
 
 // 大标题字体栈 — Geist（latin 展示体）后显式接 CJK：zh 字形不再落到无配对的
