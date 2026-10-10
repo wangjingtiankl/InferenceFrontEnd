@@ -1837,7 +1837,7 @@
         "desc": "Defaults just work; experts can pin GPU or precision."
       },
       "eyebrow": "features · end to end",
-      "title": "Upload in, API out — deploy is only the start.",
+      "title": "Import in, API out — deploy is only the start.",
       "subtitle": "Detect, size, version, bill in one chain."
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
@@ -1864,7 +1864,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Small models only — from 0.6B to 120B, upload, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
+      "subtitle": "Small models only — from 0.6B to 120B, import, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
       "topBadge": "Train-to-serve in one loop · pay per token, nothing when idle",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
@@ -1873,7 +1873,7 @@
       "watchDemo": "Watch demo",
       "projectInquiry": "Have a project? WeChat us →",
       "authBadges": [
-        "Your uploads stay yours",
+        "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
         "Data siloed per org",
         "Weights on ModelScope? Paste a link to import"
@@ -1902,7 +1902,7 @@
       }
     },
     "trust": {
-      "sub": "no lock-in · stop anytime, weights included"
+      "sub": "no lock-in · stop anytime, adapters and pinned versions downloadable"
     },
     "proof": {
       "eyebrow": "Use cases",
@@ -1937,8 +1937,8 @@
       "eyebrow": "How it works · four steps",
       "title": "From weights to API, one loop.",
       "subtitle": "Every step visible in the console, every cost previewed before you order.",
-      "s1Title": "Upload or import",
-      "s1Desc": "Drop in weights, or paste a ModelScope link to import — structure detected automatically; pin to storage before training, versions traceable anytime.",
+      "s1Title": "Import a model",
+      "s1Desc": "Paste a ModelScope public-repo link to import — structure detected automatically; pin to storage before training, versions traceable anytime.",
       "s2Title": "Detect & size",
       "s2Desc": "We detect VRAM needs and surface GPU options with cost previews.",
       "s3Title": "Deploy & call",
@@ -2008,13 +2008,13 @@
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
-      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you upload and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilization, calling the catalog per token is usually cheaper than keeping a card; when you're not calling, you pay nothing.",
+      "a1": "Self-hosting means picking GPUs, writing configs, building autoscale, and watching the bill. Here you import a model and get an API — sizing and scaling are handled, costs previewed upfront. Below sustained card-level utilization, calling the catalog per token is usually cheaper than keeping a card; when you're not calling, you pay nothing.",
       "q2": "Is my data and model safe?",
-      "a2": "Your uploads stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
+      "a2": "Your model and data stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
       "a3": "Llama 4, Qwen 3.8, GPT-OSS, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
       "q4": "Can I take my weights with me?",
-      "a4": "Download anytime — run them on a rented card with vLLM if you like. We don't keep customers by lock-in.",
+      "a4": "Adapters and versions you've pinned to storage download anytime — run them on a rented card with vLLM if you like. A base linked from ModelScope stays on ModelScope, yours to pull whenever. We don't keep customers by lock-in.",
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
@@ -2044,7 +2044,7 @@
     },
     "footer": {
       "copy": "© 2026 Togence · From model to API",
-      "tagline": "Upload a model, get an API — train, deploy, evaluate in one loop.",
+      "tagline": "Import a model, get an API — train, deploy, evaluate in one loop.",
       "colProduct": "Product",
       "colResources": "Resources",
       "colCompany": "Company",
