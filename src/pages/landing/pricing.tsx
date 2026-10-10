@@ -10,9 +10,6 @@ import { SectionHeader } from './chrome'
 import { HEAD_FONT } from './content'
 import { cardCls, primaryBtn, closedCtaBtn, useSignupCta } from './shared'
 
-// 对比表 — 三列（公共 MaaS / 自己租卡 / Togence）。✓/✕ 按事实标注：
-// 公共 MaaS 在免运维上是对的（✓），数据边界与验收上是短的；不单向抹黑。
-
 // 价格：单卡 — ADR-0041 Track B（专属端点包时档位）
 export function PricingSection() {
   const { t } = useTranslation()

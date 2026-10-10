@@ -312,6 +312,7 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.1')}</span>
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.2')}</span>
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.3')}</span>
+          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-border-strong" aria-hidden="true" />{t('landing.trust.sub')}</span>
         </div>
       </div>
       {/* 十字准星 — 桌面端鼠标跟随的测量线 + 坐标读数（事件直写 --cx/--cy，见 onHeroMouseMove） */}

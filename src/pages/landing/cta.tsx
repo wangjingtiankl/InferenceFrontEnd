@@ -22,14 +22,13 @@ export function CtaSection({ onOpenContact }: { onOpenContact: () => void }) {
       setCtaCopied(false)
     }
   }
-  // CTA 规格条 — 只放页面其他位置已出现过的平台事实（冷启动/模型/私有化/发票/可携带），
+  // CTA 规格条 — 只放页面其他位置已出现过的平台事实（冷启动/模型/私有化/发票），
   // 静态不滚动；aria-hidden，纯装饰。
   const ctaFacts = [
     t('landing.coldStart'),
     t('landing.supportedModels'),
     t('landing.delivery.comp1'),
     t('landing.delivery.comp3'),
-    t('landing.trust.sub'),
   ]
   return (
     <section id="cta" aria-labelledby="cta-title" className="relative isolate border-b border-enterprise-border px-4 py-16 sm:px-6 sm:py-24">

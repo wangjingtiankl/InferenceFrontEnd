@@ -90,7 +90,7 @@ export function Landing() {
     [t],
   )
 
-  // 导航收敛：5 个入口（产品/价格/企业/文档/联系），对比与问答由滚动与页脚承接。
+  // 导航收敛：5 个入口（功能/价格/交付合作/API 规范/联系），对比与问答由滚动与页脚承接。
   const NAV_LINKS: ReadonlyArray<{ href: string; label: string; external?: boolean }> = [
     { href: '#features', label: t('landing.nav.features') },
     { href: '#pricing', label: t('landing.nav.pricing') },
@@ -191,7 +191,7 @@ export function Landing() {
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </nav>
-          {/* 滚动进度线 — 贴 nav 底边，8 个分节的长页给个“读到哪了” */}
+          {/* 滚动进度线 — 贴 nav 底边，9 个分节的长页给个“读到哪了” */}
           <ScrollProgress />
         </header>
         {mobileNavOpen ? (

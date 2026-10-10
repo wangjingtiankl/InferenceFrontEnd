@@ -1829,7 +1829,7 @@
       },
       "03": {
         "title": "Training becomes a new version",
-        "desc": "Fine-tune, get v2 automatically — redeploy in one click; the eval report ships as acceptance evidence."
+        "desc": "Fine-tune, get v2 automatically — redeploy in one click."
       },
       "04": {
         "title": "Works with the code you have",
@@ -1845,11 +1845,11 @@
       },
       "eyebrow": "features · end to end",
       "title": "Import in, API out — deploy is only the start.",
-      "subtitle": "Detect, size, version, bill in one chain."
+      "subtitle": "Detect, size, version, interface, cache and override — all in the console."
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Dedicated endpoints stay warm for the term",
-    "supportedModels": "Fits one node · Llama 4 / Qwen 3.8 / GPT-OSS",
+    "supportedModels": "Fits one node · Llama 4 / Qwen 3.8",
     "nav": {
       "features": "Features",
       "delivery": "For delivery teams",
@@ -1871,7 +1871,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Serve up to 180B on one node; fine-tune with LoRA/QLoRA on ≤14B bases — import, evaluate, ship. Your weights stay yours.",
+      "subtitle": "Serve up to 180B on one node; fine-tune with LoRA/QLoRA on ≤14B bases — import, evaluate and ship from one place. Your weights stay yours.",
       "topBadge": "Train-to-serve in one loop",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
@@ -1886,7 +1886,7 @@
         "Weights on ModelScope? Paste a link to import"
       ],
       "demo": {
-        "specsDeploy": "Llama · 7B · L4 ×1",
+        "specsDeploy": "Llama · 7B · 4090-24G ×1",
         "specsTrain": "Qwen3.8-0.6B · LoRA · 1k samples",
         "specsEval": "my-qwen-7b · MMLU",
         "deployLine1": "POST /v1/chat/completions",
@@ -1951,7 +1951,7 @@
       "s3Title": "Deploy & call",
       "s3Desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in.",
       "s4Title": "Train & evaluate",
-      "s4Desc": "Fine-tunes become a new version; the eval report ships as acceptance evidence."
+      "s4Desc": "Fine-tunes become a new version; eval metrics are ready to read."
     },
     "bento": {
       "gpuCaption": "GPU options · relative cost",
@@ -1959,7 +1959,7 @@
       "gpuValueBadge": "Value band",
       "versionArrow": "Fine-tune done — a new version appears",
       "v2Badge": "Redeploy ready",
-      "v2Note": "Eval report generated — ships as acceptance evidence."
+      "v2Note": "Eval report generated."
     },
     "delivery": {
       "eyebrow": "From quote to acceptance",
@@ -2080,9 +2080,9 @@
       "terms": "Grant credit is platform credit, not paid balance — non-refundable, never invoiced. Generate your invite link on the console Billing page; your invitee binds to it at signup."
     },
     "faq": {
-      "eyebrow": "FAQ · read before onboarding",
+      "eyebrow": "FAQ · common questions",
       "title": "Seven questions to ask before you integrate.",
-      "subtitle": "Billing, data boundaries, model support, weight import and portability, invoices — each answered in plain terms.",
+      "subtitle": "Self-hosting compared, billing, data boundaries, model support, weight import and portability, invoices — each answered in plain terms.",
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",
@@ -2090,13 +2090,13 @@
       "q2": "Is my data and model safe?",
       "a2": "Your model and data stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
-      "a3": "Llama 4, Qwen 3.8, GPT-OSS, Mistral, Yi and more — 14 families in total. Unknown formats get a clear error explaining what to fix, never a silent failure.",
+      "a3": "Llama, Qwen, Mistral, DeepSeek, Yi, Mixtral and more — 13 families are recognized (anything else falls to `other` with a reason given), never a silent failure.",
       "q4": "Can I take my weights with me?",
       "a4": "Adapters and versions you've pinned to storage download anytime — run them on a rented card with vLLM if you like. A base linked from ModelScope stays on ModelScope, yours to pull whenever. We don't keep customers by lock-in.",
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging and storage included). Every cost is previewed before you confirm.",
+      "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging, cold start and storage included). Every cost is previewed before you confirm.",
       "q7": "My weights are on ModelScope — do I have to re-upload them?",
       "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; pin the version to storage before training to copy them over, and nothing occupies your storage before that.",
       "verifyCompare": "Check the row-by-row comparison",
@@ -2122,7 +2122,7 @@
     },
     "footer": {
       "copy": "© 2026 Togence · From model to API",
-      "tagline": "Import a model, get an API — train, deploy, evaluate in one loop.",
+      "tagline": "Import a model, get an API — train, deploy, evaluate in one place.",
       "colProduct": "Product",
       "colResources": "Resources",
       "colCompany": "Company",
@@ -2136,8 +2136,8 @@
     "closeAnnouncement": "Dismiss announcement",
     "compare": {
       "eyebrow": "before vs now",
-      "title": "Four pains, gone",
-      "subtitle": "Every row is verifiable in the console.",
+      "title": "Four pains, gone.",
+      "subtitle": "Ops, idle cost and org isolation are verifiable in the console; the private-deployment and acceptance terms are contractual commitments.",
       "swipeHint": "← Swipe to compare all three columns →",
       "colMaaS": "Public MaaS",
       "colSelf": "Rent your own cards",
