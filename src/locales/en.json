@@ -1849,7 +1849,7 @@
     },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days) · invoicing supported",
     "coldStart": "Dedicated endpoints stay warm for the term",
-    "supportedModels": "Small models only · Llama 4 / Qwen 3.8 / GPT-OSS",
+    "supportedModels": "Fits one node · Llama 4 / Qwen 3.8 / GPT-OSS",
     "nav": {
       "features": "Features",
       "delivery": "For delivery teams",
@@ -1871,7 +1871,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Small models only — from 0.6B to 120B, import, fine-tune, evaluate, and ship with zero infrastructure work. Your weights stay yours.",
+      "subtitle": "Serve up to 180B on one node; fine-tune with LoRA/QLoRA on ≤14B bases — import, evaluate, ship. Your weights stay yours.",
       "topBadge": "Train-to-serve in one loop",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
@@ -1994,6 +1994,85 @@
       "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
       "subtitle": "A dedicated endpoint by duration — preview every cost first."
+    },
+    "calc": {
+      "eyebrow": "Run the numbers",
+      "title": "What does building it yourself actually cost?",
+      "subtitle": "Four inputs, two answers: the price of a dedicated endpoint at matching capacity, and what assembling that capacity yourself costs per month. Everything computes in your browser.",
+      "inputsTitle": "Where you are today",
+      "stackLabel": "How you run it now",
+      "stack": {
+        "public-api": "A public API (pay-as-you-go)",
+        "cloud-gpu": "Self-built GPU on a cloud",
+        "own-server": "Your own / colocated server",
+        "none": "Not in production yet"
+      },
+      "paramsLabel": "Parameter count",
+      "paramsOpt": {
+        "p7": "≤ 7B",
+        "p13": "7–13B",
+        "p30": "13–30B",
+        "p70": "30–70B",
+        "p70p": "Above 70B"
+      },
+      "tokensLabel": "Average tokens per day",
+      "tokensHint": "All input + output tokens in a day, summed",
+      "concurrencyLabel": "Peak concurrency",
+      "concurrencyHint": "Requests in flight at once — not total requests per day",
+      "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
+      "resTitle": "Our capacity tier",
+      "priceLabel": "All-inclusive tier price",
+      "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry.",
+      "bandLabel": "Band",
+      "weightLabel": "Weight footprint",
+      "residentLabel": "Resident need",
+      "perDay": "day",
+      "cardsUnit_one": "card",
+      "cardsUnit_other": "cards",
+      "burstLabel": "Same capacity, day tier bought daily × 30 days:",
+      "saveLabel": "Amortisation saved",
+      "evalTitle": "At this volume, skip the package.",
+      "evalBody": "Your usage can't fill a dedicated endpoint yet — the evaluation face is the better deal: rate-limited admission, no upload, any ModelScope link, refused past quota.",
+      "salesTitle": "This scale exceeds self-serve capacity.",
+      "salesBody": "At the card count above, the self-serve dedicated tiers no longer cover you — go the private-licence route or talk to us for a quote.",
+      "salesCta": "Talk to us",
+      "migTitle": "Migration effort",
+      "mig": {
+        "wire": "Wire-up (endpoint & key)",
+        "weights": "Weights & data move",
+        "accept": "Acceptance regression"
+      },
+      "migTotal": "Total",
+      "manDay": "person-days",
+      "shTitle": "Self-hosted (same capacity, one month)",
+      "shTotalLabel": "Self-host cash total",
+      "oursLabel": "Ours (same capacity, monthly tier)",
+      "sh": {
+        "rent": "GPU rental",
+        "labor": "Ops labour",
+        "idle": "Idle waste",
+        "driver": "Driver & framework upkeep",
+        "incident": "Incident response",
+        "coldStart": "Cold start"
+      },
+      "shDetail": {
+        "rent": "{{cards}} × ¥{{rent}}/month (on-demand list midpoint for the tier; range ¥{{lo}}–¥{{hi}})",
+        "labor": "{{fte}} FTE × ¥{{salary}}/month (fully loaded engineer)",
+        "idle": "{{pct}}% × GPU rental (self-hosting never scales to zero)",
+        "driver": "{{days}} person-days/month × ¥{{rate}}",
+        "incident": "{{days}} person-days/month × ¥{{rate}}",
+        "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
+      },
+      "shIdleTag": "already inside GPU rental",
+      "ratioNote": "Same capacity, same month: self-hosting runs about {{x}}× our price — the gap sits entirely in ops labour and idle card-hours.",
+      "cta": "Deploy on this recommendation",
+      "footnote": "Basis: the self-hosted column uses mainstream GPU-cloud on-demand monthly rental for the matching tier, 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response, and 20 cold starts/day. Our price is the reserved-endpoint duration tier (all-inclusive). This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
+      "tier": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter"
+      }
     },
     "referral": {
       "title": "Referral credit",

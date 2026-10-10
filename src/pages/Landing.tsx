@@ -19,6 +19,7 @@ import { useSignupCta } from './landing/shared'
 import { HeroSection } from './landing/hero'
 import { ProofSection, HowSection, FeaturesSection, CompareSection, DeliverySection } from './landing/sections'
 import { PricingSection } from './landing/pricing'
+import { CalculatorSection } from './landing/calculator'
 import { FaqSection } from './landing/faq'
 import { CtaSection } from './landing/cta'
 
@@ -73,7 +74,7 @@ export function Landing() {
     ? dismissedAnnouncement !== topAnnouncement.id
     : dismissedAnnouncement !== 'static'
 
-  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）
+  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–09）
   const railSections = useMemo(
     () => [
       { id: 'proof', index: '01', label: String(t('landing.proof.title')) },
@@ -81,9 +82,10 @@ export function Landing() {
       { id: 'features', index: '03', label: String(t('landing.features.title')) },
       { id: 'compare', index: '04', label: String(t('landing.compare.title')) },
       { id: 'pricing', index: '05', label: String(t('landing.pricing.title')) },
-      { id: 'delivery', index: '06', label: String(t('landing.delivery.title')) },
-      { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
-      { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
+      { id: 'calculator', index: '06', label: String(t('landing.calc.title')) },
+      { id: 'delivery', index: '07', label: String(t('landing.delivery.title')) },
+      { id: 'faq', index: '08', label: String(t('landing.faq.title')) },
+      { id: 'cta', index: '09', label: String(t('landing.cta.title')) },
     ],
     [t],
   )
@@ -220,6 +222,7 @@ export function Landing() {
         <FeaturesSection />
         <CompareSection />
         <PricingSection />
+        <CalculatorSection onOpenContact={() => setContactOpen(true)} />
         <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <FaqSection onOpenContact={() => setContactOpen(true)} />
         <CtaSection onOpenContact={() => setContactOpen(true)} />

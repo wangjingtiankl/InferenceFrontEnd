@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-10
-verified-against: 19f385475700f45f57d9a3c0de5b79c8efd5dc8f
+verified-against: 551284c99e52980e9a50b78df5e01ed1594c9b8a
 ---
 
 # Landing copy policy
@@ -31,6 +31,7 @@ verified-against: 19f385475700f45f57d9a3c0de5b79c8efd5dc8f
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 待补实测数字 |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
 | pricing | 花之前先看到价格（专属端点包时档位） | ADR-0041（后端仓 docs/adr） |
+| calc（gh #189） | 同容量下，自己拼链路的月成本约是专属端点档的 N 倍——成本只作佐证，主张仍是省心/全流程 | 假设块 `src/lib/tcoCalculator.ts` + `docs/landing-calculator.md` |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 控制台可见 vs 合同 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
@@ -41,10 +42,12 @@ verified-against: 19f385475700f45f57d9a3c0de5b79c8efd5dc8f
 
 **总口径是 ADR-0041（2026-09-29）定价，Track A 已由 ADR-0046（2026-10-10）退役**：card-hour 已降级为内部成本单位，平台只卖一样——Track B 专属端点包天/周/月/季一价全包（期内常驻保温）。共享目录模型按 token 的售卖线（含 `GET /catalog`、`catalog_tokens` 计量与 `catalog_token` 账单行）连同其页面/导航/文案一并删除，landing 不得再出现按 token 计费口径。改文案前逐条对照：
 
-- **Track B（包时全包）**：档位基准价 `src/lib/gpuBands.ts` × 时长档乘数（day 1.8 / week 1.4 / month 1.3 / quarter 1.15，越久越低）；条款以 `landing.pricing.tierNote` 为准（期内常驻保温、到期前可续费）。
+- **Track B（包时全包）**：档位价 = source 卡时成本 × 窗口 × 时长档乘数（day 1.8 / week 1.4 / month 1.3 / quarter 1.15，越久越低）。**console 的价目面一律读活端点 `GET /deployments/reserved/packages`**（`Billing.tsx` / `StepDeployConfig.tsx`），**公开落地页**读同一张表的静态镜像 `src/lib/reservedPackages.ts`（未登录调不到控制面）；`src/lib/gpuBands.ts` 的卡时费率是 operator-only 台账，**不是**档位价基准。条款以 `landing.pricing.tierNote` 为准（期内常驻保温、到期前可续费）。
 - **按卡时 metered 路径（仅控制台 · operator-only）**：`pricing.billingRule`（Billing 页与 GPU 选卡）+ 法务条款 `src/pages/legal.tsx`。ADR-0041 已把按小时端点移出售卖目录；**去留已定（gh #188 第 4 条，2026-10-10）：保持 operator-only 内部路径**——向导 `billingChoice` 的 metered 选项仍由 `GET /deployments/metered-eligibility` 门控、非 operator 隐藏；法务条款已删客户向「按秒计费（含空闲保活）」改为专属端点包时一价。**landing 与法务不得再以 metered 为口径来源**。残余待决见 §5。
 
 已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺；Track B 期内常驻保温，用户侧不存在「端点空闲归零」。**按 token 计费的口号（「按 token 计费，不用不花钱」）随 Track A 于 ADR-0046 一并退役**——landing 现只讲专属端点包时一价。**任何价格或计费类声称，先在上列来源找到依据再写。**
+
+**算账节（gh #189，2026-10-10）**：`#calculator` 的对照只有两列 ——「自建」与「我们」。**不出现任何第三方的产品名或单价表**（竞品只做功能与定位的定性对比）。自建侧六项全是读者可复算的行业口径（主流 GPU 云同档按需月租、0.25 FTE、人日单价），不是我们的内部成本；内部卡时费率与 source 成本仍是 operator-only，绝不入前端，档位窗口秒数与乘数也不进 bundle（价 ÷ 窗口 ÷ 乘数可反推 source 成本）。结论句固定在「差额在运维人力与闲置卡时」，**不得改写为「最便宜」或任何竞品比价**。细节与两处待裁定项（档位映射规则、自建六项基准）：`docs/landing-calculator.md`。
 
 ## 3. 押金门控赠送（ADR-0042；无条件注册赠额已于 2026-09-30 退休）
 

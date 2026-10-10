@@ -375,7 +375,7 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.delivery.eyebrow'))}
-          index="06"
+          index="07"
           title={String(t('landing.delivery.title'))}
           subtitle={String(t('landing.delivery.subtitle'))}
           align="left"

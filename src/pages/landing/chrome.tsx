@@ -90,7 +90,7 @@ export function ScrollProgress() {
   return <div aria-hidden="true" className="landing-scroll-progress" style={{ transform: `scaleX(${progress})` }} />
 }
 
-// 右缘分节导航轨 — 图纸图号 01–08 竖排刻度（xl+ 显示）：滚动高亮当前节、点击锚跳。
+// 右缘分节导航轨 — 图纸图号 01–09 竖排刻度（xl+ 显示）：滚动高亮当前节、点击锚跳。
 // 同样独立成组件，高亮重渲染不外溢；anchor 原生跳转吃全局 scroll-behavior: smooth
 // （reduced-motion 时全局规则已降级为瞬时）。
 export function SectionRail({

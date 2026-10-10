@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-09
-verified-against: e7d77f8fde51ec1b9f3e3974faa98181ddd84ae9
+last-verified: 2026-10-10
+verified-against: 551284c99e52980e9a50b78df5e01ed1594c9b8a
 agent-audience: contract
 paths-scope: backend
 ---
@@ -321,3 +321,24 @@ Platform-level, **org-less** broadcast content (operator-published announcements
 * **Degradation split by surface.** Public side (Landing): fetch failure or an empty board falls back to the static i18n copy — no error state in front of unauthenticated visitors, and the bar's fixed height holds no-CLS. Console side (Dashboard row): the page's own `errorChip` + `refetch` convention; an empty board hides the section entirely (announcements are not an "expected but empty" resource — no EmptyState semantics).
 * **Pinned severity.** Only `pinned` rows escalate to the Layout-level banner (one at a time — first pinned row wins); ordinary rows live in the dashboard row only. The banner is the打扰上限: everything else must stay out of users' faces.
 * **Bilingual fields with zh fallback.** `announcementTitle/Body(item, locale)` pick `titleEn` for `en`, otherwise `titleZh`; `titleEn/bodyEn` are nullable — ops may publish zh-only and the console renders zh everywhere rather than blocking on translation.
+
+## 18. Landing calculator (`#calculator`) — public, no API
+
+The acquisition calculator (product-repo [GH #189](https://github.com/wangjingtiankl/InferenceAndTrain/issues/189)) runs entirely client-side on the public landing page: **no endpoint is called and nothing is submitted** — the control-plane price endpoints (`POST /sizing/quote`, `GET /deployments/reserved/packages`) both require a session cookie, so an unauthenticated acquisition surface cannot use them. Source: `src/lib/tcoCalculator.ts` (rules + assumption block), `src/lib/reservedPackages.ts` (published tier prices), `src/pages/landing/calculator.tsx` (UI); semantics + the two pending product rulings: frontend repo `docs/landing-calculator.md`.
+
+| Input | Domain | Drives |
+|---|---|---|
+| `stack` | `public-api` \| `cloud-gpu` \| `own-server` \| `none` | migration-effort legs only |
+| `paramsBand` | `0-7B` \| `7-13B` \| `13-30B` \| `30-70B` \| `70B+` | band + minimum card count |
+| `dailyTokens` | non-negative integer | duration tier (or the "too small to reserve" verdict) |
+| `peakConcurrency` | non-negative integer | card-count escalation |
+
+| Output | Content |
+|---|---|
+| Capacity recommendation | `band · cards · tier` + the all-inclusive tier price + the day-tier × 30 amortisation contrast; verdicts `eval-face` / `sales` when a package does not fit |
+| Migration effort | three legs (wire-up / weights & data / acceptance) as a person-day range |
+| Self-host (same capacity, one month) | six line items + cash total + idle share, alongside our monthly tier price |
+
+* **The price table is a static mirror of `GET /deployments/reserved/packages`.** `src/lib/reservedPackages.ts` bakes the published tier prices (band × tier × cards 1/2/4) and `src/lib/reservedPackages.test.ts` re-derives every cell from the backend's own formula — so a backend price change fails this repo's test until the mirror is updated. The wire endpoint remains the authenticated source of truth; the calculator never re-implements the pricing formula, it copies the result.
+* **Internal card-hour rates never enter the bundle.** Per-band billed rates and source costs are operator-only (backend `docs/product.md` §2 scope note / §O1); the published multiplier-only basis would let a reader divide price by window to recover source cost, so neither the window seconds nor the tier multipliers ship — they live in the test file only.
+* **Comparative scope (product ruling, do not drift).** The table compares exactly two columns — *self-host* and *us*. No third-party product name or unit-price list appears. The self-host column is the user's own build cost (mainstream GPU-cloud on-demand monthly rental, ops FTE, person-days), and the closing line is fixed to "the gap sits in ops labour and idle card-hours" — never "cheapest".
