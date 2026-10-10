@@ -862,8 +862,12 @@ components:
       description: Illegal state transition
       content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "deployment-lifecycle.INVALID_STATE_TRANSITION", message: "Invalid transition", status: 409 } } } }
     RateLimited:
-      description: Token or request bucket exceeded
-      headers: { Retry-After: { schema: { type: integer }, description: seconds to retry } }
+      description: >
+        Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's
+        cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is
+        exhausted — the latter answers `api-gateway.DEMO_QUOTA_EXCEEDED` with NO Retry-After,
+        because that counter never refills.
+      headers: { Retry-After: { schema: { type: integer }, description: seconds to retry (absent on the demo-quota refusal) } }
       content: { application/json: { schema: { $ref: "#/components/schemas/GatewayError" } } }
 
 paths:

@@ -21,7 +21,8 @@ import { ReferralCard } from './billing/ReferralCard'
 import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 import { useOrgQuery } from '@/lib/queries'
-import { deploymentsKeys, fetchMeteredEligibility, fetchReservedPackages, RESERVED_PACKAGE_DURATIONS } from '@/lib/resources/deployments'
+import { deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
+import { fetchReservedPackages, RESERVED_PACKAGE_DURATIONS } from '@/lib/resources/reservedEndpoints'
 
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }

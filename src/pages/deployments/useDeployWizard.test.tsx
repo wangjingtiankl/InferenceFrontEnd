@@ -15,7 +15,7 @@ import { fetchModelVersion } from '@/lib/resources/models'
 import { fetchGpuCatalogObject } from '@/lib/resources/gpu'
 import { planSizing, fetchMonthlyQuote, validateOverride } from '@/lib/resources/sizing'
 import { createDeployment, startDeployment, fetchMeteredEligibility } from '@/lib/resources/deployments'
-import { purchaseReservedDeployment } from '@/lib/resources/catalog'
+import { purchaseReservedDeployment } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
 
 vi.mock('react-i18next', () => ({
@@ -41,8 +41,8 @@ vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/deployments')>()
   return { ...actual, fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })), createDeployment: vi.fn(), startDeployment: vi.fn(), fetchMeteredEligibility: vi.fn(async () => false) }
 })
-vi.mock('@/lib/resources/catalog', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/resources/catalog')>()
+vi.mock('@/lib/resources/reservedEndpoints', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/resources/reservedEndpoints')>()
   return { ...actual, purchaseReservedDeployment: vi.fn() }
 })
 

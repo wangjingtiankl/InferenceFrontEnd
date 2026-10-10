@@ -6868,10 +6868,10 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Token or request bucket exceeded */
+        /** @description Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is exhausted — the latter answers `api-gateway.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that counter never refills. */
         RateLimited: {
             headers: {
-                /** @description seconds to retry */
+                /** @description seconds to retry (absent on the demo-quota refusal) */
                 "Retry-After"?: number;
                 [name: string]: unknown;
             };
