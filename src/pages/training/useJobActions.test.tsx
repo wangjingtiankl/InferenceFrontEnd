@@ -89,7 +89,7 @@ describe('useJobActions', () => {
     expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
     expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
     expect(result.current.submitIsQuotaError).toBe(true)
-    expect(result.current.submitIsBaseNotStaged).toBe(false)
+    expect(result.current.submitIsUpstreamUnreachable).toBe(false)
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.submitFailed' }))
   })
 
@@ -104,7 +104,7 @@ describe('useJobActions', () => {
     expect(result.current.submitErr).toBe('NO_CAPACITY for this gpuType')
     expect(result.current.submitErrCode).toBeNull()
     expect(result.current.submitIsQuotaError).toBe(true)
-    expect(result.current.submitIsBaseNotStaged).toBe(false)
+    expect(result.current.submitIsUpstreamUnreachable).toBe(false)
   })
 
   it('an unrelated cancel leaves a failed submission and its hint in place', async () => {
@@ -126,12 +126,12 @@ describe('useJobActions', () => {
     expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
     expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
     expect(result.current.submitIsQuotaError).toBe(true)
-    expect(result.current.submitIsBaseNotStaged).toBe(false)
+    expect(result.current.submitIsUpstreamUnreachable).toBe(false)
     expect(result.current.err).toBeNull()
   })
 
-  it('resume ApiError appends the OOM hint and classifies base-not-staged from raw fields', async () => {
-    vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'training-lifecycle.BASE_VERSION_NOT_STAGED', message: 'pin first', status: 409 }))
+  it('resume ApiError appends the OOM hint and classifies a dead hub base from raw fields', async () => {
+    vi.mocked(resumeTrainingJob).mockRejectedValue(new ApiError({ code: 'training-lifecycle.UPSTREAM_MODEL_UNREACHABLE', message: 'link dead', status: 422 }))
     const { result } = setup()
 
     await act(async () => {
@@ -139,9 +139,9 @@ describe('useJobActions', () => {
     })
 
     expect(resumeTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
-    expect(result.current.err).toBe(`training-lifecycle.BASE_VERSION_NOT_STAGED: pin first — ${mocks.oomDesc}`)
-    expect(result.current.errCode).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
-    expect(result.current.isBaseNotStaged).toBe(true)
+    expect(result.current.err).toBe(`training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: link dead — ${mocks.oomDesc}`)
+    expect(result.current.errCode).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE')
+    expect(result.current.isUpstreamUnreachable).toBe(true)
     // The rendered display carries the QUOTA-laden sentinel — classification
     // must ignore it and stay on the raw code/message fields.
     expect(result.current.isQuotaError).toBe(false)
@@ -172,7 +172,7 @@ describe('useJobActions', () => {
       expect(result.current.err).toBe('training-lifecycle.CANCEL_REJECTED: already terminal')
       expect(result.current.errCode).toBe('training-lifecycle.CANCEL_REJECTED')
       expect(result.current.isQuotaError).toBe(false)
-      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(result.current.isUpstreamUnreachable).toBe(false)
       expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.cancelFailed', description: 'training-lifecycle.CANCEL_REJECTED: already terminal' }))
     })
 
@@ -186,7 +186,7 @@ describe('useJobActions', () => {
 
       expect(result.current.err).toBe(`QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}`)
       expect(result.current.isQuotaError).toBe(true)
-      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(result.current.isUpstreamUnreachable).toBe(false)
       expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.resumeFailed', description: `QUOTA_EXCEEDED: over cap — ${mocks.oomDesc}` }))
     })
 
@@ -207,7 +207,7 @@ describe('useJobActions', () => {
       expect(result.current.err).toBeNull()
       expect(result.current.errCode).toBeNull()
       expect(result.current.isQuotaError).toBe(false)
-      expect(result.current.isBaseNotStaged).toBe(false)
+      expect(result.current.isUpstreamUnreachable).toBe(false)
       expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
     })
   })

@@ -349,7 +349,7 @@
       "submit": "导入",
       "successTitle": "模型已导入",
       "summaryStaged": "已入库 {{staged}} 个文件 · {{hub}} 个文件仍在 hub",
-      "weightsHint": "权重仍在 ModelScope — 请打开模型详情，训练前先 Pin 到存储。",
+      "weightsHint": "权重仍在 ModelScope — 部署与训练都从链接直接取字节；Pin 到存储才会把字节复制进你的存储桶。",
       "openModel": "打开模型",
       "failed": "导入失败",
       "failedTitle": "导入失败"
@@ -887,8 +887,8 @@
       "resumedTitle": "任务已恢复",
       "resumeFailed": "恢复失败",
       "oomDesc": "显存爆了不能恢复 — 开个新任务吧",
-      "baseNotStaged": "基础版本权重仍在 ModelScope — 请先 Pin 到存储，再提交训练。",
-      "goPin": "打开模型去 Pin"
+      "upstreamUnreachable": "基础模型的 ModelScope 链接已失效 — 请先从有效链接重新导入，再提交训练。",
+      "goReimport": "打开模型去重新导入"
     },
     "methods": {
       "sft": "有监督微调",
@@ -1960,7 +1960,7 @@
       "title": "从权重到接口，一条链路。",
       "subtitle": "每一步都在控制台可见，下单前先看到成本。",
       "s1Title": "导入模型",
-      "s1Desc": "粘贴 ModelScope 公开仓库链接导入——自动识别结构，训练前 Pin 到存储，版本随时回溯。",
+      "s1Desc": "粘贴 ModelScope 公开仓库链接导入——自动识别结构，链接即可部署与训练，版本随时回溯。",
       "s2Title": "检测与选型",
       "s2Desc": "识别显存需求，给出可选卡型与预估成本。",
       "s3Title": "部署与调用",
@@ -2034,7 +2034,7 @@
       "q6": "价格如何？",
       "a6": "专属端点按时长全包（24G 档包天 ¥81 起，包天/周/月/季越久单价越低，上架、冷启动、存储都含）。所有花费确认前都可预览。",
       "q7": "权重在 ModelScope 上，还要重新上传一遍吗？",
-      "a7": "不用。粘贴 ModelScope 公开仓库的链接或仓库 id 即可导入——元数据入库并自动识别结构，权重仍留在 ModelScope，训练前 Pin 到存储才会复制过来，Pin 之前不占你的存储空间。",
+      "a7": "不用。粘贴 ModelScope 公开仓库的链接或仓库 id 即可导入——元数据入库并自动识别结构，权重仍留在 ModelScope；部署与训练都直接从链接取字节，在你 Pin 到存储把字节复制过来之前，不占你的存储空间。",
       "verifyCompare": "逐行对比自己核",
       "verifyDelivery": "私有化边界看交付",
       "verifyHow": "检测流程自己走一遍",

@@ -22,11 +22,11 @@
 // status rows — exactly like a rejection with no code at all.
 import { ApiError, GatewayApiError, formatApiError, type TranslateFn } from '@/lib/api'
 
-/** Exactly what callers branch on today: runner (rate-limit/cold-start), job hints (quota), auth copy, missing-field recovery, unknown. */
+/** Exactly what callers branch on today: runner (rate-limit/cold-start), job hints (quota/dead-link), auth copy, missing-field recovery, unknown. */
 export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'not-found' | 'validation' | 'unknown'
 
-/** Behavioral recoveries callers act on (Playground field focus/select-org, training pin-first hint). */
-export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org' | 'pin-base-version'
+/** Behavioral recoveries callers act on (Playground field focus/select-org). The training dead-hub-base hint keys on `isUpstreamUnreachableCode(errCode)`, not an action. */
+export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
 /** Message family — which page's copy table applies. Classification is family-agnostic. */
 export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments'
@@ -123,7 +123,6 @@ const KIND_RULES: readonly KindRule[] = [
   // actionable request-shape / precondition failures
   { codes: ['MODEL_FIELD_MISSING'], kind: 'validation', action: 'focus-model-field' },
   { codes: ['AUTH_MISSING'], kind: 'auth', action: 'focus-api-key' },
-  { codes: ['BASE_VERSION_NOT_STAGED'], kind: 'validation', action: 'pin-base-version' },
   { codes: ['org.missing'], kind: 'validation', action: 'select-org' },
   // auth
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
@@ -184,7 +183,6 @@ export function classifyCode(code: string): { kind: ErrorKind; action?: ErrorAct
 // raw wire message (never the rendered/translated display) is what's read.
 const CODELESS_WORDING: readonly { match: RegExp; kind: ErrorKind; action?: ErrorAction }[] = [
   { match: /QUOTA|NO_CAPACITY/, kind: 'quota' },
-  { match: /BASE_VERSION_NOT_STAGED/, kind: 'validation', action: 'pin-base-version' },
 ]
 
 function classifyFields(code: string, status: number | null, message: string): { kind: ErrorKind; action?: ErrorAction } {

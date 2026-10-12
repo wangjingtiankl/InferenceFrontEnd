@@ -183,18 +183,22 @@ describe('error taxonomy — inference family', () => {
 })
 
 describe('error taxonomy — training family', () => {
-  it('quota leaves classify as quota across namespaces; BASE_VERSION_NOT_STAGED pins first', () => {
+  it('quota leaves classify as quota across namespaces; a dead hub base rides the upstream-unreachable leaf (gh #198)', () => {
     expect(explainError(api('training-lifecycle.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
     expect(explainError(api('eval.QUOTA_EXCEEDED', 429)).kind).toBe('quota')
     expect(classifyCode('NO_CAPACITY').kind).toBe('quota')
-    const base = explainError(api('training-lifecycle.BASE_VERSION_NOT_STAGED', 409))
-    expect(base.kind).toBe('validation')
-    expect(base.action).toBe('pin-base-version')
+    // gh #198 retires the pin-first training precondition — an unstaged hub base
+    // is refused only when its upstream is definitively dead, under the same leaf
+    // the deployment row uses (the matcher is namespace-agnostic, so
+    // training-lifecycle hits it too). No pin action is left to classify.
+    expect(isUpstreamUnreachableCode('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
+    expect(classifyCode('training-lifecycle.BASE_VERSION_NOT_STAGED').action).toBeUndefined()
   })
 
   it('codeless raw errors fall back to documented wording (useJobActions contract)', () => {
     expect(explainError(new Error('NO_CAPACITY for this gpuType')).kind).toBe('quota')
-    expect(explainError(new Error('BASE_VERSION_NOT_STAGED — pin first')).action).toBe('pin-base-version')
+    // gh #198: the pin-first wording no longer maps to any action.
+    expect(explainError(new Error('BASE_VERSION_NOT_STAGED — pin first')).action).toBeUndefined()
     // wording is ignored when a code is present — the code rules decide
     expect(explainError(api('mystery.OTHER', 500, 'NO_CAPACITY mentioned')).kind).toBe('unknown')
   })

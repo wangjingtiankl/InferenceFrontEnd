@@ -6,12 +6,12 @@
 // submit failures surface as the submit* fields (the open form), cancel/resume
 // failures as err/errCode (the job-action surface), each set and cleared only
 // by its own surface's actions; OOM suffix only on ApiError resume failures,
-// and quota/base-not-staged hint classifiers.
+// and quota/dead-hub-base hint classifiers (gh #198 retires pin-first).
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { ApiError, formatApiError } from '@/lib/api'
-import { explainError } from '@/lib/error-taxonomy'
+import { explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import { useOrgMutation } from '@/lib/queries'
 import { trainingKeys, createTrainingJob, cancelTrainingJob, resumeTrainingJob } from '@/lib/resources/training'
 import { useToast } from '@/components/ui/toast'
@@ -44,13 +44,14 @@ function useFailureHints(failure: JobFailure | null) {
   const err = failure?.display ?? null
   const errCode = failure?.raw instanceof ApiError ? failure.raw.code : null
   const hint = useMemo(() => (failure ? explainError(failure.raw) : null), [failure])
-  // Hub-sourced base versions must be pinned to storage before training — the
-  // backend's documented 409 swaps the generic error for the pin-first hint.
+  // An unstaged hub base whose upstream repo is dead is refused at submit with
+  // `training-lifecycle.UPSTREAM_MODEL_UNREACHABLE` (gh #198) — the hint keys on
+  // the wire code's leaf (namespace-agnostic matcher), pointing at re-import.
   return {
     err,
     errCode,
     isQuotaError: hint?.kind === 'quota',
-    isBaseNotStaged: hint?.action === 'pin-base-version',
+    isUpstreamUnreachable: typeof errCode === 'string' && isUpstreamUnreachableCode(errCode),
   }
 }
 
@@ -139,7 +140,7 @@ export function useJobActions() {
     submitErr: submitHints.err,
     submitErrCode: submitHints.errCode,
     submitIsQuotaError: submitHints.isQuotaError,
-    submitIsBaseNotStaged: submitHints.isBaseNotStaged,
+    submitIsUpstreamUnreachable: submitHints.isUpstreamUnreachable,
     confirmCancelId,
     setConfirmCancelId,
   }

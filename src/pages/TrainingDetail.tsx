@@ -47,7 +47,7 @@ export function TrainingDetail() {
   // cancel/resume run through the shared actions module — same mutations, OOM
   // hint and hint classification as the training list. The cancel confirm
   // dialog follows JobList's confirmCancelId flow.
-  const { cancel, resume, err, isQuotaError, isBaseNotStaged, confirmCancelId, setConfirmCancelId } = useJobActions()
+  const { cancel, resume, err, isQuotaError, isUpstreamUnreachable, confirmCancelId, setConfirmCancelId } = useJobActions()
 
   if (orgGuard.state !== 'ready')
     return (
@@ -339,7 +339,7 @@ export function TrainingDetail() {
           )}
           {err && (
             <BlueprintGridCell className="bg-enterprise-surface p-4">
-              <JobErrorHint err={err} isQuotaError={isQuotaError} isBaseNotStaged={isBaseNotStaged} baseModelId={job.baseModelId} />
+              <JobErrorHint err={err} isQuotaError={isQuotaError} isUpstreamUnreachable={isUpstreamUnreachable} baseModelId={job.baseModelId} />
             </BlueprintGridCell>
           )}
         </BlueprintGrid>

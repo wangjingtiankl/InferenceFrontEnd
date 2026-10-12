@@ -378,15 +378,17 @@ describe('hub import (ADR-0026)', () => {
     expect((na.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_PIN_NOT_APPLICABLE')
   })
 
-  it('unstaged hub versions 409 on training submit until pinned (pin-first hint code)', async () => {
+  it('an unstaged hub base trains without a pin (gh #198 — the node pulls weights from the live upstream)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
 
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'sft', gpuType: 'A100-80G', gpuCount: 1 },
+      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', gpuType: 'A100-80G', gpuCount: 1 },
     })
-    expect(t.res.statusCode).toBe(409)
-    expect((t.res.json() as { error: { code: string } }).error.code).toBe('training-lifecycle.BASE_VERSION_NOT_STAGED')
+    expect(t.res.statusCode).toBe(200)
+    const data = peelEnvelope<{ job: { state: string; baseVersionId: string } }>(t.res.json())
+    expect(data.job.state).toBe('queued')
+    expect(data.job.baseVersionId).toBe('ver_hubv2unpinned000000')
   })
 })

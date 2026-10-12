@@ -349,7 +349,7 @@
       "submit": "Import",
       "successTitle": "Model imported",
       "summaryStaged": "{{staged}} files staged · {{hub}} files still on the hub",
-      "weightsHint": "Weights stay on ModelScope — open the model and pin to storage before training.",
+      "weightsHint": "Weights stay on ModelScope — deploy and train pull them from the link; Pin to storage copies them into your bucket.",
       "openModel": "Open model",
       "failed": "Import failed",
       "failedTitle": "Import failed"
@@ -887,8 +887,8 @@
       "resumedTitle": "Job resumed",
       "resumeFailed": "Couldn't resume",
       "oomDesc": "Out of memory can't resume — start a new job",
-      "baseNotStaged": "Base version weights are still on ModelScope — pin to storage before submitting.",
-      "goPin": "Open model to pin"
+      "upstreamUnreachable": "The base model's ModelScope link is no longer reachable — re-import it from a live link before training.",
+      "goReimport": "Open model to re-import"
     },
     "methods": {
       "sft": "Supervised fine-tune",
@@ -1960,7 +1960,7 @@
       "title": "From weights to API, one loop.",
       "subtitle": "Every step visible in the console, every cost previewed before you order.",
       "s1Title": "Import a model",
-      "s1Desc": "Paste a ModelScope public-repo link to import — structure detected automatically; pin to storage before training, versions traceable anytime.",
+      "s1Desc": "Paste a ModelScope public-repo link to import — structure detected automatically; deploy and train straight from the link, versions traceable anytime.",
       "s2Title": "Detect & size",
       "s2Desc": "We detect VRAM needs and surface GPU options with cost previews.",
       "s3Title": "Deploy & call",
@@ -2034,7 +2034,7 @@
       "q6": "How is it priced?",
       "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥81/day — day/week/month/quarter, longer term at a lower unit rate, staging, cold start and storage included). Every cost is previewed before you confirm.",
       "q7": "My weights are on ModelScope — do I have to re-upload them?",
-      "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; pin the version to storage before training to copy them over, and nothing occupies your storage before that.",
+      "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; deploy and train pull them from the link, and nothing occupies your storage until you pin the version to copy the bytes over.",
       "verifyCompare": "Check the row-by-row comparison",
       "verifyDelivery": "See the private-deployment boundary",
       "verifyHow": "Walk the detection flow yourself",
