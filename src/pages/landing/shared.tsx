@@ -1,8 +1,10 @@
-// 跨 section 共享 — 卡面类、CTA 按钮类、复制用 curl 命令、注册归因回调。
-// 从 Landing.tsx 拆出（#37）。
+// 跨 section 共享 — 卡面类、CTA 按钮类、复制用 curl 命令、注册归因回调，
+// 以及 /calculator 的入口标记与滚动交接。从 Landing.tsx 拆出（#37）。
 
 import { useAuth } from '@/stores/auth'
 import { markAcquisitionEntry } from '@/lib/acquisition'
+import { reportFunnelStep, type FunnelStep } from '@/lib/report'
+import { SK } from '@/lib/storageKeys'
 
 // Hero 复制按钮与 CTA 段共用的同一条命令 —— 单一来源，避免两处漂移；
 // 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
@@ -38,3 +40,38 @@ export const closedCtaBtn =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white opacity-60'
 export const closedCtaBtnGhost =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text opacity-60'
+
+// 落地页 → /calculator 的入口标记（router state，随 <Link state> 进历史条目）。
+// 计算器页据此把顶部的「返回落地页」做成真回退（navigate(-1)）：走 traversal 才保住
+// 历史条目，走 push 就是新条目 + 页首。没有标记的来路（直链、新标签、书签）退回普通
+// <Link>，保住中键新开。新增入口必须带上它 —— 漏了不会报错，只会让返回静默退化。
+export const CALC_ENTRY_STATE = { from: 'landing' } as const
+
+// 滚动交接补上 traversal 缺的那一半：'/' 是懒挂载的，同文档回退时浏览器在骨架屏那一刻
+// 就复原了滚动（实测离开 4200 → 回来 942，被当时那份矮文档夹住，之后没有第二次机会），
+// 所以离开时自己记一笔，Landing 重新挂载时消费一次。记丢只是回到页首，不是坏路径。
+function rememberLandingScroll() {
+  window.sessionStorage.setItem(SK.landingScroll, String(Math.round(window.scrollY)))
+}
+
+/**
+ * 落地页 → /calculator 的入口点击处理器：记滚动位 + 上报这一步，两件事是一套动作、
+ * 不是两个可选项 —— 只做一半不会报错，只会静默丢掉返回位置或丢掉那条漏斗计数。
+ * 计数为什么必须在前端：落地页→计算器是客户端导航，不产生任何 HTTP 请求，访问日志
+ * 根本看不见这一步（口径与读法见 docs/landing-calculator.md §6）。
+ */
+export function onCalcEntryClick(step: FunnelStep) {
+  return () => {
+    rememberLandingScroll()
+    reportFunnelStep(step)
+  }
+}
+
+/** 读出并清掉（一次性）；无记录或记录为 0 时返回 null，调用方据此什么都不做。 */
+export function consumeLandingScroll(): number | null {
+  const raw = window.sessionStorage.getItem(SK.landingScroll)
+  if (raw === null) return null
+  window.sessionStorage.removeItem(SK.landingScroll)
+  const y = Number(raw)
+  return Number.isFinite(y) && y > 0 ? y : null
+}

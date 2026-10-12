@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { reservedPackagePriceCents } from './reservedPackages'
 import {
   CALC_ASSUMPTIONS,
   estimateMigration,
   estimateSelfHostCost,
+  monthlyComparison,
   recommendCapacity,
   RESIDENT_HOURS_TIER_CUTOFFS,
   type CalculatorInput,
@@ -104,5 +106,49 @@ describe('estimateMigration — heuristic legs by current stack', () => {
     }
     // 已经在公共 API 上 → 迁移最轻
     expect(estimateMigration('public-api').maxDays).toBeLessThan(estimateMigration('own-server').maxDays)
+  })
+})
+
+describe('monthlyComparison — the one derived surface behind /calculator and the landing hook', () => {
+  // 这组数同时是落地页算账钩子的示例输入（pricing.tsx:HOOK_EXAMPLE）与计算器页的默认值。
+  // 假设块一旦被改成落不出包档，钩子行会整行消失、倍数声称会失效 —— 这里钉住它。
+  it('the example input still lands on a buyable package with a multiple to show', () => {
+    const { rec, selfHost, packageCents, ratio } = monthlyComparison(base)
+    expect(rec.kind).toBe('package')
+    expect([rec.band, rec.cards, rec.tier]).toEqual(['48G', 1, 'day'])
+    expect(selfHost).not.toBeNull()
+    expect(packageCents).toBeDefined()
+    expect(ratio).not.toBeNull()
+    // 「自集约 N 倍」是对客声称，倍数 ≤ 1 即文案失真
+    expect(ratio!).toBeGreaterThan(1)
+  })
+
+  it('compares against the MONTH price even when the suggestion is a shorter pack', () => {
+    const { rec, selfHost, packageCents, ratio } = monthlyComparison(base)
+    expect(rec.tier).toBe('day') // 建议买包天（用不满长档）
+    // 但对照窗口固定为「同一个月」：分母是包月全含价，不是建议档价
+    expect(packageCents).toBe(reservedPackagePriceCents('48G', 1, 'month'))
+    expect(packageCents).not.toBe(rec.packagePriceCents)
+    expect(selfHost!.cashTotalCny).toBe(estimateSelfHostCost('48G', 1).cashTotalCny)
+    expect(ratio!).toBeCloseTo(selfHost!.cashTotalCny / (packageCents! / 100), 6)
+  })
+
+  it('yields no comparison when no capacity comes out, so the UI hides the claim', () => {
+    const evalFace = monthlyComparison({ ...base, dailyTokens: 500_000 })
+    expect(evalFace.rec.kind).toBe('eval-face')
+    expect(evalFace.selfHost).toBeNull()
+    expect(evalFace.packageCents).toBeUndefined()
+    expect(evalFace.ratio).toBeNull()
+
+    const sales = monthlyComparison({ ...base, paramsBand: '70B+', peakConcurrency: 40 })
+    expect(sales.rec.kind).toBe('sales')
+    expect(sales.selfHost).toBeNull()
+    expect(sales.ratio).toBeNull()
+  })
+
+  it('treats non-finite input as zero without leaking NaN into the multiple', () => {
+    const bad = monthlyComparison({ ...base, dailyTokens: Number.NaN, peakConcurrency: Number.NaN })
+    expect(bad.rec.kind).toBe('eval-face')
+    expect(bad.ratio).toBeNull()
   })
 })

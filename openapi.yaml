@@ -51,7 +51,7 @@ securitySchemes:
     type: http
     scheme: bearer
     bearerFormat: sk-*
-    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway.
+    description: Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway. The same header also carries a **demo credential** (gh #190): the `skdemo_*` token `POST /api/deployments/demo` returns, bound to the demo SUBJECT (the org, or the phone-verified user for a caller with no org) and metered by the demo quota instead of a wallet.
 
 components:
   parameters:
@@ -1348,6 +1348,34 @@ paths:
       # orgId can be in query OR body; body plan is canonical
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelId, versionId, name, plan], properties: { modelId: { type: string }, versionId: { type: string }, name: { type: string, maxLength: 200 }, plan: { $ref: "#/components/schemas/DeploymentPlan" }, idleTimeoutSeconds: { type: integer, default: 300 } } } } } }
       responses: { "201": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { description: "deployment-lifecycle.OPERATOR_ONLY — metered create is roster-gated (operator session required)" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/deployments/demo:
+    post:
+      tags: [Deployments]
+      summary: >-
+        ADR-0047 demo pull — name ANY ModelScope repo (`{ns}/{name}` or a
+        modelscope.cn URL). The platform imports it under the system org, buys
+        ONE card (decision 5) and marks the row as the demo surface, then
+        answers it — the caller addresses it on the /v1 surface with
+        `model` = the returned `name`. Tenant-facing by design (NOT
+        roster-gated): the per-identity demo quota and the platform's own
+        per-org caps are the bounds. Idempotent per repo — a second pull
+        answers the same row with `reused:true` (the pull is a cache, never a
+        per-caller copy, decision 6). The row is not `keep_warm`, so the idle
+        sweep reclaims its card; poll this route (state → `ready`, no timing
+        guarantee — decision 9) before calling.
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [source], properties: { source: { type: string, maxLength: 300, description: "A `{ns}/{name}` ModelScope repo id or a modelscope.cn model URL" } } } } } }
+      responses:
+        "200":
+          description: The platform-owned deployment to address by name (system org, billingMode=internal, keepWarm=false, one card), its normalized repoId, whether the cached row was reused, and the credential that calls it (a bearer bound to the demo subject — an org-less caller has no API key of its own)
+          content: { application/json: { schema: { type: object, required: [deployment, repoId, reused, credential], properties: { deployment: { $ref: "#/components/schemas/Deployment" }, repoId: { type: string }, reused: { type: boolean }, credential: { type: object, required: [endpoint, apiKey, expiresAt], properties: { endpoint: { type: string, description: "Base path the token is valid on (/api/v1)" }, apiKey: { type: string, description: "Authorization: Bearer <apiKey>" }, expiresAt: { type: string, format: date-time } } } } } } }
+        "400": { description: "hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id or a modelscope.cn URL" }
+        "404": { description: "hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link)" }
+        "409": { description: "deployment-lifecycle.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly" }
+        "422": { description: "gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model" }
+        "429": { description: "api-gateway.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills)" }
+        "502": { description: "hub-import.HUB_FETCH_FAILED — the hub could not be read (transient); retry the same pull" }
+
   /api/deployments/serverless:
     post:
       tags: [Deployments]
@@ -1819,15 +1847,12 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
 
   # ── Billing ──
-  # Framework @saaskit/module-billing surface (summarized) — console billing page calls these
-  # The subscription surface is RETIRED and UNMOUNTED (ADR-0036 decision 5: no
-  # subscription and no plan-level pricing basis; ADR-0038 replaces recurring
-  # collection with an auto-top-up mandate on the prepaid balance).
-  # `createRetiredBillingRouteOverrides` (src/modules/billing-reconcile)
-  # omits POST /billing/checkout, GET+PATCH /billing/subscription,
-  # POST /billing/cancel and GET /billing/plans at createServer mount time —
-  # they answer 404. /billing/topup, /billing/invoices and
-  # /billing/webhook/{provider} stay routed.
+  # Framework @saaskit/module-billing HTTP surface is ENTIRELY UNMOUNTED —
+  # SaasKit 2.2.0 `paymentsEnabled: false` (ADR-0036 decision 5: no
+  # subscription and no plan-level pricing basis; the reconcile sweep is
+  # authoritative, so the webhook callback route is dead too). Checkout /
+  # checkout-sessions / subscription / cancel / plans / invoices /
+  # /billing/webhook/{provider} all answer 404.
   /api/billing/topup:
     post:
       tags: [Billing]
@@ -1840,26 +1865,6 @@ paths:
         "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
         "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-  /api/billing/invoices:
-    get:
-      tags: [Billing]
-      summary: "Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total}"
-      parameters:
-        - { $ref: "#/components/parameters/OrgIdQuery" }
-        - { name: status, in: query, schema: { type: string }, description: "Provider invoice status filter" }
-        - { name: dateFrom, in: query, schema: { type: string, format: date-time } }
-        - { name: dateTo, in: query, schema: { type: string, format: date-time } }
-        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, default: 20, maximum: 100 } }
-      responses: { "200": { content: { application/json: { schema: { type: object, required: [invoices], properties: { invoices: { type: array, items: { $ref: "#/components/schemas/BillingInvoice" } } } } } } } }
-  /api/billing/webhook/{provider}:
-    post:
-      tags: [Billing]
-      summary: "Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific"
-      parameters:
-        - { name: provider, in: path, required: true, schema: { type: string }, description: "Wired provider key (mock | alipay | wechat_pay)" }
-      responses:
-        "200": { content: { application/json: { schema: { type: object, required: [received], properties: { received: { type: boolean, enum: [true] } } } } } }
   /api/billing/invoice-requests:
     post:
       tags: [Billing]
@@ -1960,7 +1965,7 @@ paths:
   /api/observability/client-events:
     post:
       tags: [Observability]
-      summary: "Console error beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
+      summary: "Console error + funnel beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId."
       requestBody:
         required: true
         content:
@@ -1971,7 +1976,7 @@ paths:
               properties:
                 eventId: { type: string, minLength: 1, maxLength: 64, not: { pattern: "^acq:" }, description: "Client-minted uuid — the dedup key. The reserved `acq:` platform namespace is refused (400): that prefix is the platform's own deterministic acquisition key on the shared UNIQUE event_id column, so a client id inside it would suppress an authoritative row." }
                 orgId: { type: string, format: uuid, description: "Self-reported org id — attribution only" }
-                eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error] }
+                eventKind: { type: string, enum: [window_error, unhandled_rejection, error_boundary, api_error, funnel_step], description: "The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts)." }
                 message: { type: string, maxLength: 2000 }
                 stack: { type: string, maxLength: 8000 }
                 path: { type: string, maxLength: 500 }
@@ -1989,7 +1994,7 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
 
   # ── Audit (gh #74 — tenant-facing read over audit_entries: framework domain
-  # events + mutation-audit rows; the packaged module mounts no read routes) ──
+  # events + mutation-audit rows; SaasKit 2.2.0 module-audit mounts it natively) ──
   /api/audit/entries:
     get:
       tags: [Audit]
@@ -1997,13 +2002,13 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/OrgIdQuery" }
         - { name: actorId, in: query, schema: { type: string }, description: "Exact actor match — a user id, or 'anonymous' for pre-session rows" }
-        - { name: action, in: query, schema: { type: string }, description: "Exact action ('POST /deployments', 'member.added', …)" }
-        - { name: actionPrefix, in: query, schema: { type: string }, description: "Literal action prefix ('POST /deployments' covers that route's mutations; 'member.' covers member events) — LIKE metacharacters are escaped" }
+        - { name: action, in: query, schema: { type: string }, description: "Exact action, or the 'family.*' prefix form ('member.*' covers member events)" }
         - { name: resourceType, in: query, schema: { type: string }, description: "Exact resource type ('deployments', 'member', 'org', …)" }
         - { name: resourceId, in: query, schema: { type: string }, description: "Exact resource id — the entity the row names" }
         - { name: after, in: query, schema: { type: string, format: date-time }, description: "Entries recorded at/after" }
         - { name: before, in: query, schema: { type: string, format: date-time }, description: "Entries recorded at/before" }
         - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: desc }, description: "ULID id sort — desc is newest first" }
         - { name: cursor, in: query, schema: { type: string }, description: "Last entry id of the previous page (keyset)" }
       responses:
         "200":
@@ -2016,6 +2021,7 @@ paths:
                   entries:
                     type: array
                     items: { $ref: "#/components/schemas/AuditEntry" }
+                  total: { type: integer, description: "Matching rows under the current filters" }
                   nextCursor: { type: string, nullable: true, description: "Pass back as ?cursor= for the next page; null when this page is the last" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2078,13 +2084,13 @@ paths:
                     required: [read]
                     properties: { read: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
-  # Product module `notifications-inbox` (composition/index.ts) — the inbox
-  # write surfaces the packaged hub does not mount. Same session+org scoping,
-  # same middleware chain as the hub routes.
+  # Inbox write surfaces — SaasKit 2.2.0 mounts them natively in the
+  # packaged hub (the product's notifications-inbox module is retired).
+  # Same session+org scoping, same middleware chain as the hub routes.
   /api/notifications/inbox/read-all:
     post:
       tags: [Notifications]
-      summary: "Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. No request body."
+      summary: "Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. Optional body {before: ISO-8601} limits the mark to notifications created before that instant."
       parameters:
         - { $ref: "#/components/parameters/OrgIdQuery" }
       responses:
@@ -2099,8 +2105,29 @@ paths:
                   success: { type: boolean, enum: [true] }
                   data:
                     type: object
-                    required: [marked]
-                    properties: { marked: { type: integer, description: "Notifications newly marked read (0 on an all-read inbox)" } }
+                    required: [read]
+                    properties: { read: { type: integer, description: "Notifications newly marked read (0 on an all-read inbox)" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/notifications/inbox/archive:
+    post:
+      tags: [Notifications]
+      summary: "Bulk-archive the session user's notifications in this org. Optional body {before: ISO-8601} limits the archive to notifications created before that instant."
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+      responses:
+        "200":
+          description: The number of notifications this call archived
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    required: [archived]
+                    properties: { archived: { type: integer, description: "Notifications newly archived" } }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/notifications/inbox/{notificationId}/archive:
     post:
@@ -2125,9 +2152,9 @@ paths:
                     properties: { archived: { type: boolean, enum: [true] } }
         "404": { description: "notifications.NOT_FOUND — nonexistent, or another user's notification (no existence leak)", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.NOT_FOUND", status: 404 } } } } }
   /api/notifications/preferences:
-    # Hub routes; PUT is overridden at mount (src/modules/notifications
-    # service.ts) with the gh #133 guard: billing-namespace event types are
-    # never user-disableable.
+    # Hub routes; the gh #133 guard is native in SaasKit 2.2.0 via
+    # `protectedEventTypes` (exact-match list — every billed event type is
+    # enumerated in composition): money notices are never user-disableable.
     get:
       tags: [Notifications]
       summary: "The session user's channel preferences — sparse matrix; absent rows mean the event binding's default channels apply. ?orgId= scopes to org-level rows; without it only global (org_id IS NULL) rows return."
@@ -2137,7 +2164,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
     put:
       tags: [Notifications]
-      summary: "Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a billing-namespace event type (`billing.*`, `contractSettlement.*`) is refused — money notices are never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed."
+      summary: "Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a protected money-notice event type is refused — the product's protectedEventTypes list (billing.subscription.updated, billing.inference.billed, billing.inference.cycle_closed, billing.training.billed, billing.storage.billed, contractSettlement.order.confirmed, contractSettlement.payment.received) is never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed."
       requestBody:
         required: true
         content:
@@ -2152,9 +2179,8 @@ paths:
                 enabled: { type: boolean }
       responses:
         "200": { content: { application/json: { schema: { type: object, required: [success, data], properties: { success: { type: boolean, enum: [true] }, data: { type: object, required: [saved], properties: { saved: { type: boolean, enum: [true] } } } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400": { description: "Zod validation, or notifications.PREFERENCE_PROTECTED — enabled:false on a protected money-notice event type", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.PREFERENCE_PROTECTED", status: 400 } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { description: "notifications.PREFERENCE_PROTECTED — enabled:false on a billing-namespace event type", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "notifications.PREFERENCE_PROTECTED", status: 403 } } } } }
 
   # ── Announcements (product module — platform broadcast board; the public
   # list is read by the landing page AND the console, the /admin surface is

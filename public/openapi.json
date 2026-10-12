@@ -141,7 +141,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sk-*",
-        "description": "Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway."
+        "description": "Org-scoped API key (POST /api-keys). Guards the POST /v1/* gateway. The same header also carries a **demo credential** (gh"
       }
     }
   },

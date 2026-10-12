@@ -19,6 +19,7 @@ const Register = lazy(() => import('@/pages/Register').then((m) => ({ default: m
 const PrivacyPage = lazy(() => import('@/pages/legal').then((m) => ({ default: m.PrivacyPage })))
 const TermsPage = lazy(() => import('@/pages/legal').then((m) => ({ default: m.TermsPage })))
 const Docs = lazy(() => import('@/pages/Docs').then((m) => ({ default: m.Docs })))
+const Calculator = lazy(() => import('@/pages/Calculator').then((m) => ({ default: m.Calculator })))
 const Dashboard = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })))
 const Models = lazy(() => import('@/pages/Models').then((m) => ({ default: m.Models })))
 const ModelDetail = lazy(() => import('@/pages/ModelDetail').then((m) => ({ default: m.ModelDetail })))
@@ -156,6 +157,7 @@ export function App() {
           <Route path="/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/docs" element={withSuspense(<Docs />)} />
+          <Route path="/calculator" element={withSuspense(<Calculator />)} />
           {/* 英文公开页 — 与 zh 公开页同组件，语言由 LocaleGate 按 URL 强制；
               文档头（og/hreflang）来自第二 HTML 入口 en/index.html */}
           <Route path="/en" element={withSuspense(<Landing />)} />
@@ -164,6 +166,7 @@ export function App() {
           <Route path="/en/privacy" element={withSuspense(<PrivacyPage />)} />
           <Route path="/en/terms" element={withSuspense(<TermsPage />)} />
           <Route path="/en/docs" element={withSuspense(<Docs />)} />
+          <Route path="/en/calculator" element={withSuspense(<Calculator />)} />
           <Route
             element={
               <Protected>

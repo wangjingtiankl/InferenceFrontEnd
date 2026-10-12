@@ -3,18 +3,42 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Users } from 'lucide-react'
+import { Calculator as CalculatorIcon, Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
+import { formatCnyWhole } from '@/lib/format'
+import { monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
 import { SectionHeader } from './chrome'
 import { HEAD_FONT } from './content'
-import { cardCls, primaryBtn, closedCtaBtn, useSignupCta } from './shared'
+import { cardCls, primaryBtn, closedCtaBtn, secondaryBtn, useSignupCta, CALC_ENTRY_STATE, onCalcEntryClick } from './shared'
+
+// 算账钩子的示例输入 —— 与 /calculator 的默认值同一组数，派生走同一个
+// monthlyComparison（公式不在这里重落一次）。窗口固定「月」，与 ratioNote 同口径。
+const HOOK_EXAMPLE: CalculatorInput = {
+  stack: 'cloud-gpu',
+  paramsBand: '7-13B',
+  dailyTokens: 2_000_000,
+  peakConcurrency: 8,
+}
+const hookExample = monthlyComparison(HOOK_EXAMPLE)
 
 // 价格：单卡 — ADR-0041 Track B（专属端点包时档位）
 export function PricingSection() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const { user, onSignupCta } = useSignupCta()
   const [tier, setTier] = useState<'day' | 'week' | 'month' | 'quarter'>('day')
+  // 钩子行只在示例确实落得出包档时出现（假设块被改成非包档即整行收起，不显示半个数）。
+  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
+  const { rec: hookRec, packageCents: hookMonthlyCents, ratio: hookRatio } = hookExample
+  const hookRow =
+    hookRec.band && hookRec.cards && hookMonthlyCents != null && hookRatio != null
+      ? {
+          cap: `${hookRec.band} · ${hookRec.cards} ${t('calculator.cardsUnit', { count: hookRec.cards })} · ${t('calculator.tier.month')}`,
+          price: yuan(hookMonthlyCents / 100),
+          ratio: hookRatio.toFixed(1),
+        }
+      : null
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
       <div className="landing-paper" aria-hidden="true" />
@@ -70,6 +94,39 @@ export function PricingSection() {
             ) : (
               <span aria-disabled="true" className={`${closedCtaBtn} mt-8 w-full`}>{t('landing.closedCta')}</span>
             )}
+          </div>
+
+          {/* 算账钩子 — 三行示例账 + 入口。明细、迁移工作量与口径折叠区都在 /calculator，
+              本页不再重复论证；数字来自 monthlyComparison，与计算器页同一派生面。 */}
+          <div className="rounded-control border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-surface text-enterprise-indigo">
+                <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.calcHook.caption')}</p>
+                {hookRow ? (
+                  <>
+                    <p className="mt-2 font-mono text-xs leading-5 text-enterprise-muted">
+                      {t('landing.pricing.calcHook.inputs')}{' '}
+                      <span aria-hidden="true" className="landing-chev">→</span>{' '}
+                      <span className="tabular-nums text-enterprise-text">
+                        {hookRow.cap} {hookRow.price}
+                      </span>
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('calculator.ratioNote', { x: hookRow.ratio })}</p>
+                  </>
+                ) : null}
+                <PublicLink
+                  to="/calculator"
+                  state={CALC_ENTRY_STATE}
+                  onClick={onCalcEntryClick('calculator_click_pricing')}
+                  className={`${secondaryBtn} mt-4`}
+                >
+                  {t('landing.pricing.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </PublicLink>
+              </div>
+            </div>
           </div>
         </div>
 

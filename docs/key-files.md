@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-10-09
-verified-against: 536dc3dc19bc98caaf0068d897f9c2b626dc56fa
+last-verified: 2026-10-12
+verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 ---
 
 # Key Files & Directories
@@ -17,7 +17,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/publicLocale.ts` | Public-surface URL/locale mapping — `PUBLIC_PATHS` + `/en` variants, `urlLocale` (`/en/*` forces `en` — the hreflang/OG premise), `toEnPath`/`toZhPath`, `localizedPublicPath`; consumed by App routes, `AuthGate`, `LanguageSwitch` (public switch = real navigation), `PublicLink` |
 | `index.html` + `en/index.html` | The two HTML entries sharing one SPA bundle — zh document at `/`, en document at `/en/` (English og/twitter head + hreflang pair; second Vite `input` + `en-entry-fallback` dev/preview middleware in `vite.config.ts`, `/en/` locations in `nginx.conf`). og:image sources: `public/brand/og-card{,-en}.html` → `public/og-card{,-en}.png` (1200×630 headless screenshots; copy = published hero verbatim per `docs/landing-copy.md`) |
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError` (carry `requestId`/`traceId` off `error.request_id` + `x-request-id`/`x-trace-id` response headers; 5xx/network failures auto-report via `lib/report`), `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` (spec-level event frames → `SSEEvent {event,data,id?}`) |
-| `src/lib/report.ts` | Error beacon → `POST /observability/client-events` (unauthenticated by design — never `apiFetch`): `sendBeacon`→fetch-keepalive fallback, 60s window 20-cap + session 50-cap + (kind,message,path) dedup, field truncation, `VITE_MOCK` no-op, `crypto.randomUUID` event ids; `installGlobalErrorReporters` wires window handlers once |
+| `src/lib/report.ts` | Client beacon → `POST /observability/client-events` (unauthenticated by design — never `apiFetch`): `sendBeacon`→fetch-keepalive fallback, field truncation, `VITE_MOCK` no-op, `crypto.randomUUID` event ids. Two budgets, never shared: error kinds (60s window 20-cap + session 50-cap + (kind,message,path) dedup) and `reportFunnelStep` (session 40-cap + 2s per-step dedup, no `orgId`/`message`/`stack` — see `docs/landing-calculator.md` §5); `installGlobalErrorReporters` wires window handlers once |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` only (standard `{data}`/`{success,data}` layers; no key-name guessing — keyed shapes are dug in `src/lib/resources/*`) |
 | `src/lib/resources/` | Thin per-resource modules owning URL+shape (`models`/`artifacts`/`deployments`/`sizing`/`gpu`/`training`/`datasets`/`evals`/`apiKeys`/`billing`/`contracts`/`acquisition`/`invoices`/`members`/`catalog`/`hubImport`/`observability`/`notifications`/`announcements`/`system` — enumerate from the directory, not from this row); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |

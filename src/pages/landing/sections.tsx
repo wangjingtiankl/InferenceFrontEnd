@@ -31,7 +31,7 @@ import { GPU_TIERS, VERSION_ROWS } from './content'
 import { cardCls } from './shared'
 
 // key = 内容键（i18n 后缀 landing.features.NN，语义固定，同时是 TILE_STRIPS 的查表键）。
-// 瓦片自身不再编号：版面序号只留在分节头（01–09）。
+// 瓦片自身不再编号：版面序号只留在分节头（01–08）。
 type Feature = { key: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 
 type CompareCellKind = 'good' | 'bad'
@@ -360,7 +360,7 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.delivery.eyebrow'))}
-          index="07"
+          index="06"
           title={String(t('landing.delivery.title'))}
           subtitle={String(t('landing.delivery.subtitle'))}
           align="left"

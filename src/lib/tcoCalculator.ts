@@ -1,4 +1,6 @@
-// 落地页「算账」计算器（GH #189）的纯计算层 —— 无 React、无网络、无副作用。
+// 「算账」计算器（GH #189）的纯计算层 —— 无 React、无网络、无副作用。消费方两处：
+// 公开页 /calculator（src/pages/Calculator.tsx）与落地页 #pricing 的三行示例账钩子
+// （src/pages/landing/pricing.tsx），两者都只经由 `monthlyComparison` 取数。
 //
 // 三条输出：
 //   1. 容量建议：参数量 → 卡带宽 + 卡数，日均 token → 端点常驻小时/天 → 时长档；
@@ -145,7 +147,7 @@ function tierForResidentHours(hours: number): ReservedTier {
 }
 
 export interface SelfHostLine {
-  /** i18n key 后缀（`landing.calc.sh.*` / `landing.calc.shDetail.*`）。 */
+  /** i18n key 后缀（`calculator.sh.*` / `calculator.shDetail.*`）。 */
   key: string
   cny: number
   /** true = 已含在别的行里（如闲置浪费含在 GPU 月租内），不参与合计。 */
@@ -190,8 +192,37 @@ export function estimateSelfHostCost(band: PackageBand, cards: PackageCards): Se
   }
 }
 
+export interface MonthlyComparison {
+  rec: CapacityRecommendation
+  /** 同容量自建估算；出不了包档（评估面 / 超自助容量）时为 null。 */
+  selfHost: SelfHostEstimate | null
+  /** 同容量包月全含价（CNY 分）。 */
+  packageCents: number | undefined
+  /** 自建现金合计 ÷ 包月价 —— 结论句里的那个倍数。 */
+  ratio: number | null
+}
+
+/**
+ * 同容量月成本对照：计算器页与落地页钩子的**唯一派生面** —— 两处要显示同一个倍数，
+ * 公式因此只在这里落一次（口径仍全在 `CALC_ASSUMPTIONS`）。
+ * 注意窗口固定为「月」：`rec.tier` 可能是包天/包周，对照分母始终是包月价，
+ * 与 `ratioNote` 那句「同容量、同一个月」一致。
+ */
+export function monthlyComparison(input: CalculatorInput): MonthlyComparison {
+  const rec = recommendCapacity(input)
+  if (!rec.band || !rec.cards) return { rec, selfHost: null, packageCents: rec.packagePriceCents, ratio: null }
+  const selfHost = estimateSelfHostCost(rec.band, rec.cards)
+  const packageCents = reservedPackagePriceCents(rec.band, rec.cards, 'month')
+  return {
+    rec,
+    selfHost,
+    packageCents,
+    ratio: packageCents === undefined ? null : selfHost.cashTotalCny / (packageCents / 100),
+  }
+}
+
 export interface MigrationLeg {
-  /** i18n key 后缀（`landing.calc.mig.*`）。 */
+  /** i18n key 后缀（`calculator.mig.*`）。 */
   key: string
   minDays: number
   maxDays: number

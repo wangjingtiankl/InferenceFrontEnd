@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Menu, X } from 'lucide-react'
@@ -15,16 +15,16 @@ import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { announcementsKeys, announcementTitle, announcementBody, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { ScrollProgress, SectionRail } from './landing/chrome'
-import { useSignupCta } from './landing/shared'
+import { consumeLandingScroll, useSignupCta } from './landing/shared'
 import { HeroSection } from './landing/hero'
 import { ProofSection, HowSection, FeaturesSection, CompareSection, DeliverySection } from './landing/sections'
 import { PricingSection } from './landing/pricing'
-import { CalculatorSection } from './landing/calculator'
 import { FaqSection } from './landing/faq'
 import { CtaSection } from './landing/cta'
 
 export function Landing() {
   const { t, i18n } = useTranslation()
+  const navigationType = useNavigationType()
   const { refresh } = useAuth()
   const { user, onSignupCta } = useSignupCta()
   const [demoOpen, setDemoOpen] = useState(false)
@@ -60,6 +60,15 @@ export function Landing() {
     captureReferralCode(window.location.search)
   }, [refresh])
 
+  // 从 /calculator 真回退（POP）回来时恢复离开时的滚动位：浏览器自己的 traversal 恢复只对着
+  // lazy 路由的骨架屏算偏移（实测 4200 被夹成 942），所以偏移由入口点击时记下、这里读一次。
+  // PUSH 到 '/' 只清不跳 —— 页脚/Logo 那种「回落地页」要的是页首，别让陈旧偏移劫持它。
+  useEffect(() => {
+    const y = consumeLandingScroll()
+    if (y === null || navigationType !== 'POP') return
+    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }))
+  }, [navigationType])
+
   const closeAnnouncement = () => {
     const key = topAnnouncement?.id ?? 'static'
     setDismissedAnnouncement(key)
@@ -74,7 +83,8 @@ export function Landing() {
     ? dismissedAnnouncement !== topAnnouncement.id
     : dismissedAnnouncement !== 'static'
 
-  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–09）
+  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）。「算账」计算器
+  // 已升级为独立公开页 /calculator，不占本页图号。
   const railSections = useMemo(
     () => [
       { id: 'proof', index: '01', label: String(t('landing.proof.title')) },
@@ -82,10 +92,9 @@ export function Landing() {
       { id: 'features', index: '03', label: String(t('landing.features.title')) },
       { id: 'compare', index: '04', label: String(t('landing.compare.title')) },
       { id: 'pricing', index: '05', label: String(t('landing.pricing.title')) },
-      { id: 'calculator', index: '06', label: String(t('landing.calc.title')) },
-      { id: 'delivery', index: '07', label: String(t('landing.delivery.title')) },
-      { id: 'faq', index: '08', label: String(t('landing.faq.title')) },
-      { id: 'cta', index: '09', label: String(t('landing.cta.title')) },
+      { id: 'delivery', index: '06', label: String(t('landing.delivery.title')) },
+      { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
+      { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
     ],
     [t],
   )
@@ -193,7 +202,7 @@ export function Landing() {
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </nav>
-          {/* 滚动进度线 — 贴 nav 底边，9 个分节的长页给个“读到哪了” */}
+          {/* 滚动进度线 — 贴 nav 底边，8 个分节的长页给个“读到哪了” */}
           <ScrollProgress />
         </header>
         {mobileNavOpen ? (
@@ -224,7 +233,6 @@ export function Landing() {
         <FeaturesSection />
         <CompareSection />
         <PricingSection />
-        <CalculatorSection onOpenContact={() => setContactOpen(true)} />
         <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <FaqSection onOpenContact={() => setContactOpen(true)} />
         <CtaSection onOpenContact={() => setContactOpen(true)} />

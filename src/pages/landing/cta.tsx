@@ -36,7 +36,7 @@ export function CtaSection({ onOpenContact }: { onOpenContact: () => void }) {
       <div className="mx-auto max-w-[760px] text-center">
         <SectionHeader
           eyebrow={String(t('landing.cta.hosted'))}
-          index="09"
+          index="08"
           title={String(t('landing.cta.title'))}
           subtitle={String(t('landing.cta.subtitle'))}
           tone="accent"

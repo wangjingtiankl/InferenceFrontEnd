@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-11
-verified-against: 08582a57c05b140c2522bd97e5f141b79bb27e09
+verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 ---
 
 # Landing copy policy
@@ -37,7 +37,7 @@ verified-against: 08582a57c05b140c2522bd97e5f141b79bb27e09
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 闲置+运维已并成一行（成本量化归计算器，副标题末句指路）；运维/闲置/组织隔离控制台可核，私有化与验收为合同承诺 |
 | faq | 接入前必读（边界诚实） | a2 的三段 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl |
-| 证明位 → 用例位 | 这些事做得到：六条**具体** use case（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 包月起价行（`landing.proof.priceFrom`，数值 = 24G 包月 ¥1,759.68 取整，链到 `#calculator`） |
+| 证明位 → 用例位 | 这些事做得到：六条**具体** use case（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 包月起价行（`landing.proof.priceFrom`，数值 = 24G 包月 ¥1,759.68 取整，链到公开页 `/calculator`） |
 
 ## 2. 声称必须与计费口径一致
 
@@ -48,7 +48,7 @@ verified-against: 08582a57c05b140c2522bd97e5f141b79bb27e09
 
 已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺；Track B 期内常驻保温，用户侧不存在「端点空闲归零」。**按 token 计费的口号（「按 token 计费，不用不花钱」）随 Track A 于 ADR-0046 一并退役**——landing 现只讲专属端点包时一价。**任何价格或计费类声称，先在上列来源找到依据再写。**
 
-**算账节（gh #189，2026-10-10）**：`#calculator` 的对照只有两列 ——「自建」与「我们」。**不出现任何第三方的产品名或单价表**（竞品只做功能与定位的定性对比）。自建侧六项全是读者可复算的行业口径（主流 GPU 云同档按需月租、0.25 FTE、人日单价），不是我们的内部成本；内部卡时费率与 source 成本仍是 operator-only，绝不入前端，档位窗口秒数与乘数也不进 bundle（价 ÷ 窗口 ÷ 乘数可反推 source 成本）。结论句固定在「差额在运维人力与闲置卡时」，**不得改写为「最便宜」或任何竞品比价**。细节与两处待裁定项（档位映射规则、自建六项基准）：`docs/landing-calculator.md`。
+**算账页（gh #189，2026-10-10 作落地页 06 节落地；2026-10-11 拆为独立公开页 `/calculator`，落地页只留 `#pricing` 卡内的三行示例账 + 入口，两处数字同源于 `monthlyComparison`）**：页上的对照只有两列 ——「自建」与「我们」。**不出现任何第三方的产品名或单价表**（竞品只做功能与定位的定性对比）。自建侧六项全是读者可复算的行业口径（主流 GPU 云同档按需月租、0.25 FTE、人日单价），不是我们的内部成本；内部卡时费率与 source 成本仍是 operator-only，绝不入前端，档位窗口秒数与乘数也不进 bundle（价 ÷ 窗口 ÷ 乘数可反推 source 成本）。结论句固定在「差额在运维人力与闲置卡时」，**不得改写为「最便宜」或任何竞品比价**。细节与两处待裁定项（档位映射规则、自建六项基准）：`docs/landing-calculator.md`。
 
 ## 3. 押金门控赠送（ADR-0042；无条件注册赠额已于 2026-09-30 退休）
 

@@ -1,16 +1,18 @@
 // Client-event beacon tests — reportClientEvent / reportError /
-// installGlobalErrorReporters with a stubbed global fetch (the beacon IS
-// transport code; no server, no page mount).
+// reportFunnelStep / installGlobalErrorReporters with a stubbed global fetch
+// (the beacon IS transport code; no server, no page mount).
 // Asserts: payload shape + orgId sourcing, same-(kind+message) dedup,
 // the per-window cap, non-uuid orgId dropping, never-throws on transport
-// failure, the global listeners, and apiFetch's correlation-id capture
-// (x-request-id body/header + x-trace-id onto ApiError).
+// failure, the global listeners, apiFetch's correlation-id capture
+// (x-request-id body/header + x-trace-id onto ApiError), and the funnel
+// kind's own budget + anonymity.
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
 import {
   reportClientEvent,
   reportError,
+  reportFunnelStep,
   installGlobalErrorReporters,
   resetClientEventThrottleForTest,
 } from '@/lib/report'
@@ -72,6 +74,11 @@ describe('reportClientEvent', () => {
     expect(body.orgId).toBe(ORG)
     expect(body.path).toBe('/')
     expect(body.occurredAtMs).toBeTypeOf('number')
+    // The wire name is appVersion (analytics_client_events.app_version); the
+    // ingest schema has no buildId key and zod drops unknown fields, so the
+    // wrong name stored nothing at all — silently, for every report.
+    expect(body.appVersion).toBeTypeOf('string')
+    expect(body.buildId).toBeUndefined()
 
     // keepalive + no credentials — the beacon survives unload and never
     // rides the session cookie.
@@ -321,5 +328,84 @@ describe('wire errors never beacon response text', () => {
     const body = beaconCalls(fetchMock)[0] as Record<string, unknown>
     expect(body.message).toBe('Error: render blew up')
     expect(typeof body.stack).toBe('string')
+  })
+})
+
+describe('reportFunnelStep', () => {
+  it('lands the step anonymously — label in extra.step, no orgId', () => {
+    // A visitor may well have a stale org in storage (logged in, opened the
+    // landing page): the funnel measures anonymous traffic, so bolting that
+    // self-reported tenant onto a marketing beacon must stay deliberate.
+    localStorage.setItem(ACTIVE_ORG_KEY, ORG)
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    reportFunnelStep('calculator_view')
+    const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]!.eventKind).toBe('funnel_step')
+    expect((bodies[0]!.extra as Record<string, unknown>).step).toBe('calculator_view')
+    expect(bodies[0]!.orgId).toBeUndefined()
+    expect(bodies[0]!.message).toBeUndefined()
+    expect(bodies[0]!.path).toBe('/')
+    expect(bodies[0]!.eventId).toBeTruthy()
+  })
+
+  it('collapses the same step inside the dedupe window but keeps distinct steps', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    // StrictMode double-invokes the mount effect in dev; a dev artifact must
+    // not land as a second real view.
+    reportFunnelStep('calculator_view')
+    reportFunnelStep('calculator_view')
+    reportFunnelStep('calculator_click_pricing')
+    const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
+    expect(bodies).toHaveLength(2)
+    expect(bodies.map((b) => (b.extra as Record<string, unknown>).step)).toEqual([
+      'calculator_view',
+      'calculator_click_pricing',
+    ])
+
+    // A genuine re-entry after the window counts again.
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(Date.now() + 3_000)
+      reportFunnelStep('calculator_view')
+      expect(beaconCalls(fetchMock)).toHaveLength(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a saturated error budget still leaves the funnel counting', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    // A crash loop that saturates the per-window error cap…
+    for (let i = 0; i < 25; i++) {
+      reportClientEvent({ eventKind: 'window_error', message: `boom-${i}` })
+    }
+    expect(beaconCalls(fetchMock)).toHaveLength(20)
+    // …still lands: a page view is ordinary traffic, not a defect storm.
+    reportFunnelStep('calculator_view')
+    expect(beaconCalls(fetchMock)).toHaveLength(21)
+  })
+
+  it('funnel steps never starve error reports', () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    reportFunnelStep('calculator_view')
+    reportFunnelStep('calculator_click_pricing')
+    reportFunnelStep('calculator_click_uses')
+    reportClientEvent({ eventKind: 'api_error', message: 'after funnel' })
+    const bodies = beaconCalls(fetchMock) as Record<string, unknown>[]
+    expect(bodies).toHaveLength(4)
+    expect(bodies[3]!.eventKind).toBe('api_error')
+  })
+
+  it('is a no-op under VITE_MOCK — a demo session is not a data point', () => {
+    vi.stubEnv('VITE_MOCK', 'true')
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    reportFunnelStep('calculator_view')
+    expect(beaconCalls(fetchMock)).toHaveLength(0)
   })
 })

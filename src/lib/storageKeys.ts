@@ -34,6 +34,10 @@ export const SK = {
    *  real id, so the old shape fails open to "show" — no migration needed
    *  for a session-scoped key). */
   landingAnnouncementClosed: `${NS}landing-announcement`,
+  /** sessionStorage — scroll offset on `/` when leaving for `/calculator`, consumed
+   *  once by Landing on remount (the browser's own traversal restore lands on the
+   *  lazy route's skeleton and gets clamped there). Self-clearing, session-scoped. */
+  landingScroll: `${NS}landing-scroll`,
   /** localStorage — id of the pinned announcement the user dismissed from
    *  the console banner; a NEW pinned announcement reappears (its id never
    *  matches the stored one). Prefs class — survives account switch. */

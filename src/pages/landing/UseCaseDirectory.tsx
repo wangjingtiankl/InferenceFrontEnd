@@ -3,8 +3,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PublicLink } from '@/components/PublicLink'
 import { USE_CASES } from './content'
-import { cardCls } from './shared'
+import { cardCls, CALC_ENTRY_STATE, onCalcEntryClick } from './shared'
 
 // 用例目录（#proof）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期
 export const UC_ROTATE_MS = 5000
@@ -163,7 +164,16 @@ export function UseCaseDirectory() {
             </div>
           </div>
           <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.proof.${uc.footKey}`)}</p>
-          <p className="mt-2 font-mono text-xs text-enterprise-subtle">{t('landing.proof.priceFrom')} — <a href="#calculator" className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.proof.priceFromLink')} →</a></p>
+          <p className="mt-2 font-mono text-xs text-enterprise-subtle">{t('landing.proof.priceFrom')} —{' '}
+            <PublicLink
+              to="/calculator"
+              state={CALC_ENTRY_STATE}
+              onClick={onCalcEntryClick('calculator_click_uses')}
+              className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('landing.proof.priceFromLink')} →
+            </PublicLink>
+          </p>
         </div>
       </div>
     </div>

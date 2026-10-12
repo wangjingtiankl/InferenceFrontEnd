@@ -2,22 +2,34 @@
 doc-type: decision-record
 status: landed — 数值是候选口径（GH #189 裁定：先落可用值，后续打磨）；打磨面 = 下面两节的常数块
 paths-scope: frontend
-last-verified: 2026-10-10
-verified-against: 551284c99e52980e9a50b78df5e01ed1594c9b8a
+last-verified: 2026-10-12
+verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 ---
 
-# 落地页「算账」计算器（GH #189）
+# 「算账」计算器 `/calculator`（GH #189）
 
 GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获客资产」的落点。
 产品仓 issue：[GH #189](https://github.com/wangjingtiankl/InferenceAndTrain/issues/189)。
 
 ## 0. 形态与纪律
 
-- **落位**：落地页新节 `#calculator`（图号 06，紧接 `#pricing`）。原文案与结构见
-  `src/pages/Landing.tsx`、`src/pages/landing/calculator.tsx`。
-- **公开且无 API**：四个输入全部在浏览器里算，不调任何端点、不上报。原因是控制面两个
-  价格端点都挂 `requireUser`（`POST /api/sizing/quote`、`GET /api/deployments/reserved/packages`），
+- **落位**：独立公开页 `/calculator`（英文 `/en/calculator`，同一组件、语言由 URL 决定），
+  不再占落地页图号。落地页只留两个入口：`#pricing` 卡内的三行示例账 + 「打开算账计算器」
+  （`src/pages/landing/pricing.tsx:HOOK_EXAMPLE`），以及用例目录起价行的「算你的配置」
+  （`UseCaseDirectory`）。页面与 chrome 见 `src/pages/Calculator.tsx`。
+  钩子与页面共用同一个派生面 `monthlyComparison`（`src/lib/tcoCalculator.ts`）：公式只落
+  一次，两处显示的倍数与价格必然同口径、同取整（`formatCnyWhole`）。
+- **返回落地页**：页顶的「‹ 返回落地页」在带 `CALC_ENTRY_STATE`（`landing/shared.tsx`）的入口
+  进来时是真回退（`navigate(-1)`，历史偏移还在）；直链/新标签打开时退回普通 `<a href="/">`，
+  保住中键新开。同文档回退时浏览器只对着懒挂载的骨架屏复原滚动（实测离开 4200 → 回来 942），
+  所以入口 `onClick` 把偏移写进 `SK.landingScroll`（sessionStorage，一次性），`Landing` 重挂载时
+  消费一次。漏标记/漏 `onClick` 不报错，只会静默回到页首 —— 由 `calculator-surface.test.ts` 钉住。
+- **公开且无业务 API**：四个输入全部在浏览器里算，不取数，**页面上每个数字都不经网络**。
+  原因是控制面两个价格端点都挂 `requireUser`（`POST /api/sizing/quote`、`GET /api/deployments/reserved/packages`），
   未登录的获客面调不到；包价因此**静态内置**在 `src/lib/reservedPackages.ts`。
+  允许的控制面调用只有两类，且都不参与任何数字：会话探测（与 `Landing.tsx` 同款 `refresh()`，
+  只用来决定页顶 CTA 是「注册」还是「控制台」），以及匿名漏斗信标（§5 —— 只写不读、
+  不计费、不含数字与身份的一次点击一行）。这条纪律由 `src/pages/calculator-surface.test.ts` 钉住。
 - **禁止竞品单价对比**：本节的对照只有两列 —— 「自建」与「我们」。不出现任何第三方的
   产品名或单价表；自建侧的 GPU 月租只以「主流 GPU 云同档按需月租」的区间点值出现。
 - **成本只作佐证**：结论句落在「省心 / 全流程」（迁移工作量 + 全含价），不落在「最便宜」。
@@ -84,7 +96,7 @@ token/s，假设值）。再按「越接近常驻，越该买长档（单价最�
 ## 3. 打磨面 B —— 自建六项基准（候选口径）
 
 `estimateSelfHostCost`，按「同容量、一个月」。每一项的口径与来源都印在页面上
-（`landing.calc.shDetail.*`），读者可复算。
+（`calculator.shDetail.*`），读者可复算。
 
 | 项 | 口径（假设） | 来源性质 |
 |---|---|---|
@@ -99,7 +111,7 @@ token/s，假设值）。再按「越接近常驻，越该买长档（单价最�
 闲置卡时」，并把脚注钉死为「用来说明自己拼链路的总成本，不是与第三方单品单价的对比」。
 
 **打磨方式**：六个基准值与口径收在 `CALC_ASSUMPTIONS.rentCnyPerCardMonth` 等常数里，
-改值即改文案（每项口径都由 `landing.calc.shDetail.*` 插值渲染）。基准是**对客可读的行业
+改值即改文案（每项口径都由 `calculator.shDetail.*` 插值渲染）。基准是**对客可读的行业
 口径**，不是内部成本（内部成本是 operator-only，见产品仓 `docs/product.md` §O1）。
 
 ## 4. 已定：worked example（验收锚点）
@@ -112,10 +124,82 @@ GH #189 done-when 要求「一个 worked example 复现 §3a 的 Track B 档位�
 - 计算器自查例：7–13B / 2,000,000 token/天 / 并发 8 → **48G · 1 卡 · 包天 = ¥171.08**
   （断言在 `src/lib/tcoCalculator.test.ts`）。
 
-## 5. 复核
+## 5. 埋点与口径
+
+**为什么不是访问日志**：落地页 → 计算器是 SPA 客户端导航，不产生 HTTP 请求。nginx / access log
+里只有「文档加载」那一条（直链、刷新、首次进入），站内的入口点击在里面根本不存在 —— 而这正是
+要量的那一半。唯一的真相只能在浏览器里发，因此复用**已公开、已匿名**的信标
+`POST /api/observability/client-events`（`src/lib/report.ts:reportFunnelStep`）。
+
+**三个点位**（`event_kind='funnel_step'`，标签在 `extra->>'step'`）：
+
+| step | 触发处 | 含义 |
+|---|---|---|
+| `calculator_click_pricing` | `src/pages/landing/pricing.tsx` 入口 `onClick` | 定价卡「打开算账计算器」被点 |
+| `calculator_click_uses` | `src/pages/landing/UseCaseDirectory.tsx` 入口 `onClick` | 用例目录「算你的配置」被点 |
+| `calculator_view` | `src/pages/Calculator.tsx` 挂载 effect | 页面真被打开（StrictMode 双跑由 2 s 同 step 去重吞掉） |
+
+前两个与滚动交接共用同一个 `onClick`（`landing/shared.tsx:onCalcEntryClick`）—— 一个动作两半，
+不会一个改了这个忘了那个。标记缺失不报错，`calculator-surface.test.ts` 按文件数钉死。
+
+**行的形态**：只写不读，不含数字也不含身份。落库列 = `event_kind`、`extra->>'step'`、`path`、
+`user_agent`、`app_version`（build id）、`event_id`（客户端 uuid，幂等键）、`occurred_at` /
+`received_at`。`org_id`、`message`、`stack`、`request_id`、`trace_id` 一律 NULL —— 匿名获客面没有
+会话可归因。`channel`/`source` 也不写：那两列属于 acquisition 归因面（ADR-0037），`acq:` 前缀在
+信标入口被拒，这里不去蹭。（传输层面的既有性质，别误读成「请求不带 cookie」：`sendBeacon` 路径按
+规范是 credentials include，同源会带 `session` cookie，只有 fetch 兜底显式 `credentials:'omit'`。
+这个路由不读会话，改的也只是**落库字段**——没有 orgId，也就没有可 join 的身份。）
+
+**词表怎么钉**：合法 step 的唯一裁定在产品仓 analytics 模块（`FUNNEL_STEPS`）；入口对
+`event_kind='funnel_step'` 且 step 不在表内的一律 **400**。规则放在路由 handler 而不是 schema，是因为
+`clientEventFactSchema` 必须是 plain object schema（产品仓 observability 模块对它 `.omit({ kind: true })`，
+`.refine()` 出来的 ZodEffects 没有 `.omit()`）。前端自己抄一份 `FUNNEL_STEPS`，`eventKind` 由
+`EVENT_KIND_PARITY`（`AssertEqual` 对生成的 openapi 类型）钉住 —— 后端 enum 一动，`pnpm typecheck` 即红。
+
+**预算与错误上报双向隔离**：漏斗走独立预算（会话 40 条、同 step 2 s 去重），不吃错误预算
+（60 s 窗口 20 / 会话 50），也不被它挤。两个方向各一条断言（`src/lib/report.test.ts`）：崩溃风暴
+吞不掉获客数据，刷 step 也压不掉错误上报。
+
+**怎么读**（计数一律用服务端 `received_at`，别信客户端时钟）：
+
+```sql
+SELECT extra->>'step' AS step, date_trunc('day', received_at) AS d, count(*)
+  FROM analytics_client_events
+ WHERE event_kind = 'funnel_step'
+ GROUP BY 1, 2 ORDER BY 2 DESC, 1;
+```
+
+- 浏览量 = `calculator_view`；点击量 = 两个 `calculator_click_*` 之和，分入口看 step。
+- **点击 → 浏览比应当 ≈ 1**。明显低于 1 有两种解释：入口在曝光但没人点进来（改文案），或直链/
+  收藏夹占比高（那 `view` 里混着非漏斗流量，比更要往下修）。先用访问日志的 `/calculator` 文档加载数
+  把直链那部分扣掉，再下结论。
+- **是事件数，不是 UV**：行里没有可去重身份，`count(distinct …)` 无对应列。要 UV 就得引入 cookie
+  或访客 id —— 本页不做，这是口径的一部分，不是待补的洞。
+- **转化不能 join**：漏斗行 `org_id` 为 NULL，注册（`business_funnel` 的 `signup`，域事件派生，
+  不是本页发的）与充值走 acquisition 面，两套行没有公共键。「计算器 → 注册」只能读同期两条曲线的
+  同向变化，**不能**声称跟住了同一个人的路径。
+- 版本对照用 `app_version`（= build id）分段，比按时间猜发版点准。
+  ⚠️ 这个字段此前一直为空：前端发的键叫 `buildId`，ingest schema 里没有它，zod 丢弃未知字段 ——
+  2026-10-12 改成 `appVersion`（`src/lib/report.ts:reportBase`），此后才有数据。
+
+**拆分门槛**（承接 GH #189 的裁定「先只做 calculator，量完再决定」）。满 30 天且累计
+`calculator_view` ≥ 500 之后复评，**三条同时满足**才动手拆下一节：
+
+1. `calculator_view` 达到落地页文档加载数（访问日志的 `/` + `/en/`）的 1/3 以上 —— 说明这确实是
+   一个页面，而不是落地页的一个附属动作；
+2. 落地页在去掉该节后有可感的减负（首屏重量或滚动深度指标变化），否则拆了只是把断点搬远；
+3. 拆出的那节自带入口点击点位（新 step 进 `FUNNEL_STEPS`），否则拆完等于瞎。
+
+只满足 1：把 §0 的入口做得更显眼，不拆。都不满足：瓶颈不在页面重量，停止拆页。
+
+**本地默认静默**：`.env` 的 `VITE_MOCK="true"` 让整个 `src/lib/report.ts` no-op（信标打给真实控制面，
+mock 里没有对应处理）。要在浏览器里看到真上报，得 `VITE_MOCK=false` 起 dev server，
+后端前置见 `docs/deploy.md` §7。
+
+## 6. 复核
 
 ```bash
-pnpm typecheck && npx vitest run src/lib/reservedPackages.test.ts src/lib/tcoCalculator.test.ts
+pnpm typecheck && npx vitest run src/lib/reservedPackages.test.ts src/lib/tcoCalculator.test.ts src/pages/calculator-surface.test.ts src/lib/report.test.ts
 pnpm check:tokens && pnpm lint
 ```
 

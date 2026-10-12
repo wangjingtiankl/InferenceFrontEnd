@@ -2007,88 +2007,8 @@
       "tierNote": "档位价随 GPU 档位上浮 · 期内端点常驻保温 · 到期前可续费",
       "pricingTitle": "价格",
       "title": "花之前，先看到价格。",
-      "subtitle": "按时长包一个专属端点——下单前都可预览。"
-    },
-    "calc": {
-      "eyebrow": "算账",
-      "title": "自己拼这条路，要花多少？",
-      "subtitle": "填四个数，看到两件事：同容量的专属端点包价，和你自己拼链路的月成本。计算全部在浏览器里完成。",
-      "inputsTitle": "你的现状",
-      "stackLabel": "你现在怎么跑",
-      "stack": {
-        "public-api": "调公共 API（按量付费）",
-        "cloud-gpu": "云上自建 GPU",
-        "own-server": "自有 / 托管服务器",
-        "none": "还没上线"
-      },
-      "paramsLabel": "参数量",
-      "paramsOpt": {
-        "p7": "≤ 7B",
-        "p13": "7–13B",
-        "p30": "13–30B",
-        "p70": "30–70B",
-        "p70p": "70B 以上"
-      },
-      "tokensLabel": "日均 token 用量",
-      "tokensHint": "一天里所有请求的输入 + 输出 token 合计",
-      "concurrencyLabel": "峰值并发",
-      "concurrencyHint": "同时在跑的请求数（不是一天的请求总数）",
-      "privacy": "不采集、不上传——计算全在你的浏览器里。",
-      "resTitle": "我们的容量档",
-      "priceLabel": "该档全含价",
-      "priceNote": "整窗计价：上架、冷启动、存储与期内保温全含，到期前可续。",
-      "bandLabel": "卡带宽",
-      "weightLabel": "权重占用",
-      "residentLabel": "常驻需求",
-      "perDay": "天",
-      "cardsUnit_one": "卡",
-      "cardsUnit_other": "卡",
-      "burstLabel": "同容量逐日买包天档 × 30 天：",
-      "saveLabel": "长档摊薄差",
-      "evalTitle": "这个量级先别包端点。",
-      "evalBody": "你的用量还撑不满一个常驻端点——走评估面更划算：限流准入、无需上传、可自选任意 ModelScope 链接，超配额即拒。",
-      "salesTitle": "这个规模超出自助容量。",
-      "salesBody": "按上面的卡数，自助的专属端点档位不够用——走私有化许可或直接联系我们报价。",
-      "salesCta": "联系我们",
-      "migTitle": "迁移工作量",
-      "mig": {
-        "wire": "接入改造（端点与密钥）",
-        "weights": "权重与数据迁移",
-        "accept": "验收回归"
-      },
-      "migTotal": "合计",
-      "manDay": "人日",
-      "shTitle": "自建（同容量，一个月）",
-      "shTotalLabel": "自建现金合计",
-      "oursLabel": "我们（同容量包月）",
-      "differenceLabel": "每月差额",
-      "breakdownTitle": "明细与口径",
-      "sh": {
-        "rent": "GPU 月租",
-        "labor": "运维人力",
-        "idle": "闲置浪费",
-        "driver": "驱动与框架维护",
-        "incident": "故障响应",
-        "coldStart": "冷启动"
-      },
-      "shDetail": {
-        "rent": "{{cards}} 卡 × ¥{{rent}}/月（同档按需月租点值，区间 ¥{{lo}}–¥{{hi}}）",
-        "labor": "{{fte}} FTE × ¥{{salary}}/月（工程师月全成本）",
-        "idle": "{{pct}}% × GPU 月租（自建无缩容到零）",
-        "driver": "{{days}} 人日/月 × ¥{{rate}}",
-        "incident": "{{days}} 人日/月 × ¥{{rate}}",
-        "coldStart": "{{starts}} 次/天 × {{minutes}} 分钟 × 30 天 × 卡时价"
-      },
-      "shIdleTag": "已含在 GPU 月租内",
-      "ratioNote": "同容量、同一个月：自建支出约是我们的 {{x}} 倍——差额全在运维人力与闲置卡时上。",
-      "cta": "按这个建议部署",
-      "footnote": "口径：自建侧按主流 GPU 云同档按需月租、0.25 FTE 运维、2 人日/月 驱动与框架维护、1.5 人日/月 故障响应、20 次/天 冷启动估价；我们的价格取专属端点包时档位（全含价）。此表用来说明「自己拼链路」的总成本，不是与第三方单品单价的对比。",
-      "tier": {
-        "day": "包天",
-        "week": "包周",
-        "month": "包月",
-        "quarter": "包季"
-      }
+      "subtitle": "按时长包一个专属端点——下单前都可预览。",
+      "calcHook": { "caption": "示例账 · 同样在你的浏览器里现算", "inputs": "7–13B · 日均 2M tokens · 峰值 8 并发", "cta": "打开算账计算器" }
     },
     "referral": {
       "title": "邀请奖励",
@@ -2153,7 +2073,7 @@
     "compare": {
       "eyebrow": "原来 vs 现在",
       "title": "四个痛点，没了。",
-      "subtitle": "少花钱、少干活。运维、闲置与组织隔离都能在控制台里逐条核对；私有化与验收是合同承诺；自建成本明细在下方计算器里。",
+      "subtitle": "少花钱、少干活。运维、闲置与组织隔离都能在控制台里逐条核对；私有化与验收是合同承诺；自建成本明细在算账计算器页逐条列明。",
       "swipeHint": "← 左右滑动，看全三列对比 →",
       "colMaaS": "公共 MaaS",
       "colSelf": "自己租卡",
@@ -2377,6 +2297,88 @@
       "listLabel": "公告列表",
       "empty": "暂无公告，上方表单可直接发布第一条。"
     }
+  },
+  "calculator": {
+    "eyebrow": "算账",
+    "title": "自己拼这条路，要花多少？",
+    "subtitle": "填四个数，看到两件事：同容量的专属端点包价，和你自己拼链路的月成本。计算全部在浏览器里完成。",
+    "inputsTitle": "你的现状",
+    "stackLabel": "你现在怎么跑",
+    "stack": {
+      "public-api": "调公共 API（按量付费）",
+      "cloud-gpu": "云上自建 GPU",
+      "own-server": "自有 / 托管服务器",
+      "none": "还没上线"
+    },
+    "paramsLabel": "参数量",
+    "paramsOpt": {
+      "p7": "≤ 7B",
+      "p13": "7–13B",
+      "p30": "13–30B",
+      "p70": "30–70B",
+      "p70p": "70B 以上"
+    },
+    "tokensLabel": "日均 token 用量",
+    "tokensHint": "一天里所有请求的输入 + 输出 token 合计",
+    "concurrencyLabel": "峰值并发",
+    "concurrencyHint": "同时在跑的请求数（不是一天的请求总数）",
+    "privacy": "不采集、不上传——计算全在你的浏览器里。",
+    "resTitle": "我们的容量档",
+    "priceLabel": "该档全含价",
+    "priceNote": "整窗计价：上架、冷启动、存储与期内保温全含，到期前可续。",
+    "bandLabel": "卡带宽",
+    "weightLabel": "权重占用",
+    "residentLabel": "常驻需求",
+    "perDay": "天",
+    "cardsUnit_one": "卡",
+    "cardsUnit_other": "卡",
+    "burstLabel": "同容量逐日买包天档 × 30 天：",
+    "saveLabel": "长档摊薄差",
+    "evalTitle": "这个量级先别包端点。",
+    "evalBody": "你的用量还撑不满一个常驻端点——走评估面更划算：限流准入、无需上传、可自选任意 ModelScope 链接，超配额即拒。",
+    "salesTitle": "这个规模超出自助容量。",
+    "salesBody": "按上面的卡数，自助的专属端点档位不够用——走私有化许可或直接联系我们报价。",
+    "salesCta": "联系我们",
+    "migTitle": "迁移工作量",
+    "mig": {
+      "wire": "接入改造（端点与密钥）",
+      "weights": "权重与数据迁移",
+      "accept": "验收回归"
+    },
+    "migTotal": "合计",
+    "manDay": "人日",
+    "shTitle": "自建（同容量，一个月）",
+    "shTotalLabel": "自建现金合计",
+    "oursLabel": "我们（同容量包月）",
+    "differenceLabel": "每月差额",
+    "breakdownTitle": "明细与口径",
+    "sh": {
+      "rent": "GPU 月租",
+      "labor": "运维人力",
+      "idle": "闲置浪费",
+      "driver": "驱动与框架维护",
+      "incident": "故障响应",
+      "coldStart": "冷启动"
+    },
+    "shDetail": {
+      "rent": "{{cards}} 卡 × ¥{{rent}}/月（同档按需月租点值，区间 ¥{{lo}}–¥{{hi}}）",
+      "labor": "{{fte}} FTE × ¥{{salary}}/月（工程师月全成本）",
+      "idle": "{{pct}}% × GPU 月租（自建无缩容到零）",
+      "driver": "{{days}} 人日/月 × ¥{{rate}}",
+      "incident": "{{days}} 人日/月 × ¥{{rate}}",
+      "coldStart": "{{starts}} 次/天 × {{minutes}} 分钟 × 30 天 × 卡时价"
+    },
+    "shIdleTag": "已含在 GPU 月租内",
+    "ratioNote": "同容量、同一个月：自建支出约是我们的 {{x}} 倍——差额全在运维人力与闲置卡时上。",
+    "cta": "按这个建议部署",
+    "footnote": "口径：自建侧按主流 GPU 云同档按需月租、0.25 FTE 运维、2 人日/月 驱动与框架维护、1.5 人日/月 故障响应、20 次/天 冷启动估价；我们的价格取专属端点包时档位（全含价）。此表用来说明「自己拼链路」的总成本，不是与第三方单品单价的对比。",
+    "tier": {
+      "day": "包天",
+      "week": "包周",
+      "month": "包月",
+      "quarter": "包季"
+    },
+    "backToLanding": "返回落地页"
   },
   "docs": {
     "title": "API 文档",

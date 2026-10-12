@@ -17,6 +17,14 @@ export function formatPrice(cny: number, opts?: { per?: string; locale?: Locale 
   }
 }
 
+/**
+ * 取整到「元」的货币显示 —— 给需要屏上自洽的场合（分项之和 == 合计、差额 == 合计 − 包价），
+ * 固定 0 位小数。落地页算账钩子与 /calculator 共用，避免两处各自 strip `.00` 漂移。
+ */
+export function formatCnyWhole(cny: number, opts?: { locale?: Locale }): string {
+  return formatPrice(Math.round(cny), opts).replace(/\.00$/, '')
+}
+
 export function formatCount(n: number, locale: Locale = 'zh'): string {
   if (!Number.isFinite(n)) return '—'
   try {

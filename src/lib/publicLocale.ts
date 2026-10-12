@@ -8,7 +8,7 @@ import type { Locale } from '@/i18n/config'
  *
  * 控制台路由不在此列：语言跟随用户偏好（stores/locale），URL 不携带语言。
  */
-export const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms', '/docs'] as const
+export const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms', '/docs', '/calculator'] as const
 
 export const EN_PREFIX = '/en'
 

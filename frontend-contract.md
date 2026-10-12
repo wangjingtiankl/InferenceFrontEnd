@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-10
-verified-against: 551284c99e52980e9a50b78df5e01ed1594c9b8a
+last-verified: 2026-10-12
+verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 agent-audience: contract
 paths-scope: backend
 ---
@@ -62,7 +62,7 @@ Normative text lives once in the backend copy (§2.2 — the `POST /api-keys` is
 
 ### 2.2.1 The one unauthenticated non-auth endpoint
 
-`POST /api/observability/client-events` — the error beacon (`src/lib/report.ts`) deliberately bypasses `apiFetch`: bare `fetch`/`sendBeacon`, `credentials:'omit'`, no cookie, no `?orgId=` (self-reported `orgId` field is attribution only, never authorization). Login-page crashes must still land. Server bounds: 120/min per IP, 32 KiB body cap, per-field truncation → `202`; `4xx/429/413` responses are ignored client-side.
+`POST /api/observability/client-events` — the client beacon (`src/lib/report.ts`) deliberately bypasses `apiFetch`: bare `fetch`/`sendBeacon`, no `?orgId=` (self-reported `orgId` field is attribution only, never authorization). Login-page crashes must still land. Cookie note: the fetch fallback sets `credentials:'omit'`, but same-origin `sendBeacon` rides cookies per spec — the route never reads the session, so nothing here is auth-gated or cookie-attributed. It carries two kinds of payload: the console error kinds (`window_error` / `unhandled_rejection` / `error_boundary` / `api_error`) and, since 2026-10-12, `funnel_step` — the anonymous acquisition milestone (§18.1). For `funnel_step` the label must be in `extra.step` and in the backend's frozen `FUNNEL_STEPS` set (`src/modules/analytics/service.ts`), else the route returns `400`; the enum is exported in the OpenAPI body, so `src/lib/report.ts` pins its local copy with an `AssertEqual` against the generated type. Server bounds: 120/min per IP, 32 KiB body cap, per-field truncation → `202`; `4xx/429/413` responses are ignored client-side.
 
 ### 2.3 Phone OTP auth (SMS code — the primary login surface)
 
@@ -322,9 +322,9 @@ Platform-level, **org-less** broadcast content (operator-published announcements
 * **Pinned severity.** Only `pinned` rows escalate to the Layout-level banner (one at a time — first pinned row wins); ordinary rows live in the dashboard row only. The banner is the打扰上限: everything else must stay out of users' faces.
 * **Bilingual fields with zh fallback.** `announcementTitle/Body(item, locale)` pick `titleEn` for `en`, otherwise `titleZh`; `titleEn/bodyEn` are nullable — ops may publish zh-only and the console renders zh everywhere rather than blocking on translation.
 
-## 18. Landing calculator (`#calculator`) — public, no API
+## 18. Calculator page (`/calculator`) — public, no pricing API
 
-The acquisition calculator (product-repo [GH #189](https://github.com/wangjingtiankl/InferenceAndTrain/issues/189)) runs entirely client-side on the public landing page: **no endpoint is called and nothing is submitted** — the control-plane price endpoints (`POST /sizing/quote`, `GET /deployments/reserved/packages`) both require a session cookie, so an unauthenticated acquisition surface cannot use them. Source: `src/lib/tcoCalculator.ts` (rules + assumption block), `src/lib/reservedPackages.ts` (published tier prices), `src/pages/landing/calculator.tsx` (UI); semantics + the two pending product rulings: frontend repo `docs/landing-calculator.md`.
+The acquisition calculator (product-repo [GH #189](https://github.com/wangjingtiankl/InferenceAndTrain/issues/189)) runs entirely client-side on its **own public page** (`/calculator`, English `/en/calculator`; it was the landing page's section 06 until 2026-10-11): **no pricing endpoint is called and no user input is submitted** — the control-plane price endpoints (`POST /sizing/quote`, `GET /deployments/reserved/packages`) both require a session cookie, so an unauthenticated acquisition surface cannot use them. The two control-plane calls the page is allowed to make are both number-free: the session probe (`refresh()`, same as `Landing.tsx`), which only picks the header CTA (register vs console), and the anonymous funnel beacon (§18.1) — write-only telemetry that carries no price and no identity. Source: `src/lib/tcoCalculator.ts` (rules + assumption block + `monthlyComparison`, the one derivation shared by both surfaces), `src/lib/reservedPackages.ts` (published tier prices), `src/pages/Calculator.tsx` (the page) and `src/pages/landing/pricing.tsx` (the landing hook: three sample lines + entry link); the discipline is pinned by `src/pages/calculator-surface.test.ts`; semantics + the two pending product rulings: frontend repo `docs/landing-calculator.md`.
 
 | Input | Domain | Drives |
 |---|---|---|
@@ -342,3 +342,13 @@ The acquisition calculator (product-repo [GH #189](https://github.com/wangjingti
 * **The price table is a static mirror of `GET /deployments/reserved/packages`.** `src/lib/reservedPackages.ts` bakes the published tier prices (band × tier × cards 1/2/4) and `src/lib/reservedPackages.test.ts` re-derives every cell from the backend's own formula — so a backend price change fails this repo's test until the mirror is updated. The wire endpoint remains the authenticated source of truth; the calculator never re-implements the pricing formula, it copies the result.
 * **Internal card-hour rates never enter the bundle.** Per-band billed rates and source costs are operator-only (backend `docs/product.md` §2 scope note / §O1); the published multiplier-only basis would let a reader divide price by window to recover source cost, so neither the window seconds nor the tier multipliers ship — they live in the test file only.
 * **Comparative scope (product ruling, do not drift).** The table compares exactly two columns — *self-host* and *us*. No third-party product name or unit-price list appears. The self-host column is the user's own build cost (mainstream GPU-cloud on-demand monthly rental, ops FTE, person-days), and the closing line is fixed to "the gap sits in ops labour and idle card-hours" — never "cheapest".
+
+### 18.1 Funnel beacon (`funnel_step`) — the one sanctioned write on a public page
+
+SPA navigation from landing to `/calculator` produces **no HTTP request**, so access logs can only ever see document loads (direct links, refreshes) — the entry-click half of the funnel is invisible without a client-side send. That is why the page reuses the already-public, already-anonymous beacon from §2.2.1 instead of a log-based proxy.
+
+* **Three steps, one vocabulary.** `calculator_click_pricing` (`landing/pricing.tsx` entry `onClick`), `calculator_click_uses` (`landing/UseCaseDirectory.tsx` entry `onClick`), `calculator_view` (`Calculator.tsx` mount effect). The two entry clicks share the `onClick` with the scroll handoff (`landing/shared.tsx:onCalcEntryClick`) so the paired behaviours cannot drift apart; `calculator-surface.test.ts` counts markers and handlers per entry file.
+* **Anonymous by construction.** `reportFunnelStep` (`src/lib/report.ts`) sends `eventKind:'funnel_step'` + `extra.step` on the shared base (`eventId`, `occurredAtMs`, `path`, `userAgent`, `appVersion`) — **no `orgId`** (never read from `ACTIVE_ORG_KEY`), no `message`, no `stack`. Rows therefore carry no join key to `business_funnel`'s `signup` or to acquisition attribution: read correlation over time, never a per-visitor path. No cookie, no visitor id — counts are events, not UVs.
+* **Budget-isolated from error reporting.** The funnel keeps its own session budget (40 events, 2 s per-step dedupe that absorbs the StrictMode double mount) separate from the error window (20/60 s, 50/session), in both directions — a crash storm cannot swallow acquisition data and step spam cannot swallow error reports (`src/lib/report.test.ts`).
+* **⚠️ `appVersion` naming (fixed 2026-10-12).** `reportBase` sent the build id as `buildId`, which the ingest schema does not declare — zod drops unknown keys, so `analytics_client_events.app_version` was silently NULL for every beacon ever sent, including the error ones. The key is now `appVersion`; the regression is pinned in `report.test.ts`. Don't rename it back to a local label: the wire name is the storage column.
+* **No-op under `VITE_MOCK`.** Like the rest of `src/lib/report.ts`, funnel steps do not fire in the mock-backend build (the local `.env` default), so live beacon verification needs `VITE_MOCK=false`.

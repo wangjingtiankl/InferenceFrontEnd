@@ -31,7 +31,7 @@ export function FaqSection({ onOpenContact }: { onOpenContact: () => void }) {
         <div>
           <SectionHeader
             eyebrow={String(t('landing.faq.eyebrow'))}
-          index="08"
+            index="07"
             title={String(t('landing.faq.title'))}
             subtitle={String(t('landing.faq.subtitle'))}
             align="left"

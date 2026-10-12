@@ -2351,6 +2351,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADR-0047 demo pull — name ANY ModelScope repo (`{ns}/{name}` or a modelscope.cn URL). The platform imports it under the system org, buys ONE card (decision 5) and marks the row as the demo surface, then answers it — the caller addresses it on the /v1 surface with `model` = the returned `name`. Tenant-facing by design (NOT roster-gated): the per-identity demo quota and the platform's own per-org caps are the bounds. Idempotent per repo — a second pull answers the same row with `reused:true` (the pull is a cache, never a per-caller copy, decision 6). The row is not `keep_warm`, so the idle sweep reclaims its card; poll this route (state → `ready`, no timing guarantee — decision 9) before calling. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A `{ns}/{name}` ModelScope repo id or a modelscope.cn model URL */
+                        source: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The platform-owned deployment to address by name (system org, billingMode=internal, keepWarm=false, one card), its normalized repoId, whether the cached row was reused, and the credential that calls it (a bearer bound to the demo subject — an org-less caller has no API key of its own) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deployment: components["schemas"]["Deployment"];
+                            repoId: string;
+                            reused: boolean;
+                            credential: {
+                                /** @description Base path the token is valid on (/api/v1) */
+                                endpoint: string;
+                                /** @description Authorization: Bearer <apiKey> */
+                                apiKey: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id or a modelscope.cn URL */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description deployment-lifecycle.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description api-gateway.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description hub-import.HUB_FETCH_FAILED — the hub could not be read (transient); retry the same pull */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deployments/serverless": {
         parameters: {
             query?: never;
@@ -4435,93 +4535,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/billing/invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Provider-side invoices (billing_invoices rows written by webhook settlement) — distinct from the tenant-facing /billing/invoice-requests ledger. Envelope meta carries {page,pageSize,total} */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                    /** @description Provider invoice status filter */
-                    status?: string;
-                    dateFrom?: string;
-                    dateTo?: string;
-                    page?: number;
-                    pageSize?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            invoices: components["schemas"]["BillingInvoice"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/billing/webhook/{provider}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Payment-platform callback — NO session auth; authenticity is the provider signature header (stripe-signature / wechatpay-signature / signature). Body is the raw provider payload, content type is provider-specific */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Wired provider key (mock | alipay | wechat_pay) */
-                    provider: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            received: true;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/billing/invoice-requests": {
         parameters: {
             query?: never;
@@ -5294,7 +5307,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Console error beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId. */
+        /** Console error + funnel beacon (dogfood observability) — UNAUTHENTICATED by design (login-page crashes must land, and the public acquisition surfaces have no session to report with); per-IP rate limit 120/min + 32 KiB body cap; orgId is a self-reported claim (attribution only). Idempotent on client-minted eventId. */
         post: {
             parameters: {
                 query?: never;
@@ -5312,8 +5325,11 @@ export interface paths {
                          * @description Self-reported org id — attribution only
                          */
                         orgId?: string;
-                        /** @enum {string} */
-                        eventKind: "window_error" | "unhandled_rejection" | "error_boundary" | "api_error";
+                        /**
+                         * @description The four error kinds carry console defect text. funnel_step is the public-surface milestone beacon (landing page, /calculator): its metric label is extra.step and must be one of calculator_view | calculator_click_pricing | calculator_click_uses — the route refuses anything else with 400, because an unauthenticated endpoint must not be able to inflate the label its funnel is aggregated by (closed set: FUNNEL_STEPS in modules/analytics/service.ts).
+                         * @enum {string}
+                         */
+                        eventKind: "window_error" | "unhandled_rejection" | "error_boundary" | "api_error" | "funnel_step";
                         message?: string;
                         stack?: string;
                         path?: string;
@@ -5373,10 +5389,8 @@ export interface paths {
                     orgId: components["parameters"]["OrgIdQuery"];
                     /** @description Exact actor match — a user id, or 'anonymous' for pre-session rows */
                     actorId?: string;
-                    /** @description Exact action ('POST /deployments', 'member.added', …) */
+                    /** @description Exact action, or the 'family.*' prefix form ('member.*' covers member events) */
                     action?: string;
-                    /** @description Literal action prefix ('POST /deployments' covers that route's mutations; 'member.' covers member events) — LIKE metacharacters are escaped */
-                    actionPrefix?: string;
                     /** @description Exact resource type ('deployments', 'member', 'org', …) */
                     resourceType?: string;
                     /** @description Exact resource id — the entity the row names */
@@ -5386,6 +5400,8 @@ export interface paths {
                     /** @description Entries recorded at/before */
                     before?: string;
                     limit?: number;
+                    /** @description ULID id sort — desc is newest first */
+                    order?: "asc" | "desc";
                     /** @description Last entry id of the previous page (keyset) */
                     cursor?: string;
                 };
@@ -5402,6 +5418,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             entries: components["schemas"]["AuditEntry"][];
+                            /** @description Matching rows under the current filters */
+                            total?: number;
                             /** @description Pass back as ?cursor= for the next page; null when this page is the last */
                             nextCursor: string | null;
                         };
@@ -5542,7 +5560,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. No request body. */
+        /** Mark every unread notification of the session user in this org read in one call. Idempotent — an all-read inbox marks 0. Scoped per-user AND per-org from the session, never from the caller. Optional body {before: ISO-8601} limits the mark to notifications created before that instant. */
         post: {
             parameters: {
                 query: {
@@ -5566,7 +5584,54 @@ export interface paths {
                             success: true;
                             data: {
                                 /** @description Notifications newly marked read (0 on an all-read inbox) */
-                                marked: number;
+                                read: number;
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/inbox/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk-archive the session user's notifications in this org. Optional body {before: ISO-8601} limits the archive to notifications created before that instant. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The number of notifications this call archived */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            data: {
+                                /** @description Notifications newly archived */
+                                archived: number;
                             };
                         };
                     };
@@ -5687,7 +5752,7 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
             };
         };
-        /** Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a billing-namespace event type (`billing.*`, `contractSettlement.*`) is refused — money notices are never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed. */
+        /** Upsert one channel preference {orgId?, eventType, channel, enabled}. Opting OUT of a protected money-notice event type is refused — the product's protectedEventTypes list (billing.subscription.updated, billing.inference.billed, billing.inference.cycle_closed, billing.training.billed, billing.storage.billed, contractSettlement.order.confirmed, contractSettlement.payment.received) is never user-disableable (gh #133 decision). Opting back in (enabled:true) is allowed. */
         put: {
             parameters: {
                 query?: never;
@@ -5727,10 +5792,8 @@ export interface paths {
                         };
                     };
                 };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-                /** @description notifications.PREFERENCE_PROTECTED — enabled:false on a billing-namespace event type */
-                403: {
+                /** @description Zod validation, or notifications.PREFERENCE_PROTECTED — enabled:false on a protected money-notice event type */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5738,6 +5801,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                401: components["responses"]["Unauthorized"];
             };
         };
         post?: never;
