@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-11
-verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
+last-verified: 2026-10-12
+verified-against: 4143208636dcab2ce5f44733900530a420735106
 ---
 
 # Landing copy policy
@@ -26,7 +26,7 @@ verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 | 段 | 唯一主张 | 实证 |
 |---|---|---|
 | hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET` |
-| hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 的 4 项） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限 |
+| hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 的 4 项） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限。**2026-10-12 改写（gh #198）**：两位的「训练前先 Pin 到存储」措辞去掉——未钉存的 hub 底座现在也能训练（后端给了训练腿同源的 hub 拉取腿），改为「链接即可部署与训练」；Pin 仍是可选动作（字节入桶）。依据：后端 `docs/adr/0026` 的「Training Hub Leg」补记 + `docs/api-contract.md §8.6`；`training-lifecycle.BASE_VERSION_NOT_STAGED` 已从错误码表删除 |
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 适配器与已 Pin 版本可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
@@ -75,6 +75,9 @@ verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
 
 - `landing.trust.*`：可带走的是我们托管过的物件（LoRA 适配器 + 已 Pin 版本）；底座权重（MS 链接版）字节从不落我们这里，无「我们的副本」可下。此条是钦定差异化，置顶一句话，不要在其他段重复。现渲染在 hero 底部 NOTES 标尺格（AT 可见）+ FAQ q4/a4，CTA 事实条不再承载。
 - 证明位（2026-10-04 用例形态）：判据「**买家只为结果买单**」——引述（无客户可引，编造即广告法红线）与真诚姿态（复算位 5185082 / 招募位，先后被否）都不构成购买理由；抽象能力分类也不算 use case（被否一版）。改为**具体 use-case 合集**：六条场景卡（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = mono 行业标签（ICP 身份匹配入口）+ serif 任务名 + 配方一句（谁/什么数据/训什么/接到哪）+ mono 脚注「拿到手 · 具体产物」。**能力声称必须对应产品既有流程**（导入底座/数据集上传/LoRA SFT/评测/部署/版本切换/适配器导出），新增用例先核对流程再写；属他段的差异化（权重可带走/报告即验收/专属端点包时）只作脚注回声，不展开（同一主张 ≤2 次规则）。客户带/引述/指标管道整体退场，回填操作见下一条**回填指南**。`src/i18n/locale.test.ts` 守 key 对称；账单词汇不得回退到 §2 已退役口径。
+- **用例优先级（2026-10-12 重判，gh #201；权威口径在后端 `docs/product.md` §3/§5 与 ADR-0024 amendment 2026-10-12）**：渠道顺序 = **C/C′ → B → A2**（A1 不服务）。当前 `uc1–uc6` 的渲染序 = 电商 / 保险 / 政务 / 法务 / **交付** / 内部换 API——主航道那条卡（uc5 客户专属模型交付）排在最后一位，与判据相反。重排要同时改两份 locale 的 key 编号与 `UseCaseDirectory` 的目录序（受「节号 × 卡号择一」约束），是一次页面决定，本次只把口径记录在案，不动渲染。
+- **uc6「换掉公共 API」的卖法**：这条不得写成「比调公共 API 便宜」。每卡 token 吞吐从未实测（后端 `docs/product.md` §O5 第 3 条），API 账单比较在测出来之前不可公布；涨价叙事下这条卡的正当理由是**价格确定性**——包时价固定，供应商重新定价打不到你——是价格结构不是价格水平。§2 的比价禁句继续生效。
+- **uc4/uc6 的「不出域」措辞待裁决**：uc4 脚注「数据不出域的私有端点」、uc4 desc「语料不出组织」、uc6 desc「语料不能出门」按 ADR-0039 是数据/流量口径——专属端点今日可背书的是**物件**（权重/数据集/语料的存放与移交），请求路径仍过平台网关，只有指名交付形态（form (b) 私有化部署）才可为「流量不出平台」背书。本仓不在后端守卫的扫描范围内（`F:/InferenceAndTrain/test/sovereignty-claims.test.ts` 只扫 `F:/InferenceAndTrain/docs/product.md`、`F:/InferenceAndTrain/docs/api-contract.md`、`F:/InferenceAndTrain/CONTEXT.md` 与两份 runbook），所以这类措辞无守卫——改措辞前先开守卫，别靠人记。
 - **证明位回填指南**（第一条真实客户授权到位时照此操作；历史版式与素材形态都在 git 里，不用考古）：
   ① **版式来源**——`ba4fede` = 模拟授权完整版（客户带瓦片 + 运营指标大数 + 引述 ×3，作者与客户带交叉引用），照抄结构、只换素材；`5185082` = 空置管道版（`CUSTOMERS`/`PROOF_ITEMS` 非空才渲染对应子块），适合只回填引述、不动版面；
   ② **素材形态**——客户带 `{ name, vertical }`（行业子标签必需，垂类买家靠它做身份匹配，比品牌名重要）；引述 `{ quoteKey, authorKey, roleKey, metricKey }` 中英各一份，作者与客户带名字交叉引用、一句以内、不带页面他处已出现的数字；运营大数（团队数/日均 tokens/可用性）必须先有**真实计数来源**（公开统计端点或运营事实），口径写进 §1 主张分配表——没有来源就继续不渲染；

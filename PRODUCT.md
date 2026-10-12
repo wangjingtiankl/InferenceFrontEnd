@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-08
-verified-against: febfc42890663adf4b3a0578f8085a746d37d8f2
+last-verified: 2026-10-12
+verified-against: 4143208636dcab2ce5f44733900530a420735106
 agent-audience: context
 ---
 
@@ -44,7 +44,7 @@ Single claim every screen reinforces: *from sha256 to stream to statement* in on
 
 Live facts only — decision history lives in the backend repo's ADRs (`F:/InferenceAndTrain/docs/adr`, ADR-0036…0046). Absorbed from the retired `docs/business-model.md` (deleted 2026-10-06; recoverable from git history).
 
-- **ICP funnel A→B→C:** A independent devs (reach, ~0 monetization) → B applied AI teams — 3–15-person vertical SaaS, private data 1k–100k rows, the `Dataset→SFT→ModelVersion→Deployment→/v1/*` loop, **main revenue** → C delivery studios reselling into 国央企/金融/政务 (price ceiling, sells the boundary not man-days).
+- **ICP ladder A1/A2 → B → C/C′** *(re-cut 2026-10-12 to the backend's five-segment authority — gh #201; `F:/InferenceAndTrain/docs/product.md §market-segments §3` and ADR-0024 amendment 2026-10-12. The old one-line `A→B→C` funnel dropped C′ and left A unsplit, so the landing page was aiming at half the real model.)* **A1** hobbyist / free-tier seeker — **not served**, no free tier. **A2** OPC / prosumer — **served self-serve** from a ¥10 top-up; the spend is COGS, not disposable income, and this is the platform's only real user today, which is why it is the proof-and-calibration layer rather than the funnel. **B** applied AI teams — 3–15-person vertical SaaS, private data 1k–100k rows, the `Dataset→SFT→ModelVersion→Deployment→/v1/*` loop; **the second curve** (NDR and scale; it was labelled *main revenue* here until 2026-10-12), and the segment whose API line a vendor can reprice at will (2026: 智谱 +83% inside one quarter, volume still +400%) — that exposure is what a duration package sells, **not** a lower per-token price. **C** delivery studios reselling into 国央企/金融/政务 (price ceiling, sells the boundary not man-days) and **C′** independent consultants doing the same work alone — lowest CAC in the model. **Channel order = C/C′ → B → A2**; 政企 is reached through C's licence resale, never by bidding directly (qualification wall, not code wall — see ADR-0024).
 - **Pricing (ADR-0041 Track B; the catalog per-token track was retired by ADR-0046):** dedicated endpoints sold as day/week/month/quarter all-inclusive bundles (card-hour base × 1.8/1.4/1.3/1.15, kept warm in-window). Card-hour (`gpuSeconds = gpuCount × seconds`, `pricePerSecondCny`) is the internal cost basis — **hourly endpoints are not a sellable unit**.
 - **Funding path:** prepaid balance = spend cap; the only money paths are `POST /billing/topup` and contract transfer. Subscriptions retired (ADR-0036); recurring collection is an auto-top-up mandate on the prepaid balance, contract-derived (ADR-0038). Grants are a separate ledger, deposit-gated (ADR-0037/0042) — no unconditional signup credit.
 - **Private deploy (ADR-0039):** the only sellable private form is (b) full private-deployment licence priced per environment-year incl. maintenance; form (a) customer-boundary data plane is unbuilt. A `VPC-bound Deployment` may only claim 构件收敛 — weights/datasets/checkpoints stay in the customer VPC; traffic does not.
