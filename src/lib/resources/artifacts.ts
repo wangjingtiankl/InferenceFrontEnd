@@ -11,8 +11,11 @@
 // key can't change the parse.
 import { apiFetch } from '@/lib/api'
 
-export function initBlobUpload(orgId: string, blobKey: string): Promise<{ uploadUrl: string; blobKey: string }> {
-  return apiFetch<{ uploadUrl: string; blobKey: string }>('/artifacts/blobs/init-upload', {
+export function initBlobUpload(
+  orgId: string,
+  blobKey: string,
+): Promise<{ uploadUrl: string | null; blobKey: string; exists?: boolean }> {
+  return apiFetch<{ uploadUrl: string | null; blobKey: string; exists?: boolean }>('/artifacts/blobs/init-upload', {
     method: 'POST',
     orgId,
     body: JSON.stringify({ blobKey }),
@@ -30,7 +33,7 @@ export function completeBlobUpload(
   })
 }
 
-export type MultipartInit = { uploadId: string; key: string; partSize: number }
+export type MultipartInit = { uploadId: string | null; key: string; partSize: number; exists?: boolean }
 export type MultipartPartUrl = { partNumber: number; url: string }
 export type MultipartStoredPart = { partNumber: number; etag: string; size: number }
 export type MultipartCompleteInput = {

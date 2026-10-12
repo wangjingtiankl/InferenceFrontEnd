@@ -163,6 +163,22 @@ describe('upload flow', () => {
     // {blob: {sha256,…}} survives the envelope peel intact; artifacts digs .blob.
     const blob = peelEnvelope<{ blob: { sha256: string; size: number } }>(done.res.json())
     expect(blob.blob.sha256).toBe(sha)
+
+    // Write-once dedup (audit A1): a stored blob gets no new signed URL —
+    // single-shot and multipart init both answer exists:true with null handles.
+    const again = await callAsync(db, 'POST', `/artifacts/blobs/init-upload?orgId=${ORG}`, {
+      cookie,
+      body: { blobKey: sha },
+    })
+    const againBody = peelEnvelope<{ uploadUrl: string | null; blobKey: string; exists: boolean }>(again.res.json())
+    expect(againBody).toMatchObject({ uploadUrl: null, exists: true, blobKey: `blobs/${sha}` })
+
+    const mpu = await callAsync(db, 'POST', `/artifacts/blobs/multipart/init?orgId=${ORG}`, {
+      cookie,
+      body: { blobKey: sha, sizeBytes: 250 },
+    })
+    const mpuBody = peelEnvelope<{ uploadId: string | null; key: string; exists: boolean }>(mpu.res.json())
+    expect(mpuBody).toMatchObject({ uploadId: null, exists: true, key: `blobs/${sha}` })
   })
 
   it('multipart init → sign-parts → list-parts → complete → abort lifecycle', async () => {

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-08
-verified-against: 1b1e4a8f2f616072a524f0ca87aff8b8b9b09d36
+last-verified: 2026-10-12
+verified-against: b7cb9c80cc31fb392ed08475b55874f28864862b
 agent-audience: context
 ---
 
@@ -46,7 +46,7 @@ State is **in-memory** — `pnpm dev` restarts reset everything. Restarting the 
 - **Referral binding** (ADR-0042 — the unconditional launch grant is retired): an invite link `/?ref=<inviter org id>` stores a pending code, and the console POSTs `/acquisition/referral-bind` once on the org's first authenticated interaction → `bound:true, reason:"bound"`; later calls answer `reason:"existing"`, and `self_referral`/`unknown_inviter` are 200 decisions too. `GET /acquisition/referral` reports the org's state. First-top-up match and the ¥20/¥20 referral pair are backend-issued — the mock never mints grant rows itself (the top-up credits the paid balance only); seed `creditGrants` directly to demo the 赠送额度 line.
 - **Wallet top-up**: Billing → top-up → `POST /billing/topup` validates the ¥10..¥50,000 window and answers `201 {checkout:{sessionId,url,customerId}}` with a same-origin `url` (`/billing?topup=success`), so the console's `safeCheckoutTarget` allows the redirect; the mock settles the trade instantly (see deviations) so the balance poll shows the credit on return.
 - **Serverless** (ADR-0041): Deploy wizard → `POST /sizing/serverless-estimate` / `POST /deployments/serverless` answer the four-field estimate view; a version that fails to resolve answers `200 {deploymentId:'pending', status:'needs_attention'}` and a model named `*soldout*` forces the sold-out branch (`status:'queuing'`, no row) so the wizard's pending state is demoable. Success creates a real `metered` deployment row the wizard can poll.
-- **Upload**: ModelDetail → 上传适配器 (adapter files) → init-upload hands out a same-origin `uploadUrl` (`/__mock/blob/{sha256}`); the middleware sink accepts the PUT and `complete` dedups by sha256. Files ≥ `MULTIPART_THRESHOLD` (128 MiB) exercise the `multipart/*` routes instead — `sign-parts` hands out `/__mock/blob-part/{uploadId}/{n}` URLs and the part sink stores etags until `complete`.
+- **Upload**: ModelDetail → 上传适配器 (adapter files) → init-upload hands out a same-origin `uploadUrl` (`/__mock/blob/{sha256}`); the middleware sink accepts the PUT and `complete` dedups by sha256. An already-stored sha answers `{uploadUrl:null, exists:true}` (write-once dedup — the PUT is skipped and `complete` bumps the refcount). Files ≥ `MULTIPART_THRESHOLD` (128 MiB) exercise the `multipart/*` routes instead — `sign-parts` hands out `/__mock/blob-part/{uploadId}/{n}` URLs and the part sink stores etags until `complete`.
 - **Notifications inbox**: `/notifications` lists the seeded notice above; its action link renders from `data.actionUrl` and navigates to `/billing?topup=19.00` (pre-filled, clamped to the wallet's ¥10 minimum). The seed demonstrates the **carrier**, not live behaviour — the backend's refill reminder is switched off (`POOL_REMINDER_ENABLED = false`, 2026-09-26), so nothing generates a new notice. `inApp.url` is never the carrier: the hub drops it (backend `docs/api-contract.md` §8.3).
 
 ## Fidelity contract

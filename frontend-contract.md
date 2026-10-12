@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-12
-verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
+verified-against: b7cb9c80cc31fb392ed08475b55874f28864862b
 agent-audience: contract
 paths-scope: backend
 ---
@@ -167,17 +167,17 @@ sequenceDiagram
   participant S3 as Object Storage (presigned)
   participant REG as Model Registry
   FE->>API: POST /artifacts/blobs/init-upload {blobKey: sha256hex} ?orgId=
-  API-->>FE: {uploadUrl, blobKey: blobs/{sha256}}
-  FE->>S3: PUT uploadUrl (body=bytes) // direct, not via backend
+  API-->>FE: {uploadUrl|null, exists, blobKey: blobs/{sha256}}  // exists:true = dedup — skip PUT, go straight to complete
+  FE->>S3: PUT uploadUrl (body=bytes) // direct, not via backend (skipped when exists:true)
   FE->>API: POST /artifacts/blobs/complete {sha256,size,originalPath} ?orgId=
-  API-->>FE: {blobRef}
+  API-->>FE: {blobRef}   // complete re-hashes the stored bytes; 422 artifact-storage.BLOB_HASH_MISMATCH on mismatch
   FE->>API: POST /models {name} ?orgId= → {model}
   FE->>API: POST /models/:modelId/versions {blobs:[{sha256,size,originalPath}], lineageType:fine_tune, parentVersionId} ?orgId= → {version: available}
   Note over API,REG: ADR-0045 — tenant create is the LoRA-adapter path ONLY (blobs + parentVersionId; the base must be same model/org, available, detected → 422 model-registry.INVALID_BASE_VERSION otherwise; foreign-org parent → 404). It lands `available` synchronously by INHERITING the base's detectionResult — no detection pass runs on adapter-only blobs.
   FE->>API: GET /models/:m/versions/:v?orgId= (confirm; polling until available is only needed for hub-imported/operator-uploaded weights)
 ```
 
-* Compute `sha256` client-side (WebCrypto). `blobs/{sha256}` dedup — re-uploading same bytes is free (backend `complete` just increments refcount).
+* Compute `sha256` client-side (WebCrypto, 64 lowercase hex — anything else is a 400). `blobs/{sha256}` dedup at **init** — an already-stored object answers `{uploadUrl:null, exists:true}`; skip the PUT and call `complete` (refcount only). `complete` re-hashes the stored object — a mismatch answers `422 artifact-storage.BLOB_HASH_MISMATCH` and the object is deleted.
 * `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
 * **ADR-0045 (2026-10-07): weight uploads are operator-only.** A tenant session committing `lineageType:upload`/absent via blobs, or the legacy `manifestUri` programmatic path, answers `403 model-registry.OPERATOR_ONLY` — hide/disable any "upload full model" affordance for tenants (`isOperator` is computed server-side; sending it from the client is ignored). Base weights enter via `POST /hub-import/models` (ModelScope public-repo link — the console's model-import page; there is no tenant weight upload anymore).
 * `422 UNSUPPORTED_ARCHITECTURE` from detection applies to hub/operator-imported weights only — the tenant adapter path never runs detection (it inherits the base's result).
@@ -186,10 +186,10 @@ sequenceDiagram
 
 Same content-addressed blob, five endpoints under `/artifacts/blobs/multipart/`:
 
-1. `POST …/init {blobKey: sha256hex, sizeBytes, partSize?}` → `{uploadId, key: blobs/{sha256}, partSize}` — server may clamp `partSize`; always use the returned value.
+1. `POST …/init {blobKey: sha256hex, sizeBytes, partSize?}` → `{uploadId|null, exists, key: blobs/{sha256}, partSize}` — `exists:true` means dedup: skip steps 2-4 and call single-shot `…/complete`. Server may clamp `partSize`; always use the returned value.
 2. `POST …/sign-parts {uploadId, key, partNumbers[]}` → `{urls:[{partNumber,url}]}` — **request part URLs in batches as you go** (each is a presigned PUT with `uploadUrlExpiresIn` lifetime; never presign all parts upfront).
 3. `PUT` each `Blob.slice()` part directly to its URL → read the `ETag` response header verbatim (quotes included).
-4. `POST …/complete {uploadId, key, sha256, size, originalPath, parts:[{partNumber,etag}]}` → `{blob}` — meters `storage_bytes` like single-shot complete.
+4. `POST …/complete {uploadId, key, sha256, size, originalPath, parts:[{partNumber,etag}]}` → `{blob}` — same verification + `storage_bytes` metering as single-shot complete (`422 BLOB_HASH_MISMATCH` when the assembled bytes don't hash to the claimed sha).
 5. `POST …/abort {uploadId, key}` → `{aborted:true}` — idempotent (NoSuchUpload still returns aborted).
 
 Resume: `POST …/list-parts {uploadId, key}` → `{parts:[{partNumber,etag,size}]}` reconciles local progress after crash/reload; a stale uploadId answers 404 → re-init. Orphan MPUs are reaped by the bucket's `AbortIncompleteMultipartUpload` lifecycle rule.
@@ -234,7 +234,7 @@ GET /training/limits ?orgId= → {limits:{plan, concurrency:{limit,running}, fea
 
 * **Query auth:** every org-scoped route needs `?orgId=` (even `POST` — body `orgId` is also accepted but query wins via `resolveOrg`). Entity ids are path params with non-`id` names.
 * **Pagination:** `?limit=` (max 100, default 20) newest-first; no cursor yet — frontend slices. `GET /models`, `/deployments`, `/training/jobs`, `/datasets`, `/eval/runs` all cap `limit` — and every list response also carries `total`, the full org-scoped count honoring the same filters (for `/training/jobs`, the `?state=` filter), not capped by `limit`; count Badges and filter chips read `total` where the org-wide figure is wanted, not the page length. (Exception: `GET /deployments` has no `?state=` filter, so the Deployments page deliberately counts visible rows — every number on that page keeps the same page scope.)
-* **Idempotency:** `blobs/{sha256}` dedup + `init-upload` idempotent; other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
+* **Idempotency:** `blobs/{sha256}` write-once dedup (`init-upload` answers `exists:true` instead of re-signing a PUT for a live key); other writes are not idempotent — frontend debounces buttons, backend dedups via `ulid`.
 * **Timestamps:** `createdAt/updatedAt` ISO8601 strings; `created_at` DB is `timestamptz`.
 * **CORS/proxy:** frontend repo `vite.config.ts` proxies `/api` + `/health` + `/ready` to `:3000` (mirrored in `nginx.conf`). In prod, either same-origin static serve or set `Access-Control-Allow-Origin` + `Allow-Credentials`. Cookie needs `SameSite=Lax` + HTTPS.
 * **No RLS:** tenant isolation is `WHERE org_id=$1` — frontend must never rely on `403`; treat `404` as "not in your org".

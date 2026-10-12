@@ -288,7 +288,7 @@ components:
               duration: { type: string, enum: [day, week, month, quarter] }
               seconds: { type: integer, example: 86400 }
               multiplier: { type: number, example: 1.8 }
-              priceCents: { type: integer, minimum: 0, example: 8122, description: "All-inclusive price for gpuCount cards over the window, CNY cents" }
+              priceCents: { type: integer, minimum: 0, example: 11232, description: "All-inclusive price for gpuCount cards over the window, CNY cents" }
 
     SloInput:
       type: object
@@ -760,27 +760,11 @@ components:
         durationMs: { type: integer }
 
     # ── Framework billing (@saaskit/module-billing) — summarized ──
-    # The subscription and plan-price shapes are RETIRED (ADR-0036 decision 5):
-    # kept as the legacy row shapes the console still reads. A plan is not a
-    # pricing basis and no plan price is purchasable (ADR-0038 replaces recurring
-    # collection with an auto-top-up mandate on the prepaid balance).
-    Subscription:
-      type: object
-      required: [id, orgId, userId, providerCustomerId, providerSubscriptionId, providerPriceId, plan, status, provider, currentPeriodStart, currentPeriodEnd, createdAt, updatedAt]
-      properties:
-        id: { type: string, format: uuid }
-        orgId: { type: string, format: uuid }
-        userId: { type: string, format: uuid }
-        providerCustomerId: { type: string }
-        providerSubscriptionId: { type: string, nullable: true, description: "null until the provider binds one (mock never does)" }
-        providerPriceId: { type: string }
-        plan: { type: string, description: "Internal plan name resolved from planMap (free | payg | committed) — a legacy label with no pricing meaning since ADR-0036" }
-        status: { type: string, enum: [active, canceled, past_due, trialing, pending, incomplete, unpaid] }
-        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
-        currentPeriodStart: { type: string, format: date-time, nullable: true }
-        currentPeriodEnd: { type: string, format: date-time, nullable: true }
-        createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time }
+    # The subscription / plan-price / invoice row shapes were retired with the
+    # HTTP surface itself (ADR-0036 decision 5 — paymentsEnabled: false, every
+    # route 404s); no response carries them and no consumer reads them, so they
+    # are not documented as schemas here. CheckoutSession survives: the live
+    # POST /billing/topup returns one.
     CheckoutSession:
       type: object
       required: [sessionId, url, customerId]
@@ -788,35 +772,6 @@ components:
         sessionId: { type: string }
         url: { type: string, format: uri, description: "Provider-hosted checkout page to redirect to" }
         customerId: { type: string }
-    BillingPlan:
-      type: object
-      required: [id, provider, providerPriceId, plan, amount, currency, interval, createdAt]
-      properties:
-        id: { type: string, format: uuid }
-        orgId: { type: string, format: uuid, nullable: true, description: "NULL = global catalog row" }
-        provider: { type: string, description: "Payment provider key (mock | alipay | wechat_pay)" }
-        providerPriceId: { type: string, description: "Provider-side price id — same namespace as checkout's priceId" }
-        plan: { type: string, description: "Internal plan name (free | payg | committed) — a legacy plan-price row; not a purchasable price list (ADR-0036)" }
-        amount: { type: integer, description: "Minor currency units per interval — a retired plan price (ADR-0036); no plan price is purchasable" }
-        currency: { type: string }
-        interval: { type: string, example: month }
-        meterKey: { type: string, nullable: true, description: "Non-NULL = metered per-unit price (metering_definitions.key)" }
-        includedQuantity: { type: string, nullable: true, description: "numeric column — serialized as a decimal string; included units before overage" }
-        createdAt: { type: string, format: date-time }
-    BillingInvoice:
-      type: object
-      required: [id, orgId, providerInvoiceId, amountPaid, currency, status, createdAt]
-      properties:
-        id: { type: string, format: uuid }
-        orgId: { type: string, format: uuid }
-        providerInvoiceId: { type: string }
-        providerSubscriptionId: { type: string, nullable: true }
-        userId: { type: string, format: uuid, nullable: true }
-        amountPaid: { type: integer, description: "Minor currency units" }
-        currency: { type: string }
-        status: { type: string, description: "Provider invoice status (open | paid | void | uncollectible)" }
-        invoiceUrl: { type: string, format: uri, nullable: true }
-        createdAt: { type: string, format: date-time }
 
     # Framework @saaskit/module-notifications-hub. Shape is copied field-for-field
     # from the vendored hub's own declaration (dist/index.d.ts `notificationSchema`
@@ -1111,15 +1066,15 @@ paths:
       tags: [Artifacts]
       summary: Step 1/3 — get presigned PUT URL for blobs/{sha256}
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, description: "Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey}" } } } } } }
-      responses: { "200": { description: presigned url, content: { application/json: { schema: { type: object, properties: { uploadUrl: { type: string, format: uri }, blobKey: { type: string } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256 of the blob; the storage key is blobs/{blobKey}" } } } } } }
+      responses: { "200": { description: "presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then", content: { application/json: { schema: { type: object, required: [blobKey, exists], properties: { uploadUrl: { type: string, format: uri, nullable: true, description: "null when exists:true" } , blobKey: { type: string }, exists: { type: boolean } } } } } } }
   /api/artifacts/blobs/complete:
     post:
       tags: [Artifacts]
-      summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256)
+      summary: Step 2/3 — register blob after PUT succeeds (dedup by sha256); the stored object's bytes are re-hashed and must match (422 artifact-storage.BLOB_HASH_MISMATCH otherwise)
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer, minimum: 0 }, originalPath: { type: string } } } } } }
-      responses: { "200": { description: blob ref } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string, pattern: "^[a-f0-9]{64}$" }, size: { type: integer, minimum: 0 }, originalPath: { type: string } } } } } }
+      responses: { "200": { description: blob ref }, "400": { description: "Declared size ≠ stored object size (or object missing ContentLength) — core.INVALID_ARGUMENT" }, "422": { description: "artifact-storage.BLOB_HASH_MISMATCH — stored bytes do not hash to the claimed sha (object deleted)" } }
   /api/artifacts/blobs/multipart/init:
     post:
       tags: [Artifacts]
@@ -1127,7 +1082,7 @@ paths:
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [blobKey, sizeBytes], properties: { blobKey: { type: string, pattern: "^[a-f0-9]{64}$", description: "Client-computed SHA-256; key is blobs/{blobKey}" }, sizeBytes: { type: integer, minimum: 1 }, partSize: { type: integer, minimum: 1, description: "Client part-size hint; clamped to ≥5 MiB, default 64 MiB; 400 when sizeBytes/partSize exceeds the 10,000-part cap" } } } } } }
       responses:
-        "200": { description: multipart session, content: { application/json: { schema: { type: object, required: [uploadId, key, partSize], properties: { uploadId: { type: string }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partSize: { type: integer } } } } } }
+        "200": { description: "multipart session — exists:true means the blob is already stored (dedup; skip the upload and call single-shot /artifacts/blobs/complete), uploadId is null then", content: { application/json: { schema: { type: object, required: [key, partSize, exists], properties: { uploadId: { type: string, nullable: true, description: "null when exists:true" }, key: { type: string, pattern: "^blobs/[a-f0-9]{64}$" }, partSize: { type: integer }, exists: { type: boolean } } } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
   /api/artifacts/blobs/multipart/sign-parts:
@@ -1161,6 +1116,7 @@ paths:
         "200": { description: blob ref, content: { application/json: { schema: { type: object, required: [blob], properties: { blob: { type: object, required: [sha256, size, originalPath], properties: { sha256: { type: string }, size: { type: integer }, originalPath: { type: string } } } } } } } }
         "400": { description: "Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART" }
         "404": { description: "Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND" }
+        "422": { description: "artifact-storage.BLOB_HASH_MISMATCH — assembled bytes do not hash to the claimed sha (object deleted)" }
         "503": { description: "No real S3 backend wired — artifact-storage.MULTIPART_UNAVAILABLE" }
   /api/artifacts/blobs/multipart/abort:
     post:

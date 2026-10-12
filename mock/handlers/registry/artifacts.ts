@@ -21,9 +21,15 @@ export const registryArtifactRoutes: Route[] = [
         fail(ctx, 400, 'core.INVALID_ARGUMENT', 'blobKey must be 64 lowercase hex chars', { param: 'blobKey' })
         return
       }
+      // Write-once dedup (backend audit A1): an already-stored blob gets no
+      // PUT — the frontend skips straight to complete.
+      if (ctx.db.blobs.has(blobKey)) {
+        ok(ctx, 200, { uploadUrl: null, blobKey: `blobs/${blobKey}`, exists: true })
+        return
+      }
       // uploadUrl is same-origin relative; the mock middleware accepts the PUT at
       // /__mock/blob/:sha (the real dev S3 mock hands out an unreachable fake-AWS URL).
-      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, blobKey: `blobs/${blobKey}` })
+      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, blobKey: `blobs/${blobKey}`, exists: false })
     },
   },
   {
@@ -63,8 +69,13 @@ export const registryArtifactRoutes: Route[] = [
       }
       const proposed = Number(b.partSize)
       const partSize = Number.isFinite(proposed) && proposed > 0 ? proposed : 64 * 1024 * 1024
-      const uploadId = `mock-${Math.random().toString(36).slice(2, 12)}`
       const key = `blobs/${sha}`
+      // Same write-once dedup as single-shot init (audit A1).
+      if (ctx.db.blobs.has(sha)) {
+        ok(ctx, 200, { uploadId: null, key, partSize, exists: true })
+        return
+      }
+      const uploadId = `mock-${Math.random().toString(36).slice(2, 12)}`
       ctx.db.mpuUploads.set(uploadId, {
         uploadId,
         key,

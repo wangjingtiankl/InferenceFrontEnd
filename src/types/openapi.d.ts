@@ -1348,16 +1348,20 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description presigned url */
+                /** @description presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            /** Format: uri */
-                            uploadUrl?: string;
-                            blobKey?: string;
+                            /**
+                             * Format: uri
+                             * @description null when exists:true
+                             */
+                            uploadUrl?: string | null;
+                            blobKey: string;
+                            exists: boolean;
                         };
                     };
                 };
@@ -1378,7 +1382,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Step 2/3 — register blob after PUT succeeds (dedup by sha256) */
+        /** Step 2/3 — register blob after PUT succeeds (dedup by sha256); the stored object's bytes are re-hashed and must match (422 artifact-storage.BLOB_HASH_MISMATCH otherwise) */
         post: {
             parameters: {
                 query: {
@@ -1401,6 +1405,20 @@ export interface paths {
             responses: {
                 /** @description blob ref */
                 200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Declared size ≠ stored object size (or object missing ContentLength) — core.INVALID_ARGUMENT */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description artifact-storage.BLOB_HASH_MISMATCH — stored bytes do not hash to the claimed sha (object deleted) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1446,16 +1464,18 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description multipart session */
+                /** @description multipart session — exists:true means the blob is already stored (dedup; skip the upload and call single-shot /artifacts/blobs/complete), uploadId is null then */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            uploadId: string;
+                            /** @description null when exists:true */
+                            uploadId?: string | null;
                             key: string;
                             partSize: number;
+                            exists: boolean;
                         };
                     };
                 };
@@ -1663,6 +1683,13 @@ export interface paths {
                 };
                 /** @description Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description artifact-storage.BLOB_HASH_MISMATCH — assembled bytes do not hash to the claimed sha (object deleted) */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6233,7 +6260,7 @@ export interface components {
                 multiplier: number;
                 /**
                  * @description All-inclusive price for gpuCount cards over the window, CNY cents
-                 * @example 8122
+                 * @example 11232
                  */
                 priceCents: number;
             }[];
@@ -6762,32 +6789,6 @@ export interface components {
             hubBytes?: number;
             durationMs?: number;
         };
-        Subscription: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            /** Format: uuid */
-            userId: string;
-            providerCustomerId: string;
-            /** @description null until the provider binds one (mock never does) */
-            providerSubscriptionId: string | null;
-            providerPriceId: string;
-            /** @description Internal plan name resolved from planMap (free | payg | committed) — a legacy label with no pricing meaning since ADR-0036 */
-            plan: string;
-            /** @enum {string} */
-            status: "active" | "canceled" | "past_due" | "trialing" | "pending" | "incomplete" | "unpaid";
-            /** @description Payment provider key (mock | alipay | wechat_pay) */
-            provider: string;
-            /** Format: date-time */
-            currentPeriodStart: string | null;
-            /** Format: date-time */
-            currentPeriodEnd: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
         CheckoutSession: {
             sessionId: string;
             /**
@@ -6796,51 +6797,6 @@ export interface components {
              */
             url: string;
             customerId: string;
-        };
-        BillingPlan: {
-            /** Format: uuid */
-            id: string;
-            /**
-             * Format: uuid
-             * @description NULL = global catalog row
-             */
-            orgId?: string | null;
-            /** @description Payment provider key (mock | alipay | wechat_pay) */
-            provider: string;
-            /** @description Provider-side price id — same namespace as checkout's priceId */
-            providerPriceId: string;
-            /** @description Internal plan name (free | payg | committed) — a legacy plan-price row; not a purchasable price list (ADR-0036) */
-            plan: string;
-            /** @description Minor currency units per interval — a retired plan price (ADR-0036); no plan price is purchasable */
-            amount: number;
-            currency: string;
-            /** @example month */
-            interval: string;
-            /** @description Non-NULL = metered per-unit price (metering_definitions.key) */
-            meterKey?: string | null;
-            /** @description numeric column — serialized as a decimal string; included units before overage */
-            includedQuantity?: string | null;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        BillingInvoice: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            orgId: string;
-            providerInvoiceId: string;
-            providerSubscriptionId?: string | null;
-            /** Format: uuid */
-            userId?: string | null;
-            /** @description Minor currency units */
-            amountPaid: number;
-            currency: string;
-            /** @description Provider invoice status (open | paid | void | uncollectible) */
-            status: string;
-            /** Format: uri */
-            invoiceUrl?: string | null;
-            /** Format: date-time */
-            createdAt: string;
         };
         Notification: {
             id: string;

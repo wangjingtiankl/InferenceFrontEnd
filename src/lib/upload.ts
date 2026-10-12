@@ -193,6 +193,12 @@ async function singlePutUpload(
 ): Promise<UploadResult> {
   const init = await initBlobUpload(orgId, sha256)
   throwIfAborted(signal)
+  if (init.exists === true) {
+    // Dedup: the blob is already in the store — the backend refuses to sign
+    // a PUT for a live key (write-once), so skip the PUT and just complete.
+    await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+    return { sha256, blobKey: init.blobKey }
+  }
   if (!init.uploadUrl) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl')
   await putWithRetry(
     init.uploadUrl,
@@ -275,6 +281,13 @@ async function multipartUpload(
   }
   if (!session) {
     const init = await initMultipartUpload(orgId, { blobKey: sha256, sizeBytes: file.size, partSize: UPLOAD_PART_SIZE })
+    if (init.exists === true) {
+      // Dedup — same write-once gate as single-shot: skip the whole
+      // multipart flow and complete against the stored object.
+      await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+      return { sha256, blobKey: init.key }
+    }
+    if (!init.uploadId) throw new UploadError('UPLOAD_FAILED', 'multipart init returned no uploadId')
     session = { uploadId: init.uploadId, key: init.key, partSize: init.partSize }
   }
   const { uploadId, key, partSize } = session
