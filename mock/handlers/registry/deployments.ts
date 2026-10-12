@@ -9,13 +9,14 @@ import { bodyObject, clampLimit, hashInt, notFoundInOrg, requireFields, resolveO
 
 // Published reserved-endpoint packages (ADR-0041 Track B). The list is
 // platform-wide, so the mock publishes every band regardless of the org's
-// catalog. Figures mirror the backend basis exactly: source cost per GPU-second
+// catalog. Figures mirror the backend basis exactly: the band's card-hour
+// rate per GPU-second (GH #200 — repriced off source cost 2026-10-12)
 // × card count × window seconds × tier multiplier, ceil'd to CNY cents.
-const MOCK_PACKAGE_SOURCE_CNY_PER_CARD_HOUR: Record<string, number> = {
-  '24G': 1.88,
-  '48G': 3.96,
-  '80G': 13,
-  '80G-H': 23.76,
+const MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR: Record<string, number> = {
+  '24G': 2.6,
+  '48G': 5.5,
+  '80G': 18,
+  '80G-H': 33,
 }
 
 const MOCK_PACKAGE_TIERS: Record<string, { seconds: number; multiplier: number }> = {
@@ -130,9 +131,9 @@ export const registryDeploymentRoutes: Route[] = [
         return void fail(ctx, 400, 'core.INVALID_ARGUMENT', 'gpuCount must be a positive integer', { param: 'gpuCount' })
       }
       const gpuType = ctx.query.get('gpuType')
-      let bands = Object.keys(MOCK_PACKAGE_SOURCE_CNY_PER_CARD_HOUR)
+      let bands = Object.keys(MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR)
       if (gpuType !== null) {
-        let band = gpuType in MOCK_PACKAGE_SOURCE_CNY_PER_CARD_HOUR ? gpuType : undefined
+        let band = gpuType in MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR ? gpuType : undefined
         if (band === undefined) {
           const vramMb = ctx.db.gpuTypes.find((g) => g.id === gpuType)?.vramMb
           const floor = vramMb === undefined ? undefined : MOCK_PACKAGE_BAND_FLOORS_GB.find((gb) => vramMb >= gb * 1024)
@@ -150,7 +151,7 @@ export const registryDeploymentRoutes: Route[] = [
           seconds: tier.seconds,
           multiplier: tier.multiplier,
           priceCents: Math.ceil(
-            ((MOCK_PACKAGE_SOURCE_CNY_PER_CARD_HOUR[gpuBand] as number) / 3600) *
+            ((MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR[gpuBand] as number) / 3600) *
               gpuCount *
               tier.seconds *
               tier.multiplier *

@@ -10,19 +10,20 @@ import {
 } from './reservedPackages'
 
 /**
- * 复核「静态镜像 == 后端算式」。这里的 source 成本与档位乘数**只存在于测试**：
+ * 复核「静态镜像 == 后端算式」。这里的内部卡时费率与档位乘数**只存在于测试**：
  * 它们是对客不可见的 operator-only 口径（docs/product.md §O1），测试不入 bundle，
  * 所以可以持有；`src/lib/reservedPackages.ts` 本身不得出现它们（价 ÷ 窗口 ÷ 乘数
- * 会反推出 source 成本）。
+ * 会反推出内部卡时费率）。
  *
  * 对齐后端的 `reservedEndpointPriceCents`（deployment-lifecycle/service.ts）：
- * cents = ceil(sourceCostPerGpuSecond × cards × seconds × multiplier × 100)。
+ * cents = ceil(pricePerGpuSecond × cards × seconds × multiplier × 100) ——
+ * GH #200（2026-10-12）后基准是档卡时费率，不再是 source 成本。
  */
-const SOURCE_CNY_PER_CARD_HOUR: Record<PackageBand, number> = {
-  '24G': 1.88,
-  '48G': 3.96,
-  '80G': 13,
-  '80G-H': 23.76,
+const RATE_CNY_PER_CARD_HOUR: Record<PackageBand, number> = {
+  '24G': 2.6,
+  '48G': 5.5,
+  '80G': 18,
+  '80G-H': 33,
 }
 const TIER_SECONDS: Record<ReservedTier, number> = {
   day: 86_400,
@@ -38,7 +39,7 @@ const TIER_MULTIPLIER: Record<ReservedTier, number> = {
 }
 
 function backendPriceCents(band: PackageBand, cards: PackageCards, tier: ReservedTier): number {
-  const perSecond = SOURCE_CNY_PER_CARD_HOUR[band] / 3600
+  const perSecond = RATE_CNY_PER_CARD_HOUR[band] / 3600
   return Math.ceil(perSecond * cards * TIER_SECONDS[tier] * TIER_MULTIPLIER[tier] * 100)
 }
 
@@ -56,11 +57,12 @@ describe('reservedPackages — published tier price table', () => {
     }
   })
 
-  // 验收锚点（GH #189 done-when）：worked example 复现 §3a 的 Track B 档位价。
-  it('reproduces the §3a worked example: 24G · 1 card · month = ¥1,759.68', () => {
-    expect(reservedPackagePriceCents('24G', 1, 'month')).toBe(175_968)
-    // 与落地页既有「¥81 起」口径同源（24G 包天）
-    expect(reservedPackagePriceCents('24G', 1, 'day')).toBe(8_122)
+  // 验收锚点（GH #189 done-when；GH #200 基准改档卡时费率后重钉）：
+  // worked example 复现 §3a 的 Track B 档位价。
+  it('reproduces the §3a worked example: 24G · 1 card · month = ¥2,433.61', () => {
+    expect(reservedPackagePriceCents('24G', 1, 'month')).toBe(243_361)
+    // 与落地页既有「¥112 起」口径同源（24G 包天）
+    expect(reservedPackagePriceCents('24G', 1, 'day')).toBe(11_232)
   })
 
   it('rejects unsupported card counts instead of guessing', () => {

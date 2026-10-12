@@ -18,7 +18,7 @@ const base: CalculatorInput = {
 }
 
 describe('recommendCapacity — params drive the band, concurrency the cards', () => {
-  it('7–13B @ 8 streams lands on 48G × 1 (the §3a package that prices at ¥171.08/day)', () => {
+  it('7–13B @ 8 streams lands on 48G × 1 (the §3a package that prices at ¥237.60/day)', () => {
     const rec = recommendCapacity(base)
     expect(rec.kind).toBe('package')
     expect(rec.band).toBe('48G')
@@ -26,7 +26,7 @@ describe('recommendCapacity — params drive the band, concurrency the cards', (
     // 2e6 tokens/day ÷ (500 tok/s × 3600 s) = 1.11 h/day → 包天
     expect(rec.tier).toBe('day')
     expect(rec.residentHoursPerDay).toBeCloseTo(1.111, 3)
-    expect(rec.packagePriceCents).toBe(17_108)
+    expect(rec.packagePriceCents).toBe(23_760)
   })
 
   it('concurrency past the per-card stream budget escalates the card count', () => {
