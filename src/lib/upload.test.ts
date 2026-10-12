@@ -26,10 +26,14 @@ class FakeXHR {
   onabort: (() => void) | null = null
   status = 0
   url = ''
+  requestHeaders = new Map<string, string>()
   private respHeaders = new Map<string, string>()
 
   open(_method: string, url: string): void {
     this.url = url
+  }
+  setRequestHeader(name: string, value: string): void {
+    this.requestHeaders.set(name.toLowerCase(), value)
   }
   getResponseHeader(name: string): string | null {
     return this.respHeaders.get(name.toLowerCase()) ?? null
@@ -120,6 +124,42 @@ describe('uploadBlob', () => {
     FakeXHR.handler = (xhr) => xhr.respond(403)
     await expect(uploadBlob(file, 'org1')).rejects.toMatchObject({ code: 'UPLOAD_FAILED', status: 403 })
     expect(FakeXHR.instances).toHaveLength(1)
+  })
+
+  it('single-PUT: echoes the init response requiredHeaders verbatim on the PUT', async () => {
+    const file = new File([new Uint8Array([1])], 'w.bin')
+    const sha = await hashBlobSha256(file)
+    stubFetch([
+      ['/init-upload', () => jsonRes(200, { uploadUrl: 'https://s3.test/put', requiredHeaders: { 'x-oss-forbid-overwrite': 'true' }, blobKey: `blobs/${sha}` })],
+      ['/complete', () => jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(200, '"etag"')
+    await uploadBlob(file, 'org1')
+    expect(FakeXHR.instances[0]!.requestHeaders.get('x-oss-forbid-overwrite')).toBe('true')
+  })
+
+  it('single-PUT: a deny-tripped PUT re-inits — exists:true completes against the stored object', async () => {
+    const file = new File([new Uint8Array([7])], 'w.bin')
+    const sha = await hashBlobSha256(file)
+    let inits = 0
+    const f = stubFetch([
+      [
+        '/init-upload',
+        () => {
+          inits++
+          // First init signs a fresh URL; the re-init after the deny-trip
+          // answers the dedup shape (another uploader won the race).
+          return jsonRes(200, inits === 1 ? { uploadUrl: 'https://s3.test/put', requiredHeaders: {}, blobKey: `blobs/${sha}` } : { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${sha}`, exists: true })
+        },
+      ],
+      ['/complete', () => jsonRes(200, { blob: { sha256: sha, size: file.size, originalPath: file.name } })],
+    ])
+    FakeXHR.handler = (xhr) => xhr.respond(409) // store refuses the overwrite
+    const res = await uploadBlob(file, 'org1')
+    expect(res).toEqual({ sha256: sha, blobKey: `blobs/${sha}` })
+    expect(inits).toBe(2)
+    // complete ran once, against the stored object
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('/complete'))).toHaveLength(1)
   })
 
   it('abort during the PUT aborts the XHR and rejects AbortError', async () => {

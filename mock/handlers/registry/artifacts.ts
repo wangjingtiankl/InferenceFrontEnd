@@ -22,14 +22,17 @@ export const registryArtifactRoutes: Route[] = [
         return
       }
       // Write-once dedup (backend audit A1): an already-stored blob gets no
-      // PUT — the frontend skips straight to complete.
+      // PUT — the frontend skips straight to complete. A new blob's PUT is
+      // signed overwrite:deny on the real backend; the mock signs no
+      // condition, so requiredHeaders is empty (the FE echoes it verbatim
+      // either way).
       if (ctx.db.blobs.has(blobKey)) {
-        ok(ctx, 200, { uploadUrl: null, blobKey: `blobs/${blobKey}`, exists: true })
+        ok(ctx, 200, { uploadUrl: null, requiredHeaders: {}, blobKey: `blobs/${blobKey}`, exists: true })
         return
       }
       // uploadUrl is same-origin relative; the mock middleware accepts the PUT at
       // /__mock/blob/:sha (the real dev S3 mock hands out an unreachable fake-AWS URL).
-      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, blobKey: `blobs/${blobKey}`, exists: false })
+      ok(ctx, 200, { uploadUrl: `/__mock/blob/${blobKey}`, requiredHeaders: {}, blobKey: `blobs/${blobKey}`, exists: false })
     },
   },
   {
@@ -70,7 +73,9 @@ export const registryArtifactRoutes: Route[] = [
       const proposed = Number(b.partSize)
       const partSize = Number.isFinite(proposed) && proposed > 0 ? proposed : 64 * 1024 * 1024
       const key = `blobs/${sha}`
-      // Same write-once dedup as single-shot init (audit A1).
+      // Same write-once dedup as single-shot init (audit A1). No
+      // requiredHeaders here — the multipart condition hangs on complete,
+      // not init (the backend's multipart init doesn't return the field).
       if (ctx.db.blobs.has(sha)) {
         ok(ctx, 200, { uploadId: null, key, partSize, exists: true })
         return

@@ -14,12 +14,15 @@ import { apiFetch } from '@/lib/api'
 export function initBlobUpload(
   orgId: string,
   blobKey: string,
-): Promise<{ uploadUrl: string | null; blobKey: string; exists?: boolean }> {
-  return apiFetch<{ uploadUrl: string | null; blobKey: string; exists?: boolean }>('/artifacts/blobs/init-upload', {
-    method: 'POST',
-    orgId,
-    body: JSON.stringify({ blobKey }),
-  })
+): Promise<{ uploadUrl: string | null; requiredHeaders?: Record<string, string>; blobKey: string; exists?: boolean }> {
+  return apiFetch<{ uploadUrl: string | null; requiredHeaders?: Record<string, string>; blobKey: string; exists?: boolean }>(
+    '/artifacts/blobs/init-upload',
+    {
+      method: 'POST',
+      orgId,
+      body: JSON.stringify({ blobKey }),
+    },
+  )
 }
 
 export function completeBlobUpload(

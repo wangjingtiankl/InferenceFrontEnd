@@ -1348,7 +1348,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then */
+                /** @description presigned url — exists:true means the blob is already stored (dedup; skip the PUT and call complete), uploadUrl is null then; otherwise the PUT is signed overwrite:deny (write-once) and requiredHeaders MUST be echoed verbatim on the PUT or the signature fails */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1360,6 +1360,10 @@ export interface paths {
                              * @description null when exists:true
                              */
                             uploadUrl?: string | null;
+                            /** @description Headers the PUT must carry verbatim (e.g. x-oss-forbid-overwrite on OSS); empty when exists:true or no condition was signed */
+                            requiredHeaders?: {
+                                [key: string]: string;
+                            };
                             blobKey: string;
                             exists: boolean;
                         };
@@ -1651,6 +1655,7 @@ export interface paths {
                         sha256: string;
                         size: number;
                         originalPath: string;
+                        /** @description parts numbered contiguously from 1 (parts[i].partNumber === i+1) — the assemble maps ETags positionally */
                         parts: {
                             partNumber: number;
                             etag: string;
@@ -1674,7 +1679,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART */
+                /** @description Bad input or part set — core.INVALID_ARGUMENT / artifact-storage.INVALID_PART (parts must be numbered contiguously from 1) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1683,6 +1688,13 @@ export interface paths {
                 };
                 /** @description Upload gone — artifact-storage.MULTIPART_UPLOAD_NOT_FOUND */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description artifact-storage.BLOB_ALREADY_EXISTS — another upload of this sha completed first (overwrite:deny); re-init for the dedup path */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

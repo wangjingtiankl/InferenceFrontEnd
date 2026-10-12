@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-12
-verified-against: b7cb9c80cc31fb392ed08475b55874f28864862b
+verified-against: d13f801
 agent-audience: contract
 paths-scope: backend
 ---
@@ -167,8 +167,8 @@ sequenceDiagram
   participant S3 as Object Storage (presigned)
   participant REG as Model Registry
   FE->>API: POST /artifacts/blobs/init-upload {blobKey: sha256hex} ?orgId=
-  API-->>FE: {uploadUrl|null, exists, blobKey: blobs/{sha256}}  // exists:true = dedup — skip PUT, go straight to complete
-  FE->>S3: PUT uploadUrl (body=bytes) // direct, not via backend (skipped when exists:true)
+  API-->>FE: {uploadUrl|null, requiredHeaders, exists, blobKey: blobs/{sha256}}  // exists:true = dedup — skip PUT, go straight to complete
+  FE->>S3: PUT uploadUrl (body=bytes, headers=requiredHeaders verbatim) // direct, not via backend (skipped when exists:true)
   FE->>API: POST /artifacts/blobs/complete {sha256,size,originalPath} ?orgId=
   API-->>FE: {blobRef}   // complete re-hashes the stored bytes; 422 artifact-storage.BLOB_HASH_MISMATCH on mismatch
   FE->>API: POST /models {name} ?orgId= → {model}
@@ -177,7 +177,7 @@ sequenceDiagram
   FE->>API: GET /models/:m/versions/:v?orgId= (confirm; polling until available is only needed for hub-imported/operator-uploaded weights)
 ```
 
-* Compute `sha256` client-side (WebCrypto, 64 lowercase hex — anything else is a 400). `blobs/{sha256}` dedup at **init** — an already-stored object answers `{uploadUrl:null, exists:true}`; skip the PUT and call `complete` (refcount only). `complete` re-hashes the stored object — a mismatch answers `422 artifact-storage.BLOB_HASH_MISMATCH` and the object is deleted.
+* Compute `sha256` client-side (WebCrypto, 64 lowercase hex — anything else is a 400). `blobs/{sha256}` dedup at **init** — an already-stored object answers `{uploadUrl:null, exists:true}`; skip the PUT and call `complete` (refcount only). `complete` re-hashes the stored object — a mismatch answers `422 artifact-storage.BLOB_HASH_MISMATCH` and the object is deleted. **Write-once at the store (SaasKit 2.4.0):** a fresh PUT is signed `overwrite:'deny'` — the init response's `requiredHeaders` (e.g. `x-oss-forbid-overwrite: true` on OSS) MUST be echoed **verbatim** on the PUT or the signature fails; a PUT that races a concurrent upload of the same key fails at the store with a 4xx — re-init: `exists:true` means the other uploader won, complete against the stored object (the console's `uploadBlob` does this fallback). Multipart complete answers `409 artifact-storage.BLOB_ALREADY_EXISTS` on the same race — fall back to single-shot `complete`.
 * `manifest.json` is at `models/{org}/{model}/{version}/manifest.json`; `GET /artifacts/manifests/:m/:v?orgId=` reads it. `DELETE` is GC (refcount).
 * **ADR-0045 (2026-10-07): weight uploads are operator-only.** A tenant session committing `lineageType:upload`/absent via blobs, or the legacy `manifestUri` programmatic path, answers `403 model-registry.OPERATOR_ONLY` — hide/disable any "upload full model" affordance for tenants (`isOperator` is computed server-side; sending it from the client is ignored). Base weights enter via `POST /hub-import/models` (ModelScope public-repo link — the console's model-import page; there is no tenant weight upload anymore).
 * `422 UNSUPPORTED_ARCHITECTURE` from detection applies to hub/operator-imported weights only — the tenant adapter path never runs detection (it inherits the base's result).

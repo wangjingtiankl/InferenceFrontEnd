@@ -132,6 +132,7 @@ function xhrPut(
   body: Blob,
   signal: AbortSignal | undefined,
   onBytes?: (loaded: number) => void,
+  headers?: Record<string, string>,
 ): Promise<{ status: number; etag: string | null }> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -155,6 +156,10 @@ function xhrPut(
       reject(abortError())
     }
     xhr.open('PUT', url)
+    // The init response's requiredHeaders are bound into the URL's signature
+    // (write-once overwrite:deny) — they must be echoed verbatim or the
+    // store rejects the PUT with a signature mismatch.
+    for (const [name, value] of Object.entries(headers ?? {})) xhr.setRequestHeader(name, value)
     signal?.addEventListener('abort', onAbort)
     xhr.send(body)
   })
@@ -168,10 +173,11 @@ async function putWithRetry(
   signal: AbortSignal | undefined,
   onBytes: ((loaded: number) => void) | undefined,
   maxRetries: number,
+  headers?: Record<string, string>,
 ): Promise<string | null> {
   for (let attempt = 0; ; attempt++) {
     try {
-      const { status, etag } = await xhrPut(url, body, signal, onBytes)
+      const { status, etag } = await xhrPut(url, body, signal, onBytes, headers)
       if (status >= 200 && status < 300) return etag
       throw new UploadError('UPLOAD_FAILED', `Upload failed with status ${status}`, status)
     } catch (e) {
@@ -200,13 +206,26 @@ async function singlePutUpload(
     return { sha256, blobKey: init.blobKey }
   }
   if (!init.uploadUrl) throw new UploadError('UPLOAD_FAILED', 'init-upload returned no uploadUrl')
-  await putWithRetry(
-    init.uploadUrl,
-    file,
-    signal,
-    (loaded) => onProgress?.({ phase: 'uploading', pct: file.size > 0 ? Math.min(100, Math.round((loaded / file.size) * 100)) : 100 }),
-    SINGLE_PUT_RETRIES,
-  )
+  try {
+    await putWithRetry(
+      init.uploadUrl,
+      file,
+      signal,
+      (loaded) => onProgress?.({ phase: 'uploading', pct: file.size > 0 ? Math.min(100, Math.round((loaded / file.size) * 100)) : 100 }),
+      SINGLE_PUT_RETRIES,
+      init.requiredHeaders ?? {},
+    )
+  } catch (e) {
+    if (isAbort(e)) throw e
+    // The PUT is deny-conditional (write-once): a key that raced into
+    // existence fails at the store with a 4xx. Re-init — exists:true means
+    // the other uploader won; complete against the stored object. A fresh
+    // URL for a still-absent key failing again is a real failure.
+    const re = await initBlobUpload(orgId, sha256)
+    if (re.exists !== true) throw e
+    await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+    return { sha256, blobKey: re.blobKey }
+  }
   throwIfAborted(signal)
   await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
   return { sha256, blobKey: init.blobKey }
@@ -359,7 +378,16 @@ async function multipartUpload(
       .map(Number)
       .sort((a, b) => a - b)
       .map((n) => ({ partNumber: n, etag: etagByPart[n]! }))
-    await completeMultipartUpload(orgId, { uploadId, key, sha256, size: file.size, originalPath: file.name, parts })
+    try {
+      await completeMultipartUpload(orgId, { uploadId, key, sha256, size: file.size, originalPath: file.name, parts })
+    } catch (e) {
+      // The assemble is overwrite:deny (write-once): 409 means another
+      // upload of this sha completed first — the stored object already
+      // passed its hash verification. Register + meter via the single-shot
+      // complete against the existing object.
+      if (!(e instanceof ApiError && e.status === 409)) throw e
+      await completeBlobUpload(orgId, { sha256, size: file.size, originalPath: file.name })
+    }
     clearResume(storageKey)
     return { sha256, blobKey: key }
   } catch (e) {
