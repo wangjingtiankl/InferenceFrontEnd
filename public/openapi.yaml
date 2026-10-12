@@ -83,7 +83,7 @@ components:
         Admission refused. Either a token/request bucket was exceeded, or
         (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED
         (system-org `keep_warm`) deployment is exhausted — the latter answers
-        `api-gateway.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that
+        `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that
         counter never refills.
       headers:
         Retry-After:

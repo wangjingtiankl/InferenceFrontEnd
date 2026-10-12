@@ -865,7 +865,7 @@ components:
       description: >
         Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's
         cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is
-        exhausted — the latter answers `api-gateway.DEMO_QUOTA_EXCEEDED` with NO Retry-After,
+        exhausted — the latter answers `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After,
         because that counter never refills.
       headers: { Retry-After: { schema: { type: integer }, description: seconds to retry (absent on the demo-quota refusal) } }
       content: { application/json: { schema: { $ref: "#/components/schemas/GatewayError" } } }
@@ -1371,9 +1371,9 @@ paths:
           content: { application/json: { schema: { type: object, required: [deployment, repoId, reused, credential], properties: { deployment: { $ref: "#/components/schemas/Deployment" }, repoId: { type: string }, reused: { type: boolean }, credential: { type: object, required: [endpoint, apiKey, expiresAt], properties: { endpoint: { type: string, description: "Base path the token is valid on (/api/v1)" }, apiKey: { type: string, description: "Authorization: Bearer <apiKey>" }, expiresAt: { type: string, format: date-time } } } } } } }
         "400": { description: "hub-import.HUB_INVALID_SOURCE / HUB_UNSUPPORTED_HOST / HUB_HOST_NOT_ENABLED — the `source` is not a `{ns}/{name}` ModelScope repo id or a modelscope.cn URL" }
         "404": { description: "hub-import.HUB_REPO_NOT_FOUND — the repo has no files (a dead link)" }
-        "409": { description: "deployment-lifecycle.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly" }
+        "409": { description: "demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly" }
         "422": { description: "gpu-sizing.* (INSUFFICIENT_VRAM | GPU_TYPE_UNAVAILABLE), model-detection.DETECTION_FAILED, or hub-import.HUB_INCOMPLETE_REPO — the model cannot be planned on ONE card (ADR-0047 decision 5) or is not importable as a serving model" }
-        "429": { description: "api-gateway.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills)" }
+        "429": { description: "demo-surface.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills)" }
         "502": { description: "hub-import.HUB_FETCH_FAILED — the hub could not be read (transient); retry the same pull" }
 
   /api/deployments/serverless:

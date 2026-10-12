@@ -2415,7 +2415,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description deployment-lifecycle.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly */
+                /** @description demo-surface.DEMO_PULL_IN_PROGRESS — another pull of the same repo is already in flight; retry shortly */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2429,7 +2429,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description api-gateway.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills) */
+                /** @description demo-surface.DEMO_QUOTA_EXCEEDED — the identity's demo allowance is spent; no Retry-After (the allowance never refills) */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -6932,7 +6932,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is exhausted — the latter answers `api-gateway.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that counter never refills. */
+        /** @description Admission refused. Either a token/request bucket was exceeded, or (ADR-0047) the identity's cumulative demo quota against a PLATFORM-OWNED (system-org `keep_warm`) deployment is exhausted — the latter answers `demo-surface.DEMO_QUOTA_EXCEEDED` with NO Retry-After, because that counter never refills. */
         RateLimited: {
             headers: {
                 /** @description seconds to retry (absent on the demo-quota refusal) */
