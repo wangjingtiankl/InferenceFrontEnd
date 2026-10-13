@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-09
-verified-against: 536dc3dc19bc98caaf0068d897f9c2b626dc56fa
+last-verified: 2026-10-13
+verified-against: 457377bc6793dd75b03b2cef1607bd9b0d7fd0e4
 agent-audience: context
 paths-scope: backend
 ---
@@ -120,6 +120,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 - **No CI workflows** (`.github/workflows` absent) — deliberate, the pre-push hook IS the CI; declared in `afa-deviations.json` (keep it — audit tooling reads it). Closest CI gate: `pnpm verify` — enforced by `.githooks/pre-push`, auto-enabled on `pnpm install` via the `prepare` script (`scripts/install-hooks.mjs`; manual equivalent: `git config core.hooksPath .githooks`).
 - **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
 - **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
+- **Docs truth discipline (2026-10-13 ruling, shared across repos):** docs are agent-only prompt surface — every truth-surface doc (top-level `*.md`, living `docs/*.md` pages, `mock/README.md`) states ONLY what is true today: a fact appears once, in current form. When a fact changes, REWRITE the sentence — never keep old text behind strikethrough markup, never stack dated amendment clauses onto old text (struck text still primes wrong completions; each layer is a drift site). Provenance = a compact `(superseded YYYY-MM-DD: <ADR/issue/commit>)` marker; the change narrative lives in the decision record/issue, the old wording lives in git. Exempt by nature: point-in-time records (`status:` frontmatter — decision records, integration logs), `docs/archive/`, and generated artifacts (`openapi.yaml`, `public/openapi.*`, `src/types/openapi.d.ts` — already never-edit + `sync:openapi:check`-pinned). A real dual state ("X works until date D") states both as current reality — not preserved history. Mechanically checkable claims get pinned by a guard/test (`pnpm check:docs` covers stamps+links today), never trusted. Legacy struck blocks elsewhere: normalize on touch, never stack another layer — enforced by `pnpm check:docs`.
 - **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
 
 ## Testing & QA
