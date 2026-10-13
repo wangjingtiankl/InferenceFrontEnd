@@ -12,8 +12,9 @@
 // · 六项明细每项都带口径（见 `CALC_ASSUMPTIONS` 与每行的 detail），可被读者复算；
 // · 价格只走 `@/lib/reservedPackages`（时长档全含价），内部卡时费率绝不出现。
 //
-// ⚠️ 候选口径（GH #189）：`CALC_ASSUMPTIONS` 的假设值与 `RESIDENT_HOURS_TIER_CUTOFFS`
-// 的档位阈值是先落下的可用值，产品侧后续打磨。它们同时是**唯一的复核面**：改口径只动这一块。
+// 口径已定稿（GH #194）：`CALC_ASSUMPTIONS` 的假设值与 `RESIDENT_HOURS_TIER_CUTOFFS`
+// 的档位阈值是定稿值，定稿依据见 `docs/landing-calculator.md` §2/§3。它们同时是
+// **唯一的复核面**：改口径只动这一块。
 
 import {
   reservedPackagePriceCents,
@@ -31,7 +32,7 @@ export const STACK_OPTIONS: readonly StackOption[] = ['public-api', 'cloud-gpu',
 export const PARAM_BANDS: readonly ParamBand[] = ['0-7B', '7-13B', '13-30B', '30-70B', '70B+']
 
 /**
- * 计算的唯一假设块（候选口径，打磨面）。
+ * 计算的唯一假设块（GH #194 定稿口径）。
  * 每个值都是对客可读的行业口径，不是内部成本：改这里等于改对客声称。
  */
 export const CALC_ASSUMPTIONS = {
@@ -53,8 +54,10 @@ export const CALC_ASSUMPTIONS = {
   /** 自建：冷启动频率与单次冷启动的卡时（分钟）—— 自建冷启动是自付卡时。 */
   coldStartsPerDay: 20,
   coldStartMinutes: 5,
-  /** 自建：主流 GPU 云同档单卡月租（CNY，按需 24×7；点值取区间中位）。 */
-  rentCnyPerCardMonth: { '24G': 1_800, '48G': 4_000, '80G': 11_000, '80G-H': 22_000 } as const,
+  /** 自建：主流 GPU 云同档单卡月租（CNY，按需 24×7；点值取区间中位）。
+      80G 的 ¥14,000 同时是口径自洽下限 —— 低于 ≈¥13,400 时 80G×4 的自建合计会
+      跌破同容量包月价，「差额在运维人力与闲置卡时」的结论句即失真。 */
+  rentCnyPerCardMonth: { '24G': 1_600, '48G': 3_000, '80G': 14_000, '80G-H': 18_000 } as const,
   /** 参数量 → 卡带宽与最低卡数：fp16 权重 ≈ 2 GB/B 参数，带宽取能装下权重 + 余量的最窄。 */
   paramPlan: {
     '0-7B': { band: '24G', floorCards: 1, weightVramGb: 14 },
@@ -66,7 +69,7 @@ export const CALC_ASSUMPTIONS = {
 } as const
 
 /**
- * 端点常驻小时/天 → 时长档的阈值（候选口径，打磨面）。
+ * 端点常驻小时/天 → 时长档的阈值（GH #194 定稿口径）。
  * 读法：越接近常驻，越该买长档（长档单价最低，但整窗计费，短用即亏）。
  * 低于 `evalFace` 阈值不出包 —— 走 ADR-0047 的限流评估面（无上传、可自选任意
  * ModelScope 链接、超配额即拒），而不是让评估者买一个包时端点。

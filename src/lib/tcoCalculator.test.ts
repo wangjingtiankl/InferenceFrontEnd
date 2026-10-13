@@ -76,21 +76,21 @@ describe('estimateSelfHostCost — six verifiable lines, no double count', () =>
   it('24G × 1: the six lines and the cash total add up', () => {
     const est = estimateSelfHostCost('24G', 1)
     const byKey = Object.fromEntries(est.lines.map((l) => [l.key, l]))
-    expect(byKey.rent?.cny).toBe(1_800)
+    expect(byKey.rent?.cny).toBe(1_600)
     expect(byKey.labor?.cny).toBe(6_250) // 0.25 × ¥25,000
     expect(byKey.driver?.cny).toBe(2_400) // 2 人日 × ¥1,200
     expect(byKey.incident?.cny).toBe(1_800) // 1.5 人日 × ¥1,200
-    expect(byKey.coldStart?.cny).toBe(125) // 50 h/月 × (1,800/720)
-    expect(byKey.idle?.cny).toBe(1_260) // 70% × rent
+    expect(byKey.coldStart?.cny).toBe(111) // 50 h/月 × (1,600/720)
+    expect(byKey.idle?.cny).toBe(1_120) // 70% × rent
     // 闲置浪费是 GPU 月租的拆解，不重复计入
     expect(byKey.idle?.derived).toBe(true)
-    expect(est.cashTotalCny).toBe(1_800 + 6_250 + 2_400 + 1_800 + 125)
-    expect(est.cashTotalCny).toBe(12_375) // 闲置未重复计入（1260 不在合计里）
+    expect(est.cashTotalCny).toBe(1_600 + 6_250 + 2_400 + 1_800 + 111)
+    expect(est.cashTotalCny).toBe(12_161) // 闲置未重复计入（1120 不在合计里）
   })
 
   it('scales with cards and band', () => {
     const four = estimateSelfHostCost('80G', 4)
-    expect(four.rentCny).toBe(11_000 * 4)
+    expect(four.rentCny).toBe(14_000 * 4)
     expect(four.lines.find((l) => l.key === 'labor')?.cny).toBe(6_250) // 人力不随卡数变
   })
 })
