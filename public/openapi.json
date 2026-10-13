@@ -260,12 +260,13 @@
             "$ref": "#/components/responses/RateLimited"
           },
           "503": {
-            "description": "cold start",
+            "description": "cold start — ADR-0047 decision 9: Retry-After rides only when the platform has measured a window for this card slice",
             "headers": {
               "Retry-After": {
                 "schema": {
                   "type": "integer"
-                }
+                },
+                "description": "seconds until the next retry may pay (absent while the wait is unmeasured)"
               }
             }
           }

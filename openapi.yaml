@@ -199,7 +199,7 @@ components:
         modelId: { type: string }
         versionId: { type: string }
         name: { type: string }
-        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "8-state + failed; see api-contract.md state machine" }
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed], description: "9-state + failed; see api-contract.md state machine (training_hold added by ADR-0049)" }
         gpuType: { type: string, example: "A100-80G" }
         gpuCount: { type: integer }
         tensorParallelSize: { type: integer }
@@ -379,6 +379,9 @@ components:
         gpuCount: { type: integer }
         state: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] }
         spec: { type: object }
+        quote: { type: object, nullable: true, description: "ADR-0049 locked quote — rate(model_tier) x estTokens x epochs + floor; chargedOn job_completion settles once at delivery, reserved_window never charges" }
+        reservedDeploymentId: { type: string, nullable: true, description: "ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window" }
+        runningEnteredAt: { type: string, format: date-time, nullable: true }
         outputVersionId: { type: string, nullable: true }
         error: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
@@ -780,7 +783,7 @@ components:
       type: object
       required: [state, createdAt, updatedAt, events]
       properties:
-        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, failed], description: "Same enum as Deployment.state — read from the deployments row" }
+        state: { type: string, enum: [creating, provisioning, loading, ready, idle, scaling_down, scaled_to_zero, cold_starting, training_hold, failed], description: "Same enum as Deployment.state — read from the deployments row" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         failure:
@@ -1550,6 +1553,25 @@ paths:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/DeploymentTimeline" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /api/deployments/{deploymentId}/training-hold:
+    post:
+      tags: [Deployments]
+      summary: "Pause a prepaid reserved endpoint for training (ADR-0049 Phase 4): ready|idle → training_hold, the serving runtime unloads strictly, and the node stays bound — a job submitted with reservedDeploymentId claims the card"
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }
+        "409": { description: "Not a ready/idle reserved endpoint in-window, or a lifecycle flow is in flight — deployment-lifecycle.INVALID_STATE_TRANSITION", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "deployment-lifecycle.TRAINING_HOLD_UNAVAILABLE — the row is not a prepaid reserved endpoint", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    delete:
+      tags: [Deployments]
+      summary: "Release the training hold (ADR-0049 Phase 4): refused while a bound job is live or queued; in-window the model re-loads on the same node, an expired window tears the row down to scaled_to_zero"
+      parameters: [{ $ref: "#/components/parameters/DeploymentIdPath" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId], properties: { orgId: { type: string } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { deployment: { $ref: "#/components/schemas/Deployment" } } } } } }
+        "409": { description: "Not paused for training, or a bound job is still live/queued — deployment-lifecycle.INVALID_STATE_TRANSITION", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
   # ── Datasets & Training ──
   /api/datasets:
     get:
@@ -1572,7 +1594,7 @@ paths:
     post:
       tags: [Training]
       summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
         "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -1607,6 +1629,15 @@ paths:
       summary: Org's training concurrency limit/running count — read surface for usage meters
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { limits: { $ref: "#/components/schemas/TrainingLimits" } } } } } } }
+
+  /api/training/quote:
+    post:
+      tags: [Training]
+      summary: "Quote preview (ADR-0049) — the locked price submit would land: rate(model_tier) x dataset tokens x epochs + floor; nothing lands, consumes, or settles"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045)" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, reservedDeploymentId: { type: string } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { quote: { type: object } } } } } }
+        "422": { description: "training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   # ── Eval ──
   /api/eval/runs:
@@ -1678,7 +1709,7 @@ paths:
       security: [bearerAuth: []]
       summary: "OpenAI chat completions (SSE if stream:true). Every response carries x-request-id (the gateway-issued ULID — join key into analytics/billing); error envelopes additionally carry error.request_id"
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [model, messages], properties: { model: { type: string, description: "Deployment name, routes to pinned version" }, messages: { type: array, items: { type: object } }, stream: { type: boolean, default: false }, max_tokens: { type: integer }, temperature: { type: number } } } } } }
-      responses: { "200": { description: "JSON or text/event-stream", content: { "application/json": { schema: { type: object } }, "text/event-stream": { schema: { type: string } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "429": { $ref: "#/components/responses/RateLimited" }, "503": { description: cold start, headers: { Retry-After: { schema: { type: integer } } } } }
+      responses: { "200": { description: "JSON or text/event-stream", content: { "application/json": { schema: { type: object } }, "text/event-stream": { schema: { type: string } } } }, "401": { $ref: "#/components/responses/Unauthorized" }, "404": { description: deployment not found }, "429": { $ref: "#/components/responses/RateLimited" }, "503": { description: "cold start — ADR-0047 decision 9: Retry-After rides only when the platform has measured a window for this card slice", headers: { Retry-After: { schema: { type: integer }, description: seconds until the next retry may pay (absent while the wait is unmeasured) } } } }
   /api/v1/completions:
     post:
       tags: [Gateway]

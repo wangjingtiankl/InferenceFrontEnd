@@ -2929,6 +2929,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/{deploymentId}/training-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a prepaid reserved endpoint for training (ADR-0049 Phase 4): ready|idle → training_hold, the serving runtime unloads strictly, and the node stays bound — a job submitted with reservedDeploymentId claims the card */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        orgId: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deployment?: components["schemas"]["Deployment"];
+                        };
+                    };
+                };
+                /** @description Not a ready/idle reserved endpoint in-window, or a lifecycle flow is in flight — deployment-lifecycle.INVALID_STATE_TRANSITION */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description deployment-lifecycle.TRAINING_HOLD_UNAVAILABLE — the row is not a prepaid reserved endpoint */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /** Release the training hold (ADR-0049 Phase 4): refused while a bound job is live or queued; in-window the model re-loads on the same node, an expired window tears the row down to scaled_to_zero */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        orgId: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deployment?: components["schemas"]["Deployment"];
+                        };
+                    };
+                };
+                /** @description Not paused for training, or a bound job is still live/queued — deployment-lifecycle.INVALID_STATE_TRANSITION */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/datasets": {
         parameters: {
             query?: never;
@@ -3067,6 +3168,8 @@ export interface paths {
                         gpuCount: number;
                         /** @description honest wall-clock estimate (ADR-0043), rides the acquire */
                         expectedDurationSec?: number;
+                        /** @description ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote */
+                        reservedDeploymentId?: string;
                     };
                 };
             };
@@ -3276,6 +3379,70 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/training/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote preview (ADR-0049) — the locked price submit would land: rate(model_tier) x dataset tokens x epochs + floor; nothing lands, consumes, or settles */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        orgId: string;
+                        baseModelId: string;
+                        baseVersionId: string;
+                        datasetId: string;
+                        /**
+                         * @description server accepts lora|qlora only (ADR-0045)
+                         * @enum {string}
+                         */
+                        method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
+                        hyperparameters?: Record<string, never>;
+                        gpuType: string;
+                        gpuCount: number;
+                        reservedDeploymentId?: string;
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            quote?: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3739,9 +3906,10 @@ export interface paths {
                     content?: never;
                 };
                 429: components["responses"]["RateLimited"];
-                /** @description cold start */
+                /** @description cold start — ADR-0047 decision 9: Retry-After rides only when the platform has measured a window for this card slice */
                 503: {
                     headers: {
+                        /** @description seconds until the next retry may pay (absent while the wait is unmeasured) */
                         "Retry-After"?: number;
                         [name: string]: unknown;
                     };
@@ -6836,10 +7004,10 @@ export interface components {
             versionId: string;
             name: string;
             /**
-             * @description 8-state + failed; see api-contract.md state machine
+             * @description 9-state + failed; see api-contract.md state machine (training_hold added by ADR-0049)
              * @enum {string}
              */
-            state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "failed";
+            state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
             /** @example A100-80G */
             gpuType: string;
             gpuCount: number;
@@ -7027,6 +7195,12 @@ export interface components {
             /** @enum {string} */
             state: "queued" | "provisioning" | "initializing" | "running" | "checkpointing" | "finalizing" | "completed" | "failed" | "cancelling" | "cancelled";
             spec: Record<string, never>;
+            /** @description ADR-0049 locked quote — rate(model_tier) x estTokens x epochs + floor; chargedOn job_completion settles once at delivery, reserved_window never charges */
+            quote?: Record<string, never> | null;
+            /** @description ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window */
+            reservedDeploymentId?: string | null;
+            /** Format: date-time */
+            runningEnteredAt?: string | null;
             outputVersionId?: string | null;
             error?: string | null;
             /** Format: date-time */
@@ -7507,7 +7681,7 @@ export interface components {
              * @description Same enum as Deployment.state — read from the deployments row
              * @enum {string}
              */
-            state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "failed";
+            state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
