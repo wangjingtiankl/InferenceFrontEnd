@@ -33,7 +33,9 @@
       "account": "组织与计费"
     },
     "contracts": "合同结算",
-    "contractsSub": "合同结算"
+    "contractsSub": "合同结算",
+    "projects": "甲方项目",
+    "projectsSub": "交付工作台"
   },
   "layout": {
     "skipToContent": "跳至主内容",
@@ -2149,6 +2151,10 @@
       "active": "有效",
       "expired": "已过期",
       "breakage": "残值结转"
+    },
+    "project": {
+      "active": "进行中",
+      "archived": "已归档"
     }
   },
   "serverless": {
@@ -2241,6 +2247,16 @@
       "cancelledTitle": "订单已取消",
       "cancelledDesc": "订单进入终态。"
     },
+    "payNow": "去支付",
+    "payHintPrepay": "预付草稿订单可跳转支付宝收银台付款",
+    "checkout": {
+      "success": "订单支付成功，订单已结算",
+      "cancelled": "已取消订单支付",
+      "failed": "发起订单支付失败"
+    },
+    "requestInvoice": "申请开票",
+    "invoiceRequested": "开票申请已提交",
+    "invoiceRequestFailed": "开票申请失败",
     "errors": {
       "failedToLoad": "加载合同数据失败",
       "invalidState": "订单状态不允许该操作",
@@ -2248,6 +2264,100 @@
       "orderNotFound": "该组织下未找到订单",
       "failedToCreate": "创建订单失败",
       "failedToCancel": "取消订单失败"
+    }
+  },
+  "projects": {
+    "title": "甲方项目",
+    "description": "交付工作台：按甲方项目归账与打包交付，甲方无需登录。",
+    "selectOrg": "请选择组织以查看项目",
+    "selectOrgHint": "甲方项目属于组织维度，请先选择组织。",
+    "listTitle": "项目列表",
+    "count": "{{count}} 个项目",
+    "empty": "还没有甲方项目",
+    "createTitle": "新建甲方项目",
+    "createCollapse": "收起",
+    "createDesc": "为一个甲方 engagement 起项目：训练、评测、部署的消耗归到项目下，交付时打包白标清单。",
+    "archive": "归档",
+    "archiveTitle": "归档项目",
+    "archiveDesc": "归档「{{name}}」后不能再把新工作负载归到该项目，历史记录仍可查看。",
+    "table": {
+      "name": "项目名称",
+      "clientLabel": "甲方抬头",
+      "status": "状态",
+      "created": "创建时间",
+      "actions": "操作"
+    },
+    "form": {
+      "nameLabel": "项目名称",
+      "namePlaceholder": "如：某某集团智能客服一期",
+      "clientLabel": "甲方抬头（可选）",
+      "clientLabelPlaceholder": "出现在交付清单上的甲方名称",
+      "clientLabelHint": "白标交付物的抬头；留空则使用项目名称。",
+      "createButton": "创建项目"
+    },
+    "select": {
+      "label": "甲方项目（可选）",
+      "none": "不归项目",
+      "hint": "把本次消耗归到某个甲方项目下，用于项目账单与交付清单。"
+    },
+    "toasts": {
+      "createdTitle": "项目已创建",
+      "createdDesc": "现在可以把工作负载归到该项目下。",
+      "archivedTitle": "项目已归档",
+      "archivedDesc": "新工作负载无法再归到该项目。"
+    },
+    "errors": {
+      "failedToLoad": "加载项目失败",
+      "failedToCreate": "创建项目失败",
+      "failedToArchive": "归档项目失败"
+    },
+    "detail": {
+      "eyebrow": "甲方项目",
+      "backToList": "返回项目列表",
+      "notFound": "项目不存在",
+      "idLabel": "项目 ID"
+    },
+    "usage": {
+      "title": "项目账单",
+      "subtitle": "结算台账口径：归属本项目的计量消耗与专属端点扣款（不含存储）。",
+      "inference": "推理",
+      "training": "训练",
+      "eval": "评测",
+      "reserved": "专属端点",
+      "total": "合计"
+    },
+    "deliveries": {
+      "title": "交付清单",
+      "count": "{{count}} 份清单",
+      "empty": "还没有交付清单",
+      "packOpen": "打包交付",
+      "packCollapse": "收起",
+      "packSubmit": "打包清单",
+      "packHint": "清单项引用本组织内的部署、评测报告与模型版本；归属其他项目的实体会被服务端拒绝。导出为白标 Markdown，可直接发给甲方。",
+      "formTitleLabel": "清单标题",
+      "formTitlePlaceholder": "如：首阶段交付：微调模型 + 评测报告 + 专属端点",
+      "itemKind": "条目类型",
+      "itemRef": "引用实体",
+      "refPlaceholder": "请选择",
+      "addItem": "添加条目",
+      "removeItem": "移除条目",
+      "colTitle": "标题",
+      "colItems": "条目",
+      "export": "导出交付单",
+      "exportFailed": "导出交付单失败",
+      "packFailed": "打包清单失败",
+      "toastPackagedTitle": "交付清单已打包",
+      "toastPackagedDesc": "可导出为白标 Markdown 发给甲方。",
+      "kind": {
+        "endpoint": "专属端点",
+        "report": "评测报告",
+        "version": "模型版本",
+        "adapter": "微调适配器"
+      },
+      "refHint": {
+        "version": "模型版本 ID（模型详情页可复制）",
+        "adapter": "微调适配器版本 ID（fine_tune）"
+      }
     }
   },
   "announcements": {

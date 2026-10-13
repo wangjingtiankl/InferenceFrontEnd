@@ -44,6 +44,8 @@ const OrgMembers = lazy(() => import('@/pages/OrgMembers').then((m) => ({ defaul
 const AdminAnnouncements = lazy(
   () => import('@/pages/AdminAnnouncements').then((m) => ({ default: m.AdminAnnouncements })),
 )
+const Projects = lazy(() => import('@/pages/Projects').then((m) => ({ default: m.Projects })))
+const ProjectDetail = lazy(() => import('@/pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })))
 const NotFound = lazy(() => import('@/pages/NotFound').then((m) => ({ default: m.NotFound })))
 
 // Component wiring for manifest index routes — Record<NavPath> makes tsc fail if a
@@ -61,6 +63,7 @@ const PAGES: Record<NavPath, LazyExoticComponent<ComponentType>> = {
   '/billing': Billing,
   '/notifications': Notifications,
   '/contracts': Contracts,
+  '/projects': Projects,
   '/observability': Observability,
   '/members': OrgMembers,
 }
@@ -182,6 +185,7 @@ export function App() {
             <Route path="eval/:runId" element={withSuspense(<EvalDetail />)} />
             <Route path="deployments/:id" element={withSuspense(<DeploymentDetail />)} />
             <Route path="models/:modelId" element={withSuspense(<ModelDetail />)} />
+            <Route path="projects/:projectId" element={withSuspense(<ProjectDetail />)} />
             {/* 运营面不进 ROUTE_MANIFEST（不出现在侧栏/移动导航）——URL 直达，
                 非 operator 会话由后端 admin-guard 的 403 在页内显式呈现。 */}
             <Route path="admin/announcements" element={withSuspense(<AdminAnnouncements />)} />

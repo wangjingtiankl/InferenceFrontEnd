@@ -57,6 +57,8 @@ export async function purchaseReservedDeployment(
     name: string
     plan: Record<string, unknown>
     duration: ReservedDuration
+    /** gh #199 — client-project attribution; omit for unattributed. */
+    projectId?: string
   },
 ): Promise<ReservedEndpointPurchase> {
   return apiFetch<ReservedEndpointPurchase>('/deployments/reserved', {

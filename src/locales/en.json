@@ -33,7 +33,9 @@
       "account": "Org & Billing"
     },
     "contracts": "Contracts",
-    "contractsSub": "Contracts"
+    "contractsSub": "Contracts",
+    "projects": "Client Projects",
+    "projectsSub": "Delivery Workbench"
   },
   "layout": {
     "skipToContent": "Skip to content",
@@ -2149,6 +2151,10 @@
       "active": "Active",
       "expired": "Expired",
       "breakage": "Breakage"
+    },
+    "project": {
+      "active": "Active",
+      "archived": "Archived"
     }
   },
   "serverless": {
@@ -2241,6 +2247,16 @@
       "cancelledTitle": "Order cancelled",
       "cancelledDesc": "The order is now terminal."
     },
+    "payNow": "Pay now",
+    "payHintPrepay": "Draft prepay orders can be paid at the Alipay cashier",
+    "checkout": {
+      "success": "Order paid and settled",
+      "cancelled": "Order payment cancelled",
+      "failed": "Failed to start order payment"
+    },
+    "requestInvoice": "Request invoice",
+    "invoiceRequested": "Invoice requested",
+    "invoiceRequestFailed": "Failed to request invoice",
     "errors": {
       "failedToLoad": "Failed to load contract data",
       "invalidState": "Invalid order state for this action",
@@ -2248,6 +2264,100 @@
       "orderNotFound": "Order not found in this org",
       "failedToCreate": "Failed to create order",
       "failedToCancel": "Failed to cancel order"
+    }
+  },
+  "projects": {
+    "title": "Client Projects",
+    "description": "Delivery workbench: attribute spend and package deliverables per client project — clients never log in.",
+    "selectOrg": "Select an organization to view projects",
+    "selectOrgHint": "Client projects are org-scoped — pick an organization first.",
+    "listTitle": "Projects",
+    "count": "{{count}} projects",
+    "empty": "No client projects yet",
+    "createTitle": "New client project",
+    "createCollapse": "Collapse",
+    "createDesc": "Start a project for one client engagement: attribute training, eval and deployment spend to it, then package a white-label delivery.",
+    "archive": "Archive",
+    "archiveTitle": "Archive project",
+    "archiveDesc": "Archiving \"{{name}}\" stops new workloads from being attributed to it; history stays readable.",
+    "table": {
+      "name": "Name",
+      "clientLabel": "Client label",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "form": {
+      "nameLabel": "Project name",
+      "namePlaceholder": "e.g. Acme support copilot phase 1",
+      "clientLabel": "Client label (optional)",
+      "clientLabelPlaceholder": "Client name shown on deliverables",
+      "clientLabelHint": "The label white-label deliverables carry; defaults to the project name.",
+      "createButton": "Create project"
+    },
+    "select": {
+      "label": "Client project (optional)",
+      "none": "Unattributed",
+      "hint": "Attribute this spend to a client project for its bill rollup and deliveries."
+    },
+    "toasts": {
+      "createdTitle": "Project created",
+      "createdDesc": "Workloads can now be attributed to this project.",
+      "archivedTitle": "Project archived",
+      "archivedDesc": "New workloads can no longer be attributed to it."
+    },
+    "errors": {
+      "failedToLoad": "Failed to load projects",
+      "failedToCreate": "Failed to create project",
+      "failedToArchive": "Failed to archive project"
+    },
+    "detail": {
+      "eyebrow": "Client project",
+      "backToList": "Back to projects",
+      "notFound": "Project not found",
+      "idLabel": "Project ID"
+    },
+    "usage": {
+      "title": "Project bill",
+      "subtitle": "Settlement-ledger view: metered charges and reserved-endpoint debits attributed to this project (storage excluded).",
+      "inference": "Inference",
+      "training": "Training",
+      "eval": "Eval",
+      "reserved": "Reserved endpoints",
+      "total": "Total"
+    },
+    "deliveries": {
+      "title": "Delivery manifests",
+      "count": "{{count}} manifests",
+      "empty": "No delivery manifests yet",
+      "packOpen": "Package a delivery",
+      "packCollapse": "Collapse",
+      "packSubmit": "Package manifest",
+      "packHint": "Items reference this org's deployments, eval reports and model versions; entities attributed to a different project are refused server-side. The export is a white-label Markdown ready for the client.",
+      "formTitleLabel": "Manifest title",
+      "formTitlePlaceholder": "e.g. Phase 1 handover: fine-tuned model + eval report + dedicated endpoint",
+      "itemKind": "Item kind",
+      "itemRef": "Reference",
+      "refPlaceholder": "Select",
+      "addItem": "Add item",
+      "removeItem": "Remove item",
+      "colTitle": "Title",
+      "colItems": "Items",
+      "export": "Export handover",
+      "exportFailed": "Failed to export handover",
+      "packFailed": "Failed to package manifest",
+      "toastPackagedTitle": "Delivery packaged",
+      "toastPackagedDesc": "Export it as white-label Markdown for the client.",
+      "kind": {
+        "endpoint": "Dedicated endpoint",
+        "report": "Eval report",
+        "version": "Model version",
+        "adapter": "Fine-tuned adapter"
+      },
+      "refHint": {
+        "version": "Model version ID (copy from the model detail page)",
+        "adapter": "Fine-tuned adapter version ID (fine_tune)"
+      }
     }
   },
   "announcements": {

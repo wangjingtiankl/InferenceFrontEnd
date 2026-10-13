@@ -4,7 +4,7 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { EvalRunRow, EvalScorerRow } from '../../rows'
-import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from '../util'
+import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 // Eval cap — backend eval.maxExamples default (frontend-contract.md §7.6)
 const EVAL_MAX_EXAMPLES = 200
@@ -86,6 +86,13 @@ export const mlopsEvalRoutes: Route[] = [
       }
       const limit = Number(b.limit)
       const capped = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : EVAL_MAX_EXAMPLES
+      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
+      let projectId: string | null = null
+      if (b.projectId !== undefined) {
+        const project = requireActiveProject(ctx, org.orgId, b.projectId)
+        if (!project) return
+        projectId = project.id
+      }
       const now = isoNow(ctx.db.now)
       const run: EvalRunRow = {
         id: newId('evr'),
@@ -94,6 +101,7 @@ export const mlopsEvalRoutes: Route[] = [
         baseVersionId: String(b.baseVersionId),
         datasetId: String(b.datasetId),
         state: 'queued',
+        projectId,
         scorer,
         gpuType: 'A100-80G',
         examplesCount: Math.min(dataset.rowCount, capped),

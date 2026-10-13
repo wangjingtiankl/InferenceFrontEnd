@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
+import { ProjectSelect } from '@/components/ProjectSelect'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import type { Dataset } from '@/types/api'
 import { useTranslation } from 'react-i18next'
@@ -47,6 +48,9 @@ export function Datasets() {
   const [q, setQ] = useState('')
   const [formatFilter, setFormatFilter] = useState<Dataset['format'] | 'all'>('all')
   const [formOpen, setFormOpen] = useState(false)
+  // gh #199 — optional client-project attribution; '' means unattributed and
+  // the field is omitted from the create body (never sent as empty string).
+  const [projectId, setProjectId] = useState('')
 
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
@@ -86,6 +90,7 @@ export function Datasets() {
         schema: { fields: { input: 'text', output: 'text' } },
         rowCount: file ? await countFileRows(file, format) : 0,
         manifestUri,
+        ...(projectId ? { projectId } : {}),
       })
     },
     {
@@ -101,6 +106,7 @@ export function Datasets() {
         if (fileInputRef.current) fileInputRef.current.value = ''
         setNameErr(null)
         setSourceErr(null)
+        setProjectId('')
         void qc.invalidateQueries({ queryKey: datasetsKeys.all(activeOrgId) })
         toast({ variant: 'success', title: t('datasets.form.createSuccess'), description: createdName })
       },
@@ -307,6 +313,9 @@ export function Datasets() {
                       <option value="parquet">parquet</option>
                       <option value="hf_dataset">hf_dataset</option>
                     </Select>
+                  </div>
+                  <div className="md:col-span-3">
+                    <ProjectSelect id="ds-project" value={projectId} onChange={setProjectId} />
                   </div>
                 </div>
                 {/* 固定字段说明 — 单行 muted 陈述，避免被误认为可输入框 */}

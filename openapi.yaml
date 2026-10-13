@@ -35,6 +35,7 @@ tags:
   - name: Gateway
   - name: Billing
   - name: ContractSettlement
+  - name: Projects
   - name: HubImport
   - name: Observability
   - name: Audit
@@ -88,6 +89,16 @@ components:
       schema: { type: string }
     BalanceIdPath:
       name: balanceId
+      in: path
+      required: true
+      schema: { type: string }
+    ProjectIdPath:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string }
+    DeliveryIdPath:
+      name: deliveryId
       in: path
       required: true
       schema: { type: string }
@@ -541,8 +552,47 @@ components:
         direction: { type: string, enum: [credit, debit] }
         amountCents: { type: integer }
         meterKey: { type: string, nullable: true, description: "The meter a debit retires (e.g. inference_gpu_seconds); null on credits" }
+        projectId: { type: string, nullable: true, description: "The client project the movement is attributable to (gh #199 slice 1); null on credits/breakage/unattributed" }
         idempotencyKey: { type: string }
         createdAt: { type: string, format: date-time }
+    Project:
+      type: object
+      required: [id, orgId, name, clientLabel, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        name: { type: string }
+        clientLabel: { type: string, nullable: true, description: "The end client's label as it should appear on deliverables" }
+        status: { type: string, enum: [active, archived], description: "Archived stops NEW attribution; reads stay open" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ProjectDelivery:
+      type: object
+      required: [id, orgId, projectId, title, items, createdBy, createdAt]
+      properties:
+        id: { type: string }
+        orgId: { type: string, format: uuid }
+        projectId: { type: string }
+        title: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [kind, refId]
+            properties:
+              kind: { type: string, enum: [endpoint, report, version, adapter] }
+              refId: { type: string }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    ProjectSpend:
+      type: object
+      required: [inferenceCents, trainingCents, evalCents, reservedCents, totalCents]
+      properties:
+        inferenceCents: { type: integer, description: "Metered inference card-hour charges (inference_gpu_seconds drawdowns)" }
+        trainingCents: { type: integer, description: "Metered training card-hour charges (training_gpu_seconds drawdowns)" }
+        evalCents: { type: integer, description: "Eval run charges (eval_gpu_seconds drawdowns)" }
+        reservedCents: { type: integer, description: "Reserved-endpoint purchase/renew debits (reserved_endpoint entries)" }
+        totalCents: { type: integer }
     CreateContractOrderInput:
       type: object
       required: [amountCents, titleType, title]
@@ -1698,6 +1748,85 @@ paths:
         "200": { content: { application/json: { schema: { type: object, properties: { entries: { type: array, items: { $ref: "#/components/schemas/ContractBalanceEntry" } } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # ── Projects (gh #199 slice 1) ──
+  # The studio workbench's client dimension (decision A: the end client never
+  # becomes a platform user — the studio is the single contractual/billing/
+  # invoice subject and the client is an attribution label its org owns).
+  # Workload creates (deployments / training jobs / eval runs / datasets)
+  # accept an optional projectId; the settlement ledgers stamp it at
+  # charge-finalize; the usage rollup reads contract-settlement's ledgers.
+  /api/projects:
+    post:
+      tags: [Projects]
+      summary: Create a client-engagement project (the attribution label inside this org)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, minLength: 1, maxLength: 200 }, clientLabel: { type: string, maxLength: 200, nullable: true, description: "The end client's label as it should appear on deliverables" } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { project: { $ref: "#/components/schemas/Project" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [Projects]
+      summary: List the org's projects, newest first
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 50, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { projects: { type: array, items: { $ref: "#/components/schemas/Project" } }, total: { type: integer } } } } } } }
+  /api/projects/{projectId}:
+    get:
+      tags: [Projects]
+      summary: Get one project in the org's scope (cross-org is 404, no existence leak)
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { project: { $ref: "#/components/schemas/Project" } } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error", example: { code: "projects.PROJECT_NOT_FOUND", status: 404 } } } } }
+    patch:
+      tags: [Projects]
+      summary: "Rename / relabel / archive. Archived stops NEW attribution (workload creates + deliveries refuse it, 409); reads stay open"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 200 }, clientLabel: { type: string, maxLength: 200, nullable: true }, status: { type: string, enum: [active, archived] } } } } } }
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { project: { $ref: "#/components/schemas/Project" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/projects/{projectId}/usage:
+    get:
+      tags: [Projects]
+      summary: "The project's money rollup over the settlement ledgers (contract_drawdowns + contract_balance_entries): metered inference/training/eval card-hour charges + reserved-endpoint purchase/renew debits, split by meter. storage_bytes drawdowns are org-level and never appear here"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/ProjectSpend" } } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/projects/{projectId}/deliveries:
+    post:
+      tags: [Projects]
+      summary: "Package a delivery manifest (endpoint + report + version + adapter refs). Each ref must resolve in the org; an entity attributed to a DIFFERENT project is refused (400); an adapter ref must be a fine_tune version"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [title, items], properties: { title: { type: string, minLength: 1, maxLength: 200 }, items: { type: array, minItems: 1, maxItems: 20, items: { type: object, required: [kind, refId], properties: { kind: { type: string, enum: [endpoint, report, version, adapter] }, refId: { type: string } } } } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, properties: { delivery: { $ref: "#/components/schemas/ProjectDelivery" } } } } } }
+        "400": { description: "projects.DELIVERY_ITEM_INVALID — a ref does not resolve or contradicts the manifest", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "projects.PROJECT_ARCHIVED — archived projects take no new packaging", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    get:
+      tags: [Projects]
+      summary: List the project's delivery manifests, newest first
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 50, maximum: 100 } }]
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { deliveries: { type: array, items: { $ref: "#/components/schemas/ProjectDelivery" } }, total: { type: integer } } } } } } }
+  /api/projects/{projectId}/deliveries/{deliveryId}:
+    get:
+      tags: [Projects]
+      summary: One delivery manifest in the org's scope (cross-org is 404, no existence leak)
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/DeliveryIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { delivery: { $ref: "#/components/schemas/ProjectDelivery" } } } } } }
+        "404": { description: "projects.DELIVERY_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/projects/{projectId}/deliveries/{deliveryId}/export:
+    get:
+      tags: [Projects]
+      summary: "The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/DeliveryIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { description: "text/markdown attachment", content: { text/markdown: { schema: { type: string } } } }
+        "404": { description: "projects.DELIVERY_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
   # ── Licence SKU (backlog 33, ADR-0039) ──
   # The licence is per NAMED environment-year plus maintenance, sold on the
   # contract path: order → settled payment → 发票. It is NOT a metered line and
@@ -1821,6 +1950,18 @@ paths:
       responses:
         "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
         "400": { description: "Zod validation — amountCents out of bounds or non-integer", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/billing/order-checkout:
+    post:
+      tags: [Billing]
+      summary: "PREPAY contract-order payment (gh #199 slice 1, decision C) — the studio pays its own draft order through the same Alipay cashier the wallet top-up uses; the trade records order_id and the reconcile sweep settles the ORDER (confirm + receipt + settle) when alipay.trade.query reports TRADE_SUCCESS at the order's amount. PREPAY only (a TERMS order settles through the operator path); the amount is the order's contracted amount, never client-supplied"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orderId, successUrl, cancelUrl], properties: { orderId: { type: string }, successUrl: { type: string, format: uri }, cancelUrl: { type: string, format: uri } } } } } }
+      responses:
+        "201": { content: { application/json: { schema: { type: object, required: [checkout], properties: { checkout: { $ref: "#/components/schemas/CheckoutSession" } } } } } }
+        "400": { description: "billing.ORDER_CHECKOUT_UNSUPPORTED — TERMS order or amount outside the cashier's bounds (¥10 – ¥50,000)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "ORDER_NOT_FOUND — nonexistent or foreign-org", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "ORDER_INVALID_STATE — only a draft order takes a checkout", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { description: "billing.TOPUP_UNAVAILABLE — no Alipay provider wired", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/billing/invoice-requests:
     post:

@@ -16,6 +16,7 @@ import type { useJobForm } from './useJobForm'
 import type { useJobActions } from './useJobActions'
 import { JobErrorHint } from './JobErrorHint'
 import { JobFormAdvanced } from './JobFormAdvanced'
+import { ProjectSelect } from '@/components/ProjectSelect'
 
 type JobFormProps = {
   form: ReturnType<typeof useJobForm>
@@ -43,6 +44,8 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     setGpuCount,
     datasetSearch,
     setDatasetSearch,
+    projectId,
+    setProjectId,
     datasets,
     modelsQ,
     versionsQ,
@@ -111,7 +114,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
 
   // submit — the form values ride the mutate call as the payload; the actions
   // module never holds form state.
-  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount })
+  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, projectId })
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
@@ -401,6 +404,9 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
                     </div>
                   </div>
                 </div>
+
+                {/* gh #199 — optional client-project attribution on the submit */}
+                <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
                 {/* 提交 — 步内通栏，算力行保持纯选择 */}
                 <div className="space-y-1.5 border-t border-enterprise-border pt-4">

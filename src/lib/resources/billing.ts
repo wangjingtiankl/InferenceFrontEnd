@@ -136,3 +136,20 @@ export function createWalletTopup(
     body: JSON.stringify(input),
   })
 }
+
+/** POST /billing/order-checkout — PREPAY contract-order payment through the
+ *  same Alipay cashier (gh #199 slice 1). Draft PREPAY orders only: a TERMS
+ *  order or an out-of-window amount → 400 billing.ORDER_CHECKOUT_UNSUPPORTED,
+ *  a non-draft order → 409 ORDER_INVALID_STATE. The trade records order_id and
+ *  the reconcile sweep settles the ORDER (confirm + receipt + settle) — it
+ *  never touches the wallet balance. */
+export function createOrderCheckout(
+  orgId: string,
+  input: { orderId: string; successUrl: string; cancelUrl: string },
+): Promise<{ checkout: CheckoutSession }> {
+  return apiFetch<{ checkout: CheckoutSession }>('/billing/order-checkout', {
+    method: 'POST',
+    orgId,
+    body: JSON.stringify(input),
+  })
+}

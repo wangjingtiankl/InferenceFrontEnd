@@ -4,7 +4,7 @@ import { fail, ok, type Route } from '../../router'
 import { newId, isoNow, PROGRESS_TOTAL } from '../../db'
 import type { TrainingJobRow } from '../../rows'
 import { setJobState, trainingProgress } from '../../machines'
-import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from '../util'
+import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
@@ -48,6 +48,13 @@ export const mlopsTrainingRoutes: Route[] = [
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       const version = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
+      let projectId: string | null = null
+      if (b.projectId !== undefined) {
+        const project = requireActiveProject(ctx, org.orgId, b.projectId)
+        if (!project) return
+        projectId = project.id
+      }
       // gh #198: an unstaged hub base trains directly (the node pulls the
       // weights from the live upstream at launch), so there is no pin-to-storage
       // precondition here — only a genuinely dead upstream link is refused, and
@@ -64,6 +71,7 @@ export const mlopsTrainingRoutes: Route[] = [
         gpuType: String(b.gpuType),
         gpuCount: Math.max(1, Number(b.gpuCount ?? 1) || 1),
         state: 'queued',
+        projectId,
         spec: { framework: 'llama_factory', maxSteps: PROGRESS_TOTAL, dataset: dataset.name },
         outputVersionId: null,
         error: null,

@@ -69,6 +69,8 @@ export function createDb(now: () => number = Date.now): Db {
     creditGrants: [],
     referralBindings: [],
     contractBalanceEntries: [],
+    projects: [],
+    projectDeliveries: [],
 
     notifications: [],
     announcements: [],

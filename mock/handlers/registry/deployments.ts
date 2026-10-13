@@ -5,7 +5,7 @@ import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { DeploymentRow } from '../../rows'
 import { setDeploymentState } from '../../machines'
-import { bodyObject, clampLimit, hashInt, notFoundInOrg, requireFields, resolveOrg } from '../util'
+import { bodyObject, clampLimit, hashInt, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 // Published reserved-endpoint packages (ADR-0041 Track B). The list is
 // platform-wide, so the mock publishes every band regardless of the org's
@@ -193,6 +193,13 @@ export const registryDeploymentRoutes: Route[] = [
         return
       }
       const gpuCount = Math.max(1, Number(plan.gpuCount ?? 1) || 1)
+      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
+      let projectId: string | null = null
+      if (b.projectId !== undefined) {
+        const project = requireActiveProject(ctx, org.orgId, b.projectId)
+        if (!project) return
+        projectId = project.id
+      }
       const nowIso = isoNow(ctx.db.now)
       const deployment: DeploymentRow = {
         id: newId('dep'),
@@ -203,6 +210,7 @@ export const registryDeploymentRoutes: Route[] = [
         state: 'creating',
         gpuType,
         gpuCount,
+        projectId,
         tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
         pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
         runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
@@ -255,6 +263,13 @@ export const registryDeploymentRoutes: Route[] = [
       }
       const plan = b.plan && typeof b.plan === 'object' ? (b.plan as Record<string, unknown>) : b
       const gpuCount = Math.max(1, Number(plan.gpuCount ?? 1) || 1)
+      // gh #199 — optional client-project attribution (404 foreign / 409 archived).
+      let projectId: string | null = null
+      if (b.projectId !== undefined) {
+        const project = requireActiveProject(ctx, org.orgId, b.projectId)
+        if (!project) return
+        projectId = project.id
+      }
       // Mock tier price — plausible all-inclusive figure (~¥3.3/h-equivalent).
       const paidCents = Math.ceil(gpuCount * tierSeconds * 0.12)
       const nowIso = isoNow(ctx.db.now)
@@ -268,6 +283,7 @@ export const registryDeploymentRoutes: Route[] = [
         state: 'creating',
         gpuType: String(plan.gpuType ?? 'A100-80G'),
         gpuCount,
+        projectId,
         tensorParallelSize: Number(plan.tensorParallelSize ?? 1) || 1,
         pipelineParallelSize: Number(plan.pipelineParallelSize ?? 1) || 1,
         runtimeConfig: (plan.runtimeConfig as Record<string, unknown> | undefined) ?? { runtime: 'vllm', gpuMemoryUtilization: 0.9 },
@@ -282,6 +298,30 @@ export const registryDeploymentRoutes: Route[] = [
         updatedAt: nowIso,
       }
       ctx.db.deployments.push(deployment)
+      // gh #199 — the prepaid draw lands as a `reserved_endpoint` ledger
+      // debit attributed to the project (what /projects/:id/usage sums);
+      // idempotent on the deployment id, not the idempotencyKey field.
+      if (projectId) {
+        const drawKey = `reserved-purchase:${deployment.id}`
+        if (!ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === drawKey)) {
+          let balance = ctx.db.contractBalances.find((x) => x.orgId === org.orgId)
+          if (!balance) {
+            balance = { id: newId('bal'), orgId: org.orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: nowIso, updatedAt: nowIso }
+            ctx.db.contractBalances.push(balance)
+          }
+          ctx.db.contractBalanceEntries.push({
+            id: newId('ent'),
+            orgId: org.orgId,
+            balanceId: balance.id,
+            direction: 'debit',
+            amountCents: paidCents,
+            meterKey: 'reserved_endpoint',
+            projectId,
+            idempotencyKey: drawKey,
+            createdAt: nowIso,
+          })
+        }
+      }
       ok(ctx, 200, { deployment, paidCents, reservedUntil, duration: b.duration })
     },
   },

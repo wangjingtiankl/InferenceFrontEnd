@@ -126,6 +126,8 @@ export type DeploymentRow = {
   keepWarm: boolean
   /** Track B reservation window end (ISO 8601) — null for paygo rows. */
   reservedUntil: string | null
+  /** gh #199 client-project attribution — null = unattributed. */
+  projectId?: string | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
   failure?: { code?: string; cause?: string; logTail?: string }
   events: DeploymentEventRow[]
@@ -142,6 +144,8 @@ export type DatasetRow = {
   schema: { fields?: Record<string, string> }
   rowCount: number
   manifestUri: string
+  /** gh #199 client-project attribution — null = unattributed. */
+  projectId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -158,6 +162,8 @@ export type TrainingJobRow = {
   gpuCount: number
   state: TrainingState
   spec?: Record<string, unknown>
+  /** gh #199 client-project attribution — null = unattributed. */
+  projectId?: string | null
   outputVersionId: string | null
   error?: string | null
   resumeCount: number
@@ -225,6 +231,8 @@ export type EvalRunRow = {
   candidateSummary: EvalLegSummaryRow | null
   baseSummary: EvalLegSummaryRow | null
   reportUri: string | null
+  /** gh #199 client-project attribution — null = unattributed. */
+  projectId?: string | null
   /** Mock stores the report inline (real backend: object storage behind reportUri). */
   report: EvalReportRow | null
   error: string | null
@@ -277,6 +285,9 @@ export type TradeRow = {
   outTradeNo: string
   orgId: string
   userId: string
+  /** gh #199 order-checkout: set when the trade pays a contract order (the
+   *  reconcile sweep settles the ORDER, never the wallet). null = wallet topup. */
+  orderId?: string | null
   status: 'pending' | 'confirmed' | 'closed'
   amountCents: number
   createdAt: string
@@ -289,7 +300,10 @@ export type InvoiceRow = {
   id: string
   orgId: string
   userId: string
-  outTradeNo: string
+  /** XOR with orderId — null when the invoice is for a contract order. */
+  outTradeNo: string | null
+  /** XOR with outTradeNo — null when the invoice is for a checkout trade. */
+  orderId?: string | null
   titleType: 'personal' | 'company'
   title: string
   taxId: string | null
@@ -360,6 +374,8 @@ export type ContractBalanceEntryRow = {
   kind?: 'topup' | 'order-payment' | 'grant'
   amountCents: number
   meterKey: string | null
+  /** gh #199 — the client project a debit is attributable to; null on credits. */
+  projectId?: string | null
   idempotencyKey: string
   createdAt: string
 }
@@ -440,6 +456,33 @@ export type AnnouncementRow = {
   updatedAt: string
 }
 
+// projects mirror (gh #199 slice 1) — the delivery workbench's client
+// dimension: an org-owned attribution label (the end client never logs in).
+// 'active' takes new attribution; 'archived' refuses it (409) but stays readable.
+export type ProjectRow = {
+  id: string
+  orgId: string
+  name: string
+  /** The end client's label as it appears on deliverables — null = project name. */
+  clientLabel: string | null
+  status: 'active' | 'archived'
+  createdAt: string
+  updatedAt: string
+}
+
+// project_deliveries mirror — a packaged handover manifest. Items ref
+// endpoints (deployments), reports (eval runs), versions and fine_tune
+// adapters (model versions); export renders the white-label markdown.
+export type ProjectDeliveryRow = {
+  id: string
+  orgId: string
+  projectId: string
+  title: string
+  items: { kind: 'endpoint' | 'report' | 'version' | 'adapter'; refId: string }[]
+  createdBy: string
+  createdAt: string
+}
+
 export type Db = {
   users: UserRow[]
   orgs: OrgRow[]
@@ -467,6 +510,8 @@ export type Db = {
   contractBalanceEntries: ContractBalanceEntryRow[]
   creditGrants: CreditGrantRow[]
   referralBindings: ReferralBindingRow[]
+  projects: ProjectRow[]
+  projectDeliveries: ProjectDeliveryRow[]
   notifications: NotificationRow[]
   announcements: AnnouncementRow[]
   now: () => number

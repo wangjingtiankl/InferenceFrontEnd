@@ -36,6 +36,9 @@ export function useEvalCreate() {
   const [rubric, setRubric] = useState('')
   const [limit, setLimit] = useState('')
   const [datasetSearch, setDatasetSearch] = useState('')
+  // gh #199 — optional client-project attribution; '' = unattributed (field
+  // omitted from the submit body).
+  const [projectId, setProjectId] = useState('')
   const [err, setErr] = useState<string | null>(null)
   // 发起评测表单收进可折叠面板 — 评测列表上移为主区；空态 CTA / 页头按钮展开；深链预选时默认展开
   const [formOpen, setFormOpen] = useState(
@@ -110,6 +113,7 @@ export function useEvalCreate() {
             ? { type: 'judge', judgeVersionId, rubric }
             : { type: scorerType, caseSensitive, trimWhitespace },
         ...(Number.isFinite(parsedLimit) && parsedLimit > 0 ? { limit: Math.floor(parsedLimit) } : {}),
+        ...(projectId ? { projectId } : {}),
       })
     },
     {
@@ -223,6 +227,7 @@ export function useEvalCreate() {
     rubric, setRubric,
     limit, setLimit,
     datasetSearch, setDatasetSearch,
+    projectId, setProjectId,
     err,
     formOpen, setFormOpen, openForm,
     step, setStep,

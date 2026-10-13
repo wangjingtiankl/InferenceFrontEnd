@@ -4273,6 +4273,439 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the org's projects, newest first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            projects?: components["schemas"]["Project"][];
+                            total?: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a client-engagement project (the attribution label inside this org) */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description The end client's label as it should appear on deliverables */
+                        clientLabel?: string | null;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            project?: components["schemas"]["Project"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one project in the org's scope (cross-org is 404, no existence leak) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            project?: components["schemas"]["Project"];
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND — nonexistent or foreign-org */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename / relabel / archive. Archived stops NEW attribution (workload creates + deliveries refuse it, 409); reads stay open */
+        patch: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        clientLabel?: string | null;
+                        /** @enum {string} */
+                        status?: "active" | "archived";
+                    };
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            project?: components["schemas"]["Project"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/projects/{projectId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's money rollup over the settlement ledgers (contract_drawdowns + contract_balance_entries): metered inference/training/eval card-hour charges + reserved-endpoint purchase/renew debits, split by meter. storage_bytes drawdowns are org-level and never appear here */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            usage?: components["schemas"]["ProjectSpend"];
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the project's delivery manifests, newest first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            deliveries?: components["schemas"]["ProjectDelivery"][];
+                            total?: number;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Package a delivery manifest (endpoint + report + version + adapter refs). Each ref must resolve in the org; an entity attributed to a DIFFERENT project is refused (400); an adapter ref must be a fine_tune version */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        items: {
+                            /** @enum {string} */
+                            kind: "endpoint" | "report" | "version" | "adapter";
+                            refId: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            delivery?: components["schemas"]["ProjectDelivery"];
+                        };
+                    };
+                };
+                /** @description projects.DELIVERY_ITEM_INVALID — a ref does not resolve or contradicts the manifest */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description projects.PROJECT_ARCHIVED — archived projects take no new packaging */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/deliveries/{deliveryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One delivery manifest in the org's scope (cross-org is 404, no existence leak) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                    deliveryId: components["parameters"]["DeliveryIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            delivery?: components["schemas"]["ProjectDelivery"];
+                        };
+                    };
+                };
+                /** @description projects.DELIVERY_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/deliveries/{deliveryId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The white-label markdown handover (gh #199 Problem 2): no orgId, no platform-internal identifiers — the document the studio's end client reads. Refs re-resolve at export; a deleted row falls back to the bare id */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                    deliveryId: components["parameters"]["DeliveryIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description text/markdown attachment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown": string;
+                    };
+                };
+                /** @description projects.DELIVERY_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/licences": {
         parameters: {
             query?: never;
@@ -4550,6 +4983,92 @@ export interface paths {
                 };
                 /** @description Zod validation — amountCents out of bounds or non-integer */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description billing.TOPUP_UNAVAILABLE — no Alipay provider wired */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/order-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PREPAY contract-order payment (gh #199 slice 1, decision C) — the studio pays its own draft order through the same Alipay cashier the wallet top-up uses; the trade records order_id and the reconcile sweep settles the ORDER (confirm + receipt + settle) when alipay.trade.query reports TRADE_SUCCESS at the order's amount. PREPAY only (a TERMS order settles through the operator path); the amount is the order's contracted amount, never client-supplied */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        orderId: string;
+                        /** Format: uri */
+                        successUrl: string;
+                        /** Format: uri */
+                        cancelUrl: string;
+                    };
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            checkout: components["schemas"]["CheckoutSession"];
+                        };
+                    };
+                };
+                /** @description billing.ORDER_CHECKOUT_UNSUPPORTED — TERMS order or amount outside the cashier's bounds (¥10 – ¥50,000) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ORDER_NOT_FOUND — nonexistent or foreign-org */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ORDER_INVALID_STATE — only a draft order takes a checkout */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6524,9 +7043,55 @@ export interface components {
             amountCents: number;
             /** @description The meter a debit retires (e.g. inference_gpu_seconds); null on credits */
             meterKey: string | null;
+            /** @description The client project the movement is attributable to (gh #199 slice 1); null on credits/breakage/unattributed */
+            projectId?: string | null;
             idempotencyKey: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        Project: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            name: string;
+            /** @description The end client's label as it should appear on deliverables */
+            clientLabel: string | null;
+            /**
+             * @description Archived stops NEW attribution; reads stay open
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProjectDelivery: {
+            id: string;
+            /** Format: uuid */
+            orgId: string;
+            projectId: string;
+            title: string;
+            items: {
+                /** @enum {string} */
+                kind: "endpoint" | "report" | "version" | "adapter";
+                refId: string;
+            }[];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProjectSpend: {
+            /** @description Metered inference card-hour charges (inference_gpu_seconds drawdowns) */
+            inferenceCents: number;
+            /** @description Metered training card-hour charges (training_gpu_seconds drawdowns) */
+            trainingCents: number;
+            /** @description Eval run charges (eval_gpu_seconds drawdowns) */
+            evalCents: number;
+            /** @description Reserved-endpoint purchase/renew debits (reserved_endpoint entries) */
+            reservedCents: number;
+            totalCents: number;
         };
         CreateContractOrderInput: {
             amountCents: number;
@@ -6921,6 +7486,8 @@ export interface components {
         JobIdPath: string;
         OrderIdPath: string;
         BalanceIdPath: string;
+        ProjectIdPath: string;
+        DeliveryIdPath: string;
         LicenceIdPath: string;
         RunIdPath: string;
         /** @description The notification's id. Deliberately `:notificationId` and not `:id` — resolveOrg reads `:id`/`:orgId` as the tenant, so an `:id` entity param would steal the org. */

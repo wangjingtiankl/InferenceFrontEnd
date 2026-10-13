@@ -37,6 +37,9 @@ export function useDeployWizard() {
   // reserved self-serve path by default.
   const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('reserved')
   const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
+  // gh #199 — optional client-project attribution; '' = unattributed (field
+  // omitted from the create/purchase body).
+  const [projectId, setProjectId] = useState('')
   const [plan, setPlan] = useState<DeploymentPlan | null>(null)
   const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
@@ -241,6 +244,7 @@ export function useDeployWizard() {
           name: name.trim() || `dep-${Date.now()}`,
           plan: effectivePlan,
           duration: reservedDuration,
+          ...(projectId ? { projectId } : {}),
         })
         if (purchase.deployment?.id && purchase.deployment.state === 'creating') {
           await startDeployment(orgId, purchase.deployment.id)
@@ -253,6 +257,7 @@ export function useDeployWizard() {
         name: name.trim() || `dep-${Date.now()}`,
         plan: effectivePlan,
         idleTimeoutSeconds: idleTimeout,
+        ...(projectId ? { projectId } : {}),
       })
       // Bring-up is explicit on the real backend: POST only creates the row in
       // `creating`; PATCH {action:'start'} drives provisioning→loading→ready.
@@ -316,6 +321,8 @@ export function useDeployWizard() {
     meteredAllowed,
     reservedDuration,
     setReservedDuration,
+    projectId,
+    setProjectId,
     plan,
     setPlan,
     planErr,

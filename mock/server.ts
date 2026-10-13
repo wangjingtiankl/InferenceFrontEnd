@@ -21,6 +21,7 @@ import { mlopsTrainingRoutes } from './handlers/mlops/training.js'
 import { mlopsEvalRoutes } from './handlers/mlops/eval.js'
 import { mlopsBillingRoutes } from './handlers/mlops/billing.js'
 import { mlopsContractRoutes } from './handlers/mlops/contracts.js'
+import { mlopsProjectRoutes } from './handlers/mlops/projects.js'
 import { mlopsObservabilityRoutes } from './handlers/mlops/observability.js'
 import { acquisitionRoutes } from './handlers/acquisition.js'
 import { announcementsRoutes } from './handlers/announcements.js'
@@ -142,6 +143,7 @@ export function allRoutes(): Route[] {
     ...mlopsEvalRoutes,
     ...mlopsBillingRoutes,
     ...mlopsContractRoutes,
+    ...mlopsProjectRoutes,
     ...mlopsObservabilityRoutes,
     ...acquisitionRoutes,
     ...announcementsRoutes,

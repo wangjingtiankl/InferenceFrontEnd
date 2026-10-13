@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-12
-verified-against: d13f801
+verified-against: 0769c99fe6665753228cb2a656ecfbab14935058
 agent-audience: contract
 paths-scope: backend
 ---

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -12,9 +13,12 @@ import {
   fetchBalance,
   fetchBalanceEntries,
   cancelOrder,
+  createOrderCheckout,
 } from '@/lib/resources/contracts'
+import { safeCheckoutTarget } from '@/pages/billing/useWallet'
+import { invoicesKeys, fetchInvoices, requestInvoice } from '@/lib/resources/invoices'
 import type { ContractOrder, ContractBalanceEntryView } from '@/lib/resources/contracts'
-import { ORDER_ACTIONABLE_STATES, isOrderTerminal } from '@/lib/states'
+import { isOrderTerminal } from '@/lib/states'
 import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
@@ -30,6 +34,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { PageHeader } from '@/components/PageHeader'
 import { CreateOrderPanel } from './contracts/CreateOrderPanel'
+import { OrderActions } from './contracts/OrderActions'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChevronDown } from 'lucide-react'
@@ -73,6 +78,69 @@ export function Contracts() {
   const [formOpen, setFormOpen] = useState(false)
 
   const [confirmCancel, setConfirmCancel] = useState<ContractOrder | null>(null)
+
+  // gh #199 — PREPAY self-serve checkout return flow. The cashier lands back
+  // on /contracts?checkout=success|cancel; the orders query already polls
+  // while any order is non-terminal, so success only needs a refresh nudge —
+  // the sweep turns draft → settled when the trade confirms.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const checkoutFlow = searchParams.get('checkout')
+  useEffect(() => {
+    if (!checkoutFlow) return
+    if (checkoutFlow === 'success') {
+      toast({ variant: 'success', title: t('contracts.checkout.success') })
+      if (activeOrgId) void qc.invalidateQueries({ queryKey: contractsKeys.all(activeOrgId) })
+    } else {
+      toast({ variant: 'info', title: t('contracts.checkout.cancelled') })
+    }
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('checkout')
+      return next
+    }, { replace: true })
+  }, [checkoutFlow, toast, t, qc, activeOrgId, setSearchParams])
+
+  const payOrder = useOrgMutation(
+    (orgId, orderId: string) =>
+      createOrderCheckout(orgId, {
+        orderId,
+        successUrl: `${window.location.origin}/contracts?checkout=success`,
+        cancelUrl: `${window.location.origin}/contracts?checkout=cancel`,
+      }),
+    {
+      onSuccess: (checkout) => {
+        // REACT-REDIRECT-001 — same target allowlist as wallet topup before
+        // a money flow navigates the page away.
+        const target = safeCheckoutTarget(checkout.url)
+        if (!target) {
+          toast({ variant: 'error', title: t('contracts.checkout.failed') })
+          return
+        }
+        window.location.assign(target)
+      },
+      onError: (e) => {
+        const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.checkout.failed') }).message
+        toast({ variant: 'error', title: t('contracts.checkout.failed'), description: msg })
+      },
+    },
+  )
+
+  // gh #199 — invoice application on the contract-order path (13-S4): an
+  // order in confirmed|settled is an invoiceable obligation; the contract's
+  // recorded invoicing details are authoritative so the request is one field
+  // ({orderId}), no title re-keying.
+  const invoices = useOrgQuery(invoicesKeys.list, (orgId) => fetchInvoices(orgId))
+  const invoicedOrderIds = new Set((invoices.data ?? []).map((i) => i.orderId).filter(Boolean))
+  const invoiceOrder = useOrgMutation((orgId, orderId: string) => requestInvoice(orgId, { orderId }), {
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: invoicesKeys.all(activeOrgId) })
+      toast({ variant: 'success', title: t('contracts.invoiceRequested') })
+    },
+    onError: (e) => {
+      const msg = explainError(e, { t, scope: 'contracts', fallback: t('contracts.invoiceRequestFailed') }).message
+      toast({ variant: 'error', title: t('contracts.invoiceRequestFailed'), description: msg })
+    },
+  })
 
   const orders = useOrgQuery(contractsKeys.orders, (orgId) => fetchOrders(orgId), {
     pollWhile: (data) => (data ?? []).some((o) => !isOrderTerminal(o.state)),
@@ -218,21 +286,15 @@ export function Contracts() {
       headerClassName: 'text-right',
       cellClassName: 'text-right',
       cell: (o) => (
-        <div className="flex items-center justify-end gap-2">
-          {o.state === 'draft' ? (
-            <span className="text-xs text-enterprise-muted">{t('contracts.operatorActionHint')}</span>
-          ) : null}
-          {ORDER_ACTIONABLE_STATES.has(o.state) ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmCancel(o)}
-              className="text-xs"
-            >
-              {t('contracts.cancel')}
-            </Button>
-          ) : null}
-        </div>
+        <OrderActions
+          order={o}
+          invoiced={invoicedOrderIds.has(o.id)}
+          paying={payOrder.isPending}
+          invoicing={invoiceOrder.isPending}
+          onPay={(orderId) => payOrder.mutate(orderId)}
+          onInvoice={(orderId) => invoiceOrder.mutate(orderId)}
+          onCancel={setConfirmCancel}
+        />
       ),
     },
   ]

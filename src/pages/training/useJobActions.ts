@@ -27,6 +27,8 @@ export type JobSubmitPayload = {
   method: TrainingJob['method']
   gpuType: string
   gpuCount: number | ''
+  /** gh #199 — client-project attribution; undefined/'' means unattributed. */
+  projectId?: string
 }
 
 // Action failure — the formatted display string the hint UI renders, plus the
@@ -65,7 +67,7 @@ export function useJobActions() {
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
 
   const submit = useOrgMutation<JobSubmitPayload, TrainingJob>(
-    (orgId, { baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount }) =>
+    (orgId, { baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, projectId }) =>
       createTrainingJob(orgId, {
         baseModelId,
         baseVersionId,
@@ -73,6 +75,7 @@ export function useJobActions() {
         method,
         gpuType,
         gpuCount: gpuCount === '' ? 1 : clampGpuCount(gpuCount),
+        ...(projectId ? { projectId } : {}),
       }),
     {
       onSuccess: (_job, { method, gpuType, gpuCount }) => {

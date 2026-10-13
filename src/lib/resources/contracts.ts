@@ -15,6 +15,7 @@ export type ContractOrder = components['schemas']['ContractOrder']
 export type ContractBalance = components['schemas']['ContractBalance']
 export type ContractBalanceEntry = components['schemas']['ContractBalanceEntry']
 export type CreateOrderInput = components['schemas']['CreateContractOrderInput']
+export type CheckoutSession = components['schemas']['CheckoutSession']
 
 /**
  * Credit-side classification (dogfood #6 — a promo grant must not render as a
@@ -48,6 +49,25 @@ export async function createOrder(orgId: string, input: CreateOrderInput): Promi
 /** POST /orders/:orderId/cancel — draft|confirmed → cancelled. 409 on terminal. */
 export async function cancelOrder(orgId: string, orderId: string): Promise<ContractOrder> {
   return (await apiFetch<{ order: ContractOrder }>(`/orders/${orderId}/cancel`, { method: 'POST', orgId })).order
+}
+
+/** POST /billing/order-checkout — Alipay cashier session for a PREPAY draft
+ *  order (gh #199 slice 1, decision C): the studio pays its own order through
+ *  the same cashier the wallet top-up uses and the reconcile sweep settles
+ *  the ORDER when the trade confirms. The amount is the order's contracted
+ *  amount — server-derived, never client-supplied. TERMS orders (operator
+ *  settlement path) answer 400 ORDER_CHECKOUT_UNSUPPORTED; non-draft 409.
+ *  The caller must pass the returned url through safeCheckoutTarget before
+ *  navigating (same rule as wallet topup). */
+export async function createOrderCheckout(
+  orgId: string,
+  input: { orderId: string; successUrl: string; cancelUrl: string },
+): Promise<CheckoutSession> {
+  return (await apiFetch<{ checkout: CheckoutSession }>('/billing/order-checkout', {
+    method: 'POST',
+    orgId,
+    body: JSON.stringify(input),
+  })).checkout
 }
 
 /** GET /balances — the pooled prepaid balance. {balance:null} until the first

@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-12
-verified-against: d13f801
+verified-against: 0769c99fe6665753228cb2a656ecfbab14935058
 agent-audience: context
 ---
 
@@ -89,14 +89,15 @@ mock/
 ├── seed.ts             deterministic demo data (DEMO constants)
 ├── testkit.ts          shared test harness (fake clock, seeded Db, request helpers)
 └── handlers/
-    ├── util.ts         shared helpers (detectFromName, hashInt, org lookups)
-    ├── core.ts         /ready /health /auth/* /orgs /api-keys /notifications/inbox*
-    ├── registry.ts     /models + versions /artifacts /sizing /gpu /deployments /pool /queue /dispatch /hub-import
-    ├── mlops.ts        /datasets /training /eval /billing /observability
+    ├── util.ts         shared helpers (detectFromName, hashInt, org lookups, requireActiveProject)
+    ├── core/           /ready /health /auth/* /orgs /api-keys /notifications/inbox*
+    ├── registry/       /models + versions /artifacts /sizing /gpu /deployments (+/reserved) /pool /queue /dispatch /hub-import
+    ├── mlops/          /datasets /training /eval /billing (+order-checkout) /contracts /observability
+    │   └── projects.ts /projects — client projects: CRUD + usage rollup + deliveries + export (gh #199)
     ├── acquisition.ts  /acquisition/referral-bind + /acquisition/referral (ADR-0042 deposit-gated referral, per-org idempotent)
     ├── announcements.ts /announcements (public board) + /admin/announcements (operator CRUD;
     │                    the roster 403 is not modeled — any signed-in user is an operator)
     └── gateway.ts      /v1/chat/completions · /v1/completions · /v1/embeddings · /v1/messages (SSE)
 ```
 
-Tests: `mock/contract-registry.test.ts` (wire shapes vs the console's own envelope peel + resource digs — sibling `contract-{acquisition,auth,billing,deploy}.test.ts` split it), `mock/announcements.test.ts` (public board live-window/order + admin CRUD + CTA-path whitelist), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).
+Tests: `mock/contract-registry.test.ts` (wire shapes vs the console's own envelope peel + resource digs — sibling `contract-{acquisition,auth,billing,deploy}.test.ts` split it), `mock/contract-projects.test.ts` (gh #199: projects CRUD/attribution gate/usage/deliveries/order-checkout/orderId invoicing), `mock/announcements.test.ts` (public board live-window/order + admin CRUD + CTA-path whitelist), `mock/gateway.test.ts` (SSE/cold-start/429), `mock/eval.test.ts` (eval runs), `mock/machines.test.ts` (fake-clock state machines), `mock/phone.test.ts` (OTP flow) — run via `npx vitest run` (include pattern covers `mock/**/*.test.ts`).

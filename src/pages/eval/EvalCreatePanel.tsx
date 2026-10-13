@@ -11,6 +11,7 @@ import { shortId } from '@/lib/unwrap'
 import { formatCount } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { EVAL_MAX_EXAMPLES } from './useEvalCreate'
+import { ProjectSelect } from '@/components/ProjectSelect'
 import type { EvalCreate } from './useEvalCreate'
 import type { EvalRun, ModelVersion } from '@/types/api'
 
@@ -60,6 +61,7 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
     rubric, setRubric,
     limit, setLimit,
     datasetSearch, setDatasetSearch,
+    projectId, setProjectId,
     err,
     formOpen,
     step, setStep,
@@ -417,6 +419,11 @@ export function EvalCreatePanel({ ec }: { ec: EvalCreate }) {
                     </div>
                   </div>
                 ) : null}
+
+                {/* gh #199 — optional client-project attribution on the submit */}
+                <div className="mt-4">
+                  <ProjectSelect id="eval-project" value={projectId} onChange={setProjectId} />
+                </div>
 
                 {/* submit */}
                 <div className="mt-4 space-y-1.5 border-t border-enterprise-border pt-4">

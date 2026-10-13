@@ -2,7 +2,7 @@
 
 import { fail, type Ctx } from '../router'
 import { findOrg, GPU_CATALOG } from '../db'
-import type { DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow } from '../rows'
+import type { DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
 
 export function bodyObject(ctx: Ctx): Record<string, unknown> {
   return ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? (ctx.body as Record<string, unknown>) : {}
@@ -127,6 +127,23 @@ export function requireFields(ctx: Ctx, obj: Record<string, unknown>, fields: st
 export function notFoundInOrg(ctx: Ctx, code: string, what: string): void {
   // Cross-org access is invisible: same 404 shape as a missing entity (§3).
   fail(ctx, 404, code, `${what} not found`)
+}
+
+/** gh #199 — the ONE attribution gate, mirrors the backend's
+ *  requireActiveProject: missing/foreign → 404 PROJECT_NOT_FOUND; archived →
+ *  409 PROJECT_ARCHIVED. Returns the project for stamping; null means the ctx
+ *  already answered. */
+export function requireActiveProject(ctx: Ctx, orgId: string, projectId: unknown): ProjectRow | null {
+  const project = ctx.db.projects.find((p) => p.id === projectId && p.orgId === orgId)
+  if (!project) {
+    fail(ctx, 404, 'projects.PROJECT_NOT_FOUND', 'Project not found in this org')
+    return null
+  }
+  if (project.status === 'archived') {
+    fail(ctx, 409, 'projects.PROJECT_ARCHIVED', `Project '${project.name}' is archived`)
+    return null
+  }
+  return project
 }
 
 // ── Registry-domain helpers (moved from handlers/registry.ts on split, #37) ──

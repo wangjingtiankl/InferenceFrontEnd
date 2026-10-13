@@ -27,6 +27,9 @@ export function useJobForm() {
     }
   })
   const [datasetSearch, setDatasetSearch] = useState('')
+  // gh #199 — optional client-project attribution; '' = unattributed (field
+  // omitted from the submit payload).
+  const [projectId, setProjectId] = useState('')
 
   useEffect(() => {
     try {
@@ -118,6 +121,8 @@ export function useJobForm() {
     setAdvancedOpen,
     datasetSearch,
     setDatasetSearch,
+    projectId,
+    setProjectId,
     datasets,
     modelsQ,
     versionsQ,

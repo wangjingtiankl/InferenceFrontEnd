@@ -227,6 +227,73 @@ export const mlopsBillingRoutes: Route[] = [
     },
   },
 
+  // ── Contract PREPAY order checkout (gh #199 slice 1, decision C) ──
+  // POST /billing/order-checkout → {checkout:{sessionId,url,customerId}},
+  // mirroring billing-reconcile.createOrderPaymentCheckout: the ORDER's
+  // contracted amount (never client-supplied), PREPAY-only, draft-only.
+  // Same deliberate deviation as /billing/topup: with no Alipay provider the
+  // mock settles INSTANTLY — confirmed trade (orderId set, the field that
+  // routes the sweep's order branch), receipt + order-payment credit +
+  // order→settled, all in the checkout call.
+  {
+    method: 'POST',
+    pattern: '/billing/order-checkout',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const b = bodyObject(ctx)
+      if (!requireFields(ctx, b, ['orderId', 'successUrl', 'cancelUrl'])) return
+      const order = ctx.db.contractOrders.find((o) => o.id === b.orderId && o.orgId === org.orgId)
+      if (!order) {
+        fail(ctx, 404, 'contract-settlement.ORDER_NOT_FOUND', 'Order not found in this org')
+        return
+      }
+      if (order.state !== 'draft') {
+        fail(ctx, 409, 'contract-settlement.ORDER_INVALID_STATE', `Order is ${order.state} - only a draft order takes a checkout`)
+        return
+      }
+      if (order.settlementPeriodDays !== null) {
+        fail(ctx, 400, 'billing.ORDER_CHECKOUT_UNSUPPORTED', 'TERMS orders settle through the operator path - self-serve Alipay checkout is PREPAY-only')
+        return
+      }
+      if (order.amountCents < 1_000 || order.amountCents > 5_000_000) {
+        fail(ctx, 400, 'billing.ORDER_CHECKOUT_UNSUPPORTED', `Order amount ${order.amountCents}c is outside the cashier's bounds (1000..5000000)`)
+        return
+      }
+      const now = isoNow(ctx.db.now)
+      const outTradeNo = `mock_orderpay_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+      ctx.db.trades.push({
+        outTradeNo,
+        orgId: org.orgId,
+        userId: ctx.user?.id ?? 'usr_mock',
+        orderId: order.id,
+        status: 'confirmed',
+        amountCents: order.amountCents,
+        createdAt: now,
+      })
+      // settleOrderTradePayment, minus the provider query: receipt (idempotent
+      // per reference) → order-payment credit → order settles.
+      const idempotencyKey = `order-payment:${order.id}:${outTradeNo}`
+      if (!ctx.db.contractPayments.some((p) => p.orderId === order.id && p.reference === outTradeNo)) {
+        ctx.db.contractPayments.push({ id: newId('pay'), orgId: org.orgId, orderId: order.id, amountCents: order.amountCents, reference: outTradeNo, receivedAt: now, createdAt: now })
+      }
+      let balance = ctx.db.contractBalances.find((x) => x.orgId === org.orgId)
+      if (!balance) {
+        balance = { id: newId('bal'), orgId: org.orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: now, updatedAt: now }
+        ctx.db.contractBalances.push(balance)
+      }
+      if (!ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) {
+        ctx.db.contractBalanceEntries.push({ id: newId('ent'), orgId: org.orgId, balanceId: balance.id, direction: 'credit', kind: 'order-payment', amountCents: order.amountCents, meterKey: null, idempotencyKey, createdAt: now })
+        balance.balanceCents += order.amountCents
+        balance.updatedAt = now
+      }
+      order.state = 'settled'
+      order.updatedAt = now
+      // Relative url — passes safeCheckoutTarget and lands back on /contracts.
+      ok(ctx, 201, { checkout: { sessionId: `mock_cs_${Date.now().toString(36)}`, url: '/contracts?checkout=success', customerId: 'mock_cus_1' } })
+    },
+  },
+
   // ── Billing subscription (Alipay checkout) ──
   // Demo seed has NO subscription: GET always answers { subscription: null } so the
   // console exercises the upgrade path. checkout loops back in-page via a relative url.
@@ -291,6 +358,51 @@ export const mlopsBillingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
+      // requestInvoiceSchema (13-S4): exactly one of outTradeNo (trade side —
+      // caller supplies title fields) / orderId (contract side — the order's
+      // recorded invoicing details are authoritative, re-keying rejected).
+      const hasTrade = typeof b.outTradeNo === 'string' && b.outTradeNo.trim() !== ''
+      const hasOrder = typeof b.orderId === 'string' && b.orderId.trim() !== ''
+      if (hasTrade === hasOrder) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'provide exactly one of outTradeNo / orderId')
+        return
+      }
+      if (hasOrder) {
+        if (b.titleType !== undefined || b.title !== undefined || b.taxId !== undefined) {
+          fail(ctx, 400, 'core.INVALID_ARGUMENT', 'title fields are recorded on the contract order - omit them when invoicing by orderId')
+          return
+        }
+        const order = ctx.db.contractOrders.find((o) => o.id === b.orderId && o.orgId === org.orgId)
+        if (!order || (order.state !== 'confirmed' && order.state !== 'settled')) {
+          // Nonexistent, foreign, or non-invoiceable — the same 404 (no leak).
+          fail(ctx, 404, 'invoicing.OBLIGATION_NOT_FOUND', `No settled obligation '${String(b.orderId)}' in this org`)
+          return
+        }
+        if (ctx.db.invoices.some((x) => x.orderId === order.id)) {
+          fail(ctx, 409, 'invoicing.INVOICE_ALREADY_REQUESTED', `Order '${order.id}' already has an invoice request`)
+          return
+        }
+        const now = isoNow(ctx.db.now)
+        const invoice: InvoiceRow = {
+          id: newId('inv'),
+          orgId: org.orgId,
+          userId: ctx.user?.id ?? 'usr_mock',
+          outTradeNo: null,
+          orderId: order.id,
+          titleType: order.titleType,
+          title: order.title,
+          taxId: order.taxId,
+          amountCents: null,
+          invoiceNumber: null,
+          status: 'requested',
+          createdAt: now,
+          updatedAt: now,
+          issuedAt: null,
+        }
+        ctx.db.invoices.push(invoice)
+        ok(ctx, 200, { invoice })
+        return
+      }
       // Zod-first parity (requestInvoiceSchema): missing fields → 400 INVALID_ARGUMENT
       if (!requireFields(ctx, b, ['outTradeNo', 'titleType', 'title'])) return
       const outTradeNo = String(b.outTradeNo).trim()

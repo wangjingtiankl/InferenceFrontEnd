@@ -46,7 +46,7 @@ export const STATE_COLOR: Record<BadgeVariant, string> = {
   outline: 'var(--enterprise-muted)',
 }
 
-export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance'
+export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'balance' | 'project'
 
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
@@ -99,6 +99,9 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   balance_active: { variant: 'success', labelKey: 'state.balance.active' },
   balance_expired: { variant: 'warning', labelKey: 'state.balance.expired' },
   balance_breakage: { variant: 'secondary', labelKey: 'state.balance.breakage' },
+  // client project 2-state (gh #199) — project_* 前缀域分词
+  project_active: { variant: 'success', labelKey: 'state.project.active' },
+  project_archived: { variant: 'secondary', labelKey: 'state.project.archived' },
 }
 
 function resolveConfig(normalized: string, domain?: StateDomain) {

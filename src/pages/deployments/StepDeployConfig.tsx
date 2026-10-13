@@ -8,6 +8,7 @@ import { formatPrice } from '@/lib/format'
 import { useOrgQuery } from '@/lib/queries'
 import { deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPackages } from '@/lib/resources/reservedEndpoints'
+import { ProjectSelect } from '@/components/ProjectSelect'
 import { planTopology } from './constants'
 import type { DeployWizard } from './useDeployWizard'
 import type { DeploymentsList } from './useDeploymentsList'
@@ -29,6 +30,8 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
     meteredAllowed,
     reservedDuration,
     setReservedDuration,
+    projectId,
+    setProjectId,
     plan,
     planErr,
     deployErr,
@@ -127,6 +130,11 @@ export function StepDeployConfig({ w, list }: { w: DeployWizard; list: Deploymen
         {!meteredAllowed ? (
           <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deployments.deployConfig.meteredOperatorOnly')}</span>
         ) : null}
+      </div>
+
+      {/* gh #199 — optional client-project attribution on the purchase */}
+      <div className={`max-w-md ${!canShowStep4 ? 'pointer-events-none opacity-50' : ''}`}>
+        <ProjectSelect id="dep-project" value={projectId} onChange={setProjectId} disabled={!canShowStep4} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
