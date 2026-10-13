@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Doc guard — freshness of `verified-against` stamps + relative-link integrity.
-// Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; markdown-link target missing.
+// Doc guard — freshness of `verified-against` stamps + relative-link integrity + doc-truth.
+// Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; markdown-link target missing;
+//   legacy strike markup (~~) in a truth surface — rewrite to current truth, keep history in git/ADRs.
 // Warnings (exit 0 unless DOC_STRICT=1): stamp > DOC_STALE_COMMITS behind HEAD; repo path not found.
 // Info (never fails): `docs/…` paths (convention: backend repo) or files declaring `paths-scope: backend`.
+// Exempt from the ~~ ban: `status:`-frontmatter point-in-time records (docs/archive/ is never scanned).
 // Bare filenames and suffix paths resolve via a unique-match index over the repo (badge.tsx → src/components/ui/badge.tsx).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,6 +21,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.tmp', 'coverage']);
 // Tokens with spaces/colons in the path itself (e.g. `F:/InferenceAndTrain/...`) never match → skipped.
 const PATHLIKE = /`([A-Za-z0-9@._/-]+\.(?:md|markdown|yaml|yml|json|mjs|cjs|ts|tsx|css))(?::[A-Za-z0-9_-]+)?`/g;
 const MD_LINK = /\[[^\]]*\]\(([^)\s]+)\)/g;
+const STRIKE = /~~/g;
 const MD_DIRS = [ROOT, path.join(ROOT, 'docs'), path.join(ROOT, 'mock')];
 
 const out = [];
@@ -107,6 +110,12 @@ function checkPaths(file, text, fm) {
   }
 }
 
+function checkTruth(file, text, fm) {
+  if (fm['status']) return; // status:* files are point-in-time records — exempt from the rewrite rule
+  const hits = (text.match(STRIKE) || []).length;
+  if (hits) report('err', file, `${hits} strike-markup delimiter(s) (~~) — truth surfaces state only what is true today; rewrite, keep history in git/ADRs`);
+}
+
 function checkFreshness(file, fm) {
   const sha = fm['verified-against'];
   if (!sha) {
@@ -143,6 +152,7 @@ for (const file of listMarkdown()) {
   const text = fs.readFileSync(file, 'utf8');
   const fm = frontmatter(text);
   checkPaths(file, text, fm);
+  checkTruth(file, text, fm);
   if (head) checkFreshness(file, fm);
 }
 
