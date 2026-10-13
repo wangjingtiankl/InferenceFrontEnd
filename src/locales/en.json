@@ -2324,7 +2324,21 @@
       "training": "Training",
       "eval": "Eval",
       "reserved": "Reserved endpoints",
-      "total": "Total"
+      "total": "Total",
+      "exportStatement": "Export statement",
+      "statementExporting": "Exporting…",
+      "statementFailed": "Failed to export the statement",
+      "linesTitle": "Charge lines",
+      "colTime": "Time",
+      "colCategory": "Category",
+      "colItem": "Item",
+      "colAmount": "Amount",
+      "meter": {
+        "inference_gpu_seconds": "Inference",
+        "training_gpu_seconds": "Training",
+        "eval_gpu_seconds": "Eval",
+        "reserved_endpoint": "Reserved endpoint"
+      }
     },
     "deliveries": {
       "title": "Delivery manifests",

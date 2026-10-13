@@ -593,6 +593,16 @@ components:
         evalCents: { type: integer, description: "Eval run charges (eval_gpu_seconds drawdowns)" }
         reservedCents: { type: integer, description: "Reserved-endpoint purchase/renew debits (reserved_endpoint entries)" }
         totalCents: { type: integer }
+    ProjectSpendLine:
+      type: object
+      required: [meterKey, cents, refId, refLabel, occurredAt]
+      description: "One settled charge line attributable to the project — refId is the workload entity recovered from the metering idempotency key (null for the content-hashed reserved-endpoint purchase key); refLabel is the resolved endpoint name where the entity carries one (inference/reserved → deployment name), else null"
+      properties:
+        meterKey: { type: string, enum: [inference_gpu_seconds, training_gpu_seconds, eval_gpu_seconds, reserved_endpoint] }
+        cents: { type: integer, description: "Whole-cent settled charge — same currency as the /usage rollup" }
+        refId: { type: [string, "null"] }
+        refLabel: { type: [string, "null"] }
+        occurredAt: { type: string, format: date-time }
     CreateContractOrderInput:
       type: object
       required: [amountCents, titleType, title]
@@ -1793,6 +1803,22 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/ProjectSpend" } } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/projects/{projectId}/usage/lines:
+    get:
+      tags: [Projects]
+      summary: "Row-level charge lines behind the /usage rollup (gh #199 slice B1): same two settlement ledgers, same scope — the lines always foot to the rollup totals. `from`/`to` window the statement on the ledger row's created_at"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }, { name: limit, in: query, schema: { type: integer, default: 200, maximum: 1000 } }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, properties: { lines: { type: array, items: { $ref: "#/components/schemas/ProjectSpendLine" } } } } } } }
+        "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/projects/{projectId}/statement:
+    get:
+      tags: [Projects]
+      summary: "The white-label reconciliation document (markdown download; gh #199 slice B1): summary by category + line items, no orgId / no platform internals — what the studio hands its client. Same `from`/`to` window as /usage/lines"
+      parameters: [{ $ref: "#/components/parameters/ProjectIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }]
+      responses:
+        "200": { description: "text/markdown attachment", content: { text/markdown: { schema: { type: string } } } }
         "404": { description: "projects.PROJECT_NOT_FOUND", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/projects/{projectId}/deliveries:
     post:

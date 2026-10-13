@@ -16,6 +16,7 @@ import type { components } from '@/types/openapi'
 export type Project = components['schemas']['Project']
 export type ProjectDelivery = components['schemas']['ProjectDelivery']
 export type ProjectSpend = components['schemas']['ProjectSpend']
+export type ProjectSpendLine = components['schemas']['ProjectSpendLine']
 export type DeliveryItem = ProjectDelivery['items'][number]
 export type DeliveryItemKind = DeliveryItem['kind']
 
@@ -28,6 +29,7 @@ export const projectsKeys = {
   list: (orgId: string | null) => ['projects', orgId, 'list'] as const,
   detail: (projectId: string) => (orgId: string | null) => ['projects', orgId, 'detail', projectId] as const,
   usage: (projectId: string) => (orgId: string | null) => ['projects', orgId, 'detail', projectId, 'usage'] as const,
+  lines: (projectId: string) => (orgId: string | null) => ['projects', orgId, 'detail', projectId, 'lines'] as const,
   deliveries: (projectId: string) => (orgId: string | null) => ['projects', orgId, 'detail', projectId, 'deliveries'] as const,
 }
 
@@ -73,6 +75,21 @@ export async function updateProject(
  *  purchase/renew debits. Storage drawdowns are org-level and never appear. */
 export async function fetchProjectUsage(orgId: string, projectId: string): Promise<ProjectSpend> {
   return (await apiFetch<{ usage: ProjectSpend }>(`/projects/${projectId}/usage`, { orgId })).usage
+}
+
+/** GET /projects/:projectId/usage/lines — the row-level charge lines behind
+ *  the rollup (gh #199 slice B1); they always foot to it. `refId` is the
+ *  workload entity recovered from the metering key (null for the hashed
+ *  reserved-purchase key); `refLabel` is the endpoint name where the entity
+ *  carries one. */
+export async function fetchProjectSpendLines(orgId: string, projectId: string): Promise<ProjectSpendLine[]> {
+  return (await apiFetch<{ lines: ProjectSpendLine[] }>(`/projects/${projectId}/usage/lines`, { orgId })).lines
+}
+
+/** GET /projects/:projectId/statement — the white-label reconciliation
+ *  markdown (summary + line items; no orgId). Raw text body, .md download. */
+export function exportProjectStatement(orgId: string, projectId: string): Promise<string> {
+  return apiFetch<string>(`/projects/${projectId}/statement`, { orgId })
 }
 
 /** GET /projects/:projectId/deliveries — manifests, newest first. */

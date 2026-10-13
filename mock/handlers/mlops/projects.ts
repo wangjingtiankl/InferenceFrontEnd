@@ -64,6 +64,46 @@ function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
   }
 }
 
+/** The four meters the project rollup sums — lines must foot to it. */
+const SPEND_METERS = new Set(['inference_gpu_seconds', 'training_gpu_seconds', 'eval_gpu_seconds', 'reserved_endpoint'])
+
+/** The project's charge lines — mint the ledger lazily (same as /usage),
+ *  then read every project debit back out. `refId` recovers from the mock's
+ *  own key shapes (`proj-usage:{meter}:{ref}` minted here,
+ *  `reserved-purchase:{dep}` written by the reserved purchase, and any
+ *  caller-keyed debit keeps its tail field). Labels resolve to the
+ *  deployment name where the ref is a deployment — the real backend does
+ *  the same via its injected refs; jobs/runs stay bare ids. */
+function spendLines(
+  ctx: Ctx,
+  orgId: string,
+  projectId: string,
+): { meterKey: string; cents: number; refId: string | null; refLabel: string | null; occurredAt: string }[] {
+  mintProjectDebits(ctx, orgId, projectId)
+  return ctx.db.contractBalanceEntries
+    .filter(
+      (e) =>
+        e.orgId === orgId &&
+        e.direction === 'debit' &&
+        e.projectId === projectId &&
+        e.meterKey !== null &&
+        SPEND_METERS.has(e.meterKey),
+    )
+    .map((e) => {
+      const seg = e.idempotencyKey.split(':')
+      const refId = seg[0] === 'proj-usage' ? (seg[2] ?? null) : seg[0] === 'reserved-purchase' ? (seg[1] ?? null) : null
+      const dep = refId === null ? null : (ctx.db.deployments.find((d) => d.id === refId && d.orgId === orgId) ?? null)
+      return {
+        meterKey: e.meterKey!,
+        cents: e.amountCents,
+        refId,
+        refLabel: dep?.name ?? null,
+        occurredAt: e.createdAt,
+      }
+    })
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+}
+
 /** Resolve an item ref to a human label for the export; deleted rows fall
  *  back to the bare id (same re-resolve-at-export semantics as the backend). */
 function refLabel(ctx: Ctx, orgId: string, kind: string, refId: string): string {
@@ -189,6 +229,74 @@ export const mlopsProjectRoutes: Route[] = [
         reservedCents: sum('reserved_endpoint'),
       }
       ok(ctx, 200, { usage: { ...usage, totalCents: usage.inferenceCents + usage.trainingCents + usage.evalCents + usage.reservedCents } })
+    },
+  },
+  {
+    // gh #199 slice B1 — row-level charge lines behind the rollup. The mock's
+    // minted keys carry the ref (`proj-usage:{meter}:{refId}`,
+    // `reserved-purchase:{dep}`), so refId resolves MORE often than the real
+    // backend's hashed `reserved-endpoint:{digest}` purchase key — a cosmetic
+    // divergence noted in mock/README; footing/labels/categories are exact.
+    method: 'GET',
+    pattern: '/projects/:projectId/usage/lines',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const project = ctx.db.projects.find((p) => p.id === ctx.params.projectId && p.orgId === org.orgId)
+      if (!project) return void notFoundInOrg(ctx, 'projects.PROJECT_NOT_FOUND', 'Project')
+      ok(ctx, 200, { lines: spendLines(ctx, org.orgId, project.id) })
+    },
+  },
+  {
+    // The white-label reconciliation markdown — same construction rule as the
+    // delivery export (no orgId; what the studio hands its client).
+    method: 'GET',
+    pattern: '/projects/:projectId/statement',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const project = ctx.db.projects.find((p) => p.id === ctx.params.projectId && p.orgId === org.orgId)
+      if (!project) return void notFoundInOrg(ctx, 'projects.PROJECT_NOT_FOUND', 'Project')
+      const lines = spendLines(ctx, org.orgId, project.id)
+      const CATEGORY: Record<string, string> = {
+        inference_gpu_seconds: 'Inference',
+        training_gpu_seconds: 'Training',
+        eval_gpu_seconds: 'Evaluation',
+        reserved_endpoint: 'Reserved endpoint',
+      }
+      const yuan = (c: number) => `¥${(c / 100).toFixed(2)}`
+      const totals = new Map<string, number>()
+      for (const l of lines) totals.set(l.meterKey, (totals.get(l.meterKey) ?? 0) + l.cents)
+      const doc = [
+        `# Project statement — ${project.name}`,
+        '',
+        project.clientLabel ? `_Client: ${project.clientLabel}_` : '',
+        `_Generated ${isoNow(ctx.db.now)}_`,
+        '',
+        '## Summary',
+        '',
+        '| Category | Amount |',
+        '|---|---:|',
+        ...Object.entries(CATEGORY)
+          .filter(([m]) => (totals.get(m) ?? 0) > 0)
+          .map(([m, label]) => `| ${label} | ${yuan(totals.get(m) ?? 0)} |`),
+        `| **Total** | **${yuan([...totals.values()].reduce((a, b) => a + b, 0))}** |`,
+        '',
+        '## Line items',
+        '',
+        '| Time | Category | Item | Amount |',
+        '|---|---|---|---:|',
+        ...lines.map(
+          (l) => `| ${l.occurredAt} | ${CATEGORY[l.meterKey] ?? l.meterKey} | ${l.refLabel ?? (l.refId === null ? '—' : `\`${l.refId}\``)} | ${yuan(l.cents)} |`,
+        ),
+        '',
+        '---',
+        '',
+      ]
+      ctx.res.statusCode = 200
+      ctx.res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+      ctx.res.setHeader('Content-Disposition', `attachment; filename="statement-${project.id}.md"`)
+      ctx.res.end(doc.join('\n'))
     },
   },
   {

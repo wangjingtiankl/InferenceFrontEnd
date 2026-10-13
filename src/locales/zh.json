@@ -2324,7 +2324,21 @@
       "training": "训练",
       "eval": "评测",
       "reserved": "专属端点",
-      "total": "合计"
+      "total": "合计",
+      "exportStatement": "导出对账单",
+      "statementExporting": "导出中…",
+      "statementFailed": "对账单导出失败",
+      "linesTitle": "账单明细",
+      "colTime": "时间",
+      "colCategory": "类别",
+      "colItem": "条目",
+      "colAmount": "金额",
+      "meter": {
+        "inference_gpu_seconds": "推理",
+        "training_gpu_seconds": "训练",
+        "eval_gpu_seconds": "评测",
+        "reserved_endpoint": "专属端点"
+      }
     },
     "deliveries": {
       "title": "交付清单",

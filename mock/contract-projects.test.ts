@@ -128,6 +128,60 @@ describe('project usage rollup', () => {
   })
 })
 
+describe('spend lines + statement (slice B1)', () => {
+  it('usage/lines returns the debit rows behind the rollup and foots to it', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const project = await createProject(db, cookie)
+
+    db.contractBalanceEntries.push(
+      { id: 'ent_l1', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'debit', amountCents: 100, meterKey: 'inference_gpu_seconds', projectId: project.id, idempotencyKey: 'proj-usage:inference_gpu_seconds:dep_qwentest0000000000000', createdAt: '2026-10-13T00:00:00Z' },
+      { id: 'ent_l2', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'debit', amountCents: 700, meterKey: 'reserved_endpoint', projectId: project.id, idempotencyKey: 'reserved-purchase:dep_qwentest0000000000000', createdAt: '2026-10-13T01:00:00Z' },
+      // A storage debit with a project stamp stays OUT (same scope as rollup).
+      { id: 'ent_l3', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'debit', amountCents: 50, meterKey: 'storage_gb_hours', projectId: project.id, idempotencyKey: 'x-sto', createdAt: '2026-10-13T02:00:00Z' },
+      // A credit never appears as a charge line.
+      { id: 'ent_l4', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'credit', kind: 'topup', amountCents: 9999, meterKey: null, projectId: project.id, idempotencyKey: 'x-cred', createdAt: '2026-10-13T02:00:00Z' },
+    )
+
+    const { res } = await callAsync(db, 'GET', `/projects/${project.id}/usage/lines?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const lines = dig<{ meterKey: string; cents: number; refId: string | null; refLabel: string | null; occurredAt: string }[]>(res.json(), 'lines')
+    expect(lines).toHaveLength(2)
+    expect(lines.reduce((a, l) => a + l.cents, 0)).toBe(800)
+    // newest first
+    expect(lines[0]?.meterKey).toBe('reserved_endpoint')
+    // refId recovers; the deployment ref resolves its name.
+    expect(lines[0]?.refId).toBe('dep_qwentest0000000000000')
+    expect(lines[0]?.refLabel).toBeTruthy()
+  })
+
+  it('statement is a white-label markdown (summary + lines; no orgId)', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const project = await createProject(db, cookie, 'Acme phase 1', 'Acme Corp')
+    db.contractBalanceEntries.push(
+      { id: 'ent_s1', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'debit', amountCents: 3500, meterKey: 'training_gpu_seconds', projectId: project.id, idempotencyKey: 'proj-usage:training_gpu_seconds:job_x', createdAt: '2026-10-13T00:00:00Z' },
+    )
+    const { res } = await callAsync(db, 'GET', `/projects/${project.id}/statement?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    expect(res.header('content-type')).toContain('text/markdown')
+    expect(res.bodyText).toContain('Project statement — Acme phase 1')
+    expect(res.bodyText).toContain('Acme Corp')
+    expect(res.bodyText).toContain('¥35.00')
+    expect(res.bodyText).not.toContain(ORG)
+    expect(res.bodyText).not.toContain('gpu_seconds')
+  })
+
+  it('missing/foreign project answers the same 404 on both routes', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const a = await callAsync(db, 'GET', `/projects/prj_missing000000000/usage/lines?orgId=${ORG}`, { cookie })
+    const b = await callAsync(db, 'GET', `/projects/prj_missing000000000/statement?orgId=${ORG}`, { cookie })
+    expect(a.res.statusCode).toBe(404)
+    expect(b.res.statusCode).toBe(404)
+  })
+})
+
 describe('delivery manifests', () => {
   it('packages a manifest; the export is white-label markdown (no orgId)', async () => {
     const db = makeDb().db

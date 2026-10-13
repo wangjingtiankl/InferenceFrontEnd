@@ -9,7 +9,6 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import {
   projectsKeys,
   fetchProject,
-  fetchProjectUsage,
   fetchDeliveries,
   createDelivery,
   exportDelivery,
@@ -19,7 +18,6 @@ import { fetchDeployments, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import type { Deployment } from '@/types/api'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
-import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
@@ -31,6 +29,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { ListError, ListSkeleton, ListEmpty, EmptyState } from '@/components/ui/list-row'
+import { UsageCard } from '@/pages/projects/UsageCard'
 import { ChevronDown, ChevronLeft, Plus, X } from 'lucide-react'
 
 const ITEM_KINDS: DeliveryItemKind[] = ['endpoint', 'report', 'version', 'adapter']
@@ -64,11 +63,6 @@ export function ProjectDetail() {
   const projectQ = useOrgQuery(
     projectsKeys.detail(projectId ?? 'none'),
     (orgId) => fetchProject(orgId, projectId!),
-    { enabled: !!projectId },
-  )
-  const usageQ = useOrgQuery(
-    projectsKeys.usage(projectId ?? 'none'),
-    (orgId) => fetchProjectUsage(orgId, projectId!),
     { enabled: !!projectId },
   )
   const deliveriesQ = useOrgQuery(
@@ -152,7 +146,6 @@ export function ProjectDetail() {
   }
 
   const project: Project | undefined = projectQ.data
-  const usage = usageQ.data ?? null
   const deployments = (deploymentsQ.data?.deployments ?? []) as Array<Deployment & Attributed>
   const completedRuns = (evalRunsQ.data?.runs ?? []).filter((r) => r.state === 'completed')
 
@@ -167,16 +160,6 @@ export function ProjectDetail() {
           value: humanStateLabel(project.status, { t: tr, domain: 'project' }).label,
         },
         { key: 'created', label: t('projects.table.created'), value: formatDateLocale(project.createdAt, locale) },
-      ]
-    : []
-
-  const spendRows: Array<{ key: string; cents: number }> = usage
-    ? [
-        { key: 'inference', cents: usage.inferenceCents },
-        { key: 'training', cents: usage.trainingCents },
-        { key: 'eval', cents: usage.evalCents },
-        { key: 'reserved', cents: usage.reservedCents },
-        { key: 'total', cents: usage.totalCents },
       ]
     : []
 
@@ -261,31 +244,8 @@ export function ProjectDetail() {
               <DetailList items={metaItems} />
             </div>
 
-            {/* usage rollup — the settlement-ledger view of this client */}
-            <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
-              <div className="space-y-1">
-                <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('projects.usage.title')}</h2>
-                <p className="text-xs tabular-nums text-enterprise-muted">{t('projects.usage.subtitle')}</p>
-              </div>
-              <div className="mt-4">
-                {usageQ.isLoading ? (
-                  <ListSkeleton count={1} />
-                ) : usageQ.isError ? (
-                  <ListError message={formatApiError(usageQ.error, t('projects.errors.failedToLoad'))} onRetry={() => void usageQ.refetch()} />
-                ) : usage ? (
-                  <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
-                    {spendRows.map((row) => (
-                      <div key={row.key} className={row.key === 'total' ? 'border-l-2 border-enterprise-indigo pl-3' : ''}>
-                        <dt className="text-xs text-enterprise-muted">{t(`projects.usage.${row.key}`)}</dt>
-                        <dd className={`mt-0.5 font-mono tabular-nums ${row.key === 'total' ? 'text-lg font-semibold text-enterprise-text' : 'text-sm text-enterprise-text'}`}>
-                          {formatPrice(row.cents / 100, { locale })}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-              </div>
-            </div>
+            {/* usage rollup + spend lines + white-label statement (B1) */}
+            <UsageCard orgId={activeOrgId!} projectId={projectId} />
 
             {/* deliveries — package + export */}
             <div className="border-b border-enterprise-border">

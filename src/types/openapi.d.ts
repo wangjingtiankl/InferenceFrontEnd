@@ -4495,6 +4495,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{projectId}/usage/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Row-level charge lines behind the /usage rollup (gh #199 slice B1): same two settlement ledgers, same scope — the lines always foot to the rollup totals. `from`/`to` window the statement on the ledger row's created_at */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    from?: string;
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            lines?: components["schemas"]["ProjectSpendLine"][];
+                        };
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{projectId}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The white-label reconciliation document (markdown download; gh #199 slice B1): summary by category + line items, no orgId / no platform internals — what the studio hands its client. Same `from`/`to` window as /usage/lines */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description text/markdown attachment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown": string;
+                    };
+                };
+                /** @description projects.PROJECT_NOT_FOUND */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{projectId}/deliveries": {
         parameters: {
             query?: never;
@@ -7092,6 +7198,17 @@ export interface components {
             /** @description Reserved-endpoint purchase/renew debits (reserved_endpoint entries) */
             reservedCents: number;
             totalCents: number;
+        };
+        /** @description One settled charge line attributable to the project — refId is the workload entity recovered from the metering idempotency key (null for the content-hashed reserved-endpoint purchase key); refLabel is the resolved endpoint name where the entity carries one (inference/reserved → deployment name), else null */
+        ProjectSpendLine: {
+            /** @enum {string} */
+            meterKey: "inference_gpu_seconds" | "training_gpu_seconds" | "eval_gpu_seconds" | "reserved_endpoint";
+            /** @description Whole-cent settled charge — same currency as the /usage rollup */
+            cents: number;
+            refId: string | null;
+            refLabel: string | null;
+            /** Format: date-time */
+            occurredAt: string;
         };
         CreateContractOrderInput: {
             amountCents: number;
