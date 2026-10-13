@@ -1201,6 +1201,26 @@ paths:
       parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses: { "200": { description: deleted } }
 
+  # gh #198: the retrieval exit. No request body by design — blob keys are one
+  # shared content-addressed keyspace (`blobs/{sha256}`), so the sha set is read
+  # from the caller org's own manifest and a client-supplied sha is not accepted.
+  /api/artifacts/manifests/{modelId}/{versionId}/files:
+    get:
+      tags: [Artifacts]
+      summary: Presigned GET URLs for every blob this version's manifest references (tenant-side retrieval)
+      description: >
+        Public-audience signatures (a tenant sits outside the VPC) sharing the
+        upload presign TTL (`ARTIFACT_STORAGE_UPLOAD_URL_EXPIRES_IN`, default 1 h).
+        Unmetered: egress on these MB–GB artifacts rides the all-inclusive package
+        price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). `originalPath`
+        carries the readable filename because SaasKit 2.4.0 cannot sign a
+        response-content-disposition — the fetched object itself is named by its
+        sha (docs/SaasKit-gap.md, 2026-10-12).
+      parameters: [{ $ref: "#/components/parameters/ModelIdPath" }, { $ref: "#/components/parameters/VersionIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
+      responses:
+        "200": { content: { application/json: { schema: { type: object, required: [files, expiresInSec, expiresAt], properties: { files: { type: array, items: { type: object, required: [originalPath, sha256, size, url], properties: { originalPath: { type: string }, sha256: { type: string }, size: { type: integer }, url: { type: string, format: uri } } } }, expiresInSec: { type: integer }, expiresAt: { type: string, format: date-time } } } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ── Hub Import (ModelScope) ──
   /api/hub-import/models:
     post:

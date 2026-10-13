@@ -1843,6 +1843,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/artifacts/manifests/{modelId}/{versionId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Presigned GET URLs for every blob this version's manifest references (tenant-side retrieval)
+         * @description Public-audience signatures (a tenant sits outside the VPC) sharing the upload presign TTL (`ARTIFACT_STORAGE_UPLOAD_URL_EXPIRES_IN`, default 1 h). Unmetered: egress on these MB–GB artifacts rides the all-inclusive package price (ADR-0045 decision 3, gh #198 owner decision 2026-10-12). `originalPath` carries the readable filename because SaasKit 2.4.0 cannot sign a response-content-disposition — the fetched object itself is named by its sha (docs/SaasKit-gap.md, 2026-10-12).
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    modelId: components["parameters"]["ModelIdPath"];
+                    versionId: components["parameters"]["VersionIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            files: {
+                                originalPath: string;
+                                sha256: string;
+                                size: number;
+                                /** Format: uri */
+                                url: string;
+                            }[];
+                            expiresInSec: number;
+                            /** Format: date-time */
+                            expiresAt: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hub-import/models": {
         parameters: {
             query?: never;
