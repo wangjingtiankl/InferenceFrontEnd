@@ -64,16 +64,18 @@ export async function downloadPresignedBlob(url: string, filename: string, opts?
   }
 
   const objectUrl = URL.createObjectURL(new Blob(chunks))
-  try {
-    const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = filename
-    a.rel = 'noopener'
-    document.body.appendChild(a)
-    a.click()
+  const a = document.createElement('a')
+  a.href = objectUrl
+  a.download = filename
+  a.rel = 'noopener'
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  // 交出去之后不能马上收：Chromium 会在同一轮任务里才把下载真正接手，此时 remove +
+  // revoke 会让它判成 cancelled（0ms 定时器实测复现）。下载一旦开始就不再引用这个 URL 对象，
+  // 所以缓冲只需盖住「点击 → 开始」，不是盖住整个传输。
+  window.setTimeout(() => {
     a.remove()
-  } finally {
-    // 同步 revoke 会掐掉刚交出去的连接，推到下一轮宏任务。
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0)
-  }
+    URL.revokeObjectURL(objectUrl)
+  }, 1000)
 }

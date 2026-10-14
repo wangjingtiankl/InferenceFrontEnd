@@ -461,6 +461,19 @@
         "pinSuccessTitle": "Pinned to storage",
         "pinSuccessDesc": "{{files}} files · {{bytes}} bytes newly staged",
         "pinFailed": "Pin failed"
+      },
+      "retrieve": {
+        "button": "Retrieve",
+        "title": "Retrieve files · version {{version}}",
+        "desc": "Downloads the files this version has in our object storage, named by the path they were uploaded from.",
+        "expires": "Links are valid for {{minutes}} minutes",
+        "file": "Download",
+        "downloadAll": "Download all ({{count}})",
+        "downloading": "Downloading {{done}}/{{total}}",
+        "doneTitle": "Retrieved {{count}} files",
+        "empty": "This version has no files in our storage.",
+        "failed": "Retrieve failed",
+        "networkHint": "Could not read the bytes from storage: the bucket usually does not allow GET via CORS, or the deployed CSP connect-src omits the storage origin."
       }
     },
     "detection": {

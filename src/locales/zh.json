@@ -461,6 +461,19 @@
         "pinSuccessTitle": "已 Pin 至存储",
         "pinSuccessDesc": "新入库 {{files}} 个文件 · {{bytes}} 字节",
         "pinFailed": "Pin 失败"
+      },
+      "retrieve": {
+        "button": "取回",
+        "title": "取回文件 · 版本 {{version}}",
+        "desc": "下载这个版本在我们对象存储里的文件，落地文件名沿用上传时的路径。",
+        "expires": "链接 {{minutes}} 分钟内有效",
+        "file": "下载",
+        "downloadAll": "全部下载（{{count}}）",
+        "downloading": "正在下载 {{done}}/{{total}}",
+        "doneTitle": "已取回 {{count}} 个文件",
+        "empty": "这个版本没有存在我们这里的文件。",
+        "failed": "取回失败",
+        "networkHint": "读不到存储里的字节：通常是桶侧 CORS 未放行 GET，或部署的 CSP connect-src 未列存储域名。"
       }
     },
     "detection": {

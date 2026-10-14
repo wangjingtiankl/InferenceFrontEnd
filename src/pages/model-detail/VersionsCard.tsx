@@ -23,6 +23,7 @@ import { useLocale } from '@/stores/locale'
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import type { ModelVersion, DetectionResult } from '@/types/api'
+import { RetrievalDialog } from './RetrievalDialog'
 
 // 'failed' has no version-domain mapping — humanStateLabel would fall back to
 // the deployment-domain wording ('Deploy failed'), so label it explicitly.
@@ -47,6 +48,8 @@ export function VersionsCard({
   const qc = useQueryClient()
   const { toast } = useToast()
   const [tagFilter, setTagFilter] = useState('')
+  // 一次只开一行的取回弹层（形状照 projects 导出位的 exportingId）
+  const [retrievalFor, setRetrievalFor] = useState<ModelVersion | null>(null)
 
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
 
@@ -174,12 +177,23 @@ export function VersionsCard({
               : t('modelDetail.versions.hub.pin')}
           </Button>
         ) : v.lifecycleState === 'available' ? (
-          <Link
-            to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
-            className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-          >
-            {t('modelDetail.versions.deploy')}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
+              className="inline-flex min-h-8 items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 py-1 text-xs tabular-nums font-medium text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+            >
+              {t('modelDetail.versions.deploy')}
+            </Link>
+            {/* 取回出口（gh #198）：不进上面那条互斥三元链 —— 一个已 Pin 的 hub 行既该能
+                部署也该能取字节，塞进链条就是二选一。可点条件即「manifest 里有我们托管的字节」：
+                未 Pin 的 hub 行走上面那条 Pin 分支，到不了这里；upload/fine_tune 行的适配器
+                字节本来就在库里，所以不按 stagedAt 再筛一遍（那样会把适配器漏掉）。 */}
+            {modelId ? (
+              <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs tabular-nums" onClick={() => setRetrievalFor(v)}>
+                {t('modelDetail.versions.retrieve.button')}
+              </Button>
+            ) : null}
+          </div>
         ) : v.lifecycleState === 'validating' ? (
           <span className="inline-flex items-center gap-1 text-xs tabular-nums text-enterprise-text">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-enterprise-success motion-reduce:animate-none" aria-hidden="true" /> {t('modelDetail.versions.validatingWithSeconds', { seconds: validatingElapsed })}
@@ -191,6 +205,7 @@ export function VersionsCard({
   ]
 
   return (
+    <>
           <BlueprintGridCell className="bg-enterprise-surface p-0">
             <TerminalCard
               title={t('modelDetail.versions.title')}
@@ -271,6 +286,15 @@ export function VersionsCard({
               </div>
             </TerminalCard>
           </BlueprintGridCell>
+      {retrievalFor && modelId ? (
+        <RetrievalDialog
+          onClose={() => setRetrievalFor(null)}
+          modelId={modelId}
+          versionId={retrievalFor.id}
+          versionLabel={`#${retrievalFor.versionNumber ?? '—'}`}
+        />
+      ) : null}
+    </>
   )
 }
 
