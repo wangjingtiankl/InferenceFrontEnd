@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import zh from '@/locales/zh.json'
 import en from '@/locales/en.json'
 import { resolveInitialLocale, LOCALE_KEY, FALLBACK_LOCALE } from './config'
@@ -34,6 +36,24 @@ describe('i18n locales', () => {
       if (typeof v === 'string') {
         expect(v.trim().length, `en: ${k} empty`).toBeGreaterThan(0)
       }
+    }
+  })
+
+  it('the two HTML entries mirror landing.hero.subtitle verbatim', () => {
+    // docs/landing-copy.md §4：head 是副标题的第二份拷贝。搜索摘要与分享卡读的是它，改副标题
+    // 时漏了这两份，外面看到的还是旧口径 —— 页面本身看不出问题，只有真去读搜索结果才发现。
+    // 按 §4 的「逐字等于」钉住，不做前缀相似之类的软匹配。
+    const entries: Array<[string, { landing: { hero: { subtitle: string } } }]> = [
+      ['../../index.html', zh],
+      ['../../en/index.html', en],
+    ]
+    for (const [file, dict] of entries) {
+      const html = readFileSync(join(import.meta.dirname, file), 'utf8')
+      const subtitle = dict.landing.hero.subtitle
+      const desc = html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1]
+      const og = html.match(/<meta\s+property="og:description"\s+content="([^"]*)"/)?.[1]
+      expect(desc, `${file}: meta description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
+      expect(og, `${file}: og:description 与 landing.hero.subtitle 已漂移`).toBe(subtitle)
     }
   })
 })

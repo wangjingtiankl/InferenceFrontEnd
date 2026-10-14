@@ -1872,7 +1872,7 @@
     "hero": {
       "title1": "Your model,",
       "title2": "one curl to API.",
-      "subtitle": "Serve up to 180B on one node; fine-tune with LoRA/QLoRA on ≤14B bases — import, evaluate and ship from one place. Your weights stay yours.",
+      "subtitle": "Import, evaluate and ship from one place — your weights stay yours.",
       "topBadge": "Train-to-serve in one loop",
       "demoHint": "Live console walkthrough",
       "copyCommand": "Copy command",
@@ -2045,7 +2045,7 @@
       "q2": "Is my data and model safe?",
       "a2": "Your model and data stay yours — used only to run your own endpoints, never to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nA private-deployment license (priced per environment-year) puts our control plane and data plane on your infrastructure, so that traffic stays inside it. Keeping that traffic off our network entirely is what the customer-boundary data-plane form delivers (our nodes and gateway inside your boundary) — that form is not available yet.",
       "q3": "Which models are supported?",
-      "a3": "Llama, Qwen, Mistral, DeepSeek, Yi, Mixtral and more — 13 families are recognized (anything else falls to `other` with a reason given), never a silent failure.",
+      "a3": "Llama, Qwen, Mistral, DeepSeek, Yi, Mixtral and more — 13 families are recognized (anything else falls to `other` with a reason given), never a silent failure. Scale ceilings: serving up to 180B on one node; LoRA/QLoRA fine-tuning on bases up to 14B.",
       "q4": "Can I take my weights with me?",
       "a4": "Adapters and versions you've pinned to storage download anytime — run them on a rented card with vLLM if you like. A base linked from ModelScope stays on ModelScope, yours to pull whenever. We don't keep customers by lock-in.",
       "q5": "Can you issue invoices?",
