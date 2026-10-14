@@ -7,8 +7,10 @@ import { PublicLink } from '@/components/PublicLink'
 import { USE_CASES } from './content'
 import { cardCls, CALC_ENTRY_STATE, onCalcEntryClick } from './shared'
 
-// 用例目录（#proof）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期
-export const UC_ROTATE_MS = 5000
+// 用例目录（#proof）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期。
+// 9s：详情卡最长一条配方句 176 个汉字，中文默读约 5–7 字/秒，读完要 25–35s，9s 是
+// 「读不完但能抓住主张」的折中（此前 5s 连主张都抓不住）。完全读完需要手动点击切换。
+export const UC_ROTATE_MS = 9000
 
 // 用例目录 — 左目录右详情的轮替形态（替代六张同构卡）：目录项 = 行业标签（uc*Tag）+
 // serif 任务名（uc*Title），详情卡 = 标签/任务名/一句配方（uc*Desc）/「示例输入 → 示例
@@ -164,7 +166,8 @@ export function UseCaseDirectory() {
             </div>
           </div>
           <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.proof.${uc.footKey}`)}</p>
-          <p className="mt-2 font-mono text-xs text-enterprise-subtle">{t('landing.proof.priceFrom')} —{' '}
+          {/* 价格只挂在首屏与 pricing 段（同一主张全页两处上限）——这里只留计算器入口，不再复述起价 */}
+          <p className="mt-2 font-mono text-xs text-enterprise-subtle">
             <PublicLink
               to="/calculator"
               state={CALC_ENTRY_STATE}

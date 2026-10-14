@@ -278,6 +278,9 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
         >
           {t('landing.hero.projectInquiry')}
         </button>
+        {/* 起价行 — 与 pricing 段的 tierPrice 同一口径（24G 档），把「多少钱」提到首屏；
+            值是文案不是组件，价格真源在 src/lib/reservedPackages.ts，pricing 段与本行不得各写一套 */}
+        <p className="mt-6 font-mono text-xs text-enterprise-muted">{t('landing.hero.priceFrom')}</p>
       </div>
 
       <div className="min-w-0 lg:block">

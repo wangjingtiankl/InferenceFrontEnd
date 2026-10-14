@@ -82,16 +82,18 @@ export function Landing() {
     : dismissedAnnouncement !== 'static'
 
   // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）。「算账」计算器
-  // 已升级为独立公开页 /calculator，不占本页图号。交付合作排在证明位之后（02）：主渠道是
-  // 交付工作室与独立顾问，身份认领要早于功能讲解。
+  // 已升级为独立公开页 /calculator，不占本页图号。节序按**买方**的提问顺序排：
+  // 能不能干我的活（交付）→ 比现在强在哪（对比）→ 多少钱（价格），用例/怎么用/功能是
+  // 操作者视角，排在买方三问之后（2026-10-14 由 gh #201 的操作者序改写；gh #201 把交付
+  // 提到 02 是对的，本序保留它为 01 并把对比与价格一并前移）。
   const railSections = useMemo(
     () => [
-      { id: 'proof', index: '01', label: String(t('landing.proof.title')) },
-      { id: 'delivery', index: '02', label: String(t('landing.delivery.title')) },
-      { id: 'how', index: '03', label: String(t('landing.how.title')) },
-      { id: 'features', index: '04', label: String(t('landing.features.title')) },
-      { id: 'compare', index: '05', label: String(t('landing.compare.title')) },
-      { id: 'pricing', index: '06', label: String(t('landing.pricing.title')) },
+      { id: 'delivery', index: '01', label: String(t('landing.delivery.title')) },
+      { id: 'compare', index: '02', label: String(t('landing.compare.title')) },
+      { id: 'pricing', index: '03', label: String(t('landing.pricing.title')) },
+      { id: 'proof', index: '04', label: String(t('landing.proof.title')) },
+      { id: 'how', index: '05', label: String(t('landing.how.title')) },
+      { id: 'features', index: '06', label: String(t('landing.features.title')) },
       { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
       { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
     ],
@@ -229,12 +231,12 @@ export function Landing() {
         ) : null}
 
         <HeroSection onOpenDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
-        <ProofSection />
         <DeliverySection onOpenContact={() => setContactOpen(true)} />
-        <HowSection />
-        <FeaturesSection />
         <CompareSection />
         <PricingSection />
+        <ProofSection />
+        <HowSection />
+        <FeaturesSection />
         <FaqSection onOpenContact={() => setContactOpen(true)} />
         <CtaSection onOpenContact={() => setContactOpen(true)} />
 
