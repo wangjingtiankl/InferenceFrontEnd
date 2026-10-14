@@ -115,7 +115,7 @@ export function HowSection() {
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.how.eyebrow'))}
-          index="02"
+          index="03"
           title={String(t('landing.how.title'))}
           subtitle={String(t('landing.how.subtitle'))}
           titleId="how-title"
@@ -173,7 +173,7 @@ export function FeaturesSection() {
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.features.eyebrow'))}
-          index="03"
+          index="04"
           title={String(t('landing.features.title'))}
           titleId="features-title"
         />
@@ -285,7 +285,7 @@ export function CompareSection() {
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.compare.eyebrow'))}
-          index="04"
+          index="05"
           title={String(t('landing.compare.title'))}
           subtitle={String(t('landing.compare.subtitle'))}
           titleId="compare-title"
@@ -360,7 +360,7 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.delivery.eyebrow'))}
-          index="06"
+          index="02"
           title={String(t('landing.delivery.title'))}
           subtitle={String(t('landing.delivery.subtitle'))}
           align="left"

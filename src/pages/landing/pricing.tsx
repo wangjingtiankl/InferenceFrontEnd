@@ -63,7 +63,7 @@ export function PricingSection() {
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.pricing.pricingTitle'))}
-          index="05"
+          index="06"
           title={String(t('landing.pricing.title'))}
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"

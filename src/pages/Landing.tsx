@@ -84,15 +84,16 @@ export function Landing() {
     : dismissedAnnouncement !== 'static'
 
   // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）。「算账」计算器
-  // 已升级为独立公开页 /calculator，不占本页图号。
+  // 已升级为独立公开页 /calculator，不占本页图号。交付合作排在证明位之后（02）：主渠道是
+  // 交付工作室与独立顾问，身份认领要早于功能讲解。
   const railSections = useMemo(
     () => [
       { id: 'proof', index: '01', label: String(t('landing.proof.title')) },
-      { id: 'how', index: '02', label: String(t('landing.how.title')) },
-      { id: 'features', index: '03', label: String(t('landing.features.title')) },
-      { id: 'compare', index: '04', label: String(t('landing.compare.title')) },
-      { id: 'pricing', index: '05', label: String(t('landing.pricing.title')) },
-      { id: 'delivery', index: '06', label: String(t('landing.delivery.title')) },
+      { id: 'delivery', index: '02', label: String(t('landing.delivery.title')) },
+      { id: 'how', index: '03', label: String(t('landing.how.title')) },
+      { id: 'features', index: '04', label: String(t('landing.features.title')) },
+      { id: 'compare', index: '05', label: String(t('landing.compare.title')) },
+      { id: 'pricing', index: '06', label: String(t('landing.pricing.title')) },
       { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
       { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
     ],
@@ -229,11 +230,11 @@ export function Landing() {
 
         <HeroSection onOpenDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
         <ProofSection />
+        <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <HowSection />
         <FeaturesSection />
         <CompareSection />
         <PricingSection />
-        <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <FaqSection onOpenContact={() => setContactOpen(true)} />
         <CtaSection onOpenContact={() => setContactOpen(true)} />
 
