@@ -1901,12 +1901,11 @@
       "startUsing": "Get started",
       "watchDemo": "Watch demo",
       "projectInquiry": "Have a project? One bill per job, and the report is the acceptance →",
-      "priceFrom": "24G tier — ¥112/day from · ¥2,434/month from",
+      "priceFrom": "24G tier — from ¥112/day · from ¥2,434/month",
       "authBadges": [
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
-        "Data siloed per org",
-        "Weights on ModelScope? Paste a link to import"
+        "Data siloed per organization"
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · 4090-24G ×1",
@@ -1930,9 +1929,6 @@
           "live": "Deploy demo"
         }
       }
-    },
-    "trust": {
-      "sub": "No lock-in: stop anytime — and your model can leave with you."
     },
     "proof": {
       "eyebrow": "Use cases",

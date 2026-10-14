@@ -123,7 +123,7 @@ export function PricingSection() {
             {/* 主 CTA 钉底 —— 只有这张卡有实心顶标与主按钮（单一目标，§1 规则 6） */}
             <div className="mt-auto pt-6">
               {user || !AUTH_CLOSED ? (
-                <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} w-full`}>
+                <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} group w-full`}>
                   {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (
@@ -157,7 +157,7 @@ export function PricingSection() {
                 <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.calcHook.caption')}</p>
                 {hookRow ? (
                   <>
-                    <p className="mt-2 font-mono text-xs leading-5 text-enterprise-muted">
+                    <p className="group mt-2 font-mono text-xs leading-5 text-enterprise-muted">
                       {t('landing.pricing.calcHook.inputs')}{' '}
                       <span aria-hidden="true" className="landing-chev">→</span>{' '}
                       <span className="tabular-nums text-enterprise-text">
@@ -171,7 +171,7 @@ export function PricingSection() {
                   to="/calculator"
                   state={CALC_ENTRY_STATE}
                   onClick={onCalcEntryClick('calculator_click_pricing')}
-                  className={`${secondaryBtn} mt-4`}
+                  className={`${secondaryBtn} group mt-4`}
                 >
                   {t('landing.pricing.calcHook.cta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>

@@ -1901,12 +1901,11 @@
       "startUsing": "开始使用",
       "watchDemo": "观看演示",
       "projectInquiry": "接项目？钱按单算，报告即验收 →",
-      "priceFrom": "24G 档包天 ¥112 起 · 包月 ¥2,434 起",
+      "priceFrom": "24G 档 · 包天 ¥112 起 · 包月 ¥2,434 起",
       "authBadges": [
         "模型与数据只属于你",
-        "OpenAI / Anthropic 兼容",
-        "数据按组织隔离",
-        "权重在 ModelScope？粘贴链接即导入"
+        "兼容 OpenAI / Anthropic 接口",
+        "数据按组织隔离"
       ],
       "demo": {
         "specsDeploy": "Llama · 7B · 4090-24G ×1",
@@ -1930,9 +1929,6 @@
           "live": "部署演示"
         }
       }
-    },
-    "trust": {
-      "sub": "无锁定：随时可停；模型随时带走。"
     },
     "proof": {
       "eyebrow": "用例",

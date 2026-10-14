@@ -1,23 +1,32 @@
 /* Utilities */
-.landing-grid-reveal { animation: grid-reveal 0.6s cubic-bezier(0.22,1,0.36,1) both; }
-.landing-fade-in { animation: fade-in 0.5s cubic-bezier(0.22,1,0.36,1) both; }
-.landing-stagger > * { animation: stagger-fade 0.32s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-grid-reveal { animation: grid-reveal var(--motion-duration-grid) var(--motion-ease-deck) both; }
+.landing-fade-in { animation: fade-in var(--motion-duration-fade) var(--motion-ease-deck) both; }
+.landing-stagger > * { animation: stagger-fade var(--motion-duration-stagger-fade) var(--motion-ease-deck) both; }
 .landing-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.landing-stagger > *:nth-child(2) { animation-delay: 60ms; }
-.landing-stagger > *:nth-child(3) { animation-delay: 120ms; }
-.landing-stagger > *:nth-child(4) { animation-delay: 180ms; }
-.landing-stagger > *:nth-child(5) { animation-delay: 240ms; }
-.landing-stagger > *:nth-child(6) { animation-delay: 300ms; }
-.landing-stagger > *:nth-child(7) { animation-delay: 360ms; }
-.landing-chev { animation: chevron-slide 1.5s ease-in-out infinite; display: inline-block; }
+.landing-stagger > *:nth-child(2) { animation-delay: var(--motion-stagger-step-list); }
+.landing-stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-list) * 2); }
+.landing-stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step-list) * 3); }
+.landing-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step-list) * 4); }
+.landing-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step-list) * 5); }
+.landing-stagger > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step-list) * 6); }
+/* 箭头只在宿主被悬停时才点一下。1.5s 无限循环的 3px 抖动在尚未滚到的分节里
+   只是合成开销（实测 8 处调用点常年 9 个 infinite animation，其中 7 个在屏外）；
+   3px 往返也低于「连续运动能传达什么」的阈值，悬停才是它该有的触发条件。
+   触发器两种：宿主带 group（装饰箭头挂在自己那一行），或箭头直挂的 a/button
+   （CTA 类调用点——hero / pricing / cta / calculator / models 共用同一套规则，
+   各页不必为这一处动效改代码）。reduced-motion 段已用 !important 兜住这一条。 */
+.landing-chev { display: inline-block; }
+.group:hover .landing-chev,
+a:hover > .landing-chev,
+button:hover > .landing-chev { animation: chevron-slide 1.5s var(--motion-ease-in-out) infinite; }
 .landing-cursor { animation: cursor-blink 1.06s step-end infinite; display: inline-block; }
-.landing-ping-once { animation: ping-once 320ms cubic-bezier(0.22,1,0.36,1); }
-.landing-status-pulse { animation: status-pulse 2s ease-in-out infinite; }
-.landing-stamp { animation: stamp 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-ping-once { animation: ping-once 320ms var(--motion-ease-deck); }
+.landing-status-pulse { animation: status-pulse var(--motion-duration-ambient) var(--motion-ease-in-out) infinite; }
+.landing-stamp { animation: stamp 0.4s var(--motion-ease-deck) both; }
 .landing-scan-dot {
   position: absolute; top: 50%; width: 6px; height: 6px; border-radius: 9999px;
   background: #4F46E5; box-shadow: 0 0 10px rgba(79,70,229,0.9), 0 0 2px #fff;
-  animation: landing-scan-x 2s linear infinite;
+  animation: landing-scan-x var(--motion-duration-ambient) var(--motion-ease-linear) infinite;
   will-change: transform;
 }
 .landing-data-bar {
@@ -26,9 +35,9 @@
 .landing-data-bar::after {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 42%;
   background: linear-gradient(90deg, transparent, #4F46E5 55%, transparent);
-  animation: data-stream 1.4s ease-in-out infinite;
+  animation: data-stream 1.4s var(--motion-ease-in-out) infinite;
 }
-.landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+.landing-corner { position: absolute; width: 8px; height: 8px; border-color: rgba(79,70,229,0.85); animation: corner-in 0.45s var(--motion-ease-deck) both; }
 /* 角标以所在角为原点 scale(0→1)「画」上去，画完即静止 — 修饰类由 CornerMarks 按角挂 */
 @keyframes corner-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .landing-corner--tl { transform-origin: top left; }
@@ -39,10 +48,10 @@
 /* 章节头动效 — 滚动进入视口时 徽标→标题→副标题 错落上浮（IntersectionObserver 加 .landing-head-in，一次性） */
 @keyframes landing-head-rise { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
 .landing-head-reveal > * { opacity: 0; }
-.landing-head-reveal.landing-head-in > * { animation: landing-head-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.landing-head-reveal.landing-head-in > * { animation: landing-head-rise var(--motion-duration-reveal) var(--motion-ease-deck) both; }
 .landing-head-in > *:nth-child(1) { animation-delay: 0ms; }
-.landing-head-in > *:nth-child(2) { animation-delay: 90ms; }
-.landing-head-in > *:nth-child(3) { animation-delay: 180ms; }
+.landing-head-in > *:nth-child(2) { animation-delay: var(--motion-stagger-step-head); }
+.landing-head-in > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-head) * 2); }
 
 /* 章节头徽标高光 — 随入场 reveal 一次性扫过（0.55s 延迟跟随徽标上浮），不再常驻循环 */
 @keyframes landing-head-sheen { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
@@ -54,37 +63,44 @@
   will-change: transform;
 }
 .landing-head-reveal.landing-head-in .landing-head-pill::before {
-  animation: landing-head-sheen 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s 1 both;
+  animation: landing-head-sheen var(--motion-duration-sheen) var(--motion-ease-deck) var(--motion-duration-reveal) 1 both;
 }
 
 /* 格子群滚动进场 — RevealGrid 容器与章节头共用 IO 一次性 .landing-head-in；
    覆盖 .landing-head-in 通用三档延迟（那是章节头 眉/题/副 的），网格按每格 70ms 步进 */
 .landing-cells-reveal > * { opacity: 0; }
-.landing-cells-reveal.landing-head-in > * { animation: landing-head-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.landing-cells-reveal.landing-head-in > *:nth-child(2) { animation-delay: 70ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(3) { animation-delay: 140ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(4) { animation-delay: 210ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(5) { animation-delay: 280ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(6) { animation-delay: 350ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(7) { animation-delay: 420ms; }
-.landing-cells-reveal.landing-head-in > *:nth-child(8) { animation-delay: 490ms; }
+.landing-cells-reveal.landing-head-in > * { animation: landing-head-rise var(--motion-duration-reveal-cells) var(--motion-ease-deck) both; }
+.landing-cells-reveal.landing-head-in > *:nth-child(2) { animation-delay: var(--motion-stagger-step-cells); }
+.landing-cells-reveal.landing-head-in > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-cells) * 2); }
+.landing-cells-reveal.landing-head-in > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step-cells) * 3); }
+.landing-cells-reveal.landing-head-in > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step-cells) * 4); }
+.landing-cells-reveal.landing-head-in > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step-cells) * 5); }
+.landing-cells-reveal.landing-head-in > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step-cells) * 6); }
+.landing-cells-reveal.landing-head-in > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step-cells) * 7); }
 
 /* hero 首屏进场 — 左列五件套挂载错落上浮（landing-head-rise 同族，不走 IO：首屏本来就在视口内），
    演示卡/标题栏标尺条用 grid-reveal 延迟擦入压轴；减弱动效与打印下直接显示 */
-.landing-hero-stagger > * { opacity: 0; animation: landing-head-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.landing-hero-stagger > * { opacity: 0; animation: landing-head-rise var(--motion-duration-reveal) var(--motion-ease-deck) both; }
 .landing-hero-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.landing-hero-stagger > *:nth-child(2) { animation-delay: 90ms; }
-.landing-hero-stagger > *:nth-child(3) { animation-delay: 180ms; }
-.landing-hero-stagger > *:nth-child(4) { animation-delay: 270ms; }
-.landing-hero-stagger > *:nth-child(5) { animation-delay: 360ms; }
-.landing-hero-reveal-card { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
-.landing-hero-reveal-ruler { animation: grid-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 480ms both; }
+.landing-hero-stagger > *:nth-child(2) { animation-delay: var(--motion-stagger-step-head); }
+.landing-hero-stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step-head) * 2); }
+.landing-hero-stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step-head) * 3); }
+.landing-hero-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step-head) * 4); }
+/* 第六块（起价行）原先漏了延迟，于是和第 1 块徽标同刻进场、五级级联的最后一砖
+   跳了队 —— 静帧看不出，只有时间轴能测到（实测 child1 与 child6 同为 359ms）。 */
+.landing-hero-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step-head) * 5); }
+/* 兜底：徽章/题/副题/CTA/咨询链/起价行之后再加的任何块都不许再插队 */
+.landing-hero-stagger > *:nth-child(n+7) { animation-delay: calc(var(--motion-stagger-step-head) * 6); }
+.landing-hero-reveal-card { animation: grid-reveal var(--motion-duration-grid) var(--motion-ease-deck) 200ms both; }
+.landing-hero-reveal-ruler { animation: grid-reveal var(--motion-duration-grid) var(--motion-ease-deck) 480ms both; }
 
 /* 用例目录（#proof）自动轮替进度线 — 与 JS 计时器同周期（UC_ROTATE_MS）线性充满当前
    目录项；切项时组件以 key 重挂重启，悬停/聚焦/离屏时由组件加 animation-play-state:paused
-   与计时器同停。reduced-motion 下组件不渲染此线，此处再兜底一档 */
+   与计时器同停。reduced-motion 下组件不渲染此线，此处再兜底一档。
+   9s 留字面量：它与 UseCaseDirectory.tsx 的 UC_ROTATE_MS(9000) 是同一个数、必须两处同改
+   （docs/landing-copy.md §4），不是可调的设计档位，故不进 token。 */
 @keyframes landing-uc-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.landing-uc-progress { animation: landing-uc-progress 9s linear both; transform-origin: left; will-change: transform; }
+.landing-uc-progress { animation: landing-uc-progress 9s var(--motion-ease-linear) both; transform-origin: left; will-change: transform; }
 
 @media (prefers-reduced-motion: reduce) {
   .landing-grid-reveal, .landing-fade-in, .landing-stagger > *, .landing-stamp { animation: none !important; }
@@ -106,18 +122,25 @@
   mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
 }
-/* 起止预留彗星全长(200px)+头部圆点(≈24px)：保证从屏外飞入/飞出，不做半程瞬移 */
+/* 窄屏彗星占了半屏宽：200px 定宽在 390px 视口就是一条实心色条，不是 streak。
+   跟着视口收（30vw），小屏保持「一道细痕」的观感；不透明度同档下调。 */
+@media (max-width: 639.98px) { .stream-ambience { opacity: 0.4; } }
+/* 起止预留彗星全长(≤200px)+头部圆点(≈24px)：保证从屏外飞入/飞出，不做半程瞬移 */
 @keyframes stream-ambience-lr { from { transform: translateX(-224px); } to { transform: translateX(calc(100% + 24px)); } }
 @keyframes stream-ambience-rl { from { transform: translateX(calc(100% + 24px)); } to { transform: translateX(-224px); } }
 .stream-ambience-track {
   position: absolute; left: 0; right: 0; height: 0;
+  /* 纵向位置按断点三档（值来自 StreamAmbience.tsx 的实测分带，附实测区间） */
+  top: var(--lane-base);
   animation: stream-ambience-lr ease-in-out infinite;
   will-change: transform;
 }
+@media (min-width: 640px) { .stream-ambience-track { top: var(--lane-md); } }
+@media (min-width: 1024px) { .stream-ambience-track { top: var(--lane-lg); } }
 .stream-ambience-track--rl { animation-name: stream-ambience-rl; }
 .stream-ambience-comet {
   --comet-c: 79,70,229;
-  position: absolute; left: 0; top: 0; width: 200px; height: 4px; margin-top: -2px;
+  position: absolute; left: 0; top: 0; width: min(200px, 30vw); height: 4px; margin-top: -2px;
   /* 尾端收窄成尖：等宽渐隐条读作进度条，楔形才是 streak */
   clip-path: polygon(0 50%, 100% 0, 100% 100%);
   background: linear-gradient(to right, transparent, rgba(var(--comet-c),0.75));
@@ -146,7 +169,7 @@
 .skeleton-shimmer::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 32%;
   background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--enterprise-inverse-bg) 14%, transparent), transparent);
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  animation: skeleton-shimmer var(--motion-duration-sheen) var(--motion-ease-in-out) infinite;
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -245,7 +268,8 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 /* 3) 微交互 — 主按钮 hover 上浮 1px + 落影；减弱动效下不动 */
 @media (prefers-reduced-motion: no-preference) {
   .landing-lift {
-    transition: transform 150ms ease, box-shadow 150ms ease;
+    transition: transform var(--motion-duration-fast) var(--motion-ease-default),
+                box-shadow var(--motion-duration-fast) var(--motion-ease-default);
   }
   .landing-lift:hover {
     transform: translateY(-1px);
@@ -323,7 +347,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
    （不走 React state，避免每次 mousemove 重渲染整页）；触屏与窄屏隐藏 */
 .landing-crosshair {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  transition: opacity 150ms ease;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-default);
 }
 .landing-crosshair::before, .landing-crosshair::after {
   content: ""; position: absolute; background: rgba(79,70,229,0.16);
@@ -359,5 +383,17 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 .ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
 @media (prefers-reduced-motion: no-preference) {
-  .landing-marquee-track { animation: marquee 22s linear infinite; will-change: transform; }
+  /* 时长单一来源即此行：组件只留 animationPlayState（可暂停/可聚焦停），
+     不再行内覆盖 animationDuration —— 两处各写一个数必然漂移。 */
+  .landing-marquee-track { animation: marquee 44s var(--motion-ease-linear) infinite; will-change: transform; }
 }
+
+/* — hero 标题随栏宽缩放（容器查询）——
+   标题字号原为 clamp(38px, 9vw, 72px) / clamp(48px, 12vw, 72px)：vw 基准与
+   栏宽基准在 ≥1280 处解耦（落地页外层 max-w-[1200px] 把栏钉在 646px，vw 还在涨），
+   于是 lg 切双栏那一刻栏宽掉 504px 而字号没掉，末行只剩 "API。" 四字。
+   改用 inline-size 容器，标题跟着**栏**走而不是跟着**视口**走。
+   --hero-cqi 是唯一的调参旋钮：栏宽的百分比，越大字号越激进。 */
+.landing-hero-stagger { container-type: inline-size; --hero-cqi: 11.15cqi; }
+.landing-hero-title        { font-size: clamp(38px, var(--hero-cqi), 72px); }
+.landing-hero-title-lead   { font-size: clamp(46px, calc(var(--hero-cqi) * 1.27), 72px); }

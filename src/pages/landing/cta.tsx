@@ -65,7 +65,7 @@ export function CtaSection({ onOpenContact }: { onOpenContact: () => void }) {
         </div>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           {user || !AUTH_CLOSED ? (
-            <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
+            <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={`${primaryBtn} group`}>
               {t('landing.cta.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           ) : (

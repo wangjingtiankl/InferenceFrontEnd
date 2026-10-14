@@ -139,7 +139,7 @@ export function HowSection() {
                 <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.how.${s.descKey}`)}</p>
               </div>
               {i < HOW_STEPS.length - 1 ? (
-                <div aria-hidden="true" className="flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
+                <div aria-hidden="true" className="group flex items-center justify-center px-1 text-enterprise-indigo lg:px-2">
                   {/* 显隐归外层、动画类归内层 —— .landing-chev 的 display:inline-block 与 .hidden 同特异性但声明更晚，
                       放同一元素会盖掉 hidden，手机上 →↓ 同显 */}
                   <span className="hidden lg:inline"><span className="landing-chev text-lg leading-none">→</span></span>
@@ -226,7 +226,7 @@ export function FeaturesSection() {
             {VERSION_ROWS.map((v, i) => (
               <Fragment key={v.label}>
                 {i > 0 ? (
-                  <div className="flex items-center gap-2 pl-1 text-xs text-enterprise-subtle" aria-hidden="true">
+                  <div className="group flex items-center gap-2 pl-1 text-xs text-enterprise-subtle" aria-hidden="true">
                     <span className="landing-chev">↓</span>
                     <span>{t('landing.bento.versionArrow')}</span>
                   </div>

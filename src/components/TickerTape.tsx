@@ -19,7 +19,7 @@ export function TickerTape({ items }: { items: string[] }) {
       >
         <div
           className="landing-marquee-track group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]"
-          style={{ animationDuration: '44s', animationPlayState: paused ? 'paused' : 'running' }}
+          style={{ animationPlayState: paused ? 'paused' : 'running' }}
         >
           {[0, 1].map((half) => (
             <span key={half} className="inline-flex items-center">

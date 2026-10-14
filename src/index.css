@@ -315,6 +315,12 @@
   /* 衬线仅用于标题与强调，保持纸张的“档案”感（en）；zh 由下方 :lang(zh) 无层规则统一切 sans —— 衬线子集不全，避免逐字混排 */
   h1, h2, h3 { font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif; letter-spacing: -0.02em; }
   code, pre, .font-mono { font-family: "JetBrains Mono","SF Mono","Microsoft YaHei",monospace; }
+  /* 大标题展示栈 — Geist（latin 展示体）后显式接 CJK：zh 字形不再落到无配对的
+     system-ui（中英混排字重跳变），与下方 :lang(zh) 的标题配对同族。
+     真源只有这一处：Tailwind 的 font-head 工具类（tailwind.config.js fontFamily.head）
+     与落地页 HEAD_FONT（pages/landing/content.ts，行内样式要用字符串）都只引用它，
+     三处不会再各写各的字体栈。 */
+  :root { --font-head: Geist, "Public Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
 
   /* 20 暗色全局适配 — 滚动条、选中、代码块与图表在暗色下可读 */
   .dark {
@@ -389,11 +395,36 @@
     --motion-duration-fast: 150ms;
     --motion-duration-base: 220ms;
     --motion-duration-slow: 360ms;
-    /* 缓动档位 — default/enter/exit */
+    /* 进场族时长 — 上浮(reveal) / 格子群(reveal-cells) / 淡入(fade) / 擦入(grid) / 错落淡入(stagger-fade)。
+       reveal 与徽标高光扫过的**延迟**同值：光是跟着徽标浮起之后才扫的，那 0.55s 不是另调的数；
+       reveal-cells 比 reveal 短 50ms —— 8 格 × 70ms 已把最后一格拉到 ~1s，rise 再长整段收不住。 */
+    --motion-duration-reveal: 550ms;
+    --motion-duration-reveal-cells: 500ms;
+    --motion-duration-fade: 500ms;
+    --motion-duration-grid: 600ms;
+    --motion-duration-stagger-fade: 320ms;
+    /* sheen — 章节头徽标高光与 skeleton 同参：同一条 32% 宽光条、同一个 -120%→320% 位移，
+       1.6s 是「扫完一趟又不抢戏」的时长；两处不同速会读成两个层。 */
+    --motion-duration-sheen: 1600ms;
+    /* ambient — 状态呼吸环与落地页扫描点同周期：两者同屏时不同步会读成两次心跳。 */
+    --motion-duration-ambient: 2000ms;
+    /* 缓动档位 — default/enter/exit + 三档补齐 */
     --motion-ease-default: cubic-bezier(0.25, 0.1, 0.25, 1);
     --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    /* deck — 落地页进场主曲线（easeOutExpo 族）。进场/擦入/淡入/角标/盖章全走它，
+       是这一页的默认手感：它是第四种曲线，不能并进 enter/exit 假装同族。 */
+    --motion-ease-deck: cubic-bezier(0.22, 1, 0.36, 1);
+    /* in-out 只给无限循环的环境动效：加速—减速必须对称，否则每圈接缝处能看见速度跳变。
+       linear 只给「恒速」的进度线与跑马灯：进度线一旦缓动就变成「在减速」，读错语义。 */
+    --motion-ease-in-out: ease-in-out;
+    --motion-ease-linear: linear;
+    /* 错落步进 — 通用 50ms 之外的另三档：档位是阶梯形状、乘数是位置（calc(step * n)），
+       改步进只动这四个 token，格子数变化不必重落数字。 */
     --motion-stagger-step: 50ms;
+    --motion-stagger-step-list: 60ms;
+    --motion-stagger-step-head: 90ms;
+    --motion-stagger-step-cells: 70ms;
     /* Hero 渐变标题三档 — 每主题独立取值，保证 72px 大字 ≥3:1 且三档互不相同。
        dark  #0b0b0f 上 4.11 / 3.12 / 6.59
        light #fafafa 上 7.57 / 6.02 / 4.28

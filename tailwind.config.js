@@ -118,6 +118,10 @@ export default {
         // zh 页面标题进一步由 index.css 的 :lang(zh) 无层规则整族切 sans（子集缺字防逐字混排）。
         serif: ['"Source Serif 4"','"Noto Serif SC"','Songti SC','"Microsoft YaHei"','"PingFang SC"','"Noto Sans SC"','sans-serif'],
         sans: ['"Public Sans"','"PingFang SC"','"Hiragino Sans GB"','"Microsoft YaHei"','"Noto Sans SC"', 'system-ui','sans-serif'],
+        // 大标题展示栈（Geist + 显式 CJK 回退）——只引用不复制：真源是 index.css 的
+        // --font-head，落地页 HEAD_FONT 引用的是同一个 token（行内样式拿不到 Tailwind 配置，
+        // 故走 CSS 变量而不是 JS 常量）。工具类与行内样式因此不可能各漂各的字体栈。
+        head: ['var(--font-head)'],
         mono: ['"JetBrains Mono"','SF Mono','"Microsoft YaHei"','monospace'],
       },
       // 17 motion tiers — reusable duration/easing, no ad-hoc numbers

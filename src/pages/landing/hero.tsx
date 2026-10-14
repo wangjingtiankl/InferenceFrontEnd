@@ -244,13 +244,12 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
             )}
         </div>
         <h1
-          className="mt-6 font-serif font-bold leading-[1.0] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
-          style={{ fontSize: 'clamp(38px, 9vw, 72px)' }}
+          className="landing-hero-title mt-6 font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
         >
           {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了
               比字形宽的隐形遮挡带；字隙间露出彗尾正是想要的效果。
               第二行 indigo 渐变（strong → ink 三元组），亮端随主题。 */}
-          <span style={{ fontSize: 'clamp(48px, 12vw, 72px)' }}>{t('landing.hero.title1')}</span>
+          <span className="landing-hero-title-lead">{t('landing.hero.title1')}</span>
           <br />
           <span className="bg-gradient-to-r from-[rgb(var(--enterprise-hero-grad-a))] via-[rgb(var(--enterprise-hero-grad-b))] to-[rgb(var(--enterprise-hero-grad-c))] bg-clip-text text-transparent">{t('landing.hero.title2')}</span>
         </h1>
@@ -305,7 +304,7 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
 
       {/* 图纸标题栏（hero 版）— 与页脚 TITLE/BUILD/SHEET/LEGAL 同语言的标尺条，首尾呼应：
           LIVE 演示状态（脉冲点 + 原卡下提示行）/ LOCAL TIME 本机时钟（逐秒"此刻"锚点，
-          纯本地事实不虚构指标）/ NOTES 信任主张（原左列信任行移入）。标签是图纸家具
+          纯本地事实不虚构指标）/ NOTES 徽章行（landing.hero.authBadges 数组，件数随文案增删）。标签是图纸家具
           （EN mono，aria-hidden 同页脚先例），值走 i18n。全宽拉通坐在 hero 底边框上，
           填掉首屏下部死区；grid-reveal 延迟擦入压轴。 */}
       <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_auto_minmax(0,1fr)]">
@@ -322,11 +321,15 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5 sm:col-span-2 lg:col-span-1">
           {/* 移动端标签独占一行（小标题），徽章自行 wrap 共享左缘 —— 不再顶到标签下方散点 */}
           <span aria-hidden="true" className="w-full text-eyebrow uppercase text-enterprise-subtle sm:w-auto">NOTES</span>
-          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />{t('landing.hero.authBadges.0')}</span>
-          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.1')}</span>
-          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.2')}</span>
-          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.3')}</span>
-          <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-border-strong" aria-hidden="true" />{t('landing.trust.sub')}</span>
+          {/* 徽章由 landing.hero.authBadges 数组驱动（件数随文案增删自动跟随；手写索引在 key
+              消失时会把 key 路径本身渲染出来——i18next 未设 parseMissingKeyHandler，默认如此）。
+              圆点分两档：首枚是这一行的主张位（accent），其余是同一行的旁证，收成 muted 不抢读。 */}
+          {(t('landing.hero.authBadges', { returnObjects: true }) as unknown as string[]).map((label, i) => (
+            <span key={label} className="inline-flex items-center gap-1.5 text-enterprise-muted">
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${i === 0 ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} aria-hidden="true" />
+              {label}
+            </span>
+          ))}
         </div>
       </div>
       {/* 十字准星 — 桌面端鼠标跟随的测量线 + 坐标读数（事件直写 --cx/--cy，见 onHeroMouseMove） */}

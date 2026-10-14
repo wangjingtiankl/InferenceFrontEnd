@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-14
-verified-against: e09c63caaee53c70c0cfc984e7d2fca0c1cb22aa
+verified-against: 2b8b00539be163b8deae112cba26de064f001ddb
 ---
 
 # Landing copy policy
@@ -38,9 +38,8 @@ verified-against: e09c63caaee53c70c0cfc984e7d2fca0c1cb22aa
 | 段 | 唯一主张 | 实证 |
 |---|---|---|
 | hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET`；首屏起价行 `hero.priceFrom`（24G 档包天 ¥112 起 / 包月 ¥2,434 起，与 `pricing.tierPrice` 同一口径，价格真源 `src/lib/reservedPackages.ts`） |
-| hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 的 4 项） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限。**2026-10-12 改写（gh #198）**：两位的「训练前先 Pin 到存储」措辞去掉——未钉存的 hub 底座现在也能训练（后端给了训练腿同源的 hub 拉取腿），改为「链接即可部署与训练」；Pin 仍是可选动作（字节入桶）。依据：后端 `docs/adr/0026` 的「Training Hub Leg」补记 + `docs/api-contract.md §8.6`；`training-lifecycle.BASE_VERSION_NOT_STAGED` 已从错误码表删除 |
+| hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 那 3 项 = `landing.hero.authBadges` 数组全长） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限。**2026-10-12 改写（gh #198）**：两位的「训练前先 Pin 到存储」措辞去掉——未钉存的 hub 底座现在也能训练（后端给了训练腿同源的 hub 拉取腿），改为「链接即可部署与训练」；Pin 仍是可选动作（字节入桶）。依据：后端 `docs/adr/0026` 的「Training Hub Leg」补记 + `docs/api-contract.md §8.6`；`training-lifecycle.BASE_VERSION_NOT_STAGED` 已从错误码表删除 |
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
-| trust 条 | 适配器与已存入的版本可带走（钦定差异化，勿搬动） | 控制台版本行「取回」→ 逐文件另存（gh #198 出口已接，见 §4）；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化部署（**01 位**：主渠道是交付工作室与独立顾问，买方三问之首） | 合同订单路径；`b1` 只讲**按项目归集**（控制台项目页资金汇总 + 可导出的交付清单）——2026-10-14 起「按训练作业计费」的一半移交 pricing·按次卡，同一主张不两处占位（§1 规则 3）。`boundaryNote` 兼两职：托管与私有化的流量差异，以及「该形态尚未提供」这条缺口紧贴它所限定的那句承诺（FAQ a2 保留完整三段） |
 | pricing | 花之前先看到价格（独占模型服务的时长档位） | ADR-0041（后端仓 docs/adr） |
@@ -49,7 +48,7 @@ verified-against: e09c63caaee53c70c0cfc984e7d2fca0c1cb22aa
 | calc（gh #189） | 同容量下，自己拼链路的月成本约是专属端点档的 N 倍——成本只作佐证，主张仍是省心/全流程 | 假设块 `src/lib/tcoCalculator.ts` + `docs/landing-calculator.md` |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
 | compare | 三个痛点没了——**标题的数字必须与 `COMPARE_ROWS` 的行数相等**（2026-10-14 由「四个」改为「三个」：表里只有三行，标题承诺四条是页面上唯一一处对不上的数字） | 三条分界线：数据边界与验收材料是合同承诺；闲置与运维的开销量化归计算器，副标题指路 |
-| faq | 接入前必读（边界诚实） | a2 的三段；a3 是规模上限的唯一归属位（单节点服务 ≤180B、LoRA/QLoRA 底座 ≤14B——2026-10-14 从 hero 副标题移来，hero 首屏不再挂上限） |
+| faq | 接入前必读（边界诚实） | a2 的三段；a3 是规模上限的唯一归属位（单节点服务 ≤180B、LoRA/QLoRA 底座 ≤14B——2026-10-14 从 hero 副标题移来，hero 首屏不再挂上限）；q4/a4 是「适配器与已存入的版本可带走」的唯一归属位（钦定差异化，勿搬动），实证见 §4 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl；副标题指按次入口（一次训练作业或一次评测，不必先包服务），包月主张已由 hero 起价行与 pricing 卡占位，此处不再复述 |
 | 证明位 → 用例位 | 这些事做得到：六条**具体** use case，渲染序 = 客户模型交付 / 电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 内部换掉公共 API（交付打头，与 §4 渠道序一致），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`，数组序即目录序；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 计算器入口（`landing.proof.priceFromLink`，链到公开页 `/calculator`）。**起价数字已从用例卡移除（2026-10-14）**——同一个「¥2,434」当时在用例卡、价格表、FAQ a6 三处重复，越过 §1 规则 3 的两处上限；卡片现在只留「算你的配置 →」，价格归首屏与价格表 |
 
@@ -88,7 +87,7 @@ verified-against: e09c63caaee53c70c0cfc984e7d2fca0c1cb22aa
 
 ## 4. 结构与固定件
 
-- `landing.trust.*`：可带走的是我们托管过的物件（LoRA 适配器 + 已存入的版本；页面文案写「存入你自己的存储」，不写 `Pin`——控制台里的 `Pin` 按钮名不外泄到落地页，见 §1 规则 9）；底座权重（MS 链接版）字节从不落我们这里，无「我们的副本」可下。此条是钦定差异化，置顶一句话，不要在其他段重复。现渲染在 hero 底部 NOTES 标尺格（AT 可见）+ FAQ q4/a4，CTA 事实条不再承载。**这句话今日挂得上实证**：`/models/:id` 版本行的「取回」→ `RetrievalDialog` 列文件并逐个另存（`GET /api/artifacts/manifests/{modelId}/{versionId}/files`，gh #198）。
+- **可带走的是什么**：可带走的是我们托管过的物件（LoRA 适配器 + 已存入的版本；页面文案写「存入你自己的存储」，不写 `Pin`——控制台里的 `Pin` 按钮名不外泄到落地页，见 §1 规则 9）；底座权重（MS 链接版）字节从不落我们这里，无「我们的副本」可下。此条归属位是 FAQ q4/a4，全页以那一处为限。**它今日挂得上实证**：`/models/:id` 版本行的「取回」→ `RetrievalDialog` 列文件并逐个另存（`GET /api/artifacts/manifests/{modelId}/{versionId}/files`，gh #198）。**落地页无独立的 trust 段**：`landing.trust.*` 已整体删除（superseded 2026-10-14），hero 底部 NOTES 标尺格渲染的是 `landing.hero.authBadges` 数组（件数 = 数组长度，组件按数组 map，不按索引取 key），两者互不承载。
 - **取回出口的措辞与实现约束**（改这条前先读）：落地文件名取 `originalPath`，靠的是 fetch→Blob→`a[download]`（`src/lib/presign-download.ts`）——后端 SaasKit 2.4.0 签不出 `response-content-disposition`，对象本体叫 `blobs/{sha256}`，所以直链形态等于让用户下载一串十六进制。可点条件是「该行有我们托管的字节」：未 Pin 的 hub 行走 Pin 分支，适配器版本天然有字节，故**不按 `stagedAt` 筛**（筛了正好把适配器漏掉）。CI 覆盖不到的一条腿：桶侧 CORS 必须放行 `GET` 并回 `Access-Control-Allow-Origin`（预签名允许导航 ≠ 允许 XHR 读体），上线前按 §5 用 `VITE_MOCK=false` 手验一次。
 - 证明位（2026-10-04 用例形态）：判据「**买家只为结果买单**」——引述（无客户可引，编造即广告法红线）与真诚姿态（复算位 5185082 / 招募位，先后被否）都不构成购买理由；抽象能力分类也不算 use case（被否一版）。改为**具体 use-case 合集**：六条场景卡（电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 客户模型交付 / 内部换掉公共 API），每条 = mono 行业标签（ICP 身份匹配入口）+ serif 任务名 + 配方一句（谁/什么数据/训什么/接到哪）+ mono 脚注「拿到手 · 具体产物」。**能力声称必须对应产品既有流程**（导入底座/数据集上传/LoRA SFT/评测/部署/版本切换/适配器导出），新增用例先核对流程再写；属他段的差异化（权重可带走/报告即验收/专属端点包时）只作脚注回声，不展开（同一主张 ≤2 次规则）。客户带/引述/指标管道整体退场，回填操作见下一条**回填指南**。`src/i18n/locale.test.ts` 守 key 对称；账单词汇不得回退到 §2 已退役口径。
 - **用例优先级（渠道序 C/C′ → B → A2，A1 不服务；权威口径在后端 `docs/product.md` §3/§5 与 ADR-0024 amendment 2026-10-12，gh #201）**：主航道那条卡（客户专属模型交付）打头。换位只改 `content.ts` 的 `USE_CASES` 数组序——数组序即目录序，卡号与图号水印早已收敛掉，两份 locale 的 key 编号与渲染序无关，**不需要重编号**（2026-10-12 记的「重排要同时改 key 编号」是当时版式的约束，今日已不成立）。

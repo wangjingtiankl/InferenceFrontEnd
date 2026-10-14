@@ -22,10 +22,12 @@ export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKe
   { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot', inKey: 'uc6In', outKey: 'uc6Out' },
 ]
 
-// 大标题字体栈 — Geist（latin 展示体）后显式接 CJK：zh 字形不再落到无配对的
-// system-ui（中英混排字重跳变），与 index.css :lang(zh) 的标题配对同族。
-export const HEAD_FONT =
-  'Geist, "Public Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif'
+// 大标题字体栈 — 引用 index.css 的 --font-head（Geist + 显式 CJK 回退），不复制栈本身：
+// Tailwind 的 font-head 工具类（tailwind.config.js fontFamily.head）指的是同一个 token，
+// 字体栈因此只有一处真源，三处调用点不可能各漂各的。
+// 保持字符串常量是因为三处调用点（hero 副标题 / pricing 价签 ×2）把它直接写进行内
+// style，font-family 的 var() 在行内样式同样成立，计算值与写成字面量完全一致。
+export const HEAD_FONT = 'var(--font-head)'
 
 // Bento 大瓦片 A「永远选对配置」— 卡型与相对成本条。条宽 ∝ /gpu/catalog
 // pricePerSecondCny（0.0061/0.0034/0.0021/0.0012 CNY/s 归一化），不显示绝对价格：
