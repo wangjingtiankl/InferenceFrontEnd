@@ -1481,7 +1481,7 @@
     },
     "wallet": {
       "title": "Usage Wallet",
-      "description": "Prepaid balance: inference, training and storage consumption draw down from it. Consumption stops at zero balance — top up to resume.",
+      "description": "Prepaid balance: inference, training, eval and storage consumption draw down from it. Consumption stops at zero balance — top up to resume.",
       "balanceLabel": "Available balance",
       "grantLabel": "Grant credit",
       "grantNote": "Platform-granted, not top-up money: drawn before your balance and it lapses if unused.",
@@ -1982,7 +1982,7 @@
       "eyebrow": "From quote to acceptance",
       "title": "Deliver by the project, pay by the project.",
       "subtitle": "For delivery studios and independent consultants: copy the same pipeline to the next client, hand over the report as acceptance, get a proper invoice.",
-      "b1": "Billed per training job / per project — preview the cost before you quote",
+      "b1": "Consumption rolls up per project — training, eval and deployment land on one project ledger, exported at handover without our brand on it",
       "b2": "The eval report is deliverable acceptance evidence for your client",
       "b3": "Contract orders + prepaid balance + general VAT invoice (发票)",
       "b4": "Private-deployment license: our control plane and data plane run on your infrastructure — delivered with maintenance, priced per environment-year",
@@ -2007,9 +2007,26 @@
       "tierPrice": { "day": "From ¥112", "week": "From ¥612", "month": "From ¥2,434", "quarter": "From ¥6,458" },
       "tierDesc": { "day": "≈ ¥112/day", "week": "≈ ¥87/day", "month": "≈ ¥81/day", "quarter": "≈ ¥72/day" },
       "tierNote": "Higher bands price up proportionally · the endpoint stays warm for the term · renew anytime before expiry",
+      "perUse": {
+        "training": {
+          "eyebrow": "Training · LoRA/QLoRA fine-tune",
+          "unit": "Per job",
+          "unitNote": "one number per job",
+          "desc": "Pick a base, attach a dataset, set the epochs — preview the bill free in the console before you submit (usually within ±15%).",
+          "note": "Drawn from your org's prepaid balance · stops at zero"
+        },
+        "eval": {
+          "eyebrow": "Eval · paired or single",
+          "unit": "Per run",
+          "unitNote": "one line per run",
+          "desc": "Candidate against base on the same question set, settled once when it finishes — each run bills one line with GPU time and cost.",
+          "note": "Same prepaid balance · the report ships with the result"
+        },
+        "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
+      },
       "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
-      "subtitle": "A dedicated endpoint by duration — preview every cost first.",
+      "subtitle": "Three ways to spend: reserve an endpoint by duration, submit a training job, run an eval.",
       "calcHook": { "caption": "An example bill — also computed in your browser", "inputs": "7–13B · 2M tokens/day · 8 peak streams", "cta": "Open the cost calculator" }
     },
     "referral": {
@@ -2034,7 +2051,7 @@
       "q5": "Can you issue invoices?",
       "a5": "Yes — contract orders, prepaid balance, and general VAT invoices (发票) are supported; project delivery can settle per project. Reach us on WeChat.",
       "q6": "How is it priced?",
-      "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥112/day — day/week/month/quarter, longer term at a lower unit rate, staging, cold start and storage included). Every cost is previewed before you confirm.",
+      "a6": "A dedicated endpoint bills one all-inclusive price by duration (24G band from ¥112/day — day/week/month/quarter, longer term at a lower unit rate, staging, cold start and storage included); training bills per job and eval per run, drawn down from your org's prepaid balance. Every cost is previewed before you confirm.",
       "q7": "My weights are on ModelScope — do I have to re-upload them?",
       "a7": "No. Paste a ModelScope public-repo URL or repo id to import — metadata is staged and the structure detected automatically. Weights stay on ModelScope; deploy and train pull them from the link, so nothing occupies your storage. Pinning a version is optional — it copies the bytes into platform storage so deployments read them locally.",
       "verifyCompare": "Check the row-by-row comparison",

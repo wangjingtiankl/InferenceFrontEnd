@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-12
-verified-against: 4143208636dcab2ce5f44733900530a420735106
+last-verified: 2026-10-14
+verified-against: 39e0af4ab06b86444aa5e42436de6ffc03adbd65
 ---
 
 # Landing copy policy
@@ -30,8 +30,9 @@ verified-against: 4143208636dcab2ce5f44733900530a420735106
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | trust 条 | 适配器与已 Pin 版本可带走（钦定差异化，勿搬动） | 随时下载；FAQ q4 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
-| delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径 |
+| delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可 | 合同订单路径；`b1` 只讲**按项目归集**（控制台项目页资金汇总 + 可导出的交付清单）——2026-10-14 起「按训练作业计费」的一半移交 pricing·按次卡，同一主张不两处占位（§1 规则 3） |
 | pricing | 花之前先看到价格（专属端点包时档位） | ADR-0041（后端仓 docs/adr） |
+| pricing·按次两卡 | 训练按作业、评测按次提交，从组织预付余额扣——不用先包端点（`PerUseCard`，与包时卡同款卡面并排成三张；大字号位给计费单位「按作业/按次」而非金额） | 控制台可核：`billing.estimate.*` 预估卡 + `billing.evalCharges.*` 每次一行；形态依据 = 后端 ADR-0049（作业报价）/ ADR-0050（评测档位与结算），**只借形态不借数**，见 §2 按次条 |
 | calc（gh #189） | 同容量下，自己拼链路的月成本约是专属端点档的 N 倍——成本只作佐证，主张仍是省心/全流程 | 假设块 `src/lib/tcoCalculator.ts` + `docs/landing-calculator.md` |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
 | compare | 三条分界线：前两条控制台可验，第三条是合同承诺 | 闲置+运维已并成一行（成本量化归计算器，副标题末句指路）；运维/闲置/组织隔离控制台可核，私有化与验收为合同承诺 |
@@ -41,12 +42,13 @@ verified-against: 4143208636dcab2ce5f44733900530a420735106
 
 ## 2. 声称必须与计费口径一致
 
-**总口径是 ADR-0041（2026-09-29）定价，Track A 已由 ADR-0046（2026-10-10）退役**：card-hour 已降级为内部成本单位，平台只卖一样——Track B 专属端点包天/周/月/季一价全包（期内常驻保温）。共享目录模型按 token 的售卖线（含 `GET /catalog`、`catalog_tokens` 计量与 `catalog_token` 账单行）连同其页面/导航/文案一并删除，landing 不得再出现按 token 计费口径。改文案前逐条对照：
+**总口径是 ADR-0041（2026-09-29）定价，Track A 已由 ADR-0046（2026-10-10）退役**：card-hour 已降级为内部成本单位。**服务面只卖一样**——Track B 专属端点包天/周/月/季一价全包（期内常驻保温）。训练与评测不在这个断言里：它们是 ADR-0049/0050 的**按作业/按次**形态（见下「按次线」），ADR-0036 决策 1 的「无 per-job 产品」对推理仍然成立，训练与评测是它的豁免。共享目录模型按 token 的售卖线（含 `GET /catalog`、`catalog_tokens` 计量与 `catalog_token` 账单行）连同其页面/导航/文案一并删除，landing 不得再出现按 token 计费口径。改文案前逐条对照：
 
 - **Track B（包时全包）**：档位价 = source 卡时成本 × 窗口 × 时长档乘数（day 1.8 / week 1.4 / month 1.3 / quarter 1.15，越久越低）。**console 的价目面一律读活端点 `GET /deployments/reserved/packages`**（`Billing.tsx` / `StepDeployConfig.tsx`），**公开落地页**读同一张表的静态镜像 `src/lib/reservedPackages.ts`（未登录调不到控制面）；`src/lib/gpuBands.ts` 的卡时费率是 operator-only 台账，**不是**档位价基准。条款以 `landing.pricing.tierNote` 为准（期内常驻保温、到期前可续费）。
+- **按次线（训练与评测 · 2026-10-14 上价格页）**：卖第二种买法，不卖第二种价。后端 ADR-0049 定的是**形态**——`price = rate(model_tier) × dataset_tokens × epochs + floor`、提交即锁价、交付才结算——但 rate 与 floor 本身仍是待校准样本的独立决定；ADR-0050 的评测档位表（`GET /api/eval/tiers`）按设计今日为空，`POST /api/eval/quote` 无实测即 422 `eval.QUOTE_UNAVAILABLE`（「无档可买」是产品状态不是故障）。所以：**landing 不得出现任何训练/评测的金额或单价**，也不得写「只为交付付费」「锁定报价」「包时端点内训练免计量」——这三条后端已裁定、前端未接（`src/lib/resources/training.ts` 至今不调 `/api/training/quote`，控制台只有 `billing.estimate.*` 的「未计费」预估卡），写上去就是虚假声称。按次的可核实证只有两处：预估卡与评测费用行，都在控制台「用量与账单」页——三张卡下方那一行 `perUse.terms` 是这条口径的唯一条款位，卡内不再各自复述。
 - **按卡时 metered 路径（仅控制台 · operator-only）**：`pricing.billingRule`（Billing 页与 GPU 选卡）+ 法务条款 `src/pages/legal.tsx`。ADR-0041 已把按小时端点移出售卖目录；**去留已定（gh #188 第 4 条，2026-10-10）：保持 operator-only 内部路径**——向导 `billingChoice` 的 metered 选项仍由 `GET /deployments/metered-eligibility` 门控、非 operator 隐藏；法务条款已删客户向「按秒计费（含空闲保活）」改为专属端点包时一价。**landing 与法务不得再以 metered 为口径来源**。残余待决见 §5。
 
-已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺；Track B 期内常驻保温，用户侧不存在「端点空闲归零」。**按 token 计费的口号（「按 token 计费，不用不花钱」）随 Track A 于 ADR-0046 一并退役**——landing 现只讲专属端点包时一价。**任何价格或计费类声称，先在上列来源找到依据再写。**
+已修的反例：hero 徽章曾写 "No idle fee / 空闲不花钱"，与 "idle inside the window billed" 直接冲突。**2026-10-03 起「缩容到零 ¥0」口号系整体退役**——它是 ADR-0036 按卡时时代的用户承诺；Track B 期内常驻保温，用户侧不存在「端点空闲归零」。**按 token 计费的口号（「按 token 计费，不用不花钱」）随 Track A 于 ADR-0046 一并退役**——landing 价格段今日只承载两件事：专属端点包时一价，与按次的训练/评测**形态**（后者不给任何金额，见上「按次线」）。**任何价格或计费类声称，先在上列来源找到依据再写。**
 
 **算账页（gh #189，2026-10-10 作落地页 06 节落地；2026-10-11 拆为独立公开页 `/calculator`，落地页只留 `#pricing` 卡内的三行示例账 + 入口，两处数字同源于 `monthlyComparison`）**：页上的对照只有两列 ——「自建」与「我们」。**不出现任何第三方的产品名或单价表**（竞品只做功能与定位的定性对比）。自建侧六项全是读者可复算的行业口径（主流 GPU 云同档按需月租、0.25 FTE、人日单价），不是我们的内部成本；内部卡时费率与 source 成本仍是 operator-only，绝不入前端，档位窗口秒数与乘数也不进 bundle（价 ÷ 窗口 ÷ 乘数可反推 source 成本）。结论句固定在「差额在运维人力与闲置卡时」，**不得改写为「最便宜」或任何竞品比价**。细节与两处待裁定项（档位映射规则、自建六项基准）：`docs/landing-calculator.md`。
 

@@ -1,4 +1,5 @@
-// 价格 section — ADR-0041 Track B 专属端点包时（Track A 目录按 token 已随 ADR-0046 退役）。
+// 价格 section — 三张并排：ADR-0041 Track B 专属端点包时 + 按次的训练与评测（`PerUseCard`，
+// ADR-0049/0050 的形态；Track A 目录按 token 已随 ADR-0046 退役）。
 // 从 Landing.tsx 拆出（#37）。
 
 import { useState } from 'react'
@@ -22,7 +23,24 @@ const HOOK_EXAMPLE: CalculatorInput = {
 }
 const hookExample = monthlyComparison(HOOK_EXAMPLE)
 
-// 价格：单卡 — ADR-0041 Track B（专属端点包时档位）
+/** 按次的两张卡（训练 / 评测）—— 与包时卡同款卡面：大字号位给计费单位而非金额，
+ *  条款行 `mt-auto` 钉到底部，与包时卡的 CTA 底边对齐（lg 下三卡同高）。 */
+function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
+  const { t } = useTranslation()
+  return (
+    <div className={cardCls + ' flex flex-col p-6'}>
+      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t(`landing.pricing.perUse.${cardKey}.eyebrow`)}</p>
+      <div className="mt-6 flex flex-wrap items-baseline gap-3">
+        <span className="text-4xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.pricing.perUse.${cardKey}.unit`)}</span>
+        <span className="text-sm text-enterprise-muted">{t(`landing.pricing.perUse.${cardKey}.unitNote`)}</span>
+      </div>
+      <p className="mt-3 text-base leading-7 text-enterprise-muted">{t(`landing.pricing.perUse.${cardKey}.desc`)}</p>
+      <p className="mt-auto pt-6 font-mono text-xs leading-5 text-enterprise-subtle">{t(`landing.pricing.perUse.${cardKey}.note`)}</p>
+    </div>
+  )
+}
+
+// 价格：包时（专属端点单卡档位，ADR-0041 Track B）+ 按次（训练/评测，ADR-0049/0050 形态）
 export function PricingSection() {
   const { t, i18n } = useTranslation()
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
@@ -52,13 +70,13 @@ export function PricingSection() {
         />
       </div>
       <div className="mt-16 px-4 sm:px-6">
-        {/* 单卡 — ADR-0041 Track B 专属端点（包天/周/月/季全包，期内常驻保温）。按卡时
-            计费的 metered 已被 ADR-0041 降级为内部成本单位，不作为售卖单位上价格页；
-            Track A 目录按 token 已随 ADR-0046 退役。tierNote 随卡内，giftNote 仍是
-            卡下方的平台级条款；实心 indigo 顶标与主 CTA 归这张唯一的卡。 */}
-        <div className="grid max-w-[720px] gap-6">
+        {/* 三张并排 — 包时（ADR-0041 Track B 专属端点）+ 按作业（训练）+ 按次（评测）。
+            按卡时计费的 metered 已被 ADR-0041 降级为内部成本单位、Track A 目录按 token 已随
+            ADR-0046 退役，两者都不再是售卖单位。tierNote 随卡内，giftNote 是卡下方的平台级
+            条款；实心 indigo 顶标与主 CTA 仍归包时那一张。 */}
+        <div className="grid gap-6 lg:grid-cols-3">
           {/* 专属端点 — tierNote 随卡内（此前在卡外下方统一渲染） */}
-          <div className={cardCls + ' relative p-6'}>
+          <div className={cardCls + ' relative flex flex-col p-6'}>
             <span className="absolute -top-3 left-8 bg-enterprise-indigo px-3 py-1 font-mono text-xs font-medium text-white">{t('landing.pricing.scenarioReserved')}</span>
             <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.reserved')}</p>
             {/* 时长档 segmented control — 单一价格展示，包季带「单价最低」；包天时隐藏 tierDesc */}
@@ -87,15 +105,29 @@ export function PricingSection() {
             </div>
             <p className="mt-3 text-base leading-7 text-enterprise-muted">{t('landing.pricing.reservedDesc')}</p>
             <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
-            {user || !AUTH_CLOSED ? (
-              <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} mt-8 w-full`}>
-                {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-              </PublicLink>
-            ) : (
-              <span aria-disabled="true" className={`${closedCtaBtn} mt-8 w-full`}>{t('landing.closedCta')}</span>
-            )}
+            {/* 主 CTA 钉底 —— 只有这张卡有实心顶标与主按钮（单一目标，§1 规则 6） */}
+            <div className="mt-auto pt-6">
+              {user || !AUTH_CLOSED ? (
+                <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} w-full`}>
+                  {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+                </PublicLink>
+              ) : (
+                <span aria-disabled="true" className={`${closedCtaBtn} w-full`}>{t('landing.closedCta')}</span>
+              )}
+            </div>
           </div>
 
+          {/* 训练与评测 — 按次的两张卡，只讲形态不讲单价：ADR-0049 定的是形态，
+              rate(model_tier) 与 floor 仍是待定的独立决定（校准样本未到位），ADR-0050 的
+              评测档位表今日按设计为空。所以卡上能给对客的是「按作业/按次 + 确认前给得出花费」，
+              控制台里可核（预估卡 `billing.estimate.*`、评测费用行 `billing.evalCharges.*`）；
+              「锁定报价、只为交付付费、包时端点内训练免计量」后端已定但 UI 未接，写上即虚假声称。 */}
+          <PerUseCard cardKey="training" />
+          <PerUseCard cardKey="eval" />
+        </div>
+        <p className="mt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
+
+        <div className="mt-6">
           {/* 算账钩子 — 三行示例账 + 入口。明细、迁移工作量与口径折叠区都在 /calculator，
               本页不再重复论证；数字来自 monthlyComparison，与计算器页同一派生面。 */}
           <div className="rounded-control border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
