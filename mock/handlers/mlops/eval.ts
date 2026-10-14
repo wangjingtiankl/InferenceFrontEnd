@@ -44,7 +44,8 @@ function parseScorer(b: Record<string, unknown>): EvalScorerRow | 'invalid' | nu
 }
 
 export const mlopsEvalRoutes: Route[] = [
-  // ── Eval (§6.3/§7.6 — candidate vs base over the same capped example set) ──
+  // ── Eval (§6.3/§7.6) — 'paired' scores candidate vs base over the same capped
+  //    example set; 'single' scores one version on its own (ADR-0050 decision 1) ──
   {
     method: 'POST',
     pattern: '/eval/runs',
@@ -52,15 +53,32 @@ export const mlopsEvalRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['candidateVersionId', 'baseVersionId', 'datasetId'])) return
-      if (b.candidateVersionId === b.baseVersionId) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'candidateVersionId and baseVersionId must differ')
+      if (!requireFields(ctx, b, ['candidateVersionId', 'datasetId'])) return
+      // ADR-0050 decision 1: mode picks the product. 'single' must arrive with NO
+      // baseVersionId, 'paired' (the default) with one that differs from the candidate.
+      const mode: 'paired' | 'single' = b.mode === 'single' ? 'single' : 'paired'
+      if (mode === 'single' && b.baseVersionId !== undefined) {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'baseVersionId must be absent when mode is single')
         return
+      }
+      if (mode === 'paired') {
+        if (b.baseVersionId === undefined) {
+          fail(ctx, 400, 'core.INVALID_ARGUMENT', 'baseVersionId is required when mode is paired')
+          return
+        }
+        if (b.candidateVersionId === b.baseVersionId) {
+          fail(ctx, 400, 'core.INVALID_ARGUMENT', 'candidateVersionId and baseVersionId must differ')
+          return
+        }
       }
       const candidate = ctx.db.versions.find((v) => v.id === b.candidateVersionId && v.orgId === org.orgId)
       if (!candidate) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      const base = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
-      if (!base) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+      let baseVersionId: string | null = null
+      if (mode === 'paired') {
+        const base = ctx.db.versions.find((v) => v.id === b.baseVersionId && v.orgId === org.orgId)
+        if (!base) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
+        baseVersionId = base.id
+      }
       const dataset = ctx.db.datasets.find((d) => d.id === b.datasetId && d.orgId === org.orgId)
       if (!dataset) return void notFoundInOrg(ctx, 'training-lifecycle.DATASET_NOT_FOUND', 'Dataset')
       if (dataset.format !== 'jsonl') {
@@ -98,7 +116,8 @@ export const mlopsEvalRoutes: Route[] = [
         id: newId('evr'),
         orgId: org.orgId,
         candidateVersionId: String(b.candidateVersionId),
-        baseVersionId: String(b.baseVersionId),
+        baseVersionId,
+        mode,
         datasetId: String(b.datasetId),
         state: 'queued',
         projectId,
@@ -157,16 +176,22 @@ export const mlopsEvalRoutes: Route[] = [
         fail(ctx, 409, 'eval.EVAL_RUN_NOT_COMPLETED', `Eval run is ${run.state} - only completed runs export`)
         return
       }
-      const report = run.report as { comparison?: { winner?: string; delta?: number } } | null
+      const report = run.report as { comparison?: { winner?: string; delta?: number }; passRateStats?: { passedCount: number; n: number } } | null
+      // A 'single' run has no winner — its export states the rate it scored.
+      const result = report?.comparison
+        ? `${report.comparison.winner} (delta ${report.comparison.delta})`
+        : report?.passRateStats
+          ? `pass rate ${report.passRateStats.passedCount}/${report.passRateStats.n}`
+          : '—'
       const md = [
         `# Eval run ${run.id}`,
         ``,
         `- Candidate: ${run.candidateVersionId}`,
-        `- Base: ${run.baseVersionId}`,
+        `- Base: ${run.baseVersionId ?? '— (single-version run)'}`,
         `- Dataset: ${run.datasetId}`,
         `- Scorer: ${JSON.stringify(run.scorer)}`,
         `- Examples: ${run.examplesCount}`,
-        `- Result: ${report?.comparison?.winner ?? '—'} (delta ${report?.comparison?.delta ?? '—'})`,
+        `- Result: ${result}`,
         ``,
         `_Exported ${isoNow(ctx.db.now)}_`,
       ].join('\n')

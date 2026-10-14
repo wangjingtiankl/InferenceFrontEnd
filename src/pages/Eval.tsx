@@ -111,7 +111,7 @@ export function Eval() {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
               return (
-                <NumberedRow key={r.id} num={num} title={t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
+                <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
                     {r.candidateSummary && r.baseSummary ? (
@@ -125,6 +125,10 @@ export function Eval() {
                         <span aria-hidden="true" className="text-enterprise-muted">·</span>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatPrice(r.candidateSummary.costCny + r.baseSummary.costCny, { locale })}</span>
                       </>
+                    ) : r.candidateSummary ? (
+                      /* a 'single' run has no base leg, so there is no winner to derive —
+                         the row carries the pass rate and the one leg's measured cost */
+                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}% · {formatPrice(r.candidateSummary.costCny, { locale })}</span>
                     ) : r.error ? (
                       <span className="break-all text-enterprise-danger">{r.error}</span>
                     ) : null}

@@ -242,15 +242,20 @@ describe('eval run charges', () => {
     // apiFetch peels {success,data:{charges:[…]}} → billing digs .charges.
     const charges = dig<{ id: string; orgId: string; runId: string; gpuType: string; gpuSeconds: number; costCny: number; createdAt: string }[]>(res.json(), 'charges')
     expect(Array.isArray(charges)).toBe(true)
-    expect(charges.length).toBe(2) // two settled runs in the demo seed (contains + judge)
-    // newest settled run first — the judge-seeded run's updatedAt is more recent
-    expect(charges[0]!.runId).toBe('evr_judgedemo00000000000')
+    expect(charges.length).toBe(3) // three settled runs in the seed (contains + judge + single-mode)
+    // newest settled run first — the single-mode seed's updatedAt is the most recent
+    expect(charges[0]!.runId).toBe('evr_singledemo0000000000')
     const passCharge = charges.find((c) => c.runId === 'evr_passdemo00000000000')!
     expect(passCharge.costCny).toBeGreaterThan(0)
     expect(passCharge.gpuSeconds).toBeGreaterThan(0)
-    // the run is the unit of sale: charge = both legs' billed total
+    // the run is the unit of sale: the charge is the total of the legs that RAN —
+    // a 'single' run (ADR-0050 decision 1) settles one leg, not two
     const run = db.evalRuns.find((r) => r.id === passCharge.runId)!
     expect(passCharge.costCny).toBeCloseTo((run.candidateSummary?.costCny ?? 0) + (run.baseSummary?.costCny ?? 0), 4)
+    const singleCharge = charges.find((c) => c.runId === 'evr_singledemo0000000000')!
+    const singleRun = db.evalRuns.find((r) => r.id === singleCharge.runId)!
+    expect(singleRun.baseSummary).toBeNull()
+    expect(singleCharge.costCny).toBeCloseTo(singleRun.candidateSummary?.costCny ?? 0, 4)
   })
 
   it('failed/queued runs settle no charge', async () => {

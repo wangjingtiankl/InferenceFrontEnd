@@ -125,13 +125,21 @@ export type EvalScorerConfig =
     }
 
 // Hand-refined: generated EvalLegSummary marks every field optional — the eval
-// pages do arithmetic on avgScore/passRate (Eval.tsx, EvalDetail.tsx).
-export type EvalLegSummary = Required<components['schemas']['EvalLegSummary']>
+// pages do arithmetic on avgScore/passRate (Eval.tsx, EvalDetail.tsx). The
+// gpuCount/readyAtMs/provisionSeconds/loadSeconds quartet stays optional: a
+// metered leg may report no formation and no window (ADR-0050 applying
+// ADR-0036 2.4), and Required<> over it would promise timings that are absent.
+type GenEvalLegSummary = components['schemas']['EvalLegSummary']
+type EvalSummaryArithmetic = 'leg' | 'versionId' | 'gpuType' | 'gpuSeconds' | 'costCny' | 'avgScore' | 'passRate' | 'passedCount' | 'totalCount'
+export type EvalLegSummary = Omit<GenEvalLegSummary, EvalSummaryArithmetic> & Required<Pick<GenEvalLegSummary, EvalSummaryArithmetic>>
 
 // Hand-refined: the generated EvalReport inlines these all-optional — report
-// rendering (EvalDetail) dereferences them unconditionally.
+// rendering (EvalDetail) dereferences them unconditionally. `truncated` stays
+// optional: reports stored before eval.maxOutputTokens, and executors that
+// report no truncation, omit it.
 type GenEvalReport = components['schemas']['EvalReport']
-export type EvalExampleScore = Required<NonNullable<NonNullable<GenEvalReport['candidate']>['examples']>[number]>
+type GenEvalExampleScore = NonNullable<NonNullable<GenEvalReport['candidate']>['examples']>[number]
+export type EvalExampleScore = Required<Omit<GenEvalExampleScore, 'truncated'>> & Pick<GenEvalExampleScore, 'truncated'>
 
 export type EvalLegReport = {
   versionId: string
@@ -139,10 +147,14 @@ export type EvalLegReport = {
   examples: EvalExampleScore[]
 }
 
+// ADR-0050 decision 1: a 'single' run scored one version, so `base` and
+// `comparison` are absent from its report — the answer is a pass rate with its
+// spread (`passRateStats`), not a winner. `comparison`/`passRateStats` arrive
+// through the generated type already optional.
 export type EvalReport = Omit<GenEvalReport, 'candidate' | 'base' | 'scorer'> & {
   scorer: EvalScorerConfig
   candidate: EvalLegReport
-  base: EvalLegReport
+  base?: EvalLegReport
 }
 
 // Hand-written: embeds the refined EvalScorerConfig union (run.scorer.type
@@ -152,7 +164,9 @@ export type EvalRun = {
   id: string
   orgId: string
   candidateVersionId: string
-  baseVersionId: string
+  /** NULL exactly when mode is 'single' — the backend CHECK enforces the equivalence. */
+  baseVersionId: string | null
+  mode: 'paired' | 'single'
   datasetId: string
   state: EvalRunState
   scorer: EvalScorerConfig

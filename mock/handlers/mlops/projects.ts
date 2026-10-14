@@ -57,10 +57,10 @@ function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
     const seconds = Math.max(0, Math.round((new Date(job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 1000))
     push('training_gpu_seconds', job.id, seconds * job.gpuCount * (gpu?.pricePerSecondCny ?? 0) * 100)
   }
-  // Eval — completed runs bill both legs' totals (same basis as /billing/eval/charges).
+  // Eval — completed runs bill the legs that ran (same basis as /billing/eval/charges).
   for (const run of ctx.db.evalRuns) {
-    if (run.orgId !== orgId || run.projectId !== projectId || run.state !== 'completed' || !run.candidateSummary || !run.baseSummary) continue
-    push('eval_gpu_seconds', run.id, (run.candidateSummary.costCny + run.baseSummary.costCny) * 100)
+    if (run.orgId !== orgId || run.projectId !== projectId || run.state !== 'completed' || !run.candidateSummary) continue
+    push('eval_gpu_seconds', run.id, (run.candidateSummary.costCny + (run.baseSummary?.costCny ?? 0)) * 100)
   }
 }
 

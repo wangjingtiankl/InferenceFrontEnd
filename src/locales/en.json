@@ -1146,6 +1146,7 @@
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
+      "runTitleSingle": "{{candidate}} single-version",
       "avgScores": "avg {{candidate}} vs {{base}}",
       "candidate": "Candidate",
       "base": "Base",
@@ -1177,6 +1178,8 @@
         "base": "Base wins",
         "tie": "Tie"
       },
+      "passRateTitle": "Pass rate {{rate}}",
+      "modeSingle": "single version · no baseline",
       "judgeNote": "judge verdicts — a re-run may score differently"
     },
     "report": {
@@ -1190,6 +1193,10 @@
       "deltaLabel": "Improvement (Δ)",
       "winnerLabel": "Winner",
       "deltaDesc": "Δ = candidate avg − base avg",
+      "spreadLabel": "Sample & spread",
+      "intervalLabel": "95% Wilson interval on the pass rate",
+      "runSummaryTitle": "Run summary",
+      "scoredOf": "scored {{n}} of {{requested}} · the rest went unanswered",
       "examplesTitle": "Per-example comparison",
       "examplesHint": "Rows with the same # are the same example",
       "input": "Input",

@@ -64,14 +64,60 @@ describe('eval run mock (§6.3)', () => {
     const report = body.data.report
     expect(report).not.toBeNull()
     expect(report!.runId).toBe(run.id)
+    expect(report!.mode).toBe('paired')
     expect(report!.candidate.examples.length).toBe(8)
-    expect(report!.base.examples.length).toBe(8)
-    expect(report!.comparison.candidateAvgScore).toBeGreaterThanOrEqual(report!.comparison.baseAvgScore)
-    expect(['candidate', 'base', 'tie']).toContain(report!.comparison.winner)
+    expect(report!.base!.examples.length).toBe(8)
+    expect(report!.comparison!.candidateAvgScore).toBeGreaterThanOrEqual(report!.comparison!.baseAvgScore)
+    expect(['candidate', 'base', 'tie']).toContain(report!.comparison!.winner)
+    expect(report!.passRateStats).toBeUndefined()
     for (const ex of report!.candidate.examples) {
       expect([0, 1]).toContain(ex.score)
       expect(ex.detail.length).toBeGreaterThan(0)
     }
+  })
+
+  // ADR-0050 decision 1: 'single' is a different product — one leg runs, the answer
+  // is a pass rate with its spread, and half-paired submissions are refused.
+  it('mode single: no base leg, no comparison — a rate plus a Wilson interval instead', async () => {
+    const { db, setNow } = makeDb(T0)
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { candidateVersionId: 'ver_llamav2ft0000000000000', datasetId: 'ds_sftdemo000000000000000', mode: 'single', scorer: { type: 'exact_match' }, limit: 20 },
+    })
+    expect(res.statusCode).toBe(200)
+    const run = (res.json() as { data: { run: EvalRun } }).data.run
+    expect(run.mode).toBe('single')
+    expect(run.baseVersionId).toBeNull()
+
+    const halfPaired = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { candidateVersionId: 'ver_llamav2ft0000000000000', datasetId: 'ds_sftdemo000000000000000' },
+    })
+    expect(halfPaired.res.statusCode).toBe(400)
+    expect((halfPaired.res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
+
+    const overSingle = await callAsync(db, 'POST', `/eval/runs?orgId=${ORG}`, {
+      cookie,
+      body: { candidateVersionId: 'ver_llamav2ft0000000000000', baseVersionId: 'ver_llamav100000000000000', datasetId: 'ds_sftdemo000000000000000', mode: 'single' },
+    })
+    expect(overSingle.res.statusCode).toBe(400)
+
+    setNow(T0 + 2000); tick(db, db.now())
+    setNow(T0 + 2000 + 9000); tick(db, db.now())
+    const poll = await callAsync(db, 'GET', `/eval/runs/${run.id}?orgId=${ORG}`, { cookie })
+    const report = (poll.res.json() as { data: { report: EvalReport | null } }).data.report
+    expect(report!.mode).toBe('single')
+    expect(report!.base).toBeUndefined()
+    expect(report!.comparison).toBeUndefined()
+    expect(report!.candidate.examples.length).toBe(20)
+    const stats = report!.passRateStats!
+    expect(stats.n).toBe(20)
+    expect(stats.requestedExamples).toBe(20)
+    expect(stats.interval[0]).toBeLessThanOrEqual(stats.interval[1])
+    expect(stats.passedCount / stats.n).toBeGreaterThanOrEqual(stats.interval[0])
+    expect(stats.passedCount / stats.n).toBeLessThanOrEqual(stats.interval[1])
+    expect(stats.measurement.length).toBeGreaterThan(0)
   })
 
   it('judge scorer: stored verbatim; missing fields → 400, unknown judge version → 404', async () => {
@@ -112,7 +158,7 @@ describe('eval run mock (§6.3)', () => {
     const completed = db.evalRuns.find((r) => r.id === 'evr_passdemo00000000000')!
     expect(completed.state).toBe('completed')
     expect(completed.report).not.toBeNull()
-    expect(completed.report!.comparison.winner).toBe('candidate')
+    expect(completed.report!.comparison!.winner).toBe('candidate')
     // run row on the wire has no report/stateChangedAt (mirrors backend EvalRun)
     expect(runs.every((r) => !('report' in r) && !('stateChangedAt' in r))).toBe(true)
   })

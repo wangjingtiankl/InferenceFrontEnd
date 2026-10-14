@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-12
-verified-against: 0769c99fe6665753228cb2a656ecfbab14935058
+last-verified: 2026-10-14
+verified-against: 3611d61566f49c5f8cec8312da2ebedcc4d3b466
 agent-audience: contract
 paths-scope: backend
 ---
@@ -141,6 +141,7 @@ The rows below are kept because they are console behavior the backend copy does 
 * **Dataset** `jsonl|csv|parquet|hf_dataset`, `schema.fields`, `rowCount`, `manifestUri`.
 * **TrainingJob** 10-state, `method sft|dpo|lora|qlora|full_ft|ppo` (wire enum kept for historical rows), `hyperparameters`, `gpuType/gpuCount`, `spec`, `outputVersionId` null until `completed`. **Submit accepts `lora|qlora` only, on bases with `parameterCount` ≤14 (billions — the `DetectionResult.parameterCount` unit; 7 means 7B) with a detection result (ADR-0045)** — anything else answers `400 training-lifecycle.METHOD_OUT_OF_SCOPE` / `training-lifecycle.BASE_MODEL_OUT_OF_SCOPE`; the console's method picker offers LoRA/QLoRA only.
 * **Checkpoint / Progress** `metrics {loss,…}`, `currentStep/totalSteps`.
+* **EvalRun** 4-state (backend copy §6.3), `scorer`, `gpuType/examplesCount`, `candidateSummary`/`baseSummary` null until their leg settles, `report` only on `completed`. Two shapes since ADR-0050: `mode paired|single`, and `baseVersionId` is non-null **iff** `mode='paired'` — a DB CHECK enforces the equivalence, so consumers read the nullability instead of re-checking mode. `EvalReport` mirrors it: `base` and `comparison` are present on paired runs only, while single runs carry `passRateStats` (`n`, `requestedExamples`, `passedCount`, Wilson `interval`, one customer-facing `measurement` sentence) beside the one leg. The console still *submits* paired only — `src/pages/eval/useEvalCreate.ts` requires both legs and never sends `mode` — while `src/pages/EvalDetail.tsx` and the `Eval` list render both.
 * All timestamps `ISO8601` strings (DB `Date` → wire `string`). IDs `ULID` (`@saaskit/shared`).
 
 ## 6. State machines — what UI must enforce

@@ -213,16 +213,30 @@ export type EvalReportRow = {
   datasetId: string
   scorer: EvalScorerRow
   gpuType: string
+  /** ADR-0050 decision 1: 'single' scored one version — no base leg, no comparison. */
+  mode: 'paired' | 'single'
   candidate: { versionId: string; summary: EvalLegSummaryRow; examples: EvalExampleScoreRow[] }
-  base: { versionId: string; summary: EvalLegSummaryRow; examples: EvalExampleScoreRow[] }
-  comparison: { candidateAvgScore: number; baseAvgScore: number; delta: number; winner: 'candidate' | 'base' | 'tie' }
+  base?: { versionId: string; summary: EvalLegSummaryRow; examples: EvalExampleScoreRow[] }
+  comparison?: { candidateAvgScore: number; baseAvgScore: number; delta: number; winner: 'candidate' | 'base' | 'tie' }
+  passRateStats?: EvalPassRateStatsRow
+}
+
+/** Wilson score interval on a single leg's pass rate — the report's own spread. */
+export type EvalPassRateStatsRow = {
+  n: number
+  requestedExamples: number
+  passedCount: number
+  interval: [number, number]
+  measurement: string
 }
 
 export type EvalRunRow = {
   id: string
   orgId: string
   candidateVersionId: string
-  baseVersionId: string
+  /** NULL exactly when mode is 'single' — mirrors the backend column's CHECK. */
+  baseVersionId: string | null
+  mode: 'paired' | 'single'
   datasetId: string
   state: EvalRunState
   scorer: EvalScorerRow

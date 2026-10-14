@@ -98,8 +98,9 @@ export const mlopsBillingRoutes: Route[] = [
   },
   {
     // GET /billing/eval/charges — one priced line item per settled run
-    // (backlog 14-S3). Derived from the completed runs' leg summaries: the
-    // charge IS both legs' billed total (totals only — no rate/source cost).
+    // (backlog 14-S3). Derived from the completed runs' leg summaries: the charge
+    // is the total of the legs that RAN — a 'single' run metered one leg
+    // (ADR-0050 decision 1). Totals only — no rate/source cost.
     method: 'GET',
     pattern: '/billing/eval/charges',
     handler: (ctx) => {
@@ -108,15 +109,16 @@ export const mlopsBillingRoutes: Route[] = [
       const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit') ?? '20') || 20))
       const charges = ctx.db.evalRuns
         .flatMap((r) => {
-          if (r.orgId !== org.orgId || r.state !== 'completed' || !r.candidateSummary || !r.baseSummary) return []
+          if (r.orgId !== org.orgId || r.state !== 'completed' || !r.candidateSummary) return []
+          const base = r.baseSummary
           return [
             {
               id: `chg_${r.id.slice(4)}`,
               orgId: r.orgId,
               runId: r.id,
               gpuType: r.gpuType,
-              gpuSeconds: Number((r.candidateSummary.gpuSeconds + r.baseSummary.gpuSeconds).toFixed(6)),
-              costCny: Number((r.candidateSummary.costCny + r.baseSummary.costCny).toFixed(6)),
+              gpuSeconds: Number((r.candidateSummary.gpuSeconds + (base?.gpuSeconds ?? 0)).toFixed(6)),
+              costCny: Number((r.candidateSummary.costCny + (base?.costCny ?? 0)).toFixed(6)),
               createdAt: r.updatedAt,
             },
           ]

@@ -1,5 +1,5 @@
 // Eval seeds (§6.3) — one completed contains run, one judge-scored run
-// (issue 14), one failed. Split from seed.ts (#37).
+// (issue 14), one single-mode run (ADR-0050), one failed. Split from seed.ts (#37).
 
 import type { EvalRunRow } from '../rows'
 import { buildEvalReport } from '../machines'
@@ -13,6 +13,7 @@ export function seedEval(ctx: SeedCtx): void {
     orgId: 'org_acme000000000000000000',
     candidateVersionId: 'ver_llamav2ft0000000000000',
     baseVersionId: 'ver_llamav100000000000000',
+    mode: 'paired',
     datasetId: 'ds_sftdemo000000000000000',
     state: 'completed',
     scorer: { type: 'contains', caseSensitive: false, trimWhitespace: true },
@@ -29,7 +30,7 @@ export function seedEval(ctx: SeedCtx): void {
   }
   evalCompleted.report = buildEvalReport(evalCompleted)
   evalCompleted.candidateSummary = evalCompleted.report.candidate.summary
-  evalCompleted.baseSummary = evalCompleted.report.base.summary
+  evalCompleted.baseSummary = evalCompleted.report.base?.summary ?? null
   evalCompleted.reportUri = `models/${evalCompleted.orgId}/eval-runs/${evalCompleted.id}/report.json`
   db.evalRuns.push(evalCompleted)
 
@@ -40,6 +41,7 @@ export function seedEval(ctx: SeedCtx): void {
     orgId: 'org_acme000000000000000000',
     candidateVersionId: 'ver_llamav2ft0000000000000',
     baseVersionId: 'ver_llamav100000000000000',
+    mode: 'paired',
     datasetId: 'ds_sftdemo000000000000000',
     state: 'completed',
     scorer: {
@@ -62,7 +64,7 @@ export function seedEval(ctx: SeedCtx): void {
   }
   evalJudge.report = buildEvalReport(evalJudge)
   evalJudge.candidateSummary = evalJudge.report.candidate.summary
-  evalJudge.baseSummary = evalJudge.report.base.summary
+  evalJudge.baseSummary = evalJudge.report.base?.summary ?? null
   evalJudge.reportUri = `models/${evalJudge.orgId}/eval-runs/${evalJudge.id}/report.json`
   db.evalRuns.push(evalJudge)
 
@@ -71,6 +73,7 @@ export function seedEval(ctx: SeedCtx): void {
     orgId: 'org_acme000000000000000000',
     candidateVersionId: 'ver_qwenv10000000000000000',
     baseVersionId: 'ver_llamav100000000000000',
+    mode: 'paired',
     datasetId: 'ds_dpopairs00000000000000',
     state: 'failed',
     scorer: { type: 'exact_match', caseSensitive: false, trimWhitespace: true },
@@ -85,4 +88,31 @@ export function seedEval(ctx: SeedCtx): void {
     createdAt: iso(t - 864e5 - 60_000),
     updatedAt: iso(t - 864e5),
   })
+
+  // A 'single'-mode run (ADR-0050 decision 1): one version, one leg, no baseline —
+  // its report answers with a pass rate and a Wilson interval instead of a winner.
+  const evalSingle: EvalRunRow = {
+    id: 'evr_singledemo0000000000',
+    orgId: 'org_acme000000000000000000',
+    candidateVersionId: 'ver_llamav2ft0000000000000',
+    baseVersionId: null,
+    mode: 'single',
+    datasetId: 'ds_sftdemo000000000000000',
+    state: 'completed',
+    scorer: { type: 'exact_match', caseSensitive: false, trimWhitespace: true },
+    gpuType: 'A100-80G',
+    examplesCount: 40,
+    candidateSummary: null,
+    baseSummary: null,
+    reportUri: null,
+    report: null,
+    error: null,
+    stateChangedAt: t - 6 * 3600_000,
+    createdAt: iso(t - 6 * 3600_000 - 60_000),
+    updatedAt: iso(t - 6 * 3600_000),
+  }
+  evalSingle.report = buildEvalReport(evalSingle)
+  evalSingle.candidateSummary = evalSingle.report.candidate.summary
+  evalSingle.reportUri = `models/${evalSingle.orgId}/eval-runs/${evalSingle.id}/report.json`
+  db.evalRuns.push(evalSingle)
 }

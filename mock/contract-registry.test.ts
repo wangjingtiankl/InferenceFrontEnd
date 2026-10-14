@@ -50,7 +50,7 @@ describe('model registry & gpu', () => {
     const runs = await callAsync(db, 'GET', `/eval/runs?orgId=${ORG}&limit=1`, { cookie })
     const rPage = peelEnvelope<{ runs: unknown[]; total: number }>(runs.res.json())
     expect(rPage.runs.length).toBe(1)
-    expect(rPage.total).toBe(3)
+    expect(rPage.total).toBe(4) // seed: contains + judge + single-mode + failed
 
     const deps = await callAsync(db, 'GET', `/deployments?orgId=${ORG}&limit=1`, { cookie })
     const depPage = peelEnvelope<{ deployments: unknown[]; total: number }>(deps.res.json())

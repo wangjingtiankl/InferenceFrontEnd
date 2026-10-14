@@ -1146,6 +1146,7 @@
     },
     "list": {
       "runTitle": "{{candidate}} vs {{base}}",
+      "runTitleSingle": "{{candidate}} 单版本",
       "avgScores": "均分 {{candidate}} vs {{base}}",
       "candidate": "候选",
       "base": "基座",
@@ -1177,6 +1178,8 @@
         "base": "基座胜出",
         "tie": "平局"
       },
+      "passRateTitle": "通过率 {{rate}}",
+      "modeSingle": "单版本 · 无对照",
       "judgeNote": "评审打分 — 重跑分数可能不同"
     },
     "report": {
@@ -1190,6 +1193,10 @@
       "deltaLabel": "提升幅度 (Δ)",
       "winnerLabel": "胜者",
       "deltaDesc": "Δ = 候选均分 − 基座均分",
+      "spreadLabel": "样本与区间",
+      "intervalLabel": "通过率的 95% Wilson 区间",
+      "runSummaryTitle": "评测摘要",
+      "scoredOf": "计分 {{n}}/{{requested}} · 其余未获回答",
       "examplesTitle": "逐例对比",
       "examplesHint": "同一 # 行对应同一条样本",
       "input": "输入",

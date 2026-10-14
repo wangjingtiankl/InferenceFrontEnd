@@ -3449,6 +3449,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eval/tiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The resolution tiers the platform may sell right now (ADR-0050 decision 3) — [] when none is calibrated, which is a product state, not an error */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tiers: components["schemas"]["EvalTierView"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eval/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote preview (ADR-0050 decision 3) — the full submit-side validation plus the LOCKED price a named resolution tier would land; nothing lands: no row, no queue entry, no capacity, no wallet movement */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateEvalRunInput"] & Record<string, never>;
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            quote: components["schemas"]["EvalQuote"];
+                        };
+                    };
+                };
+                /** @description core.INVALID_ARGUMENT — the tier and the payload describe different products (mode mismatch), or the run evaluates fewer examples than the tier's own claim sells */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description eval.QUOTE_UNAVAILABLE — the tier is not offered (no measured throughput under its stamp, live config moved the leg, or its claim needs more examples than eval.maxExamples), an atom's band was never measured, or the version has no detection to band it by. The refusal states no number */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eval/runs": {
         parameters: {
             query?: never;
@@ -3485,7 +3588,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Submit a candidate-vs-base run (queued → executes async; poll GET /eval/runs/{runId}) */
+        /** Submit a run — a candidate-vs-base comparison (mode 'paired', the default) or one version scored on its own (mode 'single', ADR-0050 decision 1); queued → executes async, poll GET /eval/runs/{runId} */
         post: {
             parameters: {
                 query: {
@@ -3513,7 +3616,16 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Admission refused — balance cannot cover the projected cycle or the org GPU cap is reached (ADR-0036 decision 5: no plan grant, no receivables; eval.QUOTA_EXCEEDED) */
+                /** @description eval.QUOTE_UNAVAILABLE — a resolutionTierId was named that the platform cannot price (never offered, no measured throughput for one of the run's bands, or a version whose size was never detected). Pricing runs before the row and before admission, so nothing is written and no capacity is asked for */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Admission refused — balance cannot cover the projected cycle or the org GPU cap is reached (ADR-0036 decision 5: no plan grant, no receivables; eval.QUOTA_EXCEEDED). A tiered run is gated on its LOCKED price, not the default cycle projection */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -5567,7 +5679,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The org's per-run charge line items (backlog 14-S3): one priced row per settled run — costCny total, gpuSeconds footnote. Totals only; no per-unit rate or provider identity */
+        /** The org's per-run charge line items (backlog 14-S3): one row per settled run — measured costCny total, gpuSeconds footnote (a tiered run's charged figure is its locked quote.priceCents). Totals only; no per-unit rate or provider identity */
         get: {
             parameters: {
                 query: {
@@ -7586,12 +7698,21 @@ export interface components {
             leg?: "candidate" | "base";
             versionId?: string;
             gpuType?: string;
+            /** @description GPU-seconds BILLED for the leg: gpuCount x the window from the loaded runtime answering ready to teardown starting. Provisioning and weight load are excluded (ADR-0050 applying ADR-0036 2.4) and surface as the two fields below. */
             gpuSeconds?: number;
+            /** @description Cards the leg held — the tier's own formation, placed on ONE node with tensorParallelSize equal to it and pinned on-demand. 1 for every run that bought no tier and for every tier offered while eval.allowMultiCardLegs is off. */
             gpuCount?: number;
+            /** @description Optional: epoch-ms the leg's billed window opened. Absent for an executor that meters no window and for summaries stored before the window was narrowed. */
+            readyAtMs?: number;
+            /** @description Optional: measured NOT charged — node bring-up (acquire poll to node ready). */
+            provisionSeconds?: number;
+            /** @description Optional: measured NOT charged — weight load dispatch to runtime ready. */
+            loadSeconds?: number;
             costCny?: number;
             avgScore?: number;
             passRate?: number;
             passedCount?: number;
+            /** @description Examples this leg SCORED — reads below the run's examplesCount when the runtime left prompts unanswered (an unanswered example leaves the sample rather than scoring 0; eval.maxFailedExamples bounds how many may) */
             totalCount?: number;
         };
         EvalRun: {
@@ -7599,14 +7720,25 @@ export interface components {
             /** Format: uuid */
             orgId: string;
             candidateVersionId: string;
-            baseVersionId: string;
+            /** @description The baseline being compared against — NULL exactly when mode is 'single' (ADR-0050 decision 1; the column's CHECK enforces the equivalence, so no consumer has to re-read mode to know there is no base) */
+            baseVersionId: string | null;
+            /**
+             * @description 'paired' = candidate vs base — the shape every submitter sent before the column existed, hence its DEFAULT. 'single' = one version, one leg, one priced scored pass
+             * @enum {string}
+             */
+            mode: "paired" | "single";
             datasetId: string;
             /** @enum {string} */
             state: "queued" | "running" | "completed" | "failed";
             scorer: components["schemas"]["EvalScorerConfig"];
             gpuType: string;
             examplesCount: number;
+            /** @description The tier bought, or NULL for a measured-billing run (every row submitted before tiered pricing reads as one of these) */
+            resolutionTierId?: string | null;
+            /** @description The locked price persisted whole at submit — audited against, never recomputed from later config */
+            quote?: components["schemas"]["EvalQuote"];
             candidateSummary?: components["schemas"]["EvalLegSummary"];
+            /** @description null for a single-version run — there was no base leg */
             baseSummary?: components["schemas"]["EvalLegSummary"];
             reportUri?: string | null;
             error?: string | null;
@@ -7615,11 +7747,106 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description The locked outcome price of one run (ADR-0050 decisions 3-6): max(floor, Σ_atoms expectedGpuSeconds × band rate × priceFactor). The lock is what the wallet is charged, once, at completion — `min(priceCents, measured card-hour cost)` — while every leg still meters its own billed window underneath. The volume term is DECODE tokens — a scored pass is projected at the dataset's own reference-answer length (P90, clamped by the tier's output cap) and a grading pass at the one-word verdict it generates. The card count cancels out of card-seconds (N cards split the same decode work); it divides the wall clock only. No fallback rate exists: a tier with no measured throughput under its own stamp cannot be quoted at all */
+        EvalQuote: {
+            /** @description The locked price in integer cents (the ledger's unit) */
+            priceCents: number;
+            /**
+             * @description 'run_completion' = one wallet drawdown at completion (ADR-0050 decision 6). 'reserved_window' is declared but unreachable this round — eval has no reserved-node seam to bind a run to
+             * @enum {string}
+             */
+            chargedOn: "run_completion" | "reserved_window";
+            /** @description The tier bought, as its quoted configuration (the stamp's other half) */
+            tier: {
+                id: string;
+                label: string;
+                /** @enum {string} */
+                mode: "paired" | "single";
+                /** @description Internal cost basis: the card the throughput was measured on and the legs acquire */
+                gpuType: string;
+                /** @description The formation every scored leg of this run holds. It cancels out of the price (card-seconds are card-seconds) and divides only the wall clock; a tier above 1 is neither listed nor quotable while eval.allowMultiCardLegs is off, so a price is never taken for cards that would quietly be downgraded to one. */
+                gpuCount: number;
+                maxOutputTokens: number;
+                concurrency: number;
+            };
+            /** @description The n priced: the run's REQUESTED examples, not the count that survived scoring — a dropout shortens the delivered sample and the report states the gap rather than the price re-deriving itself */
+            samples: number;
+            /** @description P90 of the dataset's reference-answer token estimates, before the cap */
+            referenceTokensP90?: number;
+            /** @description What one scored pass is priced at per example: min(referenceTokensP90, tier cap) */
+            tokensPerExample: number;
+            /** @description One entry per scored pass (candidate, base when paired), plus the grading pass a judge scorer adds */
+            atoms: components["schemas"]["EvalQuoteAtom"][];
+            /** @description Σ atoms' aggregate card-seconds — the quantity the measured ledger would settle, which is what makes the locked and the measured price comparable */
+            expectedGpuSeconds: number;
+            /** @description Σ atoms' wall seconds — the run's projected duration (legs are sequential) */
+            expectedWallSeconds: number;
+            /** @description Σ atoms' cost before the factor (CNY): the platform's own estimate */
+            costEstimateCny: number;
+            /** @description Multiplier over costEstimate (duration variance + margin); uncalibrated until measured runs tune it */
+            priceFactor: number;
+            /** @description The floor applied: it pays for bring-up and teardown so a five-example pass cannot ride free */
+            floorCents: number;
+            /** @description Epoch ms the price was computed at */
+            quotedAtMs: number;
+        };
+        EvalQuoteAtom: {
+            /** @enum {string} */
+            role: "candidate" | "base" | "judge";
+            versionId: string;
+            /** @description The cost band the throughput entry resolved from (toParamRange of the version's detected parameter count) */
+            paramRange: string;
+            /** @description Prompts this pass generates — a judge pass grades one per scored leg per example, so the figure is per atom, not the run's n */
+            samples: number;
+            tokensPerExample: number;
+            /** @description samples × tokensPerExample: the pass's projected decode volume */
+            expectedTokens: number;
+            expectedGpuSeconds: number;
+            expectedWallSeconds: number;
+            /** @description ADR-0036's band card-hour rate applied (CNY/GPU-second) — the internal basis, recorded for audit */
+            gpuSecondRateCny: number;
+            costEstimateCny: number;
+            /** @description The measurement this pass's price rests on, stamped */
+            throughput: {
+                tokensPerGpuSec: number;
+                /** @description How many reported legs the figure rests on (below the read's floor it is noise, not an entry) */
+                measuredFromSamples: number;
+                /** @description Who/what measured it — the audit trail behind a published price */
+                source: string;
+                measuredAtMs: number;
+            };
+        };
+        /** @description A purchasable resolution tier, stripped for the tenant: the claim and the sample it needs — never the card, the cap, the fan-out or the rate they are priced from (ADR-0050 sells a resolution, not hardware) */
+        EvalTierView: {
+            /** @description What a submitter sends as resolutionTierId */
+            id: string;
+            /** @description White-labelled: no provider, node or card-model wording */
+            label: string;
+            /** @enum {string} */
+            mode: "paired" | "single";
+            /** @description The sample this tier's own claim requires — derived from the claim, not chosen */
+            examplesCount: number;
+            /** @description Paired tiers: the smallest difference between the two versions the run resolves */
+            pointDelta?: number;
+            /** @description Paired tiers: the total disagreement assumed to produce that delta */
+            discordantRate?: number;
+            /** @description Single tiers: the +/- half-width on the pass rate */
+            targetHalfWidth?: number;
+            /** @description Single tiers: the pass rate the interval's variance assumes (omitted = worst case 0.5) */
+            baselineRate?: number;
+            alpha: number;
+            power: number;
+        };
         EvalReport: {
             runId: string;
             datasetId: string;
             scorer: components["schemas"]["EvalScorerConfig"];
             gpuType: string;
+            /**
+             * @description What the report claims, stated by the report itself rather than inferred from which legs are present. Blobs written before the field existed safeParse to 'paired' — the only shape that was ever produced.
+             * @enum {string}
+             */
+            mode: "paired" | "single";
             candidate: {
                 versionId?: string;
                 summary?: components["schemas"]["EvalLegSummary"];
@@ -7631,9 +7858,12 @@ export interface components {
                     /** @enum {integer} */
                     score?: 0 | 1;
                     detail?: string;
+                    /** @description Optional: the answer hit the request's max_tokens cap, so this score describes a cut-off generation rather than the version (eval.maxOutputTokens). Absent on a report stored before the cap existed and for an executor that reports no truncation. */
+                    truncated?: boolean;
                 }[];
             };
-            base: {
+            /** @description Absent for a single-version run — the run scored one version, so there is no second leg to report */
+            base?: {
                 versionId?: string;
                 summary?: components["schemas"]["EvalLegSummary"];
                 examples?: {
@@ -7644,18 +7874,61 @@ export interface components {
                     /** @enum {integer} */
                     score?: 0 | 1;
                     detail?: string;
+                    /** @description Optional: the answer hit the request's max_tokens cap, so this score describes a cut-off generation rather than the version (eval.maxOutputTokens). Absent on a report stored before the cap existed and for an executor that reports no truncation. */
+                    truncated?: boolean;
                 }[];
             };
-            comparison: {
+            /** @description Absent for a single-version run: with no second leg there is nothing to compare, so the report states a pass rate (see passRateStats) instead of a winner. A paired report always carries it — exportEvalReport 502s on a paired blob that lost one, rather than printing a comparison as a rate. */
+            comparison?: {
                 candidateAvgScore: number;
                 baseAvgScore: number;
                 /** @description candidateAvgScore - baseAvgScore (positive = candidate improved) */
                 delta: number;
-                /** @enum {string} */
+                /**
+                 * @description Qualified by stats: a winner is named only when the paired test clears alpha, otherwise tie. Reports stored before ADR-0050 decision 8 carry the bare avg-score argmax.
+                 * @enum {string}
+                 */
                 winner: "candidate" | "base" | "tie";
+                stats?: components["schemas"]["EvalVerdictStats"];
             };
+            passRateStats?: components["schemas"]["EvalPassRateStats"];
         };
-        /** @description The priced line item for one settled run — totals only, never a per-unit rate or source cost (issue 11). */
+        /** @description The statistics behind comparison.winner (ADR-0050 decision 8): the conclusion is the priced artefact, so the report states what its sample resolves. Optional - absent on reports stored before it landed. */
+        EvalVerdictStats: {
+            /** @description Examples BOTH legs scored (the paired test's denominator) */
+            n: number;
+            /** @description The run's example cap - differs from n when examples could not be scored */
+            requestedExamples: number;
+            /**
+             * @description 0|1 scorers make the pair McNemar-testable; a non-binary scorer would ship its own test name
+             * @enum {string}
+             */
+            test: "mcnemar-exact";
+            pValue: number;
+            alpha: number;
+            /** @description Examples the candidate passed and the base failed */
+            discordantCandidate: number;
+            /** @description Examples the base passed and the candidate failed */
+            discordantBase: number;
+            /** @description Exact conditional interval on delta (proportion units) - it excludes zero exactly when significant is true */
+            deltaInterval: number[];
+            significant: boolean;
+            /** @description The customer-facing sentence stating the measurement, generated once in eval/service/statistics */
+            measurement: string;
+        };
+        /** @description The statistics behind a single-version run's pass rate (ADR-0050 decisions 1 and 8 together): the atom is one scored pass, and the honest form of its answer is a rate WITH its spread. Present only when mode is 'single' — a paired run carries EvalVerdictStats instead. */
+        EvalPassRateStats: {
+            /** @description Examples the version was scored on (the interval's denominator) */
+            n: number;
+            /** @description The run's example cap — differs from n when examples could not be scored */
+            requestedExamples: number;
+            passedCount: number;
+            /** @description Wilson score interval on the pass rate (proportion units) — a small n resolves little, and the document says so */
+            interval: number[];
+            /** @description The customer-facing sentence, generated once in eval/service/statistics */
+            measurement: string;
+        };
+        /** @description The line item for one settled run — totals only, never a per-unit rate or source cost (issue 11). `costCny`/`gpuSeconds` are the run's MEASURED cost and window over the legs that ran (ADR-0050 decision 6): for a run that bought a resolution tier the wallet was charged the locked `quote.priceCents` once instead, and this row is the reconciliation operand, not the invoice line. */
         EvalRunCharge: {
             id: string;
             /** Format: uuid */
@@ -7668,13 +7941,22 @@ export interface components {
             createdAt: string;
         };
         CreateEvalRunInput: {
-            /** @description Must differ from baseVersionId */
+            /** @description The version being scored. A paired run must send a baseVersionId that differs from it. */
             candidateVersionId: string;
-            baseVersionId: string;
+            /** @description Required when mode is 'paired'; must be ABSENT when mode is 'single' — a half-paired submission is a 400 at the boundary, before any row is written or any GPU is consumed */
+            baseVersionId?: string;
+            /**
+             * @description 'single' buys one scored pass (ADR-0050 decision 1): one leg runs, one leg is metered and one charge line settles, and the handover states a pass rate rather than a winner. Omitting the field keeps today's paired comparison.
+             * @default paired
+             * @enum {string}
+             */
+            mode: "paired" | "single";
             datasetId: string;
             scorer: components["schemas"]["EvalScorerConfig"];
             /** @description Optional example cap (<= eval.maxExamples) */
             limit?: number;
+            /** @description The resolution tier the run buys (ADR-0050 decision 3). Naming it locks the price POST /eval/quote previewed and makes the tier's card the card the legs acquire; ABSENT is load-bearing, not a default — the run keeps per-leg measured billing with no price promised up front. 422 eval.QUOTE_UNAVAILABLE when the tier is not offered, 400 when the tier and the payload describe different products (mode mismatch, or fewer examples than the tier's own claim needs) */
+            resolutionTierId?: string;
         };
         DeploymentTimeline: {
             /**

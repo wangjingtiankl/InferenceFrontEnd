@@ -205,14 +205,14 @@ function legActual(expected: string, pass: boolean, scorer: EvalRunRow['scorer']
   return `The answer is ${expected}, based on the passage.`
 }
 
-function buildLegSummary(leg: 'candidate' | 'base', run: EvalRunRow, examples: EvalExampleScoreRow[], gpuPricePerSecondCny: number): EvalLegSummaryRow {
+function buildLegSummary(leg: 'candidate' | 'base', versionId: string, run: EvalRunRow, examples: EvalExampleScoreRow[], gpuPricePerSecondCny: number): EvalLegSummaryRow {
   const passedCount = examples.reduce((s, e) => s + e.score, 0)
   const totalCount = examples.length
   const avgScore = totalCount > 0 ? Number((passedCount / totalCount).toFixed(4)) : 0
   const gpuSeconds = Math.max(1, Math.round(TIMINGS.eval.running / 2 / 1000))
   return {
     leg,
-    versionId: leg === 'candidate' ? run.candidateVersionId : run.baseVersionId,
+    versionId,
     gpuType: run.gpuType,
     gpuSeconds,
     gpuCount: 1,
@@ -224,7 +224,21 @@ function buildLegSummary(leg: 'candidate' | 'base', run: EvalRunRow, examples: E
   }
 }
 
-/** Deterministic comparison report for a completed run — candidate edges out base. */
+/** Wilson score interval (z=1.96) — the same estimator the backend's
+ *  eval/service/statistics applies to a single-version pass rate. */
+function wilsonInterval(passed: number, n: number): [number, number] {
+  if (n <= 0) return [0, 0]
+  const z = 1.96
+  const p = passed / n
+  const denom = 1 + (z * z) / n
+  const centre = (p + (z * z) / (2 * n)) / denom
+  const half = ((z / denom) * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n)))
+  return [Number((centre - half).toFixed(4)), Number((centre + half).toFixed(4))]
+}
+
+/** Deterministic report for a completed run — 'paired' scores both legs and
+ *  states a winner; 'single' scores one leg and states a rate with its spread
+ *  (ADR-0050 decision 1). */
 export function buildEvalReport(run: EvalRunRow): EvalReportRow {
   const gpu = GPU_CATALOG.find((g) => g.id === run.gpuType) ?? GPU_CATALOG[0]!
   const count = Math.max(1, run.examplesCount)
@@ -234,25 +248,49 @@ export function buildEvalReport(run: EvalRunRow): EvalReportRow {
     const qa = EVAL_QA_POOL[i % EVAL_QA_POOL.length]!
     const h = hashInt(`${run.id}:${i}`)
     const candidatePass = h % 100 < 85 // ~0.85 pass rate
-    const basePass = h % 100 < 65 // ~0.65 — candidate improves over base
     const scorer = run.scorer
     const cActual = legActual(qa.expected, candidatePass, scorer)
-    const bActual = legActual(qa.expected, basePass, scorer)
     const cScore = scoreEvalExample(qa.expected, cActual, scorer)
-    const bScore = scoreEvalExample(qa.expected, bActual, scorer)
     candidateExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: cActual, score: cScore.score, detail: cScore.detail })
-    baseExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: bActual, score: bScore.score, detail: bScore.detail })
+    if (run.mode === 'paired') {
+      const basePass = h % 100 < 65 // ~0.65 — candidate improves over base
+      const bActual = legActual(qa.expected, basePass, scorer)
+      const bScore = scoreEvalExample(qa.expected, bActual, scorer)
+      baseExamples.push({ index: i, input: qa.input, expected: qa.expected, actual: bActual, score: bScore.score, detail: bScore.detail })
+    }
   }
-  const candidateSummary = buildLegSummary('candidate', run, candidateExamples, gpu.pricePerSecondCny)
-  const baseSummary = buildLegSummary('base', run, baseExamples, gpu.pricePerSecondCny)
+  const candidateSummary = buildLegSummary('candidate', run.candidateVersionId, run, candidateExamples, gpu.pricePerSecondCny)
+  if (run.mode === 'single') {
+    const interval = wilsonInterval(candidateSummary.passedCount, candidateSummary.totalCount)
+    return {
+      runId: run.id,
+      datasetId: run.datasetId,
+      scorer: run.scorer,
+      gpuType: run.gpuType,
+      mode: 'single',
+      candidate: { versionId: run.candidateVersionId, summary: candidateSummary, examples: candidateExamples },
+      passRateStats: {
+        n: candidateSummary.totalCount,
+        requestedExamples: run.examplesCount,
+        passedCount: candidateSummary.passedCount,
+        interval,
+        measurement: `${(candidateSummary.passRate * 100).toFixed(1)}% pass rate over ${candidateSummary.totalCount} scored examples (95% CI ${(interval[0] * 100).toFixed(1)}–${(interval[1] * 100).toFixed(1)}%).`,
+      },
+    }
+  }
+  // Paired runs carry a baseVersionId by construction — the POST handler enforces
+  // the same equivalence the backend's column CHECK does.
+  const baseVersionId = run.baseVersionId as string
+  const baseSummary = buildLegSummary('base', baseVersionId, run, baseExamples, gpu.pricePerSecondCny)
   const delta = Number((candidateSummary.avgScore - baseSummary.avgScore).toFixed(4))
   return {
     runId: run.id,
     datasetId: run.datasetId,
     scorer: run.scorer,
     gpuType: run.gpuType,
+    mode: 'paired',
     candidate: { versionId: run.candidateVersionId, summary: candidateSummary, examples: candidateExamples },
-    base: { versionId: run.baseVersionId, summary: baseSummary, examples: baseExamples },
+    base: { versionId: baseVersionId, summary: baseSummary, examples: baseExamples },
     comparison: {
       candidateAvgScore: candidateSummary.avgScore,
       baseAvgScore: baseSummary.avgScore,
@@ -278,7 +316,7 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
   if (r.state === 'running' && held >= TIMINGS.eval.running) {
     r.report = buildEvalReport(r)
     r.candidateSummary = r.report.candidate.summary
-    r.baseSummary = r.report.base.summary
+    r.baseSummary = r.report.base?.summary ?? null
     r.examplesCount = r.report.candidate.summary.totalCount
     r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
     setEvalRunState(db, r, 'completed', now)

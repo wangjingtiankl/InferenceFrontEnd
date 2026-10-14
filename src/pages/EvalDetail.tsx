@@ -24,7 +24,7 @@ import { useToast } from '@/components/ui/toast'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import type { EvalExampleScore, EvalRun } from '@/types/api'
+import type { EvalExampleScore, EvalLegReport, EvalRun } from '@/types/api'
 
 type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
 
@@ -39,6 +39,13 @@ function scoreCell(score: EvalExampleScore, t: (k: string, o?: Record<string, un
       </span>
     </span>
   )
+}
+
+// Wilson/conditional intervals arrive as number[] — minItems/maxItems 2 is prose,
+// not a tuple type, so both ends are read through this and a missing bound prints
+// as '—' rather than 'undefined%'.
+function pct(value: number | undefined): string {
+  return value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
 }
 
 export function EvalDetail() {
@@ -68,7 +75,10 @@ export function EvalDetail() {
     (orgId, run: EvalRun) =>
       createEvalRun(orgId, {
         candidateVersionId: run.candidateVersionId,
-        baseVersionId: run.baseVersionId,
+        // ADR-0050: the modes are different products — a 'single' re-run must omit
+        // baseVersionId, a 'paired' one must carry it (the backend 400s otherwise).
+        ...(run.baseVersionId ? { baseVersionId: run.baseVersionId } : {}),
+        mode: run.mode,
         datasetId: run.datasetId,
         scorer: run.scorer,
       }),
@@ -133,6 +143,9 @@ export function EvalDetail() {
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
   const isPolling = !!run && isEvalActive(run.state) && !runQ.isError
+  // Narrowed once: a 'single' report carries neither of these (ADR-0050 decision 1).
+  const cmp = report?.comparison
+  const spread = report?.passRateStats
 
   // Meta field table — same DetailList vocabulary as other detail pages: IDs via
   // CopyableId, scorer config as label/value rows, no inline '·' separators.
@@ -167,11 +180,20 @@ export function EvalDetail() {
     { id: 'input', header: t('eval.report.input'), cell: (row) => <span className="block max-w-[260px] truncate" title={row.input}>{row.input}</span> },
     { id: 'expected', header: t('eval.report.expected'), cell: (row) => <span className="block max-w-[160px] truncate text-enterprise-muted" title={row.expected}>{row.expected}</span> },
     { id: 'candidate', header: t('eval.report.candidateActual'), cell: (row) => scoreCell(row.candidate, t) },
-    { id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) },
   ]
+  // A 'single' run scored one version — a base column would be a column of dashes,
+  // so it is dropped rather than filled.
+  if (report?.base) {
+    columns.push({ id: 'base', header: t('eval.report.baseActual'), cell: (row) => (row.base ? scoreCell(row.base, t) : <span className="text-enterprise-subtle">—</span>) })
+  }
 
   const exampleRows: ExampleRow[] = report
-    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base.examples[i] }))
+    ? report.candidate.examples.map((c, i) => ({ index: c.index, input: c.input, expected: c.expected, candidate: c, base: report.base?.examples[i] }))
+    : []
+
+  // Legs the report actually carries — a 'single' run scored one version.
+  const legCards: Array<{ leg: 'candidate' | 'base'; data: EvalLegReport }> = report
+    ? [{ leg: 'candidate', data: report.candidate }, ...(report.base ? [{ leg: 'base' as const, data: report.base }] : [])]
     : []
 
   // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
@@ -230,23 +252,46 @@ export function EvalDetail() {
             {run.state === 'completed' && report ? (
               <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
-                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className={`text-xl font-bold tracking-tight ${report.comparison.winner === 'candidate' ? 'text-enterprise-success' : report.comparison.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
-                    {t(`eval.verdict.headline.${report.comparison.winner}`)}
-                  </h2>
-                  <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">
-                    {t(`eval.report.winner.${report.comparison.winner}`)}
-                  </Badge>
-                </div>
-                {/* atomic chunks: wrap can only land between spans, so the
-                    "vs X (+Δ)" comparison never splits mid-phrase */}
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
-                  <span className="whitespace-nowrap">{t('eval.report.avgScore')} {report.comparison.candidateAvgScore.toFixed(2)}</span>
-                  <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {report.comparison.baseAvgScore.toFixed(2)}</span>
-                  <span className={`whitespace-nowrap text-base ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
-                    ({report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)})
-                  </span>
-                </p>
+                {cmp ? (
+                  <>
+                    <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className={`text-xl font-bold tracking-tight ${cmp.winner === 'candidate' ? 'text-enterprise-success' : cmp.winner === 'base' ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
+                        {t(`eval.verdict.headline.${cmp.winner}`)}
+                      </h2>
+                      <Badge variant={cmp.winner === 'candidate' ? 'success' : cmp.winner === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0">
+                        {t(`eval.report.winner.${cmp.winner}`)}
+                      </Badge>
+                    </div>
+                    {/* atomic chunks: wrap can only land between spans, so the
+                        "vs X (+Δ)" comparison never splits mid-phrase */}
+                    <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
+                      <span className="whitespace-nowrap">{t('eval.report.avgScore')} {cmp.candidateAvgScore.toFixed(2)}</span>
+                      <span className="whitespace-nowrap"><span className="text-enterprise-muted">vs</span> {cmp.baseAvgScore.toFixed(2)}</span>
+                      <span className={`whitespace-nowrap text-base ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-muted'}`}>
+                        ({cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)})
+                      </span>
+                    </p>
+                    {/* ADR-0050 decision 8: a winner is qualified by the paired test —
+                        reports carry the sentence stating what the sample resolves. */}
+                    {cmp.stats ? (
+                      <p className="mt-1.5 text-xs leading-5 text-enterprise-muted">{cmp.stats.measurement}</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="text-xl font-bold tracking-tight text-enterprise-text">
+                        {t('eval.verdict.passRateTitle', { rate: `${(report.candidate.summary.passRate * 100).toFixed(1)}%` })}
+                      </h2>
+                      <Badge variant="secondary" className="px-1.5 py-0">{t('eval.verdict.modeSingle')}</Badge>
+                    </div>
+                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">
+                      {formatCount(report.candidate.summary.passedCount, locale)}
+                      <span className="text-enterprise-muted">/</span>
+                      {formatCount(report.candidate.summary.totalCount, locale)}
+                    </p>
+                  </>
+                )}
                 {run.scorer.type === 'judge' ? (
                   <p className="mt-1.5 text-xs text-enterprise-muted">{t('eval.verdict.judgeNote')}</p>
                 ) : null}
@@ -268,7 +313,9 @@ export function EvalDetail() {
                     <p className="text-sm font-medium text-enterprise-text">{t('eval.detail.evaluatingTitle')}</p>
                     <p className="max-w-[60ch] text-xs leading-5 text-enterprise-muted">{t('eval.detail.evaluatingDesc', { ms: EVAL_POLL_MS })}</p>
                     <div className="mt-2 grid w-full max-w-[560px] gap-3 md:grid-cols-2">
-                      {(['candidate', 'base'] as const).map((leg) => (
+                      {/* a 'single' run never has a second leg — promising one here
+                          would be a placeholder that never fills */}
+                      {(run.mode === 'paired' ? (['candidate', 'base'] as const) : (['candidate'] as const)).map((leg) => (
                         <div key={leg} className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-4">
                           <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
                           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-subtle">—</p>
@@ -308,10 +355,10 @@ export function EvalDetail() {
                 <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
                   <BlueprintGridCell className="bg-enterprise-surface p-4">
                     <div className="space-y-3">
-                      <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.report.comparisonTitle')}</h2>
-                      <div className="grid gap-3 md:grid-cols-3">
-                        {(['candidate', 'base'] as const).map((leg) => {
-                          const summary = report[leg].summary
+                      <h2 className="text-sm font-semibold text-enterprise-text">{t(legCards.length > 1 ? 'eval.report.comparisonTitle' : 'eval.report.runSummaryTitle')}</h2>
+                      <div className={`grid gap-3 ${legCards.length > 1 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+                        {legCards.map(({ leg, data }) => {
+                          const summary = data.summary
                           return (
                             <div key={leg} className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
                               <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t(`eval.report.${leg}Leg`)}</p>
@@ -325,16 +372,32 @@ export function EvalDetail() {
                             </div>
                           )
                         })}
-                        <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
-                          <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
-                          <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${report.comparison.delta > 0 ? 'text-enterprise-success' : report.comparison.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
-                            {report.comparison.delta > 0 ? '+' : ''}{report.comparison.delta.toFixed(2)}
-                          </p>
-                          <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
-                          <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
-                            <span className="block">{t('eval.report.winnerLabel')}: <Badge variant={report.comparison.winner === 'candidate' ? 'success' : report.comparison.winner === 'base' ? 'warning' : 'secondary'} className="whitespace-nowrap px-1.5 py-0">{t(`eval.report.winner.${report.comparison.winner}`)}</Badge></span>
+                        {cmp ? (
+                          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+                            <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.deltaLabel')}</p>
+                            <p className={`mt-1 font-mono text-2xl font-bold tabular-nums ${cmp.delta > 0 ? 'text-enterprise-success' : cmp.delta < 0 ? 'text-enterprise-danger' : 'text-enterprise-text'}`}>
+                              {cmp.delta > 0 ? '+' : ''}{cmp.delta.toFixed(2)}
+                            </p>
+                            <p className="text-xs text-enterprise-subtle">{t('eval.report.deltaDesc')}</p>
+                            <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
+                              <span className="block">{t('eval.report.winnerLabel')}: <Badge variant={cmp.winner === 'candidate' ? 'success' : cmp.winner === 'base' ? 'warning' : 'secondary'} className="whitespace-nowrap px-1.5 py-0">{t(`eval.report.winner.${cmp.winner}`)}</Badge></span>
+                            </div>
                           </div>
-                        </div>
+                        ) : spread ? (
+                          <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-4">
+                            <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.report.spreadLabel')}</p>
+                            <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-enterprise-text">{pct(spread.interval[0])} – {pct(spread.interval[1])}</p>
+                            <p className="text-xs text-enterprise-subtle">{t('eval.report.intervalLabel')}</p>
+                            {spread.n !== spread.requestedExamples ? (
+                              <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
+                                <span className="block">{t('eval.report.scoredOf', { n: formatCount(spread.n, locale), requested: formatCount(spread.requestedExamples, locale) })}</span>
+                              </div>
+                            ) : null}
+                            {/* the rate's honest form is the rate with its spread, and the
+                                statement of it is generated once server-side */}
+                            <p className="mt-2 text-xs leading-5 text-enterprise-muted">{spread.measurement}</p>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </BlueprintGridCell>

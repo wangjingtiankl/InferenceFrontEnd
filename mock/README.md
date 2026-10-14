@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-12
-verified-against: 0769c99fe6665753228cb2a656ecfbab14935058
+last-verified: 2026-10-14
+verified-against: 3611d61566f49c5f8cec8312da2ebedcc4d3b466
 agent-audience: context
 ---
 
@@ -33,7 +33,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 | Models | `qwen-test` (v1 available, v2 validating→available after 6s), `llama-demo` (v1 + fine-tune v2), `qwen3.8-hub` (hub import: v1 pinned, v2 still hub-referenced) |
 | Datasets | `sft-demo-chat` (jsonl, 1200 rows), `dpo-preference-pairs` (jsonl, 860 rows) |
 | Training jobs | one in-flight (seeds at `provisioning` → `running`, completes ~1min, creates derived version), two `completed` (one of them `full_ft` — a pre-ADR-0045 history row; submit now accepts only `lora|qlora` on ≤14B bases), one `failed` (OOM → resume 409) |
-| Eval runs | two `completed` (contains-scored + judge-scored, fine-tune vs base, full comparison reports), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report |
+| Eval runs | three `completed` — two paired (contains-scored + judge-scored, fine-tune vs base, full comparison reports) and one ADR-0050 single-version run (no base leg: `passRateStats` + Wilson interval), one `failed` — new runs go `queued → running → completed` in ~11s with a deterministic per-example report; `POST /eval/runs` accepts `mode: 'single'` (omit `baseVersionId`), paired is the default |
 | Notifications | one `billing.pool_reminder` notice (`ntf_poolreminder0000000`, unread) carrying `data.actionUrl: /billing?topup=19.00` — the row that makes the inbox's action link demoable |
 | Announcements | three board rows: `ann_launchpromo000000000` (pinned `activity`, live, CTA `/billing?topup=19.00` — feeds the landing bar, Dashboard 最新动态 and the console pinned banner), `ann_maintenance00000000` (plain live announcement), `ann_scheduled000000000` (window opens in a week — admin-only until then, proves the live-window filter) |
 
