@@ -11,11 +11,14 @@
 // LoRA SFT/评测/部署/版本切换/权重导出），无一虚构能力；他段主张（权重可带走/
 // 报告即验收）只作脚注回声。客户带/引述/指标管道整体退场（历史版式 ba4fede / 5185082）。
 export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKey: string; footKey: string; inKey: string; outKey: string }> = [
+  // 主航道第一位 = 客户专属模型交付（渠道顺序 C/C′ → B → A2，docs/landing-copy.md §4；
+  // 后端 docs/product.md §3 gh #201 重判）。数组序即目录序：卡号与图号水印早已收敛掉，
+  // 所以这里换位不需要动两份 locale 的 key 编号。
+  { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot', inKey: 'uc5In', outKey: 'uc5Out' },
   { tagKey: 'uc1Tag', titleKey: 'uc1Title', descKey: 'uc1Desc', footKey: 'uc1Foot', inKey: 'uc1In', outKey: 'uc1Out' },
   { tagKey: 'uc2Tag', titleKey: 'uc2Title', descKey: 'uc2Desc', footKey: 'uc2Foot', inKey: 'uc2In', outKey: 'uc2Out' },
   { tagKey: 'uc3Tag', titleKey: 'uc3Title', descKey: 'uc3Desc', footKey: 'uc3Foot', inKey: 'uc3In', outKey: 'uc3Out' },
   { tagKey: 'uc4Tag', titleKey: 'uc4Title', descKey: 'uc4Desc', footKey: 'uc4Foot', inKey: 'uc4In', outKey: 'uc4Out' },
-  { tagKey: 'uc5Tag', titleKey: 'uc5Title', descKey: 'uc5Desc', footKey: 'uc5Foot', inKey: 'uc5In', outKey: 'uc5Out' },
   { tagKey: 'uc6Tag', titleKey: 'uc6Title', descKey: 'uc6Desc', footKey: 'uc6Foot', inKey: 'uc6In', outKey: 'uc6Out' },
 ]
 
