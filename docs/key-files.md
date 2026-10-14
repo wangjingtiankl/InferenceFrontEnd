@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
-last-verified: 2026-10-12
-verified-against: e7c19457d7380581b8d83fbdb39db97f2829ae8f
+last-verified: 2026-10-14
+verified-against: c535671fc675f6992911d2deff1213aa2902564a
 ---
 
 # Key Files & Directories
@@ -26,6 +26,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/session.ts` | `teardownSession()` — wipes org store, active-org pointer, `sk-*` keys (`togence:api-key:*` in session/localStorage), `togence:mpu:*`, query cache; called on logout / definitive 401 / every login+register |
 | `src/lib/states.ts` | Resource state machines — enums, pollable/terminal sets, flow order; single source for pages + mock |
 | `src/lib/upload.ts` | Upload pipeline — `uploadBlob(file, orgId, {signal,onProgress})`: Worker sha256 (`hash.worker.ts`→`hash.ts` incremental 64 MiB slices) → single presigned PUT < `MULTIPART_THRESHOLD`, S3 multipart ≥ (batched sign-parts, 4-way part pool, localStorage resume `togence:mpu:{sha256}`); `UploadError` codes `FILE_TOO_LARGE`/`UPLOAD_FAILED` |
+| `src/lib/presign-download.ts` | Retrieval leg (gh #198) — `downloadPresignedBlob(url, filename, {signal,onBytes})`: cross-origin presigned GET with `credentials:'omit'` → chunks → same-origin Blob → `a[download]`, so `originalPath` survives as the real filename (SaasKit cannot sign `response-content-disposition`); bare `fetch` is registered in `.oxlintrc.json`'s override list, `PresignDownloadError` codes `PRESIGN_NETWORK`/`PRESIGN_STATUS` |
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me`, digs `{user}` after the standard envelope peel) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (digs `{orgs}`/`{org}` after the standard envelope peel) |
