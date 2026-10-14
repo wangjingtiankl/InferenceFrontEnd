@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { peelGpuCatalog } from '../src/lib/resources/gpu'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import type { VersionFileList } from '../src/lib/resources/artifacts'
 
 describe('model registry & gpu', () => {
   it('GET /models wraps {models,total} — total is the org count, not the page size', async () => {
@@ -406,5 +407,44 @@ describe('hub import (ADR-0026)', () => {
     const data = peelEnvelope<{ job: { state: string; baseVersionId: string } }>(t.res.json())
     expect(data.job.state).toBe('queued')
     expect(data.job.baseVersionId).toBe('ver_hubv2unpinned000000')
+  })
+})
+
+// gh #198 的取回出口。断的是「前端那份手写类型（resources/artifacts 的 VersionFile/List）
+// 与 mock 服务端的 manifest 派生一致」，不是复刻后端 —— 后端契约在 openapi.yaml 的 /files 段。
+describe('manifest retrieval (gh #198)', () => {
+  it('a pinned version lists its blobs with a readable filename and a same-origin GET url', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(200)
+    const body = peelEnvelope<VersionFileList>(res.json())
+    expect(body.files.length).toBeGreaterThan(0)
+    for (const f of body.files) {
+      expect(f.originalPath, 'originalPath 是落地文件名，缺了它下载就只剩 64 位十六进制').toBeTruthy()
+      expect(f.sha256).toMatch(/^[a-f0-9]{64}$/)
+      expect(f.size).toBeGreaterThan(0)
+      expect(f.url.startsWith('/__mock/blob/')).toBe(true)
+    }
+    expect(body.expiresInSec).toBe(3600)
+    expect(Date.parse(body.expiresAt)).toBeGreaterThan(Date.now())
+  })
+
+  it('the listed files and the manifest endpoint agree on what a version holds', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const files = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
+    const manifest = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000?orgId=${ORG}`, { cookie })
+    const listed = peelEnvelope<VersionFileList>(files.res.json()).files.map((f) => f.sha256).sort()
+    const declared = dig<{ blobs: { sha256: string }[] }>(manifest.res.json(), 'manifest').blobs.map((b) => b.sha256).sort()
+    expect(listed).toEqual(declared)
+  })
+
+  it('no manifest for the version → 404 MANIFEST_NOT_FOUND', async () => {
+    const db = makeDb().db
+    const cookie = await demoCookie(db)
+    const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_does_not_exist/files?orgId=${ORG}`, { cookie })
+    expect(res.statusCode).toBe(404)
+    expect((res.json() as { error: { code: string } }).error.code).toBe('artifact-storage.MANIFEST_NOT_FOUND')
   })
 })

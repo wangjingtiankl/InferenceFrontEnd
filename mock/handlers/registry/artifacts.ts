@@ -177,6 +177,36 @@ export const registryArtifactRoutes: Route[] = [
     },
   },
   {
+    method: 'GET',
+    pattern: '/artifacts/manifests/:modelId/:versionId/files',
+    handler: (ctx) => {
+      const org = resolveOrg(ctx)
+      if (!org.ok) return
+      const version = ctx.db.versions.find((v) => v.id === ctx.params.versionId && v.modelId === ctx.params.modelId && v.orgId === org.orgId)
+      if (!version) return void notFoundInOrg(ctx, 'artifact-storage.MANIFEST_NOT_FOUND', 'Manifest')
+      // gh #198 的取回出口。sha 集合只从调用方自己组织的 manifest 里读，请求体里没有
+      // sha 这一说（键空间是内容寻址的 blobs/{sha256}）；fakeManifest 与 manifest GET 同
+      // 一来源，两个端点不会各说各话。
+      const blobs = (fakeManifest(version).blobs ?? []) as Array<{ sha256: string; size: number; originalPath: string | null }>
+      // manifest 里有引用就意味着字节在库里，而 mock 的 blobs map 只由 PUT 填充：列文件时
+      // 补上它蕴含的那一行，否则本条响应刚交出去的 url 会在 /__mock/blob/:sha 上 404。
+      for (const b of blobs) {
+        if (!ctx.db.blobs.has(b.sha256)) ctx.db.blobs.set(b.sha256, { sha256: b.sha256, orgId: org.orgId, sizeBytes: b.size, refcount: 1, createdAt: isoNow(ctx.db.now) })
+      }
+      ok(ctx, 200, {
+        files: blobs.map((b) => ({
+          originalPath: b.originalPath ?? `${b.sha256.slice(0, 8)}.bin`,
+          sha256: b.sha256,
+          size: ctx.db.blobs.get(b.sha256)?.sizeBytes ?? b.size,
+          // 同源相对 url：Blob 取字节这一腿在 mock 与生产同形（生产是真桶的预签名跨源链接）。
+          url: `/__mock/blob/${b.sha256}`,
+        })),
+        expiresInSec: 3600,
+        expiresAt: isoNow(() => ctx.db.now() + 3600_000),
+      })
+    },
+  },
+  {
     method: 'DELETE',
     pattern: '/artifacts/manifests/:modelId/:versionId',
     handler: (ctx) => {

@@ -52,6 +52,7 @@
       "files": [
         "src/lib/api.ts",
         "src/lib/report.ts",
+        "src/lib/presign-download.ts",
         "src/pages/Docs.tsx",
         "src/pages/docs/spec.ts",
         "mock/**",

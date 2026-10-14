@@ -33,3 +33,22 @@ export function formatCount(n: number, locale: Locale = 'zh'): string {
     return n.toLocaleString('en-US')
   }
 }
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
+
+/**
+ * 字节数 → 带单位。产物清单里的 blob 从几十 MB 的适配器到几十 GB 的已 Pin 权重，
+ * 裸数字（`{n}MB` 那种插值）在这里会读出「988000000 MB」。按 1024 进位、保留 10 以内
+ * 一位小数，是为了让「同一个文件」在列表行与下载弹层里给出同一个字符串。
+ */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—'
+  if (bytes < 1024) return `${Math.round(bytes)} B`
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  return `${value.toFixed(value < 10 ? 1 : 0)} ${BYTE_UNITS[unit]!}`
+}
