@@ -146,6 +146,7 @@ export function EvalDetail() {
   // Narrowed once: a 'single' report carries neither of these (ADR-0050 decision 1).
   const cmp = report?.comparison
   const spread = report?.passRateStats
+  const examplesTitleKey = report?.base ? 'eval.report.examplesTitle' : 'eval.report.examplesTitleSingle'
 
   // Meta field table — same DetailList vocabulary as other detail pages: IDs via
   // CopyableId, scorer config as label/value rows, no inline '·' separators.
@@ -407,12 +408,12 @@ export function EvalDetail() {
                   <BlueprintGridCell className="bg-enterprise-surface p-4">
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.report.examplesTitle')}</h2>
-                        <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span>
+                        <h2 className="text-sm font-semibold text-enterprise-text">{t(examplesTitleKey)}</h2>
+                        {report?.base ? <span className="text-xs text-enterprise-subtle">{t('eval.report.examplesHint')}</span> : null}
                       </div>
                       <Table<ExampleRow>
-                        caption={t('eval.report.examplesTitle')}
-                        ariaLabel={t('eval.report.examplesTitle')}
+                        caption={t(examplesTitleKey)}
+                        ariaLabel={t(examplesTitleKey)}
                         columns={columns}
                         data={exampleRows}
                         density="compact"

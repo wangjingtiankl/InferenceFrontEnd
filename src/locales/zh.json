@@ -1198,6 +1198,7 @@
       "runSummaryTitle": "评测摘要",
       "scoredOf": "计分 {{n}}/{{requested}} · 其余未获回答",
       "examplesTitle": "逐例对比",
+      "examplesTitleSingle": "逐例结果",
       "examplesHint": "同一 # 行对应同一条样本",
       "input": "输入",
       "expected": "期望输出",

@@ -1198,6 +1198,7 @@
       "runSummaryTitle": "Run summary",
       "scoredOf": "scored {{n}} of {{requested}} · the rest went unanswered",
       "examplesTitle": "Per-example comparison",
+      "examplesTitleSingle": "Per-example results",
       "examplesHint": "Rows with the same # are the same example",
       "input": "Input",
       "expected": "Expected",
