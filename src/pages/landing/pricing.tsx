@@ -125,7 +125,10 @@ export function PricingSection() {
           <PerUseCard cardKey="training" />
           <PerUseCard cardKey="eval" />
         </div>
-        <p className="mt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
+        {/* 价格确定性 —— 2026 唯一可卖的价格轴：只说锁价这件事本身，不与任何第三方比价，
+            也不暗示水平便宜（那是 product.md 明令禁止的卖法）。 */}
+        <p className="mt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.certaintyNote')}</p>
+        <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.perUse.terms')}</p>
 
         <div className="mt-6">
           {/* 算账钩子 — 三行示例账 + 入口。明细、迁移工作量与口径折叠区都在 /calculator，

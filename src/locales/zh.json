@@ -2020,6 +2020,7 @@
       "tierPrice": { "day": "¥112 起", "week": "¥612 起", "month": "¥2,434 起", "quarter": "¥6,458 起" },
       "tierDesc": { "day": "≈ ¥112/天", "week": "≈ ¥87/天", "month": "≈ ¥81/天", "quarter": "≈ ¥72/天" },
       "tierNote": "档位价随 GPU 档位上浮 · 期内端点常驻保温 · 到期前可续费",
+      "certaintyNote": "包时档位下单即锁价 · 期内不随上游重新定价浮动",
       "perUse": {
         "training": {
           "eyebrow": "训练 · LoRA/QLoRA 微调",
@@ -2075,7 +2076,7 @@
     "cta": {
       "hosted": "OpenAI / Anthropic 兼容",
       "title": "模型上线，准备好了吗？",
-      "subtitle": "自助注册立即可用；项目制需求微信聊。",
+      "subtitle": "注册后从一次训练作业或一次评测开始，不必先包端点；项目制需求微信聊。",
       "startUsing": "开始使用",
       "bookDemo": "微信咨询项目",
       "streamReply": "端点 my-qwen-7b 已连接，流式响应正常。开始提问吧。"

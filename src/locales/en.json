@@ -2020,6 +2020,7 @@
       "tierPrice": { "day": "From ¥112", "week": "From ¥612", "month": "From ¥2,434", "quarter": "From ¥6,458" },
       "tierDesc": { "day": "≈ ¥112/day", "week": "≈ ¥87/day", "month": "≈ ¥81/day", "quarter": "≈ ¥72/day" },
       "tierNote": "Higher bands price up proportionally · the endpoint stays warm for the term · renew anytime before expiry",
+      "certaintyNote": "Reserved tiers are locked at order time · upstream re-pricing does not move them mid-term",
       "perUse": {
         "training": {
           "eyebrow": "Training · LoRA/QLoRA fine-tune",
@@ -2075,7 +2076,7 @@
     "cta": {
       "hosted": "OpenAI / Anthropic compatible",
       "title": "Ready to ship your model?",
-      "subtitle": "Self-serve signup works today; project-based needs — chat with us on WeChat.",
+      "subtitle": "Sign up and start from one training job or one eval — no endpoint to reserve first; for project work, chat with us on WeChat.",
       "startUsing": "Get started",
       "bookDemo": "WeChat: project inquiry",
       "streamReply": "Endpoint my-qwen-7b is live and streaming. Start asking."
