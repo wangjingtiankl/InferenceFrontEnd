@@ -2073,6 +2073,7 @@
       "eyebrow": "FAQ · common questions",
       "title": "The seven questions asked most.",
       "subtitle": "Each answered in plain terms.",
+      "contactEyebrow": "Not covered above",
       "contactTitle": "Still have questions?",
       "contactCta": "Contact us",
       "q1": "How is it different from renting a GPU myself?",

@@ -271,7 +271,7 @@ export function ConfigCard({
                   <span className="mx-1" aria-hidden="true">
                     ·
                   </span>
-                  <Link to="/deployments" className="whitespace-nowrap underline hover:text-enterprise-danger">{t('playground.viewDeployments')}</Link>
+                  <Link to="/deployments" className="inline-flex min-h-7 items-center whitespace-nowrap underline hover:text-enterprise-danger">{t('playground.viewDeployments')}</Link>
                 </p>
               ) : deploymentMissing ? (
                 <p id="deployment-help" className="text-xs leading-4 text-enterprise-danger">
@@ -283,7 +283,7 @@ export function ConfigCard({
                   <span className="mx-1" aria-hidden="true">
                     ·
                   </span>
-                  <Link to="/deployments" className="whitespace-nowrap underline hover:text-enterprise-text">{t('playground.viewDeployments')}</Link>
+                  <Link to="/deployments" className="inline-flex min-h-7 items-center whitespace-nowrap underline hover:text-enterprise-text">{t('playground.viewDeployments')}</Link>
                 </p>
               )}
               {isOrgMissing && (

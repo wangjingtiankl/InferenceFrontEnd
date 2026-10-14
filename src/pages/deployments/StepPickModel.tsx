@@ -34,7 +34,7 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
       ) : models.length === 0 ? (
         <div className="rounded-none border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
           <p className="text-xs text-enterprise-muted">{t('deployments.pickModel.empty')}</p>
-          <Link to="/models" className="mt-2 inline-flex text-xs text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.goToModels')}</Link>
+          <Link to="/models" className="mt-2 inline-flex min-h-7 items-center text-xs text-enterprise-indigo hover:text-enterprise-indigo/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.goToModels')}</Link>
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('deployments.aria.selectModel')}>

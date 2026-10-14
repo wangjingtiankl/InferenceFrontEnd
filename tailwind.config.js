@@ -100,12 +100,17 @@ export default {
         hairline: 'var(--shadow-hairline)',
       },
       fontSize: {
+        // 语义字号阶梯。10px 不再进入系统——小标签统一到 11px eyebrow 档。
         h1: ['clamp(1.875rem, 4vw, 2.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
         h2: ['1.625rem', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],
         h3: ['1.25rem', { lineHeight: '1', letterSpacing: '-0.01em', fontWeight: '700' }],
+        // 控制台 h1(40px) 与 h3(14px) 之间原本断层，此档补上区块级标题。
+        section: ['1.125rem', { lineHeight: '1.45', letterSpacing: '-0.01em', fontWeight: '600' }],
         body: ['1rem', { lineHeight: '1.6', fontWeight: '400' }],
         aux: ['0.875rem', { lineHeight: '1.5', letterSpacing: '0.02em', fontWeight: '500' }],
         mono: ['0.875rem', { lineHeight: '1.5', fontWeight: '400' }],
+        // 全站 eyebrow 唯一规格（Landing 与控制台共用）— mono 小写标签，1.5 行高。
+        eyebrow: ['0.6875rem', { lineHeight: '1.5', letterSpacing: '0.16em', fontWeight: '400' }],
       },
       fontFamily: {
         // CJK 回退到 sans（雅黑/苹方）而不是 generic serif — 326 字衬线子集不覆盖控制台标题，

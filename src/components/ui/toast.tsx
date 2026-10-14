@@ -111,7 +111,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
       ref={ref}
       role="status"
       className={cn(
-        'pointer-events-auto flex items-start gap-3 rounded-none border p-3 text-sm motion-safe:transition-all motion-safe:duration-200 motion-reduce:transition-none',
+        'pointer-events-auto flex items-start gap-3 rounded-none border p-3 text-sm motion-safe:transition-all motion-safe:duration-base motion-reduce:transition-none',
         variantStyles(item.variant),
       )}
     >

@@ -144,7 +144,7 @@ function LifecycleStrip() {
 
       <div className="mt-3 h-px w-full bg-enterprise-border">
         <div
-          className="h-full origin-left bg-enterprise-indigo transition-transform duration-500 ease-out motion-reduce:transition-none"
+          className="h-full origin-left bg-enterprise-indigo transition-transform duration-slow ease-motion-default motion-reduce:transition-none"
           style={{ transform: `scaleX(${progress})` }}
         />
       </div>

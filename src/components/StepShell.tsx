@@ -51,7 +51,7 @@ export function StepShell({ n, title, desc, current, done, unlocked, summary, lo
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              'h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none',
+              'h-4 w-4 shrink-0 transition-transform duration-base motion-reduce:transition-none',
               current ? 'rotate-180 text-enterprise-indigo' : 'text-enterprise-subtle',
             )}
           />

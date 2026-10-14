@@ -42,7 +42,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
       {/* section header — title only; count + live/idle pill + aria-live live in the page header (single indicator/region) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('deployments.list.title')}</h2>
+          <h2 className="text-section text-enterprise-text">{t('deployments.list.title')}</h2>
           <p className="text-xs text-enterprise-muted">{t('deployments.list.desc')}</p>
         </div>
       </div>

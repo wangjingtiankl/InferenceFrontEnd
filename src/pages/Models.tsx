@@ -196,7 +196,7 @@ export function Models() {
           <BlueprintGrid id="models-create-panel" cols={1} className="gap-px bg-enterprise-border">
             <BlueprintGridCell className="bg-enterprise-surface p-4">
               <div className="space-y-1">
-                <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('models.hubImport.title')}</h2>
+                <h2 className="text-section text-enterprise-text">{t('models.hubImport.title')}</h2>
                 <p className="text-xs tabular-nums text-enterprise-muted">{t('models.hubImport.desc')}</p>
               </div>
               <form

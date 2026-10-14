@@ -59,7 +59,7 @@ export function ConfirmDialog({
           }
         }
       }}
-      className="w-full max-w-md rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-none motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
+      className="w-full max-w-md rounded-none border border-enterprise-border bg-enterprise-surface p-6 shadow-none motion-safe:transition-all motion-safe:duration-fast motion-reduce:transition-none"
     >
       <div className="flex items-start gap-3">
         <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-enterprise-danger/20 bg-enterprise-danger/10 text-enterprise-danger">

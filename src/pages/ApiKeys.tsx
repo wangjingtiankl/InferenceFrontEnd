@@ -255,7 +255,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           <Button size="sm" variant="outline" onClick={handleCopyStored} className="h-6 px-2 text-xs tabular-nums">
             {t('keys.copyStored')}
           </Button>
-          <Link to="/playground" className="underline-offset-4 hover:underline hover:text-enterprise-text">{t('keys.goToPlayground')}</Link>
+          <Link to="/playground" className="inline-flex min-h-7 items-center underline-offset-4 hover:underline hover:text-enterprise-text">{t('keys.goToPlayground')}</Link>
         </div>
       ) : (
         <p className="text-xs tabular-nums text-enterprise-muted">{t('keys.noStoredKey')}</p>
@@ -315,7 +315,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
         {formOpen ? (
           <div id="apikeys-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('keys.createTitle')}</h2>
+              <h2 className="text-section text-enterprise-text">{t('keys.createTitle')}</h2>
               <p className="text-xs tabular-nums text-enterprise-muted">{t('keys.createSubtitle')}</p>
             </div>
             <div className="mt-4">{createForm}</div>

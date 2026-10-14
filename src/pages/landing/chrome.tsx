@@ -137,10 +137,10 @@ export function SectionRail({
         >
           <span
             aria-hidden="true"
-            className={`h-px transition-all duration-200 ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}
+            className={`h-px transition-all duration-base ${active === s.id ? 'w-5 bg-enterprise-indigo' : 'w-2.5 bg-enterprise-dim group-hover:bg-enterprise-subtle'}`}
           />
           <span
-            className={`font-mono text-[10px] tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
+            className={`font-mono text-eyebrow tabular-nums leading-none transition-colors ${active === s.id ? 'text-enterprise-indigo' : 'text-enterprise-subtle group-hover:text-enterprise-text'}`}
           >
             {s.index}
           </span>
@@ -183,13 +183,13 @@ export function CtaStream({ reply }: { reply: string }) {
   return (
     <div className="border-t border-enterprise-border px-4 py-3 font-mono text-xs" aria-hidden="true">
       <div className="flex items-center gap-2 text-enterprise-subtle">
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${streaming ? 'bg-enterprise-success landing-status-pulse' : 'bg-enterprise-dim'}`} />
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${streaming ? 'bg-enterprise-success landing-status-pulse' : 'bg-enterprise-subtle'}`} />
         <span>200 · text/event-stream</span>
         <span className="ml-auto tabular-nums">{streaming ? `${38 + (chars % 17)} tok/s` : 'done'}</span>
       </div>
       <p className="mt-2 min-h-[1.5rem] leading-6 text-enterprise-text">
         {reply.slice(0, chars)}
-        <span aria-hidden="true" className={`ml-0.5 inline-block ${streaming ? 'landing-cursor text-enterprise-indigo' : 'text-enterprise-dim'}`}>▌</span>
+        <span aria-hidden="true" className={`ml-0.5 inline-block ${streaming ? 'landing-cursor text-enterprise-indigo' : 'text-enterprise-subtle'}`}>▌</span>
       </p>
     </div>
   )
@@ -250,12 +250,12 @@ export function SectionHeader({
           无标点长题由 break-words 兜底。CTA 传 titleClassName 走自定义宽度/断行，不带此规则。 */}
       <h2
         id={titleId}
-        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? (centered ? 'text-3xl break-words [word-break:keep-all] sm:text-5xl' : 'text-3xl break-words [word-break:keep-all] sm:text-4xl')}`}
+        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? 'text-3xl break-words [word-break:keep-all] sm:text-5xl'}`}
       >
         {title}
       </h2>
       {subtitle ? (
-        <p className={`mt-3 text-sm leading-7 sm:text-base ${centered ? 'mx-auto max-w-[56ch] text-enterprise-muted' : 'text-enterprise-muted'}`}>
+        <p className={`mt-3 text-sm leading-7 sm:text-base ${centered ? 'mx-auto max-w-[60ch] text-enterprise-muted' : 'text-enterprise-muted'}`}>
           {subtitle}
         </p>
       ) : null}

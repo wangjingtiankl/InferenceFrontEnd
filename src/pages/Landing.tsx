@@ -123,12 +123,12 @@ export function Landing() {
                 <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
-                    <span className="text-enterprise-dim">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
+                    <span className="text-enterprise-subtle">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
                     <span className="text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
                   </span>
                   {announcementBody(topAnnouncement, i18n.language ?? 'zh') ? (
                     <>
-                      <span className="hidden mx-2 text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                      <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
                       <span className="hidden sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
                     </>
                   ) : null}
@@ -147,9 +147,9 @@ export function Landing() {
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
                     <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
                   </span>
-                  <span className="hidden mx-2 text-enterprise-dim sm:inline" aria-hidden="true">·</span>
+                  <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
                   <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-                  <span className="hidden mx-2 text-enterprise-dim md:inline" aria-hidden="true">·</span>
+                  <span className="hidden mx-2 text-enterprise-subtle md:inline" aria-hidden="true">·</span>
                   <span className="hidden md:inline">{t('landing.supportedModels')}</span>
                 </>
               )}
@@ -247,7 +247,7 @@ export function Landing() {
               <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
                 <Logo className="h-9 w-auto" /> <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
               </span>
-              <p className="mt-3 max-w-[40ch] text-sm leading-6 text-enterprise-muted">{t('landing.footer.tagline')}</p>
+              <p className="max-w-[60ch] text-sm leading-6 text-enterprise-muted">{t('landing.footer.tagline')}</p>
             </div>
             {([
               { titleKey: 'colProduct', items: [
@@ -296,11 +296,11 @@ export function Landing() {
               （Layout.tsx），公开页不摆内部状态，也不给一页的页面编页次。 */}
           <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5">
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">TITLE</p>
+              <p aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">TITLE</p>
               <p className="mt-1 truncate text-enterprise-text">Togence Console</p>
             </div>
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LEGAL</p>
+              <p aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">LEGAL</p>
               <p className="mt-1 text-enterprise-text">{t('landing.footer.copy')}</p>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-enterprise-subtle">
                 <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.icp')}</a>

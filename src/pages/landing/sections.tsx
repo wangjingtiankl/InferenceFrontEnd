@@ -311,7 +311,7 @@ export function CompareSection() {
           {COMPARE_ROWS.map((row, rowIdx) => (
             <div
               key={row.labelKey}
-              className="grid grid-cols-[150px_1fr_1fr_1.3fr] transition-colors duration-150 hover:bg-enterprise-raised"
+              className="grid grid-cols-[150px_1fr_1fr_1.3fr] transition-colors duration-fast hover:bg-enterprise-raised"
             >
               <div className="border-b border-l border-enterprise-border px-4 py-4 text-xs font-medium leading-5 text-enterprise-subtle">{t(`landing.compare.${row.labelKey}`)}</div>
               {row.cells.map((cell, i) => (

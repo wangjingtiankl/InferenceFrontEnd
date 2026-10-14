@@ -72,7 +72,7 @@ export function CreateOrderPanel({ open, onClose }: { open: boolean; onClose: ()
   return (
           <div id="contracts-create-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.createTitle')}</h2>
+              <h2 className="text-section text-enterprise-text">{t('contracts.createTitle')}</h2>
               <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.createSubtitle')}</p>
             </div>
             <form onSubmit={handleCreate} className="mt-4 space-y-3">

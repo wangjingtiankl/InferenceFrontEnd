@@ -172,7 +172,7 @@ export function Notifications() {
                       className="h-2 w-2 shrink-0 rounded-full bg-enterprise-indigo"
                     />
                   ) : null}
-                  <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-enterprise-text">
+                  <span className="min-w-0 flex-1 text-section text-enterprise-text">
                     {item.title}
                   </span>
                   <Badge variant={unread ? 'info' : 'secondary'}>

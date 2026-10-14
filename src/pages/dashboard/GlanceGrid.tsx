@@ -58,7 +58,7 @@ export function GlanceGrid({
     <BlueprintGrid cols={2} className="gap-px bg-enterprise-border border-0 border-b border-enterprise-border">
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
+          <h3 className="text-section text-enterprise-text">
             {t('dashboard.glance.deployments', { defaultValue: '部署状态' })}
           </h3>
           <Link
@@ -105,7 +105,7 @@ export function GlanceGrid({
       </BlueprintGridCell>
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
+          <h3 className="text-section text-enterprise-text">
             {t('dashboard.glance.usage', { defaultValue: '本月用量' })}
           </h3>
           <Link

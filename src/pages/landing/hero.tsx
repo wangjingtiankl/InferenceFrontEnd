@@ -105,8 +105,8 @@ function HeroDeployment({ onCopyEndpoint, stateTagRef }: { onCopyEndpoint?: () =
             const active = (wakingDots ? isLast : i === flowIdx) && !done
             return (
               <Fragment key={s}>
-                {i > 0 ? <span className={`h-px min-w-2 flex-1 transition-colors duration-500 ${reached ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} /> : null}
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${reached ? (isLast && !wakingDots ? 'bg-enterprise-success' : 'bg-enterprise-indigo') : 'bg-enterprise-border'} ${active ? 'landing-status-pulse' : ''}`} />
+                {i > 0 ? <span className={`h-px min-w-2 flex-1 transition-colors duration-slow ${reached ? 'bg-enterprise-indigo' : 'bg-enterprise-border'}`} /> : null}
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-base ${reached ? (isLast && !wakingDots ? 'bg-enterprise-success' : 'bg-enterprise-indigo') : 'bg-enterprise-border'} ${active ? 'landing-status-pulse' : ''}`} />
               </Fragment>
             )
           })}
@@ -252,7 +252,7 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
               第二行 indigo 渐变（strong → ink 三元组），亮端随主题。 */}
           <span style={{ fontSize: 'clamp(48px, 12vw, 72px)' }}>{t('landing.hero.title1')}</span>
           <br />
-          <span className="bg-gradient-to-r from-enterprise-strong via-enterprise-indigo to-[rgb(var(--enterprise-indigo-ink))] bg-clip-text text-transparent">{t('landing.hero.title2')}</span>
+          <span className="bg-gradient-to-r from-[rgb(var(--enterprise-hero-grad-a))] via-[rgb(var(--enterprise-hero-grad-b))] to-[rgb(var(--enterprise-hero-grad-c))] bg-clip-text text-transparent">{t('landing.hero.title2')}</span>
         </h1>
         <p className="mt-4 max-w-[60ch] text-base leading-7 text-enterprise-muted" style={{ fontFamily: HEAD_FONT }}>
           {t('landing.hero.subtitle')}
@@ -311,17 +311,17 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
       <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5 lg:min-w-[11rem]">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
-          <span aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LIVE</span>
+          <span aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">LIVE</span>
           {/* 值由 HeroDeployment 按 phase 直写当前状态词（humanStateLabel 同词汇）；aria-hidden：卡内徽章已承载同一信息 */}
           <span ref={liveStateRef} aria-hidden="true" className="truncate text-enterprise-text" />
         </div>
         <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LOCAL TIME</span>
+          <span aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">LOCAL TIME</span>
           <span className="text-enterprise-text"><LocalClock /></span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5 sm:col-span-2 lg:col-span-1">
           {/* 移动端标签独占一行（小标题），徽章自行 wrap 共享左缘 —— 不再顶到标签下方散点 */}
-          <span aria-hidden="true" className="w-full text-[10px] uppercase tracking-widest text-enterprise-subtle sm:w-auto">NOTES</span>
+          <span aria-hidden="true" className="w-full text-eyebrow uppercase text-enterprise-subtle sm:w-auto">NOTES</span>
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo" aria-hidden="true" />{t('landing.hero.authBadges.0')}</span>
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.1')}</span>
           <span className="inline-flex items-center gap-1.5 text-enterprise-muted"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-muted" aria-hidden="true" />{t('landing.hero.authBadges.2')}</span>

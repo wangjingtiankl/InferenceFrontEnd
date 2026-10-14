@@ -125,7 +125,7 @@ export function PhoneAuthForm({ mode, onDone }: { mode: 'login' | 'register'; on
             autoFocus
             aria-invalid={!!err}
             aria-describedby={err ? 'phone-error' : undefined}
-            className="placeholder:text-enterprise-dim focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
+            className="placeholder:text-enterprise-subtle focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-bg"
           />
           <Button
             type="button"

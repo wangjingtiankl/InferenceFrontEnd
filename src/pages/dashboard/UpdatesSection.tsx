@@ -37,7 +37,7 @@ export function UpdatesSection({
       className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold tracking-tight text-enterprise-text">
+        <h3 className="text-section text-enterprise-text">
           {t('dashboard.updates.title', { defaultValue: '最新动态' })}
         </h3>
         <span className="font-mono text-xs text-enterprise-subtle">

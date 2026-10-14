@@ -229,7 +229,7 @@ input[type="file"]:disabled::-webkit-file-upload-button {
   --enterprise-border: #232329;
   --enterprise-border-strong: #2e2e36;
   --enterprise-border-subtle: #1c1c22;
-  --enterprise-dim: #45454e;
+  --enterprise-dim: #5a5a63;
 }
 
 /* 2) 粘性导航 — 毛玻璃底（token 调透明，无硬编码色值） */

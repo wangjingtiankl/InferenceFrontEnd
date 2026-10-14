@@ -199,7 +199,7 @@ export function Layout() {
                       type="button"
                       onClick={() => toggleGroup(group.headingKey)}
                       aria-expanded={!isCollapsed}
-                      className="flex w-full select-none items-center justify-between px-3 pb-1 pt-1.5 font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle hover:text-enterprise-muted motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
+                      className="flex w-full select-none items-center justify-between px-3 pb-1 pt-1.5 font-mono text-eyebrow uppercase leading-4 text-enterprise-subtle hover:text-enterprise-muted motion-transition-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
                     >
                       {tr(group.headingKey)}
                       <ChevronRight
@@ -242,7 +242,7 @@ export function Layout() {
         <main
           id="main"
           tabIndex={-1}
-          className="flex min-w-0 flex-1 flex-col bg-enterprise-bg p-5 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:p-6 sm:pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-6"
+          className="flex min-w-0 flex-1 flex-col bg-enterprise-bg p-6 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:p-8 sm:pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-8"
           aria-label={t('layout.mainContent')}
         >
           <div className="flex-1">
@@ -332,7 +332,7 @@ export function Layout() {
                     if (!items.length) return null
                     return (
                       <div key={group.headingKey} className="space-y-1">
-                        <p className="select-none px-3 pb-1 pt-1.5 font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{tr(group.headingKey)}</p>
+                        <p className="select-none px-3 pb-1 pt-1.5 font-mono text-eyebrow uppercase leading-4 text-enterprise-subtle">{tr(group.headingKey)}</p>
                         {items.map((n) => (
                           <NavLink
                             key={n.to}

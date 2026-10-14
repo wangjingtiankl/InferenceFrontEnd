@@ -59,7 +59,7 @@ export function UsageCard({ orgId, projectId }: { orgId: string; projectId: stri
     <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('projects.usage.title')}</h2>
+          <h2 className="text-section text-enterprise-text">{t('projects.usage.title')}</h2>
           <p className="text-xs tabular-nums text-enterprise-muted">{t('projects.usage.subtitle')}</p>
         </div>
         <Button

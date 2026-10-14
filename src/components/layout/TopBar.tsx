@@ -94,7 +94,7 @@ export function TopBar() {
             <LogoMark className="block h-8 w-8 text-enterprise-text sm:hidden" />
             <span className="hidden min-w-0 sm:block">
               <Logo className="block h-8 w-auto text-enterprise-text" />
-              <span className="mt-0.5 hidden whitespace-nowrap font-mono text-[10px] leading-3 tracking-wide text-enterprise-muted lg:block">Enterprise LLM Platform</span>
+              <span className="mt-0.5 hidden whitespace-nowrap font-mono text-eyebrow uppercase leading-4 tracking-[0.16em] text-enterprise-muted lg:block">Enterprise LLM Platform</span>
             </span>
           </Link>
           <ReferralBind />

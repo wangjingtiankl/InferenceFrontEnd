@@ -62,8 +62,8 @@
     --enterprise-border-subtle: #1a1a1e;
     --enterprise-text: #FAFAFA;
     --enterprise-muted: #A1A1AA;
-    --enterprise-subtle: #76767E;
-    --enterprise-dim: #3f3f46;
+    --enterprise-subtle: #8a8a93;
+    --enterprise-dim: #5a5a63;
     --enterprise-indigo: #4F46E5;
     --enterprise-indigo-strong: #4338CA;
     --enterprise-success: #22c55e;
@@ -101,8 +101,8 @@
     --enterprise-border-subtle: #ececef;
     --enterprise-text: #17171b;
     --enterprise-muted: #55555f;
-    --enterprise-subtle: #70707a;
-    --enterprise-dim: #c6c6cf;
+    --enterprise-subtle: #6b6b74;
+    --enterprise-dim: #a3a3ae;
     --enterprise-indigo: #4f46e5;
     --enterprise-indigo-strong: #4338ca;
     --enterprise-success: #15803d;
@@ -136,8 +136,8 @@
     --enterprise-border-subtle: #1c1c22;
     --enterprise-text: #fafafa;
     --enterprise-muted: #a1a1aa;
-    --enterprise-subtle: #76767e;
-    --enterprise-dim: #45454e;
+    --enterprise-subtle: #85858e;
+    --enterprise-dim: #5a5a63;
     --enterprise-indigo: #6366f1;
     --enterprise-indigo-strong: #4338ca;
     --enterprise-success: #22c55e;
@@ -208,7 +208,7 @@
     --enterprise-text: #FAFAFA;
     --enterprise-muted: #A1A1AA;
     --enterprise-subtle: #8A8A93;
-    --enterprise-dim: #3f3f46;
+    --enterprise-dim: #5a5a63;
     --enterprise-indigo: #4F46E5;
     --enterprise-indigo-strong: #4338CA;
     --enterprise-success: #22c55e;
@@ -281,7 +281,7 @@
       --enterprise-text: #FAFAFA;
       --enterprise-muted: #A1A1AA;
       --enterprise-subtle: #8A8A93;
-      --enterprise-dim: #3f3f46;
+      --enterprise-dim: #5a5a63;
       --enterprise-indigo: #4F46E5;
       --enterprise-indigo-strong: #4338CA;
       --enterprise-success: #22c55e;
@@ -394,5 +394,17 @@
     --motion-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
     --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
     --motion-stagger-step: 50ms;
+    /* Hero 渐变标题三档 — 每主题独立取值，保证 72px 大字 ≥3:1 且三档互不相同。
+       dark  #0b0b0f 上 4.11 / 3.12 / 6.59
+       light #fafafa 上 7.57 / 6.02 / 4.28
+       通道三元组（非裸 hex）→ 走 /NN 透明度修饰符，不进 check:tokens 的 hex 计数。 */
+    --enterprise-hero-grad-a: 67 56 202;
+    --enterprise-hero-grad-b: 79 70 229;
+    --enterprise-hero-grad-c: 99 102 241;
+  }
+  .dark {
+    --enterprise-hero-grad-a: 95 100 225;
+    --enterprise-hero-grad-b: 79 70 229;
+    --enterprise-hero-grad-c: 129 140 248;
   }
 }

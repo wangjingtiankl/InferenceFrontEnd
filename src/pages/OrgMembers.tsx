@@ -325,7 +325,7 @@ export function OrgMembers() {
         {canManage && formOpen ? (
           <div id="members-invite-panel" className="border-b border-enterprise-border bg-enterprise-surface p-4">
             <div className="space-y-1">
-              <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('members.inviteTitle')}</h2>
+              <h2 className="text-section text-enterprise-text">{t('members.inviteTitle')}</h2>
               <p className="text-xs tabular-nums text-enterprise-muted">{t('members.inviteSubtitle')}</p>
             </div>
             <form onSubmit={handleInviteSubmit} className="mt-4 space-y-3">

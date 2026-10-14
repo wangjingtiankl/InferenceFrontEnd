@@ -45,7 +45,7 @@ export function PageHeader({
     <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-serif text-[clamp(1.875rem,4vw,2.5rem)] font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">
+          <h1 className="font-serif text-h1 font-bold leading-none tracking-[-0.02em] text-enterprise-text text-balance">
             {resolvedTitle}
           </h1>
           {resolvedEnTitle ? (

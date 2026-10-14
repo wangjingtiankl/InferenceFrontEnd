@@ -218,7 +218,7 @@ export function ProjectDetail() {
             {t('projects.detail.backToList')}
           </Link>
           <div className="min-w-0">
-            <p className="text-[11px] font-normal uppercase tracking-[0.16em] text-enterprise-subtle">{t('projects.detail.eyebrow')}</p>
+            <p className="text-eyebrow uppercase text-enterprise-subtle">{t('projects.detail.eyebrow')}</p>
             <h1 className="min-w-0 break-all text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
               {project?.name ?? shortId(projectId)}
             </h1>

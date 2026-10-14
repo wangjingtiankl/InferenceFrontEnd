@@ -151,17 +151,17 @@ export function UseCaseDirectory() {
         className={cardCls + ' mt-4 flex min-h-[300px] flex-col overflow-hidden p-6 sm:min-h-[320px] sm:p-8 lg:mt-0'}
       >
         <div key={active} className="landing-fade-in flex flex-1 flex-col">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-enterprise-subtle">{t(`landing.proof.${uc.tagKey}`)}</p>
+          <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t(`landing.proof.${uc.tagKey}`)}</p>
           <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.proof.${uc.titleKey}`)}</h3>
-          <p className="mt-4 max-w-[58ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.proof.${uc.descKey}`)}</p>
+          <p className="mt-4 max-w-[60ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.proof.${uc.descKey}`)}</p>
           {/* 示例输入 → 示例输出 — 两行同框，只演示行为口径（不带指标），输入行以底边线分隔 */}
           <div className="mt-5 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg">
             <div className="border-b border-enterprise-border px-4 py-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-enterprise-subtle">{t('landing.proof.ioIn')}</p>
+              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.proof.ioIn')}</p>
               <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.proof.${uc.inKey}`)}</p>
             </div>
             <div className="px-4 py-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-enterprise-subtle">{t('landing.proof.ioOut')}</p>
+              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.proof.ioOut')}</p>
               <p className="mt-1 text-sm leading-6 text-enterprise-text">{t(`landing.proof.${uc.outKey}`)}</p>
             </div>
           </div>

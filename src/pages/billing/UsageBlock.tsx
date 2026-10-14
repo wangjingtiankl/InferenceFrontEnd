@@ -61,7 +61,7 @@ export function UsageBlock({
           {t('billing.viewByDeployment')}
         </Link>
         <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 text-sm text-enterprise-text/70">{t('common.rawPayload')}</div>
+          <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
             <JsonViewer data={query.data} defaultCollapsed={true} maxHeight="320px" />
           </div>

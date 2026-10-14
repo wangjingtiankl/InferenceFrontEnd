@@ -382,7 +382,7 @@ export function Contracts() {
         {/* prepaid balance pool */}
         <div className="border-b border-enterprise-border bg-enterprise-surface p-4">
           <div className="space-y-1">
-            <h2 className="text-sm font-semibold tracking-tight text-enterprise-text">{t('contracts.balanceTitle')}</h2>
+            <h2 className="text-section text-enterprise-text">{t('contracts.balanceTitle')}</h2>
             <p className="text-xs tabular-nums text-enterprise-muted">{t('contracts.balanceSubtitle')}</p>
           </div>
           <div className="mt-4">

@@ -317,7 +317,7 @@ export function CommandPalette() {
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-none border border-dashed border-enterprise-border bg-enterprise-bg text-enterprise-muted">
                     <Search className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 text-sm font-semibold tracking-tight text-enterprise-text">{t('commandPalette.noResults')}</p>
+                  <p className="mt-3 text-section text-enterprise-text">{t('commandPalette.noResults')}</p>
                   <p className="mt-1 text-xs text-enterprise-muted">{t('commandPalette.noResultsHint')}</p>
                 </div>
               ) : (
@@ -423,7 +423,7 @@ export function CommandPalette() {
 
 
       <style>{`@media (prefers-reduced-motion: no-preference) {
-  .palette-panel { animation: paletteIn 140ms ease-out; }
+  .palette-panel { animation: paletteIn var(--motion-duration-fast) var(--motion-ease-enter); }
   @keyframes paletteIn { from { opacity: 0; transform: translateY(4px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 }`}</style>
     </>
