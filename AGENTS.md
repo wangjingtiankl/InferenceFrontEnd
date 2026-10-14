@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-14
-verified-against: c535671fc675f6992911d2deff1213aa2902564a
+verified-against: 2d52b24d9b035961dfcb818a83a44213f3d08c9f
 agent-audience: context
 paths-scope: backend
 ---
@@ -125,7 +125,7 @@ for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **55 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts` — also pins the two `index.html` head copies to `landing.hero.subtitle`), copy claims (`src/pages/sovereignty-claims.test.ts` — sovereignty wording must stay inside its key whitelist), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
+`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **56 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts` — also pins the two `index.html` head copies to `landing.hero.subtitle`), copy claims (`src/pages/sovereignty-claims.test.ts` — sovereignty wording must stay inside its key whitelist), landing glyph coverage (`src/pages/landing-serif-coverage.test.tsx` — zh hero 标题字形必须落在 326 字衬线子集内，解析 woff2 cmap), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
 
 ```bash
 npx vitest run                              # single run

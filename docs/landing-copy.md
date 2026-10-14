@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
 last-verified: 2026-10-14
-verified-against: c535671fc675f6992911d2deff1213aa2902564a
+verified-against: 2d52b24d9b035961dfcb818a83a44213f3d08c9f
 ---
 
 # Landing copy policy
@@ -32,7 +32,7 @@ verified-against: c535671fc675f6992911d2deff1213aa2902564a
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
 | delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化许可（**02 位**：主渠道是交付工作室与独立顾问，身份认领早于功能讲解） | 合同订单路径；`b1` 只讲**按项目归集**（控制台项目页资金汇总 + 可导出的交付清单）——2026-10-14 起「按训练作业计费」的一半移交 pricing·按次卡，同一主张不两处占位（§1 规则 3） |
 | pricing | 花之前先看到价格（专属端点包时档位） | ADR-0041（后端仓 docs/adr） |
-| pricing·按次两卡 | 训练按作业、评测按次提交，从组织预付余额扣——不用先包端点（`PerUseCard`，与包时卡同款卡面并排成三张；大字号位给计费单位「按作业/按次」而非金额） | 控制台可核：`billing.estimate.*` 预估卡 + `billing.evalCharges.*` 每次一行；形态依据 = 后端 ADR-0049（作业报价）/ ADR-0050（评测档位与结算），**只借形态不借数**，见 §2 按次条 |
+| pricing·按次两卡 | 训练按作业、评测按次提交，从组织预付余额扣——不用先包端点（`PerUseCard`，与包时卡同款卡面并排成三张；大字号位给计费单位「按作业/按次」而非金额） | 控制台可核：`billing.estimate.*` 预估卡 + `billing.evalCharges.*` 每次一行；卡内 `perUse.*.spec` 的每一行 `k/v` 都是页面上已有的字段名（预估卡的输入项、评测的打分器与账单列），三卡等高的空位由这块填——**不给任何金额**；形态依据 = 后端 ADR-0049（作业报价）/ ADR-0050（评测档位与结算），**只借形态不借数**，见 §2 按次条 |
 | pricing·锁价条 | 包时档位下单即锁价，期内不随上游重新定价浮动（`pricing.certaintyNote`，三卡下方一行） | 涨价叙事下唯一可卖的价格轴是**确定性**而非水平（后端 `docs/product.md` §3）；§2 的比价禁句对这一行同样生效 |
 | calc（gh #189） | 同容量下，自己拼链路的月成本约是专属端点档的 N 倍——成本只作佐证，主张仍是省心/全流程 | 假设块 `src/lib/tcoCalculator.ts` + `docs/landing-calculator.md` |
 | pricing·邀请奖励条 | 邀请好友：首充到账满 7 天且无退款后，双方各得 ¥20 赠送额度（90 天有效） | ADR-0042；控制台「用量与账单」ReferralCard 同口径 |
@@ -94,12 +94,14 @@ verified-against: c535671fc675f6992911d2deff1213aa2902564a
 - **2026-10-11 回滚三项（左右截图对照后裁决）**：① hero 恢复原状——CTA 回到三动作（注册主按钮 + 「观看演示」+ 「接项目？微信咨询」文字链），「观看演示」重新打开 `DemoVideoModal`（页脚 Resources 入口同时在），彗星纹理层 `StreamAmbience` 与 `late.css` 的 `.stream-*` 一并恢复；副标题今日为「导入、评测、上线都在一处——权重始终是你的。」（2026-10-14 把 ≤14B/180B 上限从首屏移进 `faq.a3`）；② how 撤销回程闭环线与 `landing.how.loopNote`，步骤角标 01–04 恢复；③ pricing 撤销「卡带宽×时长」价目表（`landing.pricing.table*` 删除）与 `tierNote` 句读改写。**仍保留**：等保徽章不出现、compare 闲置+运维合并行、用例示例输入/输出与起价行、features 段副标题删除与瓦片/水印卡号删除（节号 × 卡号择一）。
 - `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，且**路径必须带 `/api` 前缀**（`https://togence.com/api/v1/chat/completions`——裸 `/v1/*` 命中控制台 SPA `file_server`，POST 返 405，复制出的命令不可运行）；`model` 是**部署名**而非模型 id。`public/brand/og-card{,-en}.html` 与两份 `index.html` 的 `og:image:alt` 逐字镜像此命令，改 host 必须五处同改并重出 OG 卡（`public/og-card{,-en}.png`）。
 - **网页 head 是副标题的第二份拷贝**：`index.html` / `en/index.html` 的 `meta description` 与 `og:description` 逐字等于对应语言的 `landing.hero.subtitle`——改副标题必须同步这两处，否则搜索摘要与分享卡仍带旧口径；这一条由 `src/i18n/locale.test.ts` 逐字比对钉住（四处 meta 任一漂移即红），不再靠人记。OG 卡 `public/brand/og-card{,-en}.html`（→ `public/og-card{,-en}.png`）只镜像 hero title1/title2 + curl 命令，副标题不在其中（只有改标题/curl 才需重出卡）。
+- **zh 首屏大标题走衬线，其余标题不走**：`Noto Serif SC` 只有 326 字子集（完整字体 15MB/weight，装不起）。落地页 zh 标题共 133 个汉字，其中 **47 个不在子集内**，整段放开会让浏览器逐字回退成衬线×黑体混排（一节标题里一半宋体一半雅黑）。所以 `src/index.css` 的例外只覆盖 `:lang(zh) .landing-shell h1` —— hero 的字形逐个核过、全在子集内；h2/h3 与 `.font-serif` 继续走 sans 回落。改 `landing.hero.title1/title2` 即会红：`src/pages/landing-serif-coverage.test.tsx` 从 `public/fonts/noto-serif-sc-subset.woff2` 的 cmap 直接比字形（node 自带 brotli，无新依赖）。想让节标题也上衬线 = 先重出子集，不是先放开 CSS。分享卡（`public/brand/og-card.html` / `og-card-en.html`）不跟这个例外——两张卡的标题都留黑体自托管栈，PNG 与页面 hero 标题不同族是刻意分工（1200×630 预览里黑体起笔更稳），不是待修的漂移。
 - hero 指标位（曾为 `landing.hero.metrics.deploy10x`「Repeat deploys in seconds」）已随 `efdca2d`（2026-10-01）删除，现无裸指标 claim；证明段见上「证明位 → 用例位」。
 
 ## 5. 验证
 
     pnpm typecheck && npx vitest run    # src/i18n/locale.test.ts 守 en/zh key 对称与非空值 + head 四处 meta 与 hero 副标题逐字一致
                                         # src/pages/sovereignty-claims.test.ts 守主权措辞名单（见 §4）
+                                        # src/pages/landing-serif-coverage.test.tsx 守 zh hero 标题字形 ⊆ 衬线子集（见 §4）
     pnpm check:tokens
     VITE_MOCK=true npx vite --port 5199  # 再用 agent-browser 走：390px 公告栏=pinned 公告（mock seed 同为 ¥50 口径；空板时回退本表兜底文案）、
                                          # hero 徽章单行不截断、FAQ a2 三段、复制出的 curl 可跑、

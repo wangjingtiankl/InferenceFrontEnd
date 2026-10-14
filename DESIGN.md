@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-09
-verified-against: e7d77f8fde51ec1b9f3e3974faa98181ddd84ae9
+last-verified: 2026-10-14
+verified-against: 2d52b24d9b035961dfcb818a83a44213f3d08c9f
 agent-audience: constraint
 ---
 
@@ -144,14 +144,14 @@ components:
 
 This system is one enterprise-token surface stitched by one discipline. Console and landing share the `enterprise-*` ramp — black surfaces, hairline borders, indigo as sole saturated signal, terminal blocks held dark even in the light theme — with `.light` remapping the same token names (values: §2 “Neutral — enterprise ramp”); login/register follow the same ramp (`AuthSplitLayout` split shell, card themes like any console surface). The Paper×Clay×Sage palette (`--ink`/`--clay`/`--sage`/`--surface` and the shadcn `primary`/`card`/`muted` aliases) remains registered in `src/index.css` → `tailwind.config.js` but has no `src/` consumers — every component speaks `enterprise-*`. Every state is counted (9 deployment states, 10 training states, envelope `code:message` shown verbatim); `curl → SHA256 → sse → billing` carries the landing narrative.
 
-Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome. Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
+Typography carries the split: serif (`Source Serif 4 + Noto Serif SC`) only for titles and emphasis — never UI chrome, and on `zh` only for the landing hero `h1` (§3 “zh resolution”). Sans (`Public Sans + PingFang SC`) carries every body, label, and navigation. Mono (`JetBrains Mono`) is the system voice: `// detect · 14 families`, `model: deployment.name`, `Retry-After`, org `CopyableId`. Density is earned: dashboards are dense tables and status grids; landing is airy with `section-gap:100px` and rhythm bands.
 
 What this system rejects is explicit in code, not taste: the SaaS cream body (`oklch L 0.84-0.97, C<0.06, hue 40-100` warm wash), identical `icon+heading+text` card grids, hero-metric big-number blocks, gradient text, side-stripe `border-left >1px` accents, glassmorphism, tiny uppercase eyebrow on every section, and numbered `01/02/03` markers where order doesn't carry information. Motion is tiered and reduced-respectful; color is OKLCH-semantic, never Tailwind defaults (`zinc-* / emerald-* / gray-*` forbidden by `check:tokens`).
 
 **Key Characteristics:**
 - One enterprise ramp on both surfaces; indigo is the sole saturated carrier (Restrained strategy, ≤10% surface).
 - Serum-sharp `border-enterprise-border` hairlines + `BlueprintGrid` `gap-px` cell rules; depth is luminance steps (`#000 → #111113 → #0a0a0a`), shadow near-absent.
-- Serif-for-title / sans-for-body / mono-for-system; one scale, tighter ratio (1.125–1.2), fixed `rem`, not fluid.
+- Serif-for-title (zh resolves it to sans except the landing hero `h1`) / sans-for-body / mono-for-system; one scale, tighter ratio (1.125–1.2), fixed `rem`, not fluid.
 - State is the interface: `stateBadge()` owns all terminal color; sampling via `JsonViewer`, not `JSON.stringify`.
 - Motion conveys state (route enter, list stagger, status crossfade) at `150/220/360ms`; `prefers-reduced-motion` collapses to `0.01ms` / `auto`.
 
@@ -176,7 +176,7 @@ Exact numbers live in two places only: the token block at the top of this file a
 
 ## 3. Typography
 
-**Display/Heading Font:** `Source Serif 4` + `Noto Serif SC` (Songti SC fallback), variable 400–700, `swap`, unicode-range latin + 326-char中文子集 (58KB vs 15MB full).
+**Display/Heading Font:** `Source Serif 4` + `Noto Serif SC` (Songti SC fallback), `swap`, unicode-range latin + CJK. `Noto Serif SC` ships four declared weights (400/500/600/700) that all point at one `public/fonts/noto-serif-sc-subset.woff2` — 326 codepoints, 319 Han glyphs (58KB vs 15MB per full weight), so a request above 700 silently clamps to the 700 face, and any Han char outside the subset falls back per-character.
 **Body/UI Font:** `Public Sans` + `PingFang SC / Hiragino Sans GB / Microsoft YaHei / Noto Sans SC` (system-ui fallback), variable 400–700, `swap`, 46KB subset.
 **Label/Mono Font:** `JetBrains Mono` + `SF Mono` / `Microsoft YaHei` monospace, 400–500, `swap`, 31KB.
 
@@ -190,8 +190,10 @@ Exact numbers live in two places only: the token block at the top of this file a
 - **Aux / Label** (500, `0.875rem`, 1.5, `0.02em`, sans): Meta, captions, muted subtext, `Pill` internals.
 - **Mono** (400, `0.875rem`, 1.5, mono): `// mono` annotations, `CopyableId`, `JsonViewer`/`TerminalCard`, landing code tabs (`TABS` term/code), `CommandPalette` entries, nav pills (`pillLinkBase h-10 text-sm tracking-tight`).
 
+**zh resolution.** The families above are the declared tokens; `:lang(zh)` overrides them in `src/index.css` — `h1–h3` and `.font-serif` (except `.font-mono`) resolve to the sans workhorse, because 319 subset glyphs cannot cover the console's and the landing's title vocabulary (landing zh titles alone use 133 Han, 47 of them outside the subset), and a missing glyph mixes serif with YaHei mid-headline. One exception ships serif on zh: `:lang(zh) .landing-shell h1`, whose glyphs are individually covered. Guard: `src/pages/landing-serif-coverage.test.tsx` parses the woff2 `cmap` and fails if hero title copy introduces an uncovered char — so widening the exception means re-cutting the subset first, not loosening the CSS.
+
 ### Named Rules
-**The Serif-on-Title Rule.** Serif appears on `h1–h3` and emphatic quotes only; every button, input, nav pill, table head, and badge is sans or mono. No display font in UI labels.
+**The Serif-on-Title Rule.** Serif appears on `h1–h3` and emphatic quotes only; every button, input, nav pill, table head, and badge is sans or mono. No display font in UI labels. On `zh` this is an intent limited by subset coverage — see “zh resolution” above.
 **The Mono-Means-Machine Rule.** If the string is machine-produced or copy-pasted (id, curl, sha256, error code, `model` field, SSE `data:`), it is `font-mono`. Human prose is never mono.
 **The Integer-Pixel Baseline.** `html { font-size: 16px }` — every rem utility resolves to whole pixels (h-10=40, text-sm=14); fractional roots blur hairlines on low-DPI screens. `--control-h: 2.25rem` (36px) is the single interactive height for `Button`/`Input`/`Select`/nav triggers — one number, whole-page alignment.
 
