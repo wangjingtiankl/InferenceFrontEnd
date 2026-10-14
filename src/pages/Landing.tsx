@@ -30,8 +30,6 @@ export function Landing() {
   const [demoOpen, setDemoOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  // 图纸标题栏 REV 位 — 构建身份（SOURCE_COMMIT 经 vite define 注入），dev 回退字面量
-  const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
   // 公告条内容来自平台公告板（公开端点，登录前可读）。失败/为空静默回退到
   // 静态文案 —— 落地页不在访客面前亮错误态。staleTime 给足：公告是天级变更。
   const announcementsQ = useQuery({
@@ -173,22 +171,24 @@ export function Landing() {
               </span>
             </PublicLink>
           </div>
+          {/* 内联导航 lg 起 — 标签是中文词，640–1024 排不下时会在词中折行（"功\n能"），
+              故整段收进汉堡菜单到 lg；语言/主题切换是图标件，sm 起即外露 */}
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             {NAV_LINKS.map((l) =>
               l.external ? (
-                <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{l.label}</a>
+                <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:inline-flex">{l.label}</a>
               ) : (
-                <a key={l.href} href={l.href} className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{l.label}</a>
+                <a key={l.href} href={l.href} className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:inline-flex">{l.label}</a>
               ),
             )}
-            <button type="button" onClick={() => setContactOpen(true)} className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('landing.nav.contact')}</button>
+            <button type="button" onClick={() => setContactOpen(true)} className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:inline-flex">{t('landing.nav.contact')}</button>
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
               <Link to="/dashboard" className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.console')}</Link>
             ) : AUTH_CLOSED ? null : (
               <>
-                <PublicLink to="/login" className="hidden px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:inline-flex">{t('auth.login')}</PublicLink>
+                <PublicLink to="/login" className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:inline-flex">{t('auth.login')}</PublicLink>
                 <PublicLink to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</PublicLink>
               </>
             )}
@@ -198,7 +198,7 @@ export function Landing() {
               aria-expanded={mobileNavOpen}
               aria-controls="mobile-nav"
               onClick={() => setMobileNavOpen((v) => !v)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo lg:hidden"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -207,7 +207,7 @@ export function Landing() {
           <ScrollProgress />
         </header>
         {mobileNavOpen ? (
-          <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg sm:hidden">
+          <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
             <div className="flex flex-col py-1">
               {NAV_LINKS.map((l) =>
                 l.external ? (
@@ -288,21 +288,14 @@ export function Landing() {
               </nav>
             ))}
           </div>
-          {/* 图纸标题栏（title block）— 工程图右下角的签名格：TITLE / BUILD / SHEET / LEGAL，
+          {/* 图纸标题栏（title block）— 工程图右下角的签名格：TITLE / LEGAL 两格，
               发丝格分格，原备案底条收进 LEGAL 格（链接一项不少）。标签是图纸家具，
-              两语言统一 EN mono；© 与备案值仍走 i18n。 */}
-          <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5 lg:grid-cols-4">
+              两语言统一 EN mono；© 与备案值仍走 i18n。构建号只印在控制台页脚
+              （Layout.tsx），公开页不摆内部状态，也不给一页的页面编页次。 */}
+          <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5">
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
               <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">TITLE</p>
               <p className="mt-1 truncate text-enterprise-text">Togence Console</p>
-            </div>
-            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">BUILD</p>
-              <p className="mt-1 truncate text-enterprise-text">{buildId}</p>
-            </div>
-            <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">SHEET</p>
-              <p className="mt-1 text-enterprise-text">01 / 01</p>
             </div>
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
               <p aria-hidden="true" className="text-[10px] uppercase tracking-widest text-enterprise-subtle">LEGAL</p>

@@ -265,8 +265,9 @@ export function FeaturesSection() {
             </div>
             <h3 className="mt-4 font-serif text-lg leading-tight tracking-tight text-enterprise-text">{f.title}</h3>
             <p className="mb-5 mt-2 text-sm leading-6 text-enterprise-muted">{f.desc}</p>
-            {/* 数据切片 — 该格主张的微缩证物（见 TILE_STRIPS），坐在剖面线带上 */}
-            <div aria-hidden="true" className="landing-redact -mx-6 -mb-6 mt-auto flex h-14 items-center border-t border-enterprise-border px-5">
+            {/* 数据切片 — 该格主张的微缩证物（见 TILE_STRIPS）。带底走 bg（比卡面
+                surface 低一档），靠色阶差而不是剖面线填料划出数据区 */}
+            <div aria-hidden="true" className="-mx-6 -mb-6 mt-auto flex h-14 items-center border-t border-enterprise-border bg-enterprise-bg px-5">
               {Strip ? <Strip /> : null}
             </div>
           </div>

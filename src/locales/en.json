@@ -2035,14 +2035,27 @@
           "unit": "Per job",
           "unitNote": "one number per job",
           "desc": "Pick a base, attach a dataset, set the epochs — preview the bill free in the console before you submit (usually within ±15%).",
+          "specTitle": "What the preview asks for",
+          "spec": [
+            { "k": "Config", "v": "model size · method · GPU type & count" },
+            { "k": "Volume", "v": "dataset rows · epochs" },
+            { "k": "Output", "v": "one estimate, plus an expandable breakdown" }
+          ],
           "note": "Drawn from your org's prepaid balance · stops at zero"
         },
         "eval": {
           "eyebrow": "Eval · paired or single",
           "unit": "Per run",
           "unitNote": "one line per run",
-          "desc": "Candidate against base on the same question set, settled once when it finishes — each run bills one line with GPU time and cost.",
-          "note": "Same prepaid balance · the report ships with the result"
+          "desc": "Candidate against base on the same question set, settled once when it finishes.",
+          "specTitle": "What one run carries",
+          "spec": [
+            { "k": "Inputs", "v": "candidate & base version · one jsonl dataset" },
+            { "k": "Scoring", "v": "exact match / contains / LLM judge" },
+            { "k": "Report", "v": "per-example plus summary, exportable" },
+            { "k": "Bill", "v": "run · GPU · GPU seconds · cost" }
+          ],
+          "note": "Same prepaid balance · a stopped run bills the legs it finished"
         },
         "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
       },

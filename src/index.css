@@ -373,6 +373,15 @@
   font-family: "Public Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
 }
 
+/* 公开页首屏大标题例外 — 回到衬线栈，与 en 同族。上面那条 sans 回落是为防子集缺字
+   逐字混排：Noto Serif SC 只有 326 字子集，zh 落地页标题用到 133 个汉字，其中 47 个不在
+   子集内（六景里走客专属…），整段放开会变成衬线与黑体混排。hero h1 的字形逐个核过、
+   全在子集内，故只放开它；其余标题继续走 sans。守卫：src/pages/landing-serif-coverage.test.tsx
+   从 woff2 的 cmap 直接比对，改 hero 标题文案即会红。 */
+:lang(zh) .landing-shell h1:not(.font-mono) {
+  font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+}
+
 /* 17 动效体系 — 复用档位 + 场景化动效 + 减弱动效兜底 */
 @layer base {
   :root {

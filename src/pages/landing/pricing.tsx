@@ -24,18 +24,33 @@ const HOOK_EXAMPLE: CalculatorInput = {
 const hookExample = monthlyComparison(HOOK_EXAMPLE)
 
 /** 按次的两张卡（训练 / 评测）—— 与包时卡同款卡面：大字号位给计费单位而非金额，
- *  条款行 `mt-auto` 钉到底部，与包时卡的 CTA 底边对齐（lg 下三卡同高）。 */
+ *  条款行 `mt-auto` 钉到底部，与包时卡的 CTA 底边对齐（lg 下三卡同高）。
+ *  spec 块填的是卡里剩下的空位，逐行都是控制台页面上已有的字段名（预估卡 `billing.estimate.*`
+ *  的输入项、评测详情与 `billing.evalCharges.*` 的列）——按次给不出金额，给得出「填什么、看得到什么」。 */
 function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   const { t } = useTranslation()
+  const spec = t(`landing.pricing.perUse.${cardKey}.spec`, { returnObjects: true }) as unknown as Array<{ k: string; v: string }>
+  const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
   return (
     <div className={cardCls + ' flex flex-col p-6'}>
-      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t(`landing.pricing.perUse.${cardKey}.eyebrow`)}</p>
+      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{p('eyebrow')}</p>
       <div className="mt-6 flex flex-wrap items-baseline gap-3">
-        <span className="text-4xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{t(`landing.pricing.perUse.${cardKey}.unit`)}</span>
-        <span className="text-sm text-enterprise-muted">{t(`landing.pricing.perUse.${cardKey}.unitNote`)}</span>
+        <span className="text-4xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{p('unit')}</span>
+        <span className="text-sm text-enterprise-muted">{p('unitNote')}</span>
       </div>
-      <p className="mt-3 text-base leading-7 text-enterprise-muted">{t(`landing.pricing.perUse.${cardKey}.desc`)}</p>
-      <p className="mt-auto pt-6 font-mono text-xs leading-5 text-enterprise-subtle">{t(`landing.pricing.perUse.${cardKey}.note`)}</p>
+      <p className="mt-3 text-base leading-7 text-enterprise-muted">{p('desc')}</p>
+      <div className="mt-5 border-t border-enterprise-border pt-4">
+        <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{p('specTitle')}</p>
+        <dl className="mt-2.5 space-y-1.5 font-mono text-xs leading-5">
+          {spec.map((row) => (
+            <div key={row.k} className="flex gap-3">
+              <dt className="w-14 shrink-0 text-enterprise-subtle">{row.k}</dt>
+              <dd className="min-w-0 flex-1 text-enterprise-muted">{row.v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="mt-auto pt-6 font-mono text-xs leading-5 text-enterprise-subtle">{p('note')}</p>
     </div>
   )
 }

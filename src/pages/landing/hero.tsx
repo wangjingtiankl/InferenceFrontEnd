@@ -244,7 +244,7 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
             )}
         </div>
         <h1
-          className="mt-6 font-serif font-extrabold leading-[1.0] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+          className="mt-6 font-serif font-bold leading-[1.0] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
           style={{ fontSize: 'clamp(38px, 9vw, 72px)' }}
         >
           {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了

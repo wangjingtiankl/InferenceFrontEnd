@@ -19,7 +19,9 @@ vi.mock('react-i18next', async () => {
     ...actual,
     useTranslation: () => ({
       t: (k: string, o?: Record<string, unknown>) =>
-        o ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})` : k,
+        // 按次卡的 spec 块要整段数组（returnObjects）—— 这个假 t 也得给得出数组，
+        // 否则把 key 串当数组 map 会在挂载阶段炸掉。
+        o?.returnObjects ? [] : o ? `${k}(${Object.entries(o).map(([n, v]) => `${n}=${String(v)}`).join(',')})` : k,
       i18n: { language: 'en' },
     }),
   }

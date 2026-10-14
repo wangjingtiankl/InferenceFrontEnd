@@ -2,15 +2,19 @@ import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 
 // 功能小瓦片切片 — 每格主张的「微缩证物」（零新增 i18n 文案；GPU 条/点线/状态色
-// 全部复用页面既有词汇，04 用代码字面量而非文案，都坐在剖面线带上）：
+// 全部复用页面既有词汇，04 用代码字面量而非文案，都坐在带底比卡面低一档的数据带上）：
 //   01 模型识别 = 文件行 + ✓   04 代码接入 = 两行真实配置片段（base_url / api_key）
 //   05 冷启动   = 503→唤醒→200 时间轴（hero 剧本的静态版）   06 选卡 = 卡型条 + 选中格
+// 文件名是 ModelScope 仓库的真实构件名（语言无关字面量，同 04 的处置：不进 i18n）
+const DETECTED_FILES = ['config.json', 'model.safetensors', 'tokenizer.json']
+
 export function StripDetect() {
   return (
-    <div className="flex w-full flex-col gap-1.5">
-      {[86, 64, 74].map((w, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <span className="h-1.5 min-w-0 bg-enterprise-border-strong" style={{ width: `${w}%` }} />
+    <div className="flex w-full flex-col gap-1.5 font-mono text-[10px] leading-4">
+      {DETECTED_FILES.map((f) => (
+        <div key={f} className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-enterprise-muted">{f}</span>
+          <span className="h-px min-w-2 flex-1 bg-enterprise-border" />
           <Check className="h-3 w-3 shrink-0 text-enterprise-success" aria-hidden="true" />
         </div>
       ))}
