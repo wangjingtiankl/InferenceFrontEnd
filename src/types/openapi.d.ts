@@ -1143,7 +1143,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create version — ADR-0045: tenant sessions may only produce fine_tune (LoRA adapter) versions via blobs (+parentVersionId); weight uploads and the manifestUri programmatic path are operator-only (403 model-registry.OPERATOR_ONLY) */
+        /**
+         * Create version — ADR-0051: the ONLY legal shape for any caller is a fine_tune (LoRA adapter) version via blobs (+parentVersionId); a weight body (lineageType upload/absent, a manifestUri-only body, or a client-sent isOperator) is refused at the schema with 400 core.INVALID_ARGUMENT
+         * @description Weights enter the platform only as ModelScope public-repo links (POST /api/hub-import/models) and are never copied into our bucket. This route never produced a legal base-weight row, so the old 403 model-registry.OPERATOR_ONLY gate was removed with the shapes it gated (api-contract §8.6).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1158,21 +1161,19 @@ export interface paths {
                     "application/json": {
                         orgId?: string;
                         tag?: string;
-                        /** @description direct-upload path — presigned-PUT'd blob refs (api-contract §7.1); presence switches the manifestUri branch off */
-                        blobs?: {
-                            sha256?: string;
-                            size?: number;
-                            originalPath?: string;
+                        /** @description presigned-PUT'd blob refs (api-contract §7.1) — the LoRA adapter's files */
+                        blobs: {
+                            sha256: string;
+                            size: number;
+                            originalPath: string;
                         }[];
-                        /** @description legacy programmatic path — OPERATOR-ONLY since ADR-0045 */
-                        manifestUri?: string;
                         /**
-                         * @description tenant-allowed value is fine_tune only
+                         * @description the only legal value — a weight body (upload/absent) is a schema 400 for every session
                          * @enum {string}
                          */
-                        lineageType?: "upload" | "fine_tune";
-                        /** @description REQUIRED with lineageType fine_tune — the base version (same model, same org, available, carrying detectionResult); 422 model-registry.INVALID_BASE_VERSION otherwise */
-                        parentVersionId?: string;
+                        lineageType: "fine_tune";
+                        /** @description REQUIRED — the base version (same model, same org, available, carries a detectionResult); the adapter inherits its detection and lands available in this call */
+                        parentVersionId: string;
                     };
                 };
             };
@@ -1187,13 +1188,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Non-operator session and the requested shape is a weight upload (blobs lineageType upload/absent, or the manifestUri path) — model-registry.OPERATOR_ONLY (ADR-0045) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
+                400: components["responses"]["BadRequest"];
                 /** @description parentVersionId of a foreign org — model-registry.VERSION_NOT_FOUND (org-scoped not-found shape) */
                 404: {
                     headers: {
@@ -1908,7 +1903,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import a hub repo as a model + version (stages weight files, runs detection, emits hub-import.import.completed) */
+        /** Import a hub repo as a model + version (copies bounded metadata files to OSS, weights stay hub-referenced, runs detection, emits hub-import.import.completed) */
         post: {
             parameters: {
                 query: {
@@ -1949,56 +1944,6 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/hub-import/versions/{versionId}/pin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pin a hub-imported version's remaining blobs to object storage (no request body) */
-        post: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                };
-                header?: never;
-                path: {
-                    versionId: components["parameters"]["VersionIdPath"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            alreadyPinned?: boolean;
-                            newlyStaged?: {
-                                files?: number;
-                                bytes?: number;
-                            };
-                            version?: components["schemas"]["ModelVersion"];
-                            durationMs?: number;
-                        };
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                404: components["responses"]["NotFound"];
             };
         };
         delete?: never;
@@ -7092,17 +7037,12 @@ export interface components {
             parentVersionId?: string | null;
             sourceJobId?: string | null;
             /**
-             * @description ADR-0026 provenance: 'hub' = weights staged via hub import
+             * @description ADR-0026 provenance: 'hub' = the repo was linked from ModelScope and its weights stay hub-referenced (ADR-0051 decision 2); 'upload' = OSS-authoritative artifacts (adapters, checkpoints)
              * @enum {string}
              */
             source: "upload" | "hub";
             /** @description {repoId}@{revision} for source='hub'; null otherwise */
             hubRef?: string | null;
-            /**
-             * Format: date-time
-             * @description Pin-to-OSS timestamp; null = weights still on the hub (ADR-0026)
-             */
-            stagedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
