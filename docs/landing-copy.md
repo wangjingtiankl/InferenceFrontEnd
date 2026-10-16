@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-15
-verified-against: b0eed70f2e538296c1688a3af772b6b2d1489ef8
+last-verified: 2026-10-16
+verified-against: c1e597014ec12cbc81e44a865fd93245d8ee70e3
 ---
 
 # Landing copy policy
@@ -37,11 +37,11 @@ verified-against: b0eed70f2e538296c1688a3af772b6b2d1489ef8
 
 | 段 | 唯一主张 | 实证 |
 |---|---|---|
-| hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 首屏右栏是**纯装饰**（`src/pages/landing/IsoRack.tsx`）：一排机柜加中间架高的 ToR 的等距线稿，iso-glow 语汇 —— 发丝线稿 + 唯一强调色（靛）只给活着的东西；图形本体是构建期生成物 `src/pages/landing/iso-rack.svg`（由 `iso-gpu/emit-hero.py` 从 iso-glow 候选表生成，勿手改），类名已改写到 landing 的 `iso-*` 词汇，颜色/辉光/动效全在 `src/styles/late.css` 的 hero 线稿段。活着的部分：风扇在转、盘位与端口指示灯在滚、ToR 小屏色块缓慢起伏、链路灯常亮/活动灯闪，两根数据线（一根粗护套自左侧进、一根细护套向右出）。`aria-hidden`、无交互、无文案、恒为运转中（有意偏离 iso-glow 原版的可点击交互：首屏不做成玩具），只在 lg+ 出现。不承载任何实证；curl 实证归 `#cta` 卡的 `CURL_LINES`/`CURL_SNIPPET`；首屏起价行 `hero.priceFrom`（24G 档包天 ¥112 起 / 包月 ¥2,434 起，与 `pricing.tierPrice` 同一口径，价格真源 `src/lib/reservedPackages.ts`） |
+| hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 首屏右栏是**纯装饰**（`src/pages/landing/IsoRack.tsx`）：一排机柜加中间架高的 ToR 的等距线稿，iso-glow 语汇 —— 发丝线稿 + 唯一强调色（靛）只给活着的东西；图形本体是构建期生成物 `src/pages/landing/iso-rack.svg`（由 `iso-gpu/emit-hero.py` 从 iso-glow 候选表生成，勿手改），类名已改写到 landing 的 `iso-*` 词汇，颜色/辉光/动效全在 `src/styles/late.css` 的 hero 线稿段。活着的部分：风扇在转、盘位与端口指示灯在滚、ToR 小屏色块缓慢起伏、链路灯常亮/活动灯闪，两根数据线（一根粗护套自左侧进、一根细护套向右出）。`aria-hidden`、无交互、无文案、恒为运转中（有意偏离 iso-glow 原版的可点击交互：首屏不做成玩具），只在 lg+ 出现。不承载任何实证；curl 实证归 `#cta` 卡的 `CURL_LINES`/`CURL_SNIPPET`；首屏起价行 `hero.priceFrom`（24G 档包天 ¥112 起 / 包月 ¥2,434 起，与 `pricing.tierPrice` 同一口径，价格真源 `src/lib/reservedPackages.ts`）。项目咨询文字链 `hero.projectInquiry` **2026-10-16 由「接项目？钱按单算，报告即验收 →」缩为「接项目？按项目计费 →」**——原句是 delivery 段 eyebrow+subtitle+b2 的第四遍（§1 规则 3），且把 01 位还没兑现的「报价」写进首屏 |
 | hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 那 3 项 = `landing.hero.authBadges` 数组全长） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限。**2026-10-12 改写（gh #198）**：两位的「训练前先 Pin 到存储」措辞去掉——未钉存的 hub 底座现在也能训练（后端给了训练腿同源的 hub 拉取腿），改为「链接即可部署与训练」；Pin 仍是可选动作（字节入桶）。依据：后端 `docs/adr/0026` 的「Training Hub Leg」补记 + `docs/api-contract.md §8.6`；`training-lifecycle.BASE_VERSION_NOT_STAGED` 已从错误码表删除 |
-| 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
+| 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17）。**2026-10-16**：原句尾的「支持对公发票」删掉——发票主张的落点只有 `delivery.comp3` 徽章与 `faq.a5`（§1 规则 3），公告栏是首屏最显眼的位置，不该占第三处 | §3 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
-| delivery | 从报价到验收：报告即验收 + 对公发票 + 私有化部署（**01 位**：主渠道是交付工作室与独立顾问，买方三问之首） | 合同订单路径；`b1` 只讲**按项目归集**（控制台项目页资金汇总 + 可导出的交付清单）——2026-10-14 起「按训练作业计费」的一半移交 pricing·按次卡，同一主张不两处占位（§1 规则 3）。`boundaryNote` 兼两职：托管与私有化的流量差异，以及「该形态尚未提供」这条缺口紧贴它所限定的那句承诺（FAQ a2 保留完整三段） |
+| delivery | 从账单到验收：按项目归集 + 报告即验收 + 对公发票 + 私有化部署（**01 位**：主渠道是交付工作室与独立顾问，买方三问之首） | 合同订单路径；`b1` 只讲**按项目归集**，且**必须带「不含存储」**（控制台 `projects.usage.subtitle` 与 `src/lib/resources/projects.ts` 都写明存储是组织级扣减、永不进项目账单——原句覆盖「部署」被账单当场推翻）。段内**唯一实证位 = `evidenceNote`**（控制台「甲方项目」页的账单汇总 + 对账单/交付单导出，§1 规则 2），它指出处不复述 bullet。**2026-10-16 改动**：段副标题删除（原文是 b1/b2/b3 的压缩复述）；eyebrow 由「从报价到验收」收窄为「从账单到验收」（段内不交付报价件，而 §2 禁止在 landing 挂训练/评测报价）；`b3` 不再复述发票（发票只落 `comp3` 徽章与 FAQ a5 两处，§1 规则 3），改为讲合同与预付的资金路径。`boundaryNote` 兼两职：托管与私有化的流量差异，以及「该形态尚未提供」这条缺口紧贴它所限定的那句承诺（FAQ a2 保留完整三段） |
 | pricing | 花之前先看到价格（独占模型服务的时长档位） | ADR-0041（后端仓 docs/adr） |
 | pricing·按次两卡 | 训练按作业、评测按次提交，先充值、用完即停——不用先包服务（`PerUseCard`，与包时卡同款卡面并排成三张；大字号位给计费单位「按作业/按次」而非金额） | 控制台可核：`billing.estimate.*` 预估卡 + `billing.evalCharges.*` 每次一行；卡内 `perUse.*.spec` 的每一行 `k/v` 都是页面上已有的字段名（预估卡的输入项、评测的打分器与账单列），三卡等高的空位由这块填——**不给任何金额**；形态依据 = 后端 ADR-0049（作业报价）/ ADR-0050（评测档位与结算），**只借形态不借数**，见 §2 按次条 |
 | pricing·锁价条 | 包时档位下单即锁价，期内不随上游重新定价浮动（`pricing.certaintyNote`，三卡下方一行） | 涨价叙事下唯一可卖的价格轴是**确定性**而非水平（后端 `docs/product.md` §3）；§2 的比价禁句对这一行同样生效 |
@@ -50,7 +50,7 @@ verified-against: b0eed70f2e538296c1688a3af772b6b2d1489ef8
 | compare | 三个痛点没了——**标题的数字必须与 `COMPARE_ROWS` 的行数相等**（2026-10-14 由「四个」改为「三个」：表里只有三行，标题承诺四条是页面上唯一一处对不上的数字） | 三条分界线：数据边界与验收材料是合同承诺；闲置与运维的开销量化归计算器，副标题指路 |
 | faq | 接入前必读（边界诚实） | a2 的三段；a3 是规模上限的唯一归属位（单节点服务 ≤180B、LoRA/QLoRA 底座 ≤14B——2026-10-14 从 hero 副标题移来，hero 首屏不再挂上限）；q4/a4 是「适配器与已存入的版本可带走」的唯一归属位（钦定差异化，勿搬动），实证见 §4 |
 | cta | 开始用（结果型 CTA） | 可跑的 curl；副标题指按次入口（一次训练作业或一次评测，不必先包服务），包月主张已由 hero 起价行与 pricing 卡占位，此处不再复述 |
-| 证明位 → 用例位 | 这些事做得到：六条**具体** use case，渲染序 = 客户模型交付 / 电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 内部换掉公共 API（交付打头，与 §4 渠道序一致），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`，数组序即目录序；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 计算器入口（`landing.proof.priceFromLink`，链到公开页 `/calculator`）。**起价数字已从用例卡移除（2026-10-14）**——同一个「¥2,434」当时在用例卡、价格表、FAQ a6 三处重复，越过 §1 规则 3 的两处上限；卡片现在只留「算你的配置 →」，价格归首屏与价格表 |
+| 证明位 → 用例位 | 这些事做得到：六条**具体** use case，渲染序 = 客户模型交付 / 电商售后问答 / 保险核保初筛 / 政务指南问答 / 合同风险预筛 / 内部换掉公共 API（交付打头，与 §4 渠道序一致），每条 = 行业标签 + 任务名 + 配方一句 + 脚注「拿到手 · 产物」，全部对应控制台真实流程，不引述任何客户 | `USE_CASES`（见 `src/pages/landing/content.ts`，数组序即目录序；新增用例先核对既有流程）；每条另配「示例输入 → 示例输出」（`uc*In/uc*Out`，只演示行为口径、不带任何指标）+ 计算器入口（`landing.proof.priceFromLink`，链到公开页 `/calculator`）。**起价数字已从用例卡移除（2026-10-14）**——同一个「¥2,434」当时在用例卡、价格表、FAQ a6 三处重复，越过 §1 规则 3 的两处上限；卡片现在只留「算你的配置 →」，价格归首屏与价格表。**2026-10-16**：uc5 的 `uc5Desc`/`uc5Foot` 不再复述「报告即验收」——那条主张的落点收敛为 delivery `b2`（归属位）与 compare `cellAT`（条款位）两处，`uc*In/uc*Out` 因是引用的产物原样（§1 规则 10）保留原样 |
 
 ## 2. 声称必须与计费口径一致
 

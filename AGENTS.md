@@ -1,136 +1,130 @@
 ---
-last-verified: 2026-10-14
-verified-against: 2d52b24d9b035961dfcb818a83a44213f3d08c9f
+last-verified: 2026-10-16
+verified-against: c1e597014ec12cbc81e44a865fd93245d8ee70e3
 agent-audience: context
-paths-scope: backend
 ---
 
 # Repository Guidelines
 
 ## Project Overview
 
-Vite 6 + React 19 SPA console for **Togence** — LLM lifecycle: model hub-import/versioning/detection (ADR-0045: weights enter only as ModelScope links; the only uploads are LoRA adapters + datasets) → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Backend is SaasKit control-plane (`F:/InferenceAndTrain`) with HttpOnly cookie auth + org-scoped APIs. Frontend is read-heavy, org-isolated, SSE-streaming.
+Vite 6 + React 19 + TypeScript SPA console for **Togence** — LLM lifecycle: model hub-import/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Read-heavy, org-isolated, SSE-streaming.
 
-## Development Commands
-
-Package manager **pnpm** (lockfile v9). Node ≥22 (`node:22-alpine`). No `packageManager`/`engines` — use `corepack enable`.
-
-```bash
-corepack enable && pnpm install --frozen-lockfile
-pnpm dev                         # Vite :5173, /api + /health /ready → :3000
-pnpm build                       # prebuild (check:tokens) + tsc --noEmit && vite build → dist/ (sourcemap generated; nginx serves 404 for *.map publicly)
-pnpm preview                     # serve dist
-pnpm typecheck                   # tsc --noEmit (CI gate)
-pnpm check:tokens                # Paper×Clay×Sage guard vs .token-baseline.json
-pnpm check:docs                  # doc freshness (verified-against staleness) + relative-link guard
-pnpm lint                        # oxlint — correctness=error; react-strictness family warn (config .oxlintrc.json)
-pnpm sync:openapi                # sync backend openapi.yaml → root (full, types source) + FILTERED public spec → public/openapi.yaml + public/openapi.json; regen src/types/openapi.d.ts
-pnpm sync:openapi:check          # CI drift check — all 4 artifacts (sha256 8-char; public pair compared against regen'd filter output, exit 1)
-pnpm gen:types                   # openapi-typescript openapi.yaml -o src/types/openapi.d.ts
-npx vitest run                   # tests (no "test" script — run via npx)
-pnpm verify                      # pre-push/RC gate: check:tokens + typecheck + lint + vitest + sync:openapi:check (needs ../InferenceAndTrain)
-# Backend-less mode: set VITE_MOCK="true" in .env → mock/ serves the /api
-# namespace (+ /health /ready) in-process (dev + preview); demo login test@example.com / Test1234! — see mock/README.md
-```
-
-**Env:** `cp .env.example .env` — `.env` is gitignored, `.env.example` is the source. `VITE_API_BASE=""` (API origin/base only — same-origin via the proxy; the transport appends `/api`; baked as a `docker build` `ARG`) + `VITE_MOCK` (`"true"` = in-process `mock/`; `"false"`/unset = real backend on :3000) + `VITE_DEMO` (`"true"` prefills mock demo creds on /login — never set on a real-backend build) + `SOURCE_COMMIT` (compose/build ARG → vite `__BUILD_ID__`: console footer + client-event reports). A cross-origin API base (e.g. prod `https://togence.com`) needs CORS + `Allow-Credentials` + `SameSite=None`. Every var and its scope: `docs/deploy.md` §5.
-
-**Docker:** `docker compose up --build` → frontend `4173:80`, backend external via `BACKEND_UPSTREAM` (default `backend:3000`, resolved per request so the backend may start after the frontend; `host.docker.internal:3000` when the host runs `pnpm dev`). `docs/deploy.md` owns the topology and the two silent traps — `proxy_buffering off` (SSE stalls without it) and the shipped CSP (`script-src 'self'` requires `public/theme-init.js` to stay external; `connect-src 'self'` + `CSP_CONNECT_SRC` must list any cross-origin API or presigned-storage origin or uploads break) — **read it before editing `nginx.conf`/`docker-compose.yml`**, and mirror any new route prefix in both.
-
-**Real backend (`VITE_MOCK=false`):** `pnpm dev` in `F:/InferenceAndTrain` (:3000). The four integration gotchas (PG publishes host **5434** — override `DATABASE_URL`; `session` cookie is `Secure`, so curl/scripts must send `Cookie: session=…` by hand; real uploads need MinIO + `STORAGE_S3_*`; never run the backend's test suite while its dev server is up) are catalogued in `docs/deploy.md` §7 — check there before debugging "login works, uploads fail".
-
-**Verify (CI gate):** `pnpm verify` (check:tokens → tsc → oxlint → vitest → sync:openapi:check; the last leg needs the backend checkout at `../InferenceAndTrain`) + `pnpm build` + `curl http://localhost:5173/ready` (or `:3000/ready`).
-
-**Browser verification:** `agent-browser` for visual checks. Attaching to the user's Chrome needs the full ws URL — `agent-browser connect ws://127.0.0.1:9222/devtools/browser/<id>`, `<id>` = line 2 of `DevToolsActivePort` (plain `--cdp`/`connect 9222` fails: `/json/*` is disabled; Chrome ≥144, enabled once via `chrome://inspect/#remote-debugging`, no restart). For `VITE_MOCK` runs, `agent-browser --session mock --open http://localhost:5199` starts an isolated headless instance — log in `test@example.com`/`Test1234!`, then inject the returned `session` cookie via `cookies set --curl`.
-
-## Design Constraints
-
-Tokens are single source of truth (`src/index.css` vars → `tailwind.config.js`). Enforced by `pnpm check:tokens` (baseline `.token-baseline.json`, `prebuild` fails if debt increases). Live surfaces use the `enterprise-*` ramp (`.light` remaps it — login/register follow theme too); the Paper×Clay×Sage aliases stay registered but have no `src/` consumers — see `DESIGN.md`.
-
-- **No bare `rounded`** — forbidden (=4px). Use `rounded-control` (0.5rem), `rounded-card` (1rem), `rounded-row` (0.75rem), `rounded-pill`/`rounded-full` (9999px), or `rounded-md/lg/xl/2xl`. Guard: `bareRounded`.
-- **No hard-coded `oklch(`** — never outside `src/index.css`. Use `bg-enterprise-*`/`text-enterprise-*`/`border-enterprise-*`. Guard: `oklch`.
-- **No Tailwind default colors** — never `zinc-*`/`emerald-*`/`amber-*`/`red-*`/`blue-*`/`slate-*`/`gray-*` in `src/`. State colors via `stateBadge()`/`badge.tsx` only. Guard: `tailwind`.
-- **No raw JSON in JSX** — never `JSON.stringify` in JSX; use `JsonViewer`/`CopyableId` + `unwrap` helpers. Guard: `jsonStringify` (baseline allows 1 in Playground).
+Backend is the SaasKit control-plane at `F:/InferenceAndTrain` (HttpOnly cookie auth, org-scoped APIs). This repo owns the console only and consumes the backend's `openapi.yaml` read-only.
 
 ## Architecture & Data Flow
 
 ```
-Browser :5173 --(Vite proxy /api + /health /ready)--> Backend :3000 --(SaasKit control-plane)--> PG / S3 / GPU
-         --(Bearer sk-* /api/v1/* via gatewayFetch)--> Gateway SSE
+Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 ──> PG / S3 / GPU
+   │                                                        (apiFetch, cookie session)
+   └──(gatewayFetch, Bearer sk-*, credentials:omit)──> Gateway /v1/*  ── SSE ──> Playground
 ```
 
-**Dual auth** (`frontend-contract.md §2`): control-plane `apiFetch` uses `credentials:"include"` + HttpOnly `session` cookie (all `/auth`, `/orgs`, `/models`, etc.); gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*` with `credentials:"omit"` — `model` = deployment **name**, not id. Call-site paths stay unprefixed — `buildUrl` joins `VITE_API_BASE` + `/api` once (`/models` → `/api/models` on the wire); the only root-level endpoints are the `/health` `/ready` probes, which skip the prefix.
+- **Dual auth** — control-plane `apiFetch` (`src/lib/api.ts`) uses `credentials:"include"` + HttpOnly `session` cookie; gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*`. `model` = deployment **name**, not id.
+- **One URL join** — call sites pass unprefixed paths (`/models`); `buildUrl` prepends `VITE_API_BASE + "/api"` exactly once. Only the root probes `/health` `/ready` skip the prefix. `buildUrl` rejects absolute/protocol-relative paths.
+- **Envelope invariant** — `peelEnvelope` in `src/lib/transport.ts` is the ONLY transform `apiFetch` runs: strip standard `{data:T}` / `{success,data:T}` layers (≤4 deep), never guess keys. A heuristic peeler silently drops siblings (`{job,progress}` → `job`) and lets a new backend sibling flip a fetcher's return type. Endpoint-specific keyed shapes are dug once in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part payloads returned whole).
+- **Org scoping** — every org-scoped call injects `?orgId=` through `apiFetch(..., { orgId })` / `useOrgQuery`. Cross-org returns `404`, never `403`. Page-URL `?orgId=` is owned solely by `OrgRouteGate` (wraps `Layout`'s `Outlet`).
+- **State** — Zustand for auth/org/locale (`src/stores/*`), TanStack Query for server state (`src/lib/queryClient.ts`: `retry:1`, `staleTime:3000`, no window-focus refetch). Never duplicate server state in Zustand.
+- **Session teardown** — logout, definitive 401, and every login/register call `teardownSession()` (`src/lib/session.ts`): clears QueryClient, org store, `togence:active-org`, and tenant keys (gateway `sk-*`, `togence:mpu:*`). Everything else survives an account switch.
+- **Key flows** — presigned upload (`src/lib/upload.ts`: worker sha256 → init → PUT → complete; ≥`MULTIPART_THRESHOLD` uses multipart with localStorage resume) → `POST /models/:id/versions {blobs,lineageType:'fine_tune',parentVersionId}` (ADR-0045); egress via per-blob presigned GET (`src/lib/presign-download.ts`, streams to a Blob so the real filename survives); inference via `gatewayFetch` + `readSSE` (`AsyncGenerator<SSEEvent>`, `[DONE]` filtered) with `503 cold_start` / `429 Retry-After` handled by `src/lib/request-policy.ts`; polling via `useOrgQuery` `pollWhile` until terminal.
 
-**State:** Zustand for auth/org (`src/stores/auth.ts`, `src/stores/org.ts`, `activeOrgId` in `localStorage[ACTIVE_ORG_KEY]`). `App.tsx:AuthGate` calls `refresh()` on mount (non-public paths); `Protected` guards → `/login`. Logout, definitive-401 session loss, and every login/register run `teardownSession()` (`src/lib/session.ts`) — clears QueryClient, org store, `togence:active-org`, gateway `sk-*` keys (sessionStorage `togence:api-key:{orgId}`, explicit-Save/create only, never on run), `togence:mpu:*`. All persisted keys are registered in `src/lib/storageKeys.ts` (tenant/prefs retention split + `migrateLegacyStorage` version seam). TanStack Query for server state (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`; client in `src/lib/queryClient.ts`) — never duplicate server state in Zustand.
+## Key Directories
 
-**Org isolation:** Every org-scoped call injects `?orgId=activeOrgId` via `apiFetch(..., { orgId })` / `buildUrl`. Cross-org returns `404` not `403`. Never hardcode `orgId`. Page-URL `?orgId=` is owned by `OrgRouteGate` (`src/components/OrgRouteGate.tsx`, wraps `Layout`'s `Outlet`) — on navigation it validates the param against the membership list (`GET /orgs`), switches the store for a member deep link, and converges absent/non-member params to the active org (every protected URL carries shareable context). Never hand-write or read `?orgId=` in links/pages.
+| Path | Purpose |
+|---|---|
+| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators (46 modules) |
+| `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape (21 modules) |
+| `src/pages/` | Route components + page-local subcomponents/hooks (`landing/`, `billing/`, `playground/`, `deployments/`, `training/`, `model-detail/`, …) |
+| `src/components/` | App chrome + shared components; `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells |
+| `src/stores/` | `useAuth`, `useOrg`, `useLocale` |
+| `src/i18n/` + `src/locales/` | i18next bootstrap/config; `src/locales/zh.json` + `src/locales/en.json` (nested key namespaces per surface) |
+| `src/types/` | Hand-written `src/types/api.ts`; `src/types/openapi.d.ts` is GENERATED — never edit |
+| `src/test/testkit.tsx` | Repo `renderHook`/`flush`/`seedOrg` harness (no @testing-library) |
+| `mock/` | In-process backend for the `/api` namespace, wired by a Vite plugin (not imported by `src/`) |
+| `scripts/` | `check-tokens.mjs`, `check-docs.mjs`, `sync-openapi.mjs`, `install-hooks.mjs` |
 
-**Envelope peeling:** Backend wraps `{data:T}` or `{success,data:T}` (sometimes nested); `{models:T[]}`-style keyed payloads are the endpoint's own shape, not an envelope. `src/lib/transport.ts` owns the ONE transform `apiFetch` runs: `peelEnvelope` strips standard `data` layers only — no key-name guessing (a heuristic peeler silently drops siblings and lets a new backend key flip a fetcher's return type). Each endpoint's post-envelope wire type is declared at the `apiFetch<T>` generic and unwrapped explicitly in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part `{job,progress,status}` returned whole).
+## Development Commands
 
-**Key flows:** Hub import is the weights entry (`importFromHub` → `POST /hub-import/models` — the Models page's only create path, ADR-0045); presigned upload (`src/lib/upload.ts:uploadBlob` — Worker incremental sha256 → `init-upload` → `PUT` → `complete`; ≥`MULTIPART_THRESHOLD` uses `multipart/{init,sign-parts,list-parts,complete,abort}` with per-part retry + localStorage resume) now carries LoRA-adapter + dataset blobs → `POST /models/:id/versions {blobs, lineageType:'fine_tune', parentVersionId}` (adapter version inheriting the parent's detection, `ModelDetail`'s upload panel); the matching egress leg is tenant retrieval (`GET /artifacts/manifests/{modelId}/{versionId}/files` → per-blob 1h presigned GET, gh #198 — `src/lib/presign-download.ts` fetches to a Blob so `originalPath` survives as the real filename, surfaced by `model-detail/RetrievalDialog`), Sizing→Deploy (`DetectionResult` + `GET /gpu/catalog` → `POST /sizing/plan` → `POST /deployments` → poll `provisioning→ready`), SSE inference (`gatewayFetch` → `readSSE` `AsyncGenerator<SSEEvent>` — spec-level frames `{event,data,id?}` — with `503 cold_start`/`429` + `Retry-After`), polling via TanStack Query `refetchInterval` (interval constants in `src/lib/constants.ts`). See `frontend-contract.md §§7.1-7.4` for full sequences.
-
-**State machines:** lifecycle enums, pollable/active/terminal sets and UI flow order live in `src/lib/states.ts` (pure leaf, no runtime imports) — pages, `src/types/api.ts` and `mock/db.ts` (type-only import) consume them; never re-declare a state set locally.
-
-## Key Files & Directories
-
-Full file/proxy-prefix index: see `docs/key-files.md` (reference, consult on demand). Quick orientation: core transport in `src/lib/api.ts` + `src/lib/transport.ts`; per-resource fetchers in `src/lib/resources/*`; state machines in `src/lib/states.ts`; the proxy surface is just `/api` + root probes `/health` `/ready` in `vite.config.ts` (mirrored in `nginx.conf`).
-
-## Code Conventions
-
-**TypeScript:** `strict` + `noUncheckedIndexedAccess` + `isolatedModules` (`ES2022`/`ESNext`/`bundler`, `@/*`→`src/*`, `jsx:react-jsx`). `src/vite-env.d.ts` types `VITE_API_BASE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` (no `clsx`/`tw-merge`).
-
-**Naming:** Components `PascalCase`, hooks `use*`, stores `useAuth`/`useOrg`, constants `SCREAMING_SNAKE` (`DEPLOYMENT_POLL_MS`), nav/route metadata from `src/lib/nav.ts:ROUTE_MANIFEST` (the only hand-kept list — `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_PRIMARY`/`MOBILE_OVERFLOW`/`NavPath` are derived; `nav.test.ts` asserts mobile coverage).
-
-**Errors:** `ApiError` (`{code:"domain.CODE",message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code,retry_after}}`) in `src/lib/api.ts` — `parseError` branches on shape + `Retry-After` header. Display via `RouteErrorBoundary` per route (pathname-keyed, auto-resets on navigation; global `ErrorBoundary` in `main.tsx` covers Layout-level crashes) + per-page `code:message` + Retry (no `InlineError` export); render error strings via `formatApiError(e, fallback)` (ApiError → `code: message`, other Error → message) instead of inline ternaries. `429→retryAfter`, `503→cold_start` (Retry-After:5s per frontend-contract §4.3).
-
-```ts
-const model = await fetchModel(activeOrgId, modelId)   // from @/lib/resources/models
-const res = await gatewayFetch('/v1/chat/completions', apiKey, { model: deployment.name, stream: true })
-for await (const frame of readSSE(res)) { /* frame.data / frame.event */ }
+```bash
+corepack enable && pnpm install --frozen-lockfile
+pnpm dev                     # Vite :5173, proxies /api + /health /ready → :3000
+pnpm build                   # prebuild (check:tokens) + tsc --noEmit + vite build → dist/
+pnpm typecheck               # tsc --noEmit — src/ ONLY (mock/ + vite.config.ts are not covered)
+pnpm lint                    # oxlint (correctness = error)
+pnpm check:tokens            # design-token debt ratchet vs .token-baseline.json
+pnpm check:docs              # doc stamps + relative links (NOT part of verify — run it when editing docs)
+pnpm sync:openapi            # backend openapi.yaml → root + filtered public pair + regen types
+pnpm sync:openapi:check      # sha8 drift check on all 4 artifacts (needs ../InferenceAndTrain)
+npx vitest run               # tests — there is NO `test` script
+npx vitest run src/lib/transport.contract.test.ts
+pnpm verify                  # THE gate: check:tokens → typecheck → lint → vitest → sync:openapi:check
+docker compose up --build    # frontend :4173 → nginx → external backend
 ```
 
-**Async:** `async/await`; `readSSE` is `AsyncGenerator<SSEEvent>` (named `event:` surfaces; `[DONE]` filtered); poll via `useOrgQuery` `pollWhile` (C1 predicates from `src/lib/states.ts`) until terminal state, not fixed count.
+There is no `format` script and no formatter configured.
 
-**Routing:** `BrowserRouter` in `src/App.tsx` with public paths from `src/lib/publicLocale.ts` — `PUBLIC_PATHS=['/','/login','/register','/privacy','/terms','/docs']` plus `/en` variants (`/en/*` forces `en` via `LocaleGate`; URL-declared language is the hreflang/OG premise, `en/index.html` is the second HTML entry). Public-page language switch is a real navigation (`LanguageSwitch`/`PublicLink`); console language stays preference-driven. `withSuspense`+`RouteFallback` (every page element also wrapped in `RouteErrorBoundary`), `*`→in-console `NotFound` (keeps shell context). Index routes are generated from `ROUTE_MANIFEST` — add a page by adding a manifest entry + a `PAGES` key (tsc enforces the pair); detail routes (`*/:id`) stay handwritten. New API routes need no proxy work — everything under `/api` is already covered; a new page path must never collide with `/api`.
+## Code Conventions & Common Patterns
 
-**Boundaries (verifiable):**
-- Never edit `openapi.yaml`/`public/openapi.yaml`/`public/openapi.json`/`src/types/openapi.d.ts` — run `pnpm sync:openapi` (source `../InferenceAndTrain/docs/openapi.yaml` → root verbatim for types + types regen; the `public/` pair is the FILTERED public spec — `/api/v1/*` + probes only, bearerAuth-only — `/docs` fetches `openapi.json`); `pnpm sync:openapi:check` fails on drift.
-- Never hardcode `orgId` — use `useOrg().activeOrgId` + `apiFetch(...,{orgId})`, or `useOrgQuery`/`useOrgMutation` (org injection built in).
-- Never use bare `fetch` — use `apiFetch` (cookie) / `gatewayFetch` (Bearer `sk-*`).
-- Never duplicate envelope unwrapping — `apiFetch` runs the only transport transform (`src/lib/transport.ts` `peelEnvelope`, standard `{data}` layers); endpoint-specific keyed shapes/URLs live in `src/lib/resources/*` (one documented dig per endpoint). Pages never hand-unwrap (`'x' in payload`) or inline resource URLs — they compose `useOrgQuery(resource.fetcher)`.
-- Never re-declare resource state machines (unions/role sets/flows) — import from `src/lib/states.ts` (mock: type-only import; `mock/machines.ts` keeps its own 4-state advance flow).
-- Never hand-write query-key arrays — keys are `[domain, orgId, ...leaf/params]` tuples built by `*Keys` factories in `src/lib/resources/*` (contract: `OrgQueryKey` in `src/lib/queries.ts`; orgId always at index 1). Invalidate via the same factories: `qc.invalidateQueries({ queryKey: xxxKeys.all(activeOrgId) })` covers the whole domain for that org; leaf factories give narrower prefixes. Non-org keys (e.g. `systemKeys.health`) stay plain `as const` tuples on raw `useQuery`.
-- Never write raw storage-key literals — every `localStorage`/`sessionStorage` key is declared once in `src/lib/storageKeys.ts` (`SK` + `*Key` factories; `theme-init.js` duplicates `togence:theme` by necessity, CSP-forbidden from importing). Renaming a key or reshaping a value = bump `STORE_VERSION` + add a `migrateLegacyStorage()` branch. Retention split (pinned in `session.test.ts`): tenant keys (`activeOrg`, `api-key:*`, `mpu:*`) die at `teardownSession`; everything else survives account switch.
-- No re-export barrels — icons import straight from `lucide-react`, `ui/`/`blueprint/` primitives from their own file (`@/components/blueprint/BlueprintShell`); don't add directory `index.ts` re-exports.
-- Lint is `oxlint` (`pnpm lint`, `.oxlintrc.json`) — correctness fails the gate; `no-restricted-globals: fetch` statically enforces the apiFetch/gatewayFetch boundary. No formatter — `pnpm format` does not exist.
-- File-size hygiene — `max-lines` 500 (oxlint warn, issue #37). Recorded exceptions: `src/types/openapi.d.ts` (generated by `pnpm gen:types`; the generator cannot emit split modules and the file must stay committed for `sync:openapi:check`).
+**TypeScript** — `strict` + `noUncheckedIndexedAccess` + `isolatedModules`, `target ES2022`, `jsx: react-jsx`, alias `@/*` → `src/*`. Naming: components `PascalCase`, hooks `use*`, constants `SCREAMING_SNAKE`. `cn()` in `src/lib/utils.ts` is `filter(Boolean).join(' ')` — no clsx/tw-merge. Async is `async/await`; no raw callbacks chains.
 
-## UX Conventions
+**Single-owner leaves — never re-declare locally:**
 
-- **List pages:** `BlueprintShell` + `PageHeader` (`titleKey`/`descriptionKey`, count `Badge` + primary `Button` in `actions`); collapsible create panel between header and list (auto-opens on empty list).
-- **Async trio:** `ListSkeleton` while loading; `ListError` + `formatApiError(e, t('…'))` + `onRetry={refetch}` on failure; `EmptyState`/`ListEmpty` for confirmed-empty (filtered-empty uses `variant="filtered"` + `onClearFilters`).
-- **No-org branch** (`!activeOrgId`): never hand-roll it — `useOrgGuard({ titleKey, descKey })` (`src/components/OrgGuard.tsx`) and render its `node` in place of the page body until `state === 'ready'`. The guard owns the predicate and the blocked states: `error` (orgs fetch failed with nothing cached) → `ListError` + `refresh()` retry; `missing` → `EmptyState` whose action calls `openOrgPicker()` — Layout's listener opens the header picker, or the create-org form when `orgs` is empty. Any other picker handoff calls `openOrgPicker()` (same module), never a raw `CustomEvent`. Never link select-org or back-nav to `/` (public landing); back-nav goes to the entity list (`/training`, `/eval`, …).
-- **Detail pages:** breadcrumb + back link to the entity list, `DetailList` for metadata, `CopyableId` for ids, `stateBadge()`/`humanStateLabel` for state pills.
-- **Actions:** `ConfirmDialog` for irreversible/billing/permission actions; `Label` + control + hint/error line for form rows; always `Button` (never raw `<button>`), `loading` prop for submits.
+| Module | Owns |
+|---|---|
+| `src/lib/states.ts` | Wire state unions, pollable/active/terminal sets, predicates, UI flow order. Pure leaf, type-only imports (mock may `import type` and stay runtime-decoupled) |
+| `src/lib/storageKeys.ts` | Every `localStorage`/`sessionStorage` key, `STORE_VERSION` + `migrateLegacyStorage()`. Raw key literals are a lint-level bug |
+| `src/lib/nav.ts` | `ROUTE_MANIFEST` — the only hand-kept route list; `NAV_ITEMS`/`NAV_GROUPS`/`MOBILE_*` are derived |
+| `src/lib/constants.ts` | Poll intervals, upload limits; `ACTIVE_ORG_KEY` re-exports `SK.activeOrg` (registry owns the literal) |
+| `src/lib/publicLocale.ts` | `PUBLIC_PATHS` (`/`, `/login`, `/register`, `/privacy`, `/terms`, `/docs`, `/calculator`) + `/en` variants |
+| `src/lib/error-taxonomy.ts` | One home for error meaning (`classifyCode`, `explainError`), matched on the code leaf only |
+| `src/lib/unwrap.ts` | View formatting only — explicitly NOT envelope peeling |
 
-## Git Workflow & Boundaries
+**Boundaries (mechanically enforced):**
 
-- **Branch:** `master` (no `main`). Conventional commits: `feat:`, `fix:`, `chore(checkpoint):`, `style(…):` — see `git log --oneline`.
-- **Remotes:** `origin` → GitHub (`github.com/wangjingtiankl/InferenceFrontEnd`, private — `gh` works against it; issues/PRs land there); `codeup` → 阿里云 Codeup (`codeup.aliyun.com/…/IaaS/Frontend.git`).
-- **No CI workflows** (`.github/workflows` absent) — deliberate, the pre-push hook IS the CI; declared in `afa-deviations.json` (keep it — audit tooling reads it). Closest CI gate: `pnpm verify` — enforced by `.githooks/pre-push`, auto-enabled on `pnpm install` via the `prepare` script (`scripts/install-hooks.mjs`; manual equivalent: `git config core.hooksPath .githooks`).
-- **Backend boundary:** `F:/InferenceAndTrain` owns control-plane, `SaasKit` modules, and `openapi.yaml` source. Frontend owns only `F:/InferenceFrontEnd` + consumes `openapi.yaml` read-only.
-- **Docs governance:** root docs carry `last-verified`/`verified-against` frontmatter — bump both on any substantive edit (`verified-against` = HEAD at edit time). `pnpm check:docs` flags stale stamps (>20 commits behind HEAD; error under `DOC_STRICT=1`) and broken relative links; its doc set is exactly top-level `*.md` + `docs/*.md` + `mock/*.md` (non-recursive, so `docs/archive/` is reference, not gate scope). Tool/session output (`.impeccable/`, `.workbuddy/`) is gitignored and is **not** repo documentation — don't force-add it (the one tracked exception is `.impeccable/critique/ignore.md`, the hand-maintained suppression list). `docs/` decision records and integration logs are point-in-time — keep a `status:` line in frontmatter, don't treat them as living specs; retired records live in `docs/archive/` (not stamp-checked).
-- **Docs truth discipline (2026-10-13 ruling, shared across repos):** docs are agent-only prompt surface — every truth-surface doc (top-level `*.md`, living `docs/*.md` pages, `mock/README.md`) states ONLY what is true today: a fact appears once, in current form. When a fact changes, REWRITE the sentence — never keep old text behind strikethrough markup, never stack dated amendment clauses onto old text (struck text still primes wrong completions; each layer is a drift site). Provenance = a compact `(superseded YYYY-MM-DD: <ADR/issue/commit>)` marker; the change narrative lives in the decision record/issue, the old wording lives in git. Exempt by nature: point-in-time records (`status:` frontmatter — decision records, integration logs), `docs/archive/`, and generated artifacts (`openapi.yaml`, `public/openapi.*`, `src/types/openapi.d.ts` — already never-edit + `sync:openapi:check`-pinned). A real dual state ("X works until date D") states both as current reality — not preserved history. Mechanically checkable claims get pinned by a guard/test (`pnpm check:docs` covers stamps+links today), never trusted. Legacy struck blocks elsewhere: normalize on touch, never stack another layer — enforced by `pnpm check:docs`.
-- **Ignored:** `node_modules`, `dist`, `.env`, `.env.local`, `*.log` (see `.gitignore`). Never commit `.env`.
+- Never bare `fetch` — `.oxlintrc.json` sets `no-restricted-globals: fetch` to **error** (exemptions: `src/lib/api.ts`, `src/lib/report.ts`, `src/lib/presign-download.ts`, `src/pages/Docs.tsx`, `src/pages/docs/spec.ts`, `mock/`, tests).
+- Never hand-write query-key arrays — keys are `[domain, orgId, ...]` from `*Keys` factories; `orgId` at index 1. Invalidate via `xxxKeys.all(activeOrgId)`.
+- Never hand-write `?orgId=` in links/pages; never hardcode an orgId.
+- Never re-declare a state set, never duplicate envelope unwrapping, never add directory-level re-export barrels (one documented exception: `src/components/ui/list-row.tsx`).
+- Never edit `openapi.yaml`, `public/openapi.yaml`, `public/openapi.json`, `src/types/openapi.d.ts` — run `pnpm sync:openapi`; drift fails the gate.
+- File size: `max-lines: 500` (oxlint **warn**). Only recorded exception: `src/types/openapi.d.ts` (generator cannot split modules, file must stay committed).
+
+**Design tokens** (`src/index.css` → `tailwind.config.js`) — enforced by `pnpm check:tokens` against a never-increasing baseline (5 categories):
+
+| Guard | Rule |
+|---|---|
+| `bareRounded` | No bare `rounded` (DEFAULT = 10px). Use `rounded-control` (8px) / `rounded-card` (16px) / `rounded-row` (12px) / `rounded-pill`/`rounded-full` |
+| `oklch` | No hard-coded `oklch(` outside `src/index.css`; use `bg-enterprise-*` / `text-enterprise-*` / `border-enterprise-*` |
+| `tailwind` | No default palette (`zinc-*`, `emerald-*`, `red-*`, …). State colors only via `stateBadge()` / `src/components/ui/badge.tsx` |
+| `jsonStringify` | No raw JSON in JSX — use `JsonViewer` / `CopyableId` / `unwrap` helpers |
+| `hex` | No raw `#rrggbb` literals — they ignore theme remap and contrast tooling |
+
+**Routing** — every page is `lazy(...)`; `PAGES: Record<NavPath, …>` makes `tsc` fail if a manifest entry has no page. Index routes are generated from `ROUTE_MANIFEST`; detail routes (`*/:id`) stay handwritten. `withSuspense` wraps each element in `RouteErrorBoundary` OUTSIDE `Suspense` so lazy-chunk load failures are caught per route. `*` → in-console `NotFound`. Public-page language switch is real navigation (`/en/*` is the hreflang/OG premise); console language is preference-driven.
+
+**Errors** — `ApiError` (`{code,message}`, `status`, `retryAfter`) vs `GatewayApiError` (`{error:{type,code}}`), classified by `classifyErrorBody`. Display via `formatApiError(e, fallback)` (`ApiError` → `code: message`), never inline ternaries. `Retry-After` is parsed in exactly one place (`parseRetryAfter`).
+
+**UX** — list pages: `BlueprintShell` + `PageHeader` (`titleKey`/`descriptionKey`, count `Badge` + primary `Button` in `actions`) + collapsible create panel. Async trio: `ListSkeleton` → `ListError` (`formatApiError` + `onRetry={refetch}`) → `EmptyState`/`ListEmpty` (`variant="filtered"` + `onClearFilters` for filtered-empty). No-org branch is never hand-rolled — `useOrgGuard({titleKey, descKey})` + `openOrgPicker()` from `src/components/OrgGuard.tsx`. Detail pages: breadcrumb back-link to the entity list, `DetailList`, `CopyableId`. Destructive/billing/permission actions go through `ConfirmDialog`; always `Button`, never raw `<button>`.
+
+## Important Files
+
+- **Entry** — `src/main.tsx` (`installGlobalErrorReporters()` → `ErrorBoundary` → `QueryClientProvider` → `ToastProvider` → `<App/>`; CSS import order is the cascade order), `src/App.tsx` (router, gates, generated routes).
+- **Config** — `vite.config.ts` (plugins, alias, dev proxy, two HTML entries, vitest block), `tsconfig.json` + `tsconfig.node.json`, `.oxlintrc.json`, `tailwind.config.js`, `postcss.config.js`, `nginx.conf`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.token-baseline.json`, `.githooks/pre-push`.
+- **Docs** — `frontend-contract.md` (console-side wire semantics, error catalog, state machines, flow sequences; the backend copy is normative for the wire), `docs/deploy.md` (runbook, env scope, real-backend gotchas — read before editing `nginx.conf`), `docs/key-files.md` (file index), `DESIGN.md`, `mock/README.md`. ADR home is the backend repo's `docs/adr`.
+- **Env** — `VITE_API_BASE`, `VITE_MOCK`, `VITE_DEMO`, `VITE_AUTH_CLOSED`, `SOURCE_COMMIT` (build-time), plus runtime `BACKEND_UPSTREAM` / `CSP_CONNECT_SRC` for nginx. `.env` is gitignored; `.env.example` is the source.
+
+## Runtime/Tooling Preferences
+
+- **pnpm** (lockfile v9), Node ≥22 (`node:22-alpine` in `Dockerfile`; `.agent/mise.toml` pins node 22 / pnpm 11). No `packageManager`/`engines` fields — use `corepack enable`. `pnpm-workspace.yaml` holds pnpm policy only (`allowBuilds.esbuild`, `undici` override); no workspace packages. `demo/` is a standalone subproject, excluded from the root build.
+- **oxlint only** — no ESLint config, no Prettier. Correctness = error, react-strictness family = warn.
+- **No CI** — `.github/` is deliberately absent; `.githooks/pre-push` runs `pnpm verify` and IS the gate. Auto-installed by the `prepare` script; manual equivalent `git config core.hooksPath .githooks`.
+- **Docs are agent prompt surface** — root `*.md` + `docs/*.md` + `mock/*.md` carry `last-verified`/`verified-against` frontmatter (bump both on substantive edits; `verified-against` = HEAD at edit time), state only what is true today, and are checked by `pnpm check:docs` (stale stamps, broken links, struck text). Point-in-time records opt out via a `status:` frontmatter key.
+- **Backend boundary** — this repo never edits `F:/InferenceAndTrain`.
 
 ## Testing & QA
 
-`vitest 4.1.11` + `jsdom 30.0.1`; `vite.config.ts:test:{ environment:'jsdom', globals:true, include:['src/**/*.test.ts','src/**/*.test.tsx','mock/**/*.test.ts'] }` — **56 suites** match those globs, so enumerate them from the globs rather than naming files here (naming them goes stale on the next commit). Load-bearing by category: transport/envelope (`src/lib/transport.contract.test.ts`, mocks `fetch`), wire shapes vs console peelers (`mock/contract.test.ts`, harness `mock/testkit.ts`), SSE + cold-start + 429 (`mock/gateway.test.ts`), fake-clock state machines (`mock/machines.test.ts`), locale parity (`src/i18n/locale.test.ts` — also pins the two `index.html` head copies to `landing.hero.subtitle`), copy claims (`src/pages/sovereignty-claims.test.ts` — sovereignty wording must stay inside its key whitelist), landing glyph coverage (`src/pages/landing-serif-coverage.test.tsx` — zh hero 标题字形必须落在 326 字衬线子集内，解析 woff2 cmap), route/nav coverage (`src/lib/nav.test.ts`). No `test` script in `package.json` — run `npx vitest run`. No `setupFiles`, no `@testing-library/react`/`jest-dom`/`msw`, no coverage, no `e2e/`/Playwright, no `.github/workflows`.
-
-```bash
-npx vitest run                              # single run
-npx vitest run src/lib/transport.contract.test.ts
-pnpm typecheck && npx vitest run            # type + tests
-```
-
-Manual collection: `frontend-postman.json` (`{{baseUrl}}`/`{{orgId}}`/`{{apiKey}}`, 20 requests). Prime candidates for new tests: `src/lib/queries.ts` org-key/pollWhile mechanics, `src/lib/api.ts` error branching, `src/stores/auth.ts` session fallback.
+- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (`environment:'jsdom'`, `globals:true`, include `src/**/*.test.ts(x)` + `mock/**/*.test.ts`). **56 suites** match those globs (45 in `src/`, 11 in `mock/`). No `setupFiles`, no coverage, no e2e, no @testing-library, no msw.
+- **Conventions** — `describe`/`it`/`expect` only (no `test()`, no `.each`/`.skip`/`.only`); every suite imports explicitly from `vitest`. `globalThis.fetch` swaps for transport tests, `vi.mock('@/lib/api')` for hook tests, `vi.useFakeTimers` in exactly 3 files. Suites open with a `//` header naming the incident/ADR they guard.
+- **Harnesses** — `src/test/testkit.tsx` (`renderHook`, `flush`, `seedOrg`, `withQueryClient`) for React; `mock/testkit.ts` (`call`/`callAsync`, `dig`, `FakeRes`, `makeDb`/`setNow` fake clock) for mock handlers.
+- **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling); `mock/contract-{registry,auth,billing,deploy,projects,acquisition}.test.ts` (wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).
+- **Guards outside vitest** — `scripts/check-tokens.mjs` (`pnpm check:tokens`, also `prebuild`; regenerate baseline manually with `node scripts/check-tokens.mjs --update-baseline`), `scripts/check-docs.mjs` (`pnpm check:docs`), `scripts/sync-openapi.mjs --check`, `tsc --noEmit`, oxlint.
+- **Manual collection** — `frontend-postman.json` (20 requests; vars `baseUrl`/`orgId`/`apiKey`).
+- **Backend-less runs** — `VITE_MOCK="true"` serves the `/api` namespace in-process in dev and preview; demo login `test@example.com` / `Test1234!`.

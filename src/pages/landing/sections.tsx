@@ -359,11 +359,12 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
   return (
     <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
       <div className="px-4 sm:px-6">
+        {/* 无副标题：subtitle 原是 b1/b2/b3 的压缩复述（§1 规则 1）。b4 与 eyebrow 的账单→验收
+            两端不需预告，标题已把「按项目计费」说完。 */}
         <SectionHeader
           eyebrow={String(t('landing.delivery.eyebrow'))}
           index="01"
           title={String(t('landing.delivery.title'))}
-          subtitle={String(t('landing.delivery.subtitle'))}
           align="left"
           titleId="delivery-title"
         />
@@ -383,7 +384,11 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
               )
             })}
           </ul>
-          {/* 合规徽章行 — comp1（私有化许可）/ comp3（对公发票）均为既有事实；不作认证宣称 */}
+          {/* 实证位 — §1 规则 2：主张挂怀疑者能自己验证的东西。b1 的白标清单 = 控制台项目页
+              的「导出对账单」与交付清单导出，点一次即可验；它不复述 bullet，只指出处。 */}
+          <p className="mt-6 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.delivery.evidenceNote')}</p>
+          {/* 合规徽章行 — comp1（私有化许可）/ comp3（对公发票）均为既有事实；不作认证宣称。
+              b3 已不再复述发票，那条主张的落点只有徽章与 faq.a5（§1 规则 3）。 */}
           <div className="mt-8 flex flex-wrap gap-2 border-t border-enterprise-border pt-6">
             {(['comp1', 'comp3'] as const).map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5 border border-enterprise-border bg-enterprise-bg px-3 py-1 font-mono text-xs text-enterprise-muted">
