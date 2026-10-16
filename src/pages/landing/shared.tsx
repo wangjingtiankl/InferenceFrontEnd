@@ -9,10 +9,71 @@ import { SK } from '@/lib/storageKeys'
 // Hero 复制按钮与 CTA 段共用的同一条命令 —— 单一来源，避免两处漂移；
 // 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
 // host 取 openapi.yaml servers 的线上单 host。
-export const CURL_SNIPPET =
-  `curl https://togence.com/api/v1/chat/completions \\\n` +
-  `  -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \\\n` +
-  `  -d '{"model":"my-deployment","messages":[{"role":"user","content":"hi"}]}'`
+//
+// 真源是下面的 CURL_LINES（带语义色类的 token 行）：CURL_SNIPPET 由它拼出来，
+// 卡片上渲染的也是它 —— 「看到的」与「复制到的」按构造即同一串字符，不存在两处手抄漂移。
+export type CurlToken = { t: string; c?: 'cmd' | 'url' | 'flag' | 'key' | 'val' | 'punct' }
+
+export const CURL_LINES: ReadonlyArray<ReadonlyArray<CurlToken>> = [
+  [
+    { t: 'curl', c: 'cmd' },
+    { t: ' ' },
+    { t: 'https://togence.com/api/v1/chat/completions', c: 'url' },
+    { t: ' ', c: 'punct' },
+    { t: '\\', c: 'punct' },
+  ],
+  [
+    { t: '  ', c: 'punct' },
+    { t: '-H', c: 'flag' },
+    { t: ' ', c: 'punct' },
+    { t: '"', c: 'punct' },
+    { t: 'Authorization', c: 'key' },
+    { t: ': ', c: 'punct' },
+    { t: 'Bearer sk-...', c: 'val' },
+    { t: '"', c: 'punct' },
+    { t: ' ', c: 'punct' },
+    { t: '-H', c: 'flag' },
+    { t: ' ', c: 'punct' },
+    { t: '"', c: 'punct' },
+    { t: 'Content-Type', c: 'key' },
+    { t: ': ', c: 'punct' },
+    { t: 'application/json', c: 'val' },
+    { t: '"', c: 'punct' },
+    { t: ' ', c: 'punct' },
+    { t: '\\', c: 'punct' },
+  ],
+  [
+    { t: '  ', c: 'punct' },
+    { t: '-d', c: 'flag' },
+    { t: ' ', c: 'punct' },
+    { t: "'", c: 'punct' },
+    { t: '"model"', c: 'key' },
+    { t: ':', c: 'punct' },
+    { t: '"my-deployment"', c: 'val' },
+    { t: ',', c: 'punct' },
+    { t: '"messages"', c: 'key' },
+    { t: ':', c: 'punct' },
+    { t: '[', c: 'punct' },
+    { t: '{', c: 'punct' },
+    { t: '"role"', c: 'key' },
+    { t: ':', c: 'punct' },
+    { t: '"user"', c: 'val' },
+    { t: ',', c: 'punct' },
+    { t: '"content"', c: 'key' },
+    { t: ':', c: 'punct' },
+    { t: '"hi"', c: 'val' },
+    { t: '}', c: 'punct' },
+    { t: ']', c: 'punct' },
+    { t: '}', c: 'punct' },
+    { t: "'", c: 'punct' },
+  ],
+]
+
+export const CURL_SNIPPET = CURL_LINES.map((line) => line.map((tok) => tok.t).join('')).join('\n')
+
+// CTA 卡页眉的窗口题签 —— 与 CURL_LINES[0] 的 host+path 同源事实，抄错了两处都会显眼；
+// 是图纸家具（EN mono，aria-hidden 同页脚 TITLE/LEGAL 先例），不是可翻译文案。
+export const CURL_ENDPOINT_LABEL = 'POST /api/v1/chat/completions'
 
 // hover 按 DESIGN.md 高程公式给双信号：边框加深一档 + 面纸提亮一档（bg-raised）
 export const cardCls =

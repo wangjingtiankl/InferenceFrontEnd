@@ -130,11 +130,20 @@
     "rawPayload": "原始负载",
     "table": {
       "density": "密度",
-      "densityOptions": { "comfortable": "宽松", "compact": "紧凑" },
-      "densityAria": { "comfortable": "宽松密度", "compact": "紧凑密度" },
+      "densityOptions": {
+        "comfortable": "宽松",
+        "compact": "紧凑"
+      },
+      "densityAria": {
+        "comfortable": "宽松密度",
+        "compact": "紧凑密度"
+      },
       "sortBy": "按 {{column}} 排序",
       "sortCurrent": "当前{{dir}}",
-      "dir": { "asc": "升序", "desc": "降序" }
+      "dir": {
+        "asc": "升序",
+        "desc": "降序"
+      }
     }
   },
   "commandPalette": {
@@ -1895,9 +1904,6 @@
       "title2": "一行 curl 即 API。",
       "subtitle": "导入、评测、上线都在一处。权重始终是你的，随时带走。",
       "topBadge": "训练到上线一条链",
-      "demoHint": "控制台真实流程演示",
-      "copyCommand": "复制命令",
-      "copied": "✓ 已复制",
       "startUsing": "开始使用",
       "watchDemo": "观看演示",
       "projectInquiry": "接项目？钱按单算，报告即验收 →",
@@ -1906,29 +1912,7 @@
         "模型与数据只属于你",
         "兼容 OpenAI / Anthropic 接口",
         "数据按组织隔离"
-      ],
-      "demo": {
-        "specsDeploy": "Llama · 7B · 4090-24G ×1",
-        "specsTrain": "Qwen3.8-0.6B · LoRA · 1k 样本",
-        "specsEval": "my-qwen-7b · MMLU",
-        "deployLine1": "POST /v1/chat/completions",
-        "deployLine2": "model: \"my-qwen-7b\"",
-        "deployLine3": "→ 200 · 流式输出",
-        "coldLine": "→ 503 cold_start · Retry-After: 5",
-        "coldWait": "→ 正在唤醒 · {{sec}}s 后重试",
-        "trainLine1": "final loss",
-        "trainLine2": "0.82 → 0.31",
-        "trainLine3": "→ 生成模型版本 v2",
-        "evalLine1": "MMLU",
-        "evalLine2": "score 0.71",
-        "evalLine3": "→ 报告已生成",
-        "controls": {
-          "replay": "重放",
-          "pause": "暂停",
-          "play": "播放",
-          "live": "部署演示"
-        }
-      }
+      ]
     },
     "proof": {
       "eyebrow": "用例",
@@ -1993,7 +1977,8 @@
       "gpuValueBadge": "低价档",
       "versionArrow": "微调完成，自动生成新版本",
       "v2Badge": "可重新上线",
-      "v2Note": "评测报告已生成。"
+      "v2Note": "评测报告已生成。",
+      "trainLine1": "final loss"
     },
     "delivery": {
       "eyebrow": "从报价到验收",
@@ -2020,9 +2005,24 @@
       "quarterBadge": "单价最低",
       "giftNote": "首充等额送（上限 ¥50，90 天有效）；邀请好友首充，双方各得 ¥20。平台赠送，非充值余额。",
       "tierCaption": "时长档起价——24G 档 · 上下架、首次唤醒、存储都算在里面",
-      "tier": { "day": "包天", "week": "包周", "month": "包月", "quarter": "包季" },
-      "tierPrice": { "day": "¥112 起", "week": "¥612 起", "month": "¥2,434 起", "quarter": "¥6,458 起" },
-      "tierDesc": { "day": "≈ ¥112/天", "week": "≈ ¥87/天", "month": "≈ ¥81/天", "quarter": "≈ ¥72/天" },
+      "tier": {
+        "day": "包天",
+        "week": "包周",
+        "month": "包月",
+        "quarter": "包季"
+      },
+      "tierPrice": {
+        "day": "¥112 起",
+        "week": "¥612 起",
+        "month": "¥2,434 起",
+        "quarter": "¥6,458 起"
+      },
+      "tierDesc": {
+        "day": "≈ ¥112/天",
+        "week": "≈ ¥87/天",
+        "month": "≈ ¥81/天",
+        "quarter": "≈ ¥72/天"
+      },
       "tierNote": "更高档位价上浮 · 期内一直可用 · 到期前可续",
       "certaintyNote": "下单即锁价 · 期内不随上游调价",
       "perUse": {
@@ -2033,9 +2033,18 @@
           "desc": "挑个模型、挂上数据集，提交前先免费估价（±15%），确认了再跑。",
           "specTitle": "预估卡要填的项",
           "spec": [
-            { "k": "配置", "v": "模型规模 · 调优方式 · GPU 类型与数量" },
-            { "k": "数据", "v": "数据集行数 · 训练轮次" },
-            { "k": "输出", "v": "一个预估额，可展开「预估明细」" }
+            {
+              "k": "配置",
+              "v": "模型规模 · 调优方式 · GPU 类型与数量"
+            },
+            {
+              "k": "数据",
+              "v": "数据集行数 · 训练轮次"
+            },
+            {
+              "k": "输出",
+              "v": "一个预估额，可展开「预估明细」"
+            }
           ],
           "note": "先充值，用完即停"
         },
@@ -2046,10 +2055,22 @@
           "desc": "新旧两个版本跑同一批题，跑完收一次钱。",
           "specTitle": "一次评测带的字段",
           "spec": [
-            { "k": "输入", "v": "候选与基座版本 · 同一份 jsonl 数据集" },
-            { "k": "打分", "v": "精确匹配 / 包含匹配 / LLM 评审" },
-            { "k": "报告", "v": "逐例与汇总对比，可导出" },
-            { "k": "账单", "v": "运行 · GPU 类型 · GPU 秒 · 费用" }
+            {
+              "k": "输入",
+              "v": "候选与基座版本 · 同一份 jsonl 数据集"
+            },
+            {
+              "k": "打分",
+              "v": "精确匹配 / 包含匹配 / LLM 评审"
+            },
+            {
+              "k": "报告",
+              "v": "逐例与汇总对比，可导出"
+            },
+            {
+              "k": "账单",
+              "v": "运行 · GPU 类型 · GPU 秒 · 费用"
+            }
           ],
           "note": "同样从预付余额扣 · 中断的那次按已完成的部分计费"
         },
@@ -2058,7 +2079,11 @@
       "pricingTitle": "价格",
       "title": "花之前，先看到价格。",
       "subtitle": "三种花法：包一个独占服务、按作业训、按次评。",
-      "calcHook": { "caption": "示例账 · 同样在你的浏览器里现算", "inputs": "7–13B · 日均 2M tokens · 峰值 8 并发", "cta": "打开算账计算器" }
+      "calcHook": {
+        "caption": "示例账 · 同样在你的浏览器里现算",
+        "inputs": "7–13B · 日均 2M tokens · 峰值 8 并发",
+        "cta": "打开算账计算器"
+      }
     },
     "referral": {
       "title": "邀请奖励",
@@ -2097,7 +2122,9 @@
       "subtitle": "注册后从一次训练或一次评测开始，不必先包服务；项目制微信聊。",
       "startUsing": "开始使用",
       "bookDemo": "微信咨询项目",
-      "streamReply": "服务已上线，逐字返回。开始提问吧。"
+      "streamReply": "服务已上线，逐字返回。开始提问吧。",
+      "copyCommand": "复制命令",
+      "copied": "✓ 已复制"
     },
     "contact": {
       "title": "微信咨询",
@@ -2141,6 +2168,12 @@
       "cellAM": "无交付物",
       "cellAS": "效果自行验证",
       "cellAT": "评测报告即验收件，直接给客户"
+    },
+    "ticker": {
+      "controls": {
+        "play": "播放",
+        "pause": "暂停"
+      }
     }
   },
   "state": {

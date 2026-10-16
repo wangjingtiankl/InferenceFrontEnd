@@ -39,8 +39,8 @@ export const GPU_TIERS = [
   { id: '4090-24G', bar: 20, valuePick: true },
 ] as const
 
-// Bento 大瓦片 B「训练完就是新版本」— 版本差异数字与 hero 演示同源
-// （landing.hero.demo.trainLine2 的 0.82 → 0.31），不另造指标。
+// Bento 大瓦片 B「训练完就是新版本」— 版本差异数字是训练损失的示意（不是实测指标）。
+// hero 演示只演部署冷启动一轮，训练/评测轮已从首屏撤走，这两个数不再与任何 i18n key 同源。
 export const VERSION_ROWS = [
   { label: 'v1.0', loss: '0.82', current: false },
   { label: 'v2.0', loss: '0.31', current: true },

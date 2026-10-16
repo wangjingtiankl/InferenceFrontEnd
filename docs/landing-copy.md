@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-14
-verified-against: 2b8b00539be163b8deae112cba26de064f001ddb
+last-verified: 2026-10-15
+verified-against: b0eed70f2e538296c1688a3af772b6b2d1489ef8
 ---
 
 # Landing copy policy
@@ -23,7 +23,7 @@ verified-against: 2b8b00539be163b8deae112cba26de064f001ddb
 9. **落地页写给买方，不写给运维**（2026-10-14）：每一句都要能被没打开过终端的人读懂。判据是**解码步**——`专属端点期内常驻保温` 有一层解码，`闲置后第一次调用要多等几秒` 没有。运营者已经在控制台里，`/docs` 与 `/calculator` 里每个名词都在；落地页是买方读的那一份。
    - **术语在证据处存活，在推销处删掉**。分界线：术语是**物件**（可运行的命令、可核的数字、mock 的控制台字段）就保留；术语是**推销措辞**（专属端点 / 包时全含 / 控制面与数据面 / 预付余额 / 冷启动 / 底座模型 / Pin）就换成白话。
    - **不做双语两行**。不做「白话 + 技术口径：」的第二行——那是最容易两头下注的写法，两边都不读。
-   - **例外三处，不得动**：`CURL_SNIPPET` 与 hero 演示行（`POST /v1/chat/completions`、`503 cold_start`——标题承诺了 curl，动它就是毁承诺）；`faq.a3` 的精确上限（13 家族 / 180B / ≤14B，怀疑者的入场券）；`perUse.spec` 的字段名（那是控制台预估卡的 mock，改白话就是撒谎）。
+   - **例外三处，不得动**：`CURL_SNIPPET`（`src/pages/landing/shared.tsx`，真源是 `CURL_LINES` token 行，卡片渲染与复制按钮同源于此构造，标题承诺了 curl，动它就是毁承诺）；`faq.a3` 的精确上限（13 家族 / 180B / ≤14B，怀疑者的入场券）；`perUse.spec` 的字段名（那是控制台预估卡的 mock，改白话就是撒谎）。
    - **保留的英文产品名**：`curl`、`base_url`、`jsonl`、`LoRA`、`QLoRA`、`MMLU`、`vLLM`、`base_url` —— 中文工程师本来就读这些。
    - 这条规则不适用于控制台与法务页：那是运维面，术语是该留的。
 10. **能两字就不写三字**（2026-10-14，「less is more」原则）：判据是**去掉一个字就少一层信息吗**——不留就删。
@@ -37,7 +37,7 @@ verified-against: 2b8b00539be163b8deae112cba26de064f001ddb
 
 | 段 | 唯一主张 | 实证 |
 |---|---|---|
-| hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 演示卡 + `CURL_SNIPPET`；首屏起价行 `hero.priceFrom`（24G 档包天 ¥112 起 / 包月 ¥2,434 起，与 `pricing.tierPrice` 同一口径，价格真源 `src/lib/reservedPackages.ts`） |
+| hero | 粘贴 ModelScope 链接导入 → 得到 API（一行 curl） | 首屏右栏是**纯装饰**（`src/pages/landing/IsoRack.tsx`）：一排机柜加中间架高的 ToR 的等距线稿，iso-glow 语汇 —— 发丝线稿 + 唯一强调色（靛）只给活着的东西；图形本体是构建期生成物 `src/pages/landing/iso-rack.svg`（由 `iso-gpu/emit-hero.py` 从 iso-glow 候选表生成，勿手改），类名已改写到 landing 的 `iso-*` 词汇，颜色/辉光/动效全在 `src/styles/late.css` 的 hero 线稿段。活着的部分：风扇在转、盘位与端口指示灯在滚、ToR 小屏色块缓慢起伏、链路灯常亮/活动灯闪，两根数据线（一根粗护套自左侧进、一根细护套向右出）。`aria-hidden`、无交互、无文案、恒为运转中（有意偏离 iso-glow 原版的可点击交互：首屏不做成玩具），只在 lg+ 出现。不承载任何实证；curl 实证归 `#cta` 卡的 `CURL_LINES`/`CURL_SNIPPET`；首屏起价行 `hero.priceFrom`（24G 档包天 ¥112 起 / 包月 ¥2,434 起，与 `pricing.tierPrice` 同一口径，价格真源 `src/lib/reservedPackages.ts`） |
 | hero 徽章 | 兼容 OpenAI / Anthropic · 数据按组织隔离 · 模型与数据归属你（实际徽章就是 hero NOTES 那 3 项 = `landing.hero.authBadges` 数组全长） | `/v1/messages` 在 openapi 里；「粘贴 ModelScope 链接导入」另有 2 个存活位：`how.s1Desc`（流程步骤）与 `faq.a7`（条款位），全页以此为限。**2026-10-12 改写（gh #198）**：两位的「训练前先 Pin 到存储」措辞去掉——未钉存的 hub 底座现在也能训练（后端给了训练腿同源的 hub 拉取腿），改为「链接即可部署与训练」；Pin 仍是可选动作（字节入桶）。依据：后端 `docs/adr/0026` 的「Training Hub Leg」补记 + `docs/api-contract.md §8.6`；`training-lifecycle.BASE_VERSION_NOT_STAGED` 已从错误码表删除 |
 | 公告栏（兜底文案） | 首充等额赠送（上限 ¥50）——公告板有置顶条目时此句不渲染（`GET /announcements` 动态内容优先，见 frontend-contract.md §17） | §3 |
 | features | 一条链跑完：识别 → 选卡 → 版本 → 接口 → 缓存 → 可覆盖 | 两大瓦片 = 标注 Simulated 的示意图（`landing.bento.demoNote`：卡型相对成本条 / v1→v2 差异，待补实测数字）；四小瓦片 = `strips.tsx` 切片证物；段副标题已删（不再逐条复读） |
@@ -103,7 +103,7 @@ verified-against: 2b8b00539be163b8deae112cba26de064f001ddb
 - **大瓦片素材（2026-10-10 决定）**：bento 两大瓦片保持**示意图 + `landing.bento.demoNote`「Simulated」标注**。曾评估用真实控制台截图替换（mock 下 8 张 1120×700@2x、中文/英文 × 亮/暗），因取景裁切与叙事匹配不达标被否——素材维持示意形态，`public/shots/` 不存在；如再启动，素材必须无半截文本/被裁边框，且与瓦片主张一一对应。
 - **合规徽章行**：`landing.delivery.comp*` 只挂既有能力（私有化许可 / 对公发票）。**等保（MLPS 三级）不出现**——未做认证，2026-10-10 决定删除占位徽章；任何合规主张进页面前先有资质文件。
 - **2026-10-11 回滚三项（左右截图对照后裁决）**：① hero 恢复原状——CTA 回到三动作（注册主按钮 + 「观看演示」+ 「接项目？微信咨询」文字链），「观看演示」重新打开 `DemoVideoModal`（页脚 Resources 入口同时在），彗星纹理层 `StreamAmbience` 与 `late.css` 的 `.stream-*` 一并恢复；副标题今日为「导入、评测、上线都在一处——权重始终是你的。」（2026-10-14 把 ≤14B/180B 上限从首屏移进 `faq.a3`）；② how 撤销回程闭环线与 `landing.how.loopNote`，步骤角标 01–04 恢复；③ pricing 撤销「卡带宽×时长」价目表（`landing.pricing.table*` 删除）与 `tierNote` 句读改写。**仍保留**：等保徽章不出现、compare 闲置+运维合并行、用例示例输入/输出与起价行、features 段副标题删除与瓦片/水印卡号删除（节号 × 卡号择一）。
-- `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。host 取线上单 host，且**路径必须带 `/api` 前缀**（`https://togence.com/api/v1/chat/completions`——裸 `/v1/*` 命中控制台 SPA `file_server`，POST 返 405，复制出的命令不可运行）；`model` 是**部署名**而非模型 id。`public/brand/og-card{,-en}.html` 与两份 `index.html` 的 `og:image:alt` 逐字镜像此命令，改 host 必须五处同改并重出 OG 卡（`public/og-card{,-en}.png`）。
+- `CURL_SNIPPET`：hero 复制按钮与 CTA 段共用的单一来源。**真源是 `CURL_LINES`**（带语义色类的 token 行），`CURL_SNIPPET` 由它拼出、CTA 卡的高亮渲染也读它——所以「卡上看到的」与「复制到的」按构造即同一串字符，改命令只改 `CURL_LINES` 一处。host 取线上单 host，且**路径必须带 `/api` 前缀**（`https://togence.com/api/v1/chat/completions`——裸 `/v1/*` 命中控制台 SPA `file_server`，POST 返 405，复制出的命令不可运行）；`model` 是**部署名**而非模型 id。`public/brand/og-card{,-en}.html` 与两份 `index.html` 的 `og:image:alt` 逐字镜像此命令，改 host 必须五处同改并重出 OG 卡（`public/og-card{,-en}.png`）。
 - **网页 head 是副标题的第二份拷贝**：`index.html` / `en/index.html` 的 `meta description` 与 `og:description` 逐字等于对应语言的 `landing.hero.subtitle`——改副标题必须同步这两处，否则搜索摘要与分享卡仍带旧口径；这一条由 `src/i18n/locale.test.ts` 逐字比对钉住（四处 meta 任一漂移即红），不再靠人记。OG 卡 `public/brand/og-card{,-en}.html`（→ `public/og-card{,-en}.png`）只镜像 hero title1/title2 + curl 命令，副标题不在其中（只有改标题/curl 才需重出卡）。
 - **zh 首屏大标题走衬线，其余标题不走**：`Noto Serif SC` 只有 326 字子集（完整字体 15MB/weight，装不起）。落地页 zh 标题共 133 个汉字，其中 **47 个不在子集内**，整段放开会让浏览器逐字回退成衬线×黑体混排（一节标题里一半宋体一半雅黑）。所以 `src/index.css` 的例外只覆盖 `:lang(zh) .landing-shell h1` —— hero 的字形逐个核过、全在子集内；h2/h3 与 `.font-serif` 继续走 sans 回落。改 `landing.hero.title1/title2` 即会红：`src/pages/landing-serif-coverage.test.tsx` 从 `public/fonts/noto-serif-sc-subset.woff2` 的 cmap 直接比字形（node 自带 brotli，无新依赖）。想让节标题也上衬线 = 先重出子集，不是先放开 CSS。分享卡（`public/brand/og-card.html` / `og-card-en.html`）不跟这个例外——两张卡的标题都留黑体自托管栈，PNG 与页面 hero 标题不同族是刻意分工（1200×630 预览里黑体起笔更稳），不是待修的漂移。
 - hero 指标位（曾为 `landing.hero.metrics.deploy10x`「Repeat deploys in seconds」）已随 `efdca2d`（2026-10-01）删除，现无裸指标 claim；证明段见上「证明位 → 用例位」。

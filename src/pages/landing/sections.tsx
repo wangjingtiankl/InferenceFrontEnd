@@ -234,7 +234,7 @@ export function FeaturesSection() {
                 <div className={`rounded-control border p-3 ${v.current ? 'border-enterprise-indigo bg-enterprise-indigo/10' : 'border-enterprise-border'}`}>
                   <div className="flex items-center justify-between font-mono text-xs">
                     <span className={v.current ? 'font-semibold text-enterprise-text' : 'text-enterprise-muted'}>{v.label}</span>
-                    <span className={v.current ? 'text-enterprise-text' : 'text-enterprise-subtle'}>{t('landing.hero.demo.trainLine1')} {v.loss}</span>
+                    <span className={v.current ? 'text-enterprise-text' : 'text-enterprise-subtle'}>{t('landing.bento.trainLine1')} {v.loss}</span>
                   </div>
                   {v.current ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2">

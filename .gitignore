@@ -10,6 +10,7 @@ dist
 # Exception kept tracked on purpose: critique/ignore.md is the hand-maintained suppression list.
 .impeccable/
 .workbuddy/
+iso-gpu/
 .scratch/
 .codegraph/
 *.tsbuildinfo

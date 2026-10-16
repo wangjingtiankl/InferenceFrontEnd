@@ -130,11 +130,20 @@
     "rawPayload": "Raw payload",
     "table": {
       "density": "Density",
-      "densityOptions": { "comfortable": "Comfortable", "compact": "Compact" },
-      "densityAria": { "comfortable": "Comfortable density", "compact": "Compact density" },
+      "densityOptions": {
+        "comfortable": "Comfortable",
+        "compact": "Compact"
+      },
+      "densityAria": {
+        "comfortable": "Comfortable density",
+        "compact": "Compact density"
+      },
       "sortBy": "Sort by {{column}}",
       "sortCurrent": "currently {{dir}}",
-      "dir": { "asc": "ascending", "desc": "descending" }
+      "dir": {
+        "asc": "ascending",
+        "desc": "descending"
+      }
     }
   },
   "commandPalette": {
@@ -1895,9 +1904,6 @@
       "title2": "one curl to API.",
       "subtitle": "Import, evaluate and ship from one place. Your weights stay yours, and you can take them with you.",
       "topBadge": "Train-to-serve in one loop",
-      "demoHint": "Live console walkthrough",
-      "copyCommand": "Copy command",
-      "copied": "✓ Copied",
       "startUsing": "Get started",
       "watchDemo": "Watch demo",
       "projectInquiry": "Have a project? One bill per job, and the report is the acceptance →",
@@ -1906,29 +1912,7 @@
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
         "Data siloed per organization"
-      ],
-      "demo": {
-        "specsDeploy": "Llama · 7B · 4090-24G ×1",
-        "specsTrain": "Qwen3.8-0.6B · LoRA · 1k samples",
-        "specsEval": "my-qwen-7b · MMLU",
-        "deployLine1": "POST /v1/chat/completions",
-        "deployLine2": "model: \"my-qwen-7b\"",
-        "deployLine3": "→ 200 · streamed",
-        "coldLine": "→ 503 cold_start · Retry-After: 5",
-        "coldWait": "→ waking · retry in {{sec}}s",
-        "trainLine1": "final loss",
-        "trainLine2": "0.82 → 0.31",
-        "trainLine3": "→ new model version v2",
-        "evalLine1": "MMLU",
-        "evalLine2": "score 0.71",
-        "evalLine3": "→ report generated",
-        "controls": {
-          "replay": "Replay",
-          "pause": "Pause",
-          "play": "Play",
-          "live": "Deploy demo"
-        }
-      }
+      ]
     },
     "proof": {
       "eyebrow": "Use cases",
@@ -1993,7 +1977,8 @@
       "gpuValueBadge": "Value band",
       "versionArrow": "Fine-tune done — a new version appears",
       "v2Badge": "Redeploy ready",
-      "v2Note": "Eval report generated."
+      "v2Note": "Eval report generated.",
+      "trainLine1": "final loss"
     },
     "delivery": {
       "eyebrow": "From quote to acceptance",
@@ -2020,9 +2005,24 @@
       "quarterBadge": "Lowest unit rate",
       "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days); invite a friend and you each get ¥20. Platform credit, not paid balance.",
       "tierCaption": "Duration tiers — 24G-band from-prices · staging, first wake-up & storage included",
-      "tier": { "day": "Day", "week": "Week", "month": "Month", "quarter": "Quarter" },
-      "tierPrice": { "day": "From ¥112", "week": "From ¥612", "month": "From ¥2,434", "quarter": "From ¥6,458" },
-      "tierDesc": { "day": "≈ ¥112/day", "week": "≈ ¥87/day", "month": "≈ ¥81/day", "quarter": "≈ ¥72/day" },
+      "tier": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter"
+      },
+      "tierPrice": {
+        "day": "From ¥112",
+        "week": "From ¥612",
+        "month": "From ¥2,434",
+        "quarter": "From ¥6,458"
+      },
+      "tierDesc": {
+        "day": "≈ ¥112/day",
+        "week": "≈ ¥87/day",
+        "month": "≈ ¥81/day",
+        "quarter": "≈ ¥72/day"
+      },
       "tierNote": "Higher bands price up · stays available for the term · renew before expiry",
       "certaintyNote": "Locked at order time · upstream re-pricing does not move them mid-term",
       "perUse": {
@@ -2033,9 +2033,18 @@
           "desc": "Pick a model, attach a dataset — preview the bill free before you submit (usually within ±15%).",
           "specTitle": "What the preview asks for",
           "spec": [
-            { "k": "Config", "v": "model size · method · GPU type & count" },
-            { "k": "Volume", "v": "dataset rows · epochs" },
-            { "k": "Output", "v": "one estimate, plus an expandable breakdown" }
+            {
+              "k": "Config",
+              "v": "model size · method · GPU type & count"
+            },
+            {
+              "k": "Volume",
+              "v": "dataset rows · epochs"
+            },
+            {
+              "k": "Output",
+              "v": "one estimate, plus an expandable breakdown"
+            }
           ],
           "note": "Top up first · stops when the balance runs out"
         },
@@ -2046,10 +2055,22 @@
           "desc": "New and old versions run the same question set; one charge when it finishes.",
           "specTitle": "What one run carries",
           "spec": [
-            { "k": "Inputs", "v": "candidate & base version · one jsonl dataset" },
-            { "k": "Scoring", "v": "exact match / contains / LLM judge" },
-            { "k": "Report", "v": "per-example plus summary, exportable" },
-            { "k": "Bill", "v": "run · GPU · GPU seconds · cost" }
+            {
+              "k": "Inputs",
+              "v": "candidate & base version · one jsonl dataset"
+            },
+            {
+              "k": "Scoring",
+              "v": "exact match / contains / LLM judge"
+            },
+            {
+              "k": "Report",
+              "v": "per-example plus summary, exportable"
+            },
+            {
+              "k": "Bill",
+              "v": "run · GPU · GPU seconds · cost"
+            }
           ],
           "note": "Same prepaid balance · a stopped run bills the part it finished"
         },
@@ -2058,7 +2079,11 @@
       "pricingTitle": "Pricing",
       "title": "Know the cost before you pay.",
       "subtitle": "Three ways to spend: reserve a dedicated service, train per job, eval per run.",
-      "calcHook": { "caption": "An example bill — also computed in your browser", "inputs": "7–13B · 2M tokens/day · 8 peak streams", "cta": "Open the cost calculator" }
+      "calcHook": {
+        "caption": "An example bill — also computed in your browser",
+        "inputs": "7–13B · 2M tokens/day · 8 peak streams",
+        "cta": "Open the cost calculator"
+      }
     },
     "referral": {
       "title": "Referral credit",
@@ -2097,7 +2122,9 @@
       "subtitle": "Sign up and start from one training job or one eval — nothing to reserve first; project work, chat on WeChat.",
       "startUsing": "Get started",
       "bookDemo": "WeChat: project inquiry",
-      "streamReply": "Service is live, streaming back. Start asking."
+      "streamReply": "Service is live, streaming back. Start asking.",
+      "copyCommand": "Copy command",
+      "copied": "✓ Copied"
     },
     "contact": {
       "title": "WeChat inquiry",
@@ -2141,6 +2168,12 @@
       "cellAM": "No deliverables",
       "cellAS": "Results verified on your own",
       "cellAT": "The eval report is the acceptance — hand it to your client"
+    },
+    "ticker": {
+      "controls": {
+        "play": "Play",
+        "pause": "Pause"
+      }
     }
   },
   "state": {

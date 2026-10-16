@@ -181,15 +181,16 @@ export function CtaStream({ reply }: { reply: string }) {
     }
   }, [reply, prefersReduced])
   return (
-    <div className="border-t border-enterprise-border px-4 py-3 font-mono text-xs" aria-hidden="true">
-      <div className="flex items-center gap-2 text-enterprise-subtle">
+    <div className="border-t border-enterprise-border px-4 py-3" aria-hidden="true">
+      <div className="flex items-center gap-2 font-mono text-xs text-enterprise-subtle">
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${streaming ? 'bg-enterprise-success landing-status-pulse' : 'bg-enterprise-subtle'}`} />
         <span>200 · text/event-stream</span>
         <span className="ml-auto tabular-nums">{streaming ? `${38 + (chars % 17)} tok/s` : 'done'}</span>
       </div>
-      <p className="mt-2 min-h-[1.5rem] leading-6 text-enterprise-text">
+      <p className="mt-2 min-h-[1.5rem] text-sm leading-6 text-enterprise-text">
         {reply.slice(0, chars)}
-        <span aria-hidden="true" className={`ml-0.5 inline-block ${streaming ? 'landing-cursor text-enterprise-indigo' : 'text-enterprise-subtle'}`}>▌</span>
+        {/* 光标只在真在流的时候挂 —— done 之后那截灰块是「终端还开着」的错觉，与读数自相矛盾 */}
+        {streaming ? <span aria-hidden="true" className="landing-cursor ml-0.5 inline-block text-enterprise-indigo">▌</span> : null}
       </p>
     </div>
   )

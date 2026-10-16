@@ -41,7 +41,7 @@ export function TickerTape({ items }: { items: string[] }) {
         className="absolute right-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center border border-enterprise-border bg-enterprise-surface text-enterprise-subtle hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:hidden md:flex"
       >
         {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
-        <span className="sr-only">{paused ? t('landing.hero.demo.controls.play') : t('landing.hero.demo.controls.pause')}</span>
+        <span className="sr-only">{paused ? t('landing.ticker.controls.play') : t('landing.ticker.controls.pause')}</span>
       </button>
     </div>
   )
