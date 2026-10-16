@@ -1385,7 +1385,7 @@ paths:
     post:
       tags: [Sizing]
       # ADR-0036: one rate per capability band in card-hours (24G ¥2.6 | 48G ¥5.5
-      # | 80G ¥18 | 80G-H ¥33) — no platform fee and no per-plan pricing basis.
+      # | 80G ¥18 | 80G-H ¥33 | 96G ¥18) — no platform fee and no per-plan pricing basis.
       # This estimate is the metered charge only.
       # ADR-0041 (2026-10-10): that rate is the INTERNAL cost ledger — the route
       # returns monthly totals + billed hours and never the rate itself; the
@@ -1435,7 +1435,7 @@ paths:
                       gpuUsageCnyPerMonth: { type: number, description: "Billed card-hours × the deployment band's internal card-hour rate (ADR-0041 cost ledger; CNY/month)" }
                       monthlyTotalCny: { type: number, description: "Equals gpuUsageCnyPerMonth — nothing is added: no platform fee and no subscription charge (ADR-0036)" }
                       billedGpuHoursPerMonth: { type: number, description: "Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included" }
-                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H, ADR-0036)" }, gpuCount: { type: integer } } }
+                      deployment: { type: object, properties: { gpuType: { type: string, description: "Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H | 96G, ADR-0036)" }, gpuCount: { type: integer } } }
                       breakdown: { type: object, properties: { billedGpuSecondsPerMonth: { type: number, description: "Chargeable seconds per month — the runtime `ready` → release window" }, coldStartGpuSecondsPerMonth: { type: number, description: "Bring-up seconds per month: measured and reported, never charged (ADR-0036 decision 3)" } } }
                       assumptions: { type: array, items: { type: string } }
                       warnings: { type: array, items: { type: string } }
@@ -1528,7 +1528,7 @@ paths:
         (issue 11 item 3). Declared before /api/deployments/{deploymentId}.
       parameters:
         - { $ref: "#/components/parameters/OrgIdQuery" }
-        - { name: gpuType, in: query, schema: { type: string }, description: "A band key (24G|48G|80G|80G-H) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list." }
+        - { name: gpuType, in: query, schema: { type: string }, description: "A band key (24G|48G|80G|80G-H|96G) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list." }
         - { name: gpuCount, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }, description: "Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs)." }
       responses:
         "200":

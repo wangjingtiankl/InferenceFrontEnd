@@ -2156,7 +2156,7 @@ export interface paths {
                                 /** @description Billed card-hours/month (1 card-hour = 1 GPU-hour): the runtime `ready` → release window, idle inside that window included */
                                 billedGpuHoursPerMonth?: number;
                                 deployment?: {
-                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H, ADR-0036) */
+                                    /** @description Catalog GPU type the estimate sized; resolves to one published capability band (24G | 48G | 80G | 80G-H | 96G, ADR-0036) */
                                     gpuType?: string;
                                     gpuCount?: number;
                                 };
@@ -2561,7 +2561,7 @@ export interface paths {
                 query: {
                     /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
                     orgId: components["parameters"]["OrgIdQuery"];
-                    /** @description A band key (24G|48G|80G|80G-H) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list. */
+                    /** @description A band key (24G|48G|80G|80G-H|96G) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list. */
                     gpuType?: string;
                     /** @description Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs). */
                     gpuCount?: number;
