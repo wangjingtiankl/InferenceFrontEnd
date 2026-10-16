@@ -262,7 +262,6 @@
       "modelDesc": "第一步 — 从 ModelScope 导入底座模型",
       "modelReady": "已就绪",
       "modelAwaitingUpload": "待添加版本",
-      "modelAwaitingPin": "权重待 Pin",
       "modelNoUsable": "暂无可用版本",
       "dataPrepTitle": "数据准备",
       "dataPrepDesc": "上传你的客服对话，模型才会懂你的业务",
@@ -463,13 +462,7 @@
       "deploy": "部署",
       "validatingWithSeconds": "检查中 · {{seconds}}秒",
       "hub": {
-        "badge": "Hub",
-        "pinned": "已 Pin 至存储",
-        "pin": "Pin 到存储",
-        "pinPending": "正在 Pin — 大文件可能需要几分钟",
-        "pinSuccessTitle": "已 Pin 至存储",
-        "pinSuccessDesc": "新入库 {{files}} 个文件 · {{bytes}} 字节",
-        "pinFailed": "Pin 失败"
+        "badge": "Hub"
       },
       "retrieve": {
         "button": "取回",

@@ -97,8 +97,9 @@ export function seedRegistry(ctx: SeedCtx): void {
     updatedAt: iso(t0 + 3 * 864e5),
   })
 
-  // Hub-sourced model (ADR-0026) — one version already pinned to storage, one still
-  // hub-referenced, so both ModelDetail hub states (badge/pin CTA vs pinned) render.
+  // Hub-sourced model (ADR-0026) — one legacy staged version, one hub-referenced
+  // (ADR-0051: weights stay on the hub; the unstaged row also proves gh #198 —
+  // an unstaged hub base trains without any staging step).
   db.models.push({
     id: 'mdl_hubqwen00000000000000',
     orgId: 'org_acme000000000000000000',

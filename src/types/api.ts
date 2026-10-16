@@ -64,7 +64,7 @@ export type ModelVersion = {
   source?: 'upload' | 'hub'
   /** Hub identity for source='hub': `{repoId}@{revision}`; null/absent otherwise. */
   hubRef?: string | null
-  /** Non-null = weight bytes fully staged in object storage ("pinned"); hub-sourced weights stay on the hub until then. */
+  /** Legacy ADR-0026 field, always null since ADR-0051 retired pin-to-storage — hub weights stay hub-referenced, never staged. Kept because the wire still carries it. */
   stagedAt?: string | null
   createdAt: string
   updatedAt: string
@@ -180,7 +180,8 @@ export type EvalRun = {
   updatedAt: string
 }
 
-// Hub import (ADR-0026) — POST /hub-import/models + POST /hub-import/versions/:versionId/pin.
+// Hub import (ADR-0026) — POST /hub-import/models is the module's only route
+// since ADR-0051 retired pin-to-storage (weights stay hub-referenced).
 // Multi-part payloads the generic peeler would collapse to their lone 'model'/'version'
 // singleton — see src/lib/resources/hubImport.ts for the documented resource-owned peel.
 // Hand-refined: generated HubImportResult marks every field optional; the import
@@ -189,14 +190,6 @@ export type EvalRun = {
 export type HubImportResult = Omit<Required<components['schemas']['HubImportResult']>, 'version' | 'detection'> & {
   version: ModelVersion
   detection: DetectionResult
-}
-
-// Hand-refined: the spec's inline pin response marks every field optional —
-// the console dereferences them (res.version.id in hubImport).
-type GenHubPinResult = paths['/api/hub-import/versions/{versionId}/pin']['post']['responses'][200]['content']['application/json']
-export type HubPinResult = Omit<Required<GenHubPinResult>, 'newlyStaged' | 'version'> & {
-  newlyStaged: { files: number; bytes: number }
-  version: ModelVersion
 }
 
 // ---------------------------------------------------------------------------

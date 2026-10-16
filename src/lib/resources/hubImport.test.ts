@@ -1,8 +1,8 @@
 // Hub-import resource fetchers — URL/method/body wire contract + the resource-owned
 // dig over the multi-part payloads (the envelope peel alone keeps every sibling).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { importFromHub, pinVersion } from '@/lib/resources/hubImport'
-import type { HubImportResult, HubPinResult } from '@/types/api'
+import { importFromHub } from '@/lib/resources/hubImport'
+import type { HubImportResult } from '@/types/api'
 
 function mockFetchJson(json: unknown) {
   return vi.fn().mockResolvedValue({
@@ -66,21 +66,5 @@ describe('resources/hubImport — wire paths + resource-owned peel', () => {
     globalThis.fetch = f as unknown as typeof fetch
     await importFromHub('org1', { source: 'Qwen/Qwen3.8-0.6B-Instruct' })
     expect(JSON.parse(String((f.mock.calls[0]![1] as RequestInit).body))).toEqual({ source: 'Qwen/Qwen3.8-0.6B-Instruct' })
-  })
-
-  it('pinVersion POSTs /hub-import/versions/:versionId/pin?orgId=… and returns the pin shape', async () => {
-    const payload = {
-      success: true,
-      data: { alreadyPinned: false, newlyStaged: { files: 2, bytes: 988_000_000 }, version: { id: 'ver1', stagedAt: 'now' }, durationMs: 5 },
-    }
-    const f = mockFetchJson(payload)
-    globalThis.fetch = f as unknown as typeof fetch
-    const res: HubPinResult = await pinVersion('org1', 'ver1')
-    expect(f.mock.calls[0]![0]).toBe('/api/hub-import/versions/ver1/pin?orgId=org1')
-    expect((f.mock.calls[0]![1] as RequestInit).method).toBe('POST')
-    expect(res.alreadyPinned).toBe(false)
-    expect(res.newlyStaged.files).toBe(2)
-    expect(res.newlyStaged.bytes).toBe(988_000_000)
-    expect(res.version.stagedAt).toBe('now')
   })
 })

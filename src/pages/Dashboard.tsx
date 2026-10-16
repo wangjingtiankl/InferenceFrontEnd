@@ -45,9 +45,8 @@ export function Dashboard() {
   )
 
   const activeOrgId = useOrg((s) => s.activeOrgId)
-  // 「权重已入平台存储」只落在 ModelVersion 上（hub 版本 stagedAt=null 即权重仍在 hub，
-  // 与后端 409 VERSION_NOT_STAGED 判定同款谓词）——模型列表行没有版本字段，
-  // 只能对已有版本的模型逐个读 versions（≤ 列表上限 20，与详情页共享缓存）。
+  // 版本就绪 = lifecycleState==='available'（ADR-0051：hub 权重常驻 hub，没有 Pin 中间态）——
+  // 模型列表行没有版本字段，只能对已有版本的模型逐个读 versions（≤ 列表上限 20，与详情页共享缓存）。
   const versionedModels = (modelsQ.data?.models ?? []).filter((m) => m.defaultVersionId != null)
   const versionChecks = useQueries({
     queries: versionedModels.map((m) => ({

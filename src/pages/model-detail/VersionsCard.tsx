@@ -1,10 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { useOrg } from '@/stores/org'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { formatApiError } from '@/lib/api'
-import { useOrgMutation } from '@/lib/queries'
-import { modelsKeys } from '@/lib/resources/models'
-import { pinVersion } from '@/lib/resources/hubImport'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { X } from 'lucide-react'
@@ -17,7 +13,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, type Column } from '@/components/ui/table'
 import { ListError, EmptyState } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
-import { useToast } from '@/components/ui/toast'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useState } from 'react'
@@ -44,34 +39,11 @@ export function VersionsCard({
 }) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const { activeOrgId } = useOrg()
-  const qc = useQueryClient()
-  const { toast } = useToast()
   const [tagFilter, setTagFilter] = useState('')
   // 一次只开一行的取回弹层（形状照 projects 导出位的 exportingId）
   const [retrievalFor, setRetrievalFor] = useState<ModelVersion | null>(null)
 
   const filteredVersions = versions.filter((v) => !tagFilter || (v.tag || '').toLowerCase().includes(tagFilter.toLowerCase()))
-
-  // Pin-to-storage: synchronous server-side staging of a hub version's weight bytes
-  // — minutes for large weights, so the button swaps to progress copy while pending.
-  const pin = useOrgMutation(
-    (orgId, versionId: string) => pinVersion(orgId, versionId),
-    {
-      onSuccess: (data) => {
-        void qc.invalidateQueries({ queryKey: modelsKeys.all(activeOrgId) })
-        toast({
-          variant: 'success',
-          title: data.alreadyPinned ? t('modelDetail.versions.hub.pinned') : t('modelDetail.versions.hub.pinSuccessTitle'),
-          description: t('modelDetail.versions.hub.pinSuccessDesc', { files: data.newlyStaged.files, bytes: data.newlyStaged.bytes }),
-        })
-      },
-      onError: (e: unknown) => {
-        const m = formatApiError(e, t('modelDetail.versions.hub.pinFailed'))
-        toast({ variant: 'error', title: t('modelDetail.versions.hub.pinFailed'), description: m })
-      },
-    },
-  )
 
   const versionColumns: Array<Column<ModelVersion>> = [
     {
@@ -96,11 +68,6 @@ export function VersionsCard({
                 {t('modelDetail.versions.hub.badge')}
               </Badge>
               {v.hubRef ? <CopyableId value={v.hubRef} len={16} /> : null}
-              {v.stagedAt ? (
-                <Badge variant="success" className="font-mono text-xs tabular-nums">
-                  {t('modelDetail.versions.hub.pinned')}
-                </Badge>
-              ) : null}
             </div>
           )}
         </div>
@@ -163,20 +130,8 @@ export function VersionsCard({
       header: t('modelDetail.versions.table.action'),
       cellClassName: 'whitespace-nowrap',
       cell: (v) =>
-        v.source === 'hub' && !v.stagedAt ? (
-          <Button
-            size="sm"
-            variant="outline"
-            loading={pin.isPending && pin.variables === v.id}
-            disabled={pin.isPending && pin.variables === v.id}
-            className="h-8 rounded-full px-3 text-xs tabular-nums"
-            onClick={() => pin.mutate(v.id)}
-          >
-            {pin.isPending && pin.variables === v.id
-              ? t('modelDetail.versions.hub.pinPending')
-              : t('modelDetail.versions.hub.pin')}
-          </Button>
-        ) : v.lifecycleState === 'available' ? (
+        // ADR-0051：hub 权重常驻 hub、可直接部署 —— 没有 Pin 中间态，available 即能部署也能取字节。
+        v.lifecycleState === 'available' ? (
           <div className="flex items-center gap-2">
             <Link
               to={`/deployments?modelId=${modelId}&versionId=${v.id}`}
@@ -184,10 +139,9 @@ export function VersionsCard({
             >
               {t('modelDetail.versions.deploy')}
             </Link>
-            {/* 取回出口（gh #198）：不进上面那条互斥三元链 —— 一个已 Pin 的 hub 行既该能
-                部署也该能取字节，塞进链条就是二选一。可点条件即「manifest 里有我们托管的字节」：
-                未 Pin 的 hub 行走上面那条 Pin 分支，到不了这里；upload/fine_tune 行的适配器
-                字节本来就在库里，所以不按 stagedAt 再筛一遍（那样会把适配器漏掉）。 */}
+            {/* 取回出口（gh #198）：available 行既能部署也能取字节 —— 可点条件即
+                「manifest 里有我们托管的字节」（hub 行的元数据/适配器字节在库里，
+                权重走 hub 直读，所以不按 stagedAt 再筛一遍，那样会把适配器漏掉）。 */}
             {modelId ? (
               <Button size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs tabular-nums" onClick={() => setRetrievalFor(v)}>
                 {t('modelDetail.versions.retrieve.button')}

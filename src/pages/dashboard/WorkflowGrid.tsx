@@ -44,21 +44,14 @@ export function WorkflowGrid({
   const deploymentsList = deployments.data?.deployments ?? []
 
   // ① models —— 生命周期真正的第一步是导入模型（ModelScope 链接导入在模型页完成，ADR-0045）。
-  // 就绪 = 存在训练/部署可用的版本：与后端 409 VERSION_NOT_AVAILABLE / VERSION_NOT_STAGED
-  // 同款谓词 —— lifecycleState==='available' 且权重已入平台存储（source!=hub 或已 pin）。
-  // 模型壳（无版本）→ 待上传；全是未 pin 的 hub 版本 → 权重待 Pin；其余（校验中/失败/弃用）→ 无可用版本。
+  // 就绪 = 存在训练/部署可用的版本：lifecycleState==='available' 即权重可达
+  // （ADR-0051：hub 权重常驻 hub、部署时直读，没有 Pin 中间态）。
+  // 模型壳（无版本）→ 待上传；其余（校验中/失败/弃用）→ 无可用版本。
   const hasModels = models.length > 0
   const versionsSettled = versionChecks.every((q) => !q.isPending)
   const hasUploadedModel = versionedModels.some((_, i) =>
     (versionChecks[i]?.data ?? []).some(
-      (v) => v.lifecycleState === 'available' && (v.source !== 'hub' || v.stagedAt != null),
-    ),
-  )
-  // 待 Pin 只数「available 但未 staged」的 hub 版本 —— pin 只回写 stagedAt，
-  // 救不回 failed/deprecated/validating 的版本，给它们推 Pin 是空动作。
-  const hasUnpinned = versionedModels.some((_, i) =>
-    (versionChecks[i]?.data ?? []).some(
-      (v) => v.lifecycleState === 'available' && v.source === 'hub' && v.stagedAt == null,
+      (v) => v.lifecycleState === 'available',
     ),
   )
   const versionErr = versionChecks.find((q) => q.isError)
@@ -74,8 +67,6 @@ export function WorkflowGrid({
     loadingBadge(t)
   ) : versionErr ? (
     errorChip(t, versionErr.error, () => versionChecks.forEach((q) => void q.refetch()))
-  ) : hasUnpinned ? (
-    <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelAwaitingPin', { defaultValue: '权重待 Pin' })}</Badge>
   ) : (
     <Badge variant="warning" className="font-mono text-xs">{t('dashboard.cards.modelNoUsable', { defaultValue: '暂无可用版本' })}</Badge>
   )

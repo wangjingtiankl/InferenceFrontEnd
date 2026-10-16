@@ -372,29 +372,6 @@ describe('hub import (ADR-0026)', () => {
     expect((bad.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_INVALID_SOURCE')
   }, 10_000)
 
-  it('pin: unpinned hub version gains stagedAt; re-pin is alreadyPinned; upload version is 409 HUB_PIN_NOT_APPLICABLE', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
-    const first = await callAsync(db, 'POST', `/hub-import/versions/ver_hubv2unpinned000000/pin?orgId=${ORG}`, { cookie })
-    expect(first.res.statusCode).toBe(200)
-    const pinData = peelEnvelope<{ alreadyPinned: boolean; newlyStaged: { files: number; bytes: number }; version: { stagedAt?: string | null } }>(first.res.json())
-    expect(pinData.alreadyPinned).toBe(false)
-    expect(pinData.newlyStaged.files).toBeGreaterThan(0)
-    expect(pinData.newlyStaged.bytes).toBeGreaterThan(0)
-    expect(pinData.version.stagedAt).toBeTruthy()
-
-    const again = await callAsync(db, 'POST', `/hub-import/versions/ver_hubv2unpinned000000/pin?orgId=${ORG}`, { cookie })
-    expect(again.res.statusCode).toBe(200)
-    const againData = peelEnvelope<{ alreadyPinned: boolean; newlyStaged: { files: number } }>(again.res.json())
-    expect(againData.alreadyPinned).toBe(true)
-    expect(againData.newlyStaged.files).toBe(0)
-
-    const na = await callAsync(db, 'POST', `/hub-import/versions/ver_qwenv10000000000000000/pin?orgId=${ORG}`, { cookie })
-    expect(na.res.statusCode).toBe(409)
-    expect((na.res.json() as { error: { code: string } }).error.code).toBe('hub-import.HUB_PIN_NOT_APPLICABLE')
-  })
-
   it('an unstaged hub base trains without a pin (gh #198 — the node pulls weights from the live upstream)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)

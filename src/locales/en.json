@@ -262,7 +262,6 @@
       "modelDesc": "Step one — import a base model from ModelScope",
       "modelReady": "Ready",
       "modelAwaitingUpload": "Awaiting a version",
-      "modelAwaitingPin": "Awaiting pin",
       "modelNoUsable": "No usable version",
       "dataPrepTitle": "Data Prep",
       "dataPrepDesc": "Upload your conversations",
@@ -463,13 +462,7 @@
       "deploy": "Deploy",
       "validatingWithSeconds": "Checking · {{seconds}}s",
       "hub": {
-        "badge": "Hub",
-        "pinned": "Pinned to storage",
-        "pin": "Pin to storage",
-        "pinPending": "Pinning — large weights can take a few minutes",
-        "pinSuccessTitle": "Pinned to storage",
-        "pinSuccessDesc": "{{files}} files · {{bytes}} bytes newly staged",
-        "pinFailed": "Pin failed"
+        "badge": "Hub"
       },
       "retrieve": {
         "button": "Retrieve",

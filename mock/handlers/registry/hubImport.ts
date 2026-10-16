@@ -1,10 +1,11 @@
-// Hub import (ADR-0026) — ModelScope source import + version pinning.
+// Hub import (ADR-0026) — ModelScope source import (ADR-0051: weights stay
+// hub-referenced, no pin step — the mock mirrors the backend's single route).
 // Split from handlers/registry.ts (#37).
 
 import { fail, ok, sleep, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ModelRow, ModelVersionRow } from '../../rows'
-import { bodyObject, detectFromName, notFoundInOrg, requireFields, resolveOrg } from '../util'
+import { bodyObject, detectFromName, requireFields, resolveOrg } from '../util'
 
 export const registryHubImportRoutes: Route[] = [
   // ── Hub import (ADR-0026) ──
@@ -56,7 +57,7 @@ export const registryHubImportRoutes: Route[] = [
         lineageType: 'upload',
         source: 'hub',
         hubRef: `${repoId}@master`,
-        stagedAt: null, // weights stay hub-referenced until POST …/pin
+        stagedAt: null, // ADR-0051: weights stay hub-referenced, never staged
         createdAt: now,
         updatedAt: now,
       }
@@ -73,29 +74,6 @@ export const registryHubImportRoutes: Route[] = [
         hubBytes: 2_212_251_648,
         durationMs: ctx.db.now() - started,
       })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/hub-import/versions/:versionId/pin',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const version = ctx.db.versions.find((v) => v.id === ctx.params.versionId && v.orgId === org.orgId && v.lifecycleState !== 'deleted')
-      if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
-      if (version.source !== 'hub') {
-        fail(ctx, 409, 'hub-import.HUB_PIN_NOT_APPLICABLE', 'Only hub-sourced versions can be pinned — upload-sourced weights are already in object storage')
-        return
-      }
-      const started = ctx.db.now()
-      if (version.stagedAt) {
-        ok(ctx, 200, { alreadyPinned: true, newlyStaged: { files: 0, bytes: 0 }, version, durationMs: ctx.db.now() - started })
-        return
-      }
-      const now = isoNow(ctx.db.now)
-      version.stagedAt = now
-      version.updatedAt = now
-      ok(ctx, 200, { alreadyPinned: false, newlyStaged: { files: 2, bytes: 988_000_000 }, version, durationMs: ctx.db.now() - started })
     },
   },
 ]
