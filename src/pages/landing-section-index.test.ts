@@ -45,7 +45,7 @@ describe('落地页图号单源', () => {
       expect(src, `${file} 未从真源取 ${id} 的图号`).toContain(`sectionIndex('${id}')`)
     }
     // 任何一处回退成手写字面量即失败（"01"…"09"）
-    for (const file of [...new Set(SECTION_FILES.map((s) => s.file))]) {
+    for (const file of new Set(SECTION_FILES.map((s) => s.file))) {
       expect(read(file)).not.toMatch(/index="0[1-9]"/)
     }
   })
