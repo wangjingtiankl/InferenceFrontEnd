@@ -2075,7 +2075,9 @@
       "calcHook": {
         "caption": "示例账 · 同样在你的浏览器里现算",
         "inputs": "7–13B · 日均 2M tokens · 峰值 8 并发",
-        "cta": "打开算账计算器"
+        "cta": "打开算账计算器",
+        "opsShare": "自建那笔现金里 {{cny}} 是人的时间（{{pct}}%）——人力、驱动升级与故障响应。",
+        "migration": "从{{stack}}搬过来：{{days}} {{unit}}。"
       }
     },
     "internal": {

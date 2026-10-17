@@ -2075,7 +2075,9 @@
       "calcHook": {
         "caption": "An example bill — also computed in your browser",
         "inputs": "7–13B · 2M tokens/day · 8 peak streams",
-        "cta": "Open the cost calculator"
+        "cta": "Open the cost calculator",
+        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
+        "migration": "Moving from {{stack}}: {{days}} {{unit}}."
       }
     },
     "internal": {
