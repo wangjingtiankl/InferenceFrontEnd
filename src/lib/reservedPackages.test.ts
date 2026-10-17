@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   PACKAGE_CARD_COUNTS,
@@ -24,6 +26,9 @@ const RATE_CNY_PER_CARD_HOUR: Record<PackageBand, number> = {
   '48G': 5.5,
   '80G': 18,
   '80G-H': 33,
+  // 96G 带的费率与 80G 同数：owner 裁定 2026-10-16 让 96 GB 卡单列一档而不改价
+  // （后端 gh #220）。单列的理由是「不再借用 80G 那行」，不是「换个价」。
+  '96G': 18,
 }
 const TIER_SECONDS: Record<ReservedTier, number> = {
   day: 86_400,
@@ -75,5 +80,22 @@ describe('reservedPackages — published tier price table', () => {
     for (let i = 1; i < prices.length; i += 1) {
       expect(prices[i] as number).toBeGreaterThan(prices[i - 1] as number)
     }
+  })
+
+  // 96G 漏进镜像是**静默**发生的：后端 2026-10-16 加了档，匿名侧（落地页 + /calculator，
+  // 两处都读这张烘焙表）停在旧的顶档，而控制台的价目表走活端点、照常显示新档 ——
+  // 于是「登录看得见、匿名看不见」，而 `pnpm vitest` 全绿（02 号票记「无测试会红」）。
+  // 判据链第一位是线上合同，所以这条直接把合同里的 band key 集合与本表对齐：合同
+  // 多一档、本表少一档 ⇒ 红。合同改措辞导致锚点丢失时**报错而不是放行**。
+  it('mirrors every band key the wire publishes — a new backend band must land here', () => {
+    const spec = readFileSync(join(import.meta.dirname, '../../openapi.yaml'), 'utf8')
+    const declared = spec.match(/A band key \(([^)]*)\)/)?.[1]
+    if (!declared) {
+      throw new Error(
+        'openapi.yaml no longer states the published band keys near "A band key (" — repoint this guard',
+      )
+    }
+    const wireBands = declared.split('|').map((b) => b.trim()).sort()
+    expect([...PACKAGE_BAND_ORDER].sort()).toEqual(wireBands)
   })
 })

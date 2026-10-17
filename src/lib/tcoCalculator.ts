@@ -20,7 +20,6 @@ import {
   reservedPackagePriceCents,
   PACKAGE_CARD_COUNTS,
   RESERVED_TIER_ORDER,
-  type PackageBand,
   type PackageCards,
   type ReservedTier,
 } from '@/lib/reservedPackages'
@@ -30,6 +29,19 @@ export type ParamBand = '0-7B' | '7-13B' | '13-30B' | '30-70B' | '70B+'
 
 export const STACK_OPTIONS: readonly StackOption[] = ['public-api', 'cloud-gpu', 'own-server', 'none']
 export const PARAM_BANDS: readonly ParamBand[] = ['0-7B', '7-13B', '13-30B', '30-70B', '70B+']
+
+/**
+ * 自建对照能落账的带宽 = `rentCnyPerCardMonth` 实际有市场月租点值的那几档。
+ *
+ * 价目表另有 96G（后端 2026-10-16 新增档，见 `reservedPackages`），但**它没有月租点值**：
+ * 自建侧六个数字全是读者可复算的公开挂牌口径，编一个数就是把对客声称换成我们的猜测，
+ * 所以 96G 不进这张对照表。代价：70B+ 仍走 80G×4，96G 要进对照得先取点值（选档问题
+ * 见 `.scratch/landing-pitch/issues/17-self-host-rent-for-96g.md`）。80G-H 在这里同样
+ * 不可达（`paramPlan` 只出 24G/48G/80G），但值按同一口径定稿备后续接入，保留。
+ *
+ * 这个联合类型是「不许凭空造月租」的机器检查：给 `paramPlan` 加一行指向 96G，`tsc` 直接红。
+ */
+export type SelfHostBand = '24G' | '48G' | '80G' | '80G-H'
 
 /**
  * 计算的唯一假设块（GH #194 定稿口径）。
@@ -65,7 +77,7 @@ export const CALC_ASSUMPTIONS = {
     '13-30B': { band: '80G', floorCards: 1, weightVramGb: 60 },
     '30-70B': { band: '80G', floorCards: 2, weightVramGb: 140 },
     '70B+': { band: '80G', floorCards: 4, weightVramGb: 180 },
-  } as const satisfies Record<ParamBand, { band: PackageBand; floorCards: PackageCards; weightVramGb: number }>,
+  } as const satisfies Record<ParamBand, { band: SelfHostBand; floorCards: PackageCards; weightVramGb: number }>,
 } as const
 
 /**
@@ -91,7 +103,8 @@ export interface CalculatorInput {
 export interface CapacityRecommendation {
   /** package = 有可买的包；eval-face = 量太小，建议走限流评估面；sales = 超出自助容量。 */
   kind: 'package' | 'eval-face' | 'sales'
-  band?: PackageBand
+  /** 出得了包档时必有；恒为 `SelfHostBand` —— 推荐永远不会落在一个没有自建月租的档上。 */
+  band?: SelfHostBand
   cards?: PackageCards
   tier?: ReservedTier
   weightVramGb: number
@@ -173,7 +186,7 @@ export interface SelfHostEstimate {
  * 自建全成本（同容量、一个月）：六项明细 + 现金合计。
  * 闲置浪费是 GPU 月租的**拆解**（同一笔钱里没产出调用的部分），故不重复计入合计。
  */
-export function estimateSelfHostCost(band: PackageBand, cards: PackageCards): SelfHostEstimate {
+export function estimateSelfHostCost(band: SelfHostBand, cards: PackageCards): SelfHostEstimate {
   const a = CALC_ASSUMPTIONS
   const rentCnyPerCard = a.rentCnyPerCardMonth[band]
   const rentCny = rentCnyPerCard * cards

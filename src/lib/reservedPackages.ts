@@ -18,16 +18,17 @@
 // 显示的「¥112 起」即此值的取整。
 
 export type ReservedTier = 'day' | 'week' | 'month' | 'quarter'
-export type PackageBand = '24G' | '48G' | '80G' | '80G-H'
+export type PackageBand = '24G' | '48G' | '80G' | '80G-H' | '96G'
 export type PackageCards = 1 | 2 | 4
 
 export const RESERVED_TIER_ORDER: readonly ReservedTier[] = ['day', 'week', 'month', 'quarter']
-export const PACKAGE_BAND_ORDER: readonly PackageBand[] = ['24G', '48G', '80G', '80G-H']
+// 顺序 = 后端定价表与包价端点的列出顺序（`openapi.yaml` 的 band key 列表同序）。
+export const PACKAGE_BAND_ORDER: readonly PackageBand[] = ['24G', '48G', '80G', '80G-H', '96G']
 /** 计算器支持的卡数档——包价按卡数精确（非 单价 × 卡数，两者差在进位）。 */
 export const PACKAGE_CARD_COUNTS: readonly PackageCards[] = [1, 2, 4]
 
 /**
- * 已发布包价，CNY 分。四档 GPU 能力带 × 四时长档 × 卡数 {1,2,4}。
+ * 已发布包价，CNY 分。五档 GPU 能力带 × 四时长档 × 卡数 {1,2,4}。
  * 数字由后端 `reservedEndpointPriceCents` 公式算出（见测试）。
  */
 const PRICE_CENTS: Readonly<Record<PackageBand, Readonly<Record<ReservedTier, Readonly<Record<PackageCards, number>>>>>> = {
@@ -54,6 +55,16 @@ const PRICE_CENTS: Readonly<Record<PackageBand, Readonly<Record<ReservedTier, Re
     week: { 1: 776_160, 2: 1_552_320, 4: 3_104_640 },
     month: { 1: 3_088_800, 2: 6_177_600, 4: 12_355_200 },
     quarter: { 1: 8_197_200, 2: 16_394_400, 4: 32_788_800 },
+  },
+  // 96G 与 80G 逐位相同，这不是巧合也不是复制粘贴的省事：后端 owner 裁定 2026-10-16
+  // 把 H20 所在的 96 GB 档单列出来，让它不再借用 80G 那行，费率**保持在 H20 原本
+  // 已经付的数**上（后端 gh #220 / ADR-0036），所以没有任何客户看到价格变化。
+  // 两行各自独立抄写：它们是两个已发布档位，编辑其一不牵连其二。
+  '96G': {
+    day: { 1: 77_760, 2: 155_520, 4: 311_040 },
+    week: { 1: 423_360, 2: 846_720, 4: 1_693_440 },
+    month: { 1: 1_684_800, 2: 3_369_600, 4: 6_739_200 },
+    quarter: { 1: 4_471_200, 2: 8_942_400, 4: 17_884_800 },
   },
 }
 

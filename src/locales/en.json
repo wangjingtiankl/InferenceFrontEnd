@@ -1366,7 +1366,8 @@
     "desc": {
       "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
       "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
-      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H20 / H800",
+      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H800",
+      "96G": "≥96 GB VRAM · datacenter class · H20",
       "80G-H": "≥80 GB HBM · top-tier datacenter · H100 80 GB"
     },
     "bandNote": "One published rate per band · 1 card-hour = one card × one hour · any member card, or an equivalent card, bills the band rate"
