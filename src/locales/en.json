@@ -1887,7 +1887,8 @@
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
       "mainNav": "Main navigation",
-      "sectionRail": "Section navigation"
+      "sectionRail": "Section navigation",
+      "proof": "Use cases"
     },
     "brand": {
       "enterprise": "· Enterprise"
@@ -1899,7 +1900,7 @@
       "topBadge": "Train-to-serve in one loop",
       "startUsing": "Get started",
       "watchDemo": "Watch demo",
-      "projectInquiry": "Have a project? Pay by the project →",
+      "projectInquiry": "Talk to us directly →",
       "priceFrom": "24G tier — from ¥112/day · from ¥2,434/month",
       "authBadges": [
         "Your model and data stay yours",
@@ -1974,8 +1975,8 @@
       "trainLine1": "final loss"
     },
     "delivery": {
-      "eyebrow": "From one bill to acceptance",
-      "title": "Deliver by the project, pay by the project.",
+      "eyebrow": "When you deliver a model to a client",
+      "title": "You're handing over a job, not an API.",
       "b1": "Training, eval, inference and reserved-endpoint charges roll up to one job (storage excluded) — exported at handover without our brand on it",
       "b2": "The eval report is the acceptance evidence — hand it straight to your client",
       "b3": "Corporate contracts and prepaid balance — you pay into the contract first, every charge draws it down",
@@ -1986,7 +1987,6 @@
       "cta": "Chat on WeChat",
       "comp1": "Private deployment · traffic stays inside your boundary",
       "comp3": "General VAT invoice",
-      "boundaryNote": "Hosted traffic runs through our network; private-deployment traffic never leaves your boundary. The form where traffic never touches our network is not available yet.",
       "qrCaption": "Scan or search to add"
     },
     "pricing": {
@@ -2078,6 +2078,19 @@
         "cta": "Open the cost calculator"
       }
     },
+    "internal": {
+      "eyebrow": "In-house teams · the model is one feature",
+      "title": "You already have an API running.",
+      "c1Title": "Upstream re-pricing cannot reach you",
+      "c1Desc": "The model line in your P&L is now an account the vendor can re-price. A duration price locks at order time — pick a year and that number holds. It does not move when upstream re-prices, so you stop carrying a decision you do not control.",
+      "c1Foot": "Locked at order time · upstream re-pricing does not move them",
+      "c2Title": "Did the fine-tune actually help?",
+      "c2Desc": "The question that most deserves an answer and is hardest to answer yourself. Run the same batch against the old and new version, see the score before you ship; eval is priced per run and leaves a report you can take to a review.",
+      "c2Foot": "Priced per evaluation run · the report is reviewable",
+      "c3Title": "Your 1k–100k rows of domain data",
+      "c3Desc": "Feed it your own data and fine-tune a version that answers in your wording. Your models and data stay yours — never used to train public models, and each organisation is isolated.",
+      "c3Foot": "Org-isolated · never used to train public models"
+    },
     "referral": {
       "title": "Referral credit",
       "desc": "Invite a friend: seven days after their first top-up settles without a refund, you each get ¥20 (valid 90 days).",
@@ -2142,25 +2155,24 @@
     },
     "closeAnnouncement": "Dismiss announcement",
     "compare": {
-      "eyebrow": "before vs now",
+      "eyebrow": "Three ways to buy the same thing",
       "title": "Three pains, gone.",
-      "subtitle": "Less to pay, less to run, less to argue about. Boundary and acceptance written into the contract; running costs itemised on the calculator page.",
-      "swipeHint": "← Swipe to compare all three columns →",
       "colMaaS": "Public MaaS",
       "colSelf": "Rent your own cards",
       "colTogence": "Togence",
-      "rowData": "Data boundary",
-      "rowIdleOps": "Idle cost & ops",
-      "rowAccept": "Acceptance evidence",
-      "cellDM": "Data must leave your domain — prompts and completions transit a third party",
+      "rowData": "Your client won't let data leave",
+      "rowIdleOps": "Idle GPUs still bill",
+      "rowAccept": "Nothing your client signs off on",
+      "cellDM": "Data has to leave your domain — prompts and completions transit a third party",
       "cellDS": "Data stays inside your boundary, but all ops are on you",
-      "cellDT": "Hosted mode with a clear boundary; private deployment runs inside your own facility",
-      "cellIOM": "Pay per token, no idle cost — and no ops",
+      "cellDT": "Boundary spelled out; a private-deployment licence fits in your own facility",
+      "cellIOM": "Pay per token — no idle cost, no ops",
       "cellIOS": "Idle hours still bill; GPUs, scaling and bills all self-managed",
       "cellIOT": "One all-inclusive price; sizing and scaling automatic, overridable",
-      "cellAM": "No deliverables",
-      "cellAS": "Results verified on your own",
-      "cellAT": "The eval report is the acceptance — hand it to your client"
+      "cellAM": "You hand over nothing",
+      "cellAS": "You verify the results yourself — nobody signs off",
+      "cellAT": "The eval report is the acceptance — hand it to your client",
+      "bandProject": "Per project"
     },
     "ticker": {
       "controls": {

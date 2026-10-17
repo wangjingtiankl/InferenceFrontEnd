@@ -8,10 +8,10 @@ import { Calculator as CalculatorIcon, Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { AUTH_CLOSED } from '@/lib/constants'
 import { formatCnyWhole } from '@/lib/format'
-import { monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
+import { estimateMigration, monthlyComparison, type CalculatorInput } from '@/lib/tcoCalculator'
 import { SectionHeader } from './chrome'
-import { HEAD_FONT } from './content'
-import { cardCls, primaryBtn, closedCtaBtn, secondaryBtn, useSignupCta, CALC_ENTRY_STATE, onCalcEntryClick } from './shared'
+import { HEAD_FONT, sectionIndex } from './content'
+import { cardCls, primaryBtn, closedCtaBtn, secondaryBtn, useSignupCta, CALC_ENTRY_STATE, onCalcEntryClick, sectionShellPapered, eyebrowLabel } from './shared'
 
 // 算账钩子的示例输入 —— 与 /calculator 的默认值同一组数，派生走同一个
 // monthlyComparison（公式不在这里重落一次）。窗口固定「月」，与 ratioNote 同口径。
@@ -22,6 +22,9 @@ const HOOK_EXAMPLE: CalculatorInput = {
   peakConcurrency: 8,
 }
 const hookExample = monthlyComparison(HOOK_EXAMPLE)
+// 迁入成本（人日）—— 与 /calculator 的「迁移工作量」同一张表、同一 stack；本页只报合计区间，
+// 三条腿的拆解留在计算器页。人日主张的归属位是计算器页，这是第 2 次（§1 规则 3 的 2/2）。
+const hookMigration = estimateMigration(HOOK_EXAMPLE.stack)
 
 /** 按次的两张卡（训练 / 评测）—— 与包时卡同款卡面：大字号位给计费单位而非金额，
  *  条款行 `mt-auto` 钉到底部，与包时卡的 CTA 底边对齐（lg 下三卡同高）。
@@ -33,14 +36,14 @@ function PerUseCard({ cardKey }: { cardKey: 'training' | 'eval' }) {
   const p = (suffix: string) => t(`landing.pricing.perUse.${cardKey}.${suffix}`)
   return (
     <div className={cardCls + ' flex flex-col p-6'}>
-      <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{p('eyebrow')}</p>
+      <p className={eyebrowLabel}>{p('eyebrow')}</p>
       <div className="mt-6 flex flex-wrap items-baseline gap-3">
         <span className="text-4xl font-semibold tracking-tight text-enterprise-text" style={{ fontFamily: HEAD_FONT }}>{p('unit')}</span>
         <span className="text-sm text-enterprise-muted">{p('unitNote')}</span>
       </div>
       <p className="mt-3 text-base leading-7 text-enterprise-muted">{p('desc')}</p>
       <div className="mt-5 border-t border-enterprise-border pt-4">
-        <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{p('specTitle')}</p>
+        <p className={eyebrowLabel}>{p('specTitle')}</p>
         <dl className="mt-2.5 space-y-1.5 font-mono text-xs leading-5">
           {spec.map((row) => (
             <div key={row.k} className="flex gap-3">
@@ -64,6 +67,13 @@ export function PricingSection() {
   // 钩子行只在示例确实落得出包档时出现（假设块被改成非包档即整行收起，不显示半个数）。
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
   const { rec: hookRec, packageCents: hookMonthlyCents, ratio: hookRatio } = hookExample
+  // 「省麻烦」的可验证形式：自建那笔现金里，真正是**人的时间**的部分。口径与百分比由计算层
+  // 一处算出（`SelfHostEstimate.opsCny` / `.opsSharePct`，见 @/lib/tcoCalculator），本页只读不算
+  // —— 算账公开面的纪律是「只派生、不重落公式」，同一个数不能在页面上出现两份算法。
+  const opsShare = hookExample.selfHost
+    ? { cny: yuan(hookExample.selfHost.opsCny), pct: hookExample.selfHost.opsSharePct }
+    : null
+  const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
   const hookRow =
     hookRec.band && hookRec.cards && hookMonthlyCents != null && hookRatio != null
       ? {
@@ -73,12 +83,12 @@ export function PricingSection() {
         }
       : null
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.pricing.pricingTitle'))}
-          index="03"
+          index={sectionIndex('pricing')}
           title={String(t('landing.pricing.title'))}
           subtitle={String(t('landing.pricing.subtitle'))}
           titleId="pricing-title"
@@ -93,7 +103,7 @@ export function PricingSection() {
           {/* 专属端点 — tierNote 随卡内（此前在卡外下方统一渲染） */}
           <div className={cardCls + ' relative flex flex-col p-6'}>
             <span className="absolute -top-3 left-8 bg-enterprise-indigo px-3 py-1 font-mono text-xs font-medium text-white">{t('landing.pricing.scenarioReserved')}</span>
-            <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.reserved')}</p>
+            <p className={eyebrowLabel}>{t('landing.pricing.reserved')}</p>
             {/* 时长档 segmented control — 单一价格展示，包季带「单价最低」；包天时隐藏 tierDesc */}
             <div className="mt-4 grid grid-cols-4 gap-1 rounded-control border border-enterprise-border bg-enterprise-bg p-1" role="tablist" aria-label={String(t('landing.pricing.tierCaption'))}>
               {(['day', 'week', 'month', 'quarter'] as const).map((k) => (
@@ -154,7 +164,7 @@ export function PricingSection() {
                 <CalculatorIcon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.pricing.calcHook.caption')}</p>
+                <p className={eyebrowLabel}>{t('landing.pricing.calcHook.caption')}</p>
                 {hookRow ? (
                   <>
                     <p className="group mt-2 font-mono text-xs leading-5 text-enterprise-muted">
@@ -165,6 +175,20 @@ export function PricingSection() {
                       </span>
                     </p>
                     <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('calculator.ratioNote', { x: hookRow.ratio })}</p>
+                    {/* 省时间 / 省麻烦的两条实证：自建那笔钱里有多少是人，以及换过来要花几人日。
+                        两条都复用 monthlyComparison + estimateMigration 的输出，本页不重算。 */}
+                    {opsShare ? (
+                      <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+                        {t('landing.pricing.calcHook.opsShare', { cny: opsShare.cny, pct: opsShare.pct })}
+                      </p>
+                    ) : null}
+                    <p className="mt-2 text-sm leading-6 text-enterprise-muted">
+                      {t('landing.pricing.calcHook.migration', {
+                        stack: t(`calculator.stack.${HOOK_EXAMPLE.stack}`),
+                        days: `${days(hookMigration.minDays)}–${days(hookMigration.maxDays)}`,
+                        unit: t('calculator.manDay'),
+                      })}
+                    </p>
                   </>
                 ) : null}
                 <PublicLink
@@ -188,7 +212,7 @@ export function PricingSection() {
             <Users className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('landing.referral.title')}</p>
+            <p className={eyebrowLabel}>{t('landing.referral.title')}</p>
             <p className="mt-1 text-sm font-medium text-enterprise-text sm:text-base">{t('landing.referral.desc')}</p>
             <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.referral.terms')}</p>
           </div>

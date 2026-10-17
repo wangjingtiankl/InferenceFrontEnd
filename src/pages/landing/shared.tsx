@@ -102,6 +102,41 @@ export const closedCtaBtn =
 export const closedCtaBtnGhost =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text opacity-60'
 
+// ─── 落地页 chrome 链接类 —— 顶栏导航 / 移动端抽屉 / 页脚四类目标共用的类串真源 ───
+// 原先这些串在 Landing.tsx 里按出现位置各抄一份（顶栏抽了两个 const，登录链接与页脚
+// 四分支仍是字面量），改 hover/焦点环只改到一部分：同一视觉角色出现两种行为。
+// 现在按「视觉角色」命名，一处改全页跟随。
+//   navLinkDesktop/Mobile — 顶栏内联项与抽屉项（lg 断点与内边距不同，故两份）
+//   navPill               — 顶栏实心 indigo 胶囊（控制台 / 注册），44px 触达下限
+//   footerLink            — 页脚栏内链接（button 与 a 同款，button 自行加 text-left）
+//   beianLink             — 备案底条链接（父级已给 text-enterprise-subtle，只管 hover/焦点）
+//   statusDot / statusDotAccent — 公告栏与 hero 徽章的脉冲圆点
+export const statusDot = 'h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse'
+export const navLinkDesktop =
+  'hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex'
+export const navLinkMobile =
+  'px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset'
+export const navPill =
+  'inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg'
+export const footerLink =
+  'text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+export const beianLink =
+  'hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo'
+
+// 分节外壳 —— 落地页九段与 /calculator 共用同一版面节奏（锚点让位 sticky nav / 发丝分隔 /
+// 纵向呼吸）。带底纸的那几段另加 relative isolate（底纸 absolute 定位的包含块 + 层叠上下文），
+// 并在壳内第一行放 <div className="landing-paper">。此前 9 处各抄一串，改 py-16 只改到一处。
+export const sectionShell = 'scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24'
+export const sectionShellPapered = `relative isolate ${sectionShell}`
+// 瓦片图标位 — features 大瓦片与 how 链条步骤卡的同一枚方形徽章
+export const tileIcon =
+  'inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo'
+// 卡内 eyebrow（小标签）——pricing 三卡与 /calculator 共用同一口径的 mono 灰标签
+export const eyebrowLabel = 'font-mono text-xs tracking-wide text-enterprise-subtle'
+// 图纸家具标签（TITLE / LEGAL / LOCAL TIME / NOTES …）—— 两语言统一 EN mono、aria-hidden，
+// 页脚签名格、hero 标尺条、faq 联系块同一式样
+export const blueprintLabel = 'text-eyebrow uppercase text-enterprise-subtle'
+
 // 落地页 → /calculator 的入口标记（router state，随 <Link state> 进历史条目）。
 // 计算器页据此把顶部的「返回落地页」做成真回退（navigate(-1)）：走 traversal 才保住
 // 历史条目，走 push 就是新条目 + 页首。没有标记的来路（直链、新标签、书签）退回普通

@@ -8,6 +8,7 @@ import { TickerTape } from '@/components/TickerTape'
 import { AUTH_CLOSED } from '@/lib/constants'
 import { CtaStream, CornerMarks, SectionHeader } from './chrome'
 import { CURL_ENDPOINT_LABEL, CURL_LINES, CURL_SNIPPET, primaryBtn, secondaryBtn, closedCtaBtn, useSignupCta, type CurlToken } from './shared'
+import { sectionIndex } from './content'
 
 // 命令 token → 语义色类。命令名最重、端点唯一强调、flag/标点退到背景、键值分两级；
 // 全部是 enterprise-* token（无 Tailwind 默认色阶），对比度走 WCAG AA 探测。
@@ -49,7 +50,7 @@ export function CtaSection({ onOpenContact }: { onOpenContact: () => void }) {
       <div className="mx-auto max-w-[760px] text-center">
         <SectionHeader
           eyebrow={String(t('landing.cta.hosted'))}
-          index="08"
+          index={sectionIndex('cta')}
           title={String(t('landing.cta.title'))}
           subtitle={String(t('landing.cta.subtitle'))}
           tone="accent"

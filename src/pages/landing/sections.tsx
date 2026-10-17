@@ -1,5 +1,14 @@
-// 中段 sections — proof(用例目录) / how(四步链) / features(bento) / compare(三列表)
-// / delivery(企业交付)。从 Landing.tsx 拆出（#37）。
+// 中段 sections — proof(用例目录) / how(四步链) / features(bento) / compare(三横带)
+// / internal(内部团队) / delivery(企业交付)。从 Landing.tsx 拆出（#37）。
+//
+// 图号 01–09（2026-10-16 两轮改序）：
+//   ① compare 问题命名 → how 流程 → features 功能 → proof 实证 → pricing 价格
+//      → delivery 项目制交付 → faq → cta（旧序 delivery 排在 01，gh #201 按买方三问排的；
+//      代价是首屏卖自助产品、第二屏接项目制采购，产品本体要到第 5 屏才出现）。
+//   ② 插入 internal（05）并把 pricing/delivery/faq/cta 顺延到 06/07/08/09。
+//      起因是 ICP 审计：全页 12 处身份点名全落在交付团队，内部团队（backend ICP B）无落点，
+//      且 compare 第 3 条「客户签字」与 delivery 段对 B 完全失效——不是份额小，是内容错。
+//      product.md §5 明写 C/C′ 是**渠道形态不是客户**，页面不该把它当客户对话。
 
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,15 +36,20 @@ import type { LucideIcon } from 'lucide-react'
 import { RevealGrid, SectionHeader } from './chrome'
 import { UseCaseDirectory } from './UseCaseDirectory'
 import { TILE_STRIPS } from './strips'
-import { GPU_TIERS, VERSION_ROWS } from './content'
-import { cardCls } from './shared'
+import { GPU_TIERS, VERSION_ROWS, sectionIndex } from './content'
+import { cardCls, sectionShell, sectionShellPapered, tileIcon } from './shared'
 
 // key = 内容键（i18n 后缀 landing.features.NN，语义固定，同时是 TILE_STRIPS 的查表键）。
 // 瓦片自身不再编号：版面序号只留在分节头（01–08）。
 type Feature = { key: string; title: string; desc: string; icon?: LucideIcon; large?: boolean }
 
+// 三种买法的列名，按 COMPARE_ROWS 里每个 cells 的下标取（0=公共 MaaS 1=自己租卡 2=Togence）
+const COMPARE_COLS = ['colMaaS', 'colSelf', 'colTogence'] as const
+
 type CompareCellKind = 'good' | 'bad'
-const COMPARE_ROWS: ReadonlyArray<{ labelKey: string; cells: ReadonlyArray<{ kind: CompareCellKind; key: string }> }> = [
+// bandTag 只挂在第 3 条：数据边界与闲置运维对 A2/B/C 全都成立，只有「签字」那一条
+// 预设了读者有个要交付的客户。挂标签是承认这一点（§1 主张分配表），不是把它藏起来。
+const COMPARE_ROWS: ReadonlyArray<{ labelKey: string; bandTag?: string; cells: ReadonlyArray<{ kind: CompareCellKind; key: string }> }> = [
   {
     labelKey: 'rowData',
     cells: [
@@ -54,6 +68,7 @@ const COMPARE_ROWS: ReadonlyArray<{ labelKey: string; cells: ReadonlyArray<{ kin
   },
   {
     labelKey: 'rowAccept',
+    bandTag: 'bandProject',
     cells: [
       { kind: 'bad', key: 'cellAM' },
       { kind: 'bad', key: 'cellAS' },
@@ -70,10 +85,12 @@ const HOW_STEPS: ReadonlyArray<{ icon: LucideIcon; titleKey: string; descKey: st
   { icon: GraduationCap, titleKey: 's4Title', descKey: 's4Desc' },
 ]
 
-// 交付段 bullets 图标 — 按项目计费 / 验收证据 / 发票结算 / 私有化许可。
+// 交付段 bullets 图标 — 验收证据 / 按项目计费 / 发票结算 / 私有化许可。
+// b2 排在首位（2026-10-16）：C/C′ 渠道买的不是服务，是能直接交给终端客户的验收件
+// （backend docs/product.md §5 GTM）。原来 b1/b3 打头、b2 当第三条配角，把购买理由说反了。
 const DELIVERY_BULLETS: ReadonlyArray<{ icon: LucideIcon; key: string }> = [
-  { icon: Wallet, key: 'b1' },
   { icon: FileCheck2, key: 'b2' },
+  { icon: Wallet, key: 'b1' },
   { icon: Receipt, key: 'b3' },
   { icon: Server, key: 'b4' },
 ]
@@ -89,11 +106,11 @@ const DELIVERY_BULLETS: ReadonlyArray<{ icon: LucideIcon; key: string }> = [
 export function ProofSection() {
   const { t } = useTranslation()
   return (
-    <section id="proof" aria-labelledby="proof-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="proof" aria-labelledby="proof-title" className={sectionShellPapered}>
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.proof.eyebrow'))}
-          index="04"
+          index={sectionIndex('proof')}
           title={String(t('landing.proof.title'))}
           subtitle={String(t('landing.proof.subtitle'))}
           align="left"
@@ -111,11 +128,11 @@ export function ProofSection() {
 export function HowSection() {
   const { t } = useTranslation()
   return (
-    <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="how" aria-labelledby="how-title" className={sectionShell}>
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.how.eyebrow'))}
-          index="05"
+          index={sectionIndex('how')}
           title={String(t('landing.how.title'))}
           subtitle={String(t('landing.how.subtitle'))}
           titleId="how-title"
@@ -130,7 +147,7 @@ export function HowSection() {
             <Fragment key={s.titleKey}>
               <div className={`${cardCls} min-w-0 flex-1 p-6`}>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                  <span className={tileIcon}>
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="font-mono text-xs tabular-nums text-enterprise-indigo">{String(i + 1).padStart(2, '0')}</span>
@@ -168,12 +185,12 @@ export function FeaturesSection() {
     [t],
   )
   return (
-    <section id="features" aria-labelledby="features-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="features" aria-labelledby="features-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
       <div className="px-4 sm:px-6">
         <SectionHeader
           eyebrow={String(t('landing.features.eyebrow'))}
-          index="06"
+          index={sectionIndex('features')}
           title={String(t('landing.features.title'))}
           titleId="features-title"
         />
@@ -258,7 +275,7 @@ export function FeaturesSection() {
           <div key={f.key} className={cardCls + ' group flex flex-col p-6'}>
             <div className="flex items-center justify-between">
               {Icon ? (
-                <span className="inline-flex h-9 w-9 items-center justify-center border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                <span className={tileIcon}>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               ) : <span aria-hidden="true" />}
@@ -278,71 +295,152 @@ export function FeaturesSection() {
   )
 }
 
-// 对比：三列表（公共 MaaS / 自己租卡 / Togence）
+// 对比：三条横带（每条 = 一个场景 + 三种买法各自怎么落）
+//
+// 2026-10-16 由 3×4 表格改为三条横带。诊断（实测 390px 视口）：表格 `min-w-[760px]`
+// 在 356px 可视宽里溢出 404px，**溢出的正是 Togence 那一列** —— 移动端读者看到的只有
+// 「公共 MaaS」列，全部结论要横滑才拿得到，而横滑提示本身就是向读者要苦力活。
+// 更根本的是容器错配：这一段的任务是「让用户点头」（认领），表格却是核验装置。
+// 横带把阅读序改成 **先认领、再看答案**：
+//   · 场景做成每条的头（原来只是 150px 窄列里的一行小字，视线落不到），
+//   · 三种买法竖排在下面，不需要横滑、不再 min-w、
+//   · 判决（✓/✕）从「读者知道问题之前就宣布结论」退回到场景之后 —— 顺序对了。
+// 「推荐」角标一并删除：它是判决前置的产物，Togence 行改用 indigo 底纹自己认领。
 export function CompareSection() {
   const { t } = useTranslation()
   return (
-    <section id="compare" aria-labelledby="compare-title" className="scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="compare" aria-labelledby="compare-title" className={sectionShell}>
       <div className="px-4 sm:px-6">
+        {/* 无副标题（2026-10-16）：原句「少花钱、少干活、少扯皮」是三个形容词，
+            不含任何一个读者能认出自己的具体场景——整行按构造就是会被划过去的那种。
+            认领的工作交给下方每条横带的头部（§1 规则 10 删副标题的先例：features 段与
+            交付段同样无副标题，因为下面的内容自己扛得住）。 */}
         <SectionHeader
           eyebrow={String(t('landing.compare.eyebrow'))}
-          index="02"
+          index={sectionIndex('compare')}
           title={String(t('landing.compare.title'))}
-          subtitle={String(t('landing.compare.subtitle'))}
           titleId="compare-title"
         />
       </div>
-      <div className="mt-16 px-4 sm:px-6">
-        {/* <sm 表格 760px 定宽，Togence 列在首屏之外 —— 给一行显式横滑提示；sm+ 单屏放得下，不渲染 */}
-        <p aria-hidden="true" className="mb-3 font-mono text-xs text-enterprise-subtle sm:hidden">{t('landing.compare.swipeHint')}</p>
-        <div className="table-wrap">
-        {/* 外框由格子自己画：左/上/下灰框，Togence 列整列 indigo 框（含上下沿封口）并独占右缘 ——
-            不再叠容器 border，避免右缘双线；行 hover 提亮 */}
-        <div className="min-w-[760px] overflow-hidden rounded-none bg-enterprise-surface">
-          <div className="grid grid-cols-[150px_1fr_1fr_1.3fr] border-b border-enterprise-border bg-enterprise-surface-raised">
-            <div className="border-l border-t border-enterprise-border px-4 py-3" aria-hidden="true" />
-            <div className="border-l border-t border-enterprise-border px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colMaaS')}</div>
-            <div className="border-l border-t border-enterprise-border px-4 py-3 text-sm font-medium text-enterprise-muted">{t('landing.compare.colSelf')}</div>
-            <div className="flex items-center gap-2 border-x border-t border-enterprise-indigo bg-enterprise-indigo/10 px-4 py-3 text-sm font-semibold text-enterprise-text">
-              {t('landing.compare.colTogence')}
-              <span className="bg-enterprise-indigo px-2 py-0.5 font-mono text-xs font-medium text-white">{t('landing.pricing.recommended')}</span>
+      {/* max-w-4xl：横带每行只有一句话，拉满 1440px 会在正文右侧留出一大片空洞，
+            也让行长接近 900px。收到 896px 居中，三条带子自成一块。 */}
+      <div className="mx-auto mt-16 flex max-w-4xl flex-col gap-4 px-4 sm:px-6">
+        {COMPARE_ROWS.map((row) => (
+          <div key={row.labelKey} className={cardCls + ' overflow-hidden'}>
+            {/* 场景 = 这条带子的头。读者先认出自己，再往下看三种买法各自的答案。 */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-surface-raised px-5 py-4 sm:px-6">
+              <p className="text-base font-medium leading-6 text-enterprise-text sm:text-lg">
+                {t(`landing.compare.${row.labelKey}`)}
+              </p>
+              {row.bandTag ? (
+                <span className="border border-enterprise-border px-2 py-0.5 font-mono text-[10px] leading-4 text-enterprise-subtle">
+                  {t(`landing.compare.${row.bandTag}`)}
+                </span>
+              ) : null}
+            </div>
+            <div>
+              {row.cells.map((cell, i) => {
+                const isOurs = i === 2
+                return (
+                  <div
+                    key={cell.key}
+                    className={`grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-5 py-3.5 sm:grid-cols-[1.25rem_7rem_minmax(0,1fr)] sm:gap-x-4 sm:px-6 ${
+                      i === 0 ? '' : 'border-t border-enterprise-border'
+                    } ${isOurs ? 'bg-enterprise-indigo/10' : ''}`}
+                  >
+                    {/* 图标跨两行：<sm 时买法名在正文上方，图标不悬空 */}
+                    <span className="row-span-2 sm:row-span-1">
+                      {cell.kind === 'good' ? (
+                        <Check className="h-4 w-4 text-enterprise-success" aria-label="✓" />
+                      ) : (
+                        <X className="h-4 w-4 text-enterprise-danger" aria-label="✕" />
+                      )}
+                    </span>
+                    <span className={`font-mono text-xs leading-5 ${isOurs ? 'font-medium text-enterprise-text' : 'text-enterprise-subtle'}`}>
+                      {t(`landing.compare.${COMPARE_COLS[i]}`)}
+                    </span>
+                    <span className={`col-start-2 text-sm leading-6 sm:col-start-3 ${isOurs ? 'text-enterprise-text' : 'text-enterprise-muted'}`}>
+                      {t(`landing.compare.${cell.key}`)}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
           </div>
-          {COMPARE_ROWS.map((row, rowIdx) => (
-            <div
-              key={row.labelKey}
-              className="grid grid-cols-[150px_1fr_1fr_1.3fr] transition-colors duration-fast hover:bg-enterprise-raised"
-            >
-              <div className="border-b border-l border-enterprise-border px-4 py-4 text-xs font-medium leading-5 text-enterprise-subtle">{t(`landing.compare.${row.labelKey}`)}</div>
-              {row.cells.map((cell, i) => (
-                <div
-                  key={cell.key}
-                  className={`flex items-start gap-2 px-4 py-4 text-sm leading-6 ${
-                    i === 2
-                      ? `border-x border-enterprise-indigo bg-enterprise-indigo/10 text-enterprise-text ${
-                          rowIdx === COMPARE_ROWS.length - 1 ? 'border-b' : 'border-b border-b-enterprise-border'
-                        }`
-                      : 'border-b border-l border-enterprise-border text-enterprise-muted'
-                  }`}
-                >
-                  {cell.kind === 'good' ? (
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-enterprise-success" aria-label="✓" />
-                  ) : (
-                    <X className="mt-0.5 h-4 w-4 shrink-0 text-enterprise-danger" aria-label="✕" />
-                  )}
-                  <span className="min-w-0">{t(`landing.compare.${cell.key}`)}</span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-        </div>
+        ))}
       </div>
     </section>
   )
 }
 
+// 内部团队（backend ICP B）— 2026-10-16 新增（05 位）
+//
+// **这一段回答的是「我为什么要来」，不是「账单长什么样」。** 第一版写成三张计费卫生卡
+// （只给总额 / 余额上限 / 可复核），被否：那是我方视角的计费说明，不是买方的转换理由。
+// 买方问题只有一个——「我已经在调一个 API 了，为什么要换成你？」
+//
+// 后端 docs/product.md §3.B / §5 给出三条购买理由，这一段按它们的顺序写：
+//   ① 对冲（§3.B「Why B became painful in 2026」）：**LLM 行是供应商可重新定价的账户**，
+//      B 转不进自己的合同。原文「A duration-priced reserved endpoint is the hedge ——
+//      the same fixed number, chosen for a year, is exactly what the API stopped being」。
+//      注意它同时是**价格结构**主张，不是价格水平主张（同节明文禁止当价格水平卖）。
+//   ② 求证（§5「Eval is a product, not a feature」）：本段的 dominant anxiety 是
+//      「did my fine-tune actually help?」，eval 是唯一回答它的东西。
+//   ③ 语料（§3.B「Owns private domain data 1k–100k rows」）：私有语料是 B 的入场券，
+//      「不用来训练公共模型」只在 faq.a2 出现过一次。
+//
+// ⚠ `pricing.certaintyNote`（下单即锁价）在本段之前**全页只出现 1 次**，且埋在一屏价目
+// 的 footnote 里——B 的头号理由此前没有任何读者会当理由看到。本段把它提为正文第一卡。
+// 三条 bullet 全部复用已可核事实（锁价 / 预付余额语义 / 评测按次 / 组织隔离），
+// 未新增任何未验证主张；每卡挂 mono 出处（§1 规则 2）。
+const INTERNAL_CARDS: ReadonlyArray<{ icon: LucideIcon; key: string }> = [
+  { icon: ShieldCheck, key: 'c1' },
+  { icon: ScanSearch, key: 'c2' },
+  { icon: Database, key: 'c3' },
+]
+
+export function InternalSection() {
+  const { t } = useTranslation()
+  return (
+    <section id="internal" aria-labelledby="internal-title" className={sectionShell}>
+      <div className="px-4 sm:px-6">
+        {/* 无副标题（§1 规则 10 先例：features / delivery / compare 同）——标题已把差异说完 */}
+        <SectionHeader
+          eyebrow={String(t('landing.internal.eyebrow'))}
+          index={sectionIndex('internal')}
+          title={String(t('landing.internal.title'))}
+          titleId="internal-title"
+        />
+      </div>
+      <RevealGrid className="mt-16 grid gap-6 px-4 sm:px-6 lg:grid-cols-3">
+        {INTERNAL_CARDS.map((c) => {
+          const Icon = c.icon
+          return (
+            <div key={c.key} className={cardCls + ' flex flex-col p-6'}>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-pill border border-enterprise-border bg-enterprise-bg text-enterprise-indigo">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 font-medium leading-7 text-enterprise-text">{t(`landing.internal.${c.key}Title`)}</h3>
+              <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t(`landing.internal.${c.key}Desc`)}</p>
+              <p className="mt-4 border-t border-enterprise-border pt-3 font-mono text-xs leading-5 text-enterprise-subtle">
+                {t(`landing.internal.${c.key}Foot`)}
+              </p>
+            </div>
+          )
+        })}
+      </RevealGrid>
+    </section>
+  )
+}
+
 // 企业 / 私有化（交付团队）：要点 + 微信直连（含占位二维码）
+//
+// 2026-10-16 两次改动，同日定案。① 从 01 位撤下（首屏 hero 卖的是自助产品，第二屏接
+// 「按项目接单」自相矛盾，产品本体要等到第 5 屏才出现）。② 撤到 pricing 段内做子块后
+// 仍不对 —— 项目制交付是另一种**付费形态**，读者需要它是一段而不是价格尾巴，且它自带
+// 二段式版面（要点卡 + 咨询卡）与微信入口，塞进 pricing 会让那一段变成三件事。
+// 定案：独立成段，位置在价格之后、FAQ 之前（06 位）——先自助价与倍数，再长单形态，
+// 再消化顾虑。标题同步重写（eyebrow 命名场景、标题命名差异，见 §1 主张分配表）。
 export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }) {
   const { t } = useTranslation()
   const [wechatCopied, setWechatCopied] = useState(false)
@@ -357,19 +455,19 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
     }
   }
   return (
-    <section id="delivery" aria-labelledby="delivery-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+    <section id="delivery" aria-labelledby="delivery-title" className={sectionShellPapered}>
       <div className="px-4 sm:px-6">
-        {/* 无副标题：subtitle 原是 b1/b2/b3 的压缩复述（§1 规则 1）。b4 与 eyebrow 的账单→验收
-            两端不需预告，标题已把「按项目计费」说完。 */}
+        {/* 无副标题：subtitle 原是 b1/b2/b3 的压缩复述（§1 规则 1）。标题已把差异说完，
+            eyebrow 已把场景说完，两端都不需要预告。 */}
         <SectionHeader
           eyebrow={String(t('landing.delivery.eyebrow'))}
-          index="01"
+          index={sectionIndex('delivery')}
           title={String(t('landing.delivery.title'))}
           align="left"
           titleId="delivery-title"
         />
       </div>
-      <div className="mt-16 grid gap-6 px-4 sm:px-6 lg:grid-cols-2">
+      <div className="mt-10 grid gap-6 px-4 sm:px-6 lg:grid-cols-2">
         <div className={cardCls + ' p-6 sm:p-8'}>
           <ul className="flex flex-col gap-5">
             {DELIVERY_BULLETS.map((b) => {
@@ -397,8 +495,6 @@ export function DeliverySection({ onOpenContact }: { onOpenContact: () => void }
               </span>
             ))}
           </div>
-          {/* 数据边界口径脚注 — 托管与私有化的流量差异一行说清，细则指向 FAQ 第 2 条 */}
-          <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.delivery.boundaryNote')}</p>
         </div>
         <div className={cardCls + ' flex flex-col p-6 sm:p-8'}>
           <h3 className="font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text">{t('landing.delivery.cardTitle')}</h3>

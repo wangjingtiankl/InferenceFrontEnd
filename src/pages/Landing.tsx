@@ -14,13 +14,28 @@ import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
 import { announcementsKeys, announcementTitle, announcementBody, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
+import { LANDING_SECTIONS, sectionIndex } from './landing/content'
 import { ScrollProgress, SectionRail } from './landing/chrome'
-import { consumeLandingScroll, useSignupCta } from './landing/shared'
+import {
+  consumeLandingScroll,
+  useSignupCta,
+  navLinkDesktop,
+  navLinkMobile,
+  navPill,
+  footerLink,
+  beianLink,
+  statusDot,
+  blueprintLabel,
+} from './landing/shared'
 import { HeroSection } from './landing/hero'
-import { ProofSection, HowSection, FeaturesSection, CompareSection, DeliverySection } from './landing/sections'
+import { ProofSection, HowSection, FeaturesSection, CompareSection, InternalSection, DeliverySection } from './landing/sections'
 import { PricingSection } from './landing/pricing'
 import { FaqSection } from './landing/faq'
 import { CtaSection } from './landing/cta'
+
+// 导航项类串与实心胶囊、页脚链接类一律从 ./shared 取（navLinkDesktop / navLinkMobile /
+// navPill / footerLink / beianLink / statusDot）—— 同一视觉角色只有一个定义处。此前这里
+// 只抽了两条导航类，登录链接与页脚四分支仍是字面量副本，改 hover 只改到一部分。
 
 export function Landing() {
   const { t, i18n } = useTranslation()
@@ -81,31 +96,41 @@ export function Landing() {
     ? dismissedAnnouncement !== topAnnouncement.id
     : dismissedAnnouncement !== 'static'
 
-  // 分节导航轨数据 — 图号与各 SectionHeader 的 index 一一对应（01–08）。「算账」计算器
-  // 已升级为独立公开页 /calculator，不占本页图号。节序按**买方**的提问顺序排：
-  // 能不能干我的活（交付）→ 比现在强在哪（对比）→ 多少钱（价格），用例/怎么用/功能是
-  // 操作者视角，排在买方三问之后（2026-10-14 由 gh #201 的操作者序改写；gh #201 把交付
-  // 提到 02 是对的，本序保留它为 01 并把对比与价格一并前移）。
+  // 分节导航轨数据 — 图号由 sectionIndex() 从 LANDING_SECTIONS 派发（content.ts），
+  // 与各 SectionHeader 的 index 同一真源：改节序只改那一处数组序，这里与章节头不可能
+  // 各报各的号。此前是两处手写 01–09，靠注释要求「两处同改」，漏一处即右缘轨与章节头
+  // 对不上且不报错。「算账」计算器已升级为独立公开页 /calculator，不占本页图号。
+  //
+  // 2026-10-16 改序：问题命名（compare）→ 流程（how）→ 功能（features）→ 实证（proof）
+  // → 内部团队（internal）→ 价格（pricing）→ 项目制交付（delivery）→ 问答 → 收束。
+  // 旧序把交付排在 01（gh #201 按买方三问排的），代价是首屏卖自助产品、第二屏接项目制采购，
+  // 产品本体要到第 5 屏才出现。交付当日撤下又试过并入 pricing 段末，最终定案是**独立成段、
+  // 位置后置**：它是另一种付费形态，自带二段式版面与微信入口，塞进 pricing 会让那一段同时装三件事。
+  //
+  // internal（2026-10-16 追加，见 sections.tsx 头注）：全页身份点名只落在交付团队，而 product.md
+  // §5 写明 C/C′ 是渠道形态不是客户 —— 于是补一段给内部团队谈「可审计」，两条主张互不重叠。
+  // 数组序即节序；各节标题键与 id 同名（landing.<id>.title）。
   const railSections = useMemo(
-    () => [
-      { id: 'delivery', index: '01', label: String(t('landing.delivery.title')) },
-      { id: 'compare', index: '02', label: String(t('landing.compare.title')) },
-      { id: 'pricing', index: '03', label: String(t('landing.pricing.title')) },
-      { id: 'proof', index: '04', label: String(t('landing.proof.title')) },
-      { id: 'how', index: '05', label: String(t('landing.how.title')) },
-      { id: 'features', index: '06', label: String(t('landing.features.title')) },
-      { id: 'faq', index: '07', label: String(t('landing.faq.title')) },
-      { id: 'cta', index: '08', label: String(t('landing.cta.title')) },
-    ],
+    () =>
+      LANDING_SECTIONS.map((id) => ({
+        id,
+        index: sectionIndex(id),
+        label: String(t(`landing.${id}.title`)),
+      })),
     [t],
   )
 
-  // 导航收敛：5 个入口（功能/价格/交付合作/API 规范/联系），对比与问答由滚动与页脚承接。
-  const NAV_LINKS: ReadonlyArray<{ href: string; label: string; external?: boolean }> = [
+  // 导航收敛：4 个入口（功能/价格/用例/API 规范）。2026-10-17 撤掉「交付合作」：
+  // 导航说的是「这个产品是干什么的」，而它点名了一个 ICP —— 全页 12 处身份点名里，
+  // 首屏 CTA 与这一项是唯二常驻 chrome 的（其余都在段内，随处境出现）。页面其余部分
+  // 早按处境写（compare 三条带 / internal / delivery 都是读者自己的场景），只有这两处
+  // 把产品描述成「给交付团队的」，于是只服务一个 ICP。交付路径并未删除 —— #delivery
+  // 段、页脚入口与 ContactModal 都还在，只是不再占一个身份位。对比与问答由滚动与页脚承接。
+  const NAV_LINKS: ReadonlyArray<{ href: string; label: string; route?: boolean }> = [
     { href: '#features', label: t('landing.nav.features') },
     { href: '#pricing', label: t('landing.nav.pricing') },
-    { href: '#delivery', label: t('landing.nav.delivery') },
-    { href: '/docs', label: t('landing.nav.apiSpec') },
+    { href: '#proof', label: t('landing.nav.proof') },
+    { href: '/docs', label: t('landing.nav.apiSpec'), route: true },
   ]
 
   return (
@@ -122,7 +147,7 @@ export function Landing() {
               {topAnnouncement ? (
                 <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+                    <span className={statusDot} aria-hidden="true" />
                     <span className="text-enterprise-subtle">[{t(`announcements.kind.${topAnnouncement.kind}`)}]</span>
                     <span className="text-enterprise-text">{announcementTitle(topAnnouncement, i18n.language ?? 'zh')}</span>
                   </span>
@@ -144,7 +169,7 @@ export function Landing() {
               ) : (
                 <>
                   <span className="mr-2 inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
+                    <span className={statusDot} aria-hidden="true" />
                     <span className="text-enterprise-text">{t('landing.newUserGift')}</span>
                   </span>
                   <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
@@ -177,21 +202,24 @@ export function Landing() {
               故整段收进汉堡菜单到 lg；语言/主题切换是图标件，sm 起即外露 */}
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
             {NAV_LINKS.map((l) =>
-              l.external ? (
-                <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex">{l.label}</a>
+              // 路由目标（/docs）走 PublicLink：/en/* 下要落到 /en/docs，且是 SPA 跳转。
+              // 裸 <a href="/docs"> 会整页重载并把英文读者扔进中文页 —— hreflang/og 前提是
+              // URL 与语言一一对应（src/lib/publicLocale.ts）。hash 目标是本页锚点，必须裸 <a>。
+              l.route ? (
+                <PublicLink key={l.href} to={l.href} className={navLinkDesktop}>{l.label}</PublicLink>
               ) : (
-                <a key={l.href} href={l.href} className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex">{l.label}</a>
+                <a key={l.href} href={l.href} className={navLinkDesktop}>{l.label}</a>
               ),
             )}
-            <button type="button" onClick={() => setContactOpen(true)} className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex">{t('landing.nav.contact')}</button>
+            <button type="button" onClick={() => setContactOpen(true)} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
-              <Link to="/dashboard" className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.console')}</Link>
+              <Link to="/dashboard" className={navPill}>{t('landing.nav.console')}</Link>
             ) : AUTH_CLOSED ? null : (
               <>
-                <PublicLink to="/login" className="hidden whitespace-nowrap px-2 py-1 font-mono text-xs text-enterprise-muted transition-transform duration-fast hover:-translate-y-px hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none lg:inline-flex">{t('auth.login')}</PublicLink>
-                <PublicLink to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap sm:min-h-0 items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg">{t('landing.nav.register')}</PublicLink>
+                <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
+                <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
               </>
             )}
             <button
@@ -212,15 +240,15 @@ export function Landing() {
           <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
             <div className="flex flex-col py-1">
               {NAV_LINKS.map((l) =>
-                l.external ? (
-                  <a key={l.href} href={l.href} target="_blank" rel="noreferrer" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{l.label}</a>
+                l.route ? (
+                  <PublicLink key={l.href} to={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</PublicLink>
                 ) : (
-                  <a key={l.href} href={l.href} onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{l.label}</a>
+                  <a key={l.href} href={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</a>
                 ),
               )}
-              <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className="px-4 py-2.5 text-left font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('landing.nav.contact')}</button>
+              <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
               {user || AUTH_CLOSED ? null : (
-                <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className="px-4 py-2.5 font-mono text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-inset">{t('auth.login')}</PublicLink>
+                <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
               )}
             </div>
             <div className="flex items-center px-4 py-3 border-t border-enterprise-border">
@@ -231,12 +259,13 @@ export function Landing() {
         ) : null}
 
         <HeroSection onOpenDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
-        <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <CompareSection />
-        <PricingSection />
-        <ProofSection />
         <HowSection />
         <FeaturesSection />
+        <ProofSection />
+        <InternalSection />
+        <PricingSection />
+        <DeliverySection onOpenContact={() => setContactOpen(true)} />
         <FaqSection onOpenContact={() => setContactOpen(true)} />
         <CtaSection onOpenContact={() => setContactOpen(true)} />
 
@@ -251,9 +280,9 @@ export function Landing() {
             </div>
             {([
               { titleKey: 'colProduct', items: [
+                { label: t('landing.nav.compare'), href: '#compare' },
                 { label: t('landing.nav.features'), href: '#features' },
                 { label: t('landing.nav.pricing'), href: '#pricing' },
-                { label: t('landing.nav.compare'), href: '#compare' },
                 { label: t('landing.nav.delivery'), href: '#delivery' },
               ] },
               { titleKey: 'colResources', items: [
@@ -275,14 +304,16 @@ export function Landing() {
                 <ul className="mt-3 flex flex-col gap-2 font-mono text-xs">
                   {group.items.map((item) => (
                     <li key={item.label}>
+                      {/* 四类目标共用 footerLink —— button 版另加 text-left（左对齐栏内），
+                          此前四个分支各抄一串，改焦点环只改到一部分 */}
                       {'action' in item && item.action === 'demo' ? (
-                        <button type="button" onClick={() => setDemoOpen(true)} className="text-left text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</button>
+                        <button type="button" onClick={() => setDemoOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
                       ) : 'action' in item && item.action === 'contact' ? (
-                        <button type="button" onClick={() => setContactOpen(true)} className="text-left text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</button>
+                        <button type="button" onClick={() => setContactOpen(true)} className={`text-left ${footerLink}`}>{item.label}</button>
                       ) : 'external' in item && item.external ? (
-                        <a href={item.href} target="_blank" rel="noreferrer" className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</a>
+                        <a href={item.href} target="_blank" rel="noreferrer" className={footerLink}>{item.label}</a>
                       ) : (
-                        <PublicLink to={item.href!} className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{item.label}</PublicLink>
+                        <PublicLink to={item.href!} className={footerLink}>{item.label}</PublicLink>
                       )}
                     </li>
                   ))}
@@ -296,15 +327,15 @@ export function Landing() {
               （Layout.tsx），公开页不摆内部状态，也不给一页的页面编页次。 */}
           <div className="grid grid-cols-2 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs leading-5">
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">TITLE</p>
+              <p aria-hidden="true" className={blueprintLabel}>TITLE</p>
               <p className="mt-1 truncate text-enterprise-text">Togence Console</p>
             </div>
             <div className="min-w-0 bg-enterprise-bg px-4 py-3">
-              <p aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">LEGAL</p>
+              <p aria-hidden="true" className={blueprintLabel}>LEGAL</p>
               <p className="mt-1 text-enterprise-text">{t('landing.footer.copy')}</p>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-enterprise-subtle">
-                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.icp')}</a>
-                <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className="hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('landing.footer.gongan')}</a>
+                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.icp')}</a>
+                <a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=51015602002020" target="_blank" rel="noreferrer" className={beianLink}>{t('landing.footer.gongan')}</a>
               </div>
             </div>
           </div>

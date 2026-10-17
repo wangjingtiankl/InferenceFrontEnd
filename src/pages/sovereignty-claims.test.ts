@@ -36,7 +36,8 @@ const PATTERNS: Record<Locale, RegExp> = {
 /** form (b) 语境可背书：讲许可形态下的流量，或明说托管路径经过我们的网络（faq.a2 就是那条免责）。 */
 const BACKED = [
   'landing.delivery.comp1',
-  'landing.delivery.boundaryNote',
+  // 2026-10-16 删除：delivery.boundaryNote 与 faq.a2 近乎逐字重复（托管过我们的网 /
+  // 私有化不出你的边界 / 完全不过我们的形态尚未提供 三点全重），按 §1 规则 3 只留 FAQ 那一处。
   'landing.compare.cellDS',
   'landing.faq.a2',
 ]

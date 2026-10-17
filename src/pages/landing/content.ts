@@ -29,6 +29,31 @@ export const USE_CASES: ReadonlyArray<{ tagKey: string; titleKey: string; descKe
 // style，font-family 的 var() 在行内样式同样成立，计算值与写成字面量完全一致。
 export const HEAD_FONT = 'var(--font-head)'
 
+// ─── 图号（01–09）真源 ────────────────────────────────────────────────────────
+// 落地页图号只在这里排一次：`Landing.tsx` 的 railSections 与各 section 的
+// <SectionHeader index> 都从这张表取，图号 = 数组下标 +1。改节序 = 改这里的数组序，
+// 两处渲染不可能各报各的号（此前是两处手写 01–09，靠注释要求「两处同改」，漏一处即
+// 右缘导航轨与章节头对不上，且不报错）。
+// 每个 id 与 section 的 DOM id 锚点同名 —— 锚点不随节序变，导航/页脚链接因此不用动。
+export const LANDING_SECTIONS = [
+  'compare',
+  'how',
+  'features',
+  'proof',
+  'internal',
+  'pricing',
+  'delivery',
+  'faq',
+  'cta',
+] as const
+
+export type LandingSectionId = (typeof LANDING_SECTIONS)[number]
+
+/** 图号字符串（'01'…'09'）—— 未知 id 返回 null，调用方据此不渲染图号而不是印 undefined。 */
+export function sectionIndex(id: LandingSectionId): string {
+  return String(LANDING_SECTIONS.indexOf(id) + 1).padStart(2, '0')
+}
+
 // Bento 大瓦片 A「永远选对配置」— 卡型与相对成本条。条宽 ∝ /gpu/catalog
 // pricePerSecondCny（0.0061/0.0034/0.0021/0.0012 CNY/s 归一化），不显示绝对价格：
 // 实际价格下单前可预览，避免落地页与目录价漂移。

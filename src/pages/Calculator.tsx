@@ -45,7 +45,7 @@ import {
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
-import { closedCtaBtn, primaryBtn } from './landing/shared'
+import { closedCtaBtn, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, navPill } from './landing/shared'
 import { cn } from '@/lib/utils'
 
 /** ParamBand → i18n 叶子键（键名不含 `.`/数字开头，避免 i18next 分隔符歧义）。 */
@@ -164,14 +164,14 @@ export function Calculator() {
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
             {user ? (
-              <PublicLink to="/dashboard" className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:min-h-0">{t('landing.nav.console')}</PublicLink>
+              <PublicLink to="/dashboard" className={navPill}>{t('landing.nav.console')}</PublicLink>
             ) : AUTH_CLOSED ? null : (
-              <PublicLink to="/register" onClick={onSignupCta} className="inline-flex h-9 min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center rounded-full bg-enterprise-indigo px-5 text-xs font-medium tracking-wide text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg sm:min-h-0">{t('landing.nav.register')}</PublicLink>
+              <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
             )}
           </div>
         </header>
 
-        <main id="calculator" aria-labelledby="calc-title" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24">
+        <main id="calculator" aria-labelledby="calc-title" className={sectionShellPapered}>
           <div className="landing-paper" aria-hidden="true" />
           <div className="px-4 sm:px-6">
             {/* 返回位 —— 页头 logo 也指向落地页，但那是个图形不是 affordance；
@@ -198,7 +198,7 @@ export function Calculator() {
           <div className="mt-14 grid gap-6 px-4 sm:px-6 lg:grid-cols-[4fr_8fr]">
             {/* 输入 — 左栏 */}
             <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-              <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('calculator.inputsTitle')}</p>
+              <p className={eyebrowLabel}>{t('calculator.inputsTitle')}</p>
               <div className="mt-5 flex flex-col gap-5">
                 <div>
                   <Label htmlFor="calc-stack">{t('calculator.stackLabel')}</Label>
@@ -268,7 +268,7 @@ export function Calculator() {
             <div className="flex min-w-0 flex-col gap-6">
               {/* 容量档建议 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('calculator.resTitle')}</p>
+                <p className={eyebrowLabel}>{t('calculator.resTitle')}</p>
 
                 {rec.kind === 'package' && rec.band && rec.cards && rec.tier && rec.packagePriceCents != null ? (
                   <>
@@ -324,7 +324,7 @@ export function Calculator() {
 
               {/* 迁移工作量 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
-                <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('calculator.migTitle')}</p>
+                <p className={eyebrowLabel}>{t('calculator.migTitle')}</p>
                 <ul className="mt-4 flex flex-col gap-2 text-sm">
                   {migration.legs.map((leg) => (
                     <li key={leg.key} className="flex items-baseline justify-between gap-4">
@@ -346,7 +346,7 @@ export function Calculator() {
               {/* 自建 vs 我们（同容量，一个月） */}
               {selfHost && monthlyCents != null ? (
                 <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
-                  <p className="font-mono text-xs tracking-wide text-enterprise-subtle">{t('calculator.shTitle')}</p>
+                  <p className={eyebrowLabel}>{t('calculator.shTitle')}</p>
                   <div className="mt-4 grid grid-cols-2 gap-4 border-b border-enterprise-border pb-4">
                     <div>
                       <p className="font-mono text-xs text-enterprise-subtle">{t('calculator.shTotalLabel')}</p>
@@ -375,7 +375,7 @@ export function Calculator() {
                   {/* 六项明细与口径脚注收进折叠区（默认收起）：要复算的读者再展开。 */}
                   <details className="group mt-4 border-t border-enterprise-border pt-4">
                     <summary className="flex cursor-pointer list-none items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-                      <span className="font-mono text-xs tracking-wide text-enterprise-subtle">
+                      <span className={eyebrowLabel}>
                         {t('calculator.breakdownTitle')}
                       </span>
                       <ChevronDown
@@ -435,13 +435,13 @@ export function Calculator() {
         </main>
 
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-enterprise-border px-4 py-4 font-mono text-xs text-enterprise-subtle sm:px-6">
-          <PublicLink to="/" className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <PublicLink to="/" className={footerLink}>
             {t('calculator.backToLanding')}
           </PublicLink>
-          <PublicLink to="/terms" className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <PublicLink to="/terms" className={footerLink}>
             {t('landing.footer.terms')}
           </PublicLink>
-          <PublicLink to="/privacy" className="text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+          <PublicLink to="/privacy" className={footerLink}>
             {t('landing.footer.privacy')}
           </PublicLink>
           <span className="ml-auto">{t('landing.footer.copy')}</span>

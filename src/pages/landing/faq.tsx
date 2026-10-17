@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import { SectionHeader } from './chrome'
-import { secondaryBtn } from './shared'
+import { secondaryBtn, sectionShellPapered, blueprintLabel } from './shared'
+import { sectionIndex } from './content'
 
 type FaqItem = { q: string; a: string; link?: { href: string; labelKey: string } }
 
@@ -25,13 +26,13 @@ export function FaqSection({ onOpenContact }: { onOpenContact: () => void }) {
     [t],
   )
   return (
-    <section id="faq" className="relative isolate scroll-mt-20 border-b border-enterprise-border py-16 sm:py-24" aria-labelledby="faq-title">
+    <section id="faq" className={sectionShellPapered} aria-labelledby="faq-title">
       <div className="landing-paper" aria-hidden="true" />
       <div className="grid gap-10 px-4 sm:px-6 lg:grid-cols-[4fr_8fr] lg:gap-6">
         <div className="flex flex-col">
           <SectionHeader
             eyebrow={String(t('landing.faq.eyebrow'))}
-            index="07"
+            index={sectionIndex('faq')}
             title={String(t('landing.faq.title'))}
             subtitle={String(t('landing.faq.subtitle'))}
             align="left"
@@ -41,7 +42,7 @@ export function FaqSection({ onOpenContact }: { onOpenContact: () => void }) {
               卡片吸到栏底让两栏等高，栏顶的标题到卡片之间由 grid 行距消化，视觉重量回到左侧。 */}
           <div className="mt-auto pt-10">
             <div className="border-t border-enterprise-border pt-6">
-              <p className="text-eyebrow uppercase text-enterprise-subtle">{t('landing.faq.contactEyebrow')}</p>
+              <p className={blueprintLabel}>{t('landing.faq.contactEyebrow')}</p>
               <p className="mt-3 text-sm font-medium text-enterprise-text">{t('landing.faq.contactTitle')}</p>
               <button type="button" onClick={() => onOpenContact()} className={`${secondaryBtn} mt-3`}>
                 {t('landing.faq.contactCta')}

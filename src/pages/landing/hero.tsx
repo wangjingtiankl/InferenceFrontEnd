@@ -10,7 +10,7 @@ import { AUTH_CLOSED } from '@/lib/constants'
 import { HEAD_FONT } from './content'
 import { LocalClock } from './chrome'
 import { IsoRack } from './IsoRack'
-import { primaryBtn, secondaryBtn, closedCtaBtn, useSignupCta } from './shared'
+import { primaryBtn, secondaryBtn, closedCtaBtn, useSignupCta, blueprintLabel } from './shared'
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
 export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => void; onOpenContact: () => void }) {
   const { t } = useTranslation()
@@ -89,7 +89,11 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
             {t('landing.hero.watchDemo')}
           </button>
         </div>
-        {/* 项目咨询文字链 — 与 #cta 的微信入口同一个 ContactModal */}
+        {/* 咨询文字链 — 与 #cta 的微信入口同一个 ContactModal。2026-10-17 改写：
+            原文「接项目？按项目计费 →」是首屏第三动作，读起来像身份宣告
+            （「这个产品是给接项目的人用的」），把只带语料来的读者挡在门外。
+            改成纯入口，不预设任何身份 —— 与 #internal/#delivery 两段同调：
+            那两段按处境写，读者自己认领，入口不该替他归类。 */}
         <button
           type="button"
           onClick={() => onOpenContact()}
@@ -117,12 +121,12 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
           填掉首屏下部死区；grid-reveal 延迟擦入压轴。 */}
       <div className="landing-hero-reveal-ruler -mx-4 grid grid-cols-1 gap-px border-t border-enterprise-border bg-enterprise-border font-mono text-xs sm:-mx-6 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex min-w-0 items-center gap-2 bg-enterprise-bg px-4 py-2.5">
-          <span aria-hidden="true" className="text-eyebrow uppercase text-enterprise-subtle">LOCAL TIME</span>
+          <span aria-hidden="true" className={blueprintLabel}>LOCAL TIME</span>
           <span className="text-enterprise-text"><LocalClock /></span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5">
           {/* 移动端标签独占一行（小标题），徽章自行 wrap 共享左缘 —— 不再顶到标签下方散点 */}
-          <span aria-hidden="true" className="w-full text-eyebrow uppercase text-enterprise-subtle sm:w-auto">NOTES</span>
+          <span aria-hidden="true" className={`w-full ${blueprintLabel} sm:w-auto`}>NOTES</span>
           {/* 徽章由 landing.hero.authBadges 数组驱动（件数随文案增删自动跟随；手写索引在 key
               消失时会把 key 路径本身渲染出来——i18next 未设 parseMissingKeyHandler，默认如此）。
               圆点分两档：首枚是这一行的主张位（accent），其余是同一行的旁证，收成 muted 不抢读。 */}

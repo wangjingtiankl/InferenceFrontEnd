@@ -163,6 +163,10 @@ export interface SelfHostEstimate {
   cashTotalCny: number
   rentCny: number
   idleCny: number
+  /** 运维相关合计（CNY）= 人力 + 驱动升级 + 故障响应。卡租、闲置与冷启动卡时是机器的钱，不计。 */
+  opsCny: number
+  /** 运维相关占现金合计的百分比（0–100，四舍五入到整数）—— 「省麻烦」的可验证形式。 */
+  opsSharePct: number
 }
 
 /**
@@ -179,6 +183,9 @@ export function estimateSelfHostCost(band: PackageBand, cards: PackageCards): Se
   const incidentCny = a.incidentManDays * a.manDayCny
   const coldStartHoursMonth = (a.coldStartsPerDay * (a.coldStartMinutes / 60)) * 30
   const coldStartCny = Math.round((rentCny / 720) * coldStartHoursMonth)
+  const cashTotalCny = rentCny + laborCny + driverCny + incidentCny + coldStartCny
+  // 运维相关只有「人的时间」那三项：卡租、闲置与冷启动卡时都是机器的钱
+  const opsCny = laborCny + driverCny + incidentCny
 
   return {
     lines: [
@@ -189,9 +196,11 @@ export function estimateSelfHostCost(band: PackageBand, cards: PackageCards): Se
       { key: 'incident', cny: incidentCny, derived: false },
       { key: 'coldStart', cny: coldStartCny, derived: false },
     ],
-    cashTotalCny: rentCny + laborCny + driverCny + incidentCny + coldStartCny,
+    cashTotalCny,
     rentCny,
     idleCny,
+    opsCny,
+    opsSharePct: Math.round((opsCny / cashTotalCny) * 100),
   }
 }
 
