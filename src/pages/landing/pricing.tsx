@@ -133,7 +133,7 @@ export function PricingSection() {
             {/* 主 CTA 钉底 —— 只有这张卡有实心顶标与主按钮（单一目标，§1 规则 6） */}
             <div className="mt-auto pt-6">
               {user || !AUTH_CLOSED ? (
-                <PublicLink to={user ? '/deployments/new' : '/register'} onClick={onSignupCta} className={`${primaryBtn} group w-full`}>
+                <PublicLink to={user ? '/deployments?selectGpu=1' : '/register'} onClick={onSignupCta} className={`${primaryBtn} group w-full`}>
                   {t('landing.pricing.reservedCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
                 </PublicLink>
               ) : (

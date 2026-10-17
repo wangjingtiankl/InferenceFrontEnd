@@ -419,7 +419,7 @@ export function Calculator() {
                 </button>
               ) : user || !AUTH_CLOSED ? (
                 <PublicLink
-                  to={user ? '/deployments/new' : '/register'}
+                  to={user ? '/deployments?selectGpu=1' : '/register'}
                   onClick={onSignupCta}
                   className={cn(primaryBtn, 'self-start')}
                 >
