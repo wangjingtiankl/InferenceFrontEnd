@@ -2075,7 +2075,7 @@
       "subtitle": "Three ways to spend: reserve a dedicated service, train per job, eval per run.",
       "calcHook": {
         "caption": "An example bill — also computed in your browser",
-        "inputs": "7–13B · 2M tokens/day · 8 peak streams",
+        "example": "e.g.",
         "cta": "Open the cost calculator",
         "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
         "migration": "Moving from {{stack}}: {{days}} {{unit}}."
@@ -2515,7 +2515,7 @@
   "calculator": {
     "eyebrow": "Run the numbers",
     "title": "What does building it yourself actually cost?",
-    "subtitle": "Four inputs, two answers: the price of a dedicated endpoint at matching capacity, and what assembling that capacity yourself costs per month. Everything computes in your browser.",
+    "subtitle": "Pick a shape and get two answers: what that shape costs here, and what assembling it yourself costs per month. Everything computes in your browser.",
     "inputsTitle": "Where you are today",
     "stackLabel": "How you run it now",
     "stack": {
@@ -2524,35 +2524,22 @@
       "own-server": "Your own / colocated server",
       "none": "Not in production yet"
     },
-    "paramsLabel": "Parameter count",
-    "paramsOpt": {
-      "p7": "≤ 7B",
-      "p13": "7–13B",
-      "p30": "13–30B",
-      "p70": "30–70B",
-      "p70p": "Above 70B"
-    },
-    "tokensLabel": "Average tokens per day",
-    "tokensHint": "All input + output tokens in a day, summed",
-    "concurrencyLabel": "Peak concurrency",
-    "concurrencyHint": "Requests in flight at once — not total requests per day",
-    "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
-    "resTitle": "Our capacity tier",
-    "priceLabel": "All-inclusive tier price",
-    "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry.",
     "bandLabel": "Band",
-    "weightLabel": "Weight footprint",
-    "residentLabel": "Resident need",
-    "perDay": "day",
+    "cardsLabel": "Card count",
+    "tierLabel": "Duration window",
+    "rentLabel": "Self-host rent per card, monthly",
+    "rentHint": "Defaults to the public list point value for that band — put your own number in and the breakdown and the multiple both move.",
+    "rentSource": {
+      "sampled": "Point value = median of first-party on-demand listings converted to ¥/card-hour, times 720 h (base month {{month}}, FX {{fx}}). The sample leans on overseas cards; domestic listings rent for less.",
+      "magnitude": "This band carries an order-of-magnitude figure only, with no row-level sample behind it (base month {{month}}, FX {{fx}}) — put your own listing in."
+    },
+    "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
+    "resTitle": "What that shape costs",
+    "priceLabel": "All-inclusive price for that window",
+    "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry.",
+    "tierPicked": "your pick",
     "cardsUnit_one": "card",
     "cardsUnit_other": "cards",
-    "burstLabel": "Same capacity, day tier bought daily × 30 days:",
-    "saveLabel": "Amortisation saved",
-    "evalTitle": "At this volume, skip the package.",
-    "evalBody": "Your usage can't fill a dedicated endpoint yet — the evaluation face is the better deal: rate-limited admission, no upload, any ModelScope link, refused past quota.",
-    "salesTitle": "This scale exceeds self-serve capacity.",
-    "salesBody": "At the card count above, the self-serve dedicated tiers no longer cover you — go the private-licence route or talk to us for a quote.",
-    "salesCta": "Talk to us",
     "migTitle": "Migration effort",
     "mig": {
       "wire": "Wire-up (endpoint & key)",
@@ -2575,7 +2562,7 @@
       "coldStart": "Cold start"
     },
     "shDetail": {
-      "rent": "{{cards}} × ¥{{rent}}/month (on-demand list midpoint for the tier; range ¥{{lo}}–¥{{hi}})",
+      "rent": "{{cards}} × ¥{{rent}}/month (default point value — editable)",
       "labor": "{{fte}} FTE × ¥{{salary}}/month (fully loaded engineer)",
       "idle": "{{pct}}% × GPU rental (self-hosting never scales to zero)",
       "driver": "{{days}} person-days/month × ¥{{rate}}",
@@ -2584,8 +2571,10 @@
     },
     "shIdleTag": "already inside GPU rental",
     "ratioNote": "Same capacity, same month: self-hosting runs about {{x}}× our price — the gap sits entirely in ops labour and idle card-hours.",
-    "cta": "Deploy on this recommendation",
-    "footnote": "Basis: the self-hosted column uses mainstream GPU-cloud on-demand monthly rental for the matching tier, 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response, and 20 cold starts/day. Our price is the reserved-endpoint duration tier (all-inclusive). This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
+    "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
+    "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
+    "cta": "Deploy on this shape",
+    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the GPU rental basis is the source line under the input, and it is editable. Our price is the reserved-endpoint duration tier (all-inclusive). This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
     "tier": {
       "day": "Day",
       "week": "Week",

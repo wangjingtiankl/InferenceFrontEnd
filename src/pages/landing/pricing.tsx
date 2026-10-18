@@ -13,13 +13,15 @@ import { SectionHeader } from './chrome'
 import { HEAD_FONT, sectionIndex } from './content'
 import { cardCls, primaryBtn, closedCtaBtn, secondaryBtn, useSignupCta, CALC_ENTRY_STATE, onCalcEntryClick, sectionShellPapered, eyebrowLabel } from './shared'
 
-// 算账钩子的示例输入 —— 与 /calculator 的默认值同一组数，派生走同一个
-// monthlyComparison（公式不在这里重落一次）。窗口固定「月」，与 ratioNote 同口径。
+// 算账钩子的示例账 —— 与 /calculator 的默认值同一个形状，派生走同一个
+// monthlyComparison（公式不在这里重落一次）。**框定它的是一个形状，不是模型规模**：
+// 公开计算器不再替读者判容量（`paramPlan` 整段退役），所以这里也不给「7–13B 模型」。
+// 窗口固定「月」，与 ratioNote 同口径。
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-gpu',
-  paramsBand: '7-13B',
-  dailyTokens: 2_000_000,
-  peakConcurrency: 8,
+  band: '48G',
+  cards: 1,
+  tier: 'month',
 }
 const hookExample = monthlyComparison(HOOK_EXAMPLE)
 // 迁入成本（人日）—— 与 /calculator 的「迁移工作量」同一张表、同一 stack；本页只报合计区间，
@@ -64,9 +66,11 @@ export function PricingSection() {
   const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const { user, onSignupCta } = useSignupCta()
   const [tier, setTier] = useState<'day' | 'week' | 'month' | 'quarter'>('day')
-  // 钩子行只在示例确实落得出包档时出现（假设块被改成非包档即整行收起，不显示半个数）。
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const { rec: hookRec, packageCents: hookMonthlyCents, ratio: hookRatio } = hookExample
+  // 钩子的两个数都在派生面上，条件句与算账器同一处判：倍数只在自建现金 ≥ 同容量包月价时
+  // 有（`ratio === null`）。这个示例形状（48G×1）恒过线，但条件不是本页写死的 —— 换档
+  // 换值时它跟着算账器一起消失，不留一句可能为假的话。
+  const { band: hookBand, cards: hookCards, tierCents: hookCents, ratio: hookRatio } = hookExample
   // 「省麻烦」的可验证形式：自建那笔现金里，真正是**人的时间**的部分。口径与百分比由计算层
   // 一处算出（`SelfHostEstimate.opsCny` / `.opsSharePct`，见 @/lib/tcoCalculator），本页只读不算
   // —— 算账公开面的纪律是「只派生、不重落公式」，同一个数不能在页面上出现两份算法。
@@ -74,14 +78,7 @@ export function PricingSection() {
     ? { cny: yuan(hookExample.selfHost.opsCny), pct: hookExample.selfHost.opsSharePct }
     : null
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
-  const hookRow =
-    hookRec.band && hookRec.cards && hookMonthlyCents != null && hookRatio != null
-      ? {
-          cap: `${hookRec.band} · ${hookRec.cards} ${t('calculator.cardsUnit', { count: hookRec.cards })} · ${t('calculator.tier.month')}`,
-          price: yuan(hookMonthlyCents / 100),
-          ratio: hookRatio.toFixed(1),
-        }
-      : null
+  const hookRow = hookCents != null ? { cap: `${hookBand} · ${hookCards} ${t('calculator.cardsUnit', { count: hookCards })} · ${t('calculator.tier.month')}`, price: yuan(hookCents / 100) } : null
   return (
     <section id="pricing" aria-labelledby="pricing-title" className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
@@ -168,13 +165,14 @@ export function PricingSection() {
                 {hookRow ? (
                   <>
                     <p className="group mt-2 font-mono text-xs leading-5 text-enterprise-muted">
-                      {t('landing.pricing.calcHook.inputs')}{' '}
+                      {t('landing.pricing.calcHook.example')}{' '}
+                      <span className="tabular-nums text-enterprise-text">{hookRow.cap}</span>{' '}
                       <span aria-hidden="true" className="landing-chev">→</span>{' '}
-                      <span className="tabular-nums text-enterprise-text">
-                        {hookRow.cap} {hookRow.price}
-                      </span>
+                      <span className="tabular-nums text-enterprise-text">{hookRow.price}</span>
                     </p>
-                    <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('calculator.ratioNote', { x: hookRow.ratio })}</p>
+                    {hookRatio != null ? (
+                      <p className="mt-2 text-sm leading-6 text-enterprise-muted">{t('calculator.ratioNote', { x: hookRatio.toFixed(1) })}</p>
+                    ) : null}
                     {/* 省时间 / 省麻烦的两条实证：自建那笔钱里有多少是人，以及换过来要花几人日。
                         两条都复用 monthlyComparison + estimateMigration 的输出，本页不重算。 */}
                     {opsShare ? (

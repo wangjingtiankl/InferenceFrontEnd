@@ -1,10 +1,10 @@
 // 「算账」计算器（GH #189）的纯计算层 —— 无 React、无网络、无副作用。消费方两处：
-// 公开页 /calculator（src/pages/Calculator.tsx）与落地页 #pricing 的三行示例账钩子
+// 公开页 /calculator（src/pages/Calculator.tsx）与落地页 #pricing 的示例账钩子
 // （src/pages/landing/pricing.tsx），两者都只经由 `monthlyComparison` 取数。
 //
 // 三条输出：
-//   1. 容量建议：参数量 → 卡带宽 + 卡数，日均 token → 端点常驻小时/天 → 时长档；
-//   2. 自建全成本（同容量，一个月）：六项明细 + 现金合计 + 其中闲置浪费；
+//   1. 读者选的形状（带宽 · 卡数 · 时长档）与它的四档全含价；
+//   2. 自建全成本（同容量，一个月）：六项明细 + 现金合计 + 其中闲置浪费 + 运维占比；
 //   3. 迁移工作量：按现有链路给三腿人日区间。
 //
 // 纪律（GH #189）：
@@ -12,9 +12,18 @@
 // · 六项明细每项都带口径（见 `CALC_ASSUMPTIONS` 与每行的 detail），可被读者复算；
 // · 价格只走 `@/lib/reservedPackages`（时长档全含价），内部卡时费率绝不出现。
 //
-// 口径已定稿（GH #194）：`CALC_ASSUMPTIONS` 的假设值与 `RESIDENT_HOURS_TIER_CUTOFFS`
-// 的档位阈值是定稿值，定稿依据见 `docs/landing-calculator.md` §2/§3。它们同时是
-// **唯一的复核面**：改口径只动这一块。
+// **这一层不做容量判定**（2026-10-18 裁定）：参数量 → 带宽、并发 → 卡数、
+// 常驻小时 → 时长档三条推导整段退役 —— 量化位宽、卸载与上下文让「一个模型要几张卡」
+// 不是公开页能替读者做的题，而按一个无实测的 per-card 吞吐去判量级只会误劝退人。
+// 读者选形状，容量决定发生在控制台（`POST /sizing/plan`，有显存拆解可核）。
+// 于是这里没有「推荐」，也没有非包结论：输入是 (band, cards, tier, 自建月租)，
+// 输出只是这些数字的算术。判据与代价见 `docs/landing-calculator.md §1–§2`。
+//
+// **自建月租点值的取法**（定稿依据、样本与披露义务全在 `docs/landing-calculator.md §2.1`）：
+// 每条合格挂牌折 ¥/卡时 → 排序取**点估计中位数** → ×`CARD_HOURS_PER_MONTH`，取整到百位落库；
+// FX 与基准月钉在 `RENT_POINT_VALUE_PROVENANCE` 里，页面从那里插值渲染，不写死在文案里。
+// 落库值必须带来源等级（`RENT_BASIS`）：「量级」值背后没有行级样本，页面据此换一句
+// 不同的来源文案 —— 不许把量级值渲染成与采样值同一种东西。
 
 import {
   reservedPackagePriceCents,
@@ -25,34 +34,62 @@ import {
 } from '@/lib/reservedPackages'
 
 export type StackOption = 'public-api' | 'cloud-gpu' | 'own-server' | 'none'
-export type ParamBand = '0-7B' | '7-13B' | '13-30B' | '30-70B' | '70B+'
 
 export const STACK_OPTIONS: readonly StackOption[] = ['public-api', 'cloud-gpu', 'own-server', 'none']
-export const PARAM_BANDS: readonly ParamBand[] = ['0-7B', '7-13B', '13-30B', '30-70B', '70B+']
 
 /**
- * 自建对照能落账的带宽 = `rentCnyPerCardMonth` 实际有市场月租点值的那几档。
+ * 自建对照能落账的带宽 = 有市场月租点值的那几档（`CALC_ASSUMPTIONS.rentCnyPerCardMonth`）。
  *
- * 价目表另有 96G（后端 2026-10-16 新增档，见 `reservedPackages`），但**它没有月租点值**：
- * 自建侧六个数字全是读者可复算的公开挂牌口径，编一个数就是把对客声称换成我们的猜测，
- * 所以 96G 不进这张对照表。代价：70B+ 仍走 80G×4、30-70B 仍走 80G×2，而两者都有更
- * 宽的 96G 解（同费率、余量更大）——**要改先取点值**，口径与自洽下限的算法见
- * `docs/landing-calculator.md §2.1`。80G-H 在这里同样不可达（`paramPlan` 只出
- * 24G/48G/80G），但值按同一口径定稿备后续接入，保留。
+ * 它与价目表的档位集（`PackageBand`）**不同**：80G-H 是已发布档（后端 owner 裁定保留），
+ * 但 2026-10-18 的取数判定把它判删档 —— 没有一手样本就没有点值，而自建侧六个数字的
+ * 纪律是「读者可复算的公开挂牌口径」，编一个数就是把对客声称换成我们的猜测。价照卖，
+ * 自建对照表里没有它。
  *
- * 这个联合类型是「不许凭空造月租」的机器检查：给 `paramPlan` 加一行指向 96G，`tsc` 直接红。
+ * 这个联合类型是「不许凭空造月租」的机器检查：给 `rentCnyPerCardMonth` 加一行而忘了
+ * 补 `RENT_BASIS`（或反之），`tsc` 直接红；守卫 `calculator-rent.test.ts` 再钉住
+ * 「每一档都有已发布包价」。
  */
-export type SelfHostBand = '24G' | '48G' | '80G' | '80G-H'
+export type SelfHostBand = '24G' | '48G' | '80G' | '96G'
+
+/** 带宽选择器的顺序 = 价目表行序去掉没有自建点值的档。 */
+export const SELF_HOST_BANDS: readonly SelfHostBand[] = ['24G', '48G', '80G', '96G']
 
 /**
- * 计算的唯一假设块（GH #194 定稿口径）。
- * 每个值都是对客可读的行业口径，不是内部成本：改这里等于改对客声称。
+ * 月租点值的来源等级 —— 页面据此选**不同的**来源文案，两条都不能省：
+ * · `sampled`：有一手按需挂牌的行级样本，按点估计中位数取的（`docs/… §2.1` 有逐行表）；
+ * · `magnitude`：只有量级，没有行级样本 —— 页面上必须称它为量级值并请读者换成自己的
+ *   挂牌价，不许让它与采样值长得一模一样。
+ */
+export type RentBasis = 'sampled' | 'magnitude'
+
+export const RENT_BASIS: Readonly<Record<SelfHostBand, RentBasis>> = {
+  '24G': 'magnitude',
+  '48G': 'magnitude',
+  '80G': 'sampled',
+  '96G': 'sampled',
+}
+
+/** 一张卡跑满一个月的卡时 —— 冷启动卡时按它折算，挂牌的 ¥/卡时 也按它折成月租。 */
+export const CARD_HOURS_PER_MONTH = 720
+
+/**
+ * 取数口径的公共常量。页面把这两个值插值进来源文案（locale 里是 `{{month}}` / `{{fx}}`），
+ * 所以它们只在这里写一次 —— 写死进中英文案就是两处会各自漂的口径。
+ * 汇率按字符串存：CFETS 中间价是 `6.7220`，页面要印的就是那四位，
+ * 而前端没有任何算式依赖它（折算发生在取数时，已烘焙进点值）。
+ */
+export const RENT_POINT_VALUE_PROVENANCE = {
+  /** 基准月：所有点值按这一月的公开挂牌取。 */
+  baseMonth: '2026-10',
+  /** CFETS 中间价（人民币/美元，2026-10-16）—— 海外挂牌折人民币用这一个汇率。 */
+  fxCnyPerUsd: '6.7220',
+} as const
+
+/**
+ * 计算的唯一假设块。每个值都是对客可读的行业口径，不是内部成本：改这里等于改对客声称。
+ * 复核面 = 页面上的每条 `calculator.shDetail.*` 文案 + `docs/landing-calculator.md §2/§3`。
  */
 export const CALC_ASSUMPTIONS = {
-  /** vLLM fp16 单卡保守吞吐（token/s）—— 把日均量折成「端点需常驻几小时/天」。 */
-  tokensPerSecPerCard: 500,
-  /** 每卡承载的并发流数上限 —— 峰值并发超过即加卡。 */
-  streamsPerCard: 8,
   /** 自建：卡时中闲置占比（自建无缩容到零，卡按天付、调用按需来）。 */
   idleShareOfRent: 0.7,
   /** 自建：一名运维的月全成本（含税社保），占比 0.25 FTE = 1/4 人力。 */
@@ -67,100 +104,28 @@ export const CALC_ASSUMPTIONS = {
   /** 自建：冷启动频率与单次冷启动的卡时（分钟）—— 自建冷启动是自付卡时。 */
   coldStartsPerDay: 20,
   coldStartMinutes: 5,
-  /** 自建：主流 GPU 云同档单卡月租（CNY，按需 24×7；点值取区间中位）。
-      80G 的 ¥14,000 同时是口径自洽下限 —— 低于 ≈¥13,400 时 80G×4 的自建合计会
-      跌破同容量包月价，「差额在运维人力与闲置卡时」的结论句即失真。 */
-  rentCnyPerCardMonth: { '24G': 1_600, '48G': 3_000, '80G': 14_000, '80G-H': 18_000 } as const,
-  /** 参数量 → 卡带宽与最低卡数：fp16 权重 ≈ 2 GB/B 参数，带宽取能装下权重 + 余量的最窄。 */
-  paramPlan: {
-    '0-7B': { band: '24G', floorCards: 1, weightVramGb: 14 },
-    '7-13B': { band: '48G', floorCards: 1, weightVramGb: 26 },
-    '13-30B': { band: '80G', floorCards: 1, weightVramGb: 60 },
-    '30-70B': { band: '80G', floorCards: 2, weightVramGb: 140 },
-    '70B+': { band: '80G', floorCards: 4, weightVramGb: 180 },
-  } as const satisfies Record<ParamBand, { band: SelfHostBand; floorCards: PackageCards; weightVramGb: number }>,
+  /**
+   * 自建：主流 GPU 云同档**按需**单卡月租点值（CNY）。取法见文件头与 `docs/… §2.1`。
+   * 这不是内部成本，是我们按公开挂牌取的读者侧基准；页面允许读者改（`CalculatorInput.rentCnyPerCardMonth`）。
+   */
+  rentCnyPerCardMonth: {
+    '24G': 1_600,
+    '48G': 3_000,
+    '80G': 10_000,
+    '96G': 12_100,
+  } as const satisfies Record<SelfHostBand, number>,
 } as const
 
-/**
- * 端点常驻小时/天 → 时长档的阈值（GH #194 定稿口径）。
- * 读法：越接近常驻，越该买长档（长档单价最低，但整窗计费，短用即亏）。
- * 低于 `evalFace` 阈值不出包 —— 走 ADR-0047 的限流评估面（无上传、可自选任意
- * ModelScope 链接、超配额即拒），而不是让评估者买一个包时端点。
- */
-export const RESIDENT_HOURS_TIER_CUTOFFS = {
-  evalFace: 0.5,
-  day: 3,
-  week: 10,
-  month: 20,
-} as const
-
+/** 计算器的输入面 —— 读者自己选的形状 + 一个可改的自建月租。 */
 export interface CalculatorInput {
+  /** 你现在怎么跑：只影响迁移工作量。 */
   stack: StackOption
-  paramsBand: ParamBand
-  dailyTokens: number
-  peakConcurrency: number
-}
-
-export interface CapacityRecommendation {
-  /** package = 有可买的包；eval-face = 量太小，建议走限流评估面；sales = 超出自助容量。 */
-  kind: 'package' | 'eval-face' | 'sales'
-  /** 出得了包档时必有；恒为 `SelfHostBand` —— 推荐永远不会落在一个没有自建月租的档上。 */
-  band?: SelfHostBand
-  cards?: PackageCards
-  tier?: ReservedTier
-  weightVramGb: number
-  residentHoursPerDay: number
-  /** 该包的已发布全含价（CNY 分）。 */
-  packagePriceCents?: number
-  /** 同容量逐日买包天档买满 30 天的成本（CNY 分）—— 摊薄对照。 */
-  thirtyDayBurstCents?: number
-}
-
-/**
- * 输入 → 容量建议。纯函数；非法输入（非有限数 / 负数）按 0 处理。
- */
-export function recommendCapacity(input: CalculatorInput): CapacityRecommendation {
-  const plan = CALC_ASSUMPTIONS.paramPlan[input.paramsBand]
-  const dailyTokens = Number.isFinite(input.dailyTokens) ? Math.max(0, input.dailyTokens) : 0
-  const peak = Number.isFinite(input.peakConcurrency) ? Math.max(0, input.peakConcurrency) : 0
-
-  const concurrencyCards = Math.ceil(peak / CALC_ASSUMPTIONS.streamsPerCard)
-  const neededCards = Math.max(plan.floorCards, concurrencyCards)
-  const cards = PACKAGE_CARD_COUNTS.find((c) => c >= neededCards)
-
-  // 常驻小时/天按实际需要承载的卡数折算（卡越多，同样 token 量占用的常驻时间越短）。
-  const capacityPerDay = CALC_ASSUMPTIONS.tokensPerSecPerCard * 3_600 * (cards ?? plan.floorCards)
-  const residentHoursPerDay = capacityPerDay > 0 ? Math.min(24, dailyTokens / capacityPerDay) : 0
-
-  if (cards === undefined) {
-    return { kind: 'sales', weightVramGb: plan.weightVramGb, residentHoursPerDay }
-  }
-  if (residentHoursPerDay < RESIDENT_HOURS_TIER_CUTOFFS.evalFace) {
-    return { kind: 'eval-face', weightVramGb: plan.weightVramGb, residentHoursPerDay }
-  }
-
-  const tier = tierForResidentHours(residentHoursPerDay)
-  const packagePriceCents = reservedPackagePriceCents(plan.band, cards, tier)
-  const dayPriceCents = reservedPackagePriceCents(plan.band, cards, 'day')
-  return {
-    kind: 'package',
-    band: plan.band,
-    cards,
-    tier,
-    weightVramGb: plan.weightVramGb,
-    residentHoursPerDay,
-    packagePriceCents,
-    thirtyDayBurstCents: dayPriceCents === undefined ? undefined : 30 * dayPriceCents,
-  }
-}
-
-/** 端点常驻小时/天 → 时长档（升序阈值上取）。 */
-function tierForResidentHours(hours: number): ReservedTier {
-  const c = RESIDENT_HOURS_TIER_CUTOFFS
-  if (hours < c.day) return RESERVED_TIER_ORDER[0] as ReservedTier
-  if (hours < c.week) return RESERVED_TIER_ORDER[1] as ReservedTier
-  if (hours < c.month) return RESERVED_TIER_ORDER[2] as ReservedTier
-  return RESERVED_TIER_ORDER[3] as ReservedTier
+  band: SelfHostBand
+  cards: PackageCards
+  /** 读者自选时长档：包月价是对照分母，选中的那档另有它自己的全含价。 */
+  tier: ReservedTier
+  /** 自建侧每卡月租（CNY）。缺省、非有限或为负时按该档点值处理 —— 显式落回，不是静默吞掉。 */
+  rentCnyPerCardMonth?: number
 }
 
 export interface SelfHostLine {
@@ -186,17 +151,23 @@ export interface SelfHostEstimate {
 /**
  * 自建全成本（同容量、一个月）：六项明细 + 现金合计。
  * 闲置浪费是 GPU 月租的**拆解**（同一笔钱里没产出调用的部分），故不重复计入合计。
+ *
+ * 收显式的每卡月租而不是自己查表：破线判定要绑**读者当前填的**那个租金（§2.1），
+ * 所以租金是输入不是常量 —— 查表的事在 `monthlyComparison` 一处做。
+ *
+ * 边界（`docs/landing-calculator.md §3`）：这是**纯 opex 对照** —— 只计月租、人力、驱动、
+ * 故障与冷启动卡时，**不含硬件购置**。摊销不进模型：计进去只会让自建更贵，省略它不会
+ * 虚增我们的主张（只在多卡区让我们更该谨慎，而那几格不发结论句）。
  */
-export function estimateSelfHostCost(band: SelfHostBand, cards: PackageCards): SelfHostEstimate {
+export function estimateSelfHostCost(cards: PackageCards, rentCnyPerCardMonth: number): SelfHostEstimate {
   const a = CALC_ASSUMPTIONS
-  const rentCnyPerCard = a.rentCnyPerCardMonth[band]
-  const rentCny = rentCnyPerCard * cards
+  const rentCny = rentCnyPerCardMonth * cards
   const idleCny = Math.round(rentCny * a.idleShareOfRent)
   const laborCny = Math.round(a.loadedEngineerMonthlyCny * a.opsFte)
   const driverCny = a.driverMaintenanceManDays * a.manDayCny
   const incidentCny = a.incidentManDays * a.manDayCny
-  const coldStartHoursMonth = (a.coldStartsPerDay * (a.coldStartMinutes / 60)) * 30
-  const coldStartCny = Math.round((rentCny / 720) * coldStartHoursMonth)
+  const coldStartHoursMonth = a.coldStartsPerDay * (a.coldStartMinutes / 60) * 30
+  const coldStartCny = Math.round((rentCny / CARD_HOURS_PER_MONTH) * coldStartHoursMonth)
   const cashTotalCny = rentCny + laborCny + driverCny + incidentCny + coldStartCny
   // 运维相关只有「人的时间」那三项：卡租、闲置与冷启动卡时都是机器的钱
   const opsCny = laborCny + driverCny + incidentCny
@@ -218,32 +189,62 @@ export function estimateSelfHostCost(band: SelfHostBand, cards: PackageCards): S
   }
 }
 
+export interface TierPrice {
+  tier: ReservedTier
+  /** 该 (band, cards, tier) 的全含价（CNY 分）。 */
+  cents: number
+}
+
 export interface MonthlyComparison {
-  rec: CapacityRecommendation
-  /** 同容量自建估算；出不了包档（评估面 / 超自助容量）时为 null。 */
-  selfHost: SelfHostEstimate | null
-  /** 同容量包月全含价（CNY 分）。 */
+  /** 形状（读者选的那两个维度，自建对照按它算）。 */
+  band: SelfHostBand
+  cards: PackageCards
+  /** 判定与六项明细实际用的每卡月租 —— 输入非法时已落回该档点值。 */
+  rentCnyPerCardMonth: number
+  /** 读者选中的那一档全含价（CNY 分）。 */
+  tierCents: number | undefined
+  /** 同容量包月全含价（CNY 分）—— 自建对照的分母，窗口固定为「月」。 */
   packageCents: number | undefined
-  /** 自建现金合计 ÷ 包月价 —— 结论句里的那个倍数。 */
+  /** 该形状的四档全含价，按 `RESERVED_TIER_ORDER` —— 读者自选时长，这张表就是比较面。 */
+  tierPrices: TierPrice[]
+  selfHost: SelfHostEstimate
+  /**
+   * 自建现金合计 ÷ 同容量包月价 —— 结论句里的那个倍数。
+   * **自建现金 < 包月价时为 `null`**：结论句（`calculator.ratioNote`）是这个数的唯一消费者，
+   * 破线格子不出现这句、也不代之以反向陈述。六项明细与两个合计永远在屏上，读者自己看得到谁贵。
+   */
   ratio: number | null
 }
 
 /**
  * 同容量月成本对照：计算器页与落地页钩子的**唯一派生面** —— 两处要显示同一个倍数，
  * 公式因此只在这里落一次（口径仍全在 `CALC_ASSUMPTIONS`）。
- * 注意窗口固定为「月」：`rec.tier` 可能是包天/包周，对照分母始终是包月价，
+ * 注意窗口固定为「月」：`tier` 是读者自选的，对照分母始终是包月价，
  * 与 `ratioNote` 那句「同容量、同一个月」一致。
  */
 export function monthlyComparison(input: CalculatorInput): MonthlyComparison {
-  const rec = recommendCapacity(input)
-  if (!rec.band || !rec.cards) return { rec, selfHost: null, packageCents: rec.packagePriceCents, ratio: null }
-  const selfHost = estimateSelfHostCost(rec.band, rec.cards)
-  const packageCents = reservedPackagePriceCents(rec.band, rec.cards, 'month')
+  const { band, cards, tier } = input
+  const pointValue = CALC_ASSUMPTIONS.rentCnyPerCardMonth[band]
+  const rent = input.rentCnyPerCardMonth
+  const rentCnyPerCardMonth = typeof rent === 'number' && Number.isFinite(rent) && rent >= 0 ? rent : pointValue
+
+  const selfHost = estimateSelfHostCost(cards, rentCnyPerCardMonth)
+  const packageCents = reservedPackagePriceCents(band, cards, 'month')
+  const packageCny = packageCents === undefined ? undefined : packageCents / 100
+  const tierPrices = RESERVED_TIER_ORDER.flatMap((t): TierPrice[] => {
+    const cents = reservedPackagePriceCents(band, cards, t)
+    return cents === undefined ? [] : [{ tier: t, cents }]
+  })
+
   return {
-    rec,
-    selfHost,
+    band,
+    cards,
+    rentCnyPerCardMonth,
+    tierCents: reservedPackagePriceCents(band, cards, tier),
     packageCents,
-    ratio: packageCents === undefined ? null : selfHost.cashTotalCny / (packageCents / 100),
+    tierPrices,
+    selfHost,
+    ratio: packageCny === undefined ? null : selfHost.cashTotalCny >= packageCny ? selfHost.cashTotalCny / packageCny : null,
   }
 }
 
@@ -291,3 +292,8 @@ export function estimateMigration(stack: StackOption): MigrationEstimate {
     maxDays: legs.reduce((s, l) => s + l.maxDays, 0),
   }
 }
+
+/** 计算器支持的全部形状（带宽 × 卡数）—— 页面与守卫共用一处清单，不各写一遍。 */
+export const SELF_HOST_SHAPES: ReadonlyArray<{ band: SelfHostBand; cards: PackageCards }> = SELF_HOST_BANDS.flatMap((band) =>
+  PACKAGE_CARD_COUNTS.map((cards) => ({ band, cards })),
+)

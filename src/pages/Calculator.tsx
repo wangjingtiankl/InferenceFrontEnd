@@ -1,17 +1,22 @@
 /**
- * /calculator — 公开「算账」页（GH #189，原落地页 06 节）：四个输入 → 容量档建议 +
- * 自建同容量月成本 + 迁移工作量。**算式纯前端、不取业务数据** —— 控制面两个价格端点
- * （`POST /sizing/quote`、`GET /deployments/reserved/packages`）都挂 `requireUser`，
- * 未登录的获客面调不到，包价因此静态内置在 @/lib/reservedPackages。两处网络例外都不参与
- * 任何数字：会话探测（决定 CTA 是「注册」还是「控制台」，与落地页同款）和一次匿名浏览
- * 计数（`reportFunnelStep`，读法见 `docs/landing-calculator.md` §6）。
+ * /calculator — 公开「算账」页（GH #189，原落地页 06 节）：读者选一个形状（带宽 · 卡数 ·
+ * 时长档）并可改自建月租 → 该形状的四档全含价 + 同容量自建月成本（六项明细）+ 迁移工作量。
+ * **算式纯前端、不取业务数据** —— 控制面两个价格端点（`POST /sizing/quote`、
+ * `GET /deployments/reserved/packages`）都挂 `requireUser`，未登录的获客面调不到，
+ * 包价因此静态内置在 @/lib/reservedPackages。两处网络例外都不参与任何数字：会话探测
+ * （决定 CTA 是「注册」还是「控制台」，与落地页同款）和一次匿名浏览计数
+ * （`reportFunnelStep`，读法见 `docs/landing-calculator.md` §5）。
  *
- * 纪律（GH #189 定价裁决）：
+ * 纪律（GH #189 定价裁决 + 2026-10-18 三票裁定）：
  * · 对照基准是**用户自己拼链路的成本**，不是竞品价目表 —— 本页只有「自建」与「我们」两列；
  * · 成本论证只作佐证，不作主张 —— 结论句落在「省心 / 全流程」，不落在「最便宜」；
+ * · **倍数句是有条件的**（`MonthlyComparison.ratio` 为 null 就不出现）：自建现金合计低于
+ *   同容量包月价的格子上没有这句，也不代之以任何反向陈述；六项明细永远显示，它是这条条件
+ *   唯一可核的凭据。判定绑读者当前填的月租，作用域行随之换写法；
+ * · **本页不做容量判定**（参数量 / 并发 / 常驻小时三条推导已退役）：「装得下吗」是控制台
+ *   向导（`POST /sizing/plan`）的活，它有显存拆解可核，匿名页给不出可核的证；
  * · 价格只走 @/lib/reservedPackages（时长档全含价），内部卡时费率绝不出现。
- * 假设与阈值全在 @/lib/tcoCalculator（唯一复核面，待产品侧裁定）；语义与两处待裁定项见
- * `docs/landing-calculator.md`。
+ * 假设与口径全在 @/lib/tcoCalculator（唯一复核面）；依据与代价见 `docs/landing-calculator.md`。
  *
  * 公开路由（PUBLIC_PATHS），不进 ROUTE_MANIFEST，不带控制台 Layout。chrome 与 /docs 同款
  * 精简（Logo + 语言/主题 + 一个 CTA，单行页脚），不复刻落地页的公告条与分节导航轨；内容位
@@ -26,36 +31,28 @@ import { Logo } from '@/components/Logo'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { PublicLink } from '@/components/PublicLink'
-import { ContactModal } from '@/components/ContactModal'
 import { useAuth } from '@/stores/auth'
 import { AUTH_CLOSED } from '@/lib/constants'
 import { markAcquisitionEntry } from '@/lib/acquisition'
 import { reportFunnelStep } from '@/lib/report'
 import { Input, Label, Select } from '@/components/ui/input'
 import { formatCount, formatCnyWhole } from '@/lib/format'
-import { RESERVED_TIER_ORDER } from '@/lib/reservedPackages'
+import { PACKAGE_CARD_COUNTS, RESERVED_TIER_ORDER, type PackageCards, type ReservedTier } from '@/lib/reservedPackages'
 import {
   CALC_ASSUMPTIONS,
   estimateMigration,
   monthlyComparison,
-  PARAM_BANDS,
+  RENT_BASIS,
+  RENT_POINT_VALUE_PROVENANCE,
+  SELF_HOST_BANDS,
   STACK_OPTIONS,
   type CalculatorInput,
-  type ParamBand,
+  type SelfHostBand,
   type StackOption,
 } from '@/lib/tcoCalculator'
 import { SectionHeader } from './landing/chrome'
 import { closedCtaBtn, primaryBtn, sectionShellPapered, eyebrowLabel, footerLink, navPill } from './landing/shared'
 import { cn } from '@/lib/utils'
-
-/** ParamBand → i18n 叶子键（键名不含 `.`/数字开头，避免 i18next 分隔符歧义）。 */
-const PARAMS_OPT_KEYS: Record<ParamBand, string> = {
-  '0-7B': 'p7',
-  '7-13B': 'p13',
-  '13-30B': 'p30',
-  '30-70B': 'p70',
-  '70B+': 'p70p',
-}
 
 export function Calculator() {
   const { t, i18n } = useTranslation()
@@ -63,11 +60,10 @@ export function Calculator() {
   const { user, refresh } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [contactOpen, setContactOpen] = useState(false)
 
   // 公开路径不走 AuthGate 的 refresh()（见 App.tsx:AuthGate），本页自己验一次会话 ——
   // 否则登录用户直连 /calculator 只会看到「注册」而不是「控制台」，页内 CTA 也会错向。
-  // 同一个 effect 里记一次浏览：这是本页唯一的上报，纯计数、不参与上面任何数字。
+  // 同一个 effect 里记一次浏览：这是本页唯一的上报，纯计数、不参与下面任何数字。
   useEffect(() => {
     void refresh()
     reportFunnelStep('calculator_view')
@@ -78,20 +74,28 @@ export function Calculator() {
   }, [t])
 
   const [stack, setStack] = useState<StackOption>('cloud-gpu')
-  const [paramsBand, setParamsBand] = useState<ParamBand>('7-13B')
-  const [tokensRaw, setTokensRaw] = useState('2000000')
-  const [concurrencyRaw, setConcurrencyRaw] = useState('8')
+  const [band, setBand] = useState<SelfHostBand>('48G')
+  const [cards, setCards] = useState<PackageCards>(1)
+  const [tier, setTier] = useState<ReservedTier>('month')
+  // 月租是唯一可改的数：默认是那一档的公开挂牌点值（来源行常驻在它下面）。换档时重置回新档的
+  // 点值 —— 保留上一档改过的数会让「来源行」与输入框说两件事。
+  const [rentRaw, setRentRaw] = useState(String(CALC_ASSUMPTIONS.rentCnyPerCardMonth['48G']))
 
   const input: CalculatorInput = {
     stack,
-    paramsBand,
-    dailyTokens: Number(tokensRaw),
-    peakConcurrency: Number(concurrencyRaw),
+    band,
+    cards,
+    tier,
+    // 空输入框 = 还没填，按点值算（不留一屏 ¥0 的自建现金）
+    rentCnyPerCardMonth: rentRaw.trim() === '' ? undefined : Number(rentRaw),
   }
 
   // 纯算术、无副作用 —— 每次渲染直接算（比 useMemo 更简单，也没有依赖数组可漂移）。
-  const { rec, selfHost, packageCents: monthlyCents, ratio } = monthlyComparison(input)
+  const { selfHost, packageCents: monthlyCents, tierCents, tierPrices, ratio, rentCnyPerCardMonth } = monthlyComparison(input)
   const migration = estimateMigration(stack)
+
+  const pointValue = CALC_ASSUMPTIONS.rentCnyPerCardMonth[band]
+  const rentIsCustom = rentCnyPerCardMonth !== pointValue
 
   // 归因：渠道仍是 `landing`（ACQUISITION_CHANNELS 是后端枚举，见 ADR-0042 —— 前端不能
   // 自己加一个 'calculator'），用 source slug 把入口面区分出来。
@@ -102,20 +106,13 @@ export function Calculator() {
   // 金额显示一律取整到「元」：分项之和 == 合计、差额 == 合计 − 包价，屏上算术自洽。
   // 取整口径在 @/lib/format（与落地页算账钩子同一函数）。
   const yuan = (cny: number) => formatCnyWhole(cny, { locale })
-  const tierLabel = (tier: (typeof RESERVED_TIER_ORDER)[number]) => String(t(`calculator.tier.${tier}`))
   const days = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
   // 六项明细的口径，逐行取自 CALC_ASSUMPTIONS（假设块是唯一口径来源，读者可复算）。
   const a = CALC_ASSUMPTIONS
-  const rentPerCard = rec.band ? a.rentCnyPerCardMonth[rec.band] : 0
   const num = (n: number) => formatCount(n, locale)
   const shDetail: Record<string, string> = {
-    rent: t('calculator.shDetail.rent', {
-      cards: rec.cards ?? 1,
-      rent: num(rentPerCard),
-      lo: num(Math.round(rentPerCard * 0.83)),
-      hi: num(Math.round(rentPerCard * 1.39)),
-    }),
+    rent: t('calculator.shDetail.rent', { cards, rent: num(rentCnyPerCardMonth) }),
     labor: t('calculator.shDetail.labor', { fte: a.opsFte, salary: num(a.loadedEngineerMonthlyCny) }),
     idle: t('calculator.shDetail.idle', { pct: Math.round(a.idleShareOfRent * 100) }),
     driver: t('calculator.shDetail.driver', { days: a.driverMaintenanceManDays, rate: num(a.manDayCny) }),
@@ -125,19 +122,15 @@ export function Calculator() {
 
   // 屏上自洽：闲置行是 GPU 月租的拆解（derived），不参与合计；合计 = 各分项取整后之和，
   // 差额 = 显示合计 − 显示包价 —— 两个数都由这里产出，读者按屏幕数字即可复算。
-  const selfHostDisplayTotal = selfHost
-    ? selfHost.lines.reduce((sum, line) => (line.derived ? sum : sum + Math.round(line.cny)), 0)
-    : 0
+  const selfHostDisplayTotal = selfHost.lines.reduce((sum, line) => (line.derived ? sum : sum + Math.round(line.cny)), 0)
   const ourDisplayPrice = monthlyCents != null ? Math.round(monthlyCents / 100) : 0
   const differenceCny = selfHostDisplayTotal - ourDisplayPrice
   // 明细顺序：GPU 月租 → 其拆解（闲置，缩进子行，不参与合计）→ 其余四项。
-  const breakdownLines = selfHost
-    ? [
-        ...selfHost.lines.filter((l) => l.key === 'rent'),
-        ...selfHost.lines.filter((l) => l.key === 'idle'),
-        ...selfHost.lines.filter((l) => l.key !== 'rent' && l.key !== 'idle'),
-      ]
-    : []
+  const breakdownLines = [
+    ...selfHost.lines.filter((l) => l.key === 'rent'),
+    ...selfHost.lines.filter((l) => l.key === 'idle'),
+    ...selfHost.lines.filter((l) => l.key !== 'rent' && l.key !== 'idle'),
+  ]
 
   // 返回位：从落地页入口进来 → 真回退。历史 traversal 自带浏览器滚动复原，落回离开时的
   // 位置；push 一条新条目只会落在页首。直链/新标签/书签没有这条历史（state 里没标记）
@@ -216,47 +209,75 @@ export function Calculator() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="calc-params">{t('calculator.paramsLabel')}</Label>
+                  <Label htmlFor="calc-band">{t('calculator.bandLabel')}</Label>
                   <Select
-                    id="calc-params"
+                    id="calc-band"
                     className="mt-2 rounded-none"
-                    value={paramsBand}
-                    onChange={(e) => setParamsBand(e.target.value as CalculatorInput['paramsBand'])}
+                    value={band}
+                    onChange={(e) => {
+                      const next = e.target.value as SelfHostBand
+                      setBand(next)
+                      setRentRaw(String(CALC_ASSUMPTIONS.rentCnyPerCardMonth[next]))
+                    }}
                   >
-                    {PARAM_BANDS.map((p) => (
-                      <option key={p} value={p}>
-                        {t(`calculator.paramsOpt.${PARAMS_OPT_KEYS[p]}`)}
+                    {SELF_HOST_BANDS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
                       </option>
                     ))}
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="calc-tokens">{t('calculator.tokensLabel')}</Label>
-                  <Input
-                    id="calc-tokens"
-                    type="number"
-                    min={0}
-                    step={100000}
-                    inputMode="numeric"
-                    className="mt-2 rounded-none tabular-nums"
-                    value={tokensRaw}
-                    onChange={(e) => setTokensRaw(e.target.value)}
-                  />
-                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.tokensHint')}</p>
+                  <Label htmlFor="calc-cards">{t('calculator.cardsLabel')}</Label>
+                  <Select
+                    id="calc-cards"
+                    className="mt-2 rounded-none"
+                    value={cards}
+                    onChange={(e) => setCards(Number(e.target.value) as PackageCards)}
+                  >
+                    {PACKAGE_CARD_COUNTS.map((c) => (
+                      <option key={c} value={c}>
+                        {t('calculator.cardsUnit', { count: c })}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 <div>
-                  <Label htmlFor="calc-concurrency">{t('calculator.concurrencyLabel')}</Label>
+                  <Label htmlFor="calc-tier">{t('calculator.tierLabel')}</Label>
+                  <Select
+                    id="calc-tier"
+                    className="mt-2 rounded-none"
+                    value={tier}
+                    onChange={(e) => setTier(e.target.value as ReservedTier)}
+                  >
+                    {RESERVED_TIER_ORDER.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`calculator.tier.${k}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                {/* 自建月租 — 页面上唯一可改的数。破线判定与六项明细都绑这个值，
+                    所以它旁边必须站着「这个数从哪来、你可以换成自己的」。 */}
+                <div>
+                  <Label htmlFor="calc-rent">{t('calculator.rentLabel')}</Label>
                   <Input
-                    id="calc-concurrency"
+                    id="calc-rent"
                     type="number"
                     min={0}
-                    step={1}
+                    step={100}
                     inputMode="numeric"
                     className="mt-2 rounded-none tabular-nums"
-                    value={concurrencyRaw}
-                    onChange={(e) => setConcurrencyRaw(e.target.value)}
+                    value={rentRaw}
+                    onChange={(e) => setRentRaw(e.target.value)}
                   />
-                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.concurrencyHint')}</p>
+                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.rentHint')}</p>
+                  <p className="mt-1.5 font-mono text-xs leading-5 text-enterprise-subtle">
+                    {t(`calculator.rentSource.${RENT_BASIS[band]}`, {
+                      month: RENT_POINT_VALUE_PROVENANCE.baseMonth,
+                      fx: RENT_POINT_VALUE_PROVENANCE.fxCnyPerUsd,
+                    })}
+                  </p>
                 </div>
               </div>
               <p className="mt-6 border-t border-enterprise-border pt-4 font-mono text-xs leading-5 text-enterprise-subtle">
@@ -266,60 +287,33 @@ export function Calculator() {
 
             {/* 输出 — 右栏 */}
             <div className="flex min-w-0 flex-col gap-6">
-              {/* 容量档建议 */}
+              {/* 形状与它的四档价 — 时长档由读者自选（页面不再按用量替读者推荐档），
+                  所以四档价并列给出，比较面就是这张表。 */}
               <div className="rounded-none border border-enterprise-border bg-enterprise-surface p-5 sm:p-6">
                 <p className={eyebrowLabel}>{t('calculator.resTitle')}</p>
+                <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                  <span className="text-2xl font-semibold tracking-tight text-enterprise-text">
+                    {band} · {cards} {t('calculator.cardsUnit', { count: cards })} · {t(`calculator.tier.${tier}`)}
+                  </span>
+                  <span className="font-mono text-sm text-enterprise-muted">
+                    {t('calculator.priceLabel')} {tierCents != null ? yuan(tierCents / 100) : '—'}
+                  </span>
+                </div>
+                <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.priceNote')}</p>
 
-                {rec.kind === 'package' && rec.band && rec.cards && rec.tier && rec.packagePriceCents != null ? (
-                  <>
-                    <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                      <span className="text-2xl font-semibold tracking-tight text-enterprise-text">
-                        {rec.band} · {rec.cards} {t('calculator.cardsUnit', { count: rec.cards })} · {tierLabel(rec.tier)}
-                      </span>
-                      <span className="font-mono text-sm text-enterprise-muted">
-                        {t('calculator.priceLabel')} {yuan(rec.packagePriceCents / 100)}
-                      </span>
+                <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-enterprise-border pt-4 text-sm sm:grid-cols-4">
+                  {tierPrices.map((p) => (
+                    <div key={p.tier} aria-current={p.tier === tier ? 'true' : undefined}>
+                      <dt className="font-mono text-xs text-enterprise-subtle">{t(`calculator.tier.${p.tier}`)}</dt>
+                      <dd className="mt-0.5 tabular-nums text-enterprise-text">{yuan(p.cents / 100)}</dd>
+                      {p.tier === tier ? (
+                        <span className="mt-1 inline-block border border-enterprise-border px-1.5 py-0.5 font-mono text-xs text-enterprise-subtle">
+                          {t('calculator.tierPicked')}
+                        </span>
+                      ) : null}
                     </div>
-                    <p className="mt-2 font-mono text-xs leading-5 text-enterprise-subtle">{t('calculator.priceNote')}</p>
-
-                    <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-enterprise-border pt-4 text-sm">
-                      <div>
-                        <dt className="font-mono text-xs text-enterprise-subtle">{t('calculator.bandLabel')}</dt>
-                        <dd className="mt-0.5 tabular-nums text-enterprise-text">{rec.band}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-mono text-xs text-enterprise-subtle">{t('calculator.weightLabel')}</dt>
-                        <dd className="mt-0.5 tabular-nums text-enterprise-text">{rec.weightVramGb} GB</dd>
-                      </div>
-                      <div>
-                        <dt className="font-mono text-xs text-enterprise-subtle">{t('calculator.residentLabel')}</dt>
-                        <dd className="mt-0.5 tabular-nums text-enterprise-text">
-                          {rec.residentHoursPerDay.toFixed(1)} h/{t('calculator.perDay')}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    {rec.tier !== 'day' && rec.thirtyDayBurstCents != null ? (
-                      <div className="mt-5 border-t border-enterprise-border pt-4">
-                        <p className="font-mono text-xs text-enterprise-subtle">
-                          {t('calculator.burstLabel')} {yuan(rec.thirtyDayBurstCents / 100)}
-                        </p>
-                        <p className="mt-1 font-mono text-xs text-enterprise-indigo">
-                          {t('calculator.saveLabel')} {yuan((rec.thirtyDayBurstCents - rec.packagePriceCents) / 100)}
-                        </p>
-                      </div>
-                    ) : null}
-                  </>
-                ) : (
-                  <div className="mt-4">
-                    <p className="text-lg font-medium text-enterprise-text">
-                      {rec.kind === 'sales' ? t('calculator.salesTitle') : t('calculator.evalTitle')}
-                    </p>
-                    <p className="mt-2 text-sm leading-7 text-enterprise-muted">
-                      {rec.kind === 'sales' ? t('calculator.salesBody') : t('calculator.evalBody')}
-                    </p>
-                  </div>
-                )}
+                  ))}
+                </dl>
               </div>
 
               {/* 迁移工作量 */}
@@ -344,7 +338,7 @@ export function Calculator() {
               </div>
 
               {/* 自建 vs 我们（同容量，一个月） */}
-              {selfHost && monthlyCents != null ? (
+              {monthlyCents != null ? (
                 <div className="rounded-none border border-enterprise-border bg-enterprise-bg p-5 sm:p-6">
                   <p className={eyebrowLabel}>{t('calculator.shTitle')}</p>
                   <div className="mt-4 grid grid-cols-2 gap-4 border-b border-enterprise-border pb-4">
@@ -360,17 +354,26 @@ export function Calculator() {
                     </div>
                   </div>
 
+                  {/* 倍数句只在自建现金 ≥ 同容量包月价时出现；破线格子不代之以反向陈述 ——
+                      两个合计与六项明细都在屏上，读者自己看得到谁贵。作用域行常驻，它说清
+                      这句为什么会没有、以及它跟着哪个租金走。 */}
                   {ratio != null ? (
                     <p className="mt-3 text-sm leading-7 text-enterprise-muted">
                       {t('calculator.ratioNote', { x: ratio.toFixed(1) })}
                     </p>
                   ) : null}
-
-                  {/* 差额 = 显示合计 − 显示包价（与上面两个总计同源自洽）。 */}
-                  <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-enterprise-border pt-3 text-sm">
-                    <span className="text-enterprise-muted">{t('calculator.differenceLabel')}</span>
-                    <span className="shrink-0 font-medium tabular-nums text-enterprise-text">{yuan(differenceCny)}</span>
+                  <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">
+                    {t(rentIsCustom ? 'calculator.conclusionScopeCustom' : 'calculator.conclusionScopeDefault')}
                   </p>
+
+                  {/* 差额随倍数句一起出现：它与倍数是同一条声称的两个形式，
+                      破线时印出来就成了「同容量自建更便宜」的反向陈述。 */}
+                  {ratio != null ? (
+                    <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-enterprise-border pt-3 text-sm">
+                      <span className="text-enterprise-muted">{t('calculator.differenceLabel')}</span>
+                      <span className="shrink-0 font-medium tabular-nums text-enterprise-text">{yuan(differenceCny)}</span>
+                    </p>
+                  ) : null}
 
                   {/* 六项明细与口径脚注收进折叠区（默认收起）：要复算的读者再展开。 */}
                   <details className="group mt-4 border-t border-enterprise-border pt-4">
@@ -411,13 +414,9 @@ export function Calculator() {
                 </div>
               ) : null}
 
-              {/* 每个裁决都有下一步：超容量 → 项目制（注册停摆时给占位），其余 → 部署/注册
-                  （全页单一目标规则，自助与项目制两条线）。 */}
-              {rec.kind === 'sales' ? (
-                <button type="button" onClick={() => setContactOpen(true)} className={cn(primaryBtn, 'self-start')}>
-                  {t('calculator.salesCta')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
-                </button>
-              ) : user || !AUTH_CLOSED ? (
+              {/* 全页单一目标：下一步只有「按这个形状去部署 / 注册」一条。容量够不够由
+                  注册后的向导判断（那里有显存拆解可核），本页不再给「超出自助容量」的分流。 */}
+              {user || !AUTH_CLOSED ? (
                 <PublicLink
                   to={user ? '/deployments?selectGpu=1' : '/register'}
                   onClick={onSignupCta}
@@ -447,9 +446,6 @@ export function Calculator() {
           <span className="ml-auto">{t('landing.footer.copy')}</span>
         </footer>
       </div>
-      {/* 超容量裁决（rec.kind === 'sales'）的下一步仍走同一个联系弹窗 —— 落地页那份
-          微信/邮箱装置在本页不复刻，只挂组件本身。 */}
-      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
       <div className="landing-grain" aria-hidden="true" />
     </div>
   )

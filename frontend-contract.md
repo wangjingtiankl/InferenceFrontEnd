@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-14
-verified-against: 3611d61566f49c5f8cec8312da2ebedcc4d3b466
+last-verified: 2026-10-18
+verified-against: 428cece730f9d879b503f6f284c7a8f1d17d1c08
 agent-audience: contract
 paths-scope: backend
 ---
@@ -330,19 +330,22 @@ The acquisition calculator (product-repo [GH #189](https://github.com/wangjingti
 | Input | Domain | Drives |
 |---|---|---|
 | `stack` | `public-api` \| `cloud-gpu` \| `own-server` \| `none` | migration-effort legs only |
-| `paramsBand` | `0-7B` \| `7-13B` \| `13-30B` \| `30-70B` \| `70B+` | band + minimum card count |
-| `dailyTokens` | non-negative integer | duration tier (or the "too small to reserve" verdict) |
-| `peakConcurrency` | non-negative integer | card-count escalation |
+| `band` | `24G` \| `48G` \| `80G` \| `96G` (`SelfHostBand`) | the band both price columns are computed for |
+| `cards` | `1` \| `2` \| `4` (`PACKAGE_CARD_COUNTS`) | card count of that shape |
+| `tier` | `day` \| `week` \| `month` \| `quarter` | reader-chosen window: its own price; the comparison denominator stays the monthly tier |
+| `rentCnyPerCardMonth` | non-negative number (default = the band's public list point value, editable) | the six self-host lines and the multiple's break-line test |
 
 | Output | Content |
 |---|---|
-| Capacity recommendation | `band · cards · tier` + the all-inclusive tier price + the day-tier × 30 amortisation contrast; verdicts `eval-face` / `sales` when a package does not fit |
+| Shape and its four duration prices | `band · cards · tier` + the chosen window's all-inclusive price + all four window prices side by side |
 | Migration effort | three legs (wire-up / weights & data / acceptance) as a person-day range |
-| Self-host (same capacity, one month) | six line items + cash total + idle share, alongside our monthly tier price |
+| Self-host (same capacity, one month) | six line items + cash total + idle share + ops share, alongside our monthly tier price; the multiple sentence appears only when self-host cash ≥ that monthly price |
 
+* **No capacity verdict, by construction.** `band` / `cards` are reader-selected and the card-count ceiling *is* `PACKAGE_CARD_COUNTS`, so "beyond self-serve capacity" is unreachable. The three retired derivations (parameters → band, concurrency → cards, tokens → duration tier, plus the "too small to reserve" gate) existed on an unmeasured per-card throughput; capacity sizing belongs to the signed-in wizard (`POST /sizing/plan`, `vramBreakdown`). See `docs/landing-calculator.md` §2.2.
 * **The price table is a static mirror of `GET /deployments/reserved/packages`.** `src/lib/reservedPackages.ts` bakes the published tier prices (band × tier × cards 1/2/4) and `src/lib/reservedPackages.test.ts` re-derives every cell from the backend's own formula — so a backend price change fails this repo's test until the mirror is updated. The wire endpoint remains the authenticated source of truth; the calculator never re-implements the pricing formula, it copies the result.
 * **Internal card-hour rates never enter the bundle.** Per-band billed rates and source costs are operator-only (backend `docs/product.md` §2 scope note / §O1); the published multiplier-only basis would let a reader divide price by window to recover source cost, so neither the window seconds nor the tier multipliers ship — they live in the test file only.
-* **Comparative scope (product ruling, do not drift).** The table compares exactly two columns — *self-host* and *us*. No third-party product name or unit-price list appears. The self-host column is the user's own build cost (mainstream GPU-cloud on-demand monthly rental, ops FTE, person-days), and the closing line is fixed to "the gap sits in ops labour and idle card-hours" — never "cheapest".
+* **Comparative scope (product ruling, do not drift).** The table compares exactly two columns — *self-host* and *us*. No third-party product name or unit-price list appears. The self-host column is the user's own build cost (public GPU-cloud on-demand monthly rental point value, ops FTE, person-days), and the closing line is fixed to "the gap sits in ops labour and idle card-hours" — never "cheapest".
+* **The multiple is conditional and the self-host rental is editable.** `MonthlyComparison.ratio` is `null` whenever self-host cash < the same-capacity monthly price; that cell renders the six lines and both totals but **no** multiple and **no** reverse claim, and the break-even rent is never printed. The reader's own rent value drives both the lines and that test (`tcoCalculator.test.ts` pins the per-cell matrix; `calculator-rent.test.ts` pins the rent's source discipline).
 
 ### 18.1 Funnel beacon (`funnel_step`) — the one sanctioned write on a public page
 
