@@ -13,7 +13,7 @@ import { Logo } from '@/components/Logo'
 import { DemoVideoModal } from '@/components/DemoVideoModal'
 import { ContactModal } from '@/components/ContactModal'
 import { captureReferralCode } from '@/lib/acquisition'
-import { announcementsKeys, announcementTitle, announcementBody, announcementActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
+import { announcementsKeys, announcementTitle, announcementBody, announcementPublicActionPath, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { LANDING_SECTIONS, sectionIndex } from './landing/content'
 import { ScrollProgress, SectionRail } from './landing/chrome'
 import {
@@ -28,10 +28,11 @@ import {
   blueprintLabel,
 } from './landing/shared'
 import { HeroSection } from './landing/hero'
-import { ProofSection, HowSection, FeaturesSection, CompareSection, InternalSection, DeliverySection } from './landing/sections'
+import { SovereigntySection } from './landing/sovereignty'
+import { MechanismSection } from './landing/mechanism'
+import { CompareSection } from './landing/compare'
 import { PricingSection } from './landing/pricing'
-import { FaqSection } from './landing/faq'
-import { CtaSection } from './landing/cta'
+import { ClosingSection } from './landing/closing'
 
 // 导航项类串与实心胶囊、页脚链接类一律从 ./shared 取（navLinkDesktop / navLinkMobile /
 // navPill / footerLink / beianLink / statusDot）—— 同一视觉角色只有一个定义处。此前这里
@@ -101,15 +102,9 @@ export function Landing() {
   // 各报各的号。此前是两处手写 01–09，靠注释要求「两处同改」，漏一处即右缘轨与章节头
   // 对不上且不报错。「算账」计算器已升级为独立公开页 /calculator，不占本页图号。
   //
-  // 2026-10-16 改序：问题命名（compare）→ 流程（how）→ 功能（features）→ 实证（proof）
-  // → 内部团队（internal）→ 价格（pricing）→ 项目制交付（delivery）→ 问答 → 收束。
-  // 旧序把交付排在 01（gh #201 按买方三问排的），代价是首屏卖自助产品、第二屏接项目制采购，
-  // 产品本体要到第 5 屏才出现。交付当日撤下又试过并入 pricing 段末，最终定案是**独立成段、
-  // 位置后置**：它是另一种付费形态，自带二段式版面与微信入口，塞进 pricing 会让那一段同时装三件事。
-  //
-  // internal（2026-10-16 追加，见 sections.tsx 头注）：全页身份点名只落在交付团队，而 product.md
-  // §5 写明 C/C′ 是渠道形态不是客户 —— 于是补一段给内部团队谈「可审计」，两条主张互不重叠。
-  // 数组序即节序；各节标题键与 id 同名（landing.<id>.title）。
+  // 2026-10-18 重写（docs/landing-rewrite-brief.md §2.2）：九段收成五段，一段一个决定 ——
+  // 主权（带得走吗）→ 机制（贴个链接能跑吗）→ 对照（凭什么信）→ 价格（多少钱）→
+  // 开工（谁来接）。数组序即节序；各节标题键与 id 同名（landing.<id>.title）。
   const railSections = useMemo(
     () =>
       LANDING_SECTIONS.map((id) => ({
@@ -120,17 +115,15 @@ export function Landing() {
     [t],
   )
 
-  // 导航收敛：4 个入口（功能/价格/用例/API 规范）。2026-10-17 撤掉「交付合作」：
-  // 导航说的是「这个产品是干什么的」，而它点名了一个 ICP —— 全页 12 处身份点名里，
-  // 首屏 CTA 与这一项是唯二常驻 chrome 的（其余都在段内，随处境出现）。页面其余部分
-  // 早按处境写（compare 三条带 / internal / delivery 都是读者自己的场景），只有这两处
-  // 把产品描述成「给交付团队的」，于是只服务一个 ICP。交付路径并未删除 —— #delivery
-  // 段、页脚入口与 ContactModal 都还在，只是不再占一个身份位。对比与问答由滚动与页脚承接。
-  const NAV_LINKS: ReadonlyArray<{ href: string; label: string; route?: boolean }> = [
-    { href: '#features', label: t('landing.nav.features') },
+  // 导航收敛：三个锚点（机制 / 对照 / 价格）＋ 一个公开路由（开发者文档）。
+  // 2026-10-18 先撤掉 /docs 又在首屏与用例卡写纯文本路径（让读者自己抠路径贴地址栏），
+  // 2026-10-18 再次改判：那两行退场，/docs 回到导航做成真链接。理由是读者要核的东西
+  // 必须可点——文本路径在 `/en` 变体与中键新开上都失效，而 PublicLink 归一语言前缀。
+  // 块 03 的算账盒是 /calculator 的真链接，同一条判据。
+  const NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
+    { href: '#mechanism', label: t('landing.nav.mechanism') },
+    { href: '#compare', label: t('landing.nav.compare') },
     { href: '#pricing', label: t('landing.nav.pricing') },
-    { href: '#proof', label: t('landing.nav.proof') },
-    { href: '/docs', label: t('landing.nav.apiSpec'), route: true },
   ]
 
   return (
@@ -157,9 +150,9 @@ export function Landing() {
                       <span className="hidden sm:inline">{announcementBody(topAnnouncement, i18n.language ?? 'zh')}</span>
                     </>
                   ) : null}
-                  {announcementActionPath(topAnnouncement) ? (
+                  {announcementPublicActionPath(topAnnouncement) ? (
                     <Link
-                      to={announcementActionPath(topAnnouncement)!}
+                      to={announcementPublicActionPath(topAnnouncement)!}
                       className="hidden text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo md:ml-2 md:inline"
                     >
                       {t('announcements.cta')}
@@ -174,8 +167,8 @@ export function Landing() {
                   </span>
                   <span className="hidden mx-2 text-enterprise-subtle sm:inline" aria-hidden="true">·</span>
                   <span className="hidden sm:inline">{t('landing.coldStart')}</span>
-                  <span className="hidden mx-2 text-enterprise-subtle md:inline" aria-hidden="true">·</span>
-                  <span className="hidden md:inline">{t('landing.supportedModels')}</span>
+                  {/* 原第三格 `landing.supportedModels`（「支持 Llama / Qwen / … 模型」）撤掉：
+                      它是无源的支持清单（未接真实的模型目录），且机制块已经有两句可核的规模上限。 */}
                 </>
               )}
             </div>
@@ -194,23 +187,19 @@ export function Landing() {
           <div className="flex min-w-0 items-center gap-3">
             <PublicLink to="/" className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
               <span className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-9 w-auto sm:h-10" /> <span className="hidden text-enterprise-muted sm:inline">{t('landing.brand.enterprise')}</span>
+                <Logo className="h-9 w-auto sm:h-10" />
               </span>
             </PublicLink>
           </div>
           {/* 内联导航 lg 起 — 标签是中文词，640–1024 排不下时会在词中折行（"功\n能"），
               故整段收进汉堡菜单到 lg；语言/主题切换是图标件，sm 起即外露 */}
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.nav.mainNav')}>
-            {NAV_LINKS.map((l) =>
-              // 路由目标（/docs）走 PublicLink：/en/* 下要落到 /en/docs，且是 SPA 跳转。
-              // 裸 <a href="/docs"> 会整页重载并把英文读者扔进中文页 —— hreflang/og 前提是
-              // URL 与语言一一对应（src/lib/publicLocale.ts）。hash 目标是本页锚点，必须裸 <a>。
-              l.route ? (
-                <PublicLink key={l.href} to={l.href} className={navLinkDesktop}>{l.label}</PublicLink>
-              ) : (
-                <a key={l.href} href={l.href} className={navLinkDesktop}>{l.label}</a>
-              ),
-            )}
+            {/* 锚点 → 裸 <a>（锚点不用翻译前缀，裸 a 正是原生跳转）；/docs 是公开路由，
+                必须走 PublicLink 落 /en/*（裸 a 会让英文变体永远走不到 /en/docs）。 */}
+            {NAV_LINKS.map((l) => (
+              <a key={l.href} href={l.href} className={navLinkDesktop}>{l.label}</a>
+            ))}
+            <PublicLink to="/docs" className={navLinkDesktop}>{t('landing.nav.docs')}</PublicLink>
             <button type="button" onClick={() => setContactOpen(true)} className={navLinkDesktop}>{t('landing.nav.contact')}</button>
             <LanguageSwitch compact className="hidden sm:inline-flex" />
             <ThemeToggle compact className="hidden sm:inline-flex" />
@@ -219,7 +208,11 @@ export function Landing() {
             ) : AUTH_CLOSED ? null : (
               <>
                 <PublicLink to="/login" className={navLinkDesktop}>{t('auth.login')}</PublicLink>
-                <PublicLink to="/register" onClick={onSignupCta} className={navPill}>{t('landing.nav.register')}</PublicLink>
+                {/* 注册胶囊 lg 以下不渲染（`hidden lg:inline-flex`）：390–1023 的唯一注册
+                    入口必须是首屏主 CTA —— 抽屉里只有锚点 / 联系我们 / 登录，没有注册项，
+                    顶栏再挂一枚就成了第二个动作（brief §3.5 的硬约束）。已登录分支的
+                    「控制台」胶囊不受此限：页脚没有控制台入口，它是那一类读者唯一的路。 */}
+                <PublicLink to="/register" onClick={onSignupCta} className={`${navPill} hidden lg:inline-flex`}>{t('landing.nav.register')}</PublicLink>
               </>
             )}
             <button
@@ -239,13 +232,10 @@ export function Landing() {
         {mobileNavOpen ? (
           <nav id="mobile-nav" aria-label={t('landing.nav.mobileNav')} className="border-b border-enterprise-border bg-enterprise-bg lg:hidden">
             <div className="flex flex-col py-1">
-              {NAV_LINKS.map((l) =>
-                l.route ? (
-                  <PublicLink key={l.href} to={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</PublicLink>
-                ) : (
-                  <a key={l.href} href={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</a>
-                ),
-              )}
+              {NAV_LINKS.map((l) => (
+                <a key={l.href} href={l.href} onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{l.label}</a>
+              ))}
+              <PublicLink to="/docs" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('landing.nav.docs')}</PublicLink>
               <button type="button" onClick={() => { setMobileNavOpen(false); setContactOpen(true) }} className={`text-left ${navLinkMobile}`}>{t('landing.nav.contact')}</button>
               {user || AUTH_CLOSED ? null : (
                 <PublicLink to="/login" onClick={() => setMobileNavOpen(false)} className={navLinkMobile}>{t('auth.login')}</PublicLink>
@@ -258,41 +248,49 @@ export function Landing() {
           </nav>
         ) : null}
 
-        <HeroSection onOpenDemo={() => setDemoOpen(true)} onOpenContact={() => setContactOpen(true)} />
+        <HeroSection />
+        {/* 四块，一块一个决定。顺序 = LANDING_SECTIONS 的数组序（content.ts 是唯一真源，
+            右缘轨的图号从同一处派生）。问卷（faq）与独立收束条已撤：FAQ 的内容按主张
+            分配进了块 01 的边界三段与块 04 的条款。收尾（ClosingSection）与 hero 同构
+            —— 不是决定、是签名，因此不进数组、不占图号、不进右缘轨与页脚锚点。 */}
+        <SovereigntySection />
+        <MechanismSection />
         <CompareSection />
-        <HowSection />
-        <FeaturesSection />
-        <ProofSection />
-        <InternalSection />
         <PricingSection />
-        <DeliverySection onOpenContact={() => setContactOpen(true)} />
-        <FaqSection onOpenContact={() => setContactOpen(true)} />
-        <CtaSection onOpenContact={() => setContactOpen(true)} />
+        <ClosingSection onOpenContact={() => setContactOpen(true)} />
 
         {/* ── 页脚：品牌 + 四栏 + 备案底条 ───────────────────────────── */}
         <footer className="border-t border-enterprise-border">
           <div className="grid gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
             <div className="min-w-0">
+              {/* Logo 就是品牌名：原先这一行还在旁边印一遍 `landing.brand.enterprise`，
+                  与图形 logo 重复，且该键在登录页与算账器页各有一份副本 —— 四处同一句话，
+                  改品牌名要改四个文件。删掉副本，键随之删除。 */}
               <span className="flex items-center gap-2.5 text-xs tracking-wide text-enterprise-text">
-                <Logo className="h-9 w-auto" /> <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
+                <Logo className="h-9 w-auto" />
               </span>
-              <p className="max-w-[60ch] text-sm leading-6 text-enterprise-muted">{t('landing.footer.tagline')}</p>
             </div>
             {([
+              // 产品列 = 四个分节锚点，与右缘轨、LANDING_SECTIONS 同一组 id。读者滚到底
+              // 想回到某一块时不用滚回顶部找导航。收尾块不在列里 —— 它没有图号，
+              // 也没有读者需要跳回去的位置。
               { titleKey: 'colProduct', items: [
+                { label: t('landing.nav.sovereignty'), href: '#sovereignty' },
+                { label: t('landing.nav.mechanism'), href: '#mechanism' },
                 { label: t('landing.nav.compare'), href: '#compare' },
-                { label: t('landing.nav.features'), href: '#features' },
                 { label: t('landing.nav.pricing'), href: '#pricing' },
-                { label: t('landing.nav.delivery'), href: '#delivery' },
               ] },
+              // 资源列：观看演示（从首屏撤到此处，落地即走）+ 注册（只在未登录且注册开放
+              // 时出现）。`/docs` 不进页脚：它在顶栏导航有一个可点出口，页脚再放一处
+              // 就是同一目标两处可点（规则 3），而页脚产品列已经承担五个分节锚点。
               { titleKey: 'colResources', items: [
-                { label: t('landing.nav.apiSpec'), href: '/docs' },
                 { label: t('landing.hero.watchDemo'), action: 'demo' as const },
-                ...(AUTH_CLOSED ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
+                ...(AUTH_CLOSED || user ? [] : [{ label: t('landing.nav.register'), href: '/register' }]),
               ] },
+              // 公司列只剩「联系我们」：原 `/dashboard` 那一项是匿名死链（受保护路由），
+              // 已登录读者有导航栏的控制台入口，匿名读者点它只会撞 AuthGate。
               { titleKey: 'colCompany', items: [
                 { label: t('landing.nav.contact'), action: 'contact' as const },
-                { label: t('landing.footer.goDashboard'), href: '/dashboard' },
               ] },
               { titleKey: 'colLegal', items: [
                 { label: t('landing.footer.terms'), href: '/terms' },

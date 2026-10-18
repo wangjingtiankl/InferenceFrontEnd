@@ -1,13 +1,12 @@
-// 用例目录（#proof）— 左目录右详情的自动轮替（替代六张同构卡）：
+// 用例目录（块 02 的证明位）— 左目录右详情的自动轮替（替代六张同构卡）：
 // 自动切换、悬停暂停、鼠标点击即停、可点击，reduced-motion 只留点击。从 Landing.tsx 拆出（#37）。
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PublicLink } from '@/components/PublicLink'
 import { USE_CASES } from './content'
-import { cardCls, CALC_ENTRY_STATE, onCalcEntryClick } from './shared'
+import { cardCls } from './shared'
 
-// 用例目录（#proof）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期。
+// 用例目录（块 02 的证明位）自动轮替周期 — 进度线动画 .landing-uc-progress（index.css）与此同周期。
 // 9s：详情卡最长一条配方句 176 个汉字，中文默读约 5–7 字/秒，读完要 25–35s，9s 是
 // 「读不完但能抓住主张」的折中（此前 5s 连主张都抓不住）。完全读完需要手动点击切换。
 export const UC_ROTATE_MS = 9000
@@ -89,7 +88,7 @@ export function UseCaseDirectory() {
       <div
         ref={tablistRef}
         role="tablist"
-        aria-label={String(t('landing.proof.eyebrow'))}
+        aria-label={String(t('landing.mechanism.useCase.eyebrow'))}
         onKeyDown={onTablistKeyDown}
         className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-t lg:border-enterprise-border lg:px-0 lg:pb-0"
       >
@@ -103,9 +102,9 @@ export function UseCaseDirectory() {
               }}
               type="button"
               role="tab"
-              id={`proof-tab-${i}`}
+              id={`uc-tab-${i}`}
               aria-selected={selected}
-              aria-controls="proof-panel"
+              aria-controls="uc-panel"
               tabIndex={selected ? 0 : -1}
               onClick={(e) => {
                 setActive(i)
@@ -124,11 +123,11 @@ export function UseCaseDirectory() {
                   : 'border-enterprise-border text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text')
               }
             >
-              <span>{t(`landing.proof.${item.tagKey}`)}</span>
+              <span>{t(`landing.mechanism.${item.tagKey}`)}</span>
               <span
                 className={`hidden font-serif text-base leading-snug tracking-tight lg:mt-1.5 lg:block ${selected ? 'text-enterprise-text' : 'text-enterprise-muted group-hover:text-enterprise-text'}`}
               >
-                {t(`landing.proof.${item.titleKey}`)}
+                {t(`landing.mechanism.${item.titleKey}`)}
               </span>
               {/* 激活项的轮替进度线 — key=active 重挂重启；悬停/聚焦/离屏/点击后与计时器同停 */}
               {selected && !prefersReduced ? (
@@ -145,38 +144,27 @@ export function UseCaseDirectory() {
 
       {/* 详情卡 — 当前项 场景名/配方/「示例输入 → 示例输出」/产物/月档起价 */}
       <div
-        id="proof-panel"
+        id="uc-panel"
         role="tabpanel"
-        aria-labelledby={`proof-tab-${active}`}
+        aria-labelledby={`uc-tab-${active}`}
         className={cardCls + ' mt-4 flex min-h-[300px] flex-col overflow-hidden p-6 sm:min-h-[320px] sm:p-8 lg:mt-0'}
       >
         <div key={active} className="landing-fade-in flex flex-1 flex-col">
-          <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t(`landing.proof.${uc.tagKey}`)}</p>
-          <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.proof.${uc.titleKey}`)}</h3>
-          <p className="mt-4 max-w-[60ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.proof.${uc.descKey}`)}</p>
+          <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t(`landing.mechanism.${uc.tagKey}`)}</p>
+          <h3 className="mt-3 font-serif font-medium text-2xl leading-tight tracking-tight text-enterprise-text sm:text-3xl">{t(`landing.mechanism.${uc.titleKey}`)}</h3>
+          <p className="mt-4 max-w-[60ch] text-sm leading-6 text-enterprise-muted sm:text-base sm:leading-7">{t(`landing.mechanism.${uc.descKey}`)}</p>
           {/* 示例输入 → 示例输出 — 两行同框，只演示行为口径（不带指标），输入行以底边线分隔 */}
           <div className="mt-5 overflow-hidden rounded-control border border-enterprise-border bg-enterprise-bg">
             <div className="border-b border-enterprise-border px-4 py-2.5">
-              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.proof.ioIn')}</p>
-              <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.proof.${uc.inKey}`)}</p>
+              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioIn')}</p>
+              <p className="mt-1 text-sm leading-6 text-enterprise-muted">{t(`landing.mechanism.${uc.inKey}`)}</p>
             </div>
             <div className="px-4 py-2.5">
-              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.proof.ioOut')}</p>
-              <p className="mt-1 text-sm leading-6 text-enterprise-text">{t(`landing.proof.${uc.outKey}`)}</p>
+              <p className="font-mono text-eyebrow uppercase text-enterprise-subtle">{t('landing.mechanism.useCase.ioOut')}</p>
+              <p className="mt-1 text-sm leading-6 text-enterprise-text">{t(`landing.mechanism.${uc.outKey}`)}</p>
             </div>
           </div>
-          <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.proof.${uc.footKey}`)}</p>
-          {/* 价格只挂在首屏与 pricing 段（同一主张全页两处上限）——这里只留计算器入口，不再复述起价 */}
-          <p className="mt-2 font-mono text-xs text-enterprise-subtle">
-            <PublicLink
-              to="/calculator"
-              state={CALC_ENTRY_STATE}
-              onClick={onCalcEntryClick('calculator_click_uses')}
-              className="text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-            >
-              {t('landing.proof.priceFromLink')} →
-            </PublicLink>
-          </p>
+          <p className="mt-auto border-t border-enterprise-border pt-3 font-mono text-xs text-enterprise-indigo">{t(`landing.mechanism.${uc.footKey}`)}</p>
         </div>
       </div>
     </div>

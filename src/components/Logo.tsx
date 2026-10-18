@@ -10,7 +10,7 @@ const ACCENT_D = 'M1145.29 313.25C1158.66 313.25 1172.04 313.25 1185.41 313.25C1
  * mono letterforms; t's crossbar extends as a rail terminating in an indigo
  * block above the final e). Letters use currentColor (follows
  * text-enterprise-*); accent uses var(--enterprise-indigo), so it adapts to
- * dark / light / keep-dark islands. mono=true renders a single-color
+ * dark / light surfaces. mono=true renders a single-color
  * silhouette (print / trademark contexts).
  * Source assets: public/brand/ (logo.svg, logo-light.svg, logo-mono.svg).
  */

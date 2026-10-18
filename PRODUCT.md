@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-12
-verified-against: 4143208636dcab2ce5f44733900530a420735106
+last-verified: 2026-10-18
+verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
 agent-audience: context
 ---
 
@@ -67,7 +67,7 @@ Voice: terse, monospace-annotated, envelope-peeled. Errors show `code:message` (
 Extracted from guards and bans already enforced in the repo (each maps to a `check:tokens` guard in `.token-baseline.json` or a `DESIGN.md` §6 Don't — the enforcement list belongs there; this list is the *why*):
 
 - **Generic SaaS template** — hero-metric blocks (`big number · small label · gradient accent`), identical `icon+heading+text` card grids, purple gradients, warm cream/sand body tint. Rejected because this product's credibility is machine-readable state, not decoration.
-- **2023-era eyebrow scaffolding** — tiny uppercase tracked kickers and numbered section markers as reflex. Numbers appear only where order carries information: Landing's strip is the real lifecycle sequence `landing.features.01 模型丢进来就能认 → .06 自动，也可手动` (6 steps, `src/locales/zh.json`).
+- **2023-era eyebrow scaffolding** — tiny uppercase tracked kickers and numbered section markers as reflex. Numbers appear only where order carries information: the landing page's four blocks are a real reading sequence — `LANDING_SECTIONS` in `src/pages/landing/content.ts` is the single source for 01–04 (sovereignty → mechanism → compare → pricing), and both the right-edge rail and each section header derive their figure number from `sectionIndex()`. The decision sequence *is* the number. The hero and the closing block stay out of that array for the same reason: neither is one of the reader's decisions.
 - **Glassmorphism, side-stripe accents, gradient text** — decorative `border-left >1px`, `background-clip:text` with gradient, blur/glass cards. Replaced by full borders, background tints, leading numbers/icons, or nothing.
 - **Speculative chrome** — no speculative features, no unrequested flexibility, no error handling for impossible scenarios (per `AGENTS.md` simplicity). `cn()` is `filter(Boolean).join(' ')` — no `clsx`/`tw-merge`.
 

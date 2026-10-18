@@ -6,6 +6,11 @@
 // 所以钉在这儿：命中的 key 必须 ∈ 已背书 ∪ 已记账；而「已记账」那几项必须**恰好**还在命中，
 // 否则白名单会腐烂成谁都能加的通行证。闸只管 PATTERNS 圈定的那两个词族，不管「一切主权含义的
 // 表达」—— 换成「留在组织内」这类近义词它就看不见，别把它当文案审校的替身。
+//
+// ⚠ 「零留存 / no storage, no logs」是另一类主张，这个闸看不见它：它的依据不在主权边界上，
+// 而在后端「永不记 prompt/completion 内容」的硬约束（`docs/architecture.md` §12 第 3 条）与
+// `observability/access-log.ts` 只记 method/route/status/ids、无请求体（后端 `docs/product.md`
+// §5 verified 列）。改那一段时去核这两处，别拿本页的通过当背书。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,7 +21,7 @@ type Locale = (typeof LOCALES)[number]
 const load = (locale: Locale) =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../locales', `${locale}.json`), 'utf8')) as unknown
 
-/** 摊平成 `landing.proof.uc4Foot` 这样的键路径：主张预算按 key 记，不按整本 JSON 记。 */
+/** 摊平成 `landing.mechanism.uc4Foot` 这样的键路径：主张预算按 key 记，不按整本 JSON 记。 */
 function flatten(node: unknown, prefix = ''): Array<[string, string]> {
   if (typeof node === 'string') return prefix ? [[prefix, node]] : []
   if (Array.isArray(node)) return node.flatMap((item, i) => flatten(item, `${prefix}.${i}`))
@@ -28,22 +33,31 @@ function flatten(node: unknown, prefix = ''): Array<[string, string]> {
 // zh 不用裸「不出」了事：uc6Desc 写的是「语料不能出门」，中间插了个能字，裸词族会漏掉它。
 // en 收的是 leave 的否定式 + 「stays inside」；cellDM 那种「Data must leave your domain」是在
 // 讲公共 API 对手的缺陷，不是我们的主张，落在否定式之外正好放过。
+// 撇号收 ASCII 与 U+2019 两种：落地页正文用印刷撇号（`can’t`），只认 `'?` 会让治理
+// 闸在一个词上静默失效 —— 改文案的人不必为通过守卫退回 ASCII 标点。
 const PATTERNS: Record<Locale, RegExp> = {
   zh: /不出|不能出门/,
-  en: /\b(?:never|can(?:'?t|not)|doesn'?t|won't)\s+leav\w*|\bstays? inside\b/i,
+  en: /\b(?:never|can['’]?t|cannot|doesn['’]?t|won['’]?t)\s+leav\w*|\bstays? inside\b/i,
 }
 
-/** form (b) 语境可背书：讲许可形态下的流量，或明说托管路径经过我们的网络（faq.a2 就是那条免责）。 */
-const BACKED = [
-  'landing.delivery.comp1',
-  // 2026-10-16 删除：delivery.boundaryNote 与 faq.a2 近乎逐字重复（托管过我们的网 /
-  // 私有化不出你的边界 / 完全不过我们的形态尚未提供 三点全重），按 §1 规则 3 只留 FAQ 那一处。
-  'landing.compare.cellDS',
-  'landing.faq.a2',
-]
+/** 2026-10-18：BACKED 清空，`it('背书名单没有空条目')` 一并退场。
+ *
+ *  名单曾有两条。① `sovereignty.boundary` 里的「托管流量过我们的网 / 私有化不出你的
+ *  边界」那条免责改成零留存三段后，两个词族都不再命中，按「措辞改对就从名单删掉」的
+ *  约定退出。② `landing.paths.comp1`（私有化部署 · 流量不出你的边界）随第五块 `paths`
+ *  整块退场而消失。
+ *
+ *  为什么整块退场而不是把徽章搬走：ADR-0039 form (b) 的交付承诺里那半句「含维护」，
+ *  唯一依据是维护附件 —— 而附件是一份不在任何仓里的合同文档（后端 licence-format.md
+ *  自述 "a contract document, not a file in this repo"）。落地页上留一条无法对仓内任何
+ *  东西取证的履约声称，比不写更糟。
+ *
+ *  DEBT 三项不受影响：它们在块 02 的用例目录里，与本块无关。 */
+const BACKED: readonly string[] = []
 
-/** :82 的欠账 —— 措辞改好一项就把它从这份名单删掉；下面第二条用例保证没人偷偷留着空条目。 */
-const DEBT = ['landing.proof.uc4Foot', 'landing.proof.uc4Desc', 'landing.proof.uc6Desc']
+/** :82 的欠账 —— 措辞改好一项就把它从这份名单删掉；下面那条用例保证没人偷偷留着空条目。
+ *  key 路径 2026-10-18 随用例目录并入机制块：`landing.proof.*` → `landing.mechanism.*`。 */
+const DEBT = ['landing.mechanism.uc4Foot', 'landing.mechanism.uc4Desc', 'landing.mechanism.uc6Desc']
 
 /** 命中正则但语义与主权无关：按次卡条款里的「不出现单价」是定价句，不是数据边界句。 */
 const NOT_A_CLAIM = ['landing.pricing.perUse.terms']
@@ -69,13 +83,6 @@ describe('主权措辞的背书边界', () => {
     for (const locale of LOCALES) {
       const hits = sovereignHits(locale)
       for (const key of DEBT) expect(hits, `${locale} 的 ${key} 已不含主权措辞，请从 DEBT 删除`).toContain(key)
-    }
-  })
-
-  it('背书名单没有空条目', () => {
-    for (const locale of LOCALES) {
-      const hits = sovereignHits(locale)
-      for (const key of BACKED) expect(hits, `${locale} 的 ${key} 不再命中，BACKED 里该删掉它`).toContain(key)
     }
   })
 })

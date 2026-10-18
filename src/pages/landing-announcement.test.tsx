@@ -126,24 +126,39 @@ afterEach(() => {
 
 describe('Landing 公告条', () => {
   it('renders the pinned live announcement with its kind tag and CTA', async () => {
-    state.announcements = [entry({ actionUrl: '/billing?topup=100' })]
+    // CTA 走公开面白名单（toPublicPath）—— 落地页公告栏在登录之前渲染，
+    // 指向控制台深链的条目对匿名读者是死链。
+    state.announcements = [entry({ actionUrl: '/docs' })]
     const { container, text } = mount()
     await settle()
 
     expect(text()).toContain('announcements.kind.announcement')
     expect(text()).toContain('Platform launch')
-    const link = [...container.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/billing?topup=100')
+    const link = [...container.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/docs')
     expect(link).not.toBeUndefined()
     // 有公告时静态兜底文案不渲染。
     expect(text()).not.toContain('landing.newUserGift')
   })
 
-  it('falls back to the static copy when the board is empty', async () => {
+  it('指向控制台的 actionUrl 不渲染成链接 —— 运营失去深链，但读者不撞死链', async () => {
+    state.announcements = [entry({ actionUrl: '/billing?topup=100' })]
+    const { container, text } = mount()
+    await settle()
+
+    // 条目本身照常展示（标题/正文/分类都在），只是没有 CTA 链接
+    expect(text()).toContain('Platform launch')
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).not.toContain('/billing?topup=100')
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).not.toContain('announcements.cta')
+  })
+
+  it('静态兜底只剩赠送与常驻保温两格 ——「支持的模型」那份无源清单已删', async () => {
     state.announcements = []
     const { text } = mount()
     await settle()
 
     expect(text()).toContain('landing.newUserGift')
+    expect(text()).toContain('landing.coldStart')
+    expect(text()).not.toContain('landing.supportedModels')
     expect(text()).not.toContain('Platform launch')
   })
 

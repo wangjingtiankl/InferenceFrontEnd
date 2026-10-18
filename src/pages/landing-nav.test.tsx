@@ -1,7 +1,10 @@
-// Landing 常驻导航（顶栏 + 移动端抽屉）的路由入口 — /docs 走 PublicLink，
-// /en/* 下必须落到 /en/docs（整页重载 + 中文页是 hreflang/og 前提被破坏的现场）。
-// 事故形态：导航项是裸 <a href="/docs">，与页脚同一目标写法不一致，
-// 英文变体路由 /en/docs 已注册（App.tsx）却永远走不到。
+// Landing 常驻导航（顶栏 + 移动端抽屉）与页脚的可点出口集合。
+//
+// 事故形态（2026-10-17 修）：`/docs` 的导航项是裸 <a href="/docs">，与页脚同一目标写法
+// 不一致，英文变体路由 /en/docs 已注册（App.tsx）却永远走不到。
+// 2026-10-18 终态：`/docs` 是顶栏导航里唯一一个公开路由出口，走 PublicLink —— 上面那个
+// 事故正是本套第一条断言要挡的（语言前缀必须跟着当前 URL 变）。/calculator 的真出口
+// 在块 03 算账盒，不在本套范围。
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -95,20 +98,36 @@ afterEach(() => {
 })
 
 describe('Landing 导航路由入口', () => {
-  it('zh 落地页的 API 规范指向 /docs（与页脚同一目标）', async () => {
-    const { hrefs } = await mountAt('/')
-    expect(hrefs()).toContain('/docs')
-    expect(hrefs()).not.toContain('/en/docs')
+  // 2026-10-18 两度改判的终态：读者要核的东西必须可点。先是撤掉 /docs 的可点元素、
+  // 改在首屏与用例卡写纯文本路径（让读者自己抠路径贴地址栏），后判那条是 affordance
+  // 断裂 —— 同一页面上 /calculator 有真链接（块 03 算账盒）而 /docs 只有文字，且
+  // `/en` 变体与中键新开在纯文本上都不成立。现在 /docs 回到顶栏导航，走 PublicLink。
+  it('/docs 有且只有一个可点出口，且按当前语言落 /docs 或 /en/docs', async () => {
+    for (const [path, expected] of [['/', '/docs'], ['/en', '/en/docs']] as const) {
+      const { hrefs } = await mountAt(path)
+      const docs = hrefs().filter((h) => h === '/docs' || h === '/en/docs')
+      expect(docs, `${path} 的 /docs 出口数不为 1`).toEqual([expected])
+    }
   })
 
-  it('英文变体下 API 规范指向 /en/docs —— 不把英文读者扔进中文页', async () => {
-    const { hrefs } = await mountAt('/en')
-    expect(hrefs()).toContain('/en/docs')
-    expect(hrefs()).not.toContain('/docs')
+  it('受保护控制台路由仍无匿名可点元素', async () => {
+    for (const path of ['/', '/en']) {
+      const { hrefs } = await mountAt(path)
+      expect(hrefs().join(' '), `${path} 仍有指向控制台的可点元素`).not.toMatch(/^\/(?:en\/)?dashboard$/)
+    }
   })
 
   it('分节锚点仍是裸 hash 链接 —— 交给浏览器原生滚动', async () => {
     const { hrefs } = await mountAt('/en')
-    for (const id of ['#features', '#pricing', '#proof']) expect(hrefs()).toContain(id)
+    for (const id of ['#mechanism', '#compare', '#pricing']) expect(hrefs()).toContain(id)
+  })
+
+  it('页脚产品列是四个分节锚点，与 LANDING_SECTIONS 同一组 id', async () => {
+    const { hrefs } = await mountAt('/en')
+    for (const id of ['#sovereignty', '#mechanism', '#compare', '#pricing']) {
+      expect(hrefs()).toContain(id)
+    }
+    // 收尾块没有图号，也没有读者需要跳回去的位置 —— 不该出现在锚点列里。
+    expect(hrefs()).not.toContain('#closing')
   })
 })

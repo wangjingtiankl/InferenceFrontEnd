@@ -1,20 +1,22 @@
 // Hero 区 — 左侧主张 + 右栏一排机柜的等距线稿（IsoRack）。
-// 原来的「演示卡」整块删掉了：形态没问题，问题是重量 —— 它是全页第二视觉重心，
-// 和左边那句大标题抢。首屏现在只有一个信息：读主张，然后点。
+// 首屏只有一个可点动作：主 CTA（`usePrimaryCta` 的分叉，匿名 /register / 已登录深链
+// /deployments?selectGpu=1）。原来的「演示卡」「观看演示」「直接找我们聊 →」都已撤掉：
+// 前两者是全页第二视觉重心 / 第二个动作，后者读起来像身份宣告。观看演示留在页脚资源列，
+// 微信入口归块 05 的项目制那一支。撤掉第三个 CTA 之前，390 下主 CTA 的
+// getBoundingClientRect().top 是 −259px（滚出首屏）。
 
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StreamAmbience } from '@/components/StreamAmbience'
 import { PublicLink } from '@/components/PublicLink'
-import { AUTH_CLOSED } from '@/lib/constants'
 import { HEAD_FONT } from './content'
 import { LocalClock } from './chrome'
 import { IsoRack } from './IsoRack'
-import { primaryBtn, secondaryBtn, closedCtaBtn, useSignupCta, blueprintLabel } from './shared'
+import { primaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
-export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => void; onOpenContact: () => void }) {
+export function HeroSection() {
   const { t } = useTranslation()
-  const { user, onSignupCta } = useSignupCta()
+  const cta = usePrimaryCta()
   const heroRef = useRef<HTMLElement | null>(null)
   const crossRef = useRef<HTMLDivElement | null>(null)
   const coordRef = useRef<HTMLSpanElement | null>(null)
@@ -50,21 +52,8 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
       <StreamAmbience />
       {/* 左列五件套（徽章/题/副题/CTA/咨询链）挂载错落上浮 — .landing-hero-stagger */}
       <div className="landing-hero-stagger min-w-0 max-w-[720px]">
-        <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs leading-5 text-enterprise-muted">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-enterprise-indigo landing-status-pulse" aria-hidden="true" />
-          {/* 按 " · " 分段渲染 — 分隔点黏在前段尾部，换行不会把「·」甩到行首像串行符 */}
-          {String(t('landing.hero.topBadge'))
-            .split(' · ')
-            .map((seg, i, arr) =>
-              i < arr.length - 1 ? (
-                <span key={seg} className="whitespace-nowrap">{seg} ·</span>
-              ) : (
-                <span key={seg} className="whitespace-nowrap">{seg}</span>
-              ),
-            )}
-        </div>
         <h1
-          className="landing-hero-title mt-6 font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
+          className="landing-hero-title font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
         >
           {/* 不刷遮 stream 底色——彗星 z:-1 真在文字之下后，bg 反而成了
               比字形宽的隐形遮挡带；字隙间露出彗尾正是想要的效果。
@@ -77,33 +66,23 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
           {t('landing.hero.subtitle')}
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          {user || !AUTH_CLOSED ? (
-            <PublicLink to={user ? '/dashboard' : '/register'} onClick={onSignupCta} className={primaryBtn}>
-              {t('landing.hero.startUsing')} <span aria-hidden="true" className="landing-chev ml-1">→</span>
+        {/* 首屏唯一可点动作 —— 匿名 /register，已登录深链 /deployments?selectGpu=1
+            （`usePrimaryCta` 与块 04 / 块 05 共用的同一根分叉，见 shared.tsx 的理由）。
+            「观看演示」与「接项目」两个旧 CTA 撤掉：前者让首屏有三个可点目标，390 下
+            主 CTA 掉到 top = −259px（§3.3）；后者读起来像身份宣告。观看演示降级到
+            页脚资源列（落地即走），微信入口归块 05 的项目制那一支。 */}
+        <div className="mt-8">
+          {!cta.closed ? (
+            <PublicLink to={cta.to} onClick={cta.onClick} className={primaryBtn}>
+              {String(t(cta.labelKey))} <span aria-hidden="true" className="landing-chev ml-1">→</span>
             </PublicLink>
           ) : (
             <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
           )}
-          <button type="button" onClick={() => onOpenDemo()} className={secondaryBtn}>
-            {t('landing.hero.watchDemo')}
-          </button>
         </div>
-        {/* 咨询文字链 — 与 #cta 的微信入口同一个 ContactModal。2026-10-17 改写：
-            原文「接项目？按项目计费 →」是首屏第三动作，读起来像身份宣告
-            （「这个产品是给接项目的人用的」），把只带语料来的读者挡在门外。
-            改成纯入口，不预设任何身份 —— 与 #internal/#delivery 两段同调：
-            那两段按处境写，读者自己认领，入口不该替他归类。 */}
-        <button
-          type="button"
-          onClick={() => onOpenContact()}
-          className="mt-3 inline-flex font-mono text-sm text-enterprise-indigo underline decoration-enterprise-dim underline-offset-4 hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-        >
-          {t('landing.hero.projectInquiry')}
-        </button>
-        {/* 起价行 — 与 pricing 段的 tierPrice 同一口径（24G 档），把「多少钱」提到首屏；
-            值是文案不是组件，价格真源在 src/lib/reservedPackages.ts，pricing 段与本行不得各写一套 */}
-        <p className="mt-6 font-mono text-xs text-enterprise-muted">{t('landing.hero.priceFrom')}</p>
+        {/* 起价行 — 与块 04 的 24G 行同一口径（价格真源 src/lib/reservedPackages.ts，
+            改价只改真源一处），把「多少钱」提到首屏。 */}
+        <p className="mt-4 font-mono text-xs text-enterprise-muted">{t('landing.hero.priceFrom')}</p>
       </div>
 
       {/* 右栏 —— 机柜排 + ToR 的等距线稿（IsoRack，图形由 iso-glow 候选表生成，见 IsoRack.tsx）。
@@ -124,9 +103,11 @@ export function HeroSection({ onOpenDemo, onOpenContact }: { onOpenDemo: () => v
           <span aria-hidden="true" className={blueprintLabel}>LOCAL TIME</span>
           <span className="text-enterprise-text"><LocalClock /></span>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5">
-          {/* 移动端标签独占一行（小标题），徽章自行 wrap 共享左缘 —— 不再顶到标签下方散点 */}
-          <span aria-hidden="true" className={`w-full ${blueprintLabel} sm:w-auto`}>NOTES</span>
+        {/* 390 摘掉整格：副标题是 h1 之外首屏唯一还能承载一句主张的文本位，徽章的信息
+            增量最低——三枚的内容在块 01（主权）与块 02（兼容面/组织隔离）都能找到。
+            sm 起恢复：宽屏上首屏底部有余量，且横屏手机上这行仍可见。 */}
+        <div className="hidden min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 bg-enterprise-bg px-4 py-2.5 sm:flex">
+          <span aria-hidden="true" className={blueprintLabel}>NOTES</span>
           {/* 徽章由 landing.hero.authBadges 数组驱动（件数随文案增删自动跟随；手写索引在 key
               消失时会把 key 路径本身渲染出来——i18next 未设 parseMissingKeyHandler，默认如此）。
               圆点分两档：首枚是这一行的主张位（accent），其余是同一行的旁证，收成 muted 不抢读。 */}

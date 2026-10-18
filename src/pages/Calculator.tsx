@@ -151,7 +151,6 @@ export function Calculator() {
         <header className="flex h-16 min-w-0 items-center justify-between gap-4 border-b border-enterprise-border px-4 sm:px-6">
           <PublicLink to="/" aria-label="Togence" className="flex min-w-0 items-center gap-2.5 text-xs tracking-wide text-enterprise-text hover:text-enterprise-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
             <Logo className="h-9 w-auto sm:h-10" />
-            <span className="hidden text-enterprise-muted sm:inline">{t('landing.brand.enterprise')}</span>
           </PublicLink>
           <div className="flex items-center gap-1 sm:gap-2">
             <LanguageSwitch compact className="hidden sm:inline-flex" />

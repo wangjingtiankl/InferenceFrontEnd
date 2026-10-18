@@ -12,8 +12,10 @@ import { PUBLIC_PATHS } from '@/lib/publicLocale'
 
 const source = (rel: string) => readFileSync(join(import.meta.dirname, rel), 'utf8')
 
-/** 页面 + 它依赖的两层纯计算 + 落地页钩子：整个算账面里都不该出现业务取数。 */
-const CALCULATOR_SURFACE = ['Calculator.tsx', '../lib/tcoCalculator.ts', '../lib/reservedPackages.ts', './landing/pricing.tsx']
+/** 页面 + 它依赖的两层纯计算 + 落地页钩子：整个算账面里都不该出现业务取数。
+ *  2026-10-18：钩子从块 04 迁到块 03（与「对照」同块，07 §8），落位文件由
+ *  `landing/pricing.tsx` 改为 `landing/compare.tsx`。 */
+const CALCULATOR_SURFACE = ['Calculator.tsx', '../lib/tcoCalculator.ts', '../lib/reservedPackages.ts', './landing/compare.tsx']
 
 describe('算账公开面的取数纪律', () => {
   it('页面、计算层与价格镜像都不引用控制面传输', () => {
@@ -31,28 +33,29 @@ describe('算账公开面的取数纪律', () => {
   })
 
   it('落地页钩子只派生、不重落公式', () => {
-    const pricing = source('./landing/pricing.tsx')
+    const compare = source('./landing/compare.tsx')
     // 钩子的倍数必须来自 monthlyComparison（与计算器页同一函数、同一口径）
-    expect(pricing).toContain('monthlyComparison')
+    expect(compare).toContain('monthlyComparison')
     // 绕过派生面直接取假设或自建合计，就是在屏幕上落出第二份公式
     for (const banned of ['CALC_ASSUMPTIONS', 'estimateSelfHostCost', 'reservedPackagePriceCents']) {
-      expect(pricing, `pricing.tsx 自己重落了 ${banned}`).not.toContain(banned)
+      expect(compare, `compare.tsx 自己重落了 ${banned}`).not.toContain(banned)
     }
   })
 
   it('计算器页与钩子共用同一个取整口径', () => {
     // 两处各自 strip `.00` 会漂移出两个「同一个数」；口径只在 formatCnyWhole 落一次
     expect(source('Calculator.tsx')).toContain('formatCnyWhole')
-    expect(source('./landing/pricing.tsx')).toContain('formatCnyWhole')
+    expect(source('./landing/compare.tsx')).toContain('formatCnyWhole')
   })
 
   it('每个落地页入口都带返回标记与点击交接，计算器页据此走真回退并计数', () => {
     // 漏返回标记不会报错，只会让 /calculator 的「返回落地页」静默退化成回到页首；
     // 漏 onClick 更隐蔽：真回退了但没记偏移（回来还在 942 那种被骨架屏夹住的位置），
     // 顺带丢掉那条漏斗计数 —— 落地页→计算器是客户端导航，日志里根本没有这一步。
+    // 2026-10-18：只剩块 03 算账盒一个入口；用例目录那条（calculator_click_uses）
+    // 退成一行 mono 核法路径，不再是可点入口。
     const entriesByFile: Array<[string, string]> = [
-      ['./landing/pricing.tsx', 'calculator_click_pricing'],
-      ['./landing/UseCaseDirectory.tsx', 'calculator_click_uses'],
+      ['./landing/compare.tsx', 'calculator_click_pricing'],
     ]
     for (const [f, step] of entriesByFile) {
       const src = source(f)

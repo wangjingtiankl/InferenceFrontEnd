@@ -69,13 +69,18 @@ async function mount(node: ReactElement, path: string) {
   return container
 }
 
-/** 部署 CTA 是这两个页面上唯一的已登录动作点：出现多个落点即说明分叉了。 */
-function deployCtaHref(container: HTMLElement, where: string): string {
+/** 部署 CTA 的落点集合：落地页上有三处（首屏、块 04 价格卡、块 05 自助支），
+ *  它们是同一个动词的三次出现，共用 `usePrimaryCta` 一根分叉 ——
+ *  所以这里断言的是「全部落点彼此相同且是真路由」，不是「只有一个」。
+ *  2026-10-18 前落地页只有价格卡一处，故当时断的是「恰好一个」；改断言后
+ *  「某处落点被改成分叉」仍会红（集合里有第二个不同值）。 */
+function deployCtaHrefs(container: HTMLElement, where: string): string[] {
   const hrefs = [...container.querySelectorAll('a')]
     .map((a) => a.getAttribute('href'))
     .filter((h): h is string => !!h && h.startsWith('/deployments'))
-  expect(hrefs, `${where} 上预期恰好一个 /deployments 落点`).toHaveLength(1)
-  return hrefs[0]!
+  expect(hrefs.length, `${where} 上一个 /deployments 落点都没有`).toBeGreaterThan(0)
+  expect(new Set(hrefs).size, `${where} 上出现了分叉的部署落点：${hrefs.join(' / ')}`).toBe(1)
+  return hrefs
 }
 
 /** 落点判定：必须解析成某条控制台索引路由，且解析不出路径参数。
@@ -110,7 +115,7 @@ describe('已登录读者的部署 CTA 落点', () => {
     const calc = await mount(<Calculator />, '/calculator')
 
     // 两处必须同改 —— 漏一处不报错，只让算账页继续落 404。
-    for (const href of [deployCtaHref(landing, '落地页'), deployCtaHref(calc, '/calculator')]) {
+    for (const href of [...deployCtaHrefs(landing, '落地页'), ...deployCtaHrefs(calc, '/calculator')]) {
       const { ok, params, selectGpu } = resolvesToConsoleIndex(href)
       expect(ok, `${href} 不解析成控制台索引路由（解析出 params=${Object.keys(params ?? {}).join(',')}）`).toBe(true)
       expect(selectGpu).toBe('1')

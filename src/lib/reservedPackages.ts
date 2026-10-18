@@ -14,8 +14,10 @@
 //   复核公式在 `reservedPackages.test.ts`（测试不入 bundle）。
 // · 表值变更 = 后端定价变更，必须同步重算（`pnpm vitest run src/lib/reservedPackages.test.ts`）。
 //
-// 与既有文案的一致性锚点：24G 包天 = ¥112.32，落地页 `landing.pricing.tierPrice.day`
-// 显示的「¥112 起」即此值的取整。
+// 与既有文案的一致性锚点：24G 包天 = ¥112.32，落地页块 04 价目表 24G 行（读
+// `reservedPackagePriceCents('24G', 1, 'day') / 100` 经 `formatCnyWhole`）与首屏
+// `hero.priceFrom` 的「¥112 起」都是此值的取整 —— **文案里不再有价格字面量**，
+// 页面上的每一个价格都从这里派生。
 
 export type ReservedTier = 'day' | 'week' | 'month' | 'quarter'
 export type PackageBand = '24G' | '48G' | '80G' | '80G-H' | '96G'

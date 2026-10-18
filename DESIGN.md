@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-14
-verified-against: 2d52b24d9b035961dfcb818a83a44213f3d08c9f
+last-verified: 2026-10-18
+verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
 agent-audience: constraint
 ---
 
@@ -176,7 +176,7 @@ Exact numbers live in two places only: the token block at the top of this file a
 
 ## 3. Typography
 
-**Display/Heading Font:** `Source Serif 4` + `Noto Serif SC` (Songti SC fallback), `swap`, unicode-range latin + CJK. `Noto Serif SC` ships four declared weights (400/500/600/700) that all point at one `public/fonts/noto-serif-sc-subset.woff2` — 326 codepoints, 319 Han glyphs (58KB vs 15MB per full weight), so a request above 700 silently clamps to the 700 face, and any Han char outside the subset falls back per-character.
+**Display/Heading Font:** `Source Serif 4` + `Noto Serif SC` (Songti SC fallback), `swap`, unicode-range latin + CJK. `Noto Serif SC` ships four declared weights (400/500/600/700) that all point at one `public/fonts/noto-serif-sc-subset.woff2` — 331 codepoints, 324 Han glyphs (61KB vs 15MB per full weight; 2026-10-18 随落地页新 h1 补 带 剩 下 我 们 五字重出，其余 326 字形逐字未变), so a request above 700 silently clamps to the 700 face, and any Han char outside the subset falls back per-character.
 **Body/UI Font:** `Public Sans` + `PingFang SC / Hiragino Sans GB / Microsoft YaHei / Noto Sans SC` (system-ui fallback), variable 400–700, `swap`, 46KB subset.
 **Label/Mono Font:** `JetBrains Mono` + `SF Mono` / `Microsoft YaHei` monospace, 400–500, `swap`, 31KB.
 
@@ -190,7 +190,7 @@ Exact numbers live in two places only: the token block at the top of this file a
 - **Aux / Label** (500, `0.875rem`, 1.5, `0.02em`, sans): Meta, captions, muted subtext, `Pill` internals.
 - **Mono** (400, `0.875rem`, 1.5, mono): `// mono` annotations, `CopyableId`, `JsonViewer`/`TerminalCard`, landing code tabs (`TABS` term/code), `CommandPalette` entries, nav pills (`pillLinkBase h-10 text-sm tracking-tight`).
 
-**zh resolution.** The families above are the declared tokens; `:lang(zh)` overrides them in `src/index.css` — `h1–h3` and `.font-serif` (except `.font-mono`) resolve to the sans workhorse, because 319 subset glyphs cannot cover the console's and the landing's title vocabulary (landing zh titles alone use 133 Han, 47 of them outside the subset), and a missing glyph mixes serif with YaHei mid-headline. One exception ships serif on zh: `:lang(zh) .landing-shell h1`, whose glyphs are individually covered. Guard: `src/pages/landing-serif-coverage.test.tsx` parses the woff2 `cmap` and fails if hero title copy introduces an uncovered char — so widening the exception means re-cutting the subset first, not loosening the CSS.
+**zh resolution.** The families above are the declared tokens; `:lang(zh)` overrides them in `src/index.css` — `h1–h3` and `.font-serif` (except `.font-mono`) resolve to the sans workhorse, because 324 subset glyphs cannot cover the console's and the landing's title vocabulary (the landing's block 01–05 titles and use-case directory alone use far more Han than the subset holds), and a missing glyph mixes serif with YaHei mid-headline. One exception ships serif on zh: `:lang(zh) .landing-shell h1`, whose glyphs are individually covered. Guard: `src/pages/landing-serif-coverage.test.tsx` parses the woff2 `cmap` and fails if hero title copy introduces an uncovered char — so widening the exception means re-cutting the subset first, not loosening the CSS.
 
 ### Named Rules
 **The Serif-on-Title Rule.** Serif appears on `h1–h3` and emphatic quotes only; every button, input, nav pill, table head, and badge is sans or mono. No display font in UI labels. On `zh` this is an intent limited by subset coverage — see “zh resolution” above.
@@ -271,7 +271,7 @@ Carries every anti-reference from PRODUCT.md into enforceable visual guardrails.
 - **Don't** use `background-clip:text` with a gradient — decorative, never meaningful; use a single solid weight/size for emphasis.
 - **Don't** default to glassmorphism (blur + glass cards) — rare and purposeful, or nothing.
 - **Don't** ship hero-metric templates (big number + small label + gradient accent) or identical `icon+heading+text` card grids endlessly — vary topology (stacked / side-by-side / asymmetric) and use tables/lists where data wants them.
-- **Don't** add a tiny uppercase tracked eyebrow above every section — one deliberate kicker as a brand system is voice; an eyebrow on every section is AI grammar. Same for numbered `01/02/03` markers — only where order carries information (Landing's 6-step `landing.features` strip — `01 模型丢进来就能认` → `06 自动，也可手动`, `src/locales/zh.json` — is a real lifecycle sequence).
+- **Don't** add a tiny uppercase tracked eyebrow above every section — one deliberate kicker as a brand system is voice; an eyebrow on every section is AI grammar. Same for numbered `01/02/03` markers — only where order carries information. On the landing page that is the four-block reading order itself: `LANDING_SECTIONS` in `src/pages/landing/content.ts` is the single source for 01–04 (sovereignty → mechanism → compare → pricing), and the right-edge rail plus every section header derive their figure number from `sectionIndex()`; the decision sequence *is* the number. (2026-10-18 replaced the old argument, which pointed at a six-step `landing.features` strip that the rewrite deleted; the same day the fifth block `paths` was cut to four and its slot became an unnumbered closing block, on the hero's precedent — a signature is not a decision, and numbering it would make the argument lie.)
 - **Don't** mix auth surfaces or duplicate envelope peeling — those are transport rules, not design rules; they live in `AGENTS.md` §Architecture & Data Flow (Dual auth / Envelope peeling) and `frontend-contract.md` §2, §4.1.
 - **Don't** animate layout properties (`width/height/top/left`) unless truly needed; use `transform`/`opacity` only; never without a `prefers-reduced-motion` crossfade/instant fallback.
 - **Don't** gate content visibility on a class-triggered transition — reveals must enhance an already-visible default; transitions pause on hidden tabs/headless renders and the section ships blank.

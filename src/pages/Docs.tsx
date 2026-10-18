@@ -300,15 +300,6 @@ export function Docs() {
           <div className="flex items-center gap-2">
             <LanguageSwitch compact />
             <ThemeToggle compact />
-            <PublicLink
-              to="/dashboard"
-              className={cn(
-                'hidden h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium text-white hover:bg-enterprise-strong sm:inline-flex',
-                FOCUS_RING,
-              )}
-            >
-              {t('docs.nav.console')}
-            </PublicLink>
           </div>
         </div>
       </header>
@@ -424,15 +415,15 @@ export function Docs() {
         </section>
       </main>
 
-      {/* 6. 页脚 — 原始规范下载 + 回控制台 */}
+      {/* 6. 页脚 — 原始规范下载。两处「回控制台」可点元素（页眉 pill 与这里）一并删掉：
+          /docs 是公开页，登录之前可读，指向受保护路由 /dashboard 的入口对匿名读者
+          是死链（撞 AuthGate 回 /login）。已登录读者从导航栏进控制台，未登录读者读文档
+          不需要控制台 —— 两个键 `docs.nav.console` / `docs.footer.backConsole` 随之删除。 */}
       <footer className="border-t border-enterprise-dim bg-enterprise-raised">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 font-mono text-xs text-enterprise-subtle">
           <span>{t('docs.footer.rawSpec')}</span>
           <a href="/openapi.yaml" className={cn('text-enterprise-muted hover:text-enterprise-text', FOCUS_RING)}>openapi.yaml</a>
           <a href="/openapi.json" className={cn('text-enterprise-muted hover:text-enterprise-text', FOCUS_RING)}>openapi.json</a>
-          <PublicLink to="/dashboard" className={cn('ml-auto text-enterprise-muted hover:text-enterprise-text', FOCUS_RING)}>
-            {t('docs.footer.backConsole')}
-          </PublicLink>
         </div>
       </footer>
     </div>

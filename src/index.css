@@ -124,39 +124,6 @@
     color-scheme: light;
   }
 
-  /* Landing keep-dark 岛 — hero 终端与 CTA 代码卡在浅色下保持深色品牌面（代码块暗色基底先例）。
-     作用域覆盖后代全部 enterprise token，随 Landing 暗色抬升统一到 #0b0b0f 族（评价采纳：暗色面不用纯黑）。 */
-  .light .landing-keep-dark {
-    --enterprise-bg: #0b0b0f;
-    --enterprise-surface: #16161c;
-    --enterprise-surface-raised: #101015;
-    --enterprise-terminal: #11112b;
-    --enterprise-border: #232329;
-    --enterprise-border-strong: #2e2e36;
-    --enterprise-border-subtle: #1c1c22;
-    --enterprise-text: #fafafa;
-    --enterprise-muted: #a1a1aa;
-    --enterprise-subtle: #85858e;
-    --enterprise-dim: #5a5a63;
-    --enterprise-indigo: #6366f1;
-    --enterprise-indigo-strong: #4338ca;
-    --enterprise-success: #22c55e;
-    --enterprise-warning: #f59e0b;
-    --enterprise-danger: #ef4444;
-    --enterprise-indigo-ink: 129 140 248;
-    --enterprise-indigo-solid: 79 70 229;
-    --enterprise-success-ink: 34 197 94;
-    --enterprise-success-solid: 21 128 61;
-    --enterprise-warning-ink: 245 158 11;
-    --enterprise-warning-solid: 180 83 9;
-    --enterprise-danger-ink: 248 113 113;
-    --enterprise-danger-solid: 220 38 38;
-    --enterprise-danger-strong: 185 28 28;
-    --enterprise-inverse-bg: #fafafa;
-    --enterprise-inverse-text: #000000;
-    color-scheme: dark;
-  }
-
   /* 20 暗色 — 全部语义 token 有暗色对应，阴影改为边框/亮度层级，无裸色 */
   .dark {
     --background: oklch(0.16 0.015 55);
@@ -367,7 +334,7 @@
   }
 }
 
-/* zh 标题一族一栈 — Noto Serif SC 子集仅 ~326 字，控制台标题（评测 / 合同结算 / 调优效果增量等）
+/* zh 标题一族一栈 — Noto Serif SC 子集仅 ~331 字，控制台标题（评测 / 合同结算 / 调优效果增量等）
    超出即衬线与回退逐字混排；i18n 同步 <html lang>（i18n/index.ts 初始 + stores/locale.ts 切换），
    故按 :lang(zh) 把 h1-h3 与 .font-serif 统一切到 sans 栈。无层规则可压过 utilities 层的 .font-serif；
    :not(.font-mono) 豁免显式等宽的机器标识标题（详情页 id/name-as-id），拉丁字形仍走 JetBrains Mono；
@@ -380,9 +347,10 @@
 }
 
 /* 公开页首屏大标题例外 — 回到衬线栈，与 en 同族。上面那条 sans 回落是为防子集缺字
-   逐字混排：Noto Serif SC 只有 326 字子集，zh 落地页标题用到 133 个汉字，其中 47 个不在
-   子集内（六景里走客专属…），整段放开会变成衬线与黑体混排。hero h1 的字形逐个核过、
-   全在子集内，故只放开它；其余标题继续走 sans。守卫：src/pages/landing-serif-coverage.test.tsx
+   逐字混排：Noto Serif SC 只有 331 字子集（2026-10-18 为 h1「模型你选，剩下的我们跑。」逐字核过，
+   选/剩/下/我/们/跑 均在子集内；此前为「模型你带来，…」补的 带 现已不在 h1），而 zh 落地页**其余**标题（块 01–05 的章节题与用例目录）
+   用到的汉字远多于此，整段放开会变成衬线与黑体混排。hero h1 的字形逐个核过、全在子集内，
+   故只放开它；其余标题继续走 sans。守卫：src/pages/landing-serif-coverage.test.tsx
    从 woff2 的 cmap 直接比对，改 hero 标题文案即会红。 */
 :lang(zh) .landing-shell h1:not(.font-mono) {
   font-family: "Source Serif 4","Noto Serif SC","Songti SC","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;

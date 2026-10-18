@@ -496,7 +496,7 @@
   },
   "deployments": {
     "title": "Deployments",
-    "desc": "Serve a model version as an autoscaled API — sleeps when idle, wakes on call.",
+    "desc": "Serve a model version as a dedicated endpoint — one prepaid price per term, card and first wake-up inside it, renew before it expires.",
     "idleHint": "Idle is free — sleeps after {{seconds}}s, wakes on next call",
     "selectModel": "Pick this model →",
     "noDeployments": "No deployments yet",
@@ -630,6 +630,7 @@
       "desc": "Status updates itself — open a row for details.",
       "version": "version",
       "idle": "idle {{seconds}}s",
+      "reservedWindow": "reserved until {{date}}",
       "noEndpoint": "No URL yet",
       "viewBilling": "View billing →",
       "viewLogs": "View logs →",
@@ -1844,83 +1845,81 @@
   },
   "landing": {
     "closedCta": "Sign-ups paused",
-    "features": {
-      "01": {
-        "title": "It recognizes your model",
-        "desc": "Drop in a model and go — no config files to write."
-      },
-      "02": {
-        "title": "Picks the right size, automatically",
-        "desc": "Right GPU, right cost — previewed before you pay."
-      },
-      "03": {
-        "title": "Training becomes a new version",
-        "desc": "Fine-tune, get v2 automatically — redeploy in one click."
-      },
-      "04": {
-        "title": "Works with the code you have",
-        "desc": "Same API shape as the tools you use — switch with a URL."
-      },
-      "05": {
-        "title": "Redeploys ready in < 60s",
-        "desc": "Repeat deploys are ready in tens of seconds; first wake-up is shown upfront."
-      },
-      "06": {
-        "title": "Automatic, but overridable",
-        "desc": "Defaults just work; experts can pin GPU or precision."
-      },
-      "eyebrow": "features · end to end",
-      "title": "Import in, API out — deploy is only the start."
-    },
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days).",
     "coldStart": "Dedicated endpoints stay warm for the term",
-    "supportedModels": "Fits one node · Llama 4 / Qwen 3.8",
     "nav": {
-      "features": "Features",
-      "delivery": "For delivery teams",
-      "pricing": "Pricing",
+      "mechanism": "How it works",
       "compare": "Compare",
+      "pricing": "Pricing",
+      "docs": "Developer docs",
+      "sovereignty": "Data custody",
       "console": "Console",
       "register": "Sign up",
-      "apiSpec": "API Spec",
-      "contact": "Contact",
+      "deploy": "Deploy",
+      "contact": "Contact us",
       "openNav": "Open navigation menu",
       "closeNav": "Close navigation menu",
       "mobileNav": "Mobile navigation",
       "mainNav": "Main navigation",
-      "sectionRail": "Section navigation",
-      "proof": "Use cases"
-    },
-    "brand": {
-      "enterprise": "· Enterprise"
+      "sectionRail": "Section navigation"
     },
     "hero": {
-      "title1": "Your model,",
-      "title2": "one curl to API.",
-      "subtitle": "Import, evaluate and ship from one place. Your weights stay yours, and you can take them with you.",
-      "topBadge": "Train-to-serve in one loop",
-      "startUsing": "Get started",
+      "title1": "You pick the model,",
+      "title2": "we take it from there.",
+      "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
       "watchDemo": "Watch demo",
-      "projectInquiry": "Talk to us directly →",
-      "priceFrom": "24G tier — from ¥112/day · from ¥2,434/month",
+      "priceFrom": "24G band — from ¥112/day · from ¥2,434/month",
       "authBadges": [
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
         "Data siloed per organization"
       ]
     },
-    "proof": {
-      "eyebrow": "Use cases",
-      "title": "Six scenarios, runnable in the console.",
-      "subtitle": "Every one maps to a real flow — sign up and run it yourself.",
-      "ioIn": "Example input",
-      "ioOut": "Example output",
-      "priceFromLink": "Price your own setup",
+    "sovereignty": {
+      "eyebrow": "Custody · take it with you",
+      "title": "What you put in, you can take out.",
+      "retrieval": "The LoRA / QLoRA adapter your fine-tune produced, and the versions you stored yourself — the original files download any time.",
+      "noStore": "Paste a ModelScope link and not one byte of the base weights is kept on our side.",
+      "boundary": "Your models and data work for you alone — nobody uses them to train a model of their own.\nZero data retention: what you send and what the model answers are used for that request and nothing else — no storage, no logs.\nWhat remains are the numbers metering and troubleshooting need: token counts, latency, error codes — never the question, never the answer."
+    },
+    "mechanism": {
+      "eyebrow": "Mechanism · training to inference",
+      "title": "Paste a link — training, deployment and calls all happen in your own console.",
+      "subtitle": "Already have a dataset but no model? Start by submitting one training job.",
+      "stepImport": {
+        "title": "Import the model",
+        "desc": "Paste a ModelScope link to import — the structure is worked out for you, and deploy and train pull the bytes straight from the link; copying them into platform storage is optional."
+      },
+      "stepSizing": {
+        "title": "Detect & size",
+        "desc": "We work out how big a GPU it needs and surface options with cost previews."
+      },
+      "stepDeploy": {
+        "title": "Deploy & call",
+        "desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in."
+      },
+      "scaleLimits": {
+        "title": "The families we recognize, the bases you can fine-tune with LoRA / QLoRA",
+        "families": "13 model families are recognized; anything else falls to other with a reason.",
+        "fineTuneBase": "Fine-tuning bases up to 14B."
+      },
+      "evalGate": {
+        "title": "Did the fine-tune help? One run tells you",
+        "desc": "New and old versions run the same question set — read the score before you ship. Eval is priced per run, the charge lands on the same bill, and the scores plus per-example comparisons export.",
+        "foot": "Priced per run · charges and scores verifiable in the console"
+      },
+      "useCase": {
+        "eyebrow": "Use cases",
+        "title": "Common workflows, runnable in the console.",
+        "subtitle": "Every one maps to a real flow — sign up and run it yourself.",
+        "ioIn": "Example input",
+        "ioOut": "Example output"
+      },
       "uc1Tag": "E-commerce · Support",
       "uc1Title": "Ticket-answering bot",
       "uc1Desc": "Six months of tickets plus canonical answers become training data; fine-tuned, it answers only the way your SOP says and hands off to a human when unsure.",
       "uc1Foot": "You get · OpenAI-compatible endpoint + eval report",
-      "uc1In": "Customer: “Ordered yesterday — tracking hasn't moved in three days. Can I get a refund?”",
+      "uc1In": "Customer: “Ordered yesterday — tracking hasn’t moved in three days. Can I get a refund?”",
       "uc1Out": "“Order #A1823 is in transit. Per your after-sales SOP, 48h without an update qualifies — refund started; a human checks before payout.”",
       "uc2Tag": "Insurance · Underwriting",
       "uc2Title": "Underwriting pre-screening",
@@ -1948,77 +1947,47 @@
       "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, the adapters and stored versions download.",
       "uc6Tag": "Internal · Knowledge base",
       "uc6Title": "Move off public APIs",
-      "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can't leave — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
+      "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t leave — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
       "uc6Foot": "You get · a private endpoint with the same interface",
       "uc6In": "Internal Q&A: “How do I request annual leave?” — previously a public API.",
       "uc6Out": "“Per the handbook: submit online, manager approves.” Same path — only base_url changed."
     },
-    "how": {
-      "eyebrow": "How it works · four steps",
-      "title": "Put the model up, anyone can call it.",
-      "subtitle": "Every step visible in the console, price previewed before you order.",
-      "s1Title": "Import a model",
-      "s1Desc": "Paste a ModelScope link — we work out its structure; deploy and train straight from the link.",
-      "s2Title": "Detect & size",
-      "s2Desc": "We work out how big a GPU it needs and surface options with cost previews.",
-      "s3Title": "Deploy & call",
-      "s3Desc": "Deploy on order — the OpenAI / Anthropic-compatible API plugs straight in.",
-      "s4Title": "Train & evaluate",
-      "s4Desc": "Fine-tunes become a new version; eval metrics are ready to read."
-    },
-    "bento": {
-      "gpuCaption": "GPU options · relative cost",
-      "demoNote": "Simulated",
-      "gpuValueBadge": "Value band",
-      "versionArrow": "Fine-tune done — a new version appears",
-      "v2Badge": "Redeploy ready",
-      "v2Note": "Eval report generated.",
-      "trainLine1": "final loss"
-    },
-    "delivery": {
-      "eyebrow": "When you deliver a model to a client",
-      "title": "You're handing over a job, not an API.",
-      "b1": "Training, eval, inference and reserved-endpoint charges roll up to one job (storage excluded) — exported at handover without our brand on it",
-      "b2": "The eval report is the acceptance evidence — hand it straight to your client",
-      "b3": "Corporate contracts and prepaid balance — you pay into the contract first, every charge draws it down",
-      "b4": "Private deployment: we install the admin console and inference service inside your own facility — maintenance included, priced per year",
-      "evidenceNote": "Check it yourself in the console under Client Projects: bills roll up per project, and the statement and the delivery pack both export",
-      "cardTitle": "Bring your project",
-      "cardDesc": "Tell us what boundary your client requires and we will scope it with you.",
-      "cta": "Chat on WeChat",
-      "comp1": "Private deployment · traffic stays inside your boundary",
-      "comp3": "General VAT invoice",
-      "qrCaption": "Scan or search to add"
+    "compare": {
+      "eyebrow": "Compare · only against self-hosting",
+      "title": "What you save is the ops, not the card-hours.",
+      "rowOpsAllIn": "Ops and the all-in price",
+      "colSelf": "Rent your own cards",
+      "colTogence": "Togence",
+      "self": {
+        "ops": "Card choice, scaling, bill-watching, driver upgrades and incident response are all yours; rent is charged per day, cold starts and storage billed separately."
+      },
+      "ours": {
+        "ops": "None of that is yours. One price per term — card, staging, first wake-up and storage are all inside it, so an idle day is a billed day."
+      },
+      "calcHook": {
+        "caption": "An example bill — also computed in your browser",
+        "example": "e.g.",
+        "cta": "Open the cost calculator",
+        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
+        "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
+        "scope": "Scope: the same capacity, the same month — compared only against running your own weights yourself."
+      }
     },
     "pricing": {
-      "reserved": "Your model runs alone, one price",
-      "reservedDesc": "Your model on a dedicated deployment · day/week/month/quarter · longer term, lower rate · staging, first wake-up and storage included",
-      "reservedCta": "Deploy now",
-      "scenarioReserved": "Dedicated delivery",
-      "recommended": "Recommended",
-      "quarterBadge": "Lowest unit rate",
-      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days); invite a friend and you each get ¥20. Platform credit, not paid balance.",
-      "tierCaption": "Duration tiers — 24G-band from-prices · staging, first wake-up & storage included",
+      "eyebrow": "Pricing",
+      "title": "Five bandwidths × four terms — see the price before you decide.",
+      "subtitle": "Day, week, month or quarter — one price per card, staging and first wake-up included.",
+      "bandColumn": "Band",
+      "tableNote": "Per-card price · the day rate is the idle-day rate — a card sitting idle still bills.",
       "tier": {
         "day": "Day",
         "week": "Week",
         "month": "Month",
         "quarter": "Quarter"
       },
-      "tierPrice": {
-        "day": "From ¥112",
-        "week": "From ¥612",
-        "month": "From ¥2,434",
-        "quarter": "From ¥6,458"
-      },
-      "tierDesc": {
-        "day": "≈ ¥112/day",
-        "week": "≈ ¥87/day",
-        "month": "≈ ¥81/day",
-        "quarter": "≈ ¥72/day"
-      },
+      "band96Note": "96G band: {{desc}}. It is priced the same as the 80G band today; that is today’s price, not a promise it stays the same.",
       "tierNote": "Higher bands price up · stays available for the term · renew before expiry",
-      "certaintyNote": "Locked at order time · upstream re-pricing does not move them mid-term",
+      "certaintyNote": "Locked at order time — the number you order is the number you pay",
       "perUse": {
         "training": {
           "eyebrow": "Training · fine-tune a new version",
@@ -2070,119 +2039,42 @@
         },
         "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
       },
-      "pricingTitle": "Pricing",
-      "title": "Know the cost before you pay.",
-      "subtitle": "Three ways to spend: reserve a dedicated service, train per job, eval per run.",
-      "calcHook": {
-        "caption": "An example bill — also computed in your browser",
-        "example": "e.g.",
-        "cta": "Open the cost calculator",
-        "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
-        "migration": "Moving from {{stack}}: {{days}} {{unit}}."
+      "giftNote": "Your first top-up is matched 1:1 (up to ¥50, valid 90 days once settled); invite a friend and you each get ¥20 after their first top-up settles with no refund for 7 days. Platform credit, not paid balance.",
+      "invoice": "Contract orders, prepaid plans and general VAT invoices; project delivery settles per project. Reach us on WeChat.",
+      "referral": {
+        "title": "Referral credit",
+        "desc": "Invite a friend: seven days after their first top-up settles with no refund, you each get ¥20 (valid 90 days).",
+        "terms": "Platform credit, not paid balance — non-refundable, never invoiced. Generate the invite link on the console Billing page."
       }
     },
-    "internal": {
-      "eyebrow": "In-house teams · the model is one feature",
-      "title": "You already have an API running.",
-      "c1Title": "Upstream re-pricing cannot reach you",
-      "c1Desc": "The model line in your P&L is now an account the vendor can re-price. A duration price locks at order time — pick a year and that number holds. It does not move when upstream re-prices, so you stop carrying a decision you do not control.",
-      "c1Foot": "Locked at order time · upstream re-pricing does not move them",
-      "c2Title": "Did the fine-tune actually help?",
-      "c2Desc": "The question that most deserves an answer and is hardest to answer yourself. Run the same batch against the old and new version, see the score before you ship; eval is priced per run and leaves a report you can take to a review.",
-      "c2Foot": "Priced per evaluation run · the report is reviewable",
-      "c3Title": "Your 1k–100k rows of domain data",
-      "c3Desc": "Feed it your own data and fine-tune a version that answers in your wording. Your models and data stay yours — never used to train public models, and each organisation is isolated.",
-      "c3Foot": "Org-isolated · never used to train public models"
-    },
-    "referral": {
-      "title": "Referral credit",
-      "desc": "Invite a friend: seven days after their first top-up settles without a refund, you each get ¥20 (valid 90 days).",
-      "terms": "Platform credit, not paid balance — non-refundable, never invoiced. Generate the invite link on the console Billing page."
-    },
-    "faq": {
-      "eyebrow": "FAQ · common questions",
-      "title": "The seven questions asked most.",
-      "subtitle": "Each answered in plain terms.",
-      "contactEyebrow": "Not covered above",
-      "contactTitle": "Still have questions?",
-      "contactCta": "Contact us",
-      "q1": "How is it different from renting a GPU myself?",
-      "a1": "Self-hosting means picking GPUs, writing configs, autoscaling, and watching the bill. Here you import a model and get an API — sizing and scaling handled, costs previewed upfront.",
-      "q2": "Is my data and model safe?",
-      "a2": "Your model and data stay yours — never used to train shared models, and orgs stay isolated.\nOn the hosted service, prompts and completions do pass through our network.\nPrivate deployment puts the admin console and the inference service on your own infrastructure, so that traffic stays inside it. Keeping prompts and completions off our network entirely needs a different private-deployment form — not available yet.",
-      "q3": "Which models are supported?",
-      "a3": "Llama, Qwen, Mistral, DeepSeek, Yi, Mixtral and more — 13 families recognized; anything else falls to `other` with a reason. Ceilings: 180B serving on one node, fine-tuning bases up to 14B.",
-      "q4": "Can I take my weights with me?",
-      "a4": "Adapters and versions in your own storage download anytime — run them on a rented card with vLLM. A ModelScope base stays on ModelScope, yours to pull whenever. We don't keep customers by lock-in.",
-      "q5": "Can you issue invoices?",
-      "a5": "Yes — contract orders, prepaid plans and general VAT invoices; project delivery settles per project. Reach us on WeChat.",
-      "q6": "How is it priced?",
-      "a6": "One price for a dedicated service by duration — the longer the term, the lower the rate; staging, first wake-up and storage included. Training bills per job and eval per run — top up first, it stops when you run out.",
-      "q7": "My weights are on ModelScope — do I have to re-upload them?",
-      "a7": "No. Paste a ModelScope link — we work out the structure, weights stay on ModelScope, and deploy and train pull them from the link. Copying the bytes into our storage is optional.",
-      "verifyCompare": "Check the row-by-row comparison",
-      "verifyDelivery": "See the private-deployment boundary",
-      "verifyHow": "Walk the detection flow yourself",
-      "verifyPricing": "Full pricing, previewed before you pay"
-    },
-    "cta": {
-      "hosted": "OpenAI / Anthropic compatible",
-      "title": "Ready to ship your model?",
-      "subtitle": "Sign up and start from one training job or one eval — nothing to reserve first; project work, chat on WeChat.",
-      "startUsing": "Get started",
-      "bookDemo": "WeChat: project inquiry",
-      "streamReply": "Service is live, streaming back. Start asking.",
-      "copyCommand": "Copy command",
-      "copied": "✓ Copied"
+    "closing": {
+      "aria": "Start here",
+      "lines": [
+        "No glue code.",
+        "No guessing at cards.",
+        "No bill-watching."
+      ],
+      "cta": "Contact us"
     },
     "contact": {
       "title": "WeChat inquiry",
       "wechatLabel": "WeChat",
       "wechatId": "togence-sales",
       "copy": "Copy",
-      "copied": "✓ Copied",
-      "hint": "Tell us about your project or team — we usually reply the same day."
+      "copied": "✓ Copied"
     },
     "footer": {
-      "copy": "© 2026 Togence · From model to API",
-      "tagline": "Import a model, get an API — train, deploy, evaluate in one place.",
+      "copy": "© 2026 Togence",
       "colProduct": "Product",
       "colResources": "Resources",
       "colCompany": "Company",
       "colLegal": "Legal",
-      "goDashboard": "Go to console / Dashboard →",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy",
       "icp": "蜀ICP备2025171500号-2",
       "gongan": "川公网安备51015602002020号"
     },
-    "closeAnnouncement": "Dismiss announcement",
-    "compare": {
-      "eyebrow": "Three ways to buy the same thing",
-      "title": "Three pains, gone.",
-      "colMaaS": "Public MaaS",
-      "colSelf": "Rent your own cards",
-      "colTogence": "Togence",
-      "rowData": "Your client won't let data leave",
-      "rowIdleOps": "Idle GPUs still bill",
-      "rowAccept": "Nothing your client signs off on",
-      "cellDM": "Data has to leave your domain — prompts and completions transit a third party",
-      "cellDS": "Data stays inside your boundary, but all ops are on you",
-      "cellDT": "Boundary spelled out; a private-deployment licence fits in your own facility",
-      "cellIOM": "Pay per token — no idle cost, no ops",
-      "cellIOS": "Idle hours still bill; GPUs, scaling and bills all self-managed",
-      "cellIOT": "One all-inclusive price; sizing and scaling automatic, overridable",
-      "cellAM": "You hand over nothing",
-      "cellAS": "You verify the results yourself — nobody signs off",
-      "cellAT": "The eval report is the acceptance — hand it to your client",
-      "bandProject": "Per project"
-    },
-    "ticker": {
-      "controls": {
-        "play": "Play",
-        "pause": "Pause"
-      }
-    }
+    "closeAnnouncement": "Dismiss announcement"
   },
   "state": {
     "deployment": {
@@ -2570,7 +2462,7 @@
       "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
     },
     "shIdleTag": "already inside GPU rental",
-    "ratioNote": "Same capacity, same month: self-hosting runs about {{x}}× our price — the gap sits entirely in ops labour and idle card-hours.",
+    "ratioNote": "Same capacity, same month: self-hosting runs about {{x}}× our price — the gap is almost entirely ops labour. The card-hours you pay either way.",
     "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
     "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
     "cta": "Deploy on this shape",
@@ -2586,9 +2478,6 @@
   "docs": {
     "title": "API Documentation",
     "intro": "A developer's guide to calling the platform end to end: from issuing a key to your first request, streaming and retries, plus the full endpoint reference.",
-    "nav": {
-      "console": "Console"
-    },
     "actions": {
       "createKey": "Create an API key in the console",
       "downloadYaml": "Download openapi.yaml",
@@ -2647,8 +2536,7 @@
       }
     },
     "footer": {
-      "rawSpec": "Raw spec:",
-      "backConsole": "Back to console"
+      "rawSpec": "Raw spec:"
     }
   }
 }

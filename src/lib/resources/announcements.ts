@@ -14,7 +14,7 @@
 // convention), not OrgQueryKey factories — never hang this domain on
 // useOrgQuery.
 import { apiFetch } from '@/lib/api'
-import { toConsolePath } from '@/lib/consolePath'
+import { toConsolePath, toPublicPath } from '@/lib/consolePath'
 import type { components } from '@/types/openapi'
 
 /** The reader-facing row GET /announcements serves (landing + console). */
@@ -92,6 +92,15 @@ export async function deleteAnnouncement(announcementId: string): Promise<void> 
  */
 export function announcementActionPath(item: Pick<PublicAnnouncement, 'actionUrl'>): string | null {
   return toConsolePath(item.actionUrl)
+}
+
+/**
+ * 落地页公告栏的 CTA 目标 — 语法闸门之外再过一道公开面白名单
+ * （`toPublicPath`）。控制台侧（收件箱、公告管理板）仍用 `announcementActionPath`
+ * 拿深链；只有落地页在登录之前渲染，那里指向 `/dashboard` 的条目对匿名读者是死链。
+ */
+export function announcementPublicActionPath(item: Pick<PublicAnnouncement, 'actionUrl'>): string | null {
+  return toPublicPath(item.actionUrl)
 }
 
 /** Localized copy with zh fallback — titleZh is required at write time, the

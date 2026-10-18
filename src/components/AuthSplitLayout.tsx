@@ -47,8 +47,10 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             to="/"
             className="flex items-center gap-3 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg motion-reduce:transition-none"
           >
+            {/* Logo 就是品牌名 —— 旁挂的文字副本（`landing.brand.enterprise`）随落地页
+                重写一并删掉：同一句话在四个文件里各有一份副本，改品牌名要改四处。 */}
             <span className="flex items-center gap-2.5 font-mono text-xs tracking-wide text-enterprise-text">
-              <Logo className="h-10 w-auto" /> <span className="text-enterprise-muted">{t('landing.brand.enterprise')}</span>
+              <Logo className="h-10 w-auto" />
             </span>
           </Link>
 

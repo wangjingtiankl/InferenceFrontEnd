@@ -9,6 +9,7 @@ import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { formatCount } from '@/lib/format'
+import { formatDateTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
@@ -145,7 +146,16 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={dr.versionId} />
                   </span>
-                  <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
+                  {/* 预付端点 keepWarm，期内不缩容 —— 印它的 idleTimeoutSeconds 是一个
+                      不会生效的字段（向导里那个输入框对 reserved 是禁用的，且不随购买
+                      上送）。真正支配这行的是包期窗口，所以那一格换成 reservedUntil。 */}
+                  {dr.billingMode === 'prepaid' && typeof dr.reservedUntil === 'string' ? (
+                    <span className="font-sans">
+                      {t('deployments.list.reservedWindow', { date: formatDateTimeLocale(dr.reservedUntil, locale) })}
+                    </span>
+                  ) : (
+                    <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
+                  )}
                   {dr.endpointUrl ? (
                     <span className="inline-flex items-center gap-1">
                       <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>

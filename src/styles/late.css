@@ -433,22 +433,6 @@ input[type="file"]:disabled::-webkit-file-upload-button {
 }
 .light .landing-grain { opacity: 0.04; }
 
-/* 跑马灯 — CTA 信息带（TickerTape 组件）：轨道双份内容 translateX(-50%) 无缝循环，
-   行内 indigo 圆点分隔，两端 mask 渐隐；动画时长由组件内联 44s 覆盖，减弱动效下静止 */
-@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-.landing-marquee { overflow: hidden; white-space: nowrap; }
-.landing-marquee-track { display: inline-flex; }
-.ticker-tape {
-  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-}
-.ticker-tape-item::after { content: "·"; margin: 0 1.4rem; color: rgba(79,70,229,0.6); }
-@media (prefers-reduced-motion: no-preference) {
-  /* 时长单一来源即此行：组件只留 animationPlayState（可暂停/可聚焦停），
-     不再行内覆盖 animationDuration —— 两处各写一个数必然漂移。 */
-  .landing-marquee-track { animation: marquee 44s var(--motion-ease-linear) infinite; will-change: transform; }
-}
-
 /* — hero 标题随栏宽缩放（容器查询）——
    标题字号原为 clamp(38px, 9vw, 72px) / clamp(48px, 12vw, 72px)：vw 基准与
    栏宽基准在 ≥1280 处解耦（落地页外层 max-w-[1200px] 把栏钉在 646px，vw 还在涨），

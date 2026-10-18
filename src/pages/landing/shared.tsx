@@ -1,79 +1,14 @@
-// 跨 section 共享 — 卡面类、CTA 按钮类、复制用 curl 命令、注册归因回调，
+// 跨 section 共享 — 卡面类、CTA 按钮类、主 CTA 分叉与注册归因回调，
 // 以及 /calculator 的入口标记与滚动交接。从 Landing.tsx 拆出（#37）。
+// 2026-10-18：块 02 的 curl 命令卡与它的 CURL_LINES / CURL_SNIPPET /
+// CURL_ENDPOINT_LABEL 一并删除（命令是行业标配，证明不了本块的主张，详见
+// docs/landing-copy.md 块 02 行）；命令的真源自此只在 src/pages/Docs.tsx。
 
 import { useAuth } from '@/stores/auth'
 import { markAcquisitionEntry } from '@/lib/acquisition'
+import { AUTH_CLOSED } from '@/lib/constants'
 import { reportFunnelStep, type FunnelStep } from '@/lib/report'
 import { SK } from '@/lib/storageKeys'
-
-// Hero 复制按钮与 CTA 段共用的同一条命令 —— 单一来源，避免两处漂移；
-// 缺 host 与鉴权头就不可运行，所以都写全。model 是部署名（gateway 契约），
-// host 取 openapi.yaml servers 的线上单 host。
-//
-// 真源是下面的 CURL_LINES（带语义色类的 token 行）：CURL_SNIPPET 由它拼出来，
-// 卡片上渲染的也是它 —— 「看到的」与「复制到的」按构造即同一串字符，不存在两处手抄漂移。
-export type CurlToken = { t: string; c?: 'cmd' | 'url' | 'flag' | 'key' | 'val' | 'punct' }
-
-export const CURL_LINES: ReadonlyArray<ReadonlyArray<CurlToken>> = [
-  [
-    { t: 'curl', c: 'cmd' },
-    { t: ' ' },
-    { t: 'https://togence.com/api/v1/chat/completions', c: 'url' },
-    { t: ' ', c: 'punct' },
-    { t: '\\', c: 'punct' },
-  ],
-  [
-    { t: '  ', c: 'punct' },
-    { t: '-H', c: 'flag' },
-    { t: ' ', c: 'punct' },
-    { t: '"', c: 'punct' },
-    { t: 'Authorization', c: 'key' },
-    { t: ': ', c: 'punct' },
-    { t: 'Bearer sk-...', c: 'val' },
-    { t: '"', c: 'punct' },
-    { t: ' ', c: 'punct' },
-    { t: '-H', c: 'flag' },
-    { t: ' ', c: 'punct' },
-    { t: '"', c: 'punct' },
-    { t: 'Content-Type', c: 'key' },
-    { t: ': ', c: 'punct' },
-    { t: 'application/json', c: 'val' },
-    { t: '"', c: 'punct' },
-    { t: ' ', c: 'punct' },
-    { t: '\\', c: 'punct' },
-  ],
-  [
-    { t: '  ', c: 'punct' },
-    { t: '-d', c: 'flag' },
-    { t: ' ', c: 'punct' },
-    { t: "'", c: 'punct' },
-    { t: '"model"', c: 'key' },
-    { t: ':', c: 'punct' },
-    { t: '"my-deployment"', c: 'val' },
-    { t: ',', c: 'punct' },
-    { t: '"messages"', c: 'key' },
-    { t: ':', c: 'punct' },
-    { t: '[', c: 'punct' },
-    { t: '{', c: 'punct' },
-    { t: '"role"', c: 'key' },
-    { t: ':', c: 'punct' },
-    { t: '"user"', c: 'val' },
-    { t: ',', c: 'punct' },
-    { t: '"content"', c: 'key' },
-    { t: ':', c: 'punct' },
-    { t: '"hi"', c: 'val' },
-    { t: '}', c: 'punct' },
-    { t: ']', c: 'punct' },
-    { t: '}', c: 'punct' },
-    { t: "'", c: 'punct' },
-  ],
-]
-
-export const CURL_SNIPPET = CURL_LINES.map((line) => line.map((tok) => tok.t).join('')).join('\n')
-
-// CTA 卡页眉的窗口题签 —— 与 CURL_LINES[0] 的 host+path 同源事实，抄错了两处都会显眼；
-// 是图纸家具（EN mono，aria-hidden 同页脚 TITLE/LEGAL 先例），不是可翻译文案。
-export const CURL_ENDPOINT_LABEL = 'POST /api/v1/chat/completions'
 
 // hover 按 DESIGN.md 高程公式给双信号：边框加深一档 + 面纸提亮一档（bg-raised）
 export const cardCls =
@@ -89,6 +24,30 @@ export function useSignupCta() {
     if (!user) markAcquisitionEntry('landing')
   }
   return { user, onSignupCta }
+}
+
+/**
+ * 主 CTA 的分叉 —— 首屏、块 04 价格卡与块 05 自助支三处共用的同一根线。
+ *
+ * 已登录读者点 `/register` 看到的是注册表单（`Register.tsx` 无「已登录则弹回」
+ * 分支，`AuthGate` 也不拦已登录访客进公开路径）—— 那是一条死路，不是体验差异。
+ * 所以「注册 / 去部署」不是两个 CTA，是同一个 CTA 的两种状态：动词与目的地
+ * 同串改，读者点之前能预测点完去哪（docs/landing-rewrite-brief.md §5 通则一）。
+ *
+ * `closed` 只在注册临时关闭且读者未登录时为真，调用方据此把链接换成维护提示
+ * （`AUTH_CLOSED`，构建时烘焙）。
+ */
+export function usePrimaryCta() {
+  const { user, onSignupCta } = useSignupCta()
+  return {
+    user,
+    /** 已登录落深链 `/deployments?selectGpu=1`（ROUTE_MANIFEST 的列表路由 + 已注册深链参数）。 */
+    to: user ? '/deployments?selectGpu=1' : '/register',
+    /** 标签键跟状态走；调用方自己 t()，这里只给键。 */
+    labelKey: user ? 'landing.nav.deploy' : 'landing.nav.register',
+    onClick: onSignupCta,
+    closed: !user && AUTH_CLOSED,
+  }
 }
 
 export const primaryBtn =
