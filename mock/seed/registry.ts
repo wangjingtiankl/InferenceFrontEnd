@@ -178,6 +178,12 @@ export function seedRegistry(ctx: SeedCtx): void {
       billingMode: 'metered',
       keepWarm: true, // the demo's warm deployment — streams immediately
       reservedUntil: null,
+      // ADR-0052 (#47) — the seeded rows predate the promise contract: they
+      // promise nothing, and the console renders a 历史包 badge for a package
+      // row rather than an invented promise.
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_qwentest000000000000000 (ver_qwenv10000000000000000)', at: iso(t - 10 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_qwentest0000000000000', at: iso(t - 10 * 864e5 + 90_000) },
@@ -204,6 +210,9 @@ export function seedRegistry(ctx: SeedCtx): void {
       billingMode: 'metered',
       keepWarm: false, // scales to zero — that's the cold-start demo
       reservedUntil: null,
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
       events: [
         { kind: 'deployments.deployment.created', cause: 'model mdl_llamademo0000000000000 (ver_llamav100000000000000)', at: iso(t - 2 * 864e5) },
         { kind: 'deployments.deployment.ready', cause: 'https://mock-gateway.local/deployments/dep_llamacold000000000000', at: iso(t - 2 * 864e5 + 80_000) },
@@ -230,6 +239,9 @@ export function seedRegistry(ctx: SeedCtx): void {
       billingMode: 'metered',
       keepWarm: false,
       reservedUntil: null,
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
       failure: {
         code: 'deployment-lifecycle.RUNTIME_LOAD_FAILED',
         cause: 'Model load timed out for deployment dep_faileddemo00000000000',
@@ -260,6 +272,9 @@ export function seedRegistry(ctx: SeedCtx): void {
       billingMode: 'metered',
       keepWarm: false,
       reservedUntil: null,
+      declaredSpec: null,
+      reservedDuration: null,
+      reservedQuoteHandle: null,
       failure: {
         code: 'deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE',
         cause: 'ModelScope repo Qwen/Qwen3.8-0.6B-Instruct@master is no longer reachable (HTTP 404)',

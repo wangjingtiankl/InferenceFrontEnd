@@ -70,7 +70,8 @@ const SPEND_METERS = new Set(['inference_gpu_seconds', 'training_gpu_seconds', '
 /** The project's charge lines — mint the ledger lazily (same as /usage),
  *  then read every project debit back out. `refId` recovers from the mock's
  *  own key shapes (`proj-usage:{meter}:{ref}` minted here,
- *  `reserved-purchase:{dep}` written by the reserved purchase, and any
+ *  `reserved-purchase:{dep}` written by the reserved purchase,
+ *  `reserved-endpoint-renew:{dep}:{base}` written by its renewal, and any
  *  caller-keyed debit keeps its tail field). Labels resolve to the
  *  deployment name where the ref is a deployment — the real backend does
  *  the same via its injected refs; jobs/runs stay bare ids. */
@@ -91,7 +92,12 @@ function spendLines(
     )
     .map((e) => {
       const seg = e.idempotencyKey.split(':')
-      const refId = seg[0] === 'proj-usage' ? (seg[2] ?? null) : seg[0] === 'reserved-purchase' ? (seg[1] ?? null) : null
+      const refId =
+        seg[0] === 'proj-usage'
+          ? (seg[2] ?? null)
+          : seg[0] === 'reserved-purchase' || seg[0] === 'reserved-endpoint-renew'
+            ? (seg[1] ?? null)
+            : null
       const dep = refId === null ? null : (ctx.db.deployments.find((d) => d.id === refId && d.orgId === orgId) ?? null)
       return {
         meterKey: e.meterKey!,

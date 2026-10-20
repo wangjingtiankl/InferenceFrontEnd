@@ -2,8 +2,8 @@
 doc-type: change-spec
 status: point-in-time record — 2026-10-18 已施工完毕（九段 → 五块 → **四块 + 一块不编号的收尾**；第五块 `paths` 当日整块退场，见 §2.3 收尾块）。文中点名的待删文件（`landing/sections.tsx`、`cta.tsx`、`faq.tsx`、`TickerTape.tsx`）已删除，因此路径检查对它们报「not found」属预期；当前结构与主张分配以 `docs/landing-copy.md` 为准
 paths-scope: frontend
-last-verified: 2026-10-18
-verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
+last-verified: 2026-10-20
+verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
 ---
 
 # 落地页重写 brief — 四块结构 / 三件套 / 证明位
@@ -304,7 +304,7 @@ verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
 | 读者 | 标签 zh / en | 目的地 |
 |---|---|---|
 | 匿名 | `注册` / `Sign up` | `/register` |
-| 已登录 | `去部署` / `Deploy` | `/deployments?selectGpu=1` |
+| 已登录 | `去部署` / `Deploy` | `/deployments?new=1` |
 
 - 沿用 `landing.nav.register` 同族既有键；`landing.hero.startUsing`（「开始使用」/「Get started」）删键。
 - **必须处理的死路**：已登录读者点 `/register` 会看到注册表单（`Register.tsx` 无「已登录则弹回」分支，`AuthGate` 也不拦已登录访客进公开路径），所以分叉不是体验差异，是一条死路。
@@ -338,7 +338,7 @@ verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
 
 | 位置 | 标签 zh / en | 目的地 | 级别 |
 |---|---|---|---|
-| 首屏主 CTA | `注册` / `Sign up`（匿名）· `去部署` / `Deploy`（已登录） | `/register` · `/deployments?selectGpu=1` | 主 |
+| 首屏主 CTA | `注册` / `Sign up`（匿名）· `去部署` / `Deploy`（已登录） | `/register` · `/deployments?new=1` | 主 |
 | ~~首屏出口行~~ | ~~不做链接，只写两条路径~~ | — | **⚠ 2026-10-18 删**（§0.6） |
 | 公告栏 CTA | 运营条目的 `actionUrl` | 白名单收窄到 `PUBLIC_PATHS` 内的公开路径 | 次 |
 | 导航 锚点 ×3 | `怎么用` / `How it works` · `对比` / `Compare` · `价格` / `Pricing` | `#mechanism` · `#compare` · `#pricing` | 次 |

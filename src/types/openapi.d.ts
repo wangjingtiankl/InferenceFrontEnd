@@ -1961,7 +1961,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compute DeploymentPlan from DetectionResult + catalog */
+        /** Compute DeploymentPlan from DetectionResult + catalog (operator-only) */
         post: {
             parameters: {
                 query: {
@@ -2007,6 +2007,13 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description admin-guard.NOT_OPERATOR — operator-only route (ticket #47 §五) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -2024,7 +2031,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validate manual gpuType/gpuCount override */
+        /** Validate manual gpuType/gpuCount override (operator-only) */
         post: {
             parameters: {
                 query?: never;
@@ -2036,6 +2043,13 @@ export interface paths {
             responses: {
                 /** @description ok or error */
                 200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description admin-guard.NOT_OPERATOR — operator-only route (ticket #47 §五) */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2172,6 +2186,13 @@ export interface paths {
                         };
                     };
                 };
+                /** @description admin-guard.NOT_OPERATOR — operator-only route (ticket #47 §五) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -2231,7 +2252,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Capacity report for a type */
+        /** Capacity report for a type (operator-only) */
         get: {
             parameters: {
                 query: {
@@ -2248,6 +2269,13 @@ export interface paths {
             responses: {
                 /** @description capacity */
                 200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description admin-guard.NOT_OPERATOR — operator-only route (ticket #47 §五) */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2548,6 +2576,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/reserved/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price a dedicated endpoint from a USAGE DECLARATION (ADR-0052 decision 1): the buyer states the model, the per-stream speed, the context length and the peak concurrency, and receives four all-inclusive tier prices. Nothing about the machine crosses this boundary — no card type, no card count, no band, no TP/PP, no VRAM and no unit rate (decision 2). The platform solves the arrangement, prices it through the ONE price function, and returns an OPAQUE handle; the handle is the only thing POST /api/deployments/reserved needs. */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReservedDeclaration"];
+                };
+            };
+            responses: {
+                /** @description The verdict. Sellable: four tier prices and an opaque handle (30-minute window, single-use); `echo` carries the LADDER RUNGS the quote was solved for, not the raw input. Unsellable: the named reasons and the solved counterfactuals. ALWAYS 200 — unsellability is a verdict, not a transport failure. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedQuoteResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deployments/reserved/packages": {
         parameters: {
             query?: never;
@@ -2555,7 +2628,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The published reserved-endpoint price list (ADR-0041 Track B): one row per (band, duration) at the requested card count, in CNY cents. Every row is priced by the purchase path's own function, so a quoted package is exactly what POST /deployments/reserved debits (`preview ≡ bill`). Tenant-facing: no source cost, sale rate or markup on the wire (issue 11 item 3). Declared before /api/deployments/{deploymentId}. */
+        /** The published reserved-endpoint price list (ADR-0041 Track B): one row per (band, duration) at the requested card count, in CNY cents. Every row is priced by the purchase path's own function, so a quoted package is exactly what POST /deployments/reserved debits (`preview ≡ bill`). Tenant-facing: no source cost, sale rate or markup on the wire (issue 11 item 3). This list backs the BILLING tenant price table, which the deployment-surface round does not own — the deploy path prices through POST /api/deployments/reserved/quote instead. Declared before /api/deployments/{deploymentId}. */
         get: {
             parameters: {
                 query: {
@@ -2602,7 +2675,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Buy a prepaid reserved endpoint (ADR-0041 Track B): duration tier day|week|month|quarter at an all-inclusive package price (cold start, staging and storage are inside the multiplier — never separate lines). The wallet is debited the tier price BEFORE the deployment row exists (insufficient/unfunded wallet refuses, no row is left). The row lands billingMode=prepaid + keepWarm + reservedUntil — it never owes metered GPU-second billing nor idle-scales within the window. Idempotent on `idempotencyKey`: a replay returns the committed deployment. */
+        /** Buy a prepaid dedicated endpoint (ADR-0041 Track B, ADR-0052 decision 2): the QUOTE HANDLE names the arrangement, so the body carries no machine facts. The tier price is all-inclusive (cold start, staging and storage are inside the multiplier — never separate lines) and is computed by the ONE price function from the quote's arrangement (`preview ≡ bill`). The wallet is debited the tier price BEFORE the deployment row exists (insufficient/unfunded wallet refuses, no row is left) and the capacity behind the quote is re-checked before the debit (RESERVED_NO_CAPACITY), so a reservation is never paid for and then fails to start. The row lands billingMode=prepaid + keepWarm + reservedUntil — it never owes metered GPU-second billing nor idle-scales within the window. The HANDLE carries one-shot idempotency (ADR-0052 ticket #47): there is no `idempotencyKey` field. A replay of the same handle with the same payload returns the committed deployment without a second debit; a replay with a DRIFTED payload is refused. */
         post: {
             parameters: {
                 query: {
@@ -2616,13 +2689,12 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        modelId: string;
-                        versionId: string;
+                        /** @description The opaque handle from POST /api/deployments/reserved/quote. Single-use, tenant-bound, 30-minute window. The handle IS the idempotency key. */
+                        handle: string;
+                        duration: components["schemas"]["ReservedDuration"];
                         name: string;
-                        plan: components["schemas"]["DeploymentPlan"];
-                        /** @enum {string} */
-                        duration: "day" | "week" | "month" | "quarter";
-                        idempotencyKey: string;
+                        /** @description Optional client-project attribution. */
+                        projectId?: string;
                     };
                 };
             };
@@ -2654,8 +2726,58 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
+                /** @description RESERVED_QUOTE_EXPIRED — the handle is absent, expired or belongs to another tenant / RESERVED_QUOTE_CONSUMED — the handle was already spent (a drifted payload is refused here) / RESERVED_NO_CAPACITY — the capacity behind the quote is gone / RESERVED_MODEL_COLD — a private version's first activation may not anchor on the day tier */
+                "409 (stale)": {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deployments/{deploymentId}/reserved-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tier prices of an EXISTING reserved endpoint, read from its own row through the ONE price function (ADR-0052 ticket #47). The renewal face needs the price BEFORE the renewal; the console's confirm dialog used to say "立即扣除" with no amount. No handle: the deployment already exists, and the arrangement it is priced from lives in its own row. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path: {
+                    deploymentId: components["parameters"]["DeploymentIdPath"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedPriceTiers"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2671,7 +2793,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Extend a prepaid reserved endpoint's window by one tier (ADR-0041 Track B). Compare-and-set on `reservedUntil`: `expectedReservedUntil` must equal the row's current value — a replayed renewal matches zero rows and answers 409 RESERVATION_CONFLICT, never double-extending. Base is max(now, current reservedUntil): mid-window renewals stack, post-expiry renewals restart the clock. */
+        /** Extend a prepaid reserved endpoint's window by one tier (ADR-0041 Track B). Compare-and-set on `reservedUntil`: `expectedReservedUntil` must equal the row's current value — a replayed renewal matches zero rows and answers 409 RESERVATION_CONFLICT, never double-extending. Base is max(now, current reservedUntil): mid-window renewals stack, post-expiry renewals restart the clock. `expectedReservedUntil` IS the compare-and-set base and the idempotency key — there is no `idempotencyKey` field (ADR-0052 ticket #47). */
         post: {
             parameters: {
                 query: {
@@ -2687,11 +2809,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        duration: "day" | "week" | "month" | "quarter";
+                        duration: components["schemas"]["ReservedDuration"];
                         /** Format: date-time */
                         expectedReservedUntil: string;
-                        idempotencyKey: string;
                     };
                 };
             };
@@ -7048,6 +7168,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description The tenant-facing deployment entity (ADR-0052 ticket #47). THE MACHINE IS NOT ON THE WIRE: no card type, no card count, no TP/PP, no VRAM, no runtime configuration. The console shows the PROMISE the endpoint was bought for (`declaredSpec`) and the package term (`reservedDuration`). The machine facts stay in the row as fulfillment and billing evidence — they are simply not published. */
         Deployment: {
             id: string;
             /** Format: uuid */
@@ -7060,14 +7181,20 @@ export interface components {
              * @enum {string}
              */
             state: "creating" | "provisioning" | "loading" | "ready" | "idle" | "scaling_down" | "scaled_to_zero" | "cold_starting" | "training_hold" | "failed";
-            /** @example A100-80G */
-            gpuType: string;
-            gpuCount: number;
-            tensorParallelSize?: number;
-            pipelineParallelSize?: number;
-            runtimeConfig?: Record<string, never>;
-            /** @example 300 */
-            idleTimeoutSeconds?: number;
+            /** @description The promise this endpoint was bought for — the buyer's own four-side declaration, frozen at purchase. NULL on rows bought before ADR-0052 (the console renders a 历史包 badge; a legacy row is never given an invented promise). */
+            declaredSpec: {
+                /** @description Promised tokens/s for ONE stream. */
+                speedTps: number;
+                /** @description Promised context window, in tokens. */
+                contextLength: number;
+                /** @description Promised peak simultaneous streams. */
+                peakConcurrency: number;
+            } | null;
+            /**
+             * @description The bought package term. NULL on metered rows and on legacy rows.
+             * @enum {string|null}
+             */
+            reservedDuration: "day" | "week" | "month" | "quarter" | null;
             endpointUrl?: string | null;
             /**
              * @description metered = paygo card-hours; internal = platform-owned (system org); prepaid = reserved endpoint (wallet already paid the window)
@@ -7156,8 +7283,74 @@ export interface components {
             paidCents: number;
             /** Format: date-time */
             reservedUntil: string;
+            duration: components["schemas"]["ReservedDuration"];
+        };
+        /** @enum {string} */
+        ReservedDuration: "day" | "week" | "month" | "quarter";
+        /** @description The buyer's declaration. Four numbers, no machine facts and no quantization knob (ADR-0052 ticket #47): the platform selects the serving arithmetic, and it must equal the measured basis. */
+        ReservedDeclaration: {
+            modelId: string;
+            versionId: string;
+            /** @description Promised tokens/s for ONE stream. Quantized UP to the nearest ladder rung (8…4096). */
+            speedTps: number;
+            /** @description Context window the endpoint must serve, in tokens. Quantized UP to the nearest ladder rung (1 KiB…256 KiB). */
+            contextLength: number;
+            /** @description Peak simultaneous streams. Quantized UP to the nearest ladder rung (1…64). */
+            peakConcurrency: number;
+        };
+        /** @description One all-inclusive package tier. The price is what the purchase debits — preview ≡ bill (ADR-0052 decision 12). */
+        ReservedQuoteTier: {
+            duration: components["schemas"]["ReservedDuration"];
+            /** @description All-inclusive price for the tier, CNY cents. */
+            priceCents: number;
+            /**
+             * @description Per-tier buyability: 可立即开通 / 需预热 / 暂不可用.
+             * @enum {string}
+             */
+            availability: "available" | "warmup_required" | "unavailable";
+        };
+        /** @description A sellable declaration. The handle is opaque, tenant-bound, expiring and single-use; it names the frozen arrangement, and it is the ONLY thing POST /api/deployments/reserved needs. */
+        ReservedQuoteSellable: {
+            /** @enum {boolean} */
+            sellable: true;
+            /** @description Opaque, tenant-bound, single-use, 30-minute window. Encodes nothing the client can read. */
+            handle: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description The declaration the platform actually priced — the LADDER RUNGS, not the raw input (a declared 100 tok/s is sold as the 128 rung). */
+            echo: components["schemas"]["ReservedDeclaration"];
+            /** @description The four package tiers, day → week → month → quarter. */
+            tiers: components["schemas"]["ReservedQuoteTier"][];
+            /** @description Advisory notes that do not block the purchase. */
+            warnings: string[];
+        };
+        /** @description A named refusal (ADR-0052 decision 10). The wire vocabulary is exactly two codes; the finer matcher diagnosis stays in `detail`. */
+        ReservedQuoteRefusal: {
+            /**
+             * @description no_measurement = nothing measured can serve this declaration (暂不可售, never a fallback to an estimate) / over_limit = the declaration exceeds what the platform can promise.
+             * @enum {string}
+             */
+            code: "no_measurement" | "over_limit";
+            detail: string;
+        };
+        /** @description A counterfactual the console can offer as ONE CLICK. The alternative is SOLVED before it is offered, so the console never presents a button that leads to another refusal. `params` is a complete re-sendable declaration and carries no precomputed price. */
+        ReservedQuoteAlternative: {
             /** @enum {string} */
-            duration: "day" | "week" | "month" | "quarter";
+            kind: "lower_speed" | "lower_context" | "other_version";
+            params: components["schemas"]["ReservedDeclaration"];
+        };
+        /** @description A declaration the platform will not sell, with the reasons and the counterfactuals that would be sellable. */
+        ReservedQuoteUnsellable: {
+            /** @enum {boolean} */
+            sellable: false;
+            reasons: components["schemas"]["ReservedQuoteRefusal"][];
+            alternatives: components["schemas"]["ReservedQuoteAlternative"][];
+        };
+        /** @description The quote verdict. The route ALWAYS answers 200 (ADR-0052 ticket #47): unsellability is a VERDICT the console renders, not a transport failure — a refusal delivered as an HTTP error would put the same information in a shape the refusal block cannot read. */
+        ReservedQuoteResponse: components["schemas"]["ReservedQuoteSellable"] | components["schemas"]["ReservedQuoteUnsellable"];
+        /** @description The tier prices of an EXISTING reserved endpoint, read from its own row. */
+        ReservedPriceTiers: {
+            tiers: components["schemas"]["ReservedQuoteTier"][];
         };
         /** @description The published reserved-endpoint price list (ADR-0041 Track B), priced by the purchase path's own function — a quoted package is exactly what POST /api/deployments/reserved debits. CNY figures only: no source cost, no sale rate, no markup. */
         ReservedPackages: {
@@ -7307,7 +7500,7 @@ export interface components {
             providers: string[];
             mock: boolean;
         };
-        /** @description Tenant-facing deployment status read (camelCase deployments row + derived health signal) */
+        /** @description Tenant-facing deployment status read (camelCase deployments row + derived health signal). ADR-0052 #47: the read publishes the purchase PROMISE (declaredSpec) and the window it covers (reservedUntil) — the machine (card type/count, TP/PP, idle timeout) is a fulfillment fact and is not published. */
         ObservabilityDeploymentStatus: {
             deploymentId: string;
             orgId: string;
@@ -7317,11 +7510,17 @@ export interface components {
             state: string;
             /** @enum {string} */
             health: "healthy" | "idle" | "stopped" | "starting" | "unhealthy";
-            gpuType: string;
-            gpuCount: number;
-            tensorParallelSize: number;
-            pipelineParallelSize: number;
-            idleTimeoutSeconds: number;
+            /** @description The promise this endpoint was bought for. NULL on a row bought before ADR-0052 — a legacy row is never given an invented promise. */
+            declaredSpec: {
+                /** @description Promised tokens/s for ONE stream. */
+                speedTps: number;
+                /** @description Context window the endpoint is promised to serve, in tokens. */
+                contextLength: number;
+                /** @description Promised peak simultaneous streams. */
+                peakConcurrency: number;
+            } | null;
+            /** Format: date-time */
+            reservedUntil: string | null;
             endpointUrl: string | null;
             /** Format: date-time */
             createdAt: string;

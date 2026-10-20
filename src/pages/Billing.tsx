@@ -59,6 +59,10 @@ export function Billing() {
   // priced by the backend's own purchase path — the figure shown here is the
   // figure a purchase debits. Operators read the internal card-hour ledger
   // instead, so the read stays off for them.
+  //
+  // SCOPE (map #40 Out of scope + #41 + #47 §五): this is the BILLING band
+  // row, which this round does not own. The deploy wizard's price surface is
+  // the quote, not this list.
   const packagesQ = useOrgQuery(
     deploymentsKeys.reservedPackages({ gpuCount: 1 }),
     (orgId) => fetchReservedPackages(orgId, { gpuCount: 1 }),
@@ -306,6 +310,10 @@ export function Billing() {
               // Tenant price list (ADR-0041 Track B): band × duration, priced
               // by the backend's purchase path (1 card). No unit rate appears —
               // the cell IS the all-inclusive package price.
+              //
+              // SCOPE (map #40 Out of scope + #41 + #47 §五): this table is the
+              // BILLING band row, which this round does not own. The DEPLOY
+              // path's price surface is the quote (deploy wizard), not this.
               <table className="w-full text-sm">
                 <caption className="px-4 py-2 text-left font-normal text-enterprise-muted">{t('pricing.packagesNote')}</caption>
                 <thead>

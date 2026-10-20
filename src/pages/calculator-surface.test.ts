@@ -1,5 +1,5 @@
 // 算账面纪律守卫（frontend-contract.md §18）：/calculator 与落地页算账钩子都是未登录
-// 可访问的获客面，控制面两个价格端点（POST /sizing/quote、GET /deployments/reserved/packages）
+// 可访问的获客面，控制面的价格端点（POST /deployments/reserved/quote）
 // 挂 requireUser，根本调不到 —— 所以包价只能静态镜像在 @/lib/reservedPackages。
 // 唯一允许的控制面调用是会话探测（AuthGate 对公开路径不 refresh，页面自己验一次以决定
 // 注册/控制台 CTA —— 与 Landing.tsx 同款），它不参与任何数字。这里拦的是 bare fetch

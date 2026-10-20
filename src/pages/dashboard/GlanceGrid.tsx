@@ -3,7 +3,8 @@
 
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { humanStateLabel, stateColorHex } from '@/components/ui/badge'
+import { Badge, humanStateLabel, stateColorHex } from '@/components/ui/badge'
+import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { formatCount, formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
@@ -77,6 +78,11 @@ export function GlanceGrid({
               const s = String(dr.state ?? 'unknown')
               const h = humanStateLabel(s, { t, domain: 'deployment' })
               const rel = formatRelativeTimeLocale(dr.createdAt, locale)
+              // ADR-0052: the glance shows the PROMISE, never the machine. A
+              // package bought before the promise contract has none — it is
+              // labelled 历史包 instead of getting an invented promise.
+              const spec = readDeclaredSpec(d)
+              const legacy = isLegacyPackage(d)
               return (
                 <li key={String(dr.id)}>
                   <Link
@@ -88,9 +94,11 @@ export function GlanceGrid({
                       {String(dr.name ?? shortId(String(dr.id ?? '')))}
                     </span>
                     <span className="shrink-0 text-xs text-enterprise-muted">{h.label}</span>
-                    <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">
-                      {String(dr.gpuType ?? '—')}×{String(dr.gpuCount ?? '—')}
-                    </span>
+                    {spec ? (
+                      <span className="hidden shrink-0 font-mono text-xs text-enterprise-subtle sm:inline">{formatDeclaredSpec(spec)}</span>
+                    ) : legacy ? (
+                      <Badge variant="secondary" className="shrink-0 text-xs">{t('deployments.legacyPackage')}</Badge>
+                    ) : null}
                     <span className="shrink-0 font-mono text-xs text-enterprise-subtle" title={rel.title}>{rel.label}</span>
                   </Link>
                 </li>

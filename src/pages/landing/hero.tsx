@@ -1,6 +1,6 @@
 // Hero 区 — 左侧主张 + 右栏一排机柜的等距线稿（IsoRack）。
 // 首屏只有一个可点动作：主 CTA（`usePrimaryCta` 的分叉，匿名 /register / 已登录深链
-// /deployments?selectGpu=1）。原来的「演示卡」「观看演示」「直接找我们聊 →」都已撤掉：
+// /deployments?new=1）。原来的「演示卡」「观看演示」「直接找我们聊 →」都已撤掉：
 // 前两者是全页第二视觉重心 / 第二个动作，后者读起来像身份宣告。观看演示留在页脚资源列，
 // 微信入口归块 05 的项目制那一支。撤掉第三个 CTA 之前，390 下主 CTA 的
 // getBoundingClientRect().top 是 −259px（滚出首屏）。
@@ -66,7 +66,7 @@ export function HeroSection() {
           {t('landing.hero.subtitle')}
         </p>
 
-        {/* 首屏唯一可点动作 —— 匿名 /register，已登录深链 /deployments?selectGpu=1
+        {/* 首屏唯一可点动作 —— 匿名 /register，已登录深链 /deployments?new=1
             （`usePrimaryCta` 与块 04 / 块 05 共用的同一根分叉，见 shared.tsx 的理由）。
             「观看演示」与「接项目」两个旧 CTA 撤掉：前者让首屏有三个可点目标，390 下
             主 CTA 掉到 top = −259px（§3.3）；后者读起来像身份宣告。观看演示降级到

@@ -75,67 +75,10 @@ describe('model registry & gpu', () => {
     expect(entries[0]!.id).toBeTruthy()
   })
 
-  it('POST /sizing/plan answers {plan}; the fetcher digs the plan object (wizard reads planObj.gpuType)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'POST', `/sizing/plan?orgId=${ORG}`, {
-      cookie,
-      body: { detection: { family: 'qwen', minVramMb: 16384 }, gpuCatalog: { specs: [], offerings: {} }, orgId: ORG },
-    })
-    expect(res.statusCode).toBe(200)
-    // Backend wraps {plan}; the sizing fetcher digs 'plan'.
-    expect((res.json() as { success: boolean; data: { plan: unknown } }).data.plan).toBeTruthy()
-    const plan = dig<{ gpuType: string; gpuCount: number; vramBreakdown: Record<string, number> }>(res.json(), 'plan')
-    expect(plan.gpuType).toBeTruthy()
-    expect(plan.gpuCount).toBeGreaterThanOrEqual(1)
-    expect(plan.vramBreakdown.totalRequiredMb).toBeGreaterThan(0)
-  })
-
-  it('POST /sizing/validate-override wraps {result}; the fetcher digs it out', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'POST', `/sizing/validate-override?orgId=${ORG}`, {
-      cookie,
-      body: { detection: { minVramMb: 16384 }, gpuCatalog: { specs: [], offerings: {} }, overrides: { gpuType: 'A100-80G', gpuCount: 8 } },
-    })
-    expect(res.statusCode).toBe(200)
-    const result = dig<{ valid: boolean; plan?: { gpuType: string; gpuCount: number } }>(res.json(), 'result')
-    expect(result.valid).toBe(true)
-    expect(result.plan?.gpuType).toBe('A100-80G')
-  })
-
-  it('POST /sizing/quote answers the ADR-0036 card-hour shape — no plan/pricingBasis/platform fee, cold start reported not billed', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'POST', `/sizing/quote?orgId=${ORG}`, {
-      cookie,
-      body: {
-        detection: { minVramMb: 16384 },
-        volume: { requestsPerMonth: 10_000, avgTokensPerRequest: 800, peakConcurrency: 4 },
-        orgId: ORG,
-      },
-    })
-    expect(res.statusCode).toBe(200)
-    // resources/sizing digs the {quote} wrapper and reads these fields verbatim;
-    // the retired plan/pricingBasis/platformFeeCnyPerMonth are gone from the wire.
-    const quote = dig<Record<string, unknown> & {
-      gpuUsageCnyPerMonth: number
-      monthlyTotalCny: number
-      billedGpuHoursPerMonth: number
-      deployment: { gpuType: string; gpuCount: number }
-      breakdown: { billedGpuSecondsPerMonth: number; coldStartGpuSecondsPerMonth: number }
-    }>(res.json(), 'quote')
-    expect(quote.monthlyTotalCny).toBe(quote.gpuUsageCnyPerMonth)
-    expect(quote.billedGpuHoursPerMonth).toBeGreaterThan(0)
-    expect(quote.deployment.gpuType).toBeTruthy()
-    expect(quote.breakdown.billedGpuSecondsPerMonth).toBeGreaterThan(0)
-    expect(quote.breakdown.coldStartGpuSecondsPerMonth).toBeGreaterThan(0)
-    expect(Object.keys(quote)).not.toContain('plan')
-    expect(Object.keys(quote)).not.toContain('pricingBasis')
-    expect(Object.keys(quote)).not.toContain('platformFeeCnyPerMonth')
-    expect(Object.keys(quote.breakdown)).not.toContain('servingGpuSecondsPerMonth')
-    expect(Object.keys(quote.breakdown)).not.toContain('cycleOverheadGpuSecondsPerMonth')
-  })
+  // The metered sizing routes are GONE from the mock: the console's deploy
+  // path is reserved-only, so it never sizes a machine and never asks for a
+  // monthly card-hour quote. The serverless estimate is a tenant-visible
+  // surface and keeps its own contract (mock/contract-deploy.test.ts).
 
 })
 

@@ -1,8 +1,8 @@
 /**
  * /calculator — 公开「算账」页（GH #189，原落地页 06 节）：读者选一个形状（带宽 · 卡数 ·
  * 时长档）并可改自建月租 → 该形状的四档全含价 + 同容量自建月成本（六项明细）+ 迁移工作量。
- * **算式纯前端、不取业务数据** —— 控制面两个价格端点（`POST /sizing/quote`、
- * `GET /deployments/reserved/packages`）都挂 `requireUser`，未登录的获客面调不到，
+ * **算式纯前端、不取业务数据** —— 控制面的价格端点（`POST /deployments/reserved/quote`）
+ * 挂 `requireUser`，未登录的获客面调不到，
  * 包价因此静态内置在 @/lib/reservedPackages。两处网络例外都不参与任何数字：会话探测
  * （决定 CTA 是「注册」还是「控制台」，与落地页同款）和一次匿名浏览计数
  * （`reportFunnelStep`，读法见 `docs/landing-calculator.md` §5）。
@@ -14,7 +14,7 @@
  *   同容量包月价的格子上没有这句，也不代之以任何反向陈述；六项明细永远显示，它是这条条件
  *   唯一可核的凭据。判定绑读者当前填的月租，作用域行随之换写法；
  * · **本页不做容量判定**（参数量 / 并发 / 常驻小时三条推导已退役）：「装得下吗」是控制台
- *   向导（`POST /sizing/plan`）的活，它有显存拆解可核，匿名页给不出可核的证；
+ *   预留向导的活（声明需求 → 平台报价），匿名页给不出可核的证；
  * · 价格只走 @/lib/reservedPackages（时长档全含价），内部卡时费率绝不出现。
  * 假设与口径全在 @/lib/tcoCalculator（唯一复核面）；依据与代价见 `docs/landing-calculator.md`。
  *
@@ -417,7 +417,7 @@ export function Calculator() {
                   注册后的向导判断（那里有显存拆解可核），本页不再给「超出自助容量」的分流。 */}
               {user || !AUTH_CLOSED ? (
                 <PublicLink
-                  to={user ? '/deployments?selectGpu=1' : '/register'}
+                  to={user ? '/deployments?new=1' : '/register'}
                   onClick={onSignupCta}
                   className={cn(primaryBtn, 'self-start')}
                 >

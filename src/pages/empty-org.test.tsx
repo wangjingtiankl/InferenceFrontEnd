@@ -52,7 +52,6 @@ vi.mock('@/lib/resources/deployments', async (importOriginal) => {
   return {
     ...actual,
     fetchDeployments: vi.fn(async () => ({ deployments: [], total: 0 })),
-    createDeployment: vi.fn(),
     startDeployment: vi.fn(),
   }
 })
@@ -63,10 +62,6 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
 vi.mock('@/lib/resources/models', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/models')>()
   return { ...actual, fetchModels: vi.fn(async () => ({ models: [], total: 0 })), fetchModelVersions: vi.fn(async () => []) }
-})
-vi.mock('@/lib/resources/gpu', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/resources/gpu')>()
-  return { ...actual, fetchGpuCatalogEntries: vi.fn(async () => []), fetchGpuCatalogObject: vi.fn(async () => null) }
 })
 
 // Mounted roots stay subscribed to the org store — track and unmount every

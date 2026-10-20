@@ -7,7 +7,7 @@ import { ApiError, formatApiError } from '@/lib/api'
 import { isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
-import { renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
+import { fetchReservedPrice, renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Label, Select } from '@/components/ui/input'
 import { useToast } from '@/components/ui/toast'
@@ -24,6 +24,8 @@ import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
 import { idDisplayProps, formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
+import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -79,6 +81,20 @@ export function DeploymentDetail() {
   )
 
   const d: Deployment | undefined = q.data as Deployment | undefined
+  // The tier table of a bought package (ADR-0052): what each window costs
+  // and whether it can be opened right now. It names a duration, a price and
+  // an availability — never the machine behind it. Only a prepaid reserved
+  // endpoint has one (the endpoint answers 409 on anything else).
+  const isPrepaid = (d as ReservedDeployment | undefined)?.billingMode === 'prepaid'
+  const reservedPriceQ = useOrgQuery(
+    deploymentsKeys.reservedPrice(id ?? ''),
+    (orgId) => fetchReservedPrice(orgId, id ?? ''),
+    { enabled: !!id && isPrepaid },
+  )
+  const renewTiers = reservedPriceQ.data?.tiers ?? []
+  const renewTier = renewTiers.find((tier) => tier.duration === renewDuration) ?? null
+  // A window the platform will not open is not offered for renewal.
+  const renewUnavailable = renewTier?.availability === 'unavailable'
   const renew = useOrgMutation(
     // Track B renew is CAS on reservedUntil — pass the observed expiry so a
     // stale view answers 409 (refetch) instead of silently double-extending.
@@ -191,10 +207,15 @@ export function DeploymentDetail() {
       ? t('deployments.error.upstreamUnreachable')
       : [failure.code, failure.cause].filter(Boolean).join(': ')
     : ''
-  const parallelValue =
-    d.tensorParallelSize == null && d.pipelineParallelSize == null
-      ? '—'
-      : `TP:${d.tensorParallelSize ?? '—'} PP:${d.pipelineParallelSize ?? '—'}`
+  // ADR-0052 / #47: the row is a purchase PROMISE — the declared spec the
+  // quote was solved for, not a machine. A package bought before the promise
+  // contract carries none and is labelled 历史包 instead of getting an
+  // invented promise.
+  const declaredSpec = readDeclaredSpec(d)
+  const legacyPackage = isLegacyPackage(d)
+  const durationLabel = d.reservedDuration
+    ? t(`deploymentDetail.reserved.duration${d.reservedDuration.charAt(0).toUpperCase()}${d.reservedDuration.slice(1)}`)
+    : '—'
 
   // REACT-URL-001 (security spec): endpointUrl is server data that becomes a
   // navigation target — only http(s) may render as a link; any other scheme
@@ -257,9 +278,18 @@ export function DeploymentDetail() {
               items={[
                 { key: 'modelId', label: t('deploymentDetail.details.modelId'), value: <CopyableId id={d.modelId} len={12} /> },
                 { key: 'versionId', label: t('deploymentDetail.details.versionId'), value: <CopyableId id={d.versionId} len={12} /> },
-                { key: 'gpu', label: t('deploymentDetail.details.gpuTypeCount'), value: d.gpuType ? `${d.gpuType} × ${d.gpuCount}` : '—' },
-                { key: 'parallel', label: t('deploymentDetail.details.tensorPipeline'), value: parallelValue },
-                { key: 'idleTimeout', label: t('deploymentDetail.details.idleTimeout'), value: typeof d.idleTimeoutSeconds === 'number' ? `${d.idleTimeoutSeconds}s` : '—' },
+                {
+                  key: 'declaredSpec',
+                  label: t('deploymentDetail.details.declaredSpec'),
+                  value: declaredSpec ? (
+                    <span className="font-mono tabular-nums">{formatDeclaredSpec(declaredSpec)}</span>
+                  ) : legacyPackage ? (
+                    <Badge variant="secondary">{t('deployments.legacyPackage')}</Badge>
+                  ) : (
+                    '—'
+                  ),
+                },
+                { key: 'reservedDuration', label: t('deploymentDetail.details.reservedDuration'), value: durationLabel },
                 {
                   key: 'endpointUrl',
                   label: t('deploymentDetail.details.endpointUrl'),
@@ -350,18 +380,26 @@ export function DeploymentDetail() {
                     onChange={(e) => setRenewDuration(e.target.value as ReservedDuration)}
                     className="w-auto min-w-[8rem]"
                   >
-                    <option value="day">{t('deploymentDetail.reserved.durationDay')}</option>
-                    <option value="week">{t('deploymentDetail.reserved.durationWeek')}</option>
-                    <option value="month">{t('deploymentDetail.reserved.durationMonth')}</option>
-                    <option value="quarter">{t('deploymentDetail.reserved.durationQuarter')}</option>
+                    <option value="day" disabled={renewTiers.find((tier) => tier.duration === 'day')?.availability === 'unavailable'}>{t('deploymentDetail.reserved.durationDay')}</option>
+                    <option value="week" disabled={renewTiers.find((tier) => tier.duration === 'week')?.availability === 'unavailable'}>{t('deploymentDetail.reserved.durationWeek')}</option>
+                    <option value="month" disabled={renewTiers.find((tier) => tier.duration === 'month')?.availability === 'unavailable'}>{t('deploymentDetail.reserved.durationMonth')}</option>
+                    <option value="quarter" disabled={renewTiers.find((tier) => tier.duration === 'quarter')?.availability === 'unavailable'}>{t('deploymentDetail.reserved.durationQuarter')}</option>
                   </Select>
                 </div>
                 <button
                   onClick={() => setRenewConfirm(true)}
-                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none"
+                  disabled={renewUnavailable}
+                  className="inline-flex min-h-9 items-center rounded-full bg-enterprise-indigo px-4 text-xs font-medium tabular-nums text-white hover:bg-enterprise-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('deploymentDetail.reserved.renew')}
                 </button>
+                {/* What the renewal will debit — the tier price of the chosen
+                    window, quoted by the platform (preview ≡ bill). */}
+                {renewTier ? (
+                  <span className="pb-2 font-mono text-xs leading-4 tabular-nums text-enterprise-text">
+                    {t('deploymentDetail.reserved.renewPrice', { price: formatPrice(renewTier.priceCents / 100, { locale }) })}
+                  </span>
+                ) : null}
                 <span className="pb-2 text-xs leading-4 text-enterprise-muted">{t('deploymentDetail.reserved.renewHint')}</span>
               </div>
             ) : null}
@@ -384,9 +422,16 @@ export function DeploymentDetail() {
           if (!open) setRenewConfirm(false)
         }}
         title={t('deploymentDetail.reserved.renewTitle')}
-        description={t('deploymentDetail.reserved.renewDescription', {
-          duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
-        })}
+        description={
+          renewTier
+            ? t('deploymentDetail.reserved.renewDescriptionWithPrice', {
+                duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
+                price: formatPrice(renewTier.priceCents / 100, { locale }),
+              })
+            : t('deploymentDetail.reserved.renewDescription', {
+                duration: t(`deploymentDetail.reserved.duration${renewDuration === 'day' ? 'Day' : renewDuration === 'week' ? 'Week' : renewDuration === 'month' ? 'Month' : 'Quarter'}`),
+              })
+        }
         confirmText={t('deploymentDetail.reserved.renew')}
         cancelText={t('common.cancel')}
         loading={renew.isPending}

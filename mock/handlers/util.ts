@@ -2,7 +2,7 @@
 
 import { fail, type Ctx } from '../router'
 import { findOrg, GPU_CATALOG } from '../db'
-import type { DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
+import type { DeploymentRow, DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
 
 export function bodyObject(ctx: Ctx): Record<string, unknown> {
   return ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? (ctx.body as Record<string, unknown>) : {}
@@ -201,4 +201,30 @@ export function slugify(name: string): string {
       .replace(/^-+|-+$/g, '')
       .slice(0, 48) || 'org'
   )
+}
+
+/** The tenant-facing deployment entity (ADR-0052 ticket #47) — the PROMISE,
+ *  never the machine. The row keeps the card type, the card count, the
+ *  topology, the runtime config and the idle timeout as fulfillment evidence;
+ *  they are simply not published. A row bought before the promise contract
+ *  publishes `declaredSpec: null` + `reservedDuration: null` — the console
+ *  renders a 历史包 badge rather than an invented promise. */
+export function toWireDeployment(row: DeploymentRow) {
+  return {
+    id: row.id,
+    orgId: row.orgId,
+    modelId: row.modelId,
+    versionId: row.versionId,
+    name: row.name,
+    state: row.state,
+    declaredSpec: row.declaredSpec,
+    reservedDuration: row.reservedDuration,
+    endpointUrl: row.endpointUrl,
+    billingMode: row.billingMode,
+    keepWarm: row.keepWarm,
+    reservedUntil: row.reservedUntil,
+    projectId: row.projectId ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
 }

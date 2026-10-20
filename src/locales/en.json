@@ -14,8 +14,6 @@
     "integrationSub": "Try it live",
     "models": "Models",
     "modelsSub": "Models",
-    "gpu": "GPU Catalog",
-    "gpuSub": "GPU Catalog",
     "keys": "API Keys",
     "keysSub": "Create & manage keys",
     "billing": "Usage & Billing",
@@ -496,8 +494,7 @@
   },
   "deployments": {
     "title": "Deployments",
-    "desc": "Serve a model version as a dedicated endpoint — one prepaid price per term, card and first wake-up inside it, renew before it expires.",
-    "idleHint": "Idle is free — sleeps after {{seconds}}s, wakes on next call",
+    "desc": "Serve a model version as a dedicated endpoint — one prepaid price per term, serving and first wake-up inside it, renew before it expires.",
     "selectModel": "Pick this model →",
     "noDeployments": "No deployments yet",
     "noDeploymentsDesc": "Preview the cost first, then publish your model as an API.",
@@ -511,9 +508,9 @@
     "wizard": {
       "pickModel": "Pick model",
       "pickVersion": "Pick version",
-      "sizing": "Estimate",
       "deploy": "Deploy",
-      "locked": "Finish the previous steps first"
+      "locked": "Finish the previous steps first",
+      "declare": "Declare usage"
     },
     "stateMachine": {
       "title": "Status flow — creating → provisioning → loading → ready, plus sleep",
@@ -526,7 +523,7 @@
     },
     "stateDescriptions": {
       "creating": "starting up",
-      "provisioning": "getting a GPU",
+      "provisioning": "preparing your endpoint",
       "loading": "loading your model",
       "ready": "live — answering calls",
       "idle": "waiting for traffic",
@@ -543,42 +540,13 @@
     "sizing": {
       "selectPlaceholder": "— select —",
       "pickModelFirst": "— pick model first —",
-      "noAvailableVersions": "No ready versions",
-      "preview": "Preview cost",
-      "fetching": "Estimating…",
-      "previewHint": "Takes seconds, commits nothing",
-      "validated": "estimated",
-      "multiCardFirstLoad": "First pull downloads the weights once — tens of GB, up to ~1 h.",
-      "pcieWarning": "Tensor parallelism over PCIe — throughput is reduced.",
-      "deploymentWillUse": "Your deployment will use exactly these resources.",
-      "advanced": "Advanced",
-      "skipPreview": "Skip — deploy directly",
-      "skipPreviewHint": "We check again during deploy and fail with a clear error if it doesn't fit."
+      "noAvailableVersions": "No ready versions"
     },
-    "quote": {
-      "title": "Monthly estimate",
-      "reqsLabel": "Requests / month",
-      "tokensLabel": "Tokens / request",
-      "concLabel": "Peak concurrency",
-      "submit": "Estimate",
-      "perMonth": "/ month",
-      "cardHours": "{{hours}} card-hours billed",
-      "bandRate": "Billed at {{gpuType}}'s published band rate per card-hour",
-      "coldStart": "{{seconds}} cold-start GPU-seconds (reported, not charged)"
-    },
+    "quote": {},
     "deploy": {
-      "idleLabel": "Sleep after idle (seconds)",
-      "plannedResources": "Your estimate",
-      "planned": "{{gpuType}}×{{gpuCount}}",
-      "previewRequired": "Estimate required",
       "deploy": "Deploy",
-      "deployNeedsPreview": "Deploy — estimate first",
-      "validatedRequired": "Step 1 (Estimate) required",
       "deployed": "Deployed — status updates itself",
-      "manual": "Manual",
-      "edit": "Edit",
-      "needsPreviewTitle": "Estimate cost first",
-      "validatedRequiredHint": "Complete step 1, Estimate cost, first"
+      "edit": "Edit"
     },
     "pickModel": {
       "desc": "Select a model to continue.",
@@ -600,36 +568,28 @@
       "next": "Next → Estimate"
     },
     "sizingPreview": {
-      "desc": "Read-only — nothing is committed yet.",
-      "pickFirst": "Pick a model and version to preview cost.",
-      "hintValidated": "Estimate done — continue to Deploy ↓",
-      "continue": "Continue to Deploy →",
-      "expertSkip": "Experts can skip this."
+      "pickFirst": "Pick a model and version to preview cost."
     },
     "deployConfig": {
       "desc": "Name and sleep timeout — uses your estimate.",
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
       "nameHint": "Your code calls this name as the model",
-      "billingLabel": "Billing",
-      "billingMetered": "Pay-as-you-go (card-hours)",
-      "billingReserved": "Dedicated endpoint (prepaid)",
-      "durationLabel": "Duration",
       "durationDay": "1 day",
       "durationWeek": "1 week",
       "durationMonth": "1 month",
       "durationQuarter": "1 quarter",
       "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
       "packagePrice": "Package {{price}}",
-      "reservedIdleHint": "Dedicated endpoints stay warm — no idle timeout",
-      "meteredOperatorOnly": "Metered (card-hour) endpoints are platform-operations only — tenants buy prepaid dedicated endpoints",
-      "validatedRequired": "Estimate cost first (step 1)."
+      "quoteRequired": "Quote first, then buy — a dedicated endpoint is priced from the usage you declare.",
+      "promised": "Promised spec",
+      "promisedHint": "The platform fits and locks a machine for your declaration; the machine itself stays hidden."
     },
     "list": {
       "title": "My deployments",
       "desc": "Status updates itself — open a row for details.",
       "version": "version",
-      "idle": "idle {{seconds}}s",
+      "meteredBilling": "Metered (paygo)",
       "reservedWindow": "reserved until {{date}}",
       "noEndpoint": "No URL yet",
       "viewBilling": "View billing →",
@@ -650,36 +610,23 @@
       "failed": "Failed"
     },
     "toast": {
-      "sizingReadyTitle": "Estimate ready",
-      "sizingFailedTitle": "Estimate failed",
       "deployCreatedTitle": "Deployment created",
-      "deployCreatedDesc": "Getting a GPU — status updates itself.",
+      "deployCreatedDesc": "Your endpoint is being prepared — status updates itself.",
       "deployFailedTitle": "Deploy failed"
     },
     "error": {
       "selectOrg": "Select an organization first",
       "needIds": "Pick a model and version first",
-      "planFailed": "Estimate failed",
       "deployFailed": "Deploy failed",
       "loadModelsFailed": "Failed to load models",
       "loadVersionsFailed": "Failed to load versions",
       "loadDeployments": "Failed to load deployments",
-      "gpuCatalogFailed": "GPU list failed — retry",
-      "noDetection": "This version has no detection result yet (not available)",
-      "noCatalog": "GPU catalog is empty, cannot size",
-      "needPlan": "Run the sizing plan first",
-      "quoteFailed": "Monthly estimate failed",
       "upstreamUnreachable": "The model link is no longer reachable — fix the repo on ModelScope or re-import it.",
-      "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead."
+      "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.",
+      "needQuote": "Quote first, then buy",
+      "reservedQuoteFailed": "Quote failed"
     },
-    "fields": {
-      "gpuType": "GPU type",
-      "gpuTypeHint": "Available GPU types",
-      "gpuCount": "GPU count",
-      "gpuCountHint": "1–8 cards (single node)",
-      "loadingCatalog": "Loading GPUs…",
-      "noGpuCatalog": "No GPU list"
-    },
+    "fields": {},
     "placeholders": {
       "selectOrPaste": "Select or paste",
       "availableVersion": "Available version",
@@ -690,29 +637,46 @@
       "selectVersion": "Select version",
       "expertModelId": "Expert modelId",
       "expertVersionId": "Expert versionId",
-      "filterVersions": "Filter versions",
-      "gpuCount": "Pick card count"
+      "filterVersions": "Filter versions"
     },
-    "gpuSelect": {
-      "title": "Pick GPU",
-      "subtitle": "Recommended · ready in 2 min · switch below",
-      "tight": "Capacity is tight — recommendation kept for you",
-      "tightCapacity": "Recommendation kept · ready in 2 min · switching unavailable",
-      "unavailable": "Capacity info unavailable",
-      "recommendedIn": "Recommended · {{name}} · ready in 2 min",
-      "recommended": "Recommended",
-      "recommendedDetail": "{{name}}×1 · ready in 2 min",
-      "kept": "Kept for you · switch cards below for options",
-      "cardCheap": "Cheaper",
-      "cardBalanced": "Balanced",
-      "cardFast": "Faster",
-      "cardExtra": "More",
-      "cardCheapDesc": "Cheaper · pay as you go",
-      "cardBalancedDesc": "Balanced cost and speed",
-      "cardFastDesc": "Faster · more VRAM",
-      "selected": "Selected",
-      "hint": "Switching silently validates VRAM fit"
-    }
+    "gpuSelect": {},
+    "reserved": {
+      "declarationDesc": "Say what you need: speed, context, concurrency. The platform fits the machine and returns four all-inclusive tier prices — no card, topology or VRAM appears here.",
+      "speedLabel": "Speed (tok/s)",
+      "speedHint": "Single-stream decode speed, rounded up to the next rung",
+      "contextLabel": "Context (tokens)",
+      "contextHint": "The context length the endpoint must serve",
+      "concurrencyLabel": "Peak concurrency",
+      "concurrencyHint": "Maximum simultaneous requests",
+      "quoteButton": "Get a quote",
+      "quoteExpires": "Quote valid until {{at}}",
+      "promiseLabel": "What the platform priced",
+      "pricesTitle": "Four tier prices (cold start, staging and storage included)",
+      "tierColumn": "Duration",
+      "priceColumn": "Price",
+      "stateColumn": "Availability",
+      "pricesNote": "Each price includes cold start, staging and storage; no per-card rate is shown. The tier you pick is what the purchase debits — the quote and the bill come from one number.",
+      "availability": {
+        "available": "Available now",
+        "warmup_required": "Needs warm-up",
+        "unavailable": "Not available"
+      },
+      "refusal": {
+        "over_limit": "Beyond the sellable range",
+        "no_measurement": "Not sellable yet"
+      },
+      "refusalHint": {
+        "over_limit": "This declaration is outside the sellable range — lower the speed, context or concurrency and try again.",
+        "no_measurement": "The platform has no measurement for this model at this spec yet. This is not an estimate."
+      },
+      "alternativesTitle": "Alternatives — click one to re-quote the new declaration",
+      "alternative": {
+        "lower_speed": "Lower the speed",
+        "lower_context": "Shorten the context",
+        "other_version": "Use another version"
+      }
+    },
+    "legacyPackage": "Legacy package"
   },
   "deploymentDetail": {
     "eyebrow": "Deployment",
@@ -735,9 +699,8 @@
       "desc": "Deployment status and configuration.",
       "modelId": "Model",
       "versionId": "Version",
-      "gpuTypeCount": "GPU type × count",
-      "tensorPipeline": "Parallel config",
-      "idleTimeout": "Idle timeout",
+      "declaredSpec": "Declared spec",
+      "reservedDuration": "Reserved term",
       "endpointUrl": "Endpoint",
       "createdAt": "Created",
       "billingMode": "Billing mode",
@@ -751,6 +714,8 @@
       "renewDuration": "Renewal duration",
       "renewTitle": "Renew dedicated endpoint",
       "renewDescription": "The wallet is charged now for {{duration}}; the expiry moves out accordingly.",
+      "renewDescriptionWithPrice": "The wallet is charged now for {{duration}} ({{price}}); the expiry moves out accordingly.",
+      "renewPrice": "Renewal price {{price}}",
       "renewHint": "Renewal extends the current expiry — renewing early is fine",
       "renewedTitle": "Renewed",
       "renewedDesc": "The reservation expiry moved out.",
@@ -1355,6 +1320,14 @@
     "band": "Band {{band}}",
     "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
     "packageRule": "Reserved endpoints settle as one package price: staging, cold start and storage included, kept warm inside the window — renew before expiry to extend",
+    "desc": {
+      "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
+      "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
+      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H800",
+      "96G": "≥96 GB VRAM · datacenter class · H20",
+      "80G-H": "≥80 GB HBM · top-tier datacenter · H100 80 GB"
+    },
+    "bandNote": "One published rate per band · 1 card-hour = one card × one hour · any member card, or an equivalent card, bills the band rate",
     "packagesNote": "Reserved endpoint packages · one all-inclusive price per card (staging, cold start and storage included, kept warm inside the window)",
     "bandColumn": "Band",
     "perCard": "per card",
@@ -1363,15 +1336,7 @@
       "week": "per week",
       "month": "per month",
       "quarter": "per quarter"
-    },
-    "desc": {
-      "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
-      "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
-      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H800",
-      "96G": "≥96 GB VRAM · datacenter class · H20",
-      "80G-H": "≥80 GB HBM · top-tier datacenter · H100 80 GB"
-    },
-    "bandNote": "One published rate per band · 1 card-hour = one card × one hour · any member card, or an equivalent card, bills the band rate"
+    }
   },
   "billing": {
     "title": "Billing",
@@ -1409,15 +1374,13 @@
       "modelLegend": "Model",
       "modelSizeHelp": "B = billion parameters",
       "modelSizeLabel": "Model size (B)",
-      "notSure": "Not sure where to start?",
       "pickHint": "Pick a model size and training setup to preview cost.",
       "rawEstimateTitle": "Estimate details",
       "rows10k": "10k rows",
       "rows50k": "50k rows",
       "selectGpu": "Select GPU",
       "subtitle": "See training cost before you commit.",
-      "title": "Estimate",
-      "viewCatalog": "View catalog →"
+      "title": "Estimate"
     },
     "failedToLoad": "Failed to load",
     "fetch": "Fetch",
@@ -1636,8 +1599,7 @@
       "endpointUrl": "Endpoint",
       "modelId": "Model ID",
       "versionId": "Version ID",
-      "parallel": "Parallelism",
-      "idleTimeout": "Idle timeout",
+      "declaredSpec": "Declared spec",
       "createdAt": "Created",
       "method": "Method",
       "datasetId": "Dataset ID",
@@ -2079,7 +2041,7 @@
   "state": {
     "deployment": {
       "creating": "Creating…",
-      "provisioning": "Getting a GPU…",
+      "provisioning": "Preparing your endpoint…",
       "loading": "Loading model…",
       "ready": "Ready",
       "idle": "Ready · idle",

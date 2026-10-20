@@ -70,7 +70,40 @@ export type ModelVersion = {
   updatedAt: string
 }
 
-export type Deployment = components['schemas']['Deployment']
+// The promised usage a reserved endpoint was bought for (ADR-0052 / #47).
+// The buyer declared it; the platform priced it; the row froze it.
+export type DeclaredSpec = {
+  speedTps: number
+  contextLength: number
+  peakConcurrency: number
+}
+
+// ADR-0052 / #47 — the tenant-facing deployment entity is a PURCHASE PROMISE,
+// not a set of machine facts. The row lost gpuType / gpuCount / TP / PP /
+// runtimeConfig / idleTimeoutSeconds and gained the declared spec it was sold
+// against plus the reserved window.
+//
+// Hand-refined: the generated schema is the source of truth for the KEPT
+// fields; the machine fields are dropped and the two promise fields are added
+// here, both NULLABLE — a row bought before #47 carries neither and the
+// console renders it as a 历史包 badge rather than inventing a promise for it.
+type GenDeployment = components['schemas']['Deployment']
+export type Deployment = Omit<
+  GenDeployment,
+  | 'gpuType'
+  | 'gpuCount'
+  | 'tensorParallelSize'
+  | 'pipelineParallelSize'
+  | 'runtimeConfig'
+  | 'idleTimeoutSeconds'
+  | 'declaredSpec'
+  | 'reservedDuration'
+> & {
+  /** Null on a row bought before #47. */
+  declaredSpec?: DeclaredSpec | null
+  /** Null on a row bought before #47. */
+  reservedDuration?: 'day' | 'week' | 'month' | 'quarter' | null
+}
 
 // GET /deployments/:deploymentId/timeline — bring-up/failure timeline (deployment
 // row + persisted lifecycle events). `failure` mirrors the row's failure_* columns

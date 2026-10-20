@@ -2,8 +2,8 @@
 doc-type: decision-record
 status: landed — 点值按 §2.1 的规则取，页面按 §3 的条件发句（改动面 = 下面两节的常数块与规则段）
 paths-scope: frontend
-last-verified: 2026-10-18
-verified-against: 428cece730f9d879b503f6f284c7a8f1d17d1c08
+last-verified: 2026-10-20
+verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）
@@ -25,7 +25,7 @@ GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获�
   所以入口 `onClick` 把偏移写进 `SK.landingScroll`（sessionStorage，一次性），`Landing` 重挂载时
   消费一次。漏标记/漏 `onClick` 不报错，只会静默回到页首 —— 由 `calculator-surface.test.ts` 钉住。
 - **公开且无业务 API**：五个输入全部在浏览器里算，不取数，**页面上每个数字都不经网络**。
-  原因是控制面两个价格端点都挂 `requireUser`（`POST /api/sizing/quote`、`GET /api/deployments/reserved/packages`），
+  原因是控制面的价格端点挂 `requireUser`（`POST /api/deployments/reserved/quote`），
   未登录的获客面调不到；包价因此**静态内置**在 `src/lib/reservedPackages.ts`。
   允许的控制面调用只有两类，且都不参与任何数字：会话探测（与 `Landing.tsx` 同款 `refresh()`，
   只用来决定页顶 CTA 是「注册」还是「控制台」），以及匿名漏斗信标（§5 —— 只写不读、
@@ -101,7 +101,7 @@ GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获�
 
 | 退役 | 为什么 |
 |---|---|
-| 参数量 → 卡带宽 / 最低卡数（`paramPlan`） | 「一个模型要几张卡」取决于量化位宽、卸载与上下文，不是公开页能替读者做的题；容量决定在控制台 `POST /sizing/plan`（有显存拆解可核） |
+| 参数量 → 卡带宽 / 最低卡数（`paramPlan`） | 「一个模型要几张卡」取决于量化位宽、卸载与上下文，不是公开页能替读者做的题；容量决定在控制台的预留向导（声明需求 → 平台报价，账目可核） |
 | 峰值并发 → 卡数上调（`streamsPerCard: 8`） | 卡数改由读者选，页面不再替他加卡 |
 | 日均 token → 常驻小时 → 时长档 +「量太小不出包」的门 | 折算用的 per-card throughput **从未实测**（后端 `docs/product.md §O5 item 3`）⇒ 任何量级门槛都是无源数字，且这道门今天在误劝退读者。时长档退回**读者自选** |
 

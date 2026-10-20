@@ -8,6 +8,7 @@ import { BlueprintGrid } from '@/components/blueprint/BlueprintGrid'
 import { NumberedRow } from '@/components/blueprint/NumberedRow'
 import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
+import { formatDeclaredSpec, isLegacyPackage, isPackageRow, readDeclaredSpec } from '@/lib/declaredSpec'
 import { formatCount } from '@/lib/format'
 import { formatDateTimeLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
@@ -123,16 +124,30 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
             const idStr = String(dr.id ?? '')
             const num = String(idx + 1).padStart(2, '0')
             const h = humanStateLabel(dState, { t, domain: 'deployment' })
+            // ADR-0052: the row shows the PROMISE the tenant bought, never the
+            // machine behind it. A package bought before the promise contract
+            // has none — it gets the 历史包 badge, not an invented promise.
+            const spec = readDeclaredSpec(d)
+            const legacy = isLegacyPackage(d)
+            const promise = spec
+              ? formatDeclaredSpec(spec)
+              : isPackageRow(d)
+                ? undefined
+                : t('deployments.list.meteredBilling')
+            const description = [promise, polling ? t('deployments.list.polling') : undefined]
+              .filter(Boolean)
+              .join(' · ')
             return (
               <NumberedRow
                 key={idStr || nameStr}
                 num={num}
                 title={nameStr}
-                description={`${String(dr.gpuType ?? '—')}×${String(dr.gpuCount ?? '—')}${polling ? ` · ${t('deployments.list.polling')}` : ''}`}
+                description={description || undefined}
                 href={`/deployments/${idStr}`}
               >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Badge variant={stateBadge(dState)} className="font-mono text-xs tabular-nums" title={h.hint ? `${h.label} · ${h.hint}` : dState}>{h.label}</Badge>
+                  {legacy ? <Badge variant="secondary">{t('deployments.legacyPackage')}</Badge> : null}
                   <CopyableId id={idStr} len={8} />
                   <Link
                     to={`/deployments/${idStr}`}
@@ -146,16 +161,13 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                     <span className="font-sans">{t('deployments.list.version')}</span>
                     <CopyableId id={dr.versionId} />
                   </span>
-                  {/* 预付端点 keepWarm，期内不缩容 —— 印它的 idleTimeoutSeconds 是一个
-                      不会生效的字段（向导里那个输入框对 reserved 是禁用的，且不随购买
-                      上送）。真正支配这行的是包期窗口，所以那一格换成 reservedUntil。 */}
+                  {/* 预付端点 keepWarm，期内不缩容 —— 支配这行的是包期窗口。
+                      按量行没有包期，也不再有空闲超时（#47：行里不再有机器事实）。 */}
                   {dr.billingMode === 'prepaid' && typeof dr.reservedUntil === 'string' ? (
                     <span className="font-sans">
                       {t('deployments.list.reservedWindow', { date: formatDateTimeLocale(dr.reservedUntil, locale) })}
                     </span>
-                  ) : (
-                    <span className="font-sans">{t('deployments.list.idle', { seconds: String(dr.idleTimeoutSeconds ?? '—') })}</span>
-                  )}
+                  ) : null}
                   {dr.endpointUrl ? (
                     <span className="inline-flex items-center gap-1">
                       <span className="font-sans">{t('deploymentDetail.details.endpointUrl')}</span>

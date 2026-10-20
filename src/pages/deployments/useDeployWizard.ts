@@ -1,19 +1,31 @@
+// useDeployWizard — the deploy wizard's step machine (ADR-0052).
+//
+// The wizard is RESERVED-ONLY: the buyer declares four usage numbers, the
+// platform quotes them and prices four all-inclusive windows, and the
+// purchase carries the quote's opaque HANDLE. There is no machine to pick,
+// no card to count and no plan to validate — the console never enters
+// sizing, so it calls none of the retired metered sizing routes.
+//
+// 付款即启动 (map #50 / #48): the purchase IS the bring-up. The backend
+// starts the deployment inside the reserved purchase, so the console issues
+// exactly ONE request — there is no second PATCH {action:'start'}.
 import { useEffect, useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
-import { formatApiError } from '@/lib/api'
 import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
-import { deploymentsKeys, createDeployment, startDeployment, fetchMeteredEligibility } from '@/lib/resources/deployments'
-import { purchaseReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
-import { fetchModels, fetchModelVersions, fetchModelVersion, modelsKeys } from '@/lib/resources/models'
-import { gpuKeys, fetchGpuCatalogEntries, fetchGpuCatalogObject, type GpuCatalogEntry } from '@/lib/resources/gpu'
-import { planSizing, validateOverride, fetchMonthlyQuote, type MonthlyQuote } from '@/lib/resources/sizing'
+import { deploymentsKeys } from '@/lib/resources/deployments'
+import {
+  purchaseReservedDeployment,
+  type ReservedAlternative,
+} from '@/lib/resources/reservedEndpoints'
+import { useReservedQuote } from './useReservedQuote'
+import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
 import { SK } from '@/lib/storageKeys'
-import type { DeploymentPlan, DetectionResult, Model, ModelVersion } from '@/types/api'
+import type { Model, ModelVersion } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 
 export function useDeployWizard() {
@@ -25,34 +37,11 @@ export function useDeployWizard() {
 
   const [modelId, setModelId] = useState(() => searchParams.get('modelId') ?? '')
   const [versionId, setVersionId] = useState(() => searchParams.get('versionId') ?? '')
-  const [gpuType, setGpuType] = useState('')
-  const [gpuCount, setGpuCount] = useState(1)
   const [name, setName] = useState('')
-  const [idleTimeout, setIdleTimeout] = useState(300)
-  // 'reserved' is the Track B prepaid dedicated-endpoint purchase (POST
-  // /deployments/reserved, ADR-0041) — duration tier picker pairs with it.
-  // 'metered' is the card-hour paygo path (POST /deployments): ADR-0041 gates
-  // it behind the operator roster (403 deployment-lifecycle.OPERATOR_ONLY),
-  // so it is only selectable while meteredCreateAllowed — tenants land on the
-  // reserved self-serve path by default.
-  const [billingChoice, setBillingChoice] = useState<'metered' | 'reserved'>('reserved')
-  const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
   // gh #199 — optional client-project attribution; '' = unattributed (field
-  // omitted from the create/purchase body).
+  // omitted from the purchase body).
   const [projectId, setProjectId] = useState('')
-  const [plan, setPlan] = useState<DeploymentPlan | null>(null)
-  const [planErr, setPlanErr] = useState<string | null>(null)
   const [deployErr, setDeployErr] = useState<string | null>(null)
-  const [planLoading, setPlanLoading] = useState(false)
-  // Monthly-quote state (ADR-0036 — card-hour metered estimate via POST /sizing/quote).
-  // The detection result is captured alongside the plan so the quote call reuses it.
-  const [detection, setDetection] = useState<DetectionResult | null>(null)
-  const [quoteReqs, setQuoteReqs] = useState(100000)
-  const [quoteTokens, setQuoteTokens] = useState(1000)
-  const [quoteConc, setQuoteConc] = useState(8)
-  const [quote, setQuote] = useState<MonthlyQuote | null>(null)
-  const [quoteErr, setQuoteErr] = useState<string | null>(null)
-  const [quoteLoading, setQuoteLoading] = useState(false)
 
   const [step, setStep] = useState<number>(() => {
     const qm = searchParams.get('modelId')
@@ -88,19 +77,33 @@ export function useDeployWizard() {
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
-  // ADR-0041: metered (card-hour) creates are operator-roster-gated —
-  // GET /deployments/metered-eligibility is the UI affordance so the wizard
-  // hides the option instead of discovering deployment-lifecycle.OPERATOR_ONLY
-  // at submit. Fail closed: while loading/errored, metered stays hidden.
-  const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
-  const meteredAllowed = meteredAllowedQ.data ?? false
-  // Stale-operator safety net: if the roster flips mid-session (or the read
-  // errored), pull the choice back to the tenant path.
-  useEffect(() => {
-    if (!meteredAllowed && billingChoice === 'metered') setBillingChoice('reserved')
-  }, [meteredAllowed, billingChoice])
-
-  const catalogQ = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
+  // The RESERVED path lives in its own hook (ADR-0052): the declaration, the
+  // quote and the counterfactuals are one concern, and the wizard keeps the
+  // step machine.
+  const reserved = useReservedQuote({
+    orgId: activeOrgId,
+    modelId,
+    versionId,
+    t,
+    setModelId,
+    setVersionId,
+  })
+  const {
+    reservedDuration,
+    setReservedDuration,
+    reservedSpeedTps,
+    setReservedSpeedTps,
+    reservedContextLength,
+    setReservedContextLength,
+    reservedConcurrency,
+    setReservedConcurrency,
+    reservedQuote,
+    reservedSellable,
+    reservedRefusal,
+    reservedQuoteErr,
+    reservedQuoteLoading,
+    invalidateReservedQuote,
+  } = reserved
 
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
 
@@ -110,8 +113,6 @@ export function useDeployWizard() {
     { enabled: !!modelId },
   )
 
-  const gpus: GpuCatalogEntry[] = catalogQ.data ?? []
-  const effectiveGpuType = gpuType || gpus[0]?.id || ''
   const models: Model[] = modelsQ.data?.models ?? []
   const versions: ModelVersion[] = versionsQ.data ?? []
   const availableVersions = versions.filter((v) => v.lifecycleState === 'available' || !v.lifecycleState)
@@ -134,137 +135,63 @@ export function useDeployWizard() {
 
   const canShowStep2 = !!modelId.trim() && !!versionsQ.data
   const canShowStep3 = !!modelId.trim() && !!versionId.trim()
-  const canShowStep4 = !!plan
+  // A refusal is not a quote you can buy: only a SELLABLE quote opens the
+  // purchase step. There is no second path to unlock.
+  const canShowStep4 = !!reservedSellable
 
-  useEffect(() => {
-    if (canShowStep4 && step < 4) {
-      // hint auto-advance affordance; keep step at 4 if plan validated
-      // do not force if user manually stayed earlier, but provide hint via UI
-    }
-  }, [canShowStep4, step])
-
-  async function handlePlan() {
-    if (!activeOrgId) { setPlanErr(t('deployments.error.selectOrg')); return }
-    if (!modelId.trim() || !versionId.trim()) { setPlanErr(t('deployments.error.needIds')); return }
-    setPlanErr(null)
-    setPlanLoading(true)
-    try {
-      // Real sizing contract (frontend-contract.md §7.2): POST /sizing/plan takes
-      // { detection, gpuCatalog } — resolve the version's cached DetectionResult
-      // and the org's GPU catalog first (mock used to accept bare ids).
-      const [version, gpuCatalog] = await Promise.all([
-        fetchModelVersion(activeOrgId, modelId, versionId),
-        fetchGpuCatalogObject(activeOrgId),
-      ])
-      const detection = version?.detectionResult ?? null
-      if (!detection) throw new Error(t('deployments.error.noDetection'))
-      if (!gpuCatalog) throw new Error(t('deployments.error.noCatalog'))
-      // {plan: {...}} → peeler's 'plan' exception returns the plan object directly.
-      const planObj = await planSizing(activeOrgId, { detection, gpuCatalog })
-      setPlan(planObj)
-      setDetection(detection)
-      setQuote(null)
-      setQuoteErr(null)
-      if (planObj?.gpuType) setGpuType(planObj.gpuType)
-      if (planObj?.gpuCount) setGpuCount(planObj.gpuCount)
-      toast({ variant: 'success', title: t('deployments.toast.sizingReadyTitle'), description: `${planObj.gpuType}×${planObj.gpuCount}` })
-      setStep(4)
-      // hint scroll to step 4
-      setTimeout(() => {
-        document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-      }, 80)
-    } catch (e) {
-      const msg = formatApiError(e, t('deployments.error.planFailed'))
-      setPlanErr(msg)
-      toast({ variant: 'error', title: t('deployments.toast.sizingFailedTitle'), description: msg })
-    } finally {
-      setPlanLoading(false)
-    }
+  /**
+   * ADR-0052 decision 1: declare usage, get the four tiers. The quote is
+   * requested by the reserved hook; the wizard only reacts to the answer —
+   * a SELLABLE quote opens the purchase step, a refusal keeps the buyer on
+   * the declaration step (there is nothing to buy yet, and the
+   * counterfactuals that would sell live there).
+   */
+  async function handleReservedQuote() {
+    const quote = await reserved.requestReservedQuote()
+    if (!quote?.sellable) return
+    setStep(4)
+    setTimeout(() => {
+      document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+    }, 80)
   }
 
-  async function handleQuote() {
-    if (!activeOrgId) { setQuoteErr(t('deployments.error.selectOrg')); return }
-    if (!detection) { setQuoteErr(t('deployments.error.needPlan')); return }
-    setQuoteErr(null)
-    setQuoteLoading(true)
-    try {
-      const q = await fetchMonthlyQuote(activeOrgId, {
-        detection,
-        volume: {
-          requestsPerMonth: quoteReqs,
-          avgTokensPerRequest: quoteTokens,
-          peakConcurrency: quoteConc,
-          idleTimeoutSeconds: idleTimeout,
-        },
-      })
-      setQuote(q)
-    } catch (e) {
-      setQuoteErr(formatApiError(e, t('deployments.error.quoteFailed')))
-    } finally {
-      setQuoteLoading(false)
-    }
+  /**
+   * Adopt a counterfactual (ADR-0052): the alternative's params REPLACE the
+   * whole declaration and the quote is re-solved against them.
+   */
+  async function adoptAlternative(alternative: ReservedAlternative) {
+    const quote = await reserved.adoptAlternative(alternative)
+    if (!quote?.sellable) return
+    setStep(4)
+    setTimeout(() => {
+      document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
+    }, 80)
   }
 
   const create = useOrgMutation(
     async (orgId) => {
       if (!modelId.trim() || !versionId.trim()) throw new Error(t('deployments.error.needIds'))
-      if (!plan) throw new Error(t('deployments.error.needPlan'))
-      // Real backend requires the full plan (vramBreakdown + runtimeConfig);
-      // a bare {gpuType, gpuCount} body is a 400. Manual GPU overrides must go
-      // through /sizing/validate-override first — do that here whenever the
-      // selection diverges from the validated plan (type OR card count, so the
-      // multi-GPU stepper's choice reaches the purchase body, ADR-0045).
-      let effectivePlan = plan
-      if (gpuType && (gpuType !== plan.gpuType || gpuCount !== plan.gpuCount)) {
-        const [version, gpuCatalog] = await Promise.all([
-          fetchModelVersion(orgId, modelId, versionId),
-          fetchGpuCatalogObject(orgId),
-        ])
-        const detection = version?.detectionResult ?? null
-        if (!detection) throw new Error(t('deployments.error.noDetection'))
-        if (!gpuCatalog) throw new Error(t('deployments.error.noCatalog'))
-        // {result: {...}} → peeler's 'result' exception returns the result object.
-        const result = await validateOverride(orgId, {
-          detection,
-          gpuCatalog,
-          overrides: { gpuType, gpuCount },
-        })
-        if (!result.valid || !result.plan) {
-          throw new Error(`${result.code ?? 'gpu-sizing.INSUFFICIENT_VRAM'}${Array.isArray(result.suggestions) && result.suggestions.length ? ` — ${result.suggestions.join('; ')}` : ''}`)
-        }
-        effectivePlan = result.plan
-      }
-      if (billingChoice === 'reserved') {
-        // Track B: prepaid dedicated endpoint — the wallet is debited
-        // up-front inside the call; cold start/upload/storage are inside the
-        // tier price (idle scale-down does not apply, keepWarm).
-        const purchase = await purchaseReservedDeployment(orgId, {
-          modelId: modelId.trim(),
-          versionId: versionId.trim(),
-          name: name.trim() || `dep-${Date.now()}`,
-          plan: effectivePlan,
-          duration: reservedDuration,
-          ...(projectId ? { projectId } : {}),
-        })
-        if (purchase.deployment?.id && purchase.deployment.state === 'creating') {
-          await startDeployment(orgId, purchase.deployment.id)
-        }
-        return purchase.deployment
-      }
-      const deployment = await createDeployment(orgId, {
-        modelId: modelId.trim(),
-        versionId: versionId.trim(),
+      const sellable = reservedSellable
+      if (!sellable) throw new Error(t('deployments.error.needQuote'))
+      // Track B: prepaid dedicated endpoint — the wallet is debited
+      // up-front inside the call; cold start/upload/storage are inside the
+      // tier price (idle scale-down does not apply, keepWarm).
+      // ADR-0052 decision 2: the body carries the HANDLE, never a plan.
+      // The arrangement was chosen and frozen server-side at quote time;
+      // the client has no machine fact to send even if it wanted one, and
+      // no idempotency key either — the handle IS the key, so a replay of
+      // the same body returns the original deployment without a second
+      // debit.
+      //
+      // 付款即启动: the purchase STARTS the endpoint — the deployment comes
+      // back already bringing up. There is no second PATCH {action:'start'}.
+      const purchase = await purchaseReservedDeployment(orgId, {
+        handle: sellable.handle,
+        duration: reservedDuration,
         name: name.trim() || `dep-${Date.now()}`,
-        plan: effectivePlan,
-        idleTimeoutSeconds: idleTimeout,
         ...(projectId ? { projectId } : {}),
       })
-      // Bring-up is explicit on the real backend: POST only creates the row in
-      // `creating`; PATCH {action:'start'} drives provisioning→loading→ready.
-      if (deployment?.id) {
-        await startDeployment(orgId, deployment.id)
-      }
-      return deployment
+      return purchase.deployment
     },
     {
       onSuccess: () => {
@@ -285,17 +212,17 @@ export function useDeployWizard() {
   function handleModelSelect(id: string) {
     setModelId(id)
     setVersionId('')
-    setPlan(null)
     setVersionFilter('')
-    setPlanErr(null)
+    // A quote names one model AND one version. Changing either makes the
+    // handle stale, so it goes with the declaration.
+    invalidateReservedQuote()
     if (id) setStep(2)
     else setStep(1)
   }
 
   function handleVersionSelect(id: string) {
     setVersionId(id)
-    setPlan(null)
-    setPlanErr(null)
+    invalidateReservedQuote()
     if (id) setStep(3)
   }
 
@@ -308,44 +235,31 @@ export function useDeployWizard() {
     setModelId,
     versionId,
     setVersionId,
-    gpuType,
-    setGpuType,
-    gpuCount,
-    setGpuCount,
     name,
     setName,
-    idleTimeout,
-    setIdleTimeout,
-    billingChoice,
-    setBillingChoice,
-    meteredAllowed,
     reservedDuration,
     setReservedDuration,
+    reservedSpeedTps,
+    setReservedSpeedTps,
+    reservedContextLength,
+    setReservedContextLength,
+    reservedConcurrency,
+    setReservedConcurrency,
+    reservedQuote,
+    reservedSellable,
+    reservedRefusal,
+    reservedQuoteErr,
+    reservedQuoteLoading,
+    invalidateReservedQuote,
     projectId,
     setProjectId,
-    plan,
-    setPlan,
-    planErr,
     deployErr,
-    planLoading,
-    quoteReqs,
-    setQuoteReqs,
-    quoteTokens,
-    setQuoteTokens,
-    quoteConc,
-    setQuoteConc,
-    quote,
-    quoteErr,
-    quoteLoading,
     versionFilter,
     setVersionFilter,
     glossaryOpen,
     setGlossaryOpen,
-    catalogQ,
     modelsQ,
     versionsQ,
-    gpus,
-    effectiveGpuType,
     models,
     versions,
     availableVersions,
@@ -355,8 +269,8 @@ export function useDeployWizard() {
     canShowStep3,
     canShowStep4,
     create,
-    handlePlan,
-    handleQuote,
+    handleReservedQuote,
+    adoptAlternative,
     handleModelSelect,
     handleVersionSelect,
   }

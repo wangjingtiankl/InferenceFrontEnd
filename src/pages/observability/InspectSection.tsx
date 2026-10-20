@@ -10,6 +10,7 @@ import { JsonViewer } from '@/components/JsonViewer'
 import { DetailList } from '@/components/DetailList'
 import { shortIdMiddle, formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount } from '@/lib/format'
+import { formatDeclaredSpec, readDeclaredSpec } from '@/lib/declaredSpec'
 import { CopyableId } from '@/components/CopyableId'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -114,6 +115,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
         />
       )
     const depState = humanStateLabel(d.state, { t, domain: 'deployment' })
+    const declaredSpec = readDeclaredSpec(d)
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums">
@@ -125,12 +127,13 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
         </div>
         <DetailList
           items={[
-            { key: 'gpu', label: <span className="font-sans">{t('observability.fields.gpuTypeCount')}</span>, value: `${d.gpuType} ×${d.gpuCount}` },
             { key: 'endpoint', label: <span className="font-sans">{t('observability.fields.endpointUrl')}</span>, value: d.endpointUrl ?? '—' },
             { key: 'modelId', label: <span className="font-sans">{t('observability.fields.modelId')}</span>, value: <CopyableId id={d.modelId} len={12} /> },
             { key: 'versionId', label: <span className="font-sans">{t('observability.fields.versionId')}</span>, value: <CopyableId id={d.versionId} len={12} /> },
-            { key: 'parallel', label: <span className="font-sans">{t('observability.fields.parallel')}</span>, value: `TP:${d.tensorParallelSize} PP:${d.pipelineParallelSize}` },
-            { key: 'idle', label: <span className="font-sans">{t('observability.fields.idleTimeout')}</span>, value: `${d.idleTimeoutSeconds}s` },
+            // ADR-0052 / #47: the deployment row carries a purchase PROMISE, not
+            // a machine — so the inspect view shows the declared spec (when the
+            // row has one) instead of card type, parallelism and idle timeout.
+            { key: 'declaredSpec', label: <span className="font-sans">{t('observability.fields.declaredSpec')}</span>, value: declaredSpec ? <span className="font-mono tabular-nums">{formatDeclaredSpec(declaredSpec)}</span> : '—' },
             { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateTimeLocale(d.createdAt, locale) },
           ]}
         />

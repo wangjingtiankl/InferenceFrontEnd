@@ -53,6 +53,7 @@ export function createDb(now: () => number = Date.now): Db {
     versions: [],
     gpuTypes: GPU_CATALOG.map((g) => ({ ...g })),
     deployments: [],
+    reservedQuotes: [],
     datasets: [],
     jobs: [],
     evalRuns: [],

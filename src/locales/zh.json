@@ -14,8 +14,6 @@
     "integrationSub": "在线体验",
     "models": "模型",
     "modelsSub": "Models",
-    "gpu": "算力市场",
-    "gpuSub": "GPU Catalog",
     "keys": "API 密钥",
     "keysSub": "密钥创建与管理",
     "billing": "用量与账单",
@@ -496,8 +494,7 @@
   },
   "deployments": {
     "title": "部署",
-    "desc": "把模型版本发布为专属端点 — 一价包期，含卡、上下架与首次唤醒，到期前续期。",
-    "idleHint": "闲时免费 — {{seconds}} 秒无调用休眠，下次调用唤醒",
+    "desc": "把模型版本发布为专属端点 — 一价包期，含服务、上下架与首次唤醒，到期前续期。",
     "selectModel": "选择此模型 →",
     "noDeployments": "暂无部署",
     "noDeploymentsDesc": "先预览花费，再把模型发布为接口。",
@@ -511,9 +508,9 @@
     "wizard": {
       "pickModel": "选择模型",
       "pickVersion": "选择版本",
-      "sizing": "预估",
       "deploy": "部署",
-      "locked": "先完成前面的步骤"
+      "locked": "先完成前面的步骤",
+      "declare": "声明需求"
     },
     "stateMachine": {
       "title": "状态流转 — 创建 → 准备显卡 → 加载 → 就绪，外加休眠",
@@ -526,7 +523,7 @@
     },
     "stateDescriptions": {
       "creating": "正在启动",
-      "provisioning": "正在准备显卡",
+      "provisioning": "正在准备端点",
       "loading": "正在加载你的模型",
       "ready": "在线 — 正在回答调用",
       "idle": "等待访问",
@@ -543,42 +540,13 @@
     "sizing": {
       "selectPlaceholder": "— 请选择 —",
       "pickModelFirst": "— 请先选择模型 —",
-      "noAvailableVersions": "没有就绪的版本",
-      "preview": "预览花费",
-      "fetching": "预估中…",
-      "previewHint": "几秒钟，不产生任何提交",
-      "validated": "已预估",
-      "multiCardFirstLoad": "首次加载会拉取权重 — 数十 GB，最长约 1 小时（只拉一次）",
-      "pcieWarning": "PCIe 拓扑跑张量并行 — 吞吐会打折扣",
-      "deploymentWillUse": "你的部署将使用这些资源。",
-      "advanced": "高级",
-      "skipPreview": "跳过 — 直接部署",
-      "skipPreviewHint": "部署时会再检查一次，不合适会给出清楚的报错。"
+      "noAvailableVersions": "没有就绪的版本"
     },
-    "quote": {
-      "title": "月度估算",
-      "reqsLabel": "请求量 / 月",
-      "tokensLabel": "Token / 请求",
-      "concLabel": "峰值并发",
-      "submit": "估算",
-      "perMonth": "/ 月",
-      "cardHours": "计费 {{hours}} 卡片小时",
-      "bandRate": "按 {{gpuType}} 所属档位的公开卡片小时单价计费",
-      "coldStart": "冷启动 {{seconds}} GPU·秒（仅报告，不计费）"
-    },
+    "quote": {},
     "deploy": {
-      "idleLabel": "空闲多久后休眠（秒）",
-      "plannedResources": "你的预估",
-      "planned": "{{gpuType}}×{{gpuCount}}",
-      "previewRequired": "需要先预估",
       "deploy": "部署",
-      "deployNeedsPreview": "部署 — 先预估",
-      "validatedRequired": "需要第 1 步（预估）",
       "deployed": "已部署 — 状态会自动更新",
-      "manual": "手动",
-      "edit": "编辑",
-      "needsPreviewTitle": "先预估花费",
-      "validatedRequiredHint": "先完成第 1 步（预估花费）"
+      "edit": "编辑"
     },
     "pickModel": {
       "desc": "选一个模型继续。",
@@ -600,36 +568,28 @@
       "next": "下一步 → 预估"
     },
     "sizingPreview": {
-      "desc": "只读 — 还不会提交任何东西。",
-      "pickFirst": "选择模型与版本以预览花费。",
-      "hintValidated": "预估完成 — 继续部署 ↓",
-      "continue": "继续到部署 →",
-      "expertSkip": "专家可跳过这一步。"
+      "pickFirst": "选择模型与版本以预览花费。"
     },
     "deployConfig": {
       "desc": "名称与休眠时间 — 用刚才的预估。",
       "nameLabel": "部署名称",
       "namePlaceholder": "my-deployment",
       "nameHint": "你的代码用这个名字调用模型",
-      "billingLabel": "计费方式",
-      "billingMetered": "按量（卡时计费）",
-      "billingReserved": "专属端点（预付）",
-      "durationLabel": "时长",
       "durationDay": "包天",
       "durationWeek": "包周",
       "durationMonth": "包月",
       "durationQuarter": "包季",
       "reservedHint": "一次付清该时长全部费用（含冷启动/上架/存储），到期自动释放；权重保留 7 天",
       "packagePrice": "包价 {{price}}",
-      "reservedIdleHint": "专属端点常驻不缩容，无需空闲超时",
-      "meteredOperatorOnly": "按量（卡时）端点仅限平台运营；租户请购买预付的专属端点",
-      "validatedRequired": "先预估花费（第 1 步）。"
+      "quoteRequired": "先报价，再购买 —— 专属端点的价格按你声明的需求计算。",
+      "promised": "承诺规格",
+      "promisedHint": "平台按你的需求选配并锁定，机器细节不暴露。"
     },
     "list": {
       "title": "我的部署",
       "desc": "状态会自动更新，点击行进入详情。",
       "version": "版本",
-      "idle": "空闲 {{seconds}}秒",
+      "meteredBilling": "按量计费",
       "reservedWindow": "包期至 {{date}}",
       "noEndpoint": "暂无地址",
       "viewBilling": "查看账单 →",
@@ -650,36 +610,23 @@
       "failed": "失败"
     },
     "toast": {
-      "sizingReadyTitle": "预估完成",
-      "sizingFailedTitle": "预估失败",
       "deployCreatedTitle": "部署已创建",
-      "deployCreatedDesc": "正在准备显卡 — 状态会自动更新。",
+      "deployCreatedDesc": "端点正在准备中 —— 状态会自动更新。",
       "deployFailedTitle": "部署失败"
     },
     "error": {
       "selectOrg": "请先选择组织",
       "needIds": "先选模型和版本",
-      "planFailed": "预估失败",
       "deployFailed": "部署失败",
       "loadModelsFailed": "加载模型失败",
       "loadVersionsFailed": "加载版本失败",
       "loadDeployments": "加载部署失败",
-      "gpuCatalogFailed": "显卡列表加载失败 — 重试",
-      "noDetection": "该版本还没有检测结果（未 available）",
-      "noCatalog": "GPU 目录为空，无法预估",
-      "needPlan": "请先完成资源预估",
-      "quoteFailed": "月度估算失败",
       "upstreamUnreachable": "模型链接已失效 — 请在 ModelScope 修复该仓库或重新导入。",
-      "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。"
+      "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。",
+      "needQuote": "先报价再购买",
+      "reservedQuoteFailed": "报价失败"
     },
-    "fields": {
-      "gpuType": "GPU 类型",
-      "gpuTypeHint": "可用 GPU 类型",
-      "gpuCount": "GPU 数量",
-      "gpuCountHint": "1–8 卡（单节点）",
-      "loadingCatalog": "加载显卡中…",
-      "noGpuCatalog": "没有显卡列表"
-    },
+    "fields": {},
     "placeholders": {
       "selectOrPaste": "选择或粘贴",
       "availableVersion": "可用版本",
@@ -690,29 +637,46 @@
       "selectVersion": "选择版本",
       "expertModelId": "专家模式 modelId",
       "expertVersionId": "专家模式 versionId",
-      "filterVersions": "筛选版本",
-      "gpuCount": "选择卡数"
+      "filterVersions": "筛选版本"
     },
-    "gpuSelect": {
-      "title": "算力选择",
-      "subtitle": "已推荐 · 2分钟就绪 · 可切换查看",
-      "tight": "算力紧张，已为你保留推荐",
-      "tightCapacity": "已为你保留推荐 · 2分钟就绪 · 切换暂不可用",
-      "unavailable": "算力信息暂不可用",
-      "recommendedIn": "已推荐 · {{name}} · 2分钟就绪",
-      "recommended": "已推荐",
-      "recommendedDetail": "{{name}}×1 · 2分钟就绪",
-      "kept": "已为你保留 · 切换下方卡片可查看其它选项",
-      "cardCheap": "更省钱",
-      "cardBalanced": "均衡",
-      "cardFast": "更快",
-      "cardExtra": "可选",
-      "cardCheapDesc": "更省钱 · 按需计费",
-      "cardBalancedDesc": "均衡 · 性能与成本平衡",
-      "cardFastDesc": "更快 · 推理快 · 显存大",
-      "selected": "已选",
-      "hint": "换算力将静默校验显存是否满足模型需求"
-    }
+    "gpuSelect": {},
+    "reserved": {
+      "declarationDesc": "只说你要什么：速度、上下文、并发。平台选配机器并给出四档包价 —— 卡片、拓扑、显存都不会出现在这里。",
+      "speedLabel": "速度 (tok/s)",
+      "speedHint": "单流解码速度，向上取整到档位",
+      "contextLabel": "上下文 (tokens)",
+      "contextHint": "端点必须能承载的上下文长度",
+      "concurrencyLabel": "峰值并发",
+      "concurrencyHint": "同时在线的最大请求数",
+      "quoteButton": "报价",
+      "quoteExpires": "报价有效至 {{at}}",
+      "promiseLabel": "平台定价的承诺",
+      "pricesTitle": "四档包价（含冷启动、上架与存储）",
+      "tierColumn": "时长",
+      "priceColumn": "包价",
+      "stateColumn": "开通状态",
+      "pricesNote": "四档价格已包含冷启动、上架与存储；不含卡时单价。购买时按所选档位扣款，报价与账单同源。",
+      "availability": {
+        "available": "可立即开通",
+        "warmup_required": "需预热",
+        "unavailable": "暂不可用"
+      },
+      "refusal": {
+        "over_limit": "超出可售范围",
+        "no_measurement": "暂不可售"
+      },
+      "refusalHint": {
+        "over_limit": "该声明超出平台可售范围，请降低速度、上下文或并发后重试。",
+        "no_measurement": "平台还没有这台模型在该规格下的实测数据，暂不可售 —— 这不是估算值。"
+      },
+      "alternativesTitle": "可改方案 —— 点一下即按新声明重新报价",
+      "alternative": {
+        "lower_speed": "降低速度",
+        "lower_context": "缩短上下文",
+        "other_version": "换用其他版本"
+      }
+    },
+    "legacyPackage": "历史包"
   },
   "deploymentDetail": {
     "eyebrow": "部署",
@@ -735,9 +699,8 @@
       "desc": "部署状态与配置。",
       "modelId": "模型",
       "versionId": "版本",
-      "gpuTypeCount": "GPU 类型×数量",
-      "tensorPipeline": "并行配置",
-      "idleTimeout": "空闲超时",
+      "declaredSpec": "承诺规格",
+      "reservedDuration": "包期",
       "endpointUrl": "访问地址",
       "createdAt": "创建时间",
       "billingMode": "计费方式",
@@ -751,6 +714,8 @@
       "renewDuration": "续费时长",
       "renewTitle": "续费专属端点",
       "renewDescription": "立即从钱包扣除 {{duration}} 费用，到期时间相应顺延。",
+      "renewDescriptionWithPrice": "立即从钱包扣除 {{duration}} 费用（{{price}}），到期时间相应顺延。",
+      "renewPrice": "续费价 {{price}}",
       "renewHint": "续费从当前到期时间顺延（未过期也可提前续）",
       "renewedTitle": "续费成功",
       "renewedDesc": "预留到期时间已顺延。",
@@ -1355,6 +1320,14 @@
     "band": "档位 {{band}}",
     "billingRule": "自就绪（ready）到释放按卡片小时计费 · 冷启动免费 · 窗口内空闲照常计费",
     "packageRule": "专属端点按包期一价结算：含上架 / 冷启动 / 存储，期内常驻保温，到期前续费即可延长",
+    "desc": {
+      "24G": "≥24GB 显存 · RTX-40 级 · RTX 4090 / RTX 4090D / A10G",
+      "48G": "≥48GB 显存 · 专业级 · RTX 4090 48GB / RTX A6000 48GB / L20 / L40S",
+      "80G": "≥80GB 显存 · 数据中心级 · A100 80GB / A800 80GB / H800",
+      "96G": "≥96GB 显存 · 数据中心级 · H20",
+      "80G-H": "≥80GB HBM · 顶级数据中心 · H100 80GB"
+    },
+    "bandNote": "一个档位一个已发布单价 · 1 卡片小时 = 1 张卡 × 1 小时 · 同档任何成员卡或同等卡均按该档计费",
     "packagesNote": "专属端点包价 · 单卡一价，含上架 / 冷启动 / 存储，期内常驻保温",
     "bandColumn": "档位",
     "perCard": "单卡",
@@ -1363,15 +1336,7 @@
       "week": "包周",
       "month": "包月",
       "quarter": "包季"
-    },
-    "desc": {
-      "24G": "≥24GB 显存 · RTX-40 级 · RTX 4090 / RTX 4090D / A10G",
-      "48G": "≥48GB 显存 · 专业级 · RTX 4090 48GB / RTX A6000 48GB / L20 / L40S",
-      "80G": "≥80GB 显存 · 数据中心级 · A100 80GB / A800 80GB / H800",
-      "96G": "≥96GB 显存 · 数据中心级 · H20",
-      "80G-H": "≥80GB HBM · 顶级数据中心 · H100 80GB"
-    },
-    "bandNote": "一个档位一个已发布单价 · 1 卡片小时 = 1 张卡 × 1 小时 · 同档任何成员卡或同等卡均按该档计费"
+    }
   },
   "billing": {
     "title": "账单",
@@ -1409,15 +1374,13 @@
       "modelLegend": "模型",
       "modelSizeHelp": "B = 十亿参数",
       "modelSizeLabel": "模型规模 (B)",
-      "notSure": "不知从哪开始？",
       "pickHint": "选择模型规模与训练配置以预览费用。",
       "rawEstimateTitle": "预估明细",
       "rows10k": "1万行",
       "rows50k": "5万行",
       "selectGpu": "选择 GPU",
       "subtitle": "先看到训练要花多少，再决定。",
-      "title": "预估",
-      "viewCatalog": "查看算力目录 →"
+      "title": "预估"
     },
     "failedToLoad": "加载失败",
     "fetch": "查询",
@@ -1636,8 +1599,7 @@
       "endpointUrl": "访问地址",
       "modelId": "模型 ID",
       "versionId": "版本 ID",
-      "parallel": "并行配置",
-      "idleTimeout": "空闲超时",
+      "declaredSpec": "承诺规格",
       "createdAt": "创建时间",
       "method": "方法",
       "datasetId": "数据集 ID",
@@ -2079,7 +2041,7 @@
   "state": {
     "deployment": {
       "creating": "正在创建…",
-      "provisioning": "正在准备显卡…",
+      "provisioning": "正在准备端点…",
       "loading": "正在加载模型…",
       "ready": "已就绪",
       "idle": "已就绪 · 空闲",

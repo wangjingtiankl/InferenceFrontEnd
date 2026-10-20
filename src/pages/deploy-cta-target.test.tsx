@@ -47,7 +47,7 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
 const CONSOLE_ROUTES = ROUTE_MANIFEST.map((e) => ({ path: e.to }))
 
 /** 已判死的落点：列表路由 + 深链参数（Deployments.tsx 读它展开向导）。 */
-const DEPLOY_TARGET = '/deployments?selectGpu=1'
+const DEPLOY_TARGET = '/deployments?new=1'
 
 const mounted: Array<() => void> = []
 
@@ -91,7 +91,7 @@ function resolvesToConsoleIndex(href: string) {
   return {
     ok: matched != null && Object.keys(matched.at(-1)?.params ?? {}).length === 0,
     params: matched?.at(-1)?.params ?? null,
-    selectGpu: searchParams.get('selectGpu'),
+    new: searchParams.get('new'),
   }
 }
 
@@ -116,9 +116,9 @@ describe('已登录读者的部署 CTA 落点', () => {
 
     // 两处必须同改 —— 漏一处不报错，只让算账页继续落 404。
     for (const href of [...deployCtaHrefs(landing, '落地页'), ...deployCtaHrefs(calc, '/calculator')]) {
-      const { ok, params, selectGpu } = resolvesToConsoleIndex(href)
+      const { ok, params, new: verb } = resolvesToConsoleIndex(href)
       expect(ok, `${href} 不解析成控制台索引路由（解析出 params=${Object.keys(params ?? {}).join(',')}）`).toBe(true)
-      expect(selectGpu).toBe('1')
+      expect(verb).toBe('1')
       expect(href).toBe(DEPLOY_TARGET)
     }
   })

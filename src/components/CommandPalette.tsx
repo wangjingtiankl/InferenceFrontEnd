@@ -9,7 +9,6 @@ import { trainingKeys, fetchTrainingJobs } from '@/lib/resources/training'
 import { shortId } from '@/lib/unwrap'
 import { useTranslation } from 'react-i18next'
 import { NAV_ITEMS } from '@/lib/nav'
-import type { NavItem } from '@/lib/nav'
 import { Search, Loader2, ArrowRight, Box, Rocket, GraduationCap } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 
@@ -43,12 +42,6 @@ function matches(query: string, hay: string): boolean {
 const ENTITY_LIMIT = 6
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const SHORTCUT_LABEL = IS_MAC ? '⌘K' : 'Ctrl+K'
-
-// Palette-only shortcuts — not routes; they deep-link into existing pages' param features
-// (Deployments' ?selectGpu=1 catalog picker).
-const EXTRA_ROUTES: NavItem[] = [
-  { to: '/deployments?selectGpu=1', labelKey: 'nav.gpu', subKey: 'nav.gpuSub', keywords: 'suanli gpu catalog slsc 算力市场' },
-]
 
 export function CommandPalette() {
   const { t, i18n } = useTranslation()
@@ -87,7 +80,7 @@ export function CommandPalette() {
 
   const routeItems: CommandItem[] = useMemo(
     () =>
-      [...NAV_ITEMS, ...EXTRA_ROUTES].map((n) => ({
+      NAV_ITEMS.map((n) => ({
         id: `route:${n.to}`,
         label: tr(n.labelKey),
         sub: tr(n.subKey),
@@ -122,7 +115,9 @@ export function CommandPalette() {
         sub: t('commandPalette.entityDeployment'),
         to: `/deployments/${d.id}`,
         kind: 'deployment',
-        keywords: `${d.name} ${d.id} ${d.gpuType ?? ''} bushu`,
+        // ADR-0052 / #47: a deployment row names no machine any more — the
+        // palette searches the identity and the promise, not the card behind it.
+        keywords: `${d.name} ${d.id} bushu`,
         hint: `${d.state ?? ''} ${shortId(d.id)}`.trim(),
         monoLabel: !d.name,
       })

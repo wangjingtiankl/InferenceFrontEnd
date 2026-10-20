@@ -41,8 +41,8 @@ export function usePrimaryCta() {
   const { user, onSignupCta } = useSignupCta()
   return {
     user,
-    /** 已登录落深链 `/deployments?selectGpu=1`（ROUTE_MANIFEST 的列表路由 + 已注册深链参数）。 */
-    to: user ? '/deployments?selectGpu=1' : '/register',
+    /** 已登录落深链 `/deployments?new=1`（ROUTE_MANIFEST 的列表路由 + 已注册深链参数）。 */
+    to: user ? '/deployments?new=1' : '/register',
     /** 标签键跟状态走；调用方自己 t()，这里只给键。 */
     labelKey: user ? 'landing.nav.deploy' : 'landing.nav.register',
     onClick: onSignupCta,

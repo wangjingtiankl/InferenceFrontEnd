@@ -87,15 +87,28 @@ describe('reservedPackages — published tier price table', () => {
   // 于是「登录看得见、匿名看不见」，而 `pnpm vitest` 全绿（02 号票记「无测试会红」）。
   // 判据链第一位是线上合同，所以这条直接把合同里的 band key 集合与本表对齐：合同
   // 多一档、本表少一档 ⇒ 红。合同改措辞导致锚点丢失时**报错而不是放行**。
+  //
+  // 锚点 2026-10-20 改指：ADR-0052 退役了 `GET /deployments/reserved/packages`
+  // 这条机器读面路由，band key 清单随之离开该路由的 `gpuType` 参数描述；合同里
+  // 仍然对客声明这组带的地方是按量估算端点的 `gpuType` 描述（该端点已从控制台
+  // 退役，但合同仍以它声明这组带；按量估算的基础，与本表同源）。锚点跟着合同走，
+  // 合同再改就再报错。
   it('mirrors every band key the wire publishes — a new backend band must land here', () => {
     const spec = readFileSync(join(import.meta.dirname, '../../openapi.yaml'), 'utf8')
-    const declared = spec.match(/A band key \(([^)]*)\)/)?.[1]
+    const declared = spec.match(/published capability band \(([^)]*)\)/)?.[1]
     if (!declared) {
       throw new Error(
-        'openapi.yaml no longer states the published band keys near "A band key (" — repoint this guard',
+        'openapi.yaml no longer states the published band keys near "published capability band (" — repoint this guard',
       )
     }
-    const wireBands = declared.split('|').map((b) => b.trim()).sort()
+    // The list carries a trailing citation (", ADR-0036"); only the band keys
+    // before it are the set.
+    const wireBands = declared
+      .split(',')[0]!
+      .split('|')
+      .map((b) => b.trim())
+      .filter(Boolean)
+      .sort()
     expect([...PACKAGE_BAND_ORDER].sort()).toEqual(wireBands)
   })
 })

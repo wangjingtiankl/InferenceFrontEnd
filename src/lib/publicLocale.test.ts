@@ -65,6 +65,6 @@ describe('localizedPublicPath', () => {
 
   it('控制台目标永远原样返回', () => {
     expect(localizedPublicPath('/en', '/dashboard')).toBe('/dashboard')
-    expect(localizedPublicPath('/', '/deployments?selectGpu=1')).toBe('/deployments?selectGpu=1')
+    expect(localizedPublicPath('/', '/deployments?new=1')).toBe('/deployments?new=1')
   })
 })

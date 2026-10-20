@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-18
-verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
+last-verified: 2026-10-20
+verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
 agent-audience: context
 ---
 
@@ -8,7 +8,7 @@ agent-audience: context
 
 ## Project Overview
 
-Vite 6 + React 19 + TypeScript SPA console for **Togence** — LLM lifecycle: model hub-import/versioning/detection → sizing & deploy planning → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Read-heavy, org-isolated, SSE-streaming.
+Vite 6 + React 19 + TypeScript SPA console for **Togence** — LLM lifecycle: model hub-import/versioning/detection → reserved deploy declaration & purchase → autoscaled deployments (cold-start aware) → gateway SSE inference (Playground) → datasets/training/eval. Read-heavy, org-isolated, SSE-streaming.
 
 Backend is the SaasKit control-plane at `F:/InferenceAndTrain` (HttpOnly cookie auth, org-scoped APIs). This repo owns the console only and consumes the backend's `openapi.yaml` read-only.
 
@@ -21,6 +21,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 ```
 
 - **Dual auth** — control-plane `apiFetch` (`src/lib/api.ts`) uses `credentials:"include"` + HttpOnly `session` cookie; gateway `gatewayFetch` uses `Authorization: Bearer sk-*` on `/v1/*`. `model` = deployment **name**, not id.
+- **Reserved endpoints hide the machine (ADR-0052)** — the buyer declares the model, the version and three usage numbers (speed, context, peak concurrency) to `POST /deployments/reserved/quote`; the platform answers **always 200** with a body discriminated on `sellable` — the sellable half carries the opaque `handle`, the priced `echo` (the ladder-normalized rungs) and the four all-inclusive tiers, the unsellable half carries the named reasons and the one-click counterfactuals. The purchase body carries **only** the `handle` (+ duration, name, projectId) — no `plan`, no GPU type, no GPU count and no `idempotencyKey` (the handle IS the key: a replay returns the original deployment without a second debit). The reserved wizard path never enters sizing and never shows the GPU picker — the metered sizing routes are gone from the console (2026-10-20 部署面切流: the deploy path is reserved-only, so it never sizes a machine). **付款即启动**: the purchase IS the bring-up — the backend starts the deployment inside the reserved purchase, so the console issues exactly ONE request (no second `PATCH {action:'start'}`). The signed-in CTA deep link is `/deployments?new=1` — the retired `?selectGpu=1` has no alias, and `?new=1` is a one-shot verb that `Deployments.tsx` strips from the URL once the wizard opens. No reserved surface renders card type, card count, band, TP/PP, VRAM, unit rate or markup — the only reserved price surface is the quote.
 - **One URL join** — call sites pass unprefixed paths (`/models`); `buildUrl` prepends `VITE_API_BASE + "/api"` exactly once. Only the root probes `/health` `/ready` skip the prefix. `buildUrl` rejects absolute/protocol-relative paths.
 - **Envelope invariant** — `peelEnvelope` in `src/lib/transport.ts` is the ONLY transform `apiFetch` runs: strip standard `{data:T}` / `{success,data:T}` layers (≤4 deep), never guess keys. A heuristic peeler silently drops siblings (`{job,progress}` → `job`) and lets a new backend sibling flip a fetcher's return type. Endpoint-specific keyed shapes are dug once in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part payloads returned whole).
 - **Org scoping** — every org-scoped call injects `?orgId=` through `apiFetch(..., { orgId })` / `useOrgQuery`. Cross-org returns `404`, never `403`. Page-URL `?orgId=` is owned solely by `OrgRouteGate` (wraps `Layout`'s `Outlet`).
@@ -121,7 +122,7 @@ There is no `format` script and no formatter configured.
 
 ## Testing & QA
 
-- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (`environment:'jsdom'`, `globals:true`, include `src/**/*.test.ts(x)` + `mock/**/*.test.ts`). **56 suites** match those globs (45 in `src/`, 11 in `mock/`). No `setupFiles`, no coverage, no e2e, no @testing-library, no msw.
+- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (`environment:'jsdom'`, `globals:true`, include `src/**/*.test.ts(x)` + `mock/**/*.test.ts`). **62 suites** match those globs (51 in `src/`, 11 in `mock/`). No `setupFiles`, no coverage, no e2e, no @testing-library, no msw.
 - **Conventions** — `describe`/`it`/`expect` only (no `test()`, no `.each`/`.skip`/`.only`); every suite imports explicitly from `vitest`. `globalThis.fetch` swaps for transport tests, `vi.mock('@/lib/api')` for hook tests, `vi.useFakeTimers` in exactly 3 files. Suites open with a `//` header naming the incident/ADR they guard.
 - **Harnesses** — `src/test/testkit.tsx` (`renderHook`, `flush`, `seedOrg`, `withQueryClient`) for React; `mock/testkit.ts` (`call`/`callAsync`, `dig`, `FakeRes`, `makeDb`/`setNow` fake clock) for mock handlers.
 - **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling); `mock/contract-{registry,auth,billing,deploy,projects,acquisition}.test.ts` (wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).

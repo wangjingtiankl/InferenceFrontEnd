@@ -105,6 +105,48 @@ type DeploymentEventRow = {
   at: string
 }
 
+/** The promise a reserved endpoint was bought for (ADR-0052 / #47) — the
+ *  LADDER RUNGS the platform priced, frozen on the row. Null on a row bought
+ *  before the promise contract: the console renders a 历史包 badge instead of
+ *  an invented promise. */
+export type DeclaredSpecRow = {
+  speedTps: number
+  contextLength: number
+  peakConcurrency: number
+}
+
+/** ADR-0041 duration tiers — the only purchasable reserved windows. */
+export type ReservedDurationRow = 'day' | 'week' | 'month' | 'quarter'
+
+/** One purchasable window: its all-inclusive price (CNY cents) and whether it
+ *  can be bought right now. */
+export type ReservedTierRow = {
+  duration: ReservedDurationRow
+  priceCents: number
+  availability: 'available' | 'warmup_required' | 'unavailable'
+}
+
+/** A quote the platform will sell (ADR-0052 ticket #47) — the mock's quote
+ *  store. The handle is opaque, tenant-bound, expiring and single-use; it
+ *  names the frozen arrangement, and the purchase reads the arrangement back
+ *  from HERE — never from a client-stated plan. */
+export type ReservedQuoteRow = {
+  handle: string
+  orgId: string
+  modelId: string
+  versionId: string
+  /** The ladder rungs the platform priced (the promise). */
+  declaredSpec: DeclaredSpecRow
+  /** The four tiers, day → week → month → quarter. */
+  tiers: ReservedTierRow[]
+  /** The handle's expiry (ISO 8601). */
+  expiresAt: string
+  /** The purchase that spent it; null = unspent. The handle IS the
+   *  idempotency key, so this row is the replay ledger. */
+  consumedBy: { deploymentId: string; duration: ReservedDurationRow; name: string; paidCents: number } | null
+  createdAt: string
+}
+
 export type DeploymentRow = {
   id: string
   orgId: string
@@ -112,6 +154,8 @@ export type DeploymentRow = {
   versionId: string
   name: string
   state: DeploymentState
+  /** The machine facts. ADR-0052 (#47) took them OFF THE WIRE: they stay in
+   *  the row as fulfillment and billing evidence and are never published. */
   gpuType: string
   gpuCount: number
   tensorParallelSize?: number
@@ -126,6 +170,14 @@ export type DeploymentRow = {
   keepWarm: boolean
   /** Track B reservation window end (ISO 8601) — null for paygo rows. */
   reservedUntil: string | null
+  /** ADR-0052 (#47) — the promise this endpoint was bought for; null on a row
+   *  bought before the promise contract (and on every metered row). */
+  declaredSpec: DeclaredSpecRow | null
+  /** The bought package term; null on metered rows and on legacy rows. */
+  reservedDuration: ReservedDurationRow | null
+  /** Internal: the quote this row was bought from — the tier table lives
+   *  there, so preview ≡ bill holds inside the mock too. Never published. */
+  reservedQuoteHandle: string | null
   /** gh #199 client-project attribution — null = unattributed. */
   projectId?: string | null
   /** Mirrors deployments.failure_* — absent entirely when the row carries none. */
@@ -508,6 +560,10 @@ export type Db = {
   versions: ModelVersionRow[]
   gpuTypes: GpuTypeRow[]
   deployments: DeploymentRow[]
+  /** The reserved quote store (ADR-0052 / #47) — the handles the platform
+   *  issued and the tiers they froze. The purchase reads the arrangement
+   *  back from here. */
+  reservedQuotes: ReservedQuoteRow[]
   datasets: DatasetRow[]
   jobs: TrainingJobRow[]
   evalRuns: EvalRunRow[]

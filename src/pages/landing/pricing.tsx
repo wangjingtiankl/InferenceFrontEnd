@@ -148,7 +148,7 @@ export function PricingSection() {
         </div>
 
         {/* 主 CTA — 块 04 的价格卡内 CTA：匿名 /register，已登录深链
-            /deployments?selectGpu=1（`usePrimaryCta` 是首屏与块 05 共用的同一根分叉）。 */}
+            /deployments?new=1（`usePrimaryCta` 是首屏与块 05 共用的同一根分叉）。 */}
         <div className="mt-6">
           {!cta.closed ? (
             <PublicLink to={cta.to} onClick={cta.onClick} className={`${primaryBtn} group`}>

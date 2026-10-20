@@ -23,15 +23,15 @@ export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const orgGuard = useOrgGuard({ titleKey: 'deployments.noOrg.title', descKey: 'deployments.noOrg.desc', illustration: 'deployments', className: 'm-4' })
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()
   const { count, isPolling } = dl
   const { expertMode, setExpertMode } = w
 
-  // 新建部署向导收进可折叠面板 — 列表为主区；空列表自动展开；深链预选（modelId/versionId/selectGpu）默认展开
+  // 新建部署向导收进可折叠面板 — 列表为主区；空列表自动展开；深链预选（modelId/versionId/new）默认展开
   const [wizardOpen, setWizardOpen] = useState(
-    () => !!(searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('selectGpu')),
+    () => !!(searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')),
   )
   const openWizard = () => {
     setWizardOpen(true)
@@ -45,10 +45,21 @@ export function Deployments() {
     if (dl.list.isSuccess && count === 0) setWizardOpen(true)
   }, [dl.list.isSuccess, count])
 
-  // 同路由深链（如命令面板 → ?selectGpu=1）：参数变化时确保向导展开
+  // 同路由深链（如落地页 CTA → ?new=1）：参数变化时确保向导展开
   useEffect(() => {
-    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('selectGpu')) setWizardOpen(true)
+    if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')) setWizardOpen(true)
   }, [searchParams])
+
+  // `new` is a ONE-SHOT VERB, not a pre-selection: it opens the wizard and
+  // is then stripped from the URL with a `replace` (no history entry), so a
+  // refresh does not re-trigger it. `modelId`/`versionId` stay in the URL —
+  // they pre-select, they do not act.
+  useEffect(() => {
+    if (!searchParams.get('new')) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
 
   if (orgGuard.state !== 'ready') {
     return (

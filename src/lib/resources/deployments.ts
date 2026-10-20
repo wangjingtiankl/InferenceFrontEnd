@@ -13,26 +13,30 @@ export const deploymentsKeys = {
   all: (orgId: string | null) => ['deployments', orgId] as const,
   list: (orgId: string | null) => ['deployments', orgId, 'list'] as const,
   meteredEligibility: (orgId: string | null) => ['deployments', orgId, 'metered-eligibility'] as const,
-  // Published package list — keyed by the request shape so a card/count change
-  // is its own cache entry (curried like `detail`).
-  reservedPackages: (params: { gpuType?: string; gpuCount?: number }) => (orgId: string | null) =>
-    ['deployments', orgId, 'reserved-packages', params.gpuType ?? 'all', params.gpuCount ?? 1] as const,
   recent: (orgId: string | null) => ['deployments', orgId, 'recent'] as const,
   palette: (orgId: string | null) => ['deployments', orgId, 'palette'] as const,
   detail: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'detail', deploymentId] as const,
   timeline: (deploymentId: string) => (orgId: string | null) => ['deployments', orgId, 'timeline', deploymentId] as const,
   serverlessPanel: (deploymentId: string | null) => (orgId: string | null) =>
     ['deployments', orgId, 'serverless', deploymentId] as const,
+  // The tier table of a bought reserved package (ADR-0052) — keyed by the
+  // deployment it prices, like every other per-deployment read.
+  reservedPrice: (deploymentId: string) => (orgId: string | null) =>
+    ['deployments', orgId, 'reserved-price', deploymentId] as const,
+  // Published package list — keyed by the request shape so a card/count change
+  // is its own cache entry (curried like `detail`).
+  reservedPackages: (params: { gpuType?: string; gpuCount?: number }) => (orgId: string | null) =>
+    ['deployments', orgId, 'reserved-packages', params.gpuType ?? 'all', params.gpuCount ?? 1] as const,
 }
 
 export function fetchDeployments(orgId: string, params?: { limit?: number | string }): Promise<DeploymentListPage> {
   return apiFetch<DeploymentListPage>('/deployments', { orgId, params: params?.limit !== undefined ? { limit: params.limit } : undefined })
 }
 
-// GET /deployments/metered-eligibility — the ADR-0041 UI affordance for the
-// operator-roster gate: metered creates answer 403
-// deployment-lifecycle.OPERATOR_ONLY at POST time; this read lets consoles
-// hide the option instead of discovering it at submit.
+// GET /deployments/metered-eligibility — the ADR-0041 roster read. The
+// console's deploy path is reserved-only (no metered create), so this gates
+// the BILLING surface: the card-hour price rows stay hidden for non-operators
+// instead of advertising a rate the tenant cannot buy.
 export async function fetchMeteredEligibility(orgId: string): Promise<boolean> {
   return (await apiFetch<{ meteredCreateAllowed: boolean }>('/deployments/metered-eligibility', { orgId }))
     .meteredCreateAllowed
@@ -49,11 +53,9 @@ export function fetchDeploymentTimeline(orgId: string, deploymentId: string): Pr
   return apiFetch<DeploymentTimeline>(`/deployments/${deploymentId}/timeline`, { orgId })
 }
 
-export async function createDeployment(orgId: string, payload: Record<string, unknown>): Promise<Deployment> {
-  return (await apiFetch<{ deployment: Deployment }>('/deployments', { method: 'POST', orgId, body: JSON.stringify(payload) })).deployment
-}
-
 // PATCH {action:'start'} — explicit bring-up: provisioning→loading→ready.
+// The serverless deploy path uses it; the reserved purchase does NOT (the
+// purchase starts the endpoint itself — 付款即启动).
 export async function startDeployment(orgId: string, deploymentId: string): Promise<Deployment> {
   return (await apiFetch<{ deployment: Deployment }>(`/deployments/${deploymentId}`, {
     method: 'PATCH',

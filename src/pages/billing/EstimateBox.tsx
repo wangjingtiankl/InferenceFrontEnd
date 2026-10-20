@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount, formatPrice } from '@/lib/format'
@@ -173,7 +172,6 @@ export function EstimateBox() {
               onChange={(e) => setGpuType(e.target.value)}
               className="text-sm"
               autoComplete="off"
-              aria-describedby="gpu-help"
             >
               <option value="" disabled>{t('billing.estimate.selectGpu')}</option>
               {gpuOptions.map((opt) => (
@@ -190,15 +188,8 @@ export function EstimateBox() {
               placeholder="A100-80GB"
               className="font-mono text-sm tabular-nums"
               autoComplete="off"
-              aria-describedby="gpu-help"
             />
           )}
-          <p id="gpu-help" className="text-sm text-enterprise-muted">
-            {t('billing.estimate.notSure')}{' '}
-            <Link to="/deployments?selectGpu=1" className="underline underline-offset-2 hover:text-enterprise-text">
-              {t('billing.estimate.viewCatalog')}
-            </Link>
-          </p>
         </div>
         <div className="space-y-1">
           <Label htmlFor="est-gpuCount" className="text-sm font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
