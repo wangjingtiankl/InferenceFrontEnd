@@ -13,7 +13,8 @@
 //
 // Nothing about the machine crosses this boundary.
 
-import { fail, ok, type Ctx, type Route } from '../../router'
+
+import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type {
   Db,
@@ -26,30 +27,16 @@ import type {
   ReservedTierRow,
 } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
-
-// Published reserved-endpoint packages (ADR-0041 Track B). The list is
-// platform-wide, so the mock publishes every band regardless of the org's
-// catalog. Figures mirror the backend basis exactly: the band's card-hour
-// rate per GPU-second (GH #200 — repriced off source cost 2026-10-12)
-// × card count × window seconds × tier multiplier, ceil'd to CNY cents.
-const MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR: Record<string, number> = {
-  '24G': 2.6,
-  '48G': 5.5,
-  '80G': 18,
-  '80G-H': 33,
-}
-
-const MOCK_PACKAGE_TIERS: Record<string, { seconds: number; multiplier: number }> = {
-  day: { seconds: 86_400, multiplier: 1.8 },
-  week: { seconds: 604_800, multiplier: 1.4 },
-  month: { seconds: 2_592_000, multiplier: 1.3 },
-  quarter: { seconds: 7_776_000, multiplier: 1.15 },
-}
-
-/** VRAM floors, most-capable first — the band a non-member card satisfies
- *  (80G-H is membership-only, so it is never inferred; same rule as
- *  `src/lib/gpuBands.ts`). */
-const MOCK_PACKAGE_BAND_FLOORS_GB = [80, 48, 24]
+import {
+  RESERVED_TIER_WINDOWS,
+  debitReservedEndpoint,
+  ladderRung,
+  reservedPriceCents,
+  RESERVED_QUOTE_TTL_MS,
+  RESERVED_CONCURRENCY_LADDER,
+  RESERVED_CONTEXT_LADDER,
+  RESERVED_SPEED_LADDER,
+} from './reservedBasis'
 
 /** The buyer's declaration — four usage numbers, no machine facts and no
  *  quantization knob (the platform picks the served arithmetic). */
@@ -70,48 +57,6 @@ type ReservedRefusal = { code: 'no_measurement' | 'over_limit'; detail: string }
 type ReservedAlternative = {
   kind: 'lower_speed' | 'lower_context' | 'other_version'
   params: ReservedDeclaration
-}
-
-/** The ladders the platform prices — powers of two, and the platform sells
- *  the NEXT rung up: a declared 100 tok/s is sold as the 128 rung. */
-const RESERVED_SPEED_LADDER = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
-const RESERVED_CONTEXT_LADDER = [1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144]
-const RESERVED_CONCURRENCY_LADDER = [1, 2, 4, 8, 16, 32, 64]
-
-/** The window a tier buys (seconds) and how much more a longer commitment
- *  costs. The factor is SUB-linear: a longer commitment costs more, but the
- *  standing arrangement is already paid for. */
-const RESERVED_TIER_WINDOWS: Record<ReservedDurationRow, { seconds: number; factor: number }> = {
-  day: { seconds: 86_400, factor: 1 },
-  week: { seconds: 604_800, factor: 1.6 },
-  month: { seconds: 2_592_000, factor: 2.8 },
-  quarter: { seconds: 7_776_000, factor: 6 },
-}
-
-/** The mock's ONE price function (ADR-0052 decision 12 — preview ≡ bill). It
- *  prices the PROMISE (the three ladder rungs) and the window; it never
- *  prices a machine. The unit is one "promise weight" — the smallest rung on
- *  each ladder, once. */
-const RESERVED_CENTS_PER_WEIGHT_DAY = 76
-
-/** The handle's window: 30 minutes, single use. */
-const RESERVED_QUOTE_TTL_MS = 30 * 60 * 1000
-
-/** The next rung up on a ladder, or null when the declaration is above the
- *  ladder's top rung (nothing can be promised for it). */
-function ladderRung(ladder: number[], value: number): number | null {
-  for (const rung of ladder) if (rung >= value) return rung
-  return null
-}
-
-/** The price of one window for one promise (CNY cents). */
-function reservedPriceCents(spec: DeclaredSpecRow, duration: ReservedDurationRow): number {
-  const weight =
-    (spec.speedTps / RESERVED_SPEED_LADDER[0]!) *
-    (spec.contextLength / RESERVED_CONTEXT_LADDER[0]!) *
-    spec.peakConcurrency
-  const dayCents = Math.ceil(RESERVED_CENTS_PER_WEIGHT_DAY * weight)
-  return Math.ceil(dayCents * RESERVED_TIER_WINDOWS[duration].factor)
 }
 
 /** The mock's sellability rule — a wire-faithful stand-in, NOT a sizing
@@ -143,6 +88,7 @@ function reservedRefusals(version: ModelVersionRow, decl: ReservedDeclaration): 
   }
   return refusals
 }
+
 
 /** The counterfactuals a refusal offers. Each candidate is RE-SOLVED before
  *  it is offered, so the console never gets a button that leads to another
@@ -180,97 +126,7 @@ function reservedAlternatives(
   })
 }
 
-/** The tier price of a BOUGHT row — read from the quote it was bought from,
- *  so the renewal preview ≡ the renewal debit. */
-function rowTierPrice(db: Db, row: DeploymentRow, duration: ReservedDurationRow): number {
-  const quote = row.reservedQuoteHandle ? db.reservedQuotes.find((q) => q.handle === row.reservedQuoteHandle) : null
-  if (quote) return quote.tiers.find((t) => t.duration === duration)?.priceCents ?? 0
-  return row.declaredSpec ? reservedPriceCents(row.declaredSpec, duration) : 0
-}
-
-/** The `reserved_endpoint` ledger debit — the wallet pays the tier price, and
- *  the charge is attributed to the client project when there is one (gh #199).
- *  The key is server-derived and stable, so the same order is never billed
- *  twice. */
-function debitReservedEndpoint(
-  ctx: Ctx,
-  orgId: string,
-  amountCents: number,
-  projectId: string | null,
-  idempotencyKey: string,
-): void {
-  if (ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) return
-  const nowIso = isoNow(ctx.db.now)
-  let balance = ctx.db.contractBalances.find((x) => x.orgId === orgId)
-  if (!balance) {
-    balance = { id: newId('bal'), orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: nowIso, updatedAt: nowIso }
-    ctx.db.contractBalances.push(balance)
-  }
-  ctx.db.contractBalanceEntries.push({
-    id: newId('ent'),
-    orgId,
-    balanceId: balance.id,
-    direction: 'debit',
-    amountCents,
-    meterKey: 'reserved_endpoint',
-    projectId: projectId ?? undefined,
-    idempotencyKey,
-    createdAt: nowIso,
-  })
-}
-
 export const registryReservedRoutes: Route[] = [
-  // GET /deployments/reserved/packages — the published price list the BILLING
-  // page renders (ADR-0041 Track B). `gpuType` narrows to one band (a band
-  // key, or a catalog card resolved by its VRAM floor — the mock catalog
-  // carries no membership map, so a non-member card resolves by floor where
-  // prod would refuse it); an unpriced value is a 400, never an empty list,
-  // like the backend.
-  //
-  // SCOPE (map #40 Out of scope + #41 + #47 §五): this is the BILLING price
-  // table, not the deploy path — the deploy wizard prices through the quote.
-  {
-    method: 'GET',
-    pattern: '/deployments/reserved/packages',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      const gpuCountRaw = ctx.query.get('gpuCount')
-      const gpuCount = gpuCountRaw === null ? 1 : Number(gpuCountRaw)
-      if (!Number.isInteger(gpuCount) || gpuCount < 1) {
-        return void fail(ctx, 400, 'core.INVALID_ARGUMENT', 'gpuCount must be a positive integer', { param: 'gpuCount' })
-      }
-      const gpuType = ctx.query.get('gpuType')
-      let bands = Object.keys(MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR)
-      if (gpuType !== null) {
-        let band = gpuType in MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR ? gpuType : undefined
-        if (band === undefined) {
-          const vramMb = ctx.db.gpuTypes.find((g) => g.id === gpuType)?.vramMb
-          const floor = vramMb === undefined ? undefined : MOCK_PACKAGE_BAND_FLOORS_GB.find((gb) => vramMb >= gb * 1024)
-          band = floor === undefined ? undefined : `${floor}G`
-        }
-        if (band === undefined) {
-          return void fail(ctx, 400, 'core.INVALID_ARGUMENT', `No published package for GPU type ${gpuType}`, { param: 'gpuType' })
-        }
-        bands = [band]
-      }
-      const packages = bands.flatMap((gpuBand) =>
-        Object.entries(MOCK_PACKAGE_TIERS).map(([duration, tier]) => ({
-          gpuBand,
-          duration,
-          seconds: tier.seconds,
-          multiplier: tier.multiplier,
-          priceCents: Math.ceil(
-            ((MOCK_PACKAGE_RATE_CNY_PER_CARD_HOUR[gpuBand] as number) / 3600) *
-              gpuCount *
-              tier.seconds *
-              tier.multiplier *
-              100,
-          ),
-        })),
-      )
-      ok(ctx, 200, { gpuCount, packages })
-    },
-  },
   // POST /deployments/reserved/quote — ADR-0052 decision 1: the buyer states
   // the model, the per-stream speed, the context window and the peak
   // concurrency; the platform answers with an OPAQUE handle and the four
@@ -466,76 +322,6 @@ export const registryReservedRoutes: Route[] = [
       // derived from the purchase itself, so a replay never debits twice.
       debitReservedEndpoint(ctx, org.orgId, paidCents, projectId, `reserved-purchase:${deployment.id}`)
       ok(ctx, 200, { deployment: toWireDeployment(deployment), paidCents, reservedUntil, duration })
-    },
-  },
-  // GET /deployments/:deploymentId/reserved-price — the tier table of a BOUGHT
-  // endpoint, read from the quote the row was bought from: the same prices
-  // the quote showed, so preview ≡ bill holds inside the mock too. 404 when
-  // the deployment is unknown, 409 when it is not a prepaid reserved endpoint.
-  {
-    method: 'GET',
-    pattern: '/deployments/:deploymentId/reserved-price',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
-      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
-      if (d.billingMode !== 'prepaid' || !d.reservedQuoteHandle) {
-        fail(ctx, 409, 'deployment-lifecycle.INVALID_STATE_TRANSITION', `Deployment ${d.id} is not a prepaid reserved endpoint`)
-        return
-      }
-      const quote = ctx.db.reservedQuotes.find((q) => q.handle === d.reservedQuoteHandle)
-      if (!quote) {
-        fail(ctx, 409, 'deployment-lifecycle.INVALID_STATE_TRANSITION', `Deployment ${d.id} has no quote to price from`)
-        return
-      }
-      ok(ctx, 200, { tiers: quote.tiers })
-    },
-  },
-  // POST /deployments/:deploymentId/renew — CAS on expectedReservedUntil;
-  // a stale base answers 409 (already-renewed / refetch), never double-extends.
-  // The CAS base IS the idempotency key (ADR-0052 #47) — there is no
-  // `idempotencyKey` field.
-  {
-    method: 'POST',
-    pattern: '/deployments/:deploymentId/renew',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const d = ctx.db.deployments.find((x) => x.id === ctx.params.deploymentId && x.orgId === org.orgId)
-      if (!d) return void notFoundInOrg(ctx, 'deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 'Deployment')
-      if (d.billingMode !== 'prepaid') {
-        fail(ctx, 409, 'deployment-lifecycle.INVALID_STATE_TRANSITION', `Deployment ${d.id} is not a prepaid reserved endpoint`)
-        return
-      }
-      const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['duration', 'expectedReservedUntil'])) return
-      const duration = String(b.duration) as ReservedDurationRow
-      if (!(duration in RESERVED_TIER_WINDOWS)) {
-        fail(ctx, 400, 'core.INVALID_ARGUMENT', `Unknown duration ${duration}`, { param: 'duration' })
-        return
-      }
-      if (d.reservedUntil !== b.expectedReservedUntil) {
-        fail(ctx, 409, 'deployment-lifecycle.RESERVATION_CONFLICT', 'Reservation window changed — refetch before renewing')
-        return
-      }
-      const base = Math.max(ctx.db.now(), Date.parse(d.reservedUntil!))
-      d.reservedUntil = new Date(base + RESERVED_TIER_WINDOWS[duration].seconds * 1000).toISOString()
-      d.reservedDuration = duration
-      d.updatedAt = isoNow(ctx.db.now)
-      const paidCents = rowTierPrice(ctx.db, d, duration)
-      // A renewal is more time bought: the wallet pays it, attributed to the
-      // DEPLOYMENT's own client project. The CAS base IS the idempotency key
-      // — a replayed renewal refuses above, before its debit, so the same
-      // order is never billed twice.
-      debitReservedEndpoint(
-        ctx,
-        org.orgId,
-        paidCents,
-        d.projectId ?? null,
-        `reserved-endpoint-renew:${d.id}:${String(b.expectedReservedUntil)}`,
-      )
-      ok(ctx, 200, { deployment: toWireDeployment(d), paidCents, reservedUntil: d.reservedUntil, duration })
     },
   },
 ]

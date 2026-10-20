@@ -1,9 +1,15 @@
 // StepReservedDeclaration — the declaration step of the RESERVED path
-// (ADR-0052). The buyer declares four usage numbers; the platform answers
+// (ADR-0052). The buyer declares three usage numbers; the platform answers
 // with the tiers it will sell. A refusal is a BODY, not an error: the panel
 // renders the named reason and the one-click counterfactuals, and adopting a
 // counterfactual replaces the WHOLE declaration and re-quotes — it is never a
 // client-side transform of the typed numbers.
+//
+// ADR-0052 §#51: the three lists come from the PLATFORM (the menu), and the
+// menu is a MATRIX — the concurrency a version can carry depends on the speed
+// and on the context. The quote is LIVE: it re-solves on every change of the
+// declaration, so the panel never asks for a price and never holds a stale
+// one.
 //
 // i18n echoes keys, so the assertions target i18n keys and the raw promise
 // string, not locale copy.
@@ -13,11 +19,11 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush } from '@/test/testkit'
+import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
 import { useDeployWizard } from './useDeployWizard'
 import type { DeployWizard } from './useDeployWizard'
 import { StepReservedDeclaration } from './StepReservedDeclaration'
-import { quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
+import { fetchReservedOptions, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
 import type * as reservedModule from '@/lib/resources/reservedEndpoints'
@@ -43,8 +49,21 @@ vi.mock('@/lib/resources/deployments', async (importOriginal) => {
 })
 vi.mock('@/lib/resources/reservedEndpoints', async (importOriginal) => {
   const actual = await importOriginal<typeof reservedModule>()
-  return { ...actual, purchaseReservedDeployment: vi.fn(), quoteReservedEndpoint: vi.fn() }
+  return { ...actual, purchaseReservedDeployment: vi.fn(), quoteReservedEndpoint: vi.fn(), fetchReservedOptions: vi.fn() }
 })
+
+/** The MENU (ADR-0052 §#51) — what the platform can back for this version.
+ *  The concurrency depends on the speed AND on the context: 64 tok/s carries
+ *  8192 ctx with 4 or 8 streams, 128 tok/s carries the same context with 8
+ *  or 16. */
+const MENU = {
+  sellable: true,
+  speeds: [
+    { speedTps: 32, contexts: [{ contextLength: 4096, peakConcurrency: [2, 4] }] },
+    { speedTps: 64, contexts: [{ contextLength: 8192, peakConcurrency: [4, 8] }] },
+    { speedTps: 128, contexts: [{ contextLength: 8192, peakConcurrency: [8, 16] }] },
+  ],
+} as const
 
 /** A sellable quote: the promise the platform priced (`echo`) and the four
  *  tiers. */
@@ -52,7 +71,7 @@ const QUOTE = {
   sellable: true,
   handle: 'quote-handle-1',
   expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
-  echo: { modelId: 'm1', versionId: 'v1', speedTps: 128, contextLength: 8192, peakConcurrency: 8 },
+  echo: { modelId: 'm1', versionId: 'v1', speedTps: 64, contextLength: 8192, peakConcurrency: 8 },
   tiers: [
     { duration: 'day', priceCents: 77_760, availability: 'available' },
     { duration: 'week', priceCents: 121_190, availability: 'available' },
@@ -69,7 +88,7 @@ const REFUSAL = {
   alternatives: [
     {
       kind: 'lower_speed',
-      params: { modelId: 'm1', versionId: 'v1', speedTps: 64, contextLength: 8192, peakConcurrency: 8 },
+      params: { modelId: 'm1', versionId: 'v1', speedTps: 32, contextLength: 4096, peakConcurrency: 4 },
     },
   ],
 } as const
@@ -89,6 +108,9 @@ async function setupWizard() {
     hook.result.current.handleModelSelect('m1')
     hook.result.current.handleVersionSelect('v1')
   })
+  // The menu lands and the quote follows it (§#51).
+  await flush()
+  await flushTask()
   return hook
 }
 
@@ -117,35 +139,74 @@ function findButton(container: HTMLElement, needle: string): HTMLButtonElement |
   return Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes(needle))
 }
 
+function optionsOf(container: HTMLElement, id: string): string[] {
+  const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
+  if (!select) return []
+  return Array.from(select.options).map((option) => option.value)
+}
+
+function pick(container: HTMLElement, id: string, value: string) {
+  const select = container.querySelector(`#${id}`) as HTMLSelectElement | null
+  if (!select) throw new Error(`no select #${id}`)
+  select.value = value
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 describe('StepReservedDeclaration — the reserved declaration step', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
     resetOrg()
     seedOrg()
+    vi.mocked(fetchReservedOptions).mockResolvedValue(MENU as never)
+  })
+
+  it('offers exactly the rungs the platform published — the console invents none', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    // The three lists are the menu's, and the menu is a matrix: the context
+    // list belongs to the selected speed, the concurrency list to the
+    // selected speed AND context.
+    expect(optionsOf(step.container, 'res-speed')).toEqual(['32', '64', '128'])
+    expect(optionsOf(step.container, 'res-context')).toEqual(['8192'])
+    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['4', '8'])
+    step.unmount()
+  })
+
+  it('narrowing the speed narrows what the concurrency may be', async () => {
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+
+    const step = mountStep(hook.result.current)
+    act(() => {
+      pick(step.container, 'res-speed', '128')
+    })
+    await flush()
+    await flushTask()
+    step.rerender(hook.result.current)
+
+    // 128 tok/s publishes 8 and 16 streams at 8192 ctx — 4 is not on offer
+    // there, and the declaration follows the menu.
+    expect(optionsOf(step.container, 'res-concurrency')).toEqual(['8', '16'])
+    expect(hook.result.current.reservedConcurrency).toBe(8)
+    step.unmount()
   })
 
   it("shows the quote's echo — the platform's normalized rungs are the promise", async () => {
     vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
     const hook = await setupWizard()
-    await act(async () => {
-      await hook.result.current.handleReservedQuote()
-    })
 
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
-    expect(text).toContain('128 tok/s · 8192 ctx · 8×')
-    // The raw input is not the promise — the ladder rung is.
-    expect(text).not.toContain('64 tok/s')
+    expect(text).toContain('64 tok/s · 8192 ctx · 8×')
     step.unmount()
   })
 
   it('an unsellable quote renders the named reason and the one-click counterfactuals', async () => {
     vi.mocked(quoteReservedEndpoint).mockResolvedValue(REFUSAL as never)
     const hook = await setupWizard()
-    await act(async () => {
-      await hook.result.current.handleReservedQuote()
-    })
 
     const step = mountStep(hook.result.current)
     const text = step.container.textContent ?? ''
@@ -156,32 +217,30 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     // A refusal promises nothing: no promise block, only the counterfactuals
     // (whose own numbers are the buyer's counterfactual, not a promise).
     expect(text).not.toContain('deployments.reserved.promiseLabel')
-    expect(text).toContain('64 tok/s · 8192 ctx · 8×')
+    expect(text).toContain('32 tok/s · 4096 ctx · 4×')
     step.unmount()
   })
 
   it('adopting a counterfactual re-quotes with its params and shows the new promise', async () => {
     vi.mocked(quoteReservedEndpoint).mockResolvedValueOnce(REFUSAL as never).mockResolvedValueOnce({
       ...QUOTE,
-      echo: { modelId: 'm1', versionId: 'v1', speedTps: 64, contextLength: 8192, peakConcurrency: 8 },
+      echo: { modelId: 'm1', versionId: 'v1', speedTps: 32, contextLength: 4096, peakConcurrency: 4 },
     } as never)
     const hook = await setupWizard()
-    await act(async () => {
-      await hook.result.current.handleReservedQuote()
-    })
 
     const step = mountStep(hook.result.current)
     const adopt = findButton(step.container, 'deployments.reserved.alternative.lower_speed')
     expect(adopt).toBeDefined()
-    await act(async () => {
+    act(() => {
       adopt?.click()
     })
     await flush()
+    await flushTask()
 
     // The counterfactual replaced the whole declaration — it is re-sent as-is.
     expect(quoteReservedEndpoint).toHaveBeenLastCalledWith(ORG.id, REFUSAL.alternatives[0].params)
     step.rerender(hook.result.current)
-    expect(step.container.textContent ?? '').toContain('64 tok/s · 8192 ctx · 8×')
+    expect(step.container.textContent ?? '').toContain('32 tok/s · 4096 ctx · 4×')
     step.unmount()
   })
 })

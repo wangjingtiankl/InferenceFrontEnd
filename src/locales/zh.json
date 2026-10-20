@@ -513,7 +513,7 @@
       "declare": "声明需求"
     },
     "stateMachine": {
-      "title": "状态流转 — 创建 → 准备显卡 → 加载 → 就绪，外加休眠",
+      "title": "状态流转 — 创建 → 准备中 → 加载 → 就绪，外加休眠",
       "pollingAria": "每 {{seconds}} 秒更新",
       "idle": "空闲",
       "idleBranch": "休眠分支",
@@ -565,13 +565,13 @@
       "noMatch": "没有版本匹配 “{{query}}”。",
       "availableOnly": "仅就绪版本",
       "expert": "专家：直接粘贴版本 ID",
-      "next": "下一步 → 预估"
+      "next": "下一步 → 声明需求"
     },
     "sizingPreview": {
       "pickFirst": "选择模型与版本以预览花费。"
     },
     "deployConfig": {
-      "desc": "名称与休眠时间 — 用刚才的预估。",
+      "desc": "给端点起个名字 —— 你的代码用它来调用。",
       "nameLabel": "部署名称",
       "namePlaceholder": "my-deployment",
       "nameHint": "你的代码用这个名字调用模型",
@@ -581,7 +581,7 @@
       "durationQuarter": "包季",
       "reservedHint": "一次付清该时长全部费用（含冷启动/上架/存储），到期自动释放；权重保留 7 天",
       "packagePrice": "包价 {{price}}",
-      "quoteRequired": "先报价，再购买 —— 专属端点的价格按你声明的需求计算。",
+      "quoteRequired": "专属端点按你声明的需求定价 —— 改动声明，平台就重新报价。",
       "promised": "承诺规格",
       "promisedHint": "平台按你的需求选配并锁定，机器细节不暴露。"
     },
@@ -624,7 +624,8 @@
       "upstreamUnreachable": "模型链接已失效 — 请在 ModelScope 修复该仓库或重新导入。",
       "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。",
       "needQuote": "先报价再购买",
-      "reservedQuoteFailed": "报价失败"
+      "reservedQuoteFailed": "报价失败",
+      "reservedOptionsFailed": "读取平台可售规格失败"
     },
     "fields": {},
     "placeholders": {
@@ -641,21 +642,20 @@
     },
     "gpuSelect": {},
     "reserved": {
-      "declarationDesc": "只说你要什么：速度、上下文、并发。平台选配机器并给出四档包价 —— 卡片、拓扑、显存都不会出现在这里。",
+      "declarationDesc": "只说你要什么：速度、上下文、并发。平台选配机器并给出四档包价 —— 硬件细节由平台负责。",
       "speedLabel": "速度 (tok/s)",
-      "speedHint": "单流解码速度，向上取整到档位",
+      "speedHint": "平台可售的速度档位",
       "contextLabel": "上下文 (tokens)",
-      "contextHint": "端点必须能承载的上下文长度",
+      "contextHint": "该速度下可售的上下文档位",
       "concurrencyLabel": "峰值并发",
-      "concurrencyHint": "同时在线的最大请求数",
-      "quoteButton": "报价",
+      "concurrencyHint": "该速度与上下文下可售的并发档位",
       "quoteExpires": "报价有效至 {{at}}",
       "promiseLabel": "平台定价的承诺",
       "pricesTitle": "四档包价（含冷启动、上架与存储）",
       "tierColumn": "时长",
       "priceColumn": "包价",
       "stateColumn": "开通状态",
-      "pricesNote": "四档价格已包含冷启动、上架与存储；不含卡时单价。购买时按所选档位扣款，报价与账单同源。",
+      "pricesNote": "四档价格已包含冷启动、上架与存储；购买时按所选档位一次性扣款，报价与账单同源。",
       "availability": {
         "available": "可立即开通",
         "warmup_required": "需预热",
@@ -674,7 +674,10 @@
         "lower_speed": "降低速度",
         "lower_context": "缩短上下文",
         "other_version": "换用其他版本"
-      }
+      },
+      "menuLoading": "正在读取平台可售规格…",
+      "pricing": "报价中…",
+      "next": "下一步 → 部署"
     },
     "legacyPackage": "历史包"
   },

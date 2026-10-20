@@ -87,7 +87,7 @@ There is no `format` script and no formatter configured.
 - Never hand-write `?orgId=` in links/pages; never hardcode an orgId.
 - Never re-declare a state set, never duplicate envelope unwrapping, never add directory-level re-export barrels (one documented exception: `src/components/ui/list-row.tsx`).
 - Never edit `openapi.yaml`, `public/openapi.yaml`, `public/openapi.json`, `src/types/openapi.d.ts` — run `pnpm sync:openapi`; drift fails the gate.
-- File size: `max-lines: 500` (oxlint **warn**). Only recorded exception: `src/types/openapi.d.ts` (generator cannot split modules, file must stay committed).
+- File size: `max-lines: 500` (oxlint **warn**). Recorded exceptions: `src/types/openapi.d.ts` (generator cannot split modules, file must stay committed) and `mock/rows.ts` (the mock's one schema module — splitting it would fragment the row types every handler imports).
 
 **Design tokens** (`src/index.css` → `tailwind.config.js`) — enforced by `pnpm check:tokens` against a never-increasing baseline (5 categories):
 

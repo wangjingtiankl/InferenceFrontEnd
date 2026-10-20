@@ -565,13 +565,13 @@
       "noMatch": "No versions match “{{query}}”.",
       "availableOnly": "Ready versions only",
       "expert": "Expert: paste a version ID",
-      "next": "Next → Estimate"
+      "next": "Next → Declare usage"
     },
     "sizingPreview": {
       "pickFirst": "Pick a model and version to preview cost."
     },
     "deployConfig": {
-      "desc": "Name and sleep timeout — uses your estimate.",
+      "desc": "Name the endpoint — your code calls it by this name.",
       "nameLabel": "Deployment name",
       "namePlaceholder": "my-deployment",
       "nameHint": "Your code calls this name as the model",
@@ -581,7 +581,7 @@
       "durationQuarter": "1 quarter",
       "reservedHint": "One up-front charge covers the whole window (cold start, upload and storage included); the endpoint releases at expiry and weights are kept 7 days",
       "packagePrice": "Package {{price}}",
-      "quoteRequired": "Quote first, then buy — a dedicated endpoint is priced from the usage you declare.",
+      "quoteRequired": "A dedicated endpoint is priced from the usage you declare — the platform quotes it as you change the declaration.",
       "promised": "Promised spec",
       "promisedHint": "The platform fits and locks a machine for your declaration; the machine itself stays hidden."
     },
@@ -624,7 +624,8 @@
       "upstreamUnreachable": "The model link is no longer reachable — fix the repo on ModelScope or re-import it.",
       "operatorOnly": "This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.",
       "needQuote": "Quote first, then buy",
-      "reservedQuoteFailed": "Quote failed"
+      "reservedQuoteFailed": "Quote failed",
+      "reservedOptionsFailed": "Failed to read the sellable specs"
     },
     "fields": {},
     "placeholders": {
@@ -641,21 +642,20 @@
     },
     "gpuSelect": {},
     "reserved": {
-      "declarationDesc": "Say what you need: speed, context, concurrency. The platform fits the machine and returns four all-inclusive tier prices — no card, topology or VRAM appears here.",
+      "declarationDesc": "Say what you need: speed, context, concurrency. The platform fits the machine and returns four all-inclusive tier prices — the hardware details are the platform's business.",
       "speedLabel": "Speed (tok/s)",
-      "speedHint": "Single-stream decode speed, rounded up to the next rung",
+      "speedHint": "The speed rungs the platform can serve",
       "contextLabel": "Context (tokens)",
-      "contextHint": "The context length the endpoint must serve",
+      "contextHint": "The context rungs available at this speed",
       "concurrencyLabel": "Peak concurrency",
-      "concurrencyHint": "Maximum simultaneous requests",
-      "quoteButton": "Get a quote",
+      "concurrencyHint": "The concurrency rungs available at this speed and context",
       "quoteExpires": "Quote valid until {{at}}",
       "promiseLabel": "What the platform priced",
       "pricesTitle": "Four tier prices (cold start, staging and storage included)",
       "tierColumn": "Duration",
       "priceColumn": "Price",
       "stateColumn": "Availability",
-      "pricesNote": "Each price includes cold start, staging and storage; no per-card rate is shown. The tier you pick is what the purchase debits — the quote and the bill come from one number.",
+      "pricesNote": "Each price includes cold start, staging and storage. The tier you pick is what the purchase debits — the quote and the bill come from one number.",
       "availability": {
         "available": "Available now",
         "warmup_required": "Needs warm-up",
@@ -674,7 +674,10 @@
         "lower_speed": "Lower the speed",
         "lower_context": "Shorten the context",
         "other_version": "Use another version"
-      }
+      },
+      "menuLoading": "Reading the platform's sellable specs…",
+      "pricing": "Pricing…",
+      "next": "Next → Deploy"
     },
     "legacyPackage": "Legacy package"
   },

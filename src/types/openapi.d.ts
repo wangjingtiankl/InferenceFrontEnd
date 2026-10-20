@@ -2621,6 +2621,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deployments/reserved/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reserved endpoint's MENU (ADR-0052 §#51): for one model version, which (speed, context, concurrency) rungs the platform can actually back. The answer is computed by the SAME inverse the quote runs, so a rung the menu offers is a rung the quote can price — the face is not a second, looser estimator. It carries no price and no machine fact: the menu says what can be backed, the quote says what it costs. The read is live and stateless — the ladder is never stored or versioned, so a whitelist expansion lengthens the menu and changes nothing else. */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                    /** @description The model whose version is being offered. */
+                    modelId: string;
+                    /** @description The version whose rungs are being offered. Another org's version is a 404. */
+                    versionId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The menu. `sellable: false` is the 暂不可售 answer — the version has no arrangement the platform can back — and it is a 200 with an empty menu, not an error. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservedOptions"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deployments/reserved/packages": {
         parameters: {
             query?: never;
@@ -7351,6 +7397,23 @@ export interface components {
         /** @description The tier prices of an EXISTING reserved endpoint, read from its own row. */
         ReservedPriceTiers: {
             tiers: components["schemas"]["ReservedQuoteTier"][];
+        };
+        /** @description The reserved endpoint's menu (ADR-0052 §#51): the reachable (speed, context, concurrency) rungs for one model version. Every rung is a COMPLETE declaration the console can send straight to POST /api/deployments/reserved/quote, and every rung the menu offers is one the quote can price. No price and no machine fact cross this boundary. */
+        ReservedOptions: {
+            /** @description false = 暂不可售: the platform cannot back this version at any rung. */
+            sellable: boolean;
+            /** @description Reachable speed rungs, ascending. Each carries the contexts it reaches. */
+            speeds: {
+                /** @example 64 */
+                speedTps: number;
+                /** @description Reachable context rungs at THIS speed, ascending. */
+                contexts: {
+                    /** @example 8192 */
+                    contextLength: number;
+                    /** @description Reachable peak-concurrency rungs at THIS (speed, context), ascending. */
+                    peakConcurrency: number[];
+                }[];
+            }[];
         };
         /** @description The published reserved-endpoint price list (ADR-0041 Track B), priced by the purchase path's own function — a quoted package is exactly what POST /api/deployments/reserved debits. CNY figures only: no source cost, no sale rate, no markup. */
         ReservedPackages: {

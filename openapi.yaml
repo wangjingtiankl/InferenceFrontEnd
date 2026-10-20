@@ -408,6 +408,41 @@ components:
           maxItems: 4
           items: { $ref: "#/components/schemas/ReservedQuoteTier" }
 
+    ReservedOptions:
+      type: object
+      required: [sellable, speeds]
+      description: >-
+        The reserved endpoint's menu (ADR-0052 §#51): the reachable
+        (speed, context, concurrency) rungs for one model version. Every
+        rung is a COMPLETE declaration the console can send straight to
+        POST /api/deployments/reserved/quote, and every rung the menu offers
+        is one the quote can price. No price and no machine fact cross this
+        boundary.
+      properties:
+        sellable:
+          type: boolean
+          description: "false = 暂不可售: the platform cannot back this version at any rung."
+        speeds:
+          type: array
+          description: "Reachable speed rungs, ascending. Each carries the contexts it reaches."
+          items:
+            type: object
+            required: [speedTps, contexts]
+            properties:
+              speedTps: { type: integer, minimum: 8, maximum: 4096, example: 64 }
+              contexts:
+                type: array
+                description: "Reachable context rungs at THIS speed, ascending."
+                items:
+                  type: object
+                  required: [contextLength, peakConcurrency]
+                  properties:
+                    contextLength: { type: integer, minimum: 1024, maximum: 262144, example: 8192 }
+                    peakConcurrency:
+                      type: array
+                      description: "Reachable peak-concurrency rungs at THIS (speed, context), ascending."
+                      items: { type: integer, minimum: 1, maximum: 64 }
+
     ReservedPackages:
       type: object
       required: [gpuCount, packages]
@@ -1690,6 +1725,34 @@ paths:
             unsellability is a verdict, not a transport failure.
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedQuoteResponse" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/deployments/reserved/options:
+    get:
+      tags: [Deployments]
+      summary: >-
+        The reserved endpoint's MENU (ADR-0052 §#51): for one model version,
+        which (speed, context, concurrency) rungs the platform can actually
+        back. The answer is computed by the SAME inverse the quote runs, so
+        a rung the menu offers is a rung the quote can price — the face is
+        not a second, looser estimator. It carries no price and no machine
+        fact: the menu says what can be backed, the quote says what it
+        costs. The read is live and stateless — the ladder is never stored or
+        versioned, so a whitelist expansion lengthens the menu and changes
+        nothing else.
+      parameters:
+        - { $ref: "#/components/parameters/OrgIdQuery" }
+        - { name: modelId, in: query, required: true, schema: { type: string }, description: "The model whose version is being offered." }
+        - { name: versionId, in: query, required: true, schema: { type: string }, description: "The version whose rungs are being offered. Another org's version is a 404." }
+      responses:
+        "200":
+          description: >-
+            The menu. `sellable: false` is the 暂不可售 answer — the version
+            has no arrangement the platform can back — and it is a 200 with
+            an empty menu, not an error.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReservedOptions" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /api/deployments/reserved/packages:

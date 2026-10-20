@@ -1,23 +1,31 @@
 import { Button } from '@/components/ui/button'
-import { Input, Label } from '@/components/ui/input'
+import { Label, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ListError } from '@/components/ui/list-row'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
+import { menuConcurrency, menuContexts, menuSpeeds } from '@/lib/reservedMenu'
 import type { DeployWizard } from './useDeployWizard'
 
 /**
- * Step 3 for the RESERVED path (ADR-0052 decision 1).
+ * Step 3 for the RESERVED path (ADR-0052 decision 1, §#51).
  *
- * The buyer declares FOUR USAGE NUMBERS and nothing else. There is no card
+ * The buyer declares THREE USAGE NUMBERS and nothing else. There is no card
  * picker, no card count, no topology, no VRAM — the machine is invisible
- * here by construction, and the platform answers with the four all-inclusive
- * tiers it will sell.
+ * here by construction, and the platform answers with the four
+ * all-inclusive tiers it will sell.
  *
- * The ladders are powers of two, so a declaration is raised to the next rung:
- * the quote's `echo` carries the NORMALIZED numbers the platform priced, and
- * those are what this panel shows. What is displayed is what is promised.
+ * The three lists come from the PLATFORM: the menu (ADR-0052 §#51) is
+ * solved by the same inverse the quote runs, so a rung this panel offers is
+ * a rung the quote can price. The menu is a MATRIX, not three lists — the
+ * concurrency a version can carry depends on the speed and on the context,
+ * so each list narrows the next one.
+ *
+ * The quote is LIVE: it re-solves on every change of the declaration (§#51),
+ * so this panel never asks for a price and never holds a stale one. The
+ * promise shown is the quote's ECHO — the ladder-normalized rungs the
+ * platform priced, which are what the tenant is promised.
  *
  * A refusal is not a dead end. The platform names the reason and offers the
  * counterfactuals that would sell; adopting one REPLACES the whole
@@ -34,11 +42,14 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
     setReservedContextLength,
     reservedConcurrency,
     setReservedConcurrency,
+    reservedMenu,
+    reservedMenuLoading,
+    reservedMenuError,
     reservedSellable,
     reservedRefusal,
     reservedQuoteErr,
     reservedQuoteLoading,
-    handleReservedQuote,
+    handleReservedContinue,
     adoptAlternative,
     canShowStep3,
   } = w
@@ -47,53 +58,78 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
     return <p className="text-xs text-enterprise-subtle">{t('deployments.sizingPreview.pickFirst')}</p>
   }
 
+  const speeds = reservedMenu ? menuSpeeds(reservedMenu) : []
+  const contexts = reservedMenu ? menuContexts(reservedMenu, reservedSpeedTps) : []
+  const concurrencies = reservedMenu ? menuConcurrency(reservedMenu, reservedSpeedTps, reservedContextLength) : []
+  const noRungs = speeds.length === 0
+
   return (
     <div className="space-y-4">
       <p className="text-sm leading-6 text-enterprise-muted">{t('deployments.reserved.declarationDesc')}</p>
 
+      {reservedMenuError ? <ListError message={reservedMenuError} /> : null}
+      {reservedMenuLoading ? (
+        <p className="text-xs text-enterprise-muted">{t('deployments.reserved.menuLoading')}</p>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="res-speed">{t('deployments.reserved.speedLabel')}</Label>
-          <Input
+          <Select
             id="res-speed"
-            type="number"
-            min={8}
-            max={4096}
             value={String(reservedSpeedTps)}
-            onChange={(e) => setReservedSpeedTps(Number(e.target.value) || 0)}
-          />
+            disabled={noRungs}
+            onChange={(e) => setReservedSpeedTps(Number(e.target.value))}
+          >
+            {speeds.map((speed) => (
+              <option key={speed} value={speed}>
+                {speed} tok/s
+              </option>
+            ))}
+          </Select>
           <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.speedHint')}</span>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="res-context">{t('deployments.reserved.contextLabel')}</Label>
-          <Input
+          <Select
             id="res-context"
-            type="number"
-            min={1024}
-            max={262144}
             value={String(reservedContextLength)}
-            onChange={(e) => setReservedContextLength(Number(e.target.value) || 0)}
-          />
+            disabled={noRungs}
+            onChange={(e) => setReservedContextLength(Number(e.target.value))}
+          >
+            {contexts.map((context) => (
+              <option key={context} value={context}>
+                {context}
+              </option>
+            ))}
+          </Select>
           <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.contextHint')}</span>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="res-concurrency">{t('deployments.reserved.concurrencyLabel')}</Label>
-          <Input
+          <Select
             id="res-concurrency"
-            type="number"
-            min={1}
-            max={64}
             value={String(reservedConcurrency)}
-            onChange={(e) => setReservedConcurrency(Number(e.target.value) || 0)}
-          />
+            disabled={noRungs}
+            onChange={(e) => setReservedConcurrency(Number(e.target.value))}
+          >
+            {concurrencies.map((concurrency) => (
+              <option key={concurrency} value={concurrency}>
+                {concurrency}×
+              </option>
+            ))}
+          </Select>
           <span className="block text-xs leading-4 text-enterprise-muted">{t('deployments.reserved.concurrencyHint')}</span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={() => void handleReservedQuote()} loading={reservedQuoteLoading}>
-          {t('deployments.reserved.quoteButton')}
+        <Button size="sm" onClick={handleReservedContinue} disabled={!reservedSellable}>
+          {t('deployments.reserved.next')}
         </Button>
+        {reservedQuoteLoading ? (
+          <span className="text-xs text-enterprise-muted">{t('deployments.reserved.pricing')}</span>
+        ) : null}
         {reservedSellable ? (
           <span className="text-xs text-enterprise-muted">
             {t('deployments.reserved.quoteExpires', {
@@ -145,7 +181,7 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
                         variant="outline"
                         className="h-auto min-h-8 flex-wrap justify-start gap-x-2 py-1.5 text-left"
                         loading={reservedQuoteLoading}
-                        onClick={() => void adoptAlternative(alternative)}
+                        onClick={() => adoptAlternative(alternative)}
                       >
                         <span>{t(`deployments.reserved.alternative.${alternative.kind}`)}</span>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">

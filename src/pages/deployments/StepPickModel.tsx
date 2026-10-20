@@ -17,7 +17,6 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
     modelId,
     setModelId,
     setVersionId,
-    invalidateReservedQuote,
     modelsQ,
     models,
     selectedModel,
@@ -98,8 +97,8 @@ export function StepPickModel({ w }: { w: DeployWizard }) {
       <details className="rounded-none border border-enterprise-border bg-enterprise-bg px-3 py-2">
         <summary className="cursor-pointer list-none text-xs text-enterprise-muted hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">{t('deployments.pickModel.expert')}</summary>
         <div className="mt-3 flex gap-2">
-          <Input value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); invalidateReservedQuote(); if (e.target.value) setStep(2); else setStep(1); }} placeholder={t('deployments.placeholders.selectOrPaste')} className="flex-1 font-mono text-xs" aria-label={t('deployments.aria.expertModelId')} />
-          <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); invalidateReservedQuote(); if (e.target.value) setStep(2); else setStep(1); }} className="w-36 shrink-0 font-mono text-xs" aria-label={t('deployments.aria.selectModel')}>
+          <Input value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); if (e.target.value) setStep(2); else setStep(1); }} placeholder={t('deployments.placeholders.selectOrPaste')} className="flex-1 font-mono text-xs" aria-label={t('deployments.aria.expertModelId')} />
+          <Select value={modelId} onChange={(e) => { setModelId(e.target.value); setVersionId(''); if (e.target.value) setStep(2); else setStep(1); }} className="w-36 shrink-0 font-mono text-xs" aria-label={t('deployments.aria.selectModel')}>
             <option value="">{modelsQ.isLoading ? t('common.loading') : t('deployments.sizing.selectPlaceholder')}</option>
             {models.map((m) => {
               const mr = m as unknown as Record<string, unknown>

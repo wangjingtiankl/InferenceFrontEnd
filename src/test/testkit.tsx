@@ -35,6 +35,21 @@ export async function flush() {
   }
 }
 
+// Flush one MACROTASK tick inside act. TanStack's fetch → resolve → notify
+// chain ends in a scheduled task, and React commits the resulting update on
+// the next tick — so a query that starts AFTER the first render (a key that
+// changes, a disabled query that becomes enabled) only reaches the component
+// after a macrotask, not after the microtask rounds `flush()` does.
+export async function flushTask() {
+  for (let i = 0; i < 3; i++) {
+    await act(async () => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      setTimeout(resolve, 0)
+      await promise
+    })
+  }
+}
+
 export function makeQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }

@@ -1,6 +1,9 @@
 // GPU catalog/capacity + deployment lifecycle — tenant-side create/list/patch/
-// delete, timeline, and the reserved (Track B prepaid) routes (which live in
-// ./reserved.ts, ADR-0052 ticket #47).
+// delete, timeline, and the reserved (Track B prepaid) routes. The reserved
+// domain is split by surface, mirroring the backend (ADR-0052 ticket #47):
+// ./reserved.ts (the buy path), ./reservedOptions.ts (the menu read face),
+// ./reservedRenew.ts (the renewal), ./reservedPackages.ts (the BILLING price
+// table) — all four on the shared basis in ./reservedBasis.ts.
 //
 // The deployment entity is a purchase PROMISE (`declaredSpec` +
 // `reservedDuration`), never a machine: the row keeps the machine facts as
@@ -12,6 +15,9 @@ import { newId, isoNow } from '../../db'
 import type { DeploymentRow } from '../../rows'
 import { setDeploymentState } from '../../machines'
 import { bodyObject, clampLimit, hashInt, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
+import { registryReservedOptionsRoutes } from './reservedOptions'
+import { registryReservedPackagesRoutes } from './reservedPackages'
+import { registryReservedRenewRoutes } from './reservedRenew'
 import { registryReservedRoutes } from './reserved'
 
 export const registryDeploymentRoutes: Route[] = [
@@ -177,7 +183,10 @@ export const registryDeploymentRoutes: Route[] = [
   // Spread BEFORE the `/deployments/:deploymentId` routes: the router takes
   // the FIRST match, so the static reserved paths must win over the
   // parameterised one.
+  ...registryReservedOptionsRoutes,
   ...registryReservedRoutes,
+  ...registryReservedRenewRoutes,
+  ...registryReservedPackagesRoutes,
   {
     method: 'GET',
     pattern: '/deployments/:deploymentId',

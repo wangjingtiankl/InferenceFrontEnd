@@ -106,6 +106,37 @@ export type ReservedUnsellableQuote = {
 /** POST /deployments/reserved/quote — always 200, discriminated on `sellable`. */
 export type ReservedQuote = ReservedSellableQuote | ReservedUnsellableQuote
 
+/** The concurrency rungs reachable at one (speed, context) pair. */
+export type ReservedMenuContext = {
+  /** The context rung, in tokens. */
+  contextLength: number
+  /** Reachable peak-concurrency rungs, ascending. */
+  peakConcurrency: number[]
+}
+
+/** One reachable speed and the contexts it reaches. */
+export type ReservedMenuSpeed = {
+  /** Speed rung, in tokens/s. */
+  speedTps: number
+  /** Reachable context rungs at this speed, ascending. */
+  contexts: ReservedMenuContext[]
+}
+
+/**
+ * GET /deployments/reserved/options — the MENU: what the platform can
+ * actually back for one model version (ADR-0052 §#51).
+ *
+ * The menu is computed by the SAME inverse the quote runs, so a rung it
+ * offers is a rung the quote can price — the console may offer it directly.
+ * It carries no price and no machine: the menu says what can be backed, the
+ * quote says what it costs. `sellable: false` is 暂不可售 — an empty menu, not
+ * an error.
+ */
+export type ReservedMenu = {
+  sellable: boolean
+  speeds: ReservedMenuSpeed[]
+}
+
 /** GET /deployments/:id/reserved-price — the tier table of a bought endpoint. */
 export type ReservedPriceTable = {
   tiers: ReservedTier[]
@@ -146,6 +177,22 @@ export function quoteReservedEndpoint(
     method: 'POST',
     orgId,
     body: JSON.stringify(input),
+  })
+}
+
+/** GET /deployments/reserved/options — the menu for one model version.
+ *
+ *  The read is org-scoped and the version must belong to the org (another
+ *  org's version is a 404). The ladder is never stored server-side: the
+ *  console refetches when the model version changes, and the platform
+ *  recomputes it from the current evidence. */
+export function fetchReservedOptions(
+  orgId: string,
+  input: { modelId: string; versionId: string },
+): Promise<ReservedMenu> {
+  return apiFetch<ReservedMenu>('/deployments/reserved/options', {
+    orgId,
+    params: { modelId: input.modelId, versionId: input.versionId },
   })
 }
 

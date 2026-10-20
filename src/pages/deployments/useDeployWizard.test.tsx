@@ -8,6 +8,11 @@
 // a handle and no machine field, and a declaration change invalidates the
 // quote so a stale handle can never be bought.
 //
+// ADR-0052 §#51: the MENU is the source of the rungs — the console draws
+// its three lists from it and snaps the declaration onto them — and the
+// quote is LIVE: it re-solves on every change of the declaration, so the
+// console never asks for a price and never holds a stale one.
+//
 // 付款即启动 (map #50 / #48): the purchase STARTS the endpoint. The wizard
 // issues exactly one request — there is no second PATCH {action:'start'}.
 //
@@ -21,10 +26,10 @@ import { act } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush } from '@/test/testkit'
+import { renderHook, makeQueryClient, seedOrg, resetOrg, ORG, flush, flushTask } from '@/test/testkit'
 import { useDeployWizard } from './useDeployWizard'
 import { startDeployment } from '@/lib/resources/deployments'
-import { purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
+import { fetchReservedOptions, purchaseReservedDeployment, quoteReservedEndpoint } from '@/lib/resources/reservedEndpoints'
 import { ApiError } from '@/lib/api'
 import type * as modelsModule from '@/lib/resources/models'
 import type * as deploymentsModule from '@/lib/resources/deployments'
@@ -47,7 +52,7 @@ vi.mock('@/lib/resources/deployments', async (importOriginal) => {
 })
 vi.mock('@/lib/resources/reservedEndpoints', async (importOriginal) => {
   const actual = await importOriginal<typeof reservedModule>()
-  return { ...actual, purchaseReservedDeployment: vi.fn(), quoteReservedEndpoint: vi.fn() }
+  return { ...actual, purchaseReservedDeployment: vi.fn(), quoteReservedEndpoint: vi.fn(), fetchReservedOptions: vi.fn() }
 })
 
 async function setup(entry = '/deployments') {
@@ -63,6 +68,25 @@ async function setup(entry = '/deployments') {
   await flush()
   return hook
 }
+
+/** The MENU (ADR-0052 §#51) — what the platform can back for this model
+ *  version. It is a MATRIX: the concurrency depends on the speed AND on the
+ *  context, so the console must narrow the lists as the buyer moves. */
+const MENU = {
+  sellable: true,
+  speeds: [
+    { speedTps: 32, contexts: [{ contextLength: 4096, peakConcurrency: [2, 4] }] },
+    { speedTps: 64, contexts: [{ contextLength: 8192, peakConcurrency: [4, 8] }] },
+    {
+      speedTps: 128,
+      contexts: [
+        { contextLength: 8192, peakConcurrency: [8, 16] },
+        { contextLength: 16384, peakConcurrency: [16] },
+      ],
+    },
+    { speedTps: 256, contexts: [{ contextLength: 16384, peakConcurrency: [16, 32] }] },
+  ],
+} as const
 
 /** A sellable quote: the handle, the promise the platform priced (`echo` —
  *  the ladder-normalized rungs) and the four tiers. No machine fact appears —
@@ -89,7 +113,7 @@ const REFUSAL = {
   alternatives: [
     {
       kind: 'lower_speed',
-      params: { modelId: 'm1', versionId: 'v1', speedTps: 64, contextLength: 8192, peakConcurrency: 8 },
+      params: { modelId: 'm1', versionId: 'v1', speedTps: 32, contextLength: 4096, peakConcurrency: 4 },
     },
   ],
 } as const
@@ -103,8 +127,12 @@ async function reachReservedStep4(entry = '/deployments') {
     hook.result.current.handleModelSelect('m1')
     hook.result.current.handleVersionSelect('v1')
   })
-  await act(async () => {
-    await hook.result.current.handleReservedQuote()
+  // The quote is LIVE (§#51): the menu lands, the declaration snaps onto it
+  // and the quote re-solves without the buyer pressing anything.
+  await flush()
+  await flushTask()
+  act(() => {
+    hook.result.current.handleReservedContinue()
   })
   return hook
 }
@@ -118,9 +146,8 @@ async function reachRefusal(entry = '/deployments') {
     hook.result.current.handleModelSelect('m1')
     hook.result.current.handleVersionSelect('v1')
   })
-  await act(async () => {
-    await hook.result.current.handleReservedQuote()
-  })
+  await flush()
+  await flushTask()
   return hook
 }
 
@@ -130,6 +157,7 @@ describe('useDeployWizard', () => {
     localStorage.clear()
     resetOrg()
     seedOrg()
+    vi.mocked(fetchReservedOptions).mockResolvedValue(MENU as never)
   })
 
   it('seeds step from searchParams: both ids → 3, model only → 2, none → 1', async () => {
@@ -214,7 +242,7 @@ describe('useDeployWizard', () => {
     expect(body).toEqual({ handle: QUOTE.handle, duration: 'week', name: 'my-endpoint', projectId: 'proj-1' })
   })
 
-  it('the reserved quote asks for the four usage numbers and nothing machine-facing', async () => {
+  it('the reserved quote asks for the three usage numbers and nothing machine-facing', async () => {
     const { result } = await setup()
     act(() => {
       result.current.handleModelSelect('m1')
@@ -223,18 +251,21 @@ describe('useDeployWizard', () => {
       result.current.setReservedContextLength(16_384)
       result.current.setReservedConcurrency(16)
     })
-    await act(async () => {
-      await result.current.handleReservedQuote()
-    })
+    await flush()
+    await flushTask()
 
-    expect(quoteReservedEndpoint).toHaveBeenCalledWith(ORG.id, {
+    // The quote is LIVE (§#51): it re-solves on every change, so the LAST
+    // call is the declaration the console ended on.
+    const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
+    expect(last[0]).toBe(ORG.id)
+    expect(last[1]).toEqual({
       modelId: 'm1',
       versionId: 'v1',
       speedTps: 128,
       contextLength: 16_384,
       peakConcurrency: 16,
     })
-    const body = vi.mocked(quoteReservedEndpoint).mock.calls[0]![1] as Record<string, unknown>
+    const body = last[1] as Record<string, unknown>
     expect(body).not.toHaveProperty('gpuType')
     expect(body).not.toHaveProperty('gpuCount')
     expect(body).not.toHaveProperty('plan')
@@ -242,7 +273,62 @@ describe('useDeployWizard', () => {
     // the buyer never names it.
     expect(body).not.toHaveProperty('quantization')
     expect(result.current.reservedSellable?.handle).toBe(QUOTE.handle)
-    expect(result.current.step).toBe(4)
+    // The live quote never moves the buyer on its own: the purchase step
+    // opens when the buyer asks for it.
+    expect(result.current.step).toBe(3)
+    expect(result.current.canShowStep4).toBe(true)
+  })
+
+  it('the menu is the source of the rungs — the declaration snaps onto them', async () => {
+    const { result } = await setup()
+    act(() => {
+      result.current.handleModelSelect('m1')
+      result.current.handleVersionSelect('v1')
+    })
+    await flush()
+    await flushTask()
+
+    // The default declaration (64 tok/s · 8192 ctx · 8×) is a rung the menu
+    // publishes, so it is priced as it stands.
+    expect(result.current.reservedSpeedTps).toBe(64)
+    expect(result.current.reservedContextLength).toBe(8192)
+    expect(result.current.reservedConcurrency).toBe(8)
+
+    // A rung the menu does NOT publish is snapped onto the one it does:
+    // 32768 ctx is not offered at 64 tok/s — 8192 is.
+    act(() => {
+      result.current.setReservedContextLength(32_768)
+    })
+    await flush()
+    expect(result.current.reservedContextLength).toBe(8192)
+    // The concurrency follows the context it was priced with.
+    expect(result.current.reservedConcurrency).toBe(8)
+    const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
+    expect(last[1]).toMatchObject({ speedTps: 64, contextLength: 8192, peakConcurrency: 8 })
+  })
+
+  it('the quote re-solves on every change of the declaration (§#51)', async () => {
+    const { result } = await setup()
+    act(() => {
+      result.current.handleModelSelect('m1')
+      result.current.handleVersionSelect('v1')
+    })
+    await flush()
+    const before = vi.mocked(quoteReservedEndpoint).mock.calls.length
+    expect(before).toBeGreaterThan(0)
+
+    act(() => {
+      result.current.setReservedSpeedTps(256)
+    })
+    await flush()
+    await flushTask()
+
+    // A second quote was solved — the console never asks for a price, the
+    // price follows the declaration.
+    expect(vi.mocked(quoteReservedEndpoint).mock.calls.length).toBe(before + 1)
+    const last = vi.mocked(quoteReservedEndpoint).mock.calls.at(-1)!
+    // 256 tok/s publishes 16384 ctx and 16 concurrent streams.
+    expect(last[1]).toMatchObject({ speedTps: 256, contextLength: 16_384, peakConcurrency: 16 })
   })
 
   it("the quote's echo is the promise the wizard carries — the platform's normalized rungs", async () => {
@@ -266,16 +352,18 @@ describe('useDeployWizard', () => {
     const { result } = await reachRefusal()
     vi.mocked(quoteReservedEndpoint).mockClear()
 
-    await act(async () => {
-      await result.current.adoptAlternative(REFUSAL.alternatives[0])
+    act(() => {
+      result.current.adoptAlternative(REFUSAL.alternatives[0])
     })
+    await flush()
+    await flushTask()
 
     expect(quoteReservedEndpoint).toHaveBeenCalledWith(ORG.id, REFUSAL.alternatives[0].params)
     // The declaration now IS the alternative's — a counterfactual replaces it
     // wholesale, it is not a client-side tweak of the typed numbers.
-    expect(result.current.reservedSpeedTps).toBe(64)
-    expect(result.current.reservedContextLength).toBe(8192)
-    expect(result.current.reservedConcurrency).toBe(8)
+    expect(result.current.reservedSpeedTps).toBe(32)
+    expect(result.current.reservedContextLength).toBe(4096)
+    expect(result.current.reservedConcurrency).toBe(4)
   })
 
   it('changing the declaration invalidates the quote — a stale handle can never be bought', async () => {

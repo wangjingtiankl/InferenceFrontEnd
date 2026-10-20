@@ -18,9 +18,8 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { deploymentsKeys } from '@/lib/resources/deployments'
 import {
   purchaseReservedDeployment,
-  type ReservedAlternative,
 } from '@/lib/resources/reservedEndpoints'
-import { useReservedQuote } from './useReservedQuote'
+import { useReservedPath } from './useReservedPath'
 import { fetchModels, fetchModelVersions, modelsKeys } from '@/lib/resources/models'
 import { useToast } from '@/components/ui/toast'
 import { motionSafeScrollBehavior } from '@/lib/motion'
@@ -77,10 +76,10 @@ export function useDeployWizard() {
     else if (qm) setStep((s) => (s < 2 ? 2 : s))
   }, [searchParams])
 
-  // The RESERVED path lives in its own hook (ADR-0052): the declaration, the
-  // quote and the counterfactuals are one concern, and the wizard keeps the
-  // step machine.
-  const reserved = useReservedQuote({
+  // The RESERVED path lives in its own hook (ADR-0052): the menu, the
+  // declaration, the quote and the counterfactuals are one concern, and the
+  // wizard keeps the step machine.
+  const reserved = useReservedPath({
     orgId: activeOrgId,
     modelId,
     versionId,
@@ -97,12 +96,14 @@ export function useDeployWizard() {
     setReservedContextLength,
     reservedConcurrency,
     setReservedConcurrency,
+    reservedMenu,
+    reservedMenuLoading,
+    reservedMenuError,
     reservedQuote,
     reservedSellable,
     reservedRefusal,
     reservedQuoteErr,
     reservedQuoteLoading,
-    invalidateReservedQuote,
   } = reserved
 
   const modelsQ = useOrgQuery(modelsKeys.list, (orgId) => fetchModels(orgId))
@@ -140,28 +141,15 @@ export function useDeployWizard() {
   const canShowStep4 = !!reservedSellable
 
   /**
-   * ADR-0052 decision 1: declare usage, get the four tiers. The quote is
-   * requested by the reserved hook; the wizard only reacts to the answer —
-   * a SELLABLE quote opens the purchase step, a refusal keeps the buyer on
+   * ADR-0052 §#51: the quote is LIVE — it re-solves on every change of the
+   * declaration, so this button prices nothing. It moves the buyer to the
+   * step that shows the four windows and takes the name, and it is only
+   * reachable with a SELLABLE quote in hand: a refusal keeps the buyer on
    * the declaration step (there is nothing to buy yet, and the
    * counterfactuals that would sell live there).
    */
-  async function handleReservedQuote() {
-    const quote = await reserved.requestReservedQuote()
-    if (!quote?.sellable) return
-    setStep(4)
-    setTimeout(() => {
-      document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
-    }, 80)
-  }
-
-  /**
-   * Adopt a counterfactual (ADR-0052): the alternative's params REPLACE the
-   * whole declaration and the quote is re-solved against them.
-   */
-  async function adoptAlternative(alternative: ReservedAlternative) {
-    const quote = await reserved.adoptAlternative(alternative)
-    if (!quote?.sellable) return
+  function handleReservedContinue() {
+    if (!reservedSellable) return
     setStep(4)
     setTimeout(() => {
       document.getElementById('deploy-step-4')?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: 'center' })
@@ -214,15 +202,14 @@ export function useDeployWizard() {
     setVersionId('')
     setVersionFilter('')
     // A quote names one model AND one version. Changing either makes the
-    // handle stale, so it goes with the declaration.
-    invalidateReservedQuote()
+    // handle stale, so it goes with the declaration — the reserved hook
+    // drops a quote that was priced for another declaration.
     if (id) setStep(2)
     else setStep(1)
   }
 
   function handleVersionSelect(id: string) {
     setVersionId(id)
-    invalidateReservedQuote()
     if (id) setStep(3)
   }
 
@@ -245,12 +232,14 @@ export function useDeployWizard() {
     setReservedContextLength,
     reservedConcurrency,
     setReservedConcurrency,
+    reservedMenu,
+    reservedMenuLoading,
+    reservedMenuError,
     reservedQuote,
     reservedSellable,
     reservedRefusal,
     reservedQuoteErr,
     reservedQuoteLoading,
-    invalidateReservedQuote,
     projectId,
     setProjectId,
     deployErr,
@@ -269,8 +258,8 @@ export function useDeployWizard() {
     canShowStep3,
     canShowStep4,
     create,
-    handleReservedQuote,
-    adoptAlternative,
+    handleReservedContinue,
+    adoptAlternative: reserved.adoptAlternative,
     handleModelSelect,
     handleVersionSelect,
   }
