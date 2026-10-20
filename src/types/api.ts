@@ -127,8 +127,33 @@ export type InferenceBillingLinesPage = Omit<Required<GenInferenceLinesPage>, 'l
 
 // GET /billing/eval/charges — one priced line item per settled eval run
 // (backlog 14-S3). Totals only on the wire — never a per-unit rate, source
-// cost, or provider identity.
+// cost, or provider identity. `id` is NULL for a run that FAILED after some of
+// its legs had already drawn: what it paid is a ledger accrual, not a line
+// item (#62).
 export type EvalRunCharge = components['schemas']['EvalRunCharge']
+
+// A purchasable resolution tier as the tenant reads it — the CLAIM and the
+// sample it needs, never the card, the cap, the fan-out or the rate they are
+// priced from (#58).
+export type EvalTierView = components['schemas']['EvalTierView']
+
+// The locked price of one run as the tenant reads it: what it costs and what
+// it buys (#58). The price's BASIS — card, formation, cap, rate — is the
+// platform's own record and does not travel.
+//
+// Hand-refined: the generated schema drops `nullable` on a `$ref` (the
+// generator cannot see the sibling keyword), so `tier`'s nullability — a quote
+// stored before the claim was frozen beside the price — is restored by hand.
+type GenEvalQuote = components['schemas']['EvalQuote']
+export type EvalQuoteView = Omit<GenEvalQuote, 'tier'> & { tier: EvalTierView | null }
+
+// One leg that was charged, and what it cost (#62). The money left the wallet,
+// so the receipt names which legs paid for it.
+export type EvalSettledLeg = components['schemas']['EvalSettledLeg']
+
+// The org's eval totals over the window — the money and the counts, never the
+// card-seconds behind them (#58).
+export type EvalUsage = components['schemas']['EvalUsage']
 
 export type DeploymentPlan = components['schemas']['DeploymentPlan']
 
@@ -157,14 +182,15 @@ export type EvalScorerConfig =
       rubric: string
     }
 
-// Hand-refined: generated EvalLegSummary marks every field optional — the eval
-// pages do arithmetic on avgScore/passRate (Eval.tsx, EvalDetail.tsx). The
-// gpuCount/readyAtMs/provisionSeconds/loadSeconds quartet stays optional: a
-// metered leg may report no formation and no window (ADR-0050 applying
-// ADR-0036 2.4), and Required<> over it would promise timings that are absent.
-type GenEvalLegSummary = components['schemas']['EvalLegSummary']
-type EvalSummaryArithmetic = 'leg' | 'versionId' | 'gpuType' | 'gpuSeconds' | 'costCny' | 'avgScore' | 'passRate' | 'passedCount' | 'totalCount'
-export type EvalLegSummary = Omit<GenEvalLegSummary, EvalSummaryArithmetic> & Required<Pick<GenEvalLegSummary, EvalSummaryArithmetic>>
+// One leg's result as the tenant reads it: what it scored and what it was
+// charged (#58). The card, the card-seconds and the leg's own bring-up timings
+// are the platform's internal record — the leg's money is the only cost on the
+// wire.
+//
+// The leg's own CHARGE is nullable on purpose (#61): a run that bought a
+// resolution tier is charged once, at the run level, so its legs carry no fee
+// of their own — a per-leg number beside it could disagree with what was paid.
+export type EvalLegSummary = components['schemas']['EvalLegSummary']
 
 // Hand-refined: the generated EvalReport inlines these all-optional — report
 // rendering (EvalDetail) dereferences them unconditionally. `truncated` stays
@@ -193,6 +219,11 @@ export type EvalReport = Omit<GenEvalReport, 'candidate' | 'base' | 'scorer'> & 
 // Hand-written: embeds the refined EvalScorerConfig union (run.scorer.type
 // narrowing is used in EvalDetail) and required `| null` summary fields the
 // generated schema only has as optional.
+//
+// The tenant's run is a PROMISE and a PRICE, not a set of machine facts (#58):
+// the card it ran on does not travel. `chargedCny` is the ONE fee slot — what
+// was actually paid (#61) — NULL while the run is queued or running, because
+// nothing has been charged for it yet.
 export type EvalRun = {
   id: string
   orgId: string
@@ -203,12 +234,19 @@ export type EvalRun = {
   datasetId: string
   state: EvalRunState
   scorer: EvalScorerConfig
-  gpuType: string
   examplesCount: number
   candidateSummary: EvalLegSummary | null
   baseSummary: EvalLegSummary | null
   reportUri: string | null
   error: string | null
+  /** The client project the run is attributable to; null = unattributed. */
+  projectId: string | null
+  /** The resolution tier bought, or null for a measured-billing run. */
+  resolutionTierId: string | null
+  /** The locked price as the tenant reads it — the amount and the claim, never the basis. */
+  quote: EvalQuoteView | null
+  /** What the customer was charged (CNY); null until the money is charged. */
+  chargedCny: number | null
   createdAt: string
   updatedAt: string
 }

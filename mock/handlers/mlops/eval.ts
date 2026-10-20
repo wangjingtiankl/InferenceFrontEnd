@@ -3,19 +3,92 @@
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
-import type { EvalRunRow, EvalScorerRow } from '../../rows'
+import type { EvalLegSummaryRow, EvalRunRow, EvalScorerRow } from '../../rows'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 // Eval cap — backend eval.maxExamples default (frontend-contract.md §7.6)
 const EVAL_MAX_EXAMPLES = 200
 
-// Wire shape mirrors src/modules/eval/service.ts EvalRun (report lives on the
-// GET response, not the run row — the real backend stores it behind reportUri).
-function evalRunToWire(r: EvalRunRow): Omit<EvalRunRow, 'report' | 'stateChangedAt'> {
-  const { report: _report, stateChangedAt: _stateChangedAt, ...wire } = r
-  void _report
-  void _stateChangedAt
-  return wire
+// The tenant's view of one leg: what it scored and what it was charged (#58).
+// The card, the card-seconds and the formation stay in the mock's own record.
+function legSummaryToWire(s: EvalLegSummaryRow | null) {
+  if (!s) return null
+  return {
+    leg: s.leg,
+    versionId: s.versionId,
+    avgScore: s.avgScore,
+    passRate: s.passRate,
+    passedCount: s.passedCount,
+    totalCount: s.totalCount,
+    chargedCny: s.chargedCny,
+  }
+}
+
+// Wire shape mirrors src/modules/eval/service/tenant-view.ts EvalRun (the
+// report lives on the GET response, not the run row — the real backend stores
+// it behind reportUri). The run is a PROMISE and a PRICE: the card it ran on
+// is the platform's business and does not travel (#58).
+function evalRunToWire(r: EvalRunRow) {
+  return {
+    id: r.id,
+    orgId: r.orgId,
+    candidateVersionId: r.candidateVersionId,
+    baseVersionId: r.baseVersionId,
+    mode: r.mode,
+    datasetId: r.datasetId,
+    state: r.state,
+    scorer: r.scorer,
+    examplesCount: r.examplesCount,
+    candidateSummary: legSummaryToWire(r.candidateSummary),
+    baseSummary: legSummaryToWire(r.baseSummary),
+    reportUri: r.reportUri,
+    error: r.error,
+    projectId: r.projectId ?? null,
+    resolutionTierId: null,
+    quote: null,
+    chargedCny: r.chargedCny,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  }
+}
+
+// The legs a run was charged for, and what each cost (#62). A run whose price
+// was locked for the whole run (a tier) has none — the mock sells no tiers,
+// so every run here is leg-billed.
+function settledLegsOf(r: EvalRunRow) {
+  return [
+    ...(r.candidateSummary?.chargedCny ? [{ leg: 'candidate' as const, chargedCny: r.candidateSummary.chargedCny }] : []),
+    ...(r.baseSummary?.chargedCny ? [{ leg: 'base' as const, chargedCny: r.baseSummary.chargedCny }] : []),
+  ]
+}
+
+// The tenant's view of a stored report: what was scored and what the legs
+// cost (#58). The card the legs ran on does not travel.
+function evalReportToWire(r: EvalRunRow) {
+  const report = r.report
+  if (!report) return null
+  return {
+    runId: report.runId,
+    datasetId: report.datasetId,
+    scorer: report.scorer,
+    mode: report.mode,
+    candidate: {
+      versionId: report.candidate.versionId,
+      summary: legSummaryToWire(report.candidate.summary),
+      examples: report.candidate.examples,
+    },
+    ...(report.base
+      ? {
+          base: {
+            versionId: report.base.versionId,
+            summary: legSummaryToWire(report.base.summary),
+            examples: report.base.examples,
+          },
+        }
+      : {}),
+    ...(report.comparison ? { comparison: report.comparison } : {}),
+    ...(report.passRateStats ? { passRateStats: report.passRateStats } : {}),
+  }
 }
 
 // 'invalid' = a registered type with bad fields (backend: Zod → INVALID_ARGUMENT);
@@ -126,6 +199,7 @@ export const mlopsEvalRoutes: Route[] = [
         examplesCount: Math.min(dataset.rowCount, capped),
         candidateSummary: null,
         baseSummary: null,
+        chargedCny: null,
         reportUri: null,
         report: null,
         error: null,
@@ -159,7 +233,7 @@ export const mlopsEvalRoutes: Route[] = [
       if (!org.ok) return
       const run = ctx.db.evalRuns.find((r) => r.id === ctx.params.runId && r.orgId === org.orgId)
       if (!run) return void notFoundInOrg(ctx, 'eval.EVAL_RUN_NOT_FOUND', 'Eval run')
-      ok(ctx, 200, { run: evalRunToWire(run), report: run.report })
+      ok(ctx, 200, { run: evalRunToWire(run), report: evalReportToWire(run), settledLegs: settledLegsOf(run) })
     },
   },
   {
@@ -192,6 +266,10 @@ export const mlopsEvalRoutes: Route[] = [
         `- Scorer: ${JSON.stringify(run.scorer)}`,
         `- Examples: ${run.examplesCount}`,
         `- Result: ${result}`,
+        // The run's ONE fee slot — what was actually charged (#61). Never the
+        // card, the card-seconds or the price's basis (#58). The same line the
+        // real backend writes, dash when nothing has been charged yet.
+        `- **Cost (CNY):** ${run.chargedCny === null ? '—' : run.chargedCny.toFixed(4)}`,
         ``,
         `_Exported ${isoNow(ctx.db.now)}_`,
       ].join('\n')

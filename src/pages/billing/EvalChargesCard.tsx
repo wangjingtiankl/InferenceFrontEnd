@@ -10,13 +10,17 @@ import { fetchEvalCharges, billingKeys } from '@/lib/resources/billing'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
 import { CopyableId } from '@/components/CopyableId'
+import { Badge } from '@/components/ui/badge'
 import { Table } from '@/components/ui/table'
 import type { Column } from '@/components/ui/table'
 import { ChevronDown } from 'lucide-react'
 import type { EvalRunCharge } from '@/types/api'
 
 // Per-run eval charges (GET /billing/eval/charges) — each settled run's priced
-// line item. Totals only: the wire never carries a rate or source cost.
+// line item. Totals only: the wire never carries a rate, a source cost or the
+// card the run used (#58). A run that FAILED after some of its legs had drawn
+// has no line item — its row carries `id: null` and the amount it did pay,
+// marked as partly charged (#62).
 export function EvalChargesCard() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -33,25 +37,20 @@ export function EvalChargesCard() {
         id: 'runId',
         header: t('billing.evalCharges.cols.run'),
         cell: (c) => (
-          <Link to={`/eval/${encodeURIComponent(c.runId)}`} className="inline-flex items-center gap-1 text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
-            <CopyableId id={c.runId} len={10} />
-          </Link>
+          <span className="inline-flex items-center gap-1.5">
+            <Link to={`/eval/${encodeURIComponent(c.runId)}`} className="inline-flex items-center gap-1 text-enterprise-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo">
+              <CopyableId id={c.runId} len={10} />
+            </Link>
+            {c.partiallyCharged ? (
+              <Badge variant="warning" className="whitespace-nowrap px-1.5 py-0 text-[11px]">{t('billing.evalCharges.partial')}</Badge>
+            ) : null}
+          </span>
         ),
       },
       {
-        id: 'gpuType',
-        header: t('billing.evalCharges.cols.gpu'),
-        cell: (c) => <span className="font-mono">{c.gpuType}</span>,
-      },
-      {
-        id: 'gpuSeconds',
-        header: t('billing.evalCharges.cols.gpuSeconds'),
-        cell: (c) => <span className="font-mono tabular-nums">{formatCount(c.gpuSeconds, locale)}s</span>,
-      },
-      {
-        id: 'costCny',
+        id: 'chargedCny',
         header: t('billing.evalCharges.cols.cost'),
-        cell: (c) => <span className="font-mono tabular-nums">{formatPrice(c.costCny, { locale })}</span>,
+        cell: (c) => <span className="font-mono tabular-nums">{formatPrice(c.chargedCny, { locale })}</span>,
       },
     ],
     [t, locale],
@@ -95,7 +94,7 @@ export function EvalChargesCard() {
             data={charges.data ?? []}
             density="compact"
             emptyText={t('billing.evalCharges.empty')}
-            getRowId={(c) => c.id}
+            getRowId={(c) => c.id ?? c.runId}
           />
         )}
           </div>

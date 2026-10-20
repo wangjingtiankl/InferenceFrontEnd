@@ -3609,7 +3609,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Quote preview (ADR-0050 decision 3) — the full submit-side validation plus the LOCKED price a named resolution tier would land; nothing lands: no row, no queue entry, no capacity, no wallet movement */
+        /** Quote preview (ADR-0050 decision 3) — the full submit-side validation plus the LOCKED price a named resolution tier would land; nothing lands: no row, no queue entry, no capacity, no wallet movement. The preview is white-labelled (#58): the price and the claim it buys, never the card the price rests on */
         post: {
             parameters: {
                 query: {
@@ -3783,6 +3783,8 @@ export interface paths {
                         "application/json": {
                             run: components["schemas"]["EvalRun"];
                             report: components["schemas"]["EvalReport"];
+                            /** @description The legs that were charged for this run and what each cost (#62). NULL when the run's price was not leg-level (a run that bought a resolution tier is charged once, for the run); an empty array means no leg had drawn yet. */
+                            settledLegs: components["schemas"]["EvalSettledLeg"][] | null;
                         };
                     };
                 };
@@ -5748,7 +5750,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window) */
+        /** The org's eval totals over the window (requires a window): the money charged, the runs started and the examples scored. The card-seconds behind them stay internal (#58) */
         get: {
             parameters: {
                 query: {
@@ -5769,7 +5771,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            usage?: components["schemas"]["MeteredUsage"];
+                            usage?: components["schemas"]["EvalUsage"];
                         };
                     };
                 };
@@ -5790,7 +5792,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The org's per-run charge line items (backlog 14-S3): one row per settled run — measured costCny total, gpuSeconds footnote (a tiered run's charged figure is its locked quote.priceCents). Totals only; no per-unit rate or provider identity */
+        /** The org's eval charge rows: one row per run that was charged — a completed run's settled amount, or a failed run's already-deducted leg debits (#62). The money and nothing else; no per-unit rate, no provider identity, no machine */
         get: {
             parameters: {
                 query: {
@@ -7895,28 +7897,20 @@ export interface components {
             /** @description judge only: grading instruction passed verbatim into each judge prompt */
             rubric?: string;
         };
+        /** @description One leg's result as the tenant reads it: what it scored and what it was charged (#58). The card, the card-seconds and the leg's own bring-up timings are the platform's internal record — the leg's money is the only cost on the wire. */
         EvalLegSummary: {
             /** @enum {string} */
-            leg?: "candidate" | "base";
-            versionId?: string;
-            gpuType?: string;
-            /** @description GPU-seconds BILLED for the leg: gpuCount x the window from the loaded runtime answering ready to teardown starting. Provisioning and weight load are excluded (ADR-0050 applying ADR-0036 2.4) and surface as the two fields below. */
-            gpuSeconds?: number;
-            /** @description Cards the leg held — the tier's own formation, placed on ONE node with tensorParallelSize equal to it and pinned on-demand. 1 for every run that bought no tier and for every tier offered while eval.allowMultiCardLegs is off. */
-            gpuCount?: number;
-            /** @description Optional: epoch-ms the leg's billed window opened. Absent for an executor that meters no window and for summaries stored before the window was narrowed. */
-            readyAtMs?: number;
-            /** @description Optional: measured NOT charged — node bring-up (acquire poll to node ready). */
-            provisionSeconds?: number;
-            /** @description Optional: measured NOT charged — weight load dispatch to runtime ready. */
-            loadSeconds?: number;
-            costCny?: number;
-            avgScore?: number;
-            passRate?: number;
-            passedCount?: number;
+            leg: "candidate" | "base";
+            versionId: string;
+            avgScore: number;
+            passRate: number;
+            passedCount: number;
             /** @description Examples this leg SCORED — reads below the run's examplesCount when the runtime left prompts unanswered (an unanswered example leaves the sample rather than scoring 0; eval.maxFailedExamples bounds how many may) */
-            totalCount?: number;
+            totalCount: number;
+            /** @description What this leg was charged (CNY) — the amount the wallet actually drew for it (#61). NULL for a run that bought a resolution tier: its price was locked once for the run, so a per-leg number beside it could disagree with what was paid. */
+            chargedCny: number | null;
         };
+        /** @description One run as the tenant reads it: what was scored, what it cost and what was promised (#58). The card it ran on is the platform's business and does not travel. */
         EvalRun: {
             id: string;
             /** Format: uuid */
@@ -7933,7 +7927,6 @@ export interface components {
             /** @enum {string} */
             state: "queued" | "running" | "completed" | "failed";
             scorer: components["schemas"]["EvalScorerConfig"];
-            gpuType: string;
             examplesCount: number;
             /** @description The tier bought, or NULL for a measured-billing run (every row submitted before tiered pricing reads as one of these) */
             resolutionTierId?: string | null;
@@ -7944,12 +7937,23 @@ export interface components {
             baseSummary?: components["schemas"]["EvalLegSummary"];
             reportUri?: string | null;
             error?: string | null;
+            /** @description The client project the run is attributable to; null = unattributed */
+            projectId?: string | null;
+            /** @description What the customer was charged for this run (CNY) — the exact billing-event amount (#61). Frozen at settlement for a completed run; read back from the ledger for a failed one whose legs had already drawn (#62). NULL while the run is queued or running: nothing has been charged for it yet. */
+            chargedCny?: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description The locked outcome price of one run (ADR-0050 decisions 3-6): max(floor, Σ_atoms expectedGpuSeconds × band rate × priceFactor). The lock is what the wallet is charged, once, at completion — `min(priceCents, measured card-hour cost)` — while every leg still meters its own billed window underneath. The volume term is DECODE tokens — a scored pass is projected at the dataset's own reference-answer length (P90, clamped by the tier's output cap) and a grading pass at the one-word verdict it generates. The card count cancels out of card-seconds (N cards split the same decode work); it divides the wall clock only. No fallback rate exists: a tier with no measured throughput under its own stamp cannot be quoted at all */
+        /** @description One leg that was charged for a run — the money left the wallet, so the receipt names which legs paid for it (#62). */
+        EvalSettledLeg: {
+            /** @enum {string} */
+            leg: "candidate" | "base" | "judge";
+            /** @description What this leg was charged (CNY) */
+            chargedCny: number;
+        };
+        /** @description The locked price of one run as the tenant reads it: what it costs and what it buys (#58). The price's BASIS — the card, the formation, the cap and the rate it rests on — is the platform's own record and does not travel; the tier's CLAIM rides along, because a price is only meaningful next to what was bought. */
         EvalQuote: {
             /** @description The locked price in integer cents (the ledger's unit) */
             priceCents: number;
@@ -7958,65 +7962,12 @@ export interface components {
              * @enum {string}
              */
             chargedOn: "run_completion" | "reserved_window";
-            /** @description The tier bought, as its quoted configuration (the stamp's other half) */
-            tier: {
-                id: string;
-                label: string;
-                /** @enum {string} */
-                mode: "paired" | "single";
-                /** @description Internal cost basis: the card the throughput was measured on and the legs acquire */
-                gpuType: string;
-                /** @description The formation every scored leg of this run holds. It cancels out of the price (card-seconds are card-seconds) and divides only the wall clock; a tier above 1 is neither listed nor quotable while eval.allowMultiCardLegs is off, so a price is never taken for cards that would quietly be downgraded to one. */
-                gpuCount: number;
-                maxOutputTokens: number;
-                concurrency: number;
-            };
+            /** @description The tier bought, as its claim — the same shape the offer menu shows. NULL on a quote stored before the claim was frozen beside the price: a legacy row states its price and its n and invents no claim it cannot prove. */
+            tier: components["schemas"]["EvalTierView"];
             /** @description The n priced: the run's REQUESTED examples, not the count that survived scoring — a dropout shortens the delivered sample and the report states the gap rather than the price re-deriving itself */
             samples: number;
-            /** @description P90 of the dataset's reference-answer token estimates, before the cap */
-            referenceTokensP90?: number;
-            /** @description What one scored pass is priced at per example: min(referenceTokensP90, tier cap) */
-            tokensPerExample: number;
-            /** @description One entry per scored pass (candidate, base when paired), plus the grading pass a judge scorer adds */
-            atoms: components["schemas"]["EvalQuoteAtom"][];
-            /** @description Σ atoms' aggregate card-seconds — the quantity the measured ledger would settle, which is what makes the locked and the measured price comparable */
-            expectedGpuSeconds: number;
-            /** @description Σ atoms' wall seconds — the run's projected duration (legs are sequential) */
+            /** @description The run's projected duration in seconds (legs are sequential) */
             expectedWallSeconds: number;
-            /** @description Σ atoms' cost before the factor (CNY): the platform's own estimate */
-            costEstimateCny: number;
-            /** @description Multiplier over costEstimate (duration variance + margin); uncalibrated until measured runs tune it */
-            priceFactor: number;
-            /** @description The floor applied: it pays for bring-up and teardown so a five-example pass cannot ride free */
-            floorCents: number;
-            /** @description Epoch ms the price was computed at */
-            quotedAtMs: number;
-        };
-        EvalQuoteAtom: {
-            /** @enum {string} */
-            role: "candidate" | "base" | "judge";
-            versionId: string;
-            /** @description The cost band the throughput entry resolved from (toParamRange of the version's detected parameter count) */
-            paramRange: string;
-            /** @description Prompts this pass generates — a judge pass grades one per scored leg per example, so the figure is per atom, not the run's n */
-            samples: number;
-            tokensPerExample: number;
-            /** @description samples × tokensPerExample: the pass's projected decode volume */
-            expectedTokens: number;
-            expectedGpuSeconds: number;
-            expectedWallSeconds: number;
-            /** @description ADR-0036's band card-hour rate applied (CNY/GPU-second) — the internal basis, recorded for audit */
-            gpuSecondRateCny: number;
-            costEstimateCny: number;
-            /** @description The measurement this pass's price rests on, stamped */
-            throughput: {
-                tokensPerGpuSec: number;
-                /** @description How many reported legs the figure rests on (below the read's floor it is noise, not an entry) */
-                measuredFromSamples: number;
-                /** @description Who/what measured it — the audit trail behind a published price */
-                source: string;
-                measuredAtMs: number;
-            };
         };
         /** @description A purchasable resolution tier, stripped for the tenant: the claim and the sample it needs — never the card, the cap, the fan-out or the rate they are priced from (ADR-0050 sells a resolution, not hardware) */
         EvalTierView: {
@@ -8039,11 +7990,11 @@ export interface components {
             alpha: number;
             power: number;
         };
+        /** @description A stored report as the tenant reads it: what was scored and what the legs cost (#58). The card the legs ran on is the platform's own record. */
         EvalReport: {
             runId: string;
             datasetId: string;
             scorer: components["schemas"]["EvalScorerConfig"];
-            gpuType: string;
             /**
              * @description What the report claims, stated by the report itself rather than inferred from which legs are present. Blobs written before the field existed safeParse to 'paired' — the only shape that was ever produced.
              * @enum {string}
@@ -8130,17 +8081,31 @@ export interface components {
             /** @description The customer-facing sentence, generated once in eval/service/statistics */
             measurement: string;
         };
-        /** @description The line item for one settled run — totals only, never a per-unit rate or source cost (issue 11). `costCny`/`gpuSeconds` are the run's MEASURED cost and window over the legs that ran (ADR-0050 decision 6): for a run that bought a resolution tier the wallet was charged the locked `quote.priceCents` once instead, and this row is the reconciliation operand, not the invoice line. */
+        /** @description The line item for one run that was charged — the money and nothing else (#58, #61). A COMPLETED run has a line item of its own (`id` set); a FAILED run has none, because no settlement row was written — what it did pay is the sum of the debits its completed legs drew, and it appears here as a row with `id` NULL and `partiallyCharged` true (#62). */
         EvalRunCharge: {
-            id: string;
+            /** @description The settlement row's id — NULL for a failed run, whose charge is a ledger accrual rather than a line item */
+            id: string | null;
             /** Format: uuid */
             orgId: string;
             runId: string;
-            gpuType: string;
-            gpuSeconds: number;
-            costCny: number;
-            /** Format: date-time */
+            /** @description What the customer was charged for this run (CNY) — the exact billing-event amount */
+            chargedCny: number;
+            /** @description true when the run failed after some of its legs had already drawn: the amount above is what was paid, not what the run would have cost */
+            partiallyCharged: boolean;
+            /**
+             * Format: date-time
+             * @description For a completed run, when it settled; for a failed run, when its last leg drew
+             */
             createdAt: string;
+        };
+        /** @description The org's eval totals over the window — the money and the counts, never the card-seconds behind them (#58). */
+        EvalUsage: {
+            /** @description Σ what the org was charged for its eval runs in the window (CNY) — completed runs' settled amounts plus failed runs' accrued leg debits */
+            chargedCny: number;
+            /** @description The runs created in the window */
+            runCount: number;
+            /** @description The examples those runs were asked to score */
+            exampleCount: number;
         };
         CreateEvalRunInput: {
             /** @description The version being scored. A paired run must send a baseVersionId that differs from it. */

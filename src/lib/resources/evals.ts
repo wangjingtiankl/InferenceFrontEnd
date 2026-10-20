@@ -1,12 +1,16 @@
 // Resource module — eval runs (/eval). React-free.
 // Post-envelope wire shapes: list → { runs; total } (total = full org-scoped
 // count, NOT capped by limit); POST create → { run };
-// GET /eval/runs/:id → { run, report } — the multi-part payload IS RunResponse,
-// returned whole (the report sibling is part of the contract).
+// GET /eval/runs/:id → { run, report, settledLegs } — the multi-part payload IS
+// RunResponse, returned whole (the report and the settled legs are part of the
+// contract).
 import { apiFetch } from '@/lib/api'
-import type { EvalReport, EvalRun } from '@/types/api'
+import type { EvalReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
-export type RunResponse = { run: EvalRun; report: EvalReport | null }
+// `settledLegs` is NULL when the run's price was not leg-level (a run that
+// bought a resolution tier is charged once, for the run); an empty array means
+// no leg had drawn yet.
+export type RunResponse = { run: EvalRun; report: EvalReport | null; settledLegs: EvalSettledLeg[] | null }
 
 /** Peeled shape of GET /eval/runs — the list page as served: rows + org total. */
 export type EvalRunListPage = { runs: EvalRun[]; total: number }

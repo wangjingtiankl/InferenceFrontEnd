@@ -12,6 +12,7 @@ import { formatDateTimeLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
+import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft } from 'lucide-react'
@@ -24,7 +25,7 @@ import { useToast } from '@/components/ui/toast'
 import { Table, type Column } from '@/components/ui/table'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
-import type { EvalExampleScore, EvalLegReport, EvalRun } from '@/types/api'
+import type { EvalExampleScore, EvalLegReport, EvalRun, EvalSettledLeg } from '@/types/api'
 
 type ExampleRow = { index: number; input: string; expected: string; candidate: EvalExampleScore; base: EvalExampleScore | undefined }
 
@@ -142,6 +143,10 @@ export function EvalDetail() {
 
   const run = runQ.data?.run
   const report = runQ.data?.report ?? null
+  // The legs that were charged, and what each cost (#62). NULL when the run's
+  // price was not leg-level (a run that bought a resolution tier is charged
+  // once, for the run) — then this table does not appear at all.
+  const settledLegs = runQ.data?.settledLegs ?? null
   const isPolling = !!run && isEvalActive(run.state) && !runQ.isError
   // Narrowed once: a 'single' report carries neither of these (ADR-0050 decision 1).
   const cmp = report?.comparison
@@ -171,7 +176,9 @@ export function EvalDetail() {
     }
     metaItems.push(
       { key: 'examples', label: t('eval.detail.examplesLabel'), value: formatCount(run.examplesCount, locale) },
-      { key: 'gpu', label: t('eval.detail.gpuLabel'), value: run.gpuType },
+      // The ONE fee slot (#61): what was actually charged. A run that has not
+      // been charged yet says so rather than quoting a price.
+      { key: 'fee', label: t('eval.detail.feeLabel'), value: run.chargedCny === null ? '—' : formatPrice(run.chargedCny, { locale }) },
       { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateTimeLocale(run.createdAt, locale) },
     )
   }
@@ -197,6 +204,13 @@ export function EvalDetail() {
     ? [{ leg: 'candidate', data: report.candidate }, ...(report.base ? [{ leg: 'base' as const, data: report.base }] : [])]
     : []
 
+  // The breakdown of the fee slot: which legs were charged, and what each cost
+  // (#62). The money left the wallet, so the receipt names them.
+  const settledLegColumns: Array<Column<EvalSettledLeg>> = [
+    { id: 'leg', header: t('eval.detail.settledLegsTitle'), cell: (row) => <span className="font-mono text-xs">{t(`eval.report.${row.leg}Leg`)}</span> },
+    { id: 'charged', header: t('common.labels.cost'), cell: (row) => <span className="font-mono tabular-nums">{formatPrice(row.chargedCny, { locale })}</span> },
+  ]
+
   // Layout widens to 1650 at 2xl while BlueprintShell caps at 1280 — stretch the
   // shell at 2xl so the content column doesn't leave a dead band on the right.
   return (
@@ -215,6 +229,11 @@ export function EvalDetail() {
             <Badge variant={stateBadge(run.state)} className="font-mono text-xs tabular-nums whitespace-nowrap" title={run.state}>
               {humanStateLabel(run.state, { t, domain: 'eval' }).label}
             </Badge>
+          ) : null}
+          {/* a run that failed after its legs had already drawn was partly
+              charged — the money left the wallet, so the detail says so (#62) */}
+          {run && isPartiallyChargedEvalRun(run) ? (
+            <Badge variant="warning" className="whitespace-nowrap text-xs">{t('eval.detail.partiallyCharged')}</Badge>
           ) : null}
           <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
             <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo motion-safe:animate-pulse' : 'bg-enterprise-border'}`} />
@@ -248,8 +267,8 @@ export function EvalDetail() {
         ) : run ? (
           <>
             {/* verdict headline (issue 14 item 4): "candidate vs base, N examples,
-                avg X → Y, winner" is the headline; GPU-seconds stay a footnote in
-                the per-leg cards below. Same phrasing as the markdown export. */}
+                avg X → Y, winner" is the headline; the money is a line in the meta
+                table above. Same phrasing as the markdown export. */}
             {run.state === 'completed' && report ? (
               <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-5">
                 <p className="text-xs font-medium tracking-tight text-enterprise-muted">{t('eval.verdict.label')}</p>
@@ -304,6 +323,30 @@ export function EvalDetail() {
             <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-1">
               <DetailList items={metaItems} />
             </div>
+
+            {/* the legs that were charged — the breakdown of the fee slot (#62).
+                A failed run shows it even when it is empty: "no leg was settled"
+                is the fact that tells the customer the failure cost nothing. */}
+            {settledLegs && (settledLegs.length > 0 || run.state === 'failed') ? (
+              <div className="border-b border-enterprise-border bg-enterprise-bg px-4 py-4">
+                <h2 className="text-sm font-semibold text-enterprise-text">{t('eval.detail.settledLegsTitle')}</h2>
+                {settledLegs.length === 0 ? (
+                  <p className="mt-1 text-xs text-enterprise-muted">{t('eval.detail.settledLegsEmpty')}</p>
+                ) : (
+                  <div className="mt-2">
+                    <Table<EvalSettledLeg>
+                      caption={t('eval.detail.settledLegsTitle')}
+                      ariaLabel={t('eval.detail.settledLegsTitle')}
+                      columns={settledLegColumns}
+                      data={settledLegs}
+                      density="compact"
+                      getRowId={(row) => row.leg}
+                      emptyText={t('eval.detail.settledLegsEmpty')}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : null}
 
             {/* non-terminal: evaluating placeholders (§6.3) */}
             {run.state === 'queued' || run.state === 'running' ? (
@@ -367,8 +410,13 @@ export function EvalDetail() {
                               <p className="text-xs text-enterprise-subtle">{t('eval.report.avgScore')}</p>
                               <div className="mt-2 space-y-0.5 font-mono text-xs text-enterprise-muted">
                                 <span className="block">{t('eval.report.passRate')}: {(summary.passRate * 100).toFixed(1)}% ({formatCount(summary.passedCount, locale)}/{formatCount(summary.totalCount, locale)})</span>
-                                <span className="block">{t('eval.report.gpuSeconds')}: {formatCount(summary.gpuSeconds, locale)} · {summary.gpuType}</span>
-                                <span className="block">{t('common.labels.cost')}: {formatPrice(summary.costCny, { locale })}</span>
+                                {/* the leg's own charge — a run that bought a resolution
+                                    tier is charged once for the run, so its legs carry
+                                    no fee of their own (#61). The card and the
+                                    card-seconds are the platform's record (#58). */}
+                                {summary.chargedCny !== null ? (
+                                  <span className="block">{t('common.labels.cost')}: {formatPrice(summary.chargedCny, { locale })}</span>
+                                ) : null}
                               </div>
                             </div>
                           )

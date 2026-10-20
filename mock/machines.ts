@@ -210,13 +210,17 @@ function buildLegSummary(leg: 'candidate' | 'base', versionId: string, run: Eval
   const totalCount = examples.length
   const avgScore = totalCount > 0 ? Number((passedCount / totalCount).toFixed(4)) : 0
   const gpuSeconds = Math.max(1, Math.round(TIMINGS.eval.running / 2 / 1000))
+  const costCny = Number((gpuSeconds * gpuPricePerSecondCny).toFixed(4))
   return {
     leg,
     versionId,
     gpuType: run.gpuType,
     gpuSeconds,
     gpuCount: 1,
-    costCny: Number((gpuSeconds * gpuPricePerSecondCny).toFixed(4)),
+    costCny,
+    // The mock has no tiered runs, so a leg's charge IS its measured cost —
+    // one number, frozen when the leg drew (#61).
+    chargedCny: costCny,
     avgScore,
     passRate: avgScore,
     passedCount,
@@ -318,6 +322,8 @@ function advanceEvalRun(db: Db, r: EvalRunRow, now: number): void {
     r.candidateSummary = r.report.candidate.summary
     r.baseSummary = r.report.base?.summary ?? null
     r.examplesCount = r.report.candidate.summary.totalCount
+    // The run's ONE fee slot (#61): the sum of what its legs were charged.
+    r.chargedCny = Number(((r.candidateSummary.chargedCny ?? 0) + (r.baseSummary?.chargedCny ?? 0)).toFixed(4))
     r.reportUri = `models/${r.orgId}/eval-runs/${r.id}/report.json`
     setEvalRunState(db, r, 'completed', now)
   }

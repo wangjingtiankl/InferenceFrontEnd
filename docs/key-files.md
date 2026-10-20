@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
 last-verified: 2026-10-20
-verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
+verified-against: ab0a301f14b1bc0fa3dff602845aba2990371237
 ---
 
 # Key Files & Directories
@@ -30,6 +30,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/constants.ts` | `ACTIVE_ORG_KEY`, polling intervals `DEPLOYMENT_POLL_MS`/`TRAINING_POLL_MS`/`EVAL_POLL_MS` (values live here — single source; consumed via `useOrgQuery` `pollWhile`) |
 | `src/lib/declaredSpec.ts` | The purchase PROMISE of a deployment row (ADR-0052 #47) — `readDeclaredSpec` (never guesses: a row without a well-formed spec yields null), `isPackageRow` / `isLegacyPackage` (a package bought before the promise contract → the 历史包 badge, never an invented promise), `formatDeclaredSpec`; the row no longer publishes the machine, so this is where the console learns what the endpoint promises |
 | `src/lib/reservedMenu.ts` | The RESERVED MENU's snap rule (ADR-0052 §#51) — `menuSpeeds`/`menuContexts`/`menuConcurrency` (the rungs the platform published, per speed and per context) and `snapUsageFrom` (the declaration snapped onto them: the smallest rung at or above the wanted value, the same ladder the quote applies). Pure: the console draws its three lists from the menu and never offers a rung the quote would refuse |
+| `src/lib/evalCharge.ts` | The eval fee slot (map #40, #61/#62) — `isPartiallyChargedEvalRun` (a run that failed **after** the wallet was already drawn: `state === 'failed'` && `chargedCny > 0`). Pure: the console says 「已扣费用」 from the one predicate, and the same marker drives the list badge, the detail badge and the billing row (`id: null` + `partiallyCharged: true`) |
 | `src/stores/auth.ts` | Session hydration (`/auth/me`, digs `{user}` after the standard envelope peel) |
 | `src/stores/org.ts` | Org list, `ACTIVE_ORG_KEY` persistence, `createOrg` slugify (digs `{orgs}`/`{org}` after the standard envelope peel) |
 | `src/types/api.ts` | Wire contracts: generated-type aliases where the spec matches + hand-written where it doesn't (per-type divergence comments; DetectionResult 14 families, eval union refinements, framework shapes) — state unions imported/re-exported from `src/lib/states.ts` |

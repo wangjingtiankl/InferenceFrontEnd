@@ -245,6 +245,8 @@ export type EvalLegSummaryRow = {
   gpuSeconds: number
   gpuCount: number
   costCny: number
+  /** The leg's OWN charge — what the wallet actually drew (#61). */
+  chargedCny: number | null
   avgScore: number
   passRate: number
   passedCount: number
@@ -296,6 +298,8 @@ export type EvalRunRow = {
   examplesCount: number
   candidateSummary: EvalLegSummaryRow | null
   baseSummary: EvalLegSummaryRow | null
+  /** The ONE fee slot: what the run was charged (#61). NULL until charged. */
+  chargedCny: number | null
   reportUri: string | null
   /** gh #199 client-project attribution — null = unattributed. */
   projectId?: string | null

@@ -9,6 +9,7 @@ import { shortId, formatDateTimeLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
+import { isPartiallyChargedEvalRun } from '@/lib/evalCharge'
 import { Button } from '@/components/ui/button'
 import { ChevronDown } from 'lucide-react'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -110,10 +111,20 @@ export function Eval() {
             {runs.map((r, idx) => {
               const num = String(idx + 1).padStart(2, '0')
               const h = humanStateLabel(r.state, { t, domain: 'eval' })
+              // The ONE fee slot (#61) is `r.chargedCny` — what the run was
+              // charged, wherever it came from: a completed run's settled price
+              // or a failure's accrued leg debits. Never the measured cost,
+              // never a rate. Null while the run is queued or running.
+              const showsOutcome = !!(r.candidateSummary || r.error)
               return (
                 <NumberedRow key={r.id} num={num} title={r.baseVersionId ? t('eval.list.runTitle', { candidate: shortId(r.candidateVersionId), base: shortId(r.baseVersionId) }) : t('eval.list.runTitleSingle', { candidate: shortId(r.candidateVersionId) })} description={`${r.scorer.type} · ${t('eval.examplesCount', { count: formatCount(r.examplesCount, locale) })}`} href={`/eval/${r.id}`}>
                   <span className="flex flex-wrap items-center gap-1.5">
                     <Badge variant={stateBadge(r.state)} className="font-mono text-xs tabular-nums" title={r.state}>{h.label}</Badge>
+                    {/* a run that failed after its legs had already drawn was partly
+                        charged — the money left the wallet, so the row says so (#62) */}
+                    {isPartiallyChargedEvalRun(r) ? (
+                      <Badge variant="warning" className="whitespace-nowrap px-1.5 py-0 text-xs">{t('eval.list.partiallyCharged')}</Badge>
+                    ) : null}
                     {r.candidateSummary && r.baseSummary ? (
                       <>
                         <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.list.avgScores', { candidate: r.candidateSummary.avgScore.toFixed(2), base: r.baseSummary.avgScore.toFixed(2) })}</span>
@@ -122,15 +133,19 @@ export function Eval() {
                           const w = r.candidateSummary!.avgScore > r.baseSummary!.avgScore ? 'candidate' : r.candidateSummary!.avgScore < r.baseSummary!.avgScore ? 'base' : 'tie'
                           return <Badge variant={w === 'candidate' ? 'success' : w === 'base' ? 'warning' : 'secondary'} className="px-1.5 py-0 font-mono text-xs tabular-nums">{t(`eval.report.winner.${w}`)}</Badge>
                         })()}
-                        <span aria-hidden="true" className="text-enterprise-muted">·</span>
-                        <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatPrice(r.candidateSummary.costCny + r.baseSummary.costCny, { locale })}</span>
                       </>
-                    ) : r.candidateSummary ? (
+                    ) : r.mode === 'single' && r.candidateSummary ? (
                       /* a 'single' run has no base leg, so there is no winner to derive —
-                         the row carries the pass rate and the one leg's measured cost */
-                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}% · {formatPrice(r.candidateSummary.costCny, { locale })}</span>
+                         the row carries the pass rate */
+                      <span className="font-mono text-xs tabular-nums text-enterprise-muted">{t('eval.report.passRate')}: {(r.candidateSummary.passRate * 100).toFixed(1)}%</span>
                     ) : r.error ? (
                       <span className="break-all text-enterprise-danger">{r.error}</span>
+                    ) : null}
+                    {r.chargedCny !== null ? (
+                      <>
+                        {showsOutcome ? <span aria-hidden="true" className="text-enterprise-muted">·</span> : null}
+                        <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatPrice(r.chargedCny, { locale })}</span>
+                      </>
                     ) : null}
                     <span className="ml-1 inline-flex items-center gap-1">
                       <Link to={`/eval/${r.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('eval.list.detail')}</Link>

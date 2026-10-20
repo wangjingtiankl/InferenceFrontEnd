@@ -234,33 +234,52 @@ describe('inference billing lines', () => {
 })
 
 describe('eval run charges', () => {
-  it('GET /billing/eval/charges wraps {charges} — fetcher digs EvalRunCharge[], one per settled run', async () => {
+  it('GET /billing/eval/charges wraps {charges} — the money and nothing else (#58/#61/#62)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // apiFetch peels {success,data:{charges:[…]}} → billing digs .charges.
-    const charges = dig<{ id: string; orgId: string; runId: string; gpuType: string; gpuSeconds: number; costCny: number; createdAt: string }[]>(res.json(), 'charges')
+    const charges = dig<{ id: string | null; orgId: string; runId: string; chargedCny: number; partiallyCharged: boolean; createdAt: string }[]>(res.json(), 'charges')
     expect(Array.isArray(charges)).toBe(true)
-    expect(charges.length).toBe(3) // three settled runs in the seed (contains + judge + single-mode)
+    // three settled runs (contains + judge + single-mode) plus the failed run
+    // whose candidate leg had already drawn (#62)
+    expect(charges.length).toBe(4)
     // newest settled run first — the single-mode seed's updatedAt is the most recent
     expect(charges[0]!.runId).toBe('evr_singledemo0000000000')
     const passCharge = charges.find((c) => c.runId === 'evr_passdemo00000000000')!
-    expect(passCharge.costCny).toBeGreaterThan(0)
-    expect(passCharge.gpuSeconds).toBeGreaterThan(0)
+    expect(passCharge.chargedCny).toBeGreaterThan(0)
+    expect(passCharge.id).toBeTruthy()
+    expect(passCharge.partiallyCharged).toBe(false)
     // the run is the unit of sale: the charge is the total of the legs that RAN —
     // a 'single' run (ADR-0050 decision 1) settles one leg, not two
     const run = db.evalRuns.find((r) => r.id === passCharge.runId)!
-    expect(passCharge.costCny).toBeCloseTo((run.candidateSummary?.costCny ?? 0) + (run.baseSummary?.costCny ?? 0), 4)
+    expect(passCharge.chargedCny).toBeCloseTo((run.candidateSummary?.chargedCny ?? 0) + (run.baseSummary?.chargedCny ?? 0), 4)
     const singleCharge = charges.find((c) => c.runId === 'evr_singledemo0000000000')!
     const singleRun = db.evalRuns.find((r) => r.id === singleCharge.runId)!
     expect(singleRun.baseSummary).toBeNull()
-    expect(singleCharge.costCny).toBeCloseTo(singleRun.candidateSummary?.costCny ?? 0, 4)
+    expect(singleCharge.chargedCny).toBeCloseTo(singleRun.candidateSummary?.chargedCny ?? 0, 4)
+    // a FAILED run that had already drawn has no line item — only the debit it
+    // made, marked as a partial charge so a customer can tell it from a
+    // finished run's price (#62)
+    const failedCharge = charges.find((c) => c.runId === 'evr_faileddemo00000000000')!
+    expect(failedCharge.id).toBeNull()
+    expect(failedCharge.partiallyCharged).toBe(true)
+    expect(failedCharge.chargedCny).toBeGreaterThan(0)
+    // the machine never rides along: no card, no card-seconds, no cost basis
+    const wire = JSON.stringify(charges)
+    for (const word of ['gpuType', 'gpuSeconds', 'gpuCount', 'costCny', 'basis', 'atoms', 'throughput']) {
+      expect(wire).not.toContain(word)
+    }
   })
 
-  it('failed/queued runs settle no charge', async () => {
+  it('a failed run whose legs never drew settles nothing', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
+    // a failure that burned nothing leaves no money behind — the face stays silent
+    const failed = db.evalRuns.find((r) => r.id === 'evr_faileddemo00000000000')!
+    failed.chargedCny = null
+    failed.candidateSummary = null
     const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
     const charges = dig<{ runId: string }[]>(res.json(), 'charges')
     expect(charges.some((c) => c.runId === 'evr_faileddemo00000000000')).toBe(false)

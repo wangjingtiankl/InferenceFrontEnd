@@ -867,23 +867,20 @@ components:
         rubric: { type: string, description: "judge only: grading instruction passed verbatim into each judge prompt" }
     EvalLegSummary:
       type: object
+      description: "One leg's result as the tenant reads it: what it scored and what it was charged (#58). The card, the card-seconds and the leg's own bring-up timings are the platform's internal record — the leg's money is the only cost on the wire."
+      required: [leg, versionId, avgScore, passRate, passedCount, totalCount, chargedCny]
       properties:
         leg: { type: string, enum: [candidate, base] }
         versionId: { type: string }
-        gpuType: { type: string }
-        gpuSeconds: { type: number, description: "GPU-seconds BILLED for the leg: gpuCount x the window from the loaded runtime answering ready to teardown starting. Provisioning and weight load are excluded (ADR-0050 applying ADR-0036 2.4) and surface as the two fields below." }
-        gpuCount: { type: integer, description: "Cards the leg held — the tier's own formation, placed on ONE node with tensorParallelSize equal to it and pinned on-demand. 1 for every run that bought no tier and for every tier offered while eval.allowMultiCardLegs is off." }
-        readyAtMs: { type: integer, description: "Optional: epoch-ms the leg's billed window opened. Absent for an executor that meters no window and for summaries stored before the window was narrowed." }
-        provisionSeconds: { type: number, description: "Optional: measured NOT charged — node bring-up (acquire poll to node ready)." }
-        loadSeconds: { type: number, description: "Optional: measured NOT charged — weight load dispatch to runtime ready." }
-        costCny: { type: number }
         avgScore: { type: number, minimum: 0, maximum: 1 }
         passRate: { type: number, minimum: 0, maximum: 1 }
         passedCount: { type: integer }
         totalCount: { type: integer, description: "Examples this leg SCORED — reads below the run's examplesCount when the runtime left prompts unanswered (an unanswered example leaves the sample rather than scoring 0; eval.maxFailedExamples bounds how many may)" }
+        chargedCny: { type: number, nullable: true, description: "What this leg was charged (CNY) — the amount the wallet actually drew for it (#61). NULL for a run that bought a resolution tier: its price was locked once for the run, so a per-leg number beside it could disagree with what was paid." }
     EvalRun:
       type: object
-      required: [id, orgId, candidateVersionId, baseVersionId, datasetId, state, scorer, gpuType, examplesCount, mode, createdAt, updatedAt]
+      description: "One run as the tenant reads it: what was scored, what it cost and what was promised (#58). The card it ran on is the platform's business and does not travel."
+      required: [id, orgId, candidateVersionId, baseVersionId, datasetId, state, scorer, examplesCount, mode, createdAt, updatedAt]
       properties:
         id: { type: string }
         orgId: { type: string, format: uuid }
@@ -893,7 +890,6 @@ components:
         datasetId: { type: string }
         state: { type: string, enum: [queued, running, completed, failed] }
         scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
-        gpuType: { type: string }
         examplesCount: { type: integer }
         resolutionTierId: { type: string, nullable: true, description: "The tier bought, or NULL for a measured-billing run (every row submitted before tiered pricing reads as one of these)" }
         quote: { $ref: "#/components/schemas/EvalQuote", nullable: true, description: "The locked price persisted whole at submit — audited against, never recomputed from later config" }
@@ -901,42 +897,28 @@ components:
         baseSummary: { $ref: "#/components/schemas/EvalLegSummary", nullable: true, description: "null for a single-version run — there was no base leg" }
         reportUri: { type: string, nullable: true }
         error: { type: string, nullable: true }
+        projectId: { type: string, nullable: true, description: "The client project the run is attributable to; null = unattributed" }
+        chargedCny: { type: number, nullable: true, description: "What the customer was charged for this run (CNY) — the exact billing-event amount (#61). Frozen at settlement for a completed run; read back from the ledger for a failed one whose legs had already drawn (#62). NULL while the run is queued or running: nothing has been charged for it yet." }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    EvalSettledLeg:
+      type: object
+      description: "One leg that was charged for a run — the money left the wallet, so the receipt names which legs paid for it (#62)."
+      required: [leg, chargedCny]
+      properties:
+        leg: { type: string, enum: [candidate, base, judge] }
+        chargedCny: { type: number, description: "What this leg was charged (CNY)" }
     # ── Eval outcome pricing (ADR-0050) ──
     EvalQuote:
       type: object
-      description: "The locked outcome price of one run (ADR-0050 decisions 3-6): max(floor, Σ_atoms expectedGpuSeconds × band rate × priceFactor). The lock is what the wallet is charged, once, at completion — `min(priceCents, measured card-hour cost)` — while every leg still meters its own billed window underneath. The volume term is DECODE tokens — a scored pass is projected at the dataset's own reference-answer length (P90, clamped by the tier's output cap) and a grading pass at the one-word verdict it generates. The card count cancels out of card-seconds (N cards split the same decode work); it divides the wall clock only. No fallback rate exists: a tier with no measured throughput under its own stamp cannot be quoted at all"
-      required: [priceCents, chargedOn, tier, samples, tokensPerExample, atoms, expectedGpuSeconds, expectedWallSeconds, costEstimateCny, priceFactor, floorCents, quotedAtMs]
+      description: "The locked price of one run as the tenant reads it: what it costs and what it buys (#58). The price's BASIS — the card, the formation, the cap and the rate it rests on — is the platform's own record and does not travel; the tier's CLAIM rides along, because a price is only meaningful next to what was bought."
+      required: [priceCents, chargedOn, tier, samples, expectedWallSeconds]
       properties:
         priceCents: { type: integer, description: "The locked price in integer cents (the ledger's unit)" }
         chargedOn: { type: string, enum: [run_completion, reserved_window], description: "'run_completion' = one wallet drawdown at completion (ADR-0050 decision 6). 'reserved_window' is declared but unreachable this round — eval has no reserved-node seam to bind a run to" }
-        tier: { type: object, description: "The tier bought, as its quoted configuration (the stamp's other half)", required: [id, label, mode, gpuType, gpuCount, maxOutputTokens, concurrency], properties: { id: { type: string }, label: { type: string }, mode: { type: string, enum: [paired, single] }, gpuType: { type: string, description: "Internal cost basis: the card the throughput was measured on and the legs acquire" }, gpuCount: { type: integer, description: "The formation every scored leg of this run holds. It cancels out of the price (card-seconds are card-seconds) and divides only the wall clock; a tier above 1 is neither listed nor quotable while eval.allowMultiCardLegs is off, so a price is never taken for cards that would quietly be downgraded to one." }, maxOutputTokens: { type: integer }, concurrency: { type: integer } } }
+        tier: { $ref: "#/components/schemas/EvalTierView", nullable: true, description: "The tier bought, as its claim — the same shape the offer menu shows. NULL on a quote stored before the claim was frozen beside the price: a legacy row states its price and its n and invents no claim it cannot prove." }
         samples: { type: integer, description: "The n priced: the run's REQUESTED examples, not the count that survived scoring — a dropout shortens the delivered sample and the report states the gap rather than the price re-deriving itself" }
-        referenceTokensP90: { type: number, description: "P90 of the dataset's reference-answer token estimates, before the cap" }
-        tokensPerExample: { type: integer, description: "What one scored pass is priced at per example: min(referenceTokensP90, tier cap)" }
-        atoms: { type: array, description: "One entry per scored pass (candidate, base when paired), plus the grading pass a judge scorer adds", items: { $ref: "#/components/schemas/EvalQuoteAtom" } }
-        expectedGpuSeconds: { type: number, description: "Σ atoms' aggregate card-seconds — the quantity the measured ledger would settle, which is what makes the locked and the measured price comparable" }
-        expectedWallSeconds: { type: number, description: "Σ atoms' wall seconds — the run's projected duration (legs are sequential)" }
-        costEstimateCny: { type: number, description: "Σ atoms' cost before the factor (CNY): the platform's own estimate" }
-        priceFactor: { type: number, description: "Multiplier over costEstimate (duration variance + margin); uncalibrated until measured runs tune it" }
-        floorCents: { type: integer, description: "The floor applied: it pays for bring-up and teardown so a five-example pass cannot ride free" }
-        quotedAtMs: { type: integer, description: "Epoch ms the price was computed at" }
-    EvalQuoteAtom:
-      type: object
-      required: [role, versionId, paramRange, samples, tokensPerExample, expectedTokens, expectedGpuSeconds, expectedWallSeconds, gpuSecondRateCny, costEstimateCny, throughput]
-      properties:
-        role: { type: string, enum: [candidate, base, judge] }
-        versionId: { type: string }
-        paramRange: { type: string, description: "The cost band the throughput entry resolved from (toParamRange of the version's detected parameter count)" }
-        samples: { type: integer, description: "Prompts this pass generates — a judge pass grades one per scored leg per example, so the figure is per atom, not the run's n" }
-        tokensPerExample: { type: integer }
-        expectedTokens: { type: integer, description: "samples × tokensPerExample: the pass's projected decode volume" }
-        expectedGpuSeconds: { type: number }
-        expectedWallSeconds: { type: number }
-        gpuSecondRateCny: { type: number, description: "ADR-0036's band card-hour rate applied (CNY/GPU-second) — the internal basis, recorded for audit" }
-        costEstimateCny: { type: number }
-        throughput: { type: object, description: "The measurement this pass's price rests on, stamped", required: [tokensPerGpuSec, measuredFromSamples, source, measuredAtMs], properties: { tokensPerGpuSec: { type: number }, measuredFromSamples: { type: integer, description: "How many reported legs the figure rests on (below the read's floor it is noise, not an entry)" }, source: { type: string, description: "Who/what measured it — the audit trail behind a published price" }, measuredAtMs: { type: integer } } }
+        expectedWallSeconds: { type: number, description: "The run's projected duration in seconds (legs are sequential)" }
     EvalTierView:
       type: object
       description: "A purchasable resolution tier, stripped for the tenant: the claim and the sample it needs — never the card, the cap, the fan-out or the rate they are priced from (ADR-0050 sells a resolution, not hardware)"
@@ -954,12 +936,12 @@ components:
         power: { type: number }
     EvalReport:
       type: object
-      required: [runId, datasetId, scorer, gpuType, mode, candidate]
+      description: "A stored report as the tenant reads it: what was scored and what the legs cost (#58). The card the legs ran on is the platform's own record."
+      required: [runId, datasetId, scorer, mode, candidate]
       properties:
         runId: { type: string }
         datasetId: { type: string }
         scorer: { $ref: "#/components/schemas/EvalScorerConfig" }
-        gpuType: { type: string }
         mode: { type: string, enum: [paired, single], description: "What the report claims, stated by the report itself rather than inferred from which legs are present. Blobs written before the field existed safeParse to 'paired' — the only shape that was ever produced." }
         candidate:
           type: object
@@ -1022,16 +1004,23 @@ components:
         measurement: { type: string, description: "The customer-facing sentence, generated once in eval/service/statistics" }
     EvalRunCharge:
       type: object
-      description: "The line item for one settled run — totals only, never a per-unit rate or source cost (issue 11). `costCny`/`gpuSeconds` are the run's MEASURED cost and window over the legs that ran (ADR-0050 decision 6): for a run that bought a resolution tier the wallet was charged the locked `quote.priceCents` once instead, and this row is the reconciliation operand, not the invoice line."
-      required: [id, orgId, runId, gpuType, gpuSeconds, costCny, createdAt]
+      description: "The line item for one run that was charged — the money and nothing else (#58, #61). A COMPLETED run has a line item of its own (`id` set); a FAILED run has none, because no settlement row was written — what it did pay is the sum of the debits its completed legs drew, and it appears here as a row with `id` NULL and `partiallyCharged` true (#62)."
+      required: [id, orgId, runId, chargedCny, partiallyCharged, createdAt]
       properties:
-        id: { type: string }
+        id: { type: string, nullable: true, description: "The settlement row's id — NULL for a failed run, whose charge is a ledger accrual rather than a line item" }
         orgId: { type: string, format: uuid }
         runId: { type: string }
-        gpuType: { type: string }
-        gpuSeconds: { type: number }
-        costCny: { type: number }
-        createdAt: { type: string, format: date-time }
+        chargedCny: { type: number, description: "What the customer was charged for this run (CNY) — the exact billing-event amount" }
+        partiallyCharged: { type: boolean, description: "true when the run failed after some of its legs had already drawn: the amount above is what was paid, not what the run would have cost" }
+        createdAt: { type: string, format: date-time, description: "For a completed run, when it settled; for a failed run, when its last leg drew" }
+    EvalUsage:
+      type: object
+      description: "The org's eval totals over the window — the money and the counts, never the card-seconds behind them (#58)."
+      required: [chargedCny, runCount, exampleCount]
+      properties:
+        chargedCny: { type: number, description: "Σ what the org was charged for its eval runs in the window (CNY) — completed runs' settled amounts plus failed runs' accrued leg debits" }
+        runCount: { type: integer, description: "The runs created in the window" }
+        exampleCount: { type: integer, description: "The examples those runs were asked to score" }
     CreateEvalRunInput:
       type: object
       required: [candidateVersionId, datasetId, scorer]
@@ -2002,7 +1991,7 @@ paths:
   /api/eval/quote:
     post:
       tags: [Eval]
-      summary: "Quote preview (ADR-0050 decision 3) — the full submit-side validation plus the LOCKED price a named resolution tier would land; nothing lands: no row, no queue entry, no capacity, no wallet movement"
+      summary: "Quote preview (ADR-0050 decision 3) — the full submit-side validation plus the LOCKED price a named resolution tier would land; nothing lands: no row, no queue entry, no capacity, no wallet movement. The preview is white-labelled (#58): the price and the claim it buys, never the card the price rests on"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody: { required: true, content: { application/json: { schema: { allOf: [ { $ref: "#/components/schemas/CreateEvalRunInput" }, { type: object, required: [resolutionTierId] } ] } } } }
       responses:
@@ -2032,7 +2021,7 @@ paths:
       summary: Poll one run; embeds the full report once completed (report null until then)
       parameters: [{ $ref: "#/components/parameters/RunIdPath" }, { $ref: "#/components/parameters/OrgIdQuery" }]
       responses:
-        "200": { content: { application/json: { schema: { type: object, required: [run, report], properties: { run: { $ref: "#/components/schemas/EvalRun" }, report: { $ref: "#/components/schemas/EvalReport", nullable: true } } } } } }
+        "200": { content: { application/json: { schema: { type: object, required: [run, report, settledLegs], properties: { run: { $ref: "#/components/schemas/EvalRun" }, report: { $ref: "#/components/schemas/EvalReport", nullable: true }, settledLegs: { type: array, nullable: true, description: "The legs that were charged for this run and what each cost (#62). NULL when the run's price was not leg-level (a run that bought a resolution tier is charged once, for the run); an empty array means no leg had drawn yet.", items: { $ref: "#/components/schemas/EvalSettledLeg" } } } } } } }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/eval/runs/{runId}/export:
     get:
@@ -2430,13 +2419,13 @@ paths:
   /api/billing/eval/usage:
     get:
       tags: [Billing]
-      summary: "Aggregated eval GPU-seconds (eval_gpu_seconds meter; mirrors /billing/inference/usage — requires a window)"
+      summary: "The org's eval totals over the window (requires a window): the money charged, the runs started and the examples scored. The card-seconds behind them stay internal (#58)"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }]
-      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } }
+      responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/EvalUsage" } } } } } } }
   /api/billing/eval/charges:
     get:
       tags: [Billing]
-      summary: "The org's per-run charge line items (backlog 14-S3): one row per settled run — measured costCny total, gpuSeconds footnote (a tiered run's charged figure is its locked quote.priceCents). Totals only; no per-unit rate or provider identity"
+      summary: "The org's eval charge rows: one row per run that was charged — a completed run's settled amount, or a failed run's already-deducted leg debits (#62). The money and nothing else; no per-unit rate, no provider identity, no machine"
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }]
       responses: { "200": { content: { application/json: { schema: { type: object, properties: { charges: { type: array, items: { $ref: "#/components/schemas/EvalRunCharge" } } } } } } } }
   /api/billing/inference/usage:

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-19
-verified-against: a90e6ac66db5e414a099019a81c436e2e41152a8
+last-verified: 2026-10-20
+verified-against: ab0a301f14b1bc0fa3dff602845aba2990371237
 agent-audience: context
 ---
 
@@ -85,3 +85,15 @@ _Avoid_: 暂不可用（那是档位可得性的话术；菜单里的点只有�
 **单流上限（single-stream ceiling）**:
 菜单与校梯的上限——单条请求的物理速率界（内存带宽 ÷ 每 token 字节）。只收窄可售点，不产出承诺值；存在的原因是种子实测是饱和口径，低并发下聚合界会卖单流做不到的速度。
 _Avoid_: 承诺值、基准（承诺始终 = 实测白名单点 × 承诺余量）
+
+**评测费用（eval fee）**:
+一次评测对客的唯一金额位（wire: `chargedCny`）——实际扣了多少就是多少：完成 run 是结算时冻结的金额，失败 run 是已扣的腿之和。运行中/排队中为 null，因为还没扣钱。列表、详情、导出件与账单面都只说这一个数，不出现测得成本、费率，也不出现「档位」「实测」（#61）。
+_Avoid_: 成本、单价、实测成本、档位价（一个金额位，一种说法）
+
+**已结腿（settled leg）**:
+一条已经扣过费的评测腿（wire: `settledLegs: [{leg, chargedCny}]`）——腿 ∈ candidate / base / judge。买档位的 run 没有已结腿：它的价一次锁在整次 run 上，对客只说 run 费用（#62）。
+_Avoid_: 腿汇总、计费行（已结腿是「已扣钱的那条腿」）
+
+**部分已结（partially charged）**:
+run 失败、但部分腿已经扣过费的状态（判定：`state === 'failed'` 且费用 > 0）。对客必须说清：钱已经扣了，扣了多少；账单面的这类行 `id` 为 null（没有结算行，只有台账计提）（#62）。
+_Avoid_: 退款、失败扣款、待结算（钱已经花掉了）

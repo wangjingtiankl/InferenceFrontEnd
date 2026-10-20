@@ -162,4 +162,32 @@ describe('eval run mock (§6.3)', () => {
     // run row on the wire has no report/stateChangedAt (mirrors backend EvalRun)
     expect(runs.every((r) => !('report' in r) && !('stateChangedAt' in r))).toBe(true)
   })
+
+  // The tenant's eval wire is a PROMISE and a PRICE — the card the run used is
+  // the platform's business and does not travel (#58). The fee slot is the
+  // amount actually paid (#61) and a failure's accrued leg debits are visible
+  // (#62).
+  it('the tenant wire carries no machine fact, and the fee slot is what was paid', async () => {
+    const { db } = makeDb(T0)
+    const cookie = await demoCookie(db)
+
+    const list = await callAsync(db, 'GET', `/eval/runs?orgId=${ORG}`, { cookie })
+    const detail = await callAsync(db, 'GET', `/eval/runs/evr_passdemo00000000000?orgId=${ORG}`, { cookie })
+    const failed = await callAsync(db, 'GET', `/eval/runs/evr_faileddemo00000000000?orgId=${ORG}`, { cookie })
+    const wire = JSON.stringify([list.res.json(), detail.res.json(), failed.res.json()])
+    for (const word of ['gpuType', 'gpuSeconds', 'gpuCount', 'costCny', 'basis', 'atoms', 'throughput', 'priceFactor']) {
+      expect(wire).not.toContain(word)
+    }
+
+    // a completed run states its fee
+    const runs = (list.res.json() as { data: { runs: EvalRun[] } }).data.runs
+    const settled = runs.find((r) => r.id === 'evr_passdemo00000000000')!
+    expect(settled.chargedCny).toBeGreaterThan(0)
+
+    // a FAILED run that had already drawn states what it paid and names the leg
+    const failedBody = (failed.res.json() as { data: { run: EvalRun; settledLegs: { leg: string; chargedCny: number }[] } }).data
+    expect(failedBody.run.state).toBe('failed')
+    expect(failedBody.run.chargedCny).toBeGreaterThan(0)
+    expect(failedBody.settledLegs).toEqual([{ leg: 'candidate', chargedCny: failedBody.run.chargedCny }])
+  })
 })
