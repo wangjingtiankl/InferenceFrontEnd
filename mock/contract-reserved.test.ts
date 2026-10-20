@@ -320,23 +320,24 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(row.reservedDuration).toBe('week')
   })
 
-  it('the billing price table answers bands × tiers, and an unpriced card is a 400', async () => {
+  it('the published band table is RETIRED — the route is gone and the quote is the price', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
-    const { res } = await callAsync(db, 'GET', `/deployments/reserved/packages?orgId=${ORG}&gpuCount=1`, { cookie })
-    expect(res.statusCode).toBe(200)
-    const page = peelEnvelope<{ gpuCount: number; packages: { gpuBand: string; duration: string; seconds: number; multiplier: number; priceCents: number }[] }>(res.json())
-    expect(page.packages.length).toBeGreaterThan(0)
-    const durations = [...new Set(page.packages.map((p) => p.duration))]
-    expect(durations).toEqual(['day', 'week', 'month', 'quarter'])
-    for (const p of page.packages) {
-      expect(p.priceCents).toBeGreaterThan(0)
-      expect(p.seconds).toBeGreaterThan(0)
-      expect(p.multiplier).toBeGreaterThan(0)
-    }
-    // An unknown card is a 400, never an empty list (the backend's rule).
-    const bad = await callAsync(db, 'GET', `/deployments/reserved/packages?orgId=${ORG}&gpuType=NOPE-1G`, { cookie })
-    expect(bad.res.statusCode).toBe(400)
+    // ADR-0052 §billing face: the band is machine, so the published band table
+    // folds away together with the read face that fed it. A tenant's price is
+    // the quote for its own declaration. An unmounted route has no handler at
+    // all — the mock router refuses the call.
+    await expect(
+      callAsync(db, 'GET', `/deployments/reserved/packages?orgId=${ORG}&gpuCount=1`, { cookie }),
+    ).rejects.toThrow(/No mock route/)
+    // The neighbours stay mounted — a retirement never takes a sibling with it.
+    const options = await callAsync(
+      db,
+      'GET',
+      `/deployments/reserved/options?orgId=${ORG}&modelId=${MEASURED.modelId}&versionId=${MEASURED.versionId}`,
+      { cookie },
+    )
+    expect(options.res.statusCode).toBe(200)
   })
 
   it('GET /deployments/reserved/options answers the MENU — rungs only, no price and no machine fact', async () => {
@@ -421,16 +422,16 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(errorCode(res)).toBe('model-registry.MODEL_NOT_FOUND')
   })
 
-  it('the reserved routes are wired, including the billing price table', () => {
+  it('the reserved routes are wired, and the published band table is not among them', () => {
     const routes = allRoutes()
     expect(matchRoute(routes, 'GET', '/deployments/reserved/options')?.route.pattern).toBe('/deployments/reserved/options')
     expect(matchRoute(routes, 'POST', '/deployments/reserved/quote')?.route.pattern).toBe('/deployments/reserved/quote')
     expect(matchRoute(routes, 'POST', '/deployments/reserved')?.route.pattern).toBe('/deployments/reserved')
     expect(matchRoute(routes, 'GET', '/deployments/dep_x/reserved-price')?.route.pattern).toBe('/deployments/:deploymentId/reserved-price')
     expect(matchRoute(routes, 'POST', '/deployments/dep_x/renew')?.route.pattern).toBe('/deployments/:deploymentId/renew')
-    // The BILLING price table survives (#41, #47 §五): it backs the billing
-    // band rows, which the deployment-surface round does not own.
-    expect(matchRoute(routes, 'GET', '/deployments/reserved/packages')?.route.pattern).toBe('/deployments/reserved/packages')
+    // The BILLING price table is retired (ADR-0052 §billing face): the band is
+    // machine, so the published band table and its read face fold away.
+    expect(matchRoute(routes, 'GET', '/deployments/reserved/packages')).toBeNull()
   })
 
   it('the metered sizing routes are GONE from the console contract', () => {

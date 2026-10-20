@@ -66,8 +66,10 @@ export const mlopsBillingRoutes: Route[] = [
 
       const page = rows.slice(0, limit)
       const nextCursor = rows.length > limit ? page[page.length - 1]!.id : null
-      // orgId is row-internal — the tenant line shape never carries it.
-      const lines = page.map(({ orgId: _orgId, ...line }) => line)
+      // orgId is row-internal — the tenant line shape never carries it. So is
+      // the CARD (ADR-0052 §billing face): the row keeps it as the metering
+      // basis, the tenant wire names no card type and no card count.
+      const lines = page.map(({ orgId: _orgId, gpuType: _gpuType, gpuCount: _gpuCount, ...line }) => line)
       ok(ctx, 200, {
         lines,
         nextCursor,

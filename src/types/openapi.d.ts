@@ -2667,51 +2667,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/deployments/reserved/packages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The published reserved-endpoint price list (ADR-0041 Track B): one row per (band, duration) at the requested card count, in CNY cents. Every row is priced by the purchase path's own function, so a quoted package is exactly what POST /deployments/reserved debits (`preview ≡ bill`). Tenant-facing: no source cost, sale rate or markup on the wire (issue 11 item 3). This list backs the BILLING tenant price table, which the deployment-surface round does not own — the deploy path prices through POST /api/deployments/reserved/quote instead. Declared before /api/deployments/{deploymentId}. */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
-                    orgId: components["parameters"]["OrgIdQuery"];
-                    /** @description A band key (24G|48G|80G|80G-H|96G) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list. */
-                    gpuType?: string;
-                    /** @description Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs). */
-                    gpuCount?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The published package list (bands × tiers) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ReservedPackages"];
-                    };
-                };
-                400: components["responses"]["BadRequest"];
-                401: components["responses"]["Unauthorized"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/deployments/reserved": {
         parameters: {
             query?: never;
@@ -5911,8 +5866,6 @@ export interface paths {
                                 requestId?: string | null;
                                 cycleId?: string | null;
                                 jobId?: string | null;
-                                gpuType?: string;
-                                gpuCount?: number;
                                 billedGpuSeconds?: number;
                                 costCny?: number;
                                 /** @description Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3) */
@@ -7419,25 +7372,6 @@ export interface components {
                     /** @description Reachable peak-concurrency rungs at THIS (speed, context), ascending. */
                     peakConcurrency: number[];
                 }[];
-            }[];
-        };
-        /** @description The published reserved-endpoint price list (ADR-0041 Track B), priced by the purchase path's own function — a quoted package is exactly what POST /api/deployments/reserved debits. CNY figures only: no source cost, no sale rate, no markup. */
-        ReservedPackages: {
-            gpuCount: number;
-            packages: {
-                /** @example 24G */
-                gpuBand: string;
-                /** @enum {string} */
-                duration: "day" | "week" | "month" | "quarter";
-                /** @example 86400 */
-                seconds: number;
-                /** @example 1.8 */
-                multiplier: number;
-                /**
-                 * @description All-inclusive price for gpuCount cards over the window, CNY cents
-                 * @example 11232
-                 */
-                priceCents: number;
             }[];
         };
         /** @description SLO inputs for serverless estimates. Absence means current behavior. */

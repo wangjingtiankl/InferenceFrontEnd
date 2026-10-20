@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim
 paths-scope: frontend
-last-verified: 2026-10-20
-verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
+last-verified: 2026-10-21
+verified-against: 7dc1545bda45ba6ab743b742f3c7ae9ee5f36aba
 ---
 
 # Landing copy policy
@@ -141,10 +141,10 @@ verified-against: 7a63f1dd15f4240028e942fa4a1bb51fa8d502a6
 
 **卡时单价全面收敛（2026-10-10 三度续办）**：内部卡时表不是客户面价格（ADR-0041 scoped ADR-0036 头部；后端 issue 11 亦把费率字段移出租户面响应）。前端已把**全部租户面卡时显示**按 `GET /deployments/metered-eligibility` 门控（fail-closed）——`pricing.billingRule`、Billing 档位单价表（`Billing.tsx`）、钱包文案；**2026-10-20 部署向导的选卡与月度报价两步（`GpuSelectCards` / `StepSizing` / `QuoteForm`）整段退场**，向导不再显示任何卡时；`src/lib/gpuBands.ts` 头注改为「internal cost ledger」。实测：租户面 Billing 已无 `/卡片小时`，operator 仍有（部署向导已无 GPU 选择器）。
 
-**gh #192 已实现并把价格面接回来（2026-10-10 四度续办）**：后端新增 `GET /api/deployments/reserved/packages`（4 档 × 4 时长的 CNY 包价，与购买**同一条算式**，preview ≡ 实扣 `paidCents`；`gpuType` 按卡型收窄到所属档、`gpuCount` 按卡数定价；未定价 gpuType → 400；路由声明在 `/deployments/:deploymentId` 之前；openapi + `F:/InferenceAndTrain/docs/api-contract.md` 同步；`F:/InferenceAndTrain/test/reserved-endpoints.test.ts` 覆盖量表=实扣与不泄露 source cost）。
+**gh #192 已实现并把价格面接回来（2026-10-10 四度续办）**：后端新增 `GET /api/deployments/reserved/packages`（4 档 × 4 时长的 CNY 包价，与购买**同一条算式**，preview ≡ 实扣 `paidCents`；`gpuType` 按卡型收窄到所属档、`gpuCount` 按卡数定价；未定价 gpuType → 400；路由声明在 `/deployments/:deploymentId` 之前；openapi + `F:/InferenceAndTrain/docs/api-contract.md` 同步；`F:/InferenceAndTrain/test/reserved-endpoints.test.ts` 覆盖量表=实扣与不泄露 source cost）。**2026-10-21 追加：该路由与它发布的「带 × 时长」表一起退役**（ADR-0052 §账单面 —— 带是机器，#43「机器全隐，含带」，所以这张与声明无关的表没有"去带版"；租户的价格是按自己声明报出来的价 `POST /deployments/reserved/quote`）。公开落地页仍读静态镜像 `src/lib/reservedPackages.ts`（未登录调不到控制面），公开面不在 map #40 的范围内。
 
 前端据表恢复租户面价格：
-- `Billing` 价格面 = 档位 × 时长包价表（实测 24G：¥81.22 / ¥442.18 / ¥1,759.68 / ¥4,669.92，与落地页「¥81 起」口径一致），operator 仍看内部卡时台账；页脚口径改为 `pricing.packageRule`；
+- `Billing` 价格面 = 档位 × 时长包价表（实测 24G：¥81.22 / ¥442.18 / ¥1,759.68 / ¥4,669.92，与落地页「¥81 起」口径一致），operator 仍看内部卡时台账；页脚口径改为 `pricing.packageRule`；**2026-10-21 随 ADR-0052 §账单面 整段退场**（Billing 不再发布任何包价，页脚口径改为 `pricing.packageRule` 说「价格以报价为准」）；
 - 部署向导第 4 步显示所选 **卡型 × 卡数 × 时长** 包价（实测 24G 周/月/季 = ¥442.18 / ¥1,759.68 / ¥4,669.92；3 卡季付 ¥14,009.76 —— 均由后端算出，前端不复算）；
 - 第 3 步 `QuoteForm` 保留 ADR-0036 月度估算（公开面：月度总额 + 计费 GPU 小时），只隐藏「按档位公开卡片小时单价计费」一行 —— 三度续办的 `return null` 属过度收敛，已改回；**2026-10-20 随部署面切流整段退场**（向导不再有第 3 步，也不再调该端点）；
 - `/sizing/quote` **未改动**：ADR-0036 §65、`docs/product.md` §2、`F:/InferenceAndTrain/docs/api-contract.md` §8.1 都把它记为租户面成本透明面，且它返回的是月度总额与计费 GPU 小时（非单价），故与 #192 里「门控为 operator」的备选建议不同 —— 已在 issue 上说明。**2026-10-20 追加：控制台不再调用该端点**（部署面只走包价报价 `POST /deployments/reserved/quote`），端点本身仍留在后端合同里。

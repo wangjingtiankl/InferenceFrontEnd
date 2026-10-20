@@ -59,6 +59,8 @@ export function fetchStorageUsage(orgId: string, startDate: string, endDate: str
 // the whole page object {lines, nextCursor, linesAvailableFrom, snapshotTime}.
 // Keyset walk: page 1 omits cursor+snapshotTime (server captures snapshotTime);
 // later pages pass BOTH back so the walk keeps one consistent upper bound.
+// The line names NO card (ADR-0052 §billing face): the card stays on the
+// billing row as the metering basis, the tenant sees what was metered.
 export function fetchInferenceLines(
   orgId: string,
   params: {

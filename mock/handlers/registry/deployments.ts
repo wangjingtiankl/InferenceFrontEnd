@@ -2,8 +2,9 @@
 // delete, timeline, and the reserved (Track B prepaid) routes. The reserved
 // domain is split by surface, mirroring the backend (ADR-0052 ticket #47):
 // ./reserved.ts (the buy path), ./reservedOptions.ts (the menu read face),
-// ./reservedRenew.ts (the renewal), ./reservedPackages.ts (the BILLING price
-// table) — all four on the shared basis in ./reservedBasis.ts.
+// ./reservedRenew.ts (the renewal) — all three on the shared basis in
+// ./reservedBasis.ts. The published band table is retired (ADR-0052
+// §billing face): the band is machine, so the tenant's price is the quote's.
 //
 // The deployment entity is a purchase PROMISE (`declaredSpec` +
 // `reservedDuration`), never a machine: the row keeps the machine facts as
@@ -16,7 +17,6 @@ import type { DeploymentRow } from '../../rows'
 import { setDeploymentState } from '../../machines'
 import { bodyObject, clampLimit, hashInt, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
 import { registryReservedOptionsRoutes } from './reservedOptions'
-import { registryReservedPackagesRoutes } from './reservedPackages'
 import { registryReservedRenewRoutes } from './reservedRenew'
 import { registryReservedRoutes } from './reserved'
 
@@ -186,7 +186,6 @@ export const registryDeploymentRoutes: Route[] = [
   ...registryReservedOptionsRoutes,
   ...registryReservedRoutes,
   ...registryReservedRenewRoutes,
-  ...registryReservedPackagesRoutes,
   {
     method: 'GET',
     pattern: '/deployments/:deploymentId',

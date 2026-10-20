@@ -83,7 +83,7 @@ describe('reservedPackages — published tier price table', () => {
   })
 
   // 96G 漏进镜像是**静默**发生的：后端 2026-10-16 加了档，匿名侧（落地页 + /calculator，
-  // 两处都读这张烘焙表）停在旧的顶档，而控制台的价目表走活端点、照常显示新档 ——
+  // 两处都读这张烘焙表）停在旧的顶档，而当时控制台的价目表走活端点、照常显示新档 ——
   // 于是「登录看得见、匿名看不见」，而 `pnpm vitest` 全绿（02 号票记「无测试会红」）。
   // 判据链第一位是线上合同，所以这条直接把合同里的 band key 集合与本表对齐：合同
   // 多一档、本表少一档 ⇒ 红。合同改措辞导致锚点丢失时**报错而不是放行**。
@@ -93,6 +93,9 @@ describe('reservedPackages — published tier price table', () => {
   // 仍然对客声明这组带的地方是按量估算端点的 `gpuType` 描述（该端点已从控制台
   // 退役，但合同仍以它声明这组带；按量估算的基础，与本表同源）。锚点跟着合同走，
   // 合同再改就再报错。
+  //
+  // 2026-10-21：控制面的包价表随那条路由一起退场（ADR-0052 §账单面），本表成为
+  // **唯一**的带 × 时长价目面 —— 锚点依然有效：带集合仍由合同的按量估算描述声明。
   it('mirrors every band key the wire publishes — a new backend band must land here', () => {
     const spec = readFileSync(join(import.meta.dirname, '../../openapi.yaml'), 'utf8')
     const declared = spec.match(/published capability band \(([^)]*)\)/)?.[1]

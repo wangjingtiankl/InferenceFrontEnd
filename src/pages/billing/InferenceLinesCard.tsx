@@ -69,15 +69,6 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
         },
       },
       {
-        id: 'gpu',
-        header: t('billing.lines.cols.gpu'),
-        cell: (l) => (
-          <span className="whitespace-nowrap font-mono">
-            {l.gpuType} ×{l.gpuCount}
-          </span>
-        ),
-      },
-      {
         id: 'billedGpuSeconds',
         header: t('billing.lines.cols.billedSeconds'),
         cell: (l) => <span className="font-mono tabular-nums">{formatCount(l.billedGpuSeconds, locale)}s</span>,

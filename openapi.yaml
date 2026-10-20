@@ -453,28 +453,6 @@ components:
                       description: "Reachable peak-concurrency rungs at THIS (speed, context), ascending."
                       items: { type: integer, minimum: 1, maximum: 64 }
 
-    ReservedPackages:
-      type: object
-      required: [gpuCount, packages]
-      description: >-
-        The published reserved-endpoint price list (ADR-0041 Track B), priced
-        by the purchase path's own function — a quoted package is exactly what
-        POST /api/deployments/reserved debits. CNY figures only: no source
-        cost, no sale rate, no markup.
-      properties:
-        gpuCount: { type: integer, minimum: 1 }
-        packages:
-          type: array
-          items:
-            type: object
-            required: [gpuBand, duration, seconds, multiplier, priceCents]
-            properties:
-              gpuBand: { type: string, example: "24G" }
-              duration: { type: string, enum: [day, week, month, quarter] }
-              seconds: { type: integer, example: 86400 }
-              multiplier: { type: number, example: 1.8 }
-              priceCents: { type: integer, minimum: 0, example: 11232, description: "All-inclusive price for gpuCount cards over the window, CNY cents" }
-
     SloInput:
       type: object
       description: SLO inputs for serverless estimates. Absence means current behavior.
@@ -1565,8 +1543,11 @@ paths:
       # route is OPERATOR-ONLY (ticket #47 §五: machine-shaped answers move
       # behind the operator gate), so it is not a tenant price surface at all;
       # the tenant-facing price surfaces are POST /api/deployments/reserved/quote
-      # (ADR-0052: the buyer declares usage; the platform prices it) and
-      # GET /api/deployments/reserved/packages (the billing price table).
+      # (ADR-0052: the buyer declares usage; the platform prices it) and, for an
+      # endpoint already bought, GET /api/deployments/:id/reserved-price. The
+      # published band table GET /api/deployments/reserved/packages is retired
+      # (ADR-0052 §billing face): the band is machine, so the table had no
+      # band-free version and went with the read face that fed it.
       summary: Monthly cost estimate (CNY/month) against a stated volume — billed card-hours × the band's internal card-hour rate (ADR-0041 ledger) on the ADR-0027 occupancy basis (billed window runtime ready → release; cold start measured, never charged); the response carries totals, never the rate — no provider identity and no source cost
       parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
       requestBody:
@@ -1756,30 +1737,6 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-
-  /api/deployments/reserved/packages:
-    get:
-      tags: [Deployments]
-      summary: >-
-        The published reserved-endpoint price list (ADR-0041 Track B): one row
-        per (band, duration) at the requested card count, in CNY cents. Every
-        row is priced by the purchase path's own function, so a quoted package
-        is exactly what POST /deployments/reserved debits (`preview ≡ bill`).
-        Tenant-facing: no source cost, sale rate or markup on the wire
-        (issue 11 item 3). This list backs the BILLING tenant price table,
-        which the deployment-surface round does not own — the deploy path
-        prices through POST /api/deployments/reserved/quote instead.
-        Declared before /api/deployments/{deploymentId}.
-      parameters:
-        - { $ref: "#/components/parameters/OrgIdQuery" }
-        - { name: gpuType, in: query, schema: { type: string }, description: "A band key (24G|48G|80G|80G-H|96G) or a published member card (e.g. A100-80GB) — narrows the list to that card's band; omitted = every band. An unpriced value is a 400, never an empty list." }
-        - { name: gpuCount, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }, description: "Cards in the package. Priced exactly for this count — never count × the per-card figure (the ceil differs)." }
-      responses:
-        "200":
-          description: The published package list (bands × tiers)
-          content: { application/json: { schema: { $ref: "#/components/schemas/ReservedPackages" } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /api/deployments/reserved:
     post:
@@ -2474,8 +2431,6 @@ paths:
                         requestId: { type: string, nullable: true }
                         cycleId: { type: string, nullable: true }
                         jobId: { type: string, nullable: true }
-                        gpuType: { type: string }
-                        gpuCount: { type: integer }
                         billedGpuSeconds: { type: number }
                         costCny: { type: number }
                         isColdStart: { type: boolean, description: "Measured marker on the cycle — bring-up is reported, never charged (ADR-0036 decision 3)" }

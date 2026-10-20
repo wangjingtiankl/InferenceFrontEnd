@@ -113,7 +113,8 @@ export type DeploymentTimeline = components['schemas']['DeploymentTimeline']
 
 // GET /billing/inference/lines — per-request / per-occupancy-cycle billing
 // detail (issue 11 item 2, ADR-0027). Tenant-facing reconcile surface: no
-// providerId / source-cost / per-second-rate fields cross the wire.
+// providerId / source-cost / per-second-rate fields cross the wire, and the
+// CARD does not either (ADR-0052 §billing face — no card type, no card count).
 // Hand-refined: the spec's inline response marks every field optional; the
 // reconcile UI dereferences them (formatCount(l.billedGpuSeconds) in Billing).
 type GenInferenceLinesPage = paths['/api/billing/inference/lines']['get']['responses'][200]['content']['application/json']

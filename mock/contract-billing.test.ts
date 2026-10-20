@@ -181,6 +181,9 @@ describe('inference billing lines', () => {
     expect(page.snapshotTime).toBeTruthy()
     // tenant wire carries no orgId
     expect(page.lines.every((l) => !('orgId' in l))).toBe(true)
+    // The CARD is machine (ADR-0052 §billing face): the row keeps it as the
+    // metering basis, the tenant line names no card type and no card count.
+    expect(page.lines.every((l) => !('gpuType' in l) && !('gpuCount' in l))).toBe(true)
   })
 
   it('keyset walk: cursor + echoed snapshotTime pages through without overlap', async () => {

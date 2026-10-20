@@ -23,10 +23,6 @@ export const deploymentsKeys = {
   // deployment it prices, like every other per-deployment read.
   reservedPrice: (deploymentId: string) => (orgId: string | null) =>
     ['deployments', orgId, 'reserved-price', deploymentId] as const,
-  // Published package list — keyed by the request shape so a card/count change
-  // is its own cache entry (curried like `detail`).
-  reservedPackages: (params: { gpuType?: string; gpuCount?: number }) => (orgId: string | null) =>
-    ['deployments', orgId, 'reserved-packages', params.gpuType ?? 'all', params.gpuCount ?? 1] as const,
   // The RESERVED menu (ADR-0052 §#51) — what the platform can back for one
   // model version. Keyed by the version it describes: another version is
   // another menu, and the menu is what the declaration is drawn from.

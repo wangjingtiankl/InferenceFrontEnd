@@ -327,7 +327,9 @@ type UsageRecordRow = {
 
 // inference_billing_lines mirror — one row per billed unit (ADR-0027). The
 // tenant wire carries no providerId/source-cost; ids are zero-padded
-// sequential so `id > cursor` keyset walks mirror ULID mint order.
+// sequential so `id > cursor` keyset walks mirror ULID mint order. The CARD
+// (gpuType/gpuCount) stays on the row as the metering basis (ADR-0052 §billing
+// face): the tenant line names no card type and no card count.
 export type InferenceBillingLineRow = {
   id: string
   orgId: string

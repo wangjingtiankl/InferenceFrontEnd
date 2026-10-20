@@ -164,27 +164,6 @@ export type ReservedPriceTable = {
   tiers: ReservedTier[]
 }
 
-/** One published reserved-endpoint package (ADR-0041 Track B): one capability
- *  band over one duration tier, priced for `gpuCount` cards.
- *
- *  SCOPE (#41, #47 §五, map Out of scope): this list backs the BILLING tenant
- *  price table, whose band rows this round does not own. The DEPLOY path never
- *  calls it — the wizard's price surface is the quote. */
-export type ReservedPackage = {
-  gpuBand: string
-  duration: ReservedDuration
-  seconds: number
-  multiplier: number
-  /** All-inclusive price for `gpuCount` cards over the window, CNY cents. */
-  priceCents: number
-}
-
-/** Peeled shape of GET /deployments/reserved/packages. */
-export type ReservedPackagesPage = { gpuCount: number; packages: ReservedPackage[] }
-
-/** Duration tiers in published order — the price list's column order. */
-export const RESERVED_PACKAGE_DURATIONS = ['day', 'week', 'month', 'quarter'] as const
-
 /** POST /deployments/reserved/quote — declare usage, get the four tiers.
  *
  *  The request carries no machine field: the platform picks the card, the
@@ -252,28 +231,7 @@ export function fetchReservedPrice(orgId: string, deploymentId: string): Promise
   return apiFetch<ReservedPriceTable>(`/deployments/${deploymentId}/reserved-price`, { orgId })
 }
 
-/** GET /deployments/reserved/packages — the BILLING tenant price list
- *  (ADR-0041 Track B). Every row is priced by the backend's purchase path, so
- *  a listed package is exactly what buying it debits. `gpuType` narrows the
- *  list to one card's band (a member card resolves to its band server-side);
- *  `gpuCount` prices the whole package — never multiply the 1-card figure by
- *  the count.
- *
- *  SCOPE: the billing price table, not the deploy path (#41, #47 §五). */
-export function fetchReservedPackages(
-  orgId: string,
-  params?: { gpuType?: string; gpuCount?: number },
-): Promise<ReservedPackagesPage> {
-  return apiFetch<ReservedPackagesPage>('/deployments/reserved/packages', {
-    orgId,
-    params: {
-      ...(params?.gpuType ? { gpuType: params.gpuType } : {}),
-      ...(params?.gpuCount !== undefined ? { gpuCount: params.gpuCount } : {}),
-    },
-  })
-}
-
-/** POST /deployments/:deploymentId/renew — extends reservedUntil by `duration`
+/** POST /deployments/:id/renew — buy the next window for a bought endpoint.
  *  on top of max(now, current expiry); prepaid rows only. CAS: the caller must
  *  pass the `reservedUntil` it observed — a stale value answers 409 (refetch).
  *  The CAS base IS the idempotency key, so no client key is sent. */

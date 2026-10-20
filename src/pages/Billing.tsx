@@ -22,7 +22,6 @@ import { InvoicesCard } from './billing/InvoicesCard'
 import { useUsageRange } from './billing/useUsageRange'
 import { useOrgQuery } from '@/lib/queries'
 import { deploymentsKeys, fetchMeteredEligibility } from '@/lib/resources/deployments'
-import { fetchReservedPackages, RESERVED_PACKAGE_DURATIONS } from '@/lib/resources/reservedEndpoints'
 
 export function Billing() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -55,30 +54,10 @@ export function Billing() {
   const meteredAllowedQ = useOrgQuery(deploymentsKeys.meteredEligibility, (orgId) => fetchMeteredEligibility(orgId))
   const meteredAllowed = meteredAllowedQ.data ?? false
 
-  // The tenant price surface (ADR-0041 Track B): the published package list,
-  // priced by the backend's own purchase path — the figure shown here is the
-  // figure a purchase debits. Operators read the internal card-hour ledger
-  // instead, so the read stays off for them.
-  //
-  // SCOPE (map #40 Out of scope + #41 + #47 §五): this is the BILLING band
-  // row, which this round does not own. The deploy wizard's price surface is
-  // the quote, not this list.
-  const packagesQ = useOrgQuery(
-    deploymentsKeys.reservedPackages({ gpuCount: 1 }),
-    (orgId) => fetchReservedPackages(orgId, { gpuCount: 1 }),
-    { enabled: !meteredAllowed },
-  )
-  const packagePriceCents = new Map(
-    (packagesQ.data?.packages ?? []).map((p) => [`${p.gpuBand}\u0000${p.duration}`, p.priceCents]),
-  )
-  const packageBands = [...new Set((packagesQ.data?.packages ?? []).map((p) => p.gpuBand))]
-  const packageRows = packageBands.map((band) => ({
-    band,
-    cells: RESERVED_PACKAGE_DURATIONS.map((duration) => {
-      const cents = packagePriceCents.get(`${band}\u0000${duration}`)
-      return cents === undefined ? '—' : formatPrice(cents / 100, { locale })
-    }),
-  }))
+  // The tenant price surface is the QUOTE (ADR-0052 §billing face): the
+  // published band table is retired, so this page publishes no package price.
+  // Operators read the internal card-hour ledger instead (ADR-0041) — that
+  // ledger stays operator-only, and the storage line stays for everyone.
 
   const handleCopyTotal = async () => {
     const text = [
@@ -105,8 +84,9 @@ export function Billing() {
     )
 
   // Reference rows. Operators see the internal card-hour ledger (ADR-0036
-  // rate card, demoted by ADR-0041); every tenant sees the reserved package
-  // table plus the storage line (not a card-hour rate).
+  // rate card, demoted by ADR-0041); every tenant sees the storage line
+  // (not a card-hour rate). The reserved package table is retired
+  // (ADR-0052 §billing face) — a tenant's price is the quote it was given.
   const pricingTiers = [
     // ADR-0041: the card-hour band rates are the internal cost ledger, not a
     // customer-facing unit — the band rows are operator-gated (band rows only;
@@ -306,38 +286,6 @@ export function Billing() {
             {t('billing.pricingTiersTitle')}
           </div>
           <div>
-            {!meteredAllowed && packageRows.length > 0 ? (
-              // Tenant price list (ADR-0041 Track B): band × duration, priced
-              // by the backend's purchase path (1 card). No unit rate appears —
-              // the cell IS the all-inclusive package price.
-              //
-              // SCOPE (map #40 Out of scope + #41 + #47 §五): this table is the
-              // BILLING band row, which this round does not own. The DEPLOY
-              // path's price surface is the quote (deploy wizard), not this.
-              <table className="w-full text-sm">
-                <caption className="px-4 py-2 text-left font-normal text-enterprise-muted">{t('pricing.packagesNote')}</caption>
-                <thead>
-                  <tr className="text-enterprise-muted">
-                    <th scope="col" className="px-4 pb-2 text-left font-medium">{t('pricing.bandColumn')}</th>
-                    {RESERVED_PACKAGE_DURATIONS.map((d) => (
-                      <th key={d} scope="col" className="whitespace-nowrap px-4 pb-2 text-right font-medium">{t(`pricing.duration.${d}`)}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="font-mono tabular-nums">
-                  {packageRows.map((row) => (
-                    <tr key={row.band} className="border-t border-enterprise-border">
-                      <th scope="row" className="px-4 py-2 text-left font-sans font-normal text-enterprise-text">
-                        {row.band} <span className="text-enterprise-muted">{t('pricing.perCard')}</span>
-                      </th>
-                      {row.cells.map((cell, i) => (
-                        <td key={RESERVED_PACKAGE_DURATIONS[i]} className="px-4 py-2 text-right text-enterprise-text">{cell}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : null}
             {pricingTiers.map((t) => (
               <PricingRow
                 key={t.title}

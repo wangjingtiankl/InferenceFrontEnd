@@ -1,11 +1,16 @@
-// 专属端点包价表 — ADR-0041 Track B（ADR-0046 后唯一对客价格面）。
+// 专属端点包价表 — 公开面（落地页 / 计算器）的静态价目。
 //
-// 唯一来源：后端 `GET /api/deployments/reserved/packages`（`reservedEndpointPriceCents`，
-// `src/modules/deployment-lifecycle/service.ts`）—— 档位价 = 档卡时费率
-// （pricePerGpuSecond，GH #200 后不再是 source 成本）× 窗口 × 档位乘数
-// （1.8 / 1.4 / 1.3 / 1.15，长档摊薄冷启动、上架与存储），全含价。
-// 本表是那个端点的**静态镜像**：落地页计算器是公开面（未登录），调不到控制面端点
-// （两端点都挂 `requireUser`），所以把已发布价烘焙进来。
+// 来源：后端 `reservedEndpointPriceCents` 公式（`src/modules/deployment-lifecycle/service.ts`）
+// 算出的已发布价 —— 档位价 = 档卡时费率（pricePerGpuSecond，GH #200 后不再是 source
+// 成本）× 窗口 × 档位乘数（1.8 / 1.4 / 1.3 / 1.15，长档摊薄冷启动、上架与存储），全含价。
+//
+// **控制面的包价发布面已于 2026-10-21 退役**（ADR-0052 §账单面）：带是机器
+// （#43「机器全隐，含带」），所以 `GET /api/deployments/reserved/packages` 连同它
+// 发布的「带 × 时长」表一起退场 —— 租户的价格是**按自己声明报出来的价**
+// （`POST /deployments/reserved/quote`，见 `reservedEndpointPriceCents`），不是一张
+// 与声明无关的价目表。
+// 本文件留下的是**公开面**：落地页计算器是未登录可达的页面，调不到控制面任何端点，
+// 所以公开价目只能静态烘焙（map #40 的公开面不在本次去机器化的范围内）。
 //
 // 纪律（docs/product.md §2 scope note + api-contract.md §8.1）：
 // · 只有包价。**内部卡时费率与 source 成本绝不出现于此** —— 落地页比价表/计算器唯一可
