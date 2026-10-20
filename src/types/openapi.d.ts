@@ -2871,7 +2871,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["NotFound"];
-                /** @description RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT */
+                /** @description RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT / RESERVED_NO_MEASUREMENT (the endpoint's own slice has no current measurement to renew a promise on — ADR-0052 ticket #56; refused before the debit, with the still-sellable counterfactuals in the body) */
                 409: {
                     headers: {
                         [name: string]: unknown;

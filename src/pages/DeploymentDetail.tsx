@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
 import { ApiError, formatApiError } from '@/lib/api'
-import { isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
+import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
 import { fetchReservedPrice, renewReservedDeployment, type ReservedDeployment, type ReservedDuration } from '@/lib/resources/reservedEndpoints'
@@ -108,7 +108,11 @@ export function DeploymentDetail() {
       },
       onError: (e: unknown) => {
         setRenewConfirm(false)
-        toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: formatApiError(e, t('deploymentDetail.reserved.renewFailed')) })
+        // The taxonomy owns the copy: a renewal refused for lack of
+        // measurement (ADR-0052 #56) is a VERDICT, not a fault, and it says
+        // so — no retry, the endpoint keeps serving until its window ends.
+        const msg = explainError(e, { scope: 'deployments', fallback: t('deploymentDetail.reserved.renewFailed'), t }).message
+        toast({ variant: 'error', title: t('deploymentDetail.reserved.renewFailed'), description: msg })
       },
     },
   )

@@ -286,6 +286,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // repo is terminal and user-fixable (fix the repo or re-import), so the
     // copy names the remediation instead of a retry.
     { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable', en: 'The model link is no longer reachable — fix the repo on ModelScope or re-import it.' } },
+    // ADR-0052 #56: a renewal re-reads the basis on the endpoint's OWN slice,
+    // and a slice with no current measurement has no figure to renew a
+    // promise on. The refusal is not a fault and not a retry — the endpoint
+    // keeps serving until its window ends, and the alternatives that ARE
+    // sellable ride the refusal body.
+    { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement', en: 'This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.' } },
   ],
 }
 

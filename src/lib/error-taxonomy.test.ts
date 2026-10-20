@@ -156,6 +156,20 @@ describe('error taxonomy — deployments family', () => {
     expect(isUpstreamUnreachableCode('RUNTIME_LOAD_FAILED')).toBe(false)
     expect(isUpstreamUnreachableCode('')).toBe(false)
   })
+
+  it('deployment-lifecycle.RESERVED_NO_MEASUREMENT maps to the ADR-0052 #56 renewal-refusal copy', () => {
+    // A renewal re-reads the basis on the endpoint's own slice; a slice with
+    // no current measurement has nothing to renew a promise on. The endpoint
+    // keeps serving until its window ends — so the copy states that, and
+    // offers no retry.
+    const x = explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t })
+    expect(x.message).toBe('«deployments.error.noMeasurement»')
+    expect(explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb' }).message).toBe(
+      'This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.',
+    )
+    // a foreign namespace cannot borrow it
+    expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
+  })
 })
 
 describe('error taxonomy — inference family', () => {

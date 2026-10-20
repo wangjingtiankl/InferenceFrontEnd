@@ -1849,7 +1849,7 @@ paths:
       responses:
         "200": { content: { application/json: { schema: { $ref: "#/components/schemas/ReservedEndpointPurchase" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "RESERVATION_CONFLICT (stale expectedReservedUntil) / INVALID_STATE_TRANSITION (not a prepaid endpoint) / BALANCE_INSUFFICIENT / RESERVED_NO_MEASUREMENT (the endpoint's own slice has no current measurement to renew a promise on — ADR-0052 ticket #56; refused before the debit, with the still-sellable counterfactuals in the body)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/deployments/{deploymentId}:
     get:

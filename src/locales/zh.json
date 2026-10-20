@@ -623,6 +623,7 @@
       "loadDeployments": "加载部署失败",
       "upstreamUnreachable": "模型链接已失效 — 请在 ModelScope 修复该仓库或重新导入。",
       "operatorOnly": "该购买方式仅限平台运营，请改用预付的专属（包时）端点。",
+      "noMeasurement": "该端点当前无法续费 —— 其承诺的配置暂无当前实测数据。端点会继续服务至当前窗口结束。",
       "needQuote": "先报价再购买",
       "reservedQuoteFailed": "报价失败",
       "reservedOptionsFailed": "读取平台可售规格失败"
