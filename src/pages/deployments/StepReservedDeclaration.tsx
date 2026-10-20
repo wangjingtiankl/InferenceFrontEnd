@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatDeclaredSpec } from '@/lib/declaredSpec'
 import { menuConcurrency, menuContexts, menuSpeeds } from '@/lib/reservedMenu'
+import type { ReservedAlternative, ReservedRefusal } from '@/lib/resources/reservedEndpoints'
 import type { DeployWizard } from './useDeployWizard'
 
 /**
@@ -45,6 +46,7 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
     reservedMenu,
     reservedMenuLoading,
     reservedMenuError,
+    reservedMenuRefusal,
     reservedSellable,
     reservedRefusal,
     reservedQuoteErr,
@@ -153,47 +155,89 @@ export function StepReservedDeclaration({ w }: { w: DeployWizard }) {
       {/* A named refusal is actionable: each reason names what to change, and
           the platform hands over the counterfactuals that would sell. */}
       {reservedRefusal ? (
-        <div className="space-y-3" role="status" aria-live="polite">
+        <RefusalBlock
+          reasons={reservedRefusal.reasons}
+          alternatives={reservedRefusal.alternatives}
+          loading={reservedQuoteLoading}
+          onAdopt={adoptAlternative}
+        />
+      ) : null}
+
+      {/* An EMPTY menu is the same refusal, from the platform's own menu face
+          (ADR-0052 §#60): there was no rung to declare, so nothing was
+          quoted — the packet names the reasons and hands over the
+          counterfactuals. */}
+      {reservedMenuRefusal ? (
+        <RefusalBlock
+          reasons={reservedMenuRefusal.reasons}
+          alternatives={reservedMenuRefusal.alternatives}
+          loading={reservedQuoteLoading}
+          onAdopt={adoptAlternative}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * A refusal, drawn the same way wherever it came from.
+ *
+ * The quote's refusal and the empty menu's refusal are the SAME packet
+ * (ADR-0052 §#60): the platform renders both, so the console draws them the
+ * same way and never composes a refusal of its own. Each reason names what to
+ * change, and the counterfactuals are one-click: adopting one REPLACES the
+ * whole declaration and re-quotes.
+ */
+function RefusalBlock({
+  reasons,
+  alternatives,
+  loading,
+  onAdopt,
+}: {
+  reasons: ReservedRefusal[]
+  alternatives: ReservedAlternative[]
+  loading: boolean
+  onAdopt: (alternative: ReservedAlternative) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3" role="status" aria-live="polite">
+      <ul className="space-y-2">
+        {reasons.map((reason) => (
+          <li
+            key={reason.code}
+            className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text"
+          >
+            <Badge variant="warning" className="mr-2 align-middle">
+              {t(`deployments.reserved.refusal.${reason.code}`)}
+            </Badge>
+            <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${reason.code}`)}</span>
+          </li>
+        ))}
+      </ul>
+      {alternatives.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-enterprise-muted">{t('deployments.reserved.alternativesTitle')}</p>
           <ul className="space-y-2">
-            {reservedRefusal.reasons.map((reason) => (
-              <li
-                key={reason.code}
-                className="rounded-none border border-enterprise-border bg-enterprise-surface p-3 text-sm text-enterprise-text"
-              >
-                <Badge variant="warning" className="mr-2 align-middle">
-                  {t(`deployments.reserved.refusal.${reason.code}`)}
-                </Badge>
-                <span className="align-middle leading-6">{t(`deployments.reserved.refusalHint.${reason.code}`)}</span>
-              </li>
-            ))}
+            {alternatives.map((alternative) => {
+              const p = alternative.params
+              const key = `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedTps}:${p.contextLength}:${p.peakConcurrency}`
+              return (
+                <li key={key}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-auto min-h-8 flex-wrap justify-start gap-x-2 py-1.5 text-left"
+                    loading={loading}
+                    onClick={() => onAdopt(alternative)}
+                  >
+                    <span>{t(`deployments.reserved.alternative.${alternative.kind}`)}</span>
+                    <span className="font-mono text-xs tabular-nums text-enterprise-muted">{formatDeclaredSpec(p)}</span>
+                  </Button>
+                </li>
+              )
+            })}
           </ul>
-          {reservedRefusal.alternatives.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-enterprise-muted">{t('deployments.reserved.alternativesTitle')}</p>
-              <ul className="space-y-2">
-                {reservedRefusal.alternatives.map((alternative) => {
-                  const p = alternative.params
-                  const key = `${alternative.kind}:${p.modelId}:${p.versionId}:${p.speedTps}:${p.contextLength}:${p.peakConcurrency}`
-                  return (
-                    <li key={key}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-auto min-h-8 flex-wrap justify-start gap-x-2 py-1.5 text-left"
-                        loading={reservedQuoteLoading}
-                        onClick={() => adoptAlternative(alternative)}
-                      >
-                        <span>{t(`deployments.reserved.alternative.${alternative.kind}`)}</span>
-                        <span className="font-mono text-xs tabular-nums text-enterprise-muted">
-                          {formatDeclaredSpec(p)}
-                        </span>
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ) : null}
         </div>
       ) : null}
     </div>

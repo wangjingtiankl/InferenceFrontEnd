@@ -2645,7 +2645,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The menu. `sellable: false` is the 暂不可售 answer — the version has no arrangement the platform can back — and it is a 200 with an empty menu, not an error. */
+                /** @description The menu. `sellable: false` is the 暂不可售 answer — the version has no arrangement the platform can back — and it is a 200 with an empty menu, not an error. An empty menu carries the REFUSAL PACKET (ADR-0052 §#60): the named reasons and the counterfactuals that would sell. There is nothing to quote at an empty menu — the buyer never chose a rung — so the packet IS the answer. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -7400,10 +7400,14 @@ export interface components {
         ReservedPriceTiers: {
             tiers: components["schemas"]["ReservedQuoteTier"][];
         };
-        /** @description The reserved endpoint's menu (ADR-0052 §#51): the reachable (speed, context, concurrency) rungs for one model version. Every rung is a COMPLETE declaration the console can send straight to POST /api/deployments/reserved/quote, and every rung the menu offers is one the quote can price. No price and no machine fact cross this boundary. */
+        /** @description The reserved endpoint's menu (ADR-0052 §#51): the reachable (speed, context, concurrency) rungs for one model version. Every rung is a COMPLETE declaration the console can send straight to POST /api/deployments/reserved/quote, and every rung the menu offers is one the quote can price. No price and no machine fact cross this boundary. An EMPTY menu carries the REFUSAL PACKET (ADR-0052 §#60): the named reasons and the counterfactuals that would sell, rendered by the platform so the console never composes one of its own. */
         ReservedOptions: {
             /** @description false = 暂不可售: the platform cannot back this version at any rung. */
             sellable: boolean;
+            /** @description The named reasons — present only when the menu is empty. */
+            reasons?: components["schemas"]["ReservedQuoteRefusal"][];
+            /** @description The counterfactuals that would sell — present only when the menu is empty. */
+            alternatives?: components["schemas"]["ReservedQuoteAlternative"][];
             /** @description Reachable speed rungs, ascending. Each carries the contexts it reaches. */
             speeds: {
                 /** @example 64 */

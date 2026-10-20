@@ -13,7 +13,7 @@
 //
 // i18n echoes keys, so the assertions target i18n keys and the raw promise
 // string, not locale copy.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -93,6 +93,10 @@ const REFUSAL = {
   ],
 } as const
 
+/** The hooks mounted by the tests — unmounted after each one, so a hook
+ *  never outlives the test that mounted it. */
+const mountedHooks: Array<{ unmount: () => void }> = []
+
 async function setupWizard() {
   const qc = makeQueryClient()
   const hook = renderHook(
@@ -103,6 +107,12 @@ async function setupWizard() {
       </QueryClientProvider>
     ),
   )
+  // A MOUNTED hook keeps quoting: it holds the menu query and re-quotes on
+  // every change of the declaration. A hook left mounted after a test would
+  // keep calling the shared mocks during the NEXT test, so the call counts
+  // would belong to two tests at once. Every hook is unmounted after its
+  // test.
+  mountedHooks.push(hook)
   await flush()
   act(() => {
     hook.result.current.handleModelSelect('m1')
@@ -159,6 +169,10 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     resetOrg()
     seedOrg()
     vi.mocked(fetchReservedOptions).mockResolvedValue(MENU as never)
+  })
+
+  afterEach(() => {
+    for (const hook of mountedHooks.splice(0)) hook.unmount()
   })
 
   it('offers exactly the rungs the platform published — the console invents none', async () => {
@@ -218,6 +232,38 @@ describe('StepReservedDeclaration — the reserved declaration step', () => {
     // (whose own numbers are the buyer's counterfactual, not a promise).
     expect(text).not.toContain('deployments.reserved.promiseLabel')
     expect(text).toContain('32 tok/s · 4096 ctx · 4×')
+    step.unmount()
+  })
+
+  it("an empty menu quotes nothing and renders the platform's own refusal packet", async () => {
+    // An empty menu is the platform's refusal rendered on the MENU face
+    // (ADR-0052 §#60): there is no rung to declare, so there is nothing to
+    // quote — and the packet the platform hands over is what the console
+    // draws.
+    vi.mocked(fetchReservedOptions).mockResolvedValue({
+      sellable: false,
+      speeds: [],
+      reasons: [{ code: 'no_measurement', detail: 'nothing has been measured' }],
+      alternatives: [
+        {
+          kind: 'other_version',
+          params: { modelId: 'm1', versionId: 'v2', speedTps: 64, contextLength: 8192, peakConcurrency: 8 },
+        },
+      ],
+    } as never)
+    vi.mocked(quoteReservedEndpoint).mockResolvedValue(QUOTE as never)
+    const hook = await setupWizard()
+
+    // No declaration, no quote: the platform published no rung.
+    expect(quoteReservedEndpoint).not.toHaveBeenCalled()
+
+    const step = mountStep(hook.result.current)
+    const text = step.container.textContent ?? ''
+    expect(text).toContain('deployments.reserved.refusal.no_measurement')
+    expect(text).toContain('deployments.reserved.refusalHint.no_measurement')
+    expect(text).toContain('deployments.reserved.alternative.other_version')
+    // The rungs are the platform's — an empty menu publishes none.
+    expect(optionsOf(step.container, 'res-speed')).toEqual([])
     step.unmount()
   })
 

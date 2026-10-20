@@ -17,11 +17,8 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type {
-  Db,
   DeclaredSpecRow,
   DeploymentRow,
-  ModelRow,
-  ModelVersionRow,
   ReservedDurationRow,
   ReservedQuoteRow,
   ReservedTierRow,
@@ -36,95 +33,10 @@ import {
   RESERVED_CONCURRENCY_LADDER,
   RESERVED_CONTEXT_LADDER,
   RESERVED_SPEED_LADDER,
+  reservedAlternatives,
+  reservedRefusals,
+  type ReservedDeclaration,
 } from './reservedBasis'
-
-/** The buyer's declaration — four usage numbers, no machine facts and no
- *  quantization knob (the platform picks the served arithmetic). */
-type ReservedDeclaration = {
-  modelId: string
-  versionId: string
-  speedTps: number
-  contextLength: number
-  peakConcurrency: number
-}
-
-/** A named refusal — the wire vocabulary is exactly two codes; the finer
- *  diagnosis stays in `detail`. */
-type ReservedRefusal = { code: 'no_measurement' | 'over_limit'; detail: string }
-
-/** A counterfactual the console offers as ONE CLICK. `params` is a complete
- *  re-sendable declaration; it carries no price. */
-type ReservedAlternative = {
-  kind: 'lower_speed' | 'lower_context' | 'other_version'
-  params: ReservedDeclaration
-}
-
-/** The mock's sellability rule — a wire-faithful stand-in, NOT a sizing
- *  engine. Two named reasons and nothing else:
- *
- *   no_measurement — nothing has been measured for this version, so the
- *                    platform cannot promise anything about it.
- *   over_limit     — the declaration asks for more than the ladders top out
- *                    at, so the platform cannot promise it.
- *
- *  The finer matcher diagnosis stays in `detail`. */
-function reservedRefusals(version: ModelVersionRow, decl: ReservedDeclaration): ReservedRefusal[] {
-  const refusals: ReservedRefusal[] = []
-  const speed = ladderRung(RESERVED_SPEED_LADDER, decl.speedTps)
-  const context = ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength)
-  const concurrency = ladderRung(RESERVED_CONCURRENCY_LADDER, decl.peakConcurrency)
-  const over: string[] = []
-  if (speed === null) over.push(`${decl.speedTps} tok/s is above the top rung (${RESERVED_SPEED_LADDER.at(-1)} tok/s)`)
-  if (context === null) over.push(`${decl.contextLength} tokens of context is above the top rung (${RESERVED_CONTEXT_LADDER.at(-1)} tokens)`)
-  if (concurrency === null) over.push(`${decl.peakConcurrency} concurrent streams is above the top rung (${RESERVED_CONCURRENCY_LADDER.at(-1)})`)
-  if (over.length > 0) {
-    refusals.push({ code: 'over_limit', detail: `The declaration exceeds what the platform can promise — ${over.join('; ')}` })
-  }
-  if (!version.detectionResult?.architecture) {
-    refusals.push({
-      code: 'no_measurement',
-      detail: `Nothing has been measured for version ${version.id} (${version.lifecycleState}) — the platform will not promise an endpoint for an unmeasured checkpoint`,
-    })
-  }
-  return refusals
-}
-
-
-/** The counterfactuals a refusal offers. Each candidate is RE-SOLVED before
- *  it is offered, so the console never gets a button that leads to another
- *  refusal — an alternative that is still refused is dropped. */
-function reservedAlternatives(
-  db: Db,
-  model: ModelRow,
-  version: ModelVersionRow,
-  decl: ReservedDeclaration,
-): ReservedAlternative[] {
-  const candidates: ReservedAlternative[] = []
-  if (ladderRung(RESERVED_SPEED_LADDER, decl.speedTps) === null) {
-    candidates.push({ kind: 'lower_speed', params: { ...decl, speedTps: RESERVED_SPEED_LADDER.at(-1)! } })
-  }
-  if (ladderRung(RESERVED_CONTEXT_LADDER, decl.contextLength) === null) {
-    candidates.push({ kind: 'lower_context', params: { ...decl, contextLength: RESERVED_CONTEXT_LADDER.at(-1)! } })
-  }
-  if (!version.detectionResult?.architecture) {
-    // A sibling version of the SAME model that HAS been measured — the one
-    // counterfactual that answers "nothing measured for this checkpoint".
-    const sibling = db.versions.find(
-      (v) =>
-        v.modelId === model.id &&
-        v.id !== version.id &&
-        v.orgId === model.orgId &&
-        v.lifecycleState === 'available' &&
-        Boolean(v.detectionResult?.architecture),
-    )
-    if (sibling) candidates.push({ kind: 'other_version', params: { ...decl, versionId: sibling.id } })
-  }
-  return candidates.filter((candidate) => {
-    const candidateVersion = db.versions.find((v) => v.id === candidate.params.versionId)
-    if (!candidateVersion) return false
-    return reservedRefusals(candidateVersion, candidate.params).length === 0
-  })
-}
 
 export const registryReservedRoutes: Route[] = [
   // POST /deployments/reserved/quote — ADR-0052 decision 1: the buyer states

@@ -417,11 +417,21 @@ components:
         rung is a COMPLETE declaration the console can send straight to
         POST /api/deployments/reserved/quote, and every rung the menu offers
         is one the quote can price. No price and no machine fact cross this
-        boundary.
+        boundary. An EMPTY menu carries the REFUSAL PACKET (ADR-0052 §#60):
+        the named reasons and the counterfactuals that would sell, rendered
+        by the platform so the console never composes one of its own.
       properties:
         sellable:
           type: boolean
           description: "false = 暂不可售: the platform cannot back this version at any rung."
+        reasons:
+          type: array
+          description: "The named reasons — present only when the menu is empty."
+          items: { $ref: "#/components/schemas/ReservedQuoteRefusal" }
+        alternatives:
+          type: array
+          description: "The counterfactuals that would sell — present only when the menu is empty."
+          items: { $ref: "#/components/schemas/ReservedQuoteAlternative" }
         speeds:
           type: array
           description: "Reachable speed rungs, ascending. Each carries the contexts it reaches."
@@ -1738,7 +1748,10 @@ paths:
           description: >-
             The menu. `sellable: false` is the 暂不可售 answer — the version
             has no arrangement the platform can back — and it is a 200 with
-            an empty menu, not an error.
+            an empty menu, not an error. An empty menu carries the REFUSAL
+            PACKET (ADR-0052 §#60): the named reasons and the counterfactuals
+            that would sell. There is nothing to quote at an empty menu — the
+            buyer never chose a rung — so the packet IS the answer.
           content: { application/json: { schema: { $ref: "#/components/schemas/ReservedOptions" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }

@@ -103,6 +103,19 @@ export type ReservedUnsellableQuote = {
   alternatives: ReservedAlternative[]
 }
 
+/**
+ * A REFUSAL PACKET — the named reasons plus the counterfactuals that would
+ * sell.
+ *
+ * The quote's refusal and the EMPTY MENU's refusal are the same packet
+ * (ADR-0052 §#60): the platform renders both, so the console draws them the
+ * same way and never composes a refusal of its own.
+ */
+export type ReservedRefusalPacket = {
+  reasons: ReservedRefusal[]
+  alternatives: ReservedAlternative[]
+}
+
 /** POST /deployments/reserved/quote — always 200, discriminated on `sellable`. */
 export type ReservedQuote = ReservedSellableQuote | ReservedUnsellableQuote
 
@@ -131,10 +144,19 @@ export type ReservedMenuSpeed = {
  * It carries no price and no machine: the menu says what can be backed, the
  * quote says what it costs. `sellable: false` is 暂不可售 — an empty menu, not
  * an error.
+ *
+ * An EMPTY menu carries the REFUSAL PACKET (ADR-0052 §#60): the named reasons
+ * and the counterfactuals that would sell, rendered by the platform so the
+ * console never has to invent one. There is nothing to quote at an empty
+ * menu — the buyer never chose a rung — so the packet IS the answer.
  */
 export type ReservedMenu = {
   sellable: boolean
   speeds: ReservedMenuSpeed[]
+  /** The named reasons — present only when the menu is empty. */
+  reasons?: ReservedRefusal[]
+  /** The counterfactuals that would sell — present only when the menu is empty. */
+  alternatives?: ReservedAlternative[]
 }
 
 /** GET /deployments/:id/reserved-price — the tier table of a bought endpoint. */

@@ -12,7 +12,13 @@
 
 import { ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
-import { RESERVED_CONCURRENCY_LADDER, RESERVED_CONTEXT_LADDER, RESERVED_SPEED_LADDER } from './reservedBasis'
+import {
+  RESERVED_CONCURRENCY_LADDER,
+  RESERVED_CONTEXT_LADDER,
+  RESERVED_SPEED_LADDER,
+  reservedAlternatives,
+  reservedRefusals,
+} from './reservedBasis'
 
 export const registryReservedOptionsRoutes: Route[] = [
   // GET /deployments/reserved/options — the MENU (ADR-0052 §#51): what the
@@ -42,10 +48,26 @@ export const registryReservedOptionsRoutes: Route[] = [
       const version = ctx.db.versions.find((v) => v.id === versionId && v.modelId === model.id && v.orgId === org.orgId)
       if (!version) return void notFoundInOrg(ctx, 'model-registry.VERSION_NOT_FOUND', 'Version')
       // Nothing has been measured for this checkpoint — the platform has no
-      // menu to publish. This is 暂不可售, not an error: the quote answers
-      // the same way and carries the counterfactuals.
+      // menu to publish. This is 暂不可售, not an error, and the face answers
+      // with the REFUSAL PACKET (ADR-0052 §#60): the named reasons and the
+      // counterfactuals that would sell, rendered by the platform so the
+      // console never has to invent one. The counterfactuals are built from
+      // the EASIEST rung, because there is no declaration to refuse yet —
+      // the buyer never chose one.
       if (!version.detectionResult?.architecture) {
-        ok(ctx, 200, { sellable: false, speeds: [] })
+        const decl = {
+          modelId: model.id,
+          versionId: version.id,
+          speedTps: RESERVED_SPEED_LADDER[0]!,
+          contextLength: RESERVED_CONTEXT_LADDER[0]!,
+          peakConcurrency: RESERVED_CONCURRENCY_LADDER[0]!,
+        }
+        ok(ctx, 200, {
+          sellable: false,
+          speeds: [],
+          reasons: reservedRefusals(version, decl),
+          alternatives: reservedAlternatives(ctx.db, model, version, decl),
+        })
         return
       }
       ok(ctx, 200, {

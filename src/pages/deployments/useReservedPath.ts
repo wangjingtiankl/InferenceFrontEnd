@@ -30,6 +30,7 @@ import {
   type ReservedDeclarationInput,
   type ReservedDuration,
   type ReservedQuote,
+  type ReservedRefusalPacket,
   type ReservedSellableQuote,
   type ReservedUnsellableQuote,
 } from '@/lib/resources/reservedEndpoints'
@@ -66,12 +67,15 @@ export function useReservedPath({ orgId, modelId, versionId, t, setModelId, setV
   // The EFFECTIVE declaration — the buyer's choice snapped onto the menu's
   // rungs. It is null until the menu has arrived: the menu IS the
   // declaration's source, so nothing is declared before it lands.
+  //
+  // An EMPTY menu leaves it null too: the platform cannot back this version
+  // at all, so there is no rung to declare and NOTHING TO QUOTE (ADR-0052
+  // §#60). The menu's own refusal packet is the answer — it names the
+  // reasons and hands over the counterfactuals that would sell.
   const effective = useMemo<ReservedDeclarationInput | null>(() => {
     if (!modelId.trim() || !versionId.trim()) return null
     if (!menu) return null
-    // An EMPTY menu means the platform cannot back this version at all. The
-    // declaration still goes to the quote, because a refusal carries the
-    // counterfactuals (another version) that would sell.
+    if (menu.speeds.length === 0) return null
     const resolved = snapUsageFrom(menu, usage) ?? usage
     return {
       modelId: modelId.trim(),
@@ -81,6 +85,17 @@ export function useReservedPath({ orgId, modelId, versionId, t, setModelId, setV
       peakConcurrency: resolved.peakConcurrency,
     }
   }, [menu, usage, modelId, versionId])
+
+  // The menu's REFUSAL PACKET — present only when the menu came back empty.
+  // It is the platform's rendering of the refusal, so the console draws it
+  // rather than composing one from its own rules (ADR-0052 §#60).
+  const reservedMenuRefusal = useMemo<ReservedRefusalPacket | null>(() => {
+    if (!menu || menu.speeds.length > 0) return null
+    const reasons = menu.reasons ?? []
+    const alternatives = menu.alternatives ?? []
+    if (reasons.length === 0 && alternatives.length === 0) return null
+    return { reasons, alternatives }
+  }, [menu])
 
   // The QUOTE. It is a mutation, not a query: a quote is a priced promise
   // with a life of its own (a handle, an expiry), and the console may hold
@@ -192,6 +207,7 @@ export function useReservedPath({ orgId, modelId, versionId, t, setModelId, setV
     reservedMenu: menu,
     reservedMenuLoading: menuQ.isLoading,
     reservedMenuError: menuQ.error ? formatApiError(menuQ.error, t('deployments.error.reservedOptionsFailed')) : null,
+    reservedMenuRefusal,
     reservedQuote,
     reservedSellable,
     reservedRefusal,

@@ -376,7 +376,7 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
     expect(raw).not.toMatch(/gpu|vram|band|tensor|pipeline/i)
   })
 
-  it('GET /deployments/reserved/options answers an EMPTY menu for an unmeasured version — 暂不可售 is a body, not an error', async () => {
+  it('GET /deployments/reserved/options answers an EMPTY menu with the REFUSAL PACKET — 暂不可售 is a body, not an error', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(
@@ -386,9 +386,26 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
       { cookie },
     )
     expect(res.statusCode).toBe(200)
-    const menu = peelEnvelope<{ sellable: boolean; speeds: unknown[] }>(res.json())
+    const menu = peelEnvelope<{
+      sellable: boolean
+      speeds: unknown[]
+      reasons?: { code: string; detail: string }[]
+      alternatives?: { kind: string; params: Declaration }[]
+    }>(res.json())
     expect(menu.sellable).toBe(false)
     expect(menu.speeds).toEqual([])
+    // The platform RENDERS the refusal (ADR-0052 §#60): the console draws
+    // the packet, it never composes one of its own.
+    expect(menu.reasons?.map((reason) => reason.code)).toContain('no_measurement')
+    // The counterfactuals are one-click declarations — the measured sibling
+    // is the way out of "nothing measured for this checkpoint".
+    expect(menu.alternatives?.map((alternative) => alternative.kind)).toContain('other_version')
+    expect(menu.alternatives?.[0]?.params.versionId).toBe(MEASURED.versionId)
+    // The packet carries no price and no machine fact, exactly like the
+    // sellable menu.
+    const raw = JSON.stringify(menu)
+    expect(raw).not.toMatch(/price|cents/i)
+    expect(raw).not.toMatch(/gpu|vram|band|tensor|pipeline/i)
   })
 
   it('GET /deployments/reserved/options 404s another org\'s version', async () => {
