@@ -28,7 +28,7 @@ Dockerfile            text eol=lf
 .dockerignore         text eol=lf
 .zcodeignore          text eol=lf
 .env.example          text eol=lf
-githooks/pre-push     text eol=lf
+.githooks/pre-push    text eol=lf
 # Binary payloads — never normalize.
 *.png   binary
 *.mp4   binary

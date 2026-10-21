@@ -5,6 +5,7 @@
 // public/openapi.{yaml,json} = FILTERED public spec: /api/v1/* + /health + /ready,
 //   bearerAuth only, components pruned to what kept paths transitively $ref.
 // --check sha8-compares all artifacts (public pair: regen filtered in-memory; types regen -> temp); exit 1 on drift.
+// Backend checkout: ../InferenceAndTrain by default, or set BACKEND_ROOT=<path>.
 import { copyFileSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +16,9 @@ import { parse, stringify } from 'yaml'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')
-const src = resolve(root, '../InferenceAndTrain/docs/openapi.yaml')
+// The backend checkout: ../InferenceAndTrain by default, overridable with BACKEND_ROOT.
+const backendRoot = process.env.BACKEND_ROOT ? resolve(process.env.BACKEND_ROOT) : resolve(root, '../InferenceAndTrain')
+const src = resolve(backendRoot, 'docs/openapi.yaml')
 const dst = resolve(root, 'openapi.yaml')
 const pub = resolve(root, 'public/openapi.yaml')
 const pubJson = resolve(root, 'public/openapi.json')
@@ -109,7 +112,7 @@ try {
   a = readFileSync(src)
 } catch (e) {
   if (e.code === 'ENOENT') {
-    console.error('Backend not found at ../InferenceAndTrain/docs/openapi.yaml — copy manually or set BACKEND_ROOT')
+    console.error(`Backend not found at ${src} — copy manually or set BACKEND_ROOT to the backend checkout`)
     process.exit(2)
   }
   throw e

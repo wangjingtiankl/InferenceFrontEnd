@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-18
-verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
+last-verified: 2026-10-21
+verified-against: 5ebb5ec04647f8a4ecf55f078fce67b27f807aaf
 agent-audience: context
 ---
 
@@ -16,29 +16,29 @@ web
 
 ## Users
 
-**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 17-route console:
+**Primary — mixed, shared console.** The console is used by three personas in one surface, not three products. No hierarchy; every org sees the same 14-route console (the `ROUTE_MANIFEST` entries; the public pages sit outside it):
 
-- **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), sizing & deploy planning, autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
+- **ML / platform engineers** — model hub-import/versioning (ADR-0045: weights enter only as ModelScope links; uploads are LoRA adapters + datasets), detection (14 families), reserved deploy declaration & purchase (ADR-0052 — the buyer declares usage, the platform solves the machine), autoscaled deployments with 9-state lifecycle (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting → failed`), gateway inference.
 - **Researchers / fine-tuners** — datasets (`jsonl|csv|parquet|hf_dataset`), training jobs (10-state `queued → provisioning → initializing → running → checkpointing → finalizing → completed` + `cancelling/cancelled/failed`), derived versions (`lineageType: upload|fine_tune`).
 - **Ops / org admins** — org switcher (`ACTIVE_ORG_KEY` in localStorage, `?orgId=` on every org-scoped call), API keys (`sk-*` Bearer for `/v1/*`), billing rollups (hourly, `metering.queryUsage`), observability, health probes.
 
 **Secondary — public visitor on `/`.** The landing is the gateway to the product, not a standalone marketing site. Visitor context: evaluates whether the lifecycle promise is real — sees command-code proof (curl → SSE → billing) before signing up. Converts `Landing → /register → /login → Dashboard`.
 
-Hybrid note: architecture confirms `product` register with a brand-grade landing. Primary surface is the app console; landing is one lazy route among 21, but crafted to enterprise-black/terminal fidelity and carries its own design language.
+Hybrid note: architecture confirms `product` register with a brand-grade landing. Primary surface is the app console; landing is one lazy route among 28, but crafted to enterprise-black/terminal fidelity and carries its own design language.
 
 ## Product Purpose
 
 **Togence console — own the full LLM lifecycle in one place.** Backend is the SaasKit control-plane (`F:/InferenceAndTrain` — HttpOnly cookie auth, org-scoped `WHERE org_id=$1` isolation), reached over the same-origin Vite proxy; `AGENTS.md` §Architecture & Data Flow owns the prefix list and the dual-auth rule, `frontend-contract.md` owns the wire. The frontend itself is read-heavy, org-isolated and SSE-streaming.
 
-Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Weights import from the hub (`POST /hub-import/models`, ADR-0045); uploads (LoRA adapters, datasets) are content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions` as `fine_tune` under a base version); sizing is automatic (`DetectionResult + GET /gpu/catalog → POST /sizing/plan → cost preview`); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
+Job to be done: take a ModelScope repo to a billed, autoscaled, OpenAI-compatible endpoint — and back through fine-tune — without glue code, manual S3, or GPU guesswork. Weights import from the hub (`POST /hub-import/models`, ADR-0045); uploads (LoRA adapters, datasets) are content-addressed (`uploadBlob` — Worker sha256 → init-upload → PUT presigned (multipart ≥128 MiB, resumable) → complete → `POST /models/:id/versions` as `fine_tune` under a base version); deploy is reserved-only (the buyer declares speed/context/peak concurrency, the platform solves the machine and quotes — `POST /deployments/reserved/quote` → `POST /deployments/reserved`; the console has no GPU-catalog client and no sizing route, ADR-0052); inference is cold-start-aware SSE (`readSSE` AsyncGenerator with `503 cold_start + Retry-After:5s` and `429 token_rate_limited`); training is poll-driven (`DEPLOYMENT_POLL_MS=3000`, `TRAINING_POLL_MS=5000` via TanStack Query `refetchInterval`).
 
-**Success = model live in <2 min, endpoint returns tokens.** `POST /deployments` → poll `provisioning→ready` (BlobCache 1.1s hit path) → `gatewayFetch('/v1/chat/completions', key, {model: deployment.name, stream:true})` → streamed deltas in Playground. Everything else (datasets, jobs, billing rollups) is the return path that produces a new `ModelVersion` (`outputVersionId`) re-deployable at 1.1s.
+**Success = model live in <2 min, endpoint returns tokens.** `POST /deployments/reserved` (the purchase is the bring-up) → poll `provisioning→ready` (BlobCache 1.1s hit path) → `gatewayFetch('/v1/chat/completions', key, {model: deployment.name, stream:true})` → streamed deltas in Playground. Everything else (datasets, jobs, billing rollups) is the return path that produces a new `ModelVersion` (`outputVersionId`) re-deployable at 1.1s.
 
 ## Positioning
 
 **The control-plane that makes weights into versioned, costed, routable endpoints — and endpoints back into versions — with no config guesswork.**
 
-Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), sizing is derived not guessed (`DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}`), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is reserved-endpoint-only per ADR-0041 (Track A retired by ADR-0046): dedicated endpoints all-inclusive by duration, priced off the internal card-hour table (`gpuSeconds = gpuCount*seconds`, hourly rollups, `pricePerSecondCny` on `pricing`).
+Single claim every screen reinforces: *from sha256 to stream to statement* in one org-scoped console. Detection is 5-level fallback (14 families, confidence `high|medium|low|very_low`, `compatibleRuntimes` priority-ordered, `minVramMb`), sizing is derived not guessed (`DeploymentPlan {gpuType,gpuCount,tp,pp,vramBreakdown,costPreview}` — the platform's own derivation; the console's reserved surface never shows the machine), gateway is protocol-agnostic (OpenAI + Anthropic via `ProtocolTranslator`), billing is reserved-endpoint-only per ADR-0041 (Track A retired by ADR-0046): dedicated endpoints all-inclusive by duration, priced off the internal card-hour table (`gpuSeconds = gpuCount*seconds`, hourly rollups, `pricePerSecondCny` on `pricing`).
 
 ## Business model
 
@@ -76,10 +76,10 @@ Extracted from guards and bans already enforced in the repo (each maps to a `che
 Derived from the lifecycle, not visual rules:
 
 1. **Show the state machine.** 9-state deployments and 10-state training are the interface, not metadata. Poll every `3s`/`5s` until `pollWhile` reports terminal, disable transitions that would `409 INVALID_STATE_TRANSITION`, surface `Retry-After` and `cold_start` as first-class UI — never a silent spinner.
-2. **Derive, don't guess.** Detection → sizing → plan is automatic (`5-level fallback`, `auto` sizing, cost preview). Manual override is allowed but must pass `validate-override` first (`422 INSUFFICIENT_VRAM` with hint). The console earns trust by refusing to be wrong quietly.
+2. **Derive, don't guess.** Detection → plan is the platform's job (`5-level fallback`, `auto` sizing, cost preview). The console declares usage and lets the platform solve the machine (ADR-0052) — it never sizes one itself. The console earns trust by refusing to be wrong quietly.
 3. **Content is addressable, history is lineage.** Uploads dedup on `sha256` (`blobs/{sha256}`), versions are immutable, lineage (`upload|fine_tune`) is durable, `outputVersionId` links training to registry. Re-deploy hits BlobCache in `1.1s` — cache isn't an optimization, it's the proof of provenance.
 4. **Two auth surfaces, never mixed.** Control-plane (`credentials:"include"` cookie) and gateway (`Authorization: Bearer sk-*`, `credentials:"omit"`) are visually and semantically distinct — Playground makes `model = deployment.name` (not id) explicit, and failures branch (`ApiError {code,message,status,retryAfter}` vs `GatewayApiError {error:{type,code,retry_after}}`) with matched UI (redirect to login vs re-issue key / backoff).
-5. **Cost is a design token.** `pricePerSecondCny`, `costPreview` preview in sizing, hourly billing rollups, `GET /billing/*/usage?startDate=&endDate=` — pricing is rendered beside GPU choice, not in a separate billing ghetto. The cheapest valid plan is the default.
+5. **Cost is a design token.** `pricePerSecondCny`, the training cost preview (ONE number, no rate), hourly billing rollups, `GET /billing/*/usage?startDate=&endDate=` — pricing is rendered beside the declaration, not in a separate billing ghetto. The cheapest valid plan is the default.
 
 ## Accessibility & Inclusion
 
@@ -94,4 +94,4 @@ Committed and guarded:
 - Typography: body capped `65–75ch`, `fontSize` scale `h1 clamp(1.875rem,4vw,2.5rem)→aux 0.8125rem`, `text-wrap: balance` on `h1–h3`, `pretty` on prose; no paired similar sans-serifs (Source Serif + Public Sans only).
 - Targets: `z-index` scale (dropdown→sticky→modal-backdrop→modal→toast→tooltip), no arbitrary `999`; layouts honor `overflow` stacking (dropdowns use `position:fixed`/portal, not `absolute` in clipped containers).
 
-Toolchain: no `eslint`/`prettier` in repo; CI gate is `pnpm typecheck && pnpm build && npx vitest run`. Accessibility checks are manual + token-guard (`check:tokens`).
+Toolchain: no `eslint`/`prettier` in repo; the gate is `pnpm verify` (check:tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card), enforced by the pre-push hook — there is no CI (GitHub Actions deliberately not used). Accessibility checks are manual + token-guard (`check:tokens`).
