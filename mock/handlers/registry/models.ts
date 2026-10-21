@@ -57,20 +57,6 @@ export const registryModelRoutes: Route[] = [
       ok(ctx, 200, { model })
     },
   },
-  {
-    method: 'DELETE',
-    pattern: '/models/:modelId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const model = orgModel(ctx, org.orgId, ctx.params.modelId!)
-      if (!model) return
-      model.lifecycleState = 'deleted'
-      model.updatedAt = isoNow(ctx.db.now)
-      ok(ctx, 200, { deleted: true })
-    },
-  },
-
   // ── Versions ──
   {
     // NOTE: the real backend has no list-versions route; the console calls it, so
@@ -186,49 +172,6 @@ export const registryModelRoutes: Route[] = [
       const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
       if (!version) return
       ok(ctx, 200, { version })
-    },
-  },
-  {
-    method: 'PATCH',
-    pattern: '/models/:modelId/versions/:versionId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
-      if (!version) return
-      const b = bodyObject(ctx)
-      if (b.action === 'deprecate') {
-        if (version.lifecycleState !== 'available') {
-          fail(ctx, 409, 'model-registry.INVALID_STATE_TRANSITION', `deprecate requires available (current: ${version.lifecycleState})`)
-          return
-        }
-        version.lifecycleState = 'deprecated'
-      }
-      if (typeof b.tag !== 'undefined') version.tag = b.tag === null ? null : String(b.tag)
-      if (typeof b.lifecycleState === 'string') {
-        const legal: ModelVersionRow['lifecycleState'][] = ['validating', 'available', 'failed', 'deprecated', 'deleted']
-        const next = b.lifecycleState as ModelVersionRow['lifecycleState']
-        if (!legal.includes(next)) {
-          fail(ctx, 409, 'model-registry.INVALID_STATE_TRANSITION', `Illegal lifecycle transition → ${next}`)
-          return
-        }
-        version.lifecycleState = next
-      }
-      version.updatedAt = isoNow(ctx.db.now)
-      ok(ctx, 200, { version })
-    },
-  },
-  {
-    method: 'DELETE',
-    pattern: '/models/:modelId/versions/:versionId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const version = orgVersion(ctx, org.orgId, ctx.params.modelId, ctx.params.versionId!)
-      if (!version) return
-      version.lifecycleState = 'deleted'
-      version.updatedAt = isoNow(ctx.db.now)
-      ok(ctx, 200, { deleted: true })
     },
   },
 ]

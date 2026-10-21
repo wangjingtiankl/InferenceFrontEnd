@@ -206,12 +206,4 @@ export const registryArtifactRoutes: Route[] = [
       })
     },
   },
-  {
-    method: 'DELETE',
-    pattern: '/artifacts/manifests/:modelId/:versionId',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      ok(ctx, 200, { deleted: true })
-    },
-  },
 ]

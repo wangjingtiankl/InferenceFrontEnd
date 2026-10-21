@@ -15,7 +15,6 @@ import { registryArtifactRoutes } from './handlers/registry/artifacts.js'
 import { registrySizingRoutes } from './handlers/registry/sizing.js'
 import { registryDeploymentRoutes } from './handlers/registry/deployments.js'
 import { registryHubImportRoutes } from './handlers/registry/hubImport.js'
-import { registryOpsRoutes } from './handlers/registry/ops.js'
 import { mlopsDatasetRoutes } from './handlers/mlops/datasets.js'
 import { mlopsTrainingRoutes } from './handlers/mlops/training.js'
 import { mlopsEvalRoutes } from './handlers/mlops/eval.js'
@@ -137,7 +136,6 @@ export function allRoutes(): Route[] {
     ...registrySizingRoutes,
     ...registryDeploymentRoutes,
     ...registryHubImportRoutes,
-    ...registryOpsRoutes,
     ...mlopsDatasetRoutes,
     ...mlopsTrainingRoutes,
     ...mlopsEvalRoutes,

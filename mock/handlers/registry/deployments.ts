@@ -51,28 +51,7 @@ export const registryDeploymentRoutes: Route[] = [
       ok(ctx, 200, { catalog: { specs, offerings, lastRefreshedAt: isoNow(ctx.db.now) } })
     },
   },
-  {
-    method: 'GET',
-    pattern: '/gpu/capacity/:gpuType',
-    handler: (ctx) => {
-      if (!resolveOrg(ctx).ok) return
-      const gpu = ctx.db.gpuTypes.find((g) => g.id === ctx.params.gpuType)
-      if (!gpu) return void fail(ctx, 404, 'gpu-sourcing.GPU_TYPE_UNKNOWN', `Unknown gpuType ${ctx.params.gpuType}`)
-      const h = hashInt(gpu.id + new Date().toISOString().slice(0, 10))
-      const total = 8 + (h % 16)
-      const available = total - (h % 5)
-      // Backend shape: { capacity: { gpuType, availableCount, estimatedWaitMs } } —
-      // the three fields of capacityReportSchema; no rate or pool internals.
-      ok(ctx, 200, {
-        capacity: {
-          gpuType: gpu.id,
-          availableCount: available,
-          estimatedWaitMs: available > 0 ? 0 : 30_000,
-        },
-      })
-    },
-  },
-  // (gpu/nodes acquire/status/release are operator-only /admin routes — never
+    // (gpu/nodes acquire/status/release are operator-only /admin routes — never
   // edge-proxied, not part of the tenant contract — so the mock serves no
   // tenant path for them.)
 

@@ -391,19 +391,7 @@ export const mlopsProjectRoutes: Route[] = [
       ok(ctx, 200, { deliveries, total: deliveries.length })
     },
   },
-  {
-    method: 'GET',
-    pattern: '/projects/:projectId/deliveries/:deliveryId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const delivery = ctx.db.projectDeliveries.find(
-        (d) => d.id === ctx.params.deliveryId && d.projectId === ctx.params.projectId && d.orgId === org.orgId,
-      )
-      if (!delivery) return void notFoundInOrg(ctx, 'projects.DELIVERY_NOT_FOUND', 'Delivery')
-      ok(ctx, 200, { delivery })
-    },
-  },
+  
   {
     // White-label markdown handover — no orgId, no platform internals; the
     // doc the studio's end client reads.

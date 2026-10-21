@@ -84,24 +84,4 @@ export const mlopsObservabilityRoutes: Route[] = [
       })
     },
   },
-  {
-    method: 'GET',
-    pattern: '/observability/capabilities',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      // The in-process mock presents a fully-configured backend (B-01 would
-      // report mock:true only when a real provider slot fell back). Mirrors
-      // the backend's resolved per-slot provider truth.
-      ok(ctx, 200, {
-        capabilities: {
-          storage: { providers: ['s3'], mock: false },
-          gpu: { providerCount: 2, mock: false },
-          serving: { providers: ['vllm'], mock: false },
-          training: { providers: ['llama_factory'], mock: false },
-          payment: { providers: ['alipay'], mock: false },
-        },
-      })
-    },
-  },
 ]

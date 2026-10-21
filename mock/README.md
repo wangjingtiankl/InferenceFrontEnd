@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-21
-verified-against: d814ca7431528d0287bb193142dea87ce0224b25
+last-verified: 2026-10-22
+verified-against: 465e5dc87cb802c5193c3403f70417e89ebc626b
 agent-audience: context
 ---
 
@@ -72,14 +72,13 @@ Envelopes and semantics mirror the real backend (`F:/InferenceAndTrain`), verifi
 
 1. **Upload `uploadUrl`** — same-origin `/__mock/blob/{sha256}` instead of the unreachable fake-AWS presigned URL the dev S3 mock emits.
 2. **OTP `devCode`** — `send-code` 200 carries `devCode` (and the mock always succeeds where the backend answers `501 auth.SMS_NOT_CONFIGURED` without an SMS provider), so `PhoneAuthForm` can show the fill-in hint; the 429 `Retry-After` is NOT a deviation — the backend's limiter sets it too.
-3. **`GET /observability/capabilities` slots** — the mock reports static fully-configured slots (`mock:false`, `payment:['alipay']`) instead of the backend's resolved provider config.
-4. **Top-up settles instantly** — the real path is top-up → external Alipay cashier → async reconcile credit; the mock records a confirmed trade and credits the pooled balance inside the POST so the funding loop is demoable offline. The trade row is a first-class `billing_reconcile_trades` mirror, so invoice-requests work against it.
+3. **Top-up settles instantly** — the real path is top-up → external Alipay cashier → async reconcile credit; the mock records a confirmed trade and credits the pooled balance inside the POST so the funding loop is demoable offline. The trade row is a first-class `billing_reconcile_trades` mirror, so invoice-requests work against it.
 
 ### Not simulated (no console consumer, or demo-hostile)
 
 `/v1/images|audio|video/generations` + the video-job poll route (media phase-2 — the console doesn't call them yet), the requests/minute limiter, `413 PAYLOAD_TOO_LARGE`, `402 RESERVATION_EXPIRED`, scope 403s, and organic `failed` transitions (mock deployments only fail via the seeded `failed-demo` and `dead-link-demo` rows). Operator-gated `/admin/*` 403s are not modeled — any signed-in user is an operator. Former mock-only `/audit` and `/webhooks` stubs are removed: neither route exists upstream (webhook CRUD lives at `/observability/sla-webhook`). `GET /billing/eval/usage` is not modeled either: the backend publishes it as `{usage:{chargedCny, runCount, exampleCount}}` (#58/#61 — the card-seconds behind it stay internal), but the console has no consumer for it yet, so the mock answers `core.NOT_FOUND` instead of a second, divergent shape.
 
-Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), the metered sizing routes are gone entirely (the console's deploy path is reserved-only — it never sizes a machine and never asks for a monthly card-hour quote), `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org). 2026-10-01 audit round: `POST /billing/topup` + the serverless pair implemented (they were ADR-0041 gaps the console calls), api-key list/create/revoke trimmed to the exact backend wire (`keyPrefix` only — the old dual `prefix` field was masking a real-backend display gap), gateway 401 moved to the SaasKit envelope, `/v1/messages` streaming aligned to OpenAI chunk forwarding, and contract orders dropped their phantom `plan`/`reservationId`. 2026-10-02 dogfood round: middleware-level session enforcement (previously anonymous curls read org data), version-create accepts the console's `blobs` body with server-side manifest assembly, balance-ledger credits gained the reconciliation `kind`, and the demo user gained a phone-OTP identity so the phone-only UI login reaches the acme seeds.
+Former deviations, now closed: `GET /models/:m/versions` and `/auth/session` match backend reality (the versions route exists upstream; the console uses `/auth/me` only), `GET /dispatch/config` is removed (nobody calls it), the read-only ops surfaces (`/pool/state` `/queue/state` `/dispatch/runtimes` `/dispatch/frameworks`) and the machine-detail reads with no console consumer (`GET /gpu/capacity/:gpuType` `GET /orders/:orderId` `GET /projects/:projectId/deliveries/:deliveryId` `DELETE /models/:modelId` `PATCH|DELETE /models/:modelId/versions/:versionId` `DELETE /artifacts/manifests/:modelId/:versionId`) are removed too, the metered sizing routes are gone entirely (the console's deploy path is reserved-only — it never sizes a machine and never asks for a monthly card-hour quote), `GET /training/limits` answers the real `{limits:{concurrency:{limit,running}}}` shape (the per-plan tier map is retired — one ceiling for every org). 2026-10-01 audit round: `POST /billing/topup` + the serverless pair implemented (they were ADR-0041 gaps the console calls), api-key list/create/revoke trimmed to the exact backend wire (`keyPrefix` only — the old dual `prefix` field was masking a real-backend display gap), gateway 401 moved to the SaasKit envelope, `/v1/messages` streaming aligned to OpenAI chunk forwarding, and contract orders dropped their phantom `plan`/`reservationId`. 2026-10-02 dogfood round: middleware-level session enforcement (previously anonymous curls read org data), version-create accepts the console's `blobs` body with server-side manifest assembly, balance-ledger credits gained the reconciliation `kind`, and the demo user gained a phone-OTP identity so the phone-only UI login reaches the acme seeds.
 
 ## Layout
 
@@ -95,8 +94,8 @@ mock/
 └── handlers/
     ├── util.ts         shared helpers (detectFromName, hashInt, org lookups, requireActiveProject)
     ├── core/           /ready /health /auth/* /orgs /api-keys /notifications/inbox*
-    ├── registry/       /models + versions /artifacts /sizing /gpu /deployments /pool /queue /dispatch /hub-import
-    │   ├── deployments.ts GPU catalog/capacity + deployment CRUD + timeline (the wire publishes the PROMISE, never the machine)
+    ├── registry/       /models + versions /artifacts /sizing /gpu /deployments /hub-import
+    │   ├── deployments.ts GPU catalog + deployment CRUD + timeline (the wire publishes the PROMISE, never the machine)
     │   ├── reserved.ts   ADR-0052 / #47 reserved BUY path: quote → handle → purchase
     │   ├── reservedBasis.ts   the shared basis: the rungs, the one price function, the wallet debit, and the refusal generator (`reservedRefusals` + `reservedAlternatives` — the platform's own verdict, shared by the quote face and the menu face, ADR-0052 §#60)
     │   ├── reservedOptions.ts  GET /deployments/reserved/options — the MENU (ADR-0052 §#51): rungs only, no price, no machine; an EMPTY menu carries the platform's refusal packet (`reasons` + `alternatives`, ADR-0052 §#60)

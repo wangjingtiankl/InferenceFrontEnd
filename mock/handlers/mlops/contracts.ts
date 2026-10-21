@@ -86,17 +86,7 @@ export const mlopsContractRoutes: Route[] = [
       ok(ctx, 200, { orders })
     },
   },
-  {
-    method: 'GET',
-    pattern: '/orders/:orderId',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const order = ctx.db.contractOrders.find((o) => o.id === ctx.params.orderId && o.orgId === org.orgId)
-      if (!order) return void notFoundInOrg(ctx, 'contractSettlement.ORDER_NOT_FOUND', 'Order')
-      ok(ctx, 200, { order: wireOrder(ctx, order) })
-    },
-  },
+  
   {
     method: 'POST',
     pattern: '/orders/:orderId/cancel',
