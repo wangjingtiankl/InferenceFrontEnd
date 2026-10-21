@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive'
-  size?: 'sm' | 'default' | 'lg' | 'icon'
+  size?: 'sm' | 'default'
   loading?: boolean
 }
 
@@ -24,8 +24,6 @@ const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
 const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
   sm: 'h-8 px-4 text-sm rounded-full',
   default: 'h-[var(--control-h)] px-5 py-2 text-sm rounded-full',
-  lg: 'h-11 px-6 text-sm rounded-full',
-  icon: 'h-[var(--control-h)] w-[var(--control-h)] rounded-full',
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-18
-verified-against: 0b84f6bdab1f85446f147522c4ca88edc3aa61eb
+last-verified: 2026-10-22
+verified-against: 465e5dc87cb802c5193c3403f70417e89ebc626b
 agent-audience: constraint
 ---
 
@@ -163,7 +163,7 @@ Restrained: the enterprise neutral ramp carries ~all surface; indigo is the sole
 - **Enterprise Indigo** (role split since the AA pass — `bg-`/`border-enterprise-indigo` → `-solid` `#4F46E5`, `text-enterprise-indigo` → `-ink` `#818CF8` dark / `#4f46e5` light, `ring-enterprise-indigo` → base hue `#6366F1` dark / `#4f46e5` light, strong `#4338CA`, text on fills `text-enterprise-on-accent` `#fff`): Primary action, active nav pill fill, focus ring (`focus-visible:ring-enterprise-indigo`), landing rhythm accent. Used on ≤10% of any screen; its rarity is the point.
 
 ### Registered palette (no current `src/` consumers)
-Clay / Sage / Goat / Venom and the shadcn `--primary`/`--card`/`--muted` aliases stay defined in `src/index.css` → `tailwind.config.js` with zero consumers in `src/` (verified 2026-09-30 — `--ring` is likewise defined while focus uses `ring-enterprise-indigo`, and `AnnouncementPill`'s `goat`-named variant renders indigo). Don't revive them on a new surface; the ledger itself is the CSS file, not this doc.
+Clay / Sage / Goat / Venom and the shadcn `--primary`/`--card`/`--muted` aliases stay defined in `src/index.css` → `tailwind.config.js` with zero consumers in `src/` (verified 2026-09-30 — `--ring` is likewise defined while focus uses `ring-enterprise-indigo`). Don't revive them on a new surface; the ledger itself is the CSS file, not this doc.
 
 ### Neutral — enterprise ramp (live)
 Exact numbers live in two places only: the token block at the top of this file and `src/index.css`. Roles on black: **Black** `--enterprise-bg` is the body; **Surface** (with `raised`, `terminal`) carries cards/panels/inputs and code blocks; **Border** (+`strong`/`subtle`) carries every hairline, including the `1px` rhythm band and `BlueprintGrid` `gap-px` rules; the **Text ramp** text→muted→subtle→dim is the only gray ramp (never `zinc-*` Tailwind ramps); **Inverse** `--enterprise-inverse-bg`/`-text` is for counter-fill marks (logo, skip-link); **Destructive** `--enterprise-danger` (with the legacy `--destructive` oklch alias) is for error states, `failed` deployments and `NON_RECOVERABLE_FAILURE` — never a large fill.

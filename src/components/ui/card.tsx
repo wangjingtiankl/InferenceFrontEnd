@@ -1,21 +1,14 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-type CardVariant = 'primary' | 'result' | 'reference'
-
 // Enterprise Black — Landing philosophy: sharp 0 radius, hairline border-enterprise-border, no shadow
-const variantClasses: Record<CardVariant, string> = {
-  primary: 'bg-enterprise-surface border border-enterprise-border shadow-none',
-  result: 'bg-enterprise-surface border border-enterprise-border shadow-none',
-  reference: 'bg-enterprise-bg border border-dashed border-enterprise-border-strong shadow-none',
-}
-
-export function Card({
-  className,
-  variant = 'result',
-  ...props
-}: React.HTMLAttributes<HTMLDivElement> & { variant?: CardVariant }) {
-  return <div className={cn('rounded-none', variantClasses[variant], className)} {...props} />
+export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn('rounded-none bg-enterprise-surface border border-enterprise-border shadow-none', className)}
+      {...props}
+    />
+  )
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

@@ -1,21 +1,16 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-type Variant = 'default' | 'outline' | 'ghost'
-type Size = 'sm' | 'default' | 'icon'
+type Variant = 'ghost'
+type Size = 'sm' | 'icon'
 
 const variantClasses: Record<Variant, string> = {
-  default:
-    'bg-enterprise-indigo text-white hover:bg-enterprise-strong shadow-none border border-transparent',
-  outline:
-    'border border-enterprise-border bg-enterprise-bg hover:bg-enterprise-surface text-enterprise-text hover:border-enterprise-dim',
   ghost:
     'text-enterprise-muted hover:bg-enterprise-surface hover:text-enterprise-text border border-transparent',
 }
 
 const sizeClasses: Record<Size, string> = {
   sm: 'h-9 w-9 rounded-full',
-  default: 'h-10 w-10 rounded-full',
   icon: 'h-10 w-10 rounded-full',
 }
 
