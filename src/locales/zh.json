@@ -125,25 +125,8 @@
       "cost": "费用",
       "gpuSeconds": "GPU·秒"
     },
-    "rawPayload": "原始负载",
-    "table": {
-      "density": "密度",
-      "densityOptions": {
-        "comfortable": "宽松",
-        "compact": "紧凑"
+    "rawPayload": "原始负载"
       },
-      "densityAria": {
-        "comfortable": "宽松密度",
-        "compact": "紧凑密度"
-      },
-      "sortBy": "按 {{column}} 排序",
-      "sortCurrent": "当前{{dir}}",
-      "dir": {
-        "asc": "升序",
-        "desc": "降序"
-      }
-    }
-  },
   "commandPalette": {
     "open": "打开命令面板",
     "close": "关闭命令面板",

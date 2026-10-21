@@ -125,25 +125,8 @@
       "cost": "Cost",
       "gpuSeconds": "GPU·s"
     },
-    "rawPayload": "Raw payload",
-    "table": {
-      "density": "Density",
-      "densityOptions": {
-        "comfortable": "Comfortable",
-        "compact": "Compact"
+    "rawPayload": "Raw payload"
       },
-      "densityAria": {
-        "comfortable": "Comfortable density",
-        "compact": "Compact density"
-      },
-      "sortBy": "Sort by {{column}}",
-      "sortCurrent": "currently {{dir}}",
-      "dir": {
-        "asc": "ascending",
-        "desc": "descending"
-      }
-    }
-  },
   "commandPalette": {
     "open": "Open command palette",
     "close": "Close command palette",

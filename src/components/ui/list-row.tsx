@@ -25,8 +25,6 @@ export function ListEmpty({
   variant,
   illustration,
   onClearFilters,
-  clearLabel,
-  secondaryAction,
   className,
 }: {
   title: string
@@ -35,8 +33,6 @@ export function ListEmpty({
   variant?: EmptyStateVariant
   illustration?: EmptyStateIllustrationKind
   onClearFilters?: () => void
-  clearLabel?: string
-  secondaryAction?: React.ReactNode
   className?: string
 }) {
   return (
@@ -47,8 +43,6 @@ export function ListEmpty({
       variant={variant ?? 'empty'}
       illustration={illustration ?? 'generic'}
       onClearFilters={onClearFilters}
-      clearLabel={clearLabel}
-      secondaryAction={secondaryAction}
       className={className}
     />
   )
