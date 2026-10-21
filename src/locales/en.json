@@ -1836,7 +1836,7 @@
       },
       "evalGate": {
         "title": "Did the fine-tune help? One run tells you",
-        "desc": "New and old versions run the same question set — read the score before you ship. Eval is priced per run, the charge lands on the same bill, and the scores plus per-example comparisons export.",
+        "desc": "New and old versions run the same question set — read the score before you ship. Eval is priced per run, the charge lands on the same bill, and you can export the scores with per-example comparisons.",
         "foot": "Priced per run · charges and scores verifiable in the console"
       },
       "useCase": {
@@ -1860,7 +1860,7 @@
       "uc2Out": "Flags “high-risk occupation” and routes to a human underwriter, citing the matched rule.",
       "uc3Tag": "Government · Hotline",
       "uc3Title": "Service-guide Q&A",
-      "uc3Desc": "Service guides become a dataset; a Q&A model catches the repeat questions so agents handle only the complex ones.",
+      "uc3Desc": "Service guides and the materials checklist become a dataset; a Q&A model catches the repeat questions so agents handle only the complex ones.",
       "uc3Foot": "You get · a dedicated Q&A API",
       "uc3In": "Citizen: “What do I need to re-apply for a residence permit?”",
       "uc3Out": "“Per the service guide: ID plus proof of residence — book online, then any nearby counter.”",
@@ -1875,7 +1875,7 @@
       "uc5Desc": "The model you trained for a client runs on a dedicated service; after sign-off everything transfers — it all belongs to the client.",
       "uc5Foot": "You get · the eval report + adapters and stored versions",
       "uc5In": "Delivery ticket: base model + 5k in-domain samples; acceptance = the eval report.",
-      "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, the adapters and stored versions download.",
+      "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, and the adapters and stored versions download as a package.",
       "uc6Tag": "Internal · Knowledge base",
       "uc6Title": "Move off public APIs",
       "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t be sent to a public API — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
@@ -1918,7 +1918,7 @@
       "tierPicker": "Term",
       "assumptionNote": "These prices assume {{context}} context and {{concurrency}} concurrent streams. This is a starting price — the console quote is the commitment.",
       "onDemand": "Quote on demand",
-      "tierNote": "Longer terms cost less per day · stays available for the term · renew before expiry",
+      "tierNote": "Longer terms cost less per day · the model stays up for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",
       "perUse": {
         "training": {
@@ -1941,7 +1941,7 @@
               "v": "one estimate, plus an expandable breakdown"
             }
           ],
-          "note": "Top up first · stops when the balance runs out"
+          "note": "Top up first · training stops when the balance runs out"
         },
         "eval": {
           "eyebrow": "Eval · get a score",
@@ -1967,7 +1967,7 @@
               "v": "run · usage · cost"
             }
           ],
-          "note": "Same top-up balance · a stopped run bills the part it finished"
+          "note": "Charged from the balance you topped up · a stopped run is billed for the part it finished"
         },
         "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
       },
@@ -2339,7 +2339,7 @@
   "calculator": {
     "eyebrow": "Run the numbers",
     "title": "What does building it yourself actually cost?",
-    "subtitle": "Declare a workload and get two answers: what that workload costs here, and what assembling it yourself costs per month. Everything computes in your browser.",
+    "subtitle": "Declare a workload and get two answers: the published price of that workload, and what assembling it yourself costs per month. Everything computes in your browser.",
     "inputsTitle": "Where you are today",
     "stackLabel": "How you run it now",
     "stack": {
@@ -2362,7 +2362,7 @@
       "magnitude": "This band carries an order-of-magnitude figure only, with no row-level sample behind it (base month {{month}}, FX {{fx}}) — put your own listing in."
     },
     "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
-    "resTitle": "What that workload costs",
+    "resTitle": "The published price for that workload",
     "priceLabel": "Total price for that period",
     "priceNote": "Priced for the term you pick: going live, the first wake-up and storage are included, and the model stays up the whole way through; renew before it ends. This is a starting price — the console quote is the commitment.",
     "priceUnavailable": "Quote on demand",
@@ -2400,7 +2400,7 @@
       "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
     },
     "shIdleTag": "already inside GPU rental",
-    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our price — the gap is almost entirely ops labour. The machine money you pay either way.",
+    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our monthly price — the gap is almost entirely ops labour. The machine money you pay either way — nobody saved that.",
     "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
     "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
     "cta": "Deploy on this workload",

@@ -3,7 +3,7 @@ doc-type: decision-record
 status: landed — 读者声明负载、平台发布价格（2026-10-21 公开面切流后）；文中点名的已退役静态价表镜像路径检查报「not found」属预期（该镜像在本次切流中删除）
 paths-scope: frontend
 last-verified: 2026-10-21
-verified-against: f360908770cff51ba0c4d659e21b8dd970ba0f64
+verified-against: 6c7ed126accf32290aa299fb1e1e3dba3bd0d196
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）
@@ -220,7 +220,7 @@ GTM 计划 `Togence 90 天营销计划` §6 lever 1「定价计算器作为获�
   **¥9,734.41**（包天 ¥449.28 / 包周 ¥2,446.09 / 包季 ¥25,833.60）。
 - **自建侧默认 = 48GB × 1、默认月租 ¥3,000**：自建现金合计 **¥13,658**，倍数 **1.403×**，
   运维占比 **77%**。这三个数同时是落地页示例账盒里那三行
-  （`landing.pricing.calcHook.*` + `calculator.ratioNote`），断言在
+  （`landing.compare.calcHook.*` + `calculator.ratioNote`），断言在
   `src/lib/tcoCalculator.test.ts`。该形状恒过线 ⇒ 盒子里恒有那句。
 - 落地页首屏「¥112.32 起 / ¥2,433.61 起」由 `publicStartingPrices()` 派生
   （`src/pages/landing/hero.tsx`），**不是**文案里写死的数。
@@ -394,3 +394,55 @@ pnpm check:tokens && pnpm lint
 
 **代价**：`priceNote` 长二十多字——四个包含项从四个名词变成一句话。读者少解码四个词，
 多读二十多个字。算账页的读者本来就是来算数的，四个词的耐心没有，二十多个字有。
+
+## 11. 2026-10-21 修订记录（英文侧读感与口径对齐）
+
+**改了什么**：**只动 en，zh 一个字没动**，三键——`subtitle`（en 漏了 zh 的「发布价」→
+"the published price of that workload"）、`resTitle`（en 漏了 zh 的「发布价」→
+"The published price for that workload"）、`ratioNote`（en 漏了 zh 的「每月」→ "our monthly
+price"，也漏了「谁也没省下来」→ "— nobody saved that."）。落地页那六键同批改，记在
+`docs/landing-copy.md` §1 规则 9。
+
+**为什么**：§0 的分界是「公开价是起价，承诺在控制台」，zh 用「发布价」两个字承担它。en 侧
+`resTitle` 写的是 "What that workload costs"（一个问句），`subtitle` 写的是 "what that workload
+costs here" —— 两处都没说这是**发布**价，读者会把这一栏当成报价看；而同一页的 `oursLabel`
+本来就写 "this workload's published monthly price"，同一个东西在一个页面上有两个说法。倍数句
+同理：zh 的「每月约是我们的 {{x}} 倍」带「每月」这个限定词，「机器钱两边都在付，谁也没省下来」
+是结论句，en 少一个限定词、少半句结论。
+
+**口径没丢**：倍数句仍然是「差额几乎全在运维人力 + 机器钱两边都在付」，发句条件（自建现金 ≥
+同容量包月价才发，`ratio === null` 不渲染）由 `conclusionScope*` 承担，未动；`footnote`、
+`shDetail.*`、`rentSource.*`、`rentHint` 全是口径，未动。
+
+**zh 没动的理由**：zh 侧本来就没有直译腔（这三句在 zh 里都读得通），且 zh 是本批的准绳 ——
+en 往 zh 靠是把 zh 已有的事实搬回去，不算加主张。
+
+## 12. 2026-10-21 词汇守卫（`src/pages/landing-vocabulary.test.ts`）
+
+算账页的 `calculator.*` 与落地页的 `landing.*` 一起被「同一概念只留一个说法」守卫扫着 ——
+表里六条（时长 / 发布价 / 起价 / 我们侧的第一次唤醒 / 负载 / 闲置那天的价照样算）逐条给出版
+规范说法与禁的同义写法，命中即红。**对本页最要紧的两条**：
+
+- **发布价**：规范说法是「发布价 / published price」，「公开价 / listed price / public price」
+  一律不许回来 —— §0 的分界（公开价是起价、承诺在控制台）就靠这个词撑着；「公开价目表」是
+  那张表的名字，不是第二个价格名，守卫用前瞻把它排除在外。
+- **我们侧的第一次唤醒 vs 读者自建侧的冷启动**：`calculator.sh.coldStart` 与
+  `calculator.footnote` 的「冷启动」是**读者自己机房**的启动等待，与我们侧的
+  「第一次唤醒」不是一件事 —— 这三处是守卫里的键级例外，且例外必须真的含那个词
+  （过期了守卫会红，该删就删）。
+
+术语表与分工见 `docs/landing-copy.md` §1 规则 9 与 §5 守卫清单。
+
+## 13. 本页的键名是契约（2026-10-21 文档↔代码的键漂移守卫）
+
+`src/pages/landing-doc-keys.test.ts` 把两份文档（`docs/landing-copy.md` 与本页）里点名的
+键逐个解析，断言它在 locale 里真的存在。**本页点名的键**：`calculator.resTitle`、
+`calculator.priceLabel`、`calculator.priceNote`、`calculator.priceUnavailableNote`、
+`calculator.tierLabel`、`calculator.ratioNote`、`calculator.sh.*` / `calculator.shDetail.*`、
+以及落地页那侧的 `landing.compare.calcHook.*`（块 03 的算账盒在 compare 下，不在 pricing 下）。
+
+守卫只管公开面（`landing.*` / `calculator.*`）；控制台与法务页的键不在范围内。**退役的键**
+写进守卫里的 `RETIRED` 名单并断言**确实不存在** —— 键复活了、条目过期了都要红。
+解析规则：简写与通配按**按顺序**的子路径解析（本页写 `perUse.spec`，真身是
+`perUse.training.spec` 与 `perUse.eval.spec`）；文件名与控制台的键排除。
+细则见 `docs/landing-copy.md` §1 规则 9 与 §5 守卫清单。
