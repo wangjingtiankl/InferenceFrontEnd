@@ -18,12 +18,10 @@ export function useCostEstimate() {
   const [result, setResult] = useState<TrainingCostEstimate | null>(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [dateError, setDateError] = useState<string | null>(null)
 
   const handleEstimate = async () => {
     if (!activeOrgId) return
     setErr(null)
-    setDateError(null)
     setLoading(true)
     try {
       const r = await fetchTrainingEstimate(activeOrgId, { modelSizeB, datasetRows, method, epochs })
@@ -59,7 +57,6 @@ export function useCostEstimate() {
     result,
     loading,
     err,
-    dateError,
     activeOrgId,
     handleEstimate,
     onSubmit,

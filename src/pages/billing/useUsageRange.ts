@@ -74,8 +74,6 @@ export function useUsageRange() {
   const inferenceUsage = inference.data?.usage
   const trainingUsage = training.data?.usage
   const storageUsage = storage.data?.usage
-  const usageReady = !inference.isLoading && !training.isLoading && !storage.isLoading
-  const hasAnyData = (inferenceUsage?.value ?? 0) > 0 || (trainingUsage?.value ?? 0) > 0 || (storageUsage?.value ?? 0) > 0
 
   const handleFetch = () => {
     if (!from || !to) {
@@ -123,8 +121,6 @@ export function useUsageRange() {
     inferenceUsage,
     trainingUsage,
     storageUsage,
-    usageReady,
-    hasAnyData,
     handleFetch,
     handlePreset,
   }

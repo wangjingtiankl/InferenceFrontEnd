@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
@@ -88,7 +87,6 @@ export function safeCheckoutTarget(raw: string): string | null {
 export function useWallet() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { activeOrgId } = useOrg()
-  const qc = useQueryClient()
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const topupFlow = searchParams.get('topup')
@@ -213,8 +211,5 @@ export function useWallet() {
     customCents,
     pollExpired,
     refetch: balance.refetch,
-    invalidate: () => {
-      if (activeOrgId) void qc.invalidateQueries({ queryKey: billingKeys.wallet(activeOrgId) })
-    },
   }
 }

@@ -24,7 +24,6 @@ export function EstimateBox() {
     result,
     loading,
     err,
-    dateError,
     activeOrgId,
     handleEstimate,
     onSubmit,
@@ -166,8 +165,6 @@ export function EstimateBox() {
           {loading ? t('billing.estimate.estimating') : t('billing.estimate.estimate')}
         </Button>
       </div>
-
-      {dateError ? <ListError message={dateError} /> : null}
 
       <div aria-live="polite" role="status" className="space-y-2">
         {err ? <ListError message={err} onRetry={() => void handleEstimate()} /> : null}
