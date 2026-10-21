@@ -845,7 +845,6 @@
     "clear": "Clear",
     "loadFailed": "Load failed",
     "retry": "Retry",
-    "recommended": "{{base}} · Suggested",
     "advanced": "Advanced",
     "availableVersionPaste": "Ready version · can paste",
     "pasteOrSelect": "Paste or select from above",
@@ -866,7 +865,7 @@
     },
     "toast": {
       "submittedTitle": "Training started",
-      "submittedDesc": "{{method}} · {{gpuType}}×{{gpuCount}}",
+      "submittedDesc": "{{method}} · the platform sizes the machine",
       "submitFailed": "Couldn't start training",
       "cancelledTitle": "Job cancelled",
       "cancelledDesc": "Stopping — takes a moment.",
@@ -904,14 +903,9 @@
       "confirmText": "Stop job",
       "cancelText": "Keep running"
     },
-    "quotaHint": "No room? Try another GPU type or come back later",
+    "quotaHint": "No room? Come back later",
     "jobStatusDesc": "Status updates itself — a new version appears when it finishes.",
     "available": "ready",
-    "gpuCountRange": "GPUs",
-    "customGpuType": "Custom GPU",
-    "gpuTypeLabel": "GPU type",
-    "gpuCountLabel": "GPU count",
-    "gpuCountHint": "LoRA/QLoRA usually fits one card · 1–32 under Advanced",
     "methodLabel": "Method",
     "modelLabel": "Model",
     "form": {
@@ -921,7 +915,6 @@
       "noEligibleBase": "No in-scope base version (≤14B, detection required)",
       "dataset": "Dataset",
       "datasetHint": "Pick a dataset — or enter one under Advanced",
-      "methodAndGpu": "Method + GPU",
       "selectMethod": "Pick a tuning method",
       "quickSubmit": "Ctrl/⌘ + Enter submits",
       "manualFallback": "Manual input",
@@ -929,28 +922,19 @@
       "pasteUlid": "Paste an ID — clears the version",
       "baseVersionIdManual": "Version ID (manual)",
       "datasetIdManual": "Dataset ID (manual)",
-      "availableGpuFallback": "Available GPUs",
-      "expandFallback": "Show more",
-      "catalogFallbackHint": "Used when the live list is empty",
       "serverStateFilter": "Status filter",
       "allStatesServer": "All states",
       "serverStateHint": "Combines with the quick filters above",
       "locked": "Finish the previous steps first",
       "stepModelDesc": "Pick a model, then a ready version",
       "stepDatasetDesc": "Search and pick a dataset",
-      "stepMethodDesc": "Pick a method and GPU, then submit"
+      "stepMethodDesc": "Pick a method, then submit",
+      "methodAndSubmit": "Method + submit"
     },
     "empty": {
       "noMatchingJobs": "No matching jobs",
       "noJobsYet": "No jobs yet",
       "submitFirst": "Submit first job"
-    },
-    "recommend": {
-      "t4Qlora": "T4 · good for QLoRA",
-      "qloraLow": "QLoRA · needs less memory",
-      "loraLight": "LoRA · lightweight",
-      "matched": "Good match",
-      "notRecommended": "Weak match for this GPU"
     },
     "selectModelPlaceholder": "— Select model —",
     "modelsAndVersions": "{{count}} models — select to see versions",
@@ -959,18 +943,14 @@
     "noDatasetCreate": "No datasets — create one in Datasets first",
     "noMatchSearch": "No match “{{q}}”",
     "clearSelection": "Clear",
-    "recommendBadge": "Suggestion only — won't block submit",
-    "recommendTag": "Suggested",
     "advancedCollapse": "— Collapse",
-    "advancedExpand": "— Manual input, custom GPU, more filters",
+    "advancedExpand": "— Manual input, more filters",
     "freeTextOverride": "Typing here overrides the choice above",
-    "fullRange": "1–32 · shortcuts above",
     "clientFilterNoResult": "Nothing matches “{{filter}}” · {{count}} jobs total",
     "placeholders": {
       "modelUlid": "model ULID",
       "versionUlid": "version ULID",
-      "datasetUlid": "dataset ULID",
-      "gpuExample": "A100-80G"
+      "datasetUlid": "dataset ULID"
     },
     "aria": {
       "selectBaseModel": "Select base model",
@@ -978,9 +958,6 @@
       "searchDatasets": "Search datasets",
       "selectDataset": "Select dataset",
       "trainingMethod": "Training method",
-      "gpuType": "GPU type",
-      "gpuCount": "GPU count",
-      "fallbackGpuTypes": "Fallback GPU types",
       "filterByState": "Filter by state (server)"
     },
     "states": {
@@ -1042,7 +1019,6 @@
       "resumeCount": "Resume Count",
       "baseVersionId": "Base Version Id",
       "sourceJobId": "Source Job Id",
-      "gpuType_x_count": "Gpu Type x count",
       "method": "method"
     },
     "nullUntilCompleted": "Appears when finished",
@@ -1353,20 +1329,16 @@
     "copyTotal": "Copy total",
     "dateRangeLegend": "Date range",
     "estimate": {
-      "computeLegend": "Compute",
       "dataLegend": "Data",
       "datasetHelp": "Number of dataset rows",
       "datasetRowsLabel": "Dataset rows",
       "epochsLabel": "Epochs",
       "estimate": "Estimate",
-      "estimateNote": "Free preview — usually within ±15%.",
+      "estimateNote": "Free preview — not a locked price.",
       "estimatedSeeDetails": "Preview — see details",
       "estimating": "Estimating…",
-      "full": "Full",
-      "gpuCountLabel": "GPU count",
-      "gpuTypeLabel": "GPU type",
       "lora": "LoRA",
-      "methodHelp": "LoRA costs ~10% of full tuning",
+      "methodHelp": "LoRA and QLoRA are both in the self-serve range",
       "methodLabel": "Tuning method",
       "modelLegend": "Model",
       "modelSizeHelp": "B = billion parameters",
@@ -1375,9 +1347,11 @@
       "rawEstimateTitle": "Estimate details",
       "rows10k": "10k rows",
       "rows50k": "50k rows",
-      "selectGpu": "Select GPU",
       "subtitle": "See training cost before you commit.",
-      "title": "Estimate"
+      "title": "Estimate",
+      "qlora": "QLoRA",
+      "confidenceEmpirical": "Estimated from measured throughput",
+      "confidenceHeuristic": "Estimated from a heuristic"
     },
     "failedToLoad": "Failed to load",
     "fetch": "Fetch",
@@ -1407,7 +1381,7 @@
     "updatedAt": "Updated · {{time}}",
     "usageTitle": "Usage",
     "currencyCny": "CNY",
-    "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} on {{gpuCount}}×{{gpuType}} — not charged",
+    "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} — not charged",
     "lines": {
       "title": "Inference billing detail",
       "caption": "Per-billed-unit inference charges",
@@ -1590,7 +1564,6 @@
     "fetchUsageAria": "Fetch usage for date range",
     "fetching": "Fetching…",
     "fields": {
-      "gpuTypeCount": "GPU type × count",
       "endpointUrl": "Endpoint",
       "modelId": "Model ID",
       "versionId": "Version ID",

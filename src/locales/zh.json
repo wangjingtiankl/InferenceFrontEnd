@@ -845,7 +845,6 @@
     "clear": "清空",
     "loadFailed": "加载失败",
     "retry": "重试",
-    "recommended": "{{base}} · 建议",
     "advanced": "高级",
     "availableVersionPaste": "就绪版本 · 可粘贴",
     "pasteOrSelect": "粘贴或从上方选择",
@@ -866,7 +865,7 @@
     },
     "toast": {
       "submittedTitle": "训练开始了",
-      "submittedDesc": "{{method}} · {{gpuType}}×{{gpuCount}}",
+      "submittedDesc": "{{method}} · 机器由平台按作业选定",
       "submitFailed": "训练没能开始",
       "cancelledTitle": "任务已取消",
       "cancelledDesc": "正在停止 — 稍等一下。",
@@ -904,14 +903,9 @@
       "confirmText": "停掉",
       "cancelText": "继续跑"
     },
-    "quotaHint": "没位置了？换种显卡或稍后再来",
+    "quotaHint": "没位置了？稍后再来",
     "jobStatusDesc": "状态自己更新 — 跑完会出现一个新版本。",
     "available": "就绪",
-    "gpuCountRange": "显卡数量",
-    "customGpuType": "自定义显卡",
-    "gpuTypeLabel": "GPU 类型",
-    "gpuCountLabel": "GPU 数量",
-    "gpuCountHint": "LoRA/QLoRA 通常单卡足够 · 1–32 可在高级中输入",
     "methodLabel": "方法",
     "modelLabel": "模型",
     "form": {
@@ -921,7 +915,6 @@
       "noEligibleBase": "没有符合训练范围的基础版本（≤14B 且已检测）",
       "dataset": "数据集",
       "datasetHint": "选个数据集 — 高级里也可手动填",
-      "methodAndGpu": "方法与算力",
       "selectMethod": "选个调优方法",
       "quickSubmit": "Ctrl/⌘ + Enter 直接提交",
       "manualFallback": "手动输入",
@@ -929,28 +922,19 @@
       "pasteUlid": "粘贴 ID — 会清空版本",
       "baseVersionIdManual": "版本 ID（手动）",
       "datasetIdManual": "数据集 ID（手动）",
-      "availableGpuFallback": "可用显卡",
-      "expandFallback": "展开更多",
-      "catalogFallbackHint": "实时列表为空时才用它",
       "serverStateFilter": "状态筛选",
       "allStatesServer": "全部状态",
       "serverStateHint": "和上面的快捷筛选叠加",
       "locked": "先完成前面的步骤",
       "stepModelDesc": "选个模型，再选一个就绪版本",
       "stepDatasetDesc": "搜索并选中一份数据集",
-      "stepMethodDesc": "选调优方法和算力，然后提交"
+      "stepMethodDesc": "选个方法，然后提交",
+      "methodAndSubmit": "方法与提交"
     },
     "empty": {
       "noMatchingJobs": "无匹配任务",
       "noJobsYet": "暂无训练任务",
       "submitFirst": "去提交任务"
-    },
-    "recommend": {
-      "t4Qlora": "T4 · 玩 QLoRA 好",
-      "qloraLow": "QLoRA · 省显存",
-      "loraLight": "LoRA · 轻量",
-      "matched": "搭配不错",
-      "notRecommended": "这块卡不太合适"
     },
     "selectModelPlaceholder": "— 选择模型 —",
     "modelsAndVersions": "共 {{count}} 个模型 · 选后看版本",
@@ -959,18 +943,14 @@
     "noDatasetCreate": "暂无数据集 — 先去数据集里创建一个",
     "noMatchSearch": "无匹配 “{{q}}”",
     "clearSelection": "清除",
-    "recommendBadge": "仅为建议，不影响提交",
-    "recommendTag": "建议",
     "advancedCollapse": "— 收起",
-    "advancedExpand": "— 手动输入、自定义显卡、更多筛选",
+    "advancedExpand": "— 手动输入、更多筛选",
     "freeTextOverride": "在这里打字会覆盖上面的选择",
-    "fullRange": "1–32 · 上方有快捷",
     "clientFilterNoResult": "没有匹配 “{{filter}}” 的 · 共 {{count}} 个任务",
     "placeholders": {
       "modelUlid": "模型 ULID",
       "versionUlid": "版本 ULID",
-      "datasetUlid": "数据集 ULID",
-      "gpuExample": "A100-80G"
+      "datasetUlid": "数据集 ULID"
     },
     "aria": {
       "selectBaseModel": "选择基础模型",
@@ -978,9 +958,6 @@
       "searchDatasets": "搜索数据集",
       "selectDataset": "选择数据集",
       "trainingMethod": "训练方式",
-      "gpuType": "GPU 类型",
-      "gpuCount": "GPU 数量",
-      "fallbackGpuTypes": "备用 GPU 类型",
       "filterByState": "按状态筛选（服务端）"
     },
     "states": {
@@ -1042,7 +1019,6 @@
       "resumeCount": "恢复次数",
       "baseVersionId": "基础版本 ID",
       "sourceJobId": "来源任务 ID",
-      "gpuType_x_count": "显卡类型 × 数量",
       "method": "方法"
     },
     "nullUntilCompleted": "完成后出现",
@@ -1353,20 +1329,16 @@
     "copyTotal": "复制总计",
     "dateRangeLegend": "日期范围",
     "estimate": {
-      "computeLegend": "算力",
       "dataLegend": "数据",
       "datasetHelp": "数据集行数",
       "datasetRowsLabel": "数据集行数",
       "epochsLabel": "训练轮次",
       "estimate": "预估",
-      "estimateNote": "免费预览 — 误差一般在 ±15% 以内。",
+      "estimateNote": "免费预览 — 不是锁价。",
       "estimatedSeeDetails": "已预估 — 查看详情",
       "estimating": "预估中…",
-      "full": "全量",
-      "gpuCountLabel": "GPU 数量",
-      "gpuTypeLabel": "GPU 类型",
       "lora": "LoRA",
-      "methodHelp": "LoRA 花费约为全量的 10%",
+      "methodHelp": "LoRA 与 QLoRA 都在自助范围内",
       "methodLabel": "调优方式",
       "modelLegend": "模型",
       "modelSizeHelp": "B = 十亿参数",
@@ -1375,9 +1347,11 @@
       "rawEstimateTitle": "预估明细",
       "rows10k": "1万行",
       "rows50k": "5万行",
-      "selectGpu": "选择 GPU",
       "subtitle": "先看到训练要花多少，再决定。",
-      "title": "预估"
+      "title": "预估",
+      "qlora": "QLoRA",
+      "confidenceEmpirical": "按实测吞吐估算",
+      "confidenceHeuristic": "按经验估算"
     },
     "failedToLoad": "加载失败",
     "fetch": "查询",
@@ -1407,7 +1381,7 @@
     "updatedAt": "已更新 · {{time}}",
     "usageTitle": "用量",
     "currencyCny": "CNY",
-    "estimateResult": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{epochs}} 轮{{plural}}于 {{gpuCount}}×{{gpuType}} — 未计费",
+    "estimateResult": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{epochs}} 轮{{plural}} — 未计费",
     "lines": {
       "title": "推理计费明细",
       "caption": "逐计费单元推理费用",
@@ -1590,7 +1564,6 @@
     "fetchUsageAria": "按日期范围查询用量",
     "fetching": "查询中…",
     "fields": {
-      "gpuTypeCount": "GPU 类型×数量",
       "endpointUrl": "访问地址",
       "modelId": "模型 ID",
       "versionId": "版本 ID",

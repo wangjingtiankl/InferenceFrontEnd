@@ -73,8 +73,7 @@ export const mlopsObservabilityRoutes: Route[] = [
           baseVersionId: job.baseVersionId,
           datasetId: job.datasetId,
           method: job.method,
-          gpuType: job.gpuType,
-          gpuCount: job.gpuCount,
+          // ADR-0052 §the training face: the progress read names no card.
           state: job.state,
           outputVersionId: job.outputVersionId,
           error: job.error ?? null,

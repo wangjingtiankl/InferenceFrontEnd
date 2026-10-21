@@ -9,7 +9,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { apiFetch, gatewayFetch, ApiError, GatewayApiError } from '@/lib/api'
 import { peelEnvelope } from '@/lib/transport'
-import { peelGpuCatalog } from '@/lib/resources/gpu'
 
 // Helper to mock global fetch returning JSON
 function mockFetchJson(json: unknown, contentType = 'application/json') {
@@ -148,54 +147,6 @@ describe('transport contract — peelEnvelope direct', () => {
     expect(peelEnvelope({ success: false, data: arr })).toEqual(arr)
     expect(peelEnvelope({ data: { data: arr } })).toEqual(arr)
     expect(peelEnvelope(arr)).toEqual(arr)
-  })
-})
-
-describe('transport contract — GET /gpu/catalog canonicalization (resources/gpu)', () => {
-  const wire = {
-    success: true,
-    data: {
-      catalog: {
-        specs: [
-          { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramGb: 80 },
-          { id: 'A10G', name: 'NVIDIA A10G', vramGb: 24 },
-        ],
-        offerings: {
-          // Tenant-wire offering: {spec, preemptible} only — no providerId,
-          // no pricePerGpuHour (issue 11 upstream confidentiality).
-          'A100-80GB': [{ spec: { id: 'A100-80GB' }, preemptible: false }],
-          'A10G': [{ spec: { id: 'A10G' }, preemptible: false }],
-        },
-        lastRefreshedAt: '2026-09-05T00:00:00.000Z',
-      },
-      pricing: { 'A100-80GB': { pricePerGpuSecond: 0.0048 } },
-    },
-  }
-  it('peels { catalog: { specs, offerings }, pricing } to a flat spec list', () => {
-    expect(peelGpuCatalog(wire)).toEqual([
-      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920 },
-      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
-    ])
-  })
-  it('resource fetcher digs .catalog after the envelope strip (pricing sibling preserved upstream)', () => {
-    // {success,data:{catalog,pricing}} → envelope peel → dig .catalog — nothing
-    // else is inspected, so a pricing sibling can never flip the return type.
-    const inner = peelEnvelope<Record<string, unknown>>(wire)
-    expect(inner).toEqual(wire.data)
-    const catalog = inner.catalog
-    expect(peelGpuCatalog(catalog)).toEqual([
-      { id: 'A100-80GB', name: 'NVIDIA A100 80GB', vramMb: 81920 },
-      { id: 'A10G', name: 'NVIDIA A10G', vramMb: 24576 },
-    ])
-  })
-  it('accepts a bare { specs, offerings } object and legacy arrays', () => {
-    const bare = { specs: [{ id: 'L40S', vramGb: 48 }], offerings: {} }
-    expect(peelGpuCatalog(bare)).toEqual([{ id: 'L40S', name: 'L40S', vramMb: 49152 }])
-    expect(peelGpuCatalog([{ id: 'x' }])).toEqual([])
-  })
-  it('returns [] for unrelated shapes', () => {
-    expect(peelGpuCatalog({ gpus: [] })).toEqual([])
-    expect(peelGpuCatalog(null)).toEqual([])
   })
 })
 

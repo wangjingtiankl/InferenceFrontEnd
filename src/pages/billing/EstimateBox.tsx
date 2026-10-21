@@ -21,22 +21,21 @@ export function EstimateBox() {
     setMethod,
     epochs,
     setEpochs,
-    gpuType,
-    setGpuType,
-    gpuCount,
-    setGpuCount,
     result,
     loading,
     err,
     dateError,
-    gpuOptions,
     activeOrgId,
     handleEstimate,
     onSubmit,
     handleNumber,
   } = useCostEstimate()
 
-  const costText = result != null ? formatPrice(result.estimatedCostCny, { locale }) : null
+  // One number: the platform's price for the job the tenant described.
+  const costText = result != null ? formatPrice(result.priceCents / 100, { locale }) : null
+  const confidenceText = result != null
+    ? t(result.confidence === 'empirical' ? 'billing.estimate.confidenceEmpirical' : 'billing.estimate.confidenceHeuristic')
+    : null
 
   const chipActive = (active: boolean) => (active ? 'border-enterprise-indigo bg-enterprise-raised text-enterprise-text' : '')
 
@@ -119,12 +118,12 @@ export function EstimateBox() {
             <Select
               id="est-method"
               value={method}
-              onChange={(e) => setMethod(e.target.value)}
+              onChange={(e) => setMethod(e.target.value === 'qlora' ? 'qlora' : 'lora')}
               className="text-sm"
               aria-describedby="method-help"
             >
               <option value="lora">{t('billing.estimate.lora')}</option>
-              <option value="full_ft">{t('billing.estimate.full')}</option>
+              <option value="qlora">{t('billing.estimate.qlora')}</option>
             </Select>
             <p id="method-help" className="text-[12px] text-enterprise-muted">
               {t('billing.estimate.methodHelp')}
@@ -161,66 +160,6 @@ export function EstimateBox() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 border border-enterprise-border bg-enterprise-surface p-3">
-        <legend className="px-1 text-sm font-semibold text-enterprise-text">{t('billing.estimate.computeLegend')}</legend>
-        <div className="space-y-1">
-          <Label htmlFor="est-gpuType" className="text-sm font-medium tracking-wide">{t('billing.estimate.gpuTypeLabel')}</Label>
-          {gpuOptions.length > 0 ? (
-            <Select
-              id="est-gpuType"
-              value={gpuType}
-              onChange={(e) => setGpuType(e.target.value)}
-              className="text-sm"
-              autoComplete="off"
-            >
-              <option value="" disabled>{t('billing.estimate.selectGpu')}</option>
-              {gpuOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <Input
-              id="est-gpuType"
-              value={gpuType}
-              onChange={(e) => setGpuType(e.target.value)}
-              placeholder="A100-80GB"
-              className="font-mono text-sm tabular-nums"
-              autoComplete="off"
-            />
-          )}
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="est-gpuCount" className="text-sm font-medium tracking-wide">{t('billing.estimate.gpuCountLabel')}</Label>
-          <Input
-            id="est-gpuCount"
-            type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
-            value={gpuCount}
-            onChange={handleNumber(setGpuCount)}
-            className="font-mono text-sm tabular-nums"
-          />
-          <div className="flex gap-1.5">
-            {[1, 2, 4].map((v) => (
-              <Button
-                key={v}
-                type="button"
-                variant="outline"
-                size="sm"
-                className={chipActive(gpuCount === v)}
-                onClick={() => setGpuCount(v)}
-                aria-pressed={gpuCount === v}
-              >
-                {String(v)}
-              </Button>
-            ))}
-          </div>
-        </div>
-      </fieldset>
-
       <div className="space-y-2">
         <p className="text-center text-sm text-enterprise-muted">{t('billing.estimate.estimateNote')}</p>
         <Button type="submit" size="default" className="w-full" loading={loading} disabled={!activeOrgId}>
@@ -237,11 +176,14 @@ export function EstimateBox() {
           <div className="space-y-2">
             <div className="border border-enterprise-border bg-enterprise-surface p-3 text-sm tabular-nums" role="status">
               {costText ? (
-                <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), epochs, plural: locale === 'en' && epochs > 1 ? 's' : '', gpuCount: formatCount(gpuCount, locale), gpuType })}</>
+                <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), epochs, plural: locale === 'en' && epochs > 1 ? 's' : '' })}</>
               ) : (
                 <>{t('billing.estimate.estimatedSeeDetails')}</>
               )}
             </div>
+            {confidenceText ? (
+              <p className="text-xs leading-4 text-enterprise-muted">{confidenceText}</p>
+            ) : null}
             <TerminalCardDark className="p-0 overflow-hidden">
               <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">

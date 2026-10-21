@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { peelGpuCatalog } from '../src/lib/resources/gpu'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
 import type { VersionFileList } from '../src/lib/resources/artifacts'
 
@@ -58,21 +57,25 @@ describe('model registry & gpu', () => {
     expect(depPage.total).toBe(4)
   })
 
-  it('GET /gpu/catalog unwraps {catalog} and canonicalizes to entries with vramMb (tenant wire has no price fields)', async () => {
+  it('GET /gpu/catalog publishes the catalog with no price fields (the platform surface)', async () => {
     const db = makeDb().db
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/gpu/catalog?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
-    // Envelope peel leaves {catalog}; resources/gpu digs 'catalog' explicitly…
-    const inner = dig<{ specs: unknown[]; offerings: Record<string, unknown>; lastRefreshedAt: string }>(res.json(), 'catalog')
+    // The envelope peel leaves {catalog} — the route's own shape.
+    const inner = dig<{ specs: Array<{ id?: string; name?: string; vramGb?: number }>; offerings: Record<string, unknown[]>; lastRefreshedAt: string }>(res.json(), 'catalog')
     expect(Array.isArray(inner.specs)).toBe(true)
+    expect(inner.specs.length).toBeGreaterThanOrEqual(4)
     expect(inner.lastRefreshedAt).toBeTruthy()
-    // …and resources/gpu canonicalizes specs+offerings to the page-facing entries.
-    // Tenant-wire offerings carry {spec, preemptible} only — no price fields.
-    const entries = peelGpuCatalog(inner)
-    expect(entries.length).toBeGreaterThanOrEqual(4)
-    expect(entries[0]!.vramMb).toBeGreaterThan(0)
-    expect(entries[0]!.id).toBeTruthy()
+    // Tenant-wire offerings carry {spec, preemptible} only — no providerId, no
+    // pricePerGpuHour (upstream confidentiality).
+    for (const offerings of Object.values(inner.offerings)) {
+      for (const offering of offerings) {
+        expect(offering).not.toHaveProperty('providerId')
+        expect(offering).not.toHaveProperty('pricePerGpuHour')
+        expect(offering).not.toHaveProperty('pricePerSecond')
+      }
+    }
   })
 
   // The metered sizing routes are GONE from the mock: the console's deploy
@@ -321,7 +324,7 @@ describe('hub import (ADR-0026)', () => {
 
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', gpuType: 'A100-80G', gpuCount: 1 },
+      body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora' },
     })
     expect(t.res.statusCode).toBe(200)
     const data = peelEnvelope<{ job: { state: string; baseVersionId: string } }>(t.res.json())

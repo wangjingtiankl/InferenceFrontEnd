@@ -49,7 +49,7 @@ describe('training state machine (§6.2)', () => {
     const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { orgId: ORG, baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', gpuType: 'L20-48G', gpuCount: 1 },
+      body: { orgId: ORG, baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora' },
     })
     expect(res.statusCode).toBe(200)
     const job = (res.json() as { data: { job: { id: string; state: string } } }).data.job

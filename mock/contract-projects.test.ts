@@ -69,7 +69,7 @@ describe('projects CRUD + attribution gate', () => {
 
     const { res: job } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', gpuType: 'A100-80G', projectId: project.id },
+      body: { baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', projectId: project.id },
     })
     expect(job.statusCode).toBe(409)
   })
@@ -94,7 +94,7 @@ describe('projects CRUD + attribution gate', () => {
 
     const { res: job } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
-      body: { baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', gpuType: 'A100-80G', projectId: project.id },
+      body: { baseModelId: 'mdl_qwentest000000000000000', baseVersionId: 'ver_qwenv10000000000000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora', projectId: project.id },
     })
     expect(job.statusCode).toBe(200)
     expect(dig<{ projectId?: string | null }>(job.json(), 'job').projectId).toBe(project.id)

@@ -81,9 +81,11 @@ export async function fetchEvalCharges(orgId: string, params?: { limit?: number 
   return (await apiFetch<{ charges: EvalRunCharge[] }>('/billing/eval/charges', { orgId, params })).charges
 }
 
+// ADR-0052 §the training face: the estimate body names the JOB only — the
+// platform derives the machine and prices it.
 export async function fetchTrainingEstimate(
   orgId: string,
-  payload: { modelSizeB: number; datasetRows: number; method: string; epochs: number; gpuType: string; gpuCount: number },
+  payload: { modelSizeB: number; datasetRows: number; method: string; epochs: number },
 ): Promise<TrainingCostEstimate> {
   const w = await apiFetch<TrainingCostEstimate & { estimate?: TrainingCostEstimate }>('/billing/training/estimate', {
     method: 'POST',

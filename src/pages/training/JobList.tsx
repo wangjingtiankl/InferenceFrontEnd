@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '@/stores/locale'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatPrice } from '@/lib/format'
 import { formatApiError } from '@/lib/api'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -118,11 +118,17 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
             const jState = String(jr.state ?? 'unknown')
             const jMethod = String(jr.method ?? '—')
             const title = t(`training.methods.${jMethod}`, { defaultValue: jMethod })
+            // ADR-0052 §the training face: the row carries the tenant's own
+            // number (the locked price), never the card the platform picked.
+            const quote = jr.quote as { priceCents?: number } | null | undefined
+            const priceText = quote && typeof quote.priceCents === 'number'
+              ? formatPrice(quote.priceCents / 100, { locale })
+              : null
             const canCancel = TRAINING_CANCELLABLE_STATES.has(jState as TrainingState)
             const canResume = jState === 'failed'
             const num = String(idx + 1).padStart(2, '0')
             return (
-              <NumberedRow key={jId} num={num} title={title} description={`${jMethod} · ${String(jr.gpuType ?? '—')}×${String(jr.gpuCount ?? '—')}`} href={`/training/${jId}`}>
+              <NumberedRow key={jId} num={num} title={title} description={priceText ? `${jMethod} · ${priceText}` : jMethod} href={`/training/${jId}`}>
                 <span className="flex flex-wrap items-center gap-1.5">
                   {(() => {
                     // 训练域状态词（failed → 训练失败，与部署域「未就绪」区分）；错误原因已在行尾展示
@@ -131,8 +137,6 @@ export function JobList({ jobsQ, filterState, setFilterState, groupFilter, setGr
                       <Badge variant={stateBadge(jState)} className="font-mono text-xs tabular-nums" title={jState}>{h.label}</Badge>
                     )
                   })()}
-                  <span className="font-mono text-xs tabular-nums text-enterprise-muted">{String(jr.gpuType ?? '—')}×{String(jr.gpuCount ?? '—')}</span>
-                  <span aria-hidden="true" className="text-enterprise-muted">·</span>
                   <span className="font-mono text-xs text-enterprise-muted">{jMethod}</span>
                   <span className="ml-1 inline-flex items-center gap-1">
                     <Link to={`/training/${jId}`} onClick={(e) => e.stopPropagation()} className="inline-flex h-7 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('training.list.detail')}</Link>

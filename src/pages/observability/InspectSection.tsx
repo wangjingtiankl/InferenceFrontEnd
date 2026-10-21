@@ -188,7 +188,6 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
         <DetailList
           items={[
             { key: 'method', label: <span className="font-sans">{t('observability.fields.method')}</span>, value: j.method },
-            { key: 'gpu', label: <span className="font-sans">{t('observability.fields.gpuTypeCount')}</span>, value: `${j.gpuType} ×${j.gpuCount}` },
             { key: 'datasetId', label: <span className="font-sans">{t('observability.fields.datasetId')}</span>, value: <CopyableId id={j.datasetId} len={12} /> },
             { key: 'outputVersionId', label: <span className="font-sans">{t('observability.fields.outputVersionId')}</span>, value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
             { key: 'elapsed', label: <span className="font-sans">{t('observability.fields.elapsed')}</span>, value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },

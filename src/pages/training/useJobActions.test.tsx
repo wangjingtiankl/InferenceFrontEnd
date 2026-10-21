@@ -37,7 +37,9 @@ vi.mock('@/lib/resources/training', async (importOriginal) => {
   }
 })
 
-const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora', gpuType: 'A100-80G', gpuCount: 2 }
+// ADR-0052 §the training face: the tenant submits the JOB — no card, no
+// card count. The platform derives the machine.
+const PAYLOAD: JobSubmitPayload = { baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora' }
 
 function setup() {
   const qc = makeQueryClient()
@@ -53,29 +55,22 @@ describe('useJobActions', () => {
     seedOrg()
   })
 
-  it('submit takes form values as arguments, coerces gpuCount and invalidates the training domain on success', async () => {
+  it('submit sends the job and no card, and invalidates the training domain on success', async () => {
     vi.mocked(createTrainingJob).mockResolvedValue({ id: 'j1' } as never)
     const { result, inv } = setup()
 
     await act(async () => {
-      await result.current.submit.mutateAsync({ ...PAYLOAD, gpuCount: '' })
+      await result.current.submit.mutateAsync(PAYLOAD)
     })
 
-    expect(createTrainingJob).toHaveBeenCalledWith('org-1', expect.objectContaining({ gpuCount: 1 }))
+    const sent = vi.mocked(createTrainingJob).mock.calls[0]?.[1] as Record<string, unknown>
+    expect(sent).toMatchObject({ baseModelId: 'm1', baseVersionId: 'v1', datasetId: 'd1', method: 'lora' })
+    // The machine is the platform's — the request names no card.
+    expect(sent).not.toHaveProperty('gpuType')
+    expect(sent).not.toHaveProperty('gpuCount')
     expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
     expect(result.current.submitErr).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: 'training.toast.submittedTitle' }))
-  })
-
-  it('submit clamps gpuCount above the 32 ceiling', async () => {
-    vi.mocked(createTrainingJob).mockResolvedValue({ id: 'j1' } as never)
-    const { result } = setup()
-
-    await act(async () => {
-      await result.current.submit.mutateAsync({ ...PAYLOAD, gpuCount: 999 })
-    })
-
-    expect(createTrainingJob).toHaveBeenCalledWith('org-1', expect.objectContaining({ gpuCount: 32 }))
   })
 
   it('submit ApiError surfaces code:message and trips the quota classifier', async () => {

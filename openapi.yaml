@@ -527,17 +527,29 @@ components:
         datasetId: { type: string }
         method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }
         hyperparameters: { type: object }
-        gpuType: { type: string }
-        gpuCount: { type: integer }
         state: { type: string, enum: [queued, provisioning, initializing, running, checkpointing, finalizing, completed, failed, cancelling, cancelled] }
-        spec: { type: object }
-        quote: { type: object, nullable: true, description: "ADR-0049 locked quote — rate(model_tier) x estTokens x epochs + floor; chargedOn job_completion settles once at delivery, reserved_window never charges" }
+        spec: { type: object, description: "The job's spec — the tenant's declaration of the work. The card requirements are the platform's fulfilment facts (ADR-0052 §the training face) and are not published." }
+        quote: { allOf: [{ $ref: "#/components/schemas/TrainingJobQuoteView" }], nullable: true, description: "ADR-0049 locked quote — the price submit locked, chargedOn job_completion settles once at delivery, reserved_window never charges" }
         reservedDeploymentId: { type: string, nullable: true, description: "ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window" }
         runningEnteredAt: { type: string, format: date-time, nullable: true }
         outputVersionId: { type: string, nullable: true }
         error: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+
+    TrainingJobQuoteView:
+      type: object
+      description: "The tenant's locked training quote (ADR-0052 §the training face): the price and what it was computed from. The card, the card hours, the band rate and the margin factor are the platform's own cost basis — they are not on the tenant's wire. The quote and the pre-submission estimate come from the same price function, so the preview and the locked price are the same number."
+      required: [priceCents, chargedOn, paramRange, parameterCountB, datasetTokens, tokensMethod, epochs, expectedWallSeconds]
+      properties:
+        priceCents: { type: integer, description: "The locked job price in integer cents." }
+        chargedOn: { type: string, enum: [job_completion, reserved_window] }
+        paramRange: { type: string, description: "The base's size band (gpu-sizing's canonical param range)." }
+        parameterCountB: { type: number }
+        datasetTokens: { type: integer }
+        tokensMethod: { type: string, enum: [sampled, heuristic] }
+        epochs: { type: integer }
+        expectedWallSeconds: { type: number, description: "How long the job is projected to take — the tenant's own waiting time, not the card's." }
 
     TrainingLimits:
       type: object
@@ -578,12 +590,11 @@ components:
 
     TrainingCostEstimate:
       type: object
-      required: [estimatedCostCny, estimatedGpuSeconds, confidence, marginPercent]
+      description: "The pre-submission estimate (ADR-0052 §the training face): what the job would cost, as one number. The machine is the platform's — the card, the card hours and the platform's own cost basis are not published."
+      required: [priceCents, confidence]
       properties:
-        estimatedCostCny: { type: number }
-        estimatedGpuSeconds: { type: number }
-        confidence: { type: string, enum: [empirical, heuristic] }
-        marginPercent: { type: number }
+        priceCents: { type: integer, description: "The estimated price in integer cents — the same function the quote locks with." }
+        confidence: { type: string, enum: [empirical, heuristic], description: "empirical = the sizing table's own throughput row for the base's size band; heuristic = the policy's fallback." }
 
     CapabilitySlot:
       type: object
@@ -622,7 +633,7 @@ components:
     ObservabilityTrainingProgress:
       type: object
       description: "Tenant-facing training progress read (camelCase training_jobs row + state-machine position)"
-      required: [jobId, orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, state, outputVersionId, error, createdAt, updatedAt, progress]
+      required: [jobId, orgId, baseModelId, baseVersionId, datasetId, method, state, outputVersionId, error, createdAt, updatedAt, progress]
       properties:
         jobId: { type: string }
         orgId: { type: string }
@@ -630,8 +641,6 @@ components:
         baseVersionId: { type: string }
         datasetId: { type: string }
         method: { type: string }
-        gpuType: { type: string }
-        gpuCount: { type: integer }
         state: { type: string }
         outputVersionId: { type: string, nullable: true }
         error: { type: string, nullable: true }
@@ -1906,10 +1915,11 @@ paths:
     post:
       tags: [Training]
       summary: "Submit training job — ADR-0045 scope: method ∈ {lora, qlora} only; base ≤14B parameters"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045) — other enum values answer 400 training-lifecycle.METHOD_OUT_OF_SCOPE" }, hyperparameters: { type: object }, expectedDurationSec: { type: integer, description: "honest wall-clock estimate (ADR-0043), rides the acquire" }, reservedDeploymentId: { type: string, description: "ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote" } } } } } }
       responses:
         "200": { content: { application/json: { schema: { type: object, properties: { job: { $ref: "#/components/schemas/TrainingJob" } } } } } }
         "400": { description: "Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.RESERVED_DEPLOYMENT_UNAVAILABLE — the org's reserved deployment cannot host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: "Quota or balance gate refused (training-lifecycle.QUOTA_EXCEEDED — concurrency cap or exhausted balance; the overdue-terms and receivables-cap branches are retired, ADR-0036 decision 5)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /api/training/jobs/{jobId}:
@@ -1946,10 +1956,10 @@ paths:
     post:
       tags: [Training]
       summary: "Quote preview (ADR-0049) — the locked price submit would land: rate(model_tier) x dataset tokens x epochs + floor; nothing lands, consumes, or settles"
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045)" }, hyperparameters: { type: object }, gpuType: { type: string }, gpuCount: { type: integer }, reservedDeploymentId: { type: string } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [orgId, baseModelId, baseVersionId, datasetId, method], properties: { orgId: { type: string }, baseModelId: { type: string }, baseVersionId: { type: string }, datasetId: { type: string }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo], description: "server accepts lora|qlora only (ADR-0045)" }, hyperparameters: { type: object }, reservedDeploymentId: { type: string } } } } } }
       responses:
-        "200": { content: { application/json: { schema: { type: object, properties: { quote: { type: object } } } } } }
-        "422": { description: "training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "200": { content: { application/json: { schema: { type: object, properties: { quote: { $ref: "#/components/schemas/TrainingJobQuoteView" } } } } } }
+        "422": { description: "training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty); training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.QUOTE_UNAVAILABLE — the job cannot be priced", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   # ── Eval ──
   /api/eval/tiers:
@@ -2446,7 +2456,7 @@ paths:
   /api/billing/training/usage:
     get: { tags: [Billing], summary: "Training GPU-seconds aggregate (training_gpu_seconds meter)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
   /api/billing/training/estimate:
-    post: { tags: [Billing], summary: Estimate training cost, parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs, gpuType, gpuCount], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [sft, dpo, lora, qlora, full_ft, ppo] }, epochs: { type: integer }, gpuType: { type: string }, gpuCount: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } } } }
+    post: { tags: [Billing], summary: "Estimate what a training job would cost — the job's shape only (ADR-0052 \u00a7the training face): the machine is the platform's, and the same price function the quote locks with prices this.", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [modelSizeB, datasetRows, method, epochs], properties: { modelSizeB: { type: number }, datasetRows: { type: integer }, method: { type: string, enum: [lora, qlora], description: "the two methods the platform trains (ADR-0045 decision 8) \u2014 the calculator prices what can be bought" }, epochs: { type: integer } } } } } }, responses: { "200": { content: { application/json: { schema: { type: object, properties: { estimate: { $ref: "#/components/schemas/TrainingCostEstimate" } } } } } }, "404": { description: "training-billing.SIZING_ENTRY_NOT_FOUND \u2014 no sizing entry covers the base's size band", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }, "422": { description: "training-billing.NO_MACHINE \u2014 no published card class can host the job", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
   /api/billing/storage/usage:
     get: { tags: [Billing], summary: "Storage charge aggregate in CNY (storage_billing_snapshots, windowed)", parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }, { name: startDate, in: query, schema: { type: string, format: date-time } }, { name: endDate, in: query, schema: { type: string, format: date-time } }], responses: { "200": { content: { application/json: { schema: { type: object, properties: { usage: { $ref: "#/components/schemas/MeteredUsage" } } } } } } } }
 

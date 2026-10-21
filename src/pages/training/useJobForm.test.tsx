@@ -21,11 +21,6 @@ vi.mock('@/lib/resources/datasets', () => ({
   datasetsKeys: { list: (orgId: string | null) => ['datasets', orgId, 'list'] as const },
   fetchDatasets: vi.fn(async () => ({ datasets: [], total: 0 })),
 }))
-vi.mock('@/lib/resources/gpu', () => ({
-  gpuKeys: { catalog: (orgId: string | null) => ['gpu', orgId, 'catalog'] as const },
-  fetchGpuCatalogEntries: vi.fn(async () => []),
-}))
-
 const versions: ModelVersion[] = [
   {
     id: 'v_ok', orgId: 'org-1', modelId: 'm1', versionNumber: 1, lifecycleState: 'available',

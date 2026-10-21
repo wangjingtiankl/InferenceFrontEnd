@@ -154,8 +154,6 @@ export function TrainingDetail() {
         baseVersionId: true,
         datasetId: true,
         method: true,
-        gpuType: true,
-        gpuCount: true,
         sourceJobId: true,
         resumeCount: true,
         maxResumeCount: true,
@@ -197,7 +195,6 @@ export function TrainingDetail() {
     { key: 'baseVersionId', label: t('trainingDetail.label.baseVersionId'), value: <CopyableId id={job.baseVersionId} len={12} /> },
     { key: 'datasetId', label: t('trainingDetail.label.datasetId'), value: <CopyableId id={job.datasetId} len={12} /> },
     { key: 'method', label: t('trainingDetail.label.method'), value: String(job.method) },
-    { key: 'gpu', label: t('trainingDetail.label.gpuType_x_count'), value: `${job.gpuType} × ${job.gpuCount}` },
     { key: 'sourceJobId', label: t('trainingDetail.label.sourceJobId'), value: <CopyableId id={sourceJobId ?? ''} len={12} /> },
     {
       key: 'outputVersionId',

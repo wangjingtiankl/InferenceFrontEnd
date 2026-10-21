@@ -17,7 +17,6 @@ import { trainingKeys, createTrainingJob, cancelTrainingJob, resumeTrainingJob }
 import { useToast } from '@/components/ui/toast'
 import { useTranslation } from 'react-i18next'
 import type { TrainingJob } from '@/types/api'
-import { clampGpuCount } from './constants'
 
 /** Create-job form values — submit's mutate payload. */
 export type JobSubmitPayload = {
@@ -25,8 +24,6 @@ export type JobSubmitPayload = {
   baseVersionId: string
   datasetId: string
   method: TrainingJob['method']
-  gpuType: string
-  gpuCount: number | ''
   /** gh #199 — client-project attribution; undefined/'' means unattributed. */
   projectId?: string
 }
@@ -67,23 +64,23 @@ export function useJobActions() {
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
 
   const submit = useOrgMutation<JobSubmitPayload, TrainingJob>(
-    (orgId, { baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, projectId }) =>
+    // ADR-0052 §the training face: the body names the JOB — the machine is
+    // the platform's (the card is derived server-side, never sent).
+    (orgId, { baseModelId, baseVersionId, datasetId, method, projectId }) =>
       createTrainingJob(orgId, {
         baseModelId,
         baseVersionId,
         datasetId,
         method,
-        gpuType,
-        gpuCount: gpuCount === '' ? 1 : clampGpuCount(gpuCount),
         ...(projectId ? { projectId } : {}),
       }),
     {
-      onSuccess: (_job, { method, gpuType, gpuCount }) => {
+      onSuccess: (_job, { method }) => {
         setSubmitFailure(null)
         // Domain prefix: covers every filtered-jobs variant plus Dashboard's
         // copy, the detail key and Observability's recent list.
         void qc.invalidateQueries({ queryKey: trainingKeys.all(activeOrgId) })
-        toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method, gpuType, gpuCount: gpuCount === '' ? 1 : gpuCount }) })
+        toast({ variant: 'success', title: t('training.toast.submittedTitle'), description: t('training.toast.submittedDesc', { method }) })
       },
       onError: (e) => {
         const msg = formatApiError(e, t('training.toast.submitFailed'))

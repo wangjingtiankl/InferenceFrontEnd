@@ -143,20 +143,31 @@ export const mlopsBillingRoutes: Route[] = [
       const modelSizeB = Number(b.modelSizeB ?? 7) || 7
       const datasetRows = Number(b.datasetRows ?? 1000) || 1000
       const epochs = Number(b.epochs ?? 3) || 3
-      const gpuCount = Math.max(1, Number(b.gpuCount ?? 1) || 1)
-      const gpu = ctx.db.gpuTypes.find((g) => g.id === b.gpuType) ?? ctx.db.gpuTypes[0]!
-      // Heuristic: 6 × params × tokens seconds on the offered GPU, ~512 tokens/row/epoch.
-      // Real wire shape: {estimate: {estimatedCostCny, estimatedGpuSeconds,
-      // confidence, marginPercent}} — resources/sizing digs the 'estimate' key.
+      const method = String(b.method ?? 'lora')
+      // ADR-0052 §the training face: the platform trains LoRA/QLoRA only, and
+      // the estimate body names the JOB — no card, no card count.
+      if (method !== 'lora' && method !== 'qlora') {
+        fail(ctx, 400, 'core.INVALID_ARGUMENT', 'method must be one of lora|qlora')
+        return
+      }
+      // The platform picks the machine; the mock's own simplification is the
+      // smallest catalog card that fits the base (4-bit base for qlora).
+      const bytesPerParam = method === 'qlora' ? 0.5 : 2
+      const requiredMb = Math.ceil((modelSizeB * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
+      const gpu = ctx.db.gpuTypes
+        .filter((g) => g.vramMb * 0.9 >= requiredMb)
+        .sort((a, b2) => a.vramMb - b2.vramMb)[0] ?? ctx.db.gpuTypes[0]!
+      // Heuristic: 6 × params × tokens seconds on the chosen card, ~512
+      // tokens/row/epoch. The wire is ONE number plus its confidence — the
+      // card-hour basis, the cost and the margin are the platform's.
       const tokens = datasetRows * 512 * epochs
-      const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6 / gpuCount)
-      const estimatedCostCny = Number((gpuSeconds * gpu.pricePerSecondCny * gpuCount).toFixed(2))
+      const gpuSeconds = Math.round((6 * modelSizeB * tokens) / 1e6)
+      const costCny = gpuSeconds * gpu.pricePerSecondCny
+      const priceCents = Math.max(200, Math.ceil(costCny * 1.6 * 100))
       ok(ctx, 200, {
         estimate: {
-          estimatedCostCny,
-          estimatedGpuSeconds: gpuSeconds,
+          priceCents,
           confidence: 'heuristic',
-          marginPercent: 15,
         },
       })
     },

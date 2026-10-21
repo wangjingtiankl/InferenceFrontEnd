@@ -3230,8 +3230,6 @@ export interface paths {
                          */
                         method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
                         hyperparameters?: Record<string, never>;
-                        gpuType: string;
-                        gpuCount: number;
                         /** @description honest wall-clock estimate (ADR-0043), rides the acquire */
                         expectedDurationSec?: number;
                         /** @description ADR-0049 Phase 4: bind to the org's prepaid reserved deployment — it must already be paused (POST /deployments/{deploymentId}/training-hold); the job consumes the paid window and never settles a quote */
@@ -3252,6 +3250,15 @@ export interface paths {
                 };
                 /** @description Out of the ADR-0045 training scope — training-lifecycle.METHOD_OUT_OF_SCOPE (non-LoRA method) or training-lifecycle.BASE_MODEL_OUT_OF_SCOPE (base >14e9 parameters or no detection result) */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.RESERVED_DEPLOYMENT_UNAVAILABLE — the org's reserved deployment cannot host the job */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3481,8 +3488,6 @@ export interface paths {
                          */
                         method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
                         hyperparameters?: Record<string, never>;
-                        gpuType: string;
-                        gpuCount: number;
                         reservedDeploymentId?: string;
                     };
                 };
@@ -3494,11 +3499,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            quote?: Record<string, never>;
+                            quote?: components["schemas"]["TrainingJobQuoteView"];
                         };
                     };
                 };
-                /** @description training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty) */
+                /** @description training-lifecycle.DATASET_INVALID — the dataset blob failed pre-flight (unreadable, unparseable, missing mapped fields, or empty); training-lifecycle.NO_MACHINE — no published card class can host the job (ADR-0052 §the training face); training-lifecycle.QUOTE_UNAVAILABLE — the job cannot be priced */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -5962,7 +5967,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Estimate training cost */
+        /** Estimate what a training job would cost — the job's shape only (ADR-0052 §the training face): the machine is the platform's, and the same price function the quote locks with prices this. */
         post: {
             parameters: {
                 query: {
@@ -5978,11 +5983,12 @@ export interface paths {
                     "application/json": {
                         modelSizeB: number;
                         datasetRows: number;
-                        /** @enum {string} */
-                        method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
+                        /**
+                         * @description the two methods the platform trains (ADR-0045 decision 8) — the calculator prices what can be bought
+                         * @enum {string}
+                         */
+                        method: "lora" | "qlora";
                         epochs: number;
-                        gpuType: string;
-                        gpuCount: number;
                     };
                 };
             };
@@ -5995,6 +6001,24 @@ export interface paths {
                         "application/json": {
                             estimate?: components["schemas"]["TrainingCostEstimate"];
                         };
+                    };
+                };
+                /** @description training-billing.SIZING_ENTRY_NOT_FOUND — no sizing entry covers the base's size band */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description training-billing.NO_MACHINE — no published card class can host the job */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
             };
@@ -7438,13 +7462,12 @@ export interface components {
             /** @enum {string} */
             method: "sft" | "dpo" | "lora" | "qlora" | "full_ft" | "ppo";
             hyperparameters?: Record<string, never>;
-            gpuType?: string;
-            gpuCount?: number;
             /** @enum {string} */
             state: "queued" | "provisioning" | "initializing" | "running" | "checkpointing" | "finalizing" | "completed" | "failed" | "cancelling" | "cancelled";
+            /** @description The job's spec — the tenant's declaration of the work. The card requirements are the platform's fulfilment facts (ADR-0052 §the training face) and are not published. */
             spec: Record<string, never>;
-            /** @description ADR-0049 locked quote — rate(model_tier) x estTokens x epochs + floor; chargedOn job_completion settles once at delivery, reserved_window never charges */
-            quote?: Record<string, never> | null;
+            /** @description ADR-0049 locked quote — the price submit locked, chargedOn job_completion settles once at delivery, reserved_window never charges */
+            quote?: components["schemas"]["TrainingJobQuoteView"] | null;
             /** @description ADR-0049 Phase 4: the org's prepaid reserved deployment this job trains on inside its paid window */
             reservedDeploymentId?: string | null;
             /** Format: date-time */
@@ -7455,6 +7478,22 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description The tenant's locked training quote (ADR-0052 §the training face): the price and what it was computed from. The card, the card hours, the band rate and the margin factor are the platform's own cost basis — they are not on the tenant's wire. The quote and the pre-submission estimate come from the same price function, so the preview and the locked price are the same number. */
+        TrainingJobQuoteView: {
+            /** @description The locked job price in integer cents. */
+            priceCents: number;
+            /** @enum {string} */
+            chargedOn: "job_completion" | "reserved_window";
+            /** @description The base's size band (gpu-sizing's canonical param range). */
+            paramRange: string;
+            parameterCountB: number;
+            datasetTokens: number;
+            /** @enum {string} */
+            tokensMethod: "sampled" | "heuristic";
+            epochs: number;
+            /** @description How long the job is projected to take — the tenant's own waiting time, not the card's. */
+            expectedWallSeconds: number;
         };
         /** @description Org's training concurrency limit vs current running count — same resolution path startJob uses (GET /training/limits). The per-plan tier map and the entitlement flags this shape used to carry are retired (ADR-0036): one ceiling applies to every org. */
         TrainingLimits: {
@@ -7491,12 +7530,15 @@ export interface components {
             source: "rollup" | "raw";
             rollupLag: number | null;
         };
+        /** @description The pre-submission estimate (ADR-0052 §the training face): what the job would cost, as one number. The machine is the platform's — the card, the card hours and the platform's own cost basis are not published. */
         TrainingCostEstimate: {
-            estimatedCostCny: number;
-            estimatedGpuSeconds: number;
-            /** @enum {string} */
+            /** @description The estimated price in integer cents — the same function the quote locks with. */
+            priceCents: number;
+            /**
+             * @description empirical = the sizing table's own throughput row for the base's size band; heuristic = the policy's fallback.
+             * @enum {string}
+             */
             confidence: "empirical" | "heuristic";
-            marginPercent: number;
         };
         /** @description One injectable provider slot: provider ids wired + whether the composition mock fallback fired (B-01). The gpu slot intentionally reports providerCount instead — upstream provider identity is confidential. */
         CapabilitySlot: {
@@ -7538,8 +7580,6 @@ export interface components {
             baseVersionId: string;
             datasetId: string;
             method: string;
-            gpuType: string;
-            gpuCount: number;
             state: string;
             outputVersionId: string | null;
             error: string | null;

@@ -38,10 +38,6 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     setDatasetId,
     method,
     setMethod,
-    gpuType,
-    setGpuType,
-    gpuCount,
-    setGpuCount,
     datasetSearch,
     setDatasetSearch,
     projectId,
@@ -53,11 +49,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     modelOptions,
     versionOptions,
     availableVersionCount,
-    catalogTypes,
     filteredDatasets,
-    recommendedForMethod,
-    isRecommendedGpu,
-    gpuHint,
   } = form
   const { submit, submitErr, submitIsQuotaError, submitIsUpstreamUnreachable } = actions
 
@@ -97,7 +89,7 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     retreatStep(baseModelId, baseVersionId, v)
   }
 
-  // 折叠摘要行 — mono 可截断；第 3 步沿用提交 toast 的 method · gpuType×count 格式
+  // 折叠摘要行 — mono 可截断；第 3 步只写方法（机器由平台选，不在租户面上）
   const selectedModel = baseModelId
     ? modelOptions.find((m) => String((m as unknown as Record<string, unknown>).id ?? '') === baseModelId)
     : undefined
@@ -108,13 +100,13 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
     : undefined
   const datasetName = selectedDataset ? String((selectedDataset as unknown as Record<string, unknown>).name ?? '') : ''
   const step2Summary = datasetId ? datasetName || shortId(datasetId) : undefined
-  const step3Summary = `${method} · ${gpuType}×${gpuCount === '' ? 1 : gpuCount}`
+  const step3Summary = method
 
   const canSubmit = !!baseModelId && !!baseVersionId && !!datasetId && !submit.isPending
 
   // submit — the form values ride the mutate call as the payload; the actions
   // module never holds form state.
-  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, gpuType, gpuCount, projectId })
+  const handleSubmit = () => submit.mutate({ baseModelId, baseVersionId, datasetId, method, projectId })
 
   const handleCardKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSubmit) {
@@ -314,10 +306,10 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               </div>
             </StepShell>
 
-            {/* 第 3 步：方法 + 算力 + 提交 — done = 提交成功 */}
+            {/* 第 3 步：方法 + 提交 — done = 提交成功 */}
             <StepShell
               n={3}
-              title={t('training.form.methodAndGpu')}
+              title={t('training.form.methodAndSubmit')}
               desc={t('training.form.stepMethodDesc')}
               current={step === 3}
               done={submit.isSuccess}
@@ -328,87 +320,33 @@ export function JobForm({ form, actions, stateCounts, filterState, setFilterStat
               idPrefix="training-step"
             >
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="ml-auto hidden text-xs text-enterprise-subtle md:inline">{t('training.recommendBadge')}</span>
-                </div>
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
-                      {METHOD_ORDER.map((m) => {
-                        const isSelected = method === m
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => setMethod(m)}
-                            aria-pressed={isSelected}
-                            className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
-                            title={t(`training.methods.${m}`, { defaultValue: m })}
-                          >
-                            {m}
-                            <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <span className="block text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.methodLabel')}</span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.trainingMethod')}>
+                    {METHOD_ORDER.map((m) => {
+                      const isSelected = method === m
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setMethod(m)}
+                          aria-pressed={isSelected}
+                          className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:bg-enterprise-strong' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
+                          title={t(`training.methods.${m}`, { defaultValue: m })}
+                        >
+                          {m}
+                          <span className={`hidden text-xs leading-none md:inline ${isSelected ? 'text-white/70' : 'text-enterprise-subtle'}`}>{t(`training.methods.${m}`, { defaultValue: '' })}</span>
+                        </button>
+                      )
+                    })}
                   </div>
-
-                  <div className="grid gap-3 md:grid-cols-[1fr_140px]">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="gpuType">{t('training.gpuTypeLabel')}</Label>
-                      <Select
-                        id="gpuType"
-                        value={gpuType}
-                        onChange={(e) => setGpuType(e.target.value)}
-                        aria-label={t('training.aria.gpuType')}
-                        className="h-9 rounded-none border-enterprise-border bg-enterprise-surface font-mono text-xs text-enterprise-text focus-visible:ring-enterprise-indigo"
-                      >
-                        {catalogTypes.map((g) => {
-                          const isRec = recommendedForMethod.includes(g.name)
-                          const labelBase = g.vramGb != null ? `${g.name} · ${g.vramGb}GB` : g.name
-                          return (
-                            <option key={g.name} value={g.name}>
-                              {isRec ? t('training.recommended', { base: labelBase }) : labelBase}
-                            </option>
-                          )
-                        })}
-                      </Select>
-                      <span className="flex items-center gap-1.5 text-xs leading-4 text-enterprise-muted" aria-live="polite">
-                        <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${isRecommendedGpu ? 'bg-enterprise-indigo' : 'bg-enterprise-muted'}`} />
-                        {gpuHint}
-                        {isRecommendedGpu ? <span className="inline-flex items-center rounded-full border border-enterprise-indigo/20 bg-enterprise-indigo/10 px-1.5 py-0 text-xs leading-none text-enterprise-indigo">{t('training.recommendTag')}</span> : null}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <span className="block text-xs font-medium tracking-tight text-enterprise-muted">{t('training.gpuCountLabel')}</span>
-                      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('training.aria.gpuCount')}>
-                        {[1, 2, 4, 8].map((n) => {
-                          const isSelected = gpuCount === n
-                          return (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => setGpuCount(n)}
-                              aria-pressed={isSelected}
-                              className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 font-mono text-xs font-medium tracking-tight tabular-nums motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-2 focus-visible:ring-offset-enterprise-bg ${isSelected ? 'border-enterprise-indigo bg-enterprise-indigo text-white hover:opacity-90' : 'border-enterprise-border bg-enterprise-surface text-enterprise-muted hover:bg-enterprise-raised hover:text-enterprise-text hover:border-enterprise-dim'}`}
-                            >
-                              {n}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      <span className="block text-xs leading-none text-enterprise-muted">{t('training.gpuCountHint')}</span>
-                    </div>
-                  </div>
+                  <span className="block text-xs leading-none text-enterprise-subtle">{t('training.form.selectMethod')}</span>
                 </div>
 
                 {/* gh #199 — optional client-project attribution on the submit */}
                 <ProjectSelect id="job-project" value={projectId} onChange={setProjectId} />
 
-                {/* 提交 — 步内通栏，算力行保持纯选择 */}
+                {/* 提交 — 步内通栏；机器由平台按作业选定，租户不选 */}
                 <div className="space-y-1.5 border-t border-enterprise-border pt-4">
                   <Button
                     onClick={handleSubmit}

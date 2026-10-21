@@ -30,9 +30,9 @@ export const registryDeploymentRoutes: Route[] = [
       // Backend shape: { catalog: { specs, offerings, lastRefreshedAt } } — tenant
       // view carries {spec, preemptible} offerings only: no providerId, no
       // pricePerGpuHour, no pricing key (issue 11 item 3).
-      // The envelope peel leaves {catalog}; resources/gpu.ts digs 'catalog' and
-      // canonicalizes entries (vramMb from vramGb, pricePerSecondCny from the
-      // offering's per-GPU-hour).
+      // The envelope peel leaves {catalog}; no console consumer digs it any
+      // more (ADR-0052: the tenant never picks a card), so the route mirrors
+      // the backend's shape for operator tooling only.
       const specs = ctx.db.gpuTypes.map((g) => ({
         id: g.id,
         name: g.id,

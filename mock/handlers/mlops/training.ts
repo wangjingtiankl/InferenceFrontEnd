@@ -2,12 +2,43 @@
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow, PROGRESS_TOTAL } from '../../db'
-import type { TrainingJobRow } from '../../rows'
+import type { ModelVersionRow, TrainingJobRow } from '../../rows'
 import { setJobState, trainingProgress } from '../../machines'
 import { bodyObject, notFoundInOrg, requireActiveProject, requireFields, resolveOrg } from '../util'
 
 const TRAINING_STATES: TrainingJobRow['state'][] = ['queued', 'provisioning', 'initializing', 'running', 'checkpointing', 'finalizing', 'completed', 'failed', 'cancelling', 'cancelled']
 const TRAINING_METHODS: TrainingJobRow['method'][] = ['sft', 'dpo', 'lora', 'qlora', 'full_ft', 'ppo']
+
+// ADR-0052 §the training face: the tenant declares the JOB, the platform
+// declares the MACHINE. The row keeps the card (the mock meters the job
+// against it); the wire never names it.
+function jobView(job: TrainingJobRow): Omit<TrainingJobRow, 'gpuType' | 'gpuCount'> {
+  const { gpuType: _gpuType, gpuCount: _gpuCount, ...rest } = job
+  return rest
+}
+
+/**
+ * The machine the platform would pick: the base's own footprint decides the
+ * card class, the fewest-card rule decides the count. The mock's arithmetic is
+ * its own simplification (the platform's plan is authoritative) — what matters
+ * here is that the CONSOLE never sees the answer.
+ */
+function deriveTrainingMachine(
+  ctx: { db: { gpuTypes: { id: string; vramMb: number }[]; versions: ModelVersionRow[] } },
+  versionId: string,
+  method: TrainingJobRow['method'],
+): { gpuType: string; gpuCount: number } {
+  const version = ctx.db.versions.find((v) => v.id === versionId)
+  const paramB = version?.detectionResult?.parameterCount ?? 0
+  // bf16 base = 2 bytes/param (lora), 4-bit base = 0.5 (qlora) + an 8 GB
+  // activation allowance — the same shape the platform's model uses.
+  const bytesPerParam = method === 'qlora' ? 0.5 : 2
+  const requiredMb = Math.ceil((paramB * 1e9 * bytesPerParam) / (1024 * 1024)) + 8192
+  const fits = ctx.db.gpuTypes
+    .filter((g) => g.vramMb * 0.9 >= requiredMb)
+    .sort((a, b) => a.vramMb - b.vramMb)[0]
+  return { gpuType: fits?.id ?? ctx.db.gpuTypes[0]!.id, gpuCount: 1 }
+}
 
 export const mlopsTrainingRoutes: Route[] = [
   // ── Training ──
@@ -27,7 +58,7 @@ export const mlopsTrainingRoutes: Route[] = [
         .filter((j) => j.orgId === org.orgId && (!stateFilter || j.state === stateFilter))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       // total counts the same filtered set, independent of limit.
-      const jobs = rows.slice(0, limit).map((j) => ({ ...j, progress: trainingProgress(j) }))
+      const jobs = rows.slice(0, limit).map((j) => ({ ...jobView(j), progress: trainingProgress(j) }))
       ok(ctx, 200, { jobs, total: rows.length })
     },
   },
@@ -38,7 +69,7 @@ export const mlopsTrainingRoutes: Route[] = [
       const org = resolveOrg(ctx)
       if (!org.ok) return
       const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['baseModelId', 'baseVersionId', 'datasetId', 'method', 'gpuType'])) return
+      if (!requireFields(ctx, b, ['baseModelId', 'baseVersionId', 'datasetId', 'method'])) return
       const method = String(b.method) as TrainingJobRow['method']
       if (!TRAINING_METHODS.includes(method)) {
         fail(ctx, 400, 'core.INVALID_ARGUMENT', `method must be one of ${TRAINING_METHODS.join('|')}`)
@@ -68,8 +99,8 @@ export const mlopsTrainingRoutes: Route[] = [
         datasetId: String(b.datasetId),
         method,
         hyperparameters: (b.hyperparameters as Record<string, unknown> | undefined) ?? {},
-        gpuType: String(b.gpuType),
-        gpuCount: Math.max(1, Number(b.gpuCount ?? 1) || 1),
+        // The machine is the platform's — a card in the body is ignored.
+        ...deriveTrainingMachine(ctx, String(b.baseVersionId), method),
         state: 'queued',
         projectId,
         spec: { framework: 'llama_factory', maxSteps: PROGRESS_TOTAL, dataset: dataset.name },
@@ -83,7 +114,7 @@ export const mlopsTrainingRoutes: Route[] = [
         updatedAt: now,
       }
       ctx.db.jobs.push(job)
-      ok(ctx, 200, { job })
+      ok(ctx, 200, { job: jobView(job) })
     },
   },
   {
@@ -115,7 +146,7 @@ export const mlopsTrainingRoutes: Route[] = [
       if (!job) return void notFoundInOrg(ctx, 'training-lifecycle.JOB_NOT_FOUND', 'Job')
       const progress = trainingProgress(job)
       ok(ctx, 200, {
-        job: { ...job, progress, progressPercent: progress.percent },
+        job: { ...jobView(job), progress, progressPercent: progress.percent },
         progress,
         status: { state: job.state, elapsedSeconds: Math.round((ctx.db.now() - job.stateChangedAt) / 1000) },
       })
@@ -136,7 +167,7 @@ export const mlopsTrainingRoutes: Route[] = [
       }
       if (job.state === 'queued') setJobState(ctx.db, job, 'cancelled', ctx.db.now())
       else setJobState(ctx.db, job, 'cancelling', ctx.db.now())
-      ok(ctx, 200, { job })
+      ok(ctx, 200, { job: jobView(job) })
     },
   },
   {
@@ -161,7 +192,7 @@ export const mlopsTrainingRoutes: Route[] = [
       }
       job.resumeCount += 1
       setJobState(ctx.db, job, 'initializing', ctx.db.now())
-      ok(ctx, 200, { job })
+      ok(ctx, 200, { job: jobView(job) })
     },
   },
 ]

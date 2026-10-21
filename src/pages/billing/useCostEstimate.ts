@@ -1,30 +1,24 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
-import { useOrgQuery } from '@/lib/queries'
 import { fetchTrainingEstimate, type TrainingCostEstimate } from '@/lib/resources/billing'
-import { gpuKeys, fetchGpuCatalogEntries } from '@/lib/resources/gpu'
+
+// ADR-0052 §the training face: the tenant declares the JOB (model size,
+// dataset rows, method, epochs) and the platform declares the machine — the
+// request names no card and no card count.
+export type EstimateMethod = 'lora' | 'qlora'
 
 export function useCostEstimate() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { activeOrgId } = useOrg()
   const [modelSizeB, setModelSizeB] = useState<number>(7)
   const [datasetRows, setDatasetRows] = useState<number>(10000)
-  const [method, setMethod] = useState('lora')
+  const [method, setMethod] = useState<EstimateMethod>('lora')
   const [epochs, setEpochs] = useState<number>(3)
-  const [gpuType, setGpuType] = useState('A100-80GB')
-  const [gpuCount, setGpuCount] = useState<number>(1)
   const [result, setResult] = useState<TrainingCostEstimate | null>(null)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
-
-  const catalogQuery = useOrgQuery(gpuKeys.catalog, (orgId) => fetchGpuCatalogEntries(orgId))
-
-  // Canonical entries from @/lib/resources/gpu — the option value is the GPU type id.
-  const gpuOptions: string[] = useMemo(() => {
-    return (catalogQuery.data ?? []).map((g) => g.id).filter((s) => s && s !== '—')
-  }, [catalogQuery.data])
 
   const handleEstimate = async () => {
     if (!activeOrgId) return
@@ -32,7 +26,7 @@ export function useCostEstimate() {
     setDateError(null)
     setLoading(true)
     try {
-      const r = await fetchTrainingEstimate(activeOrgId, { modelSizeB, datasetRows, method, epochs, gpuType, gpuCount })
+      const r = await fetchTrainingEstimate(activeOrgId, { modelSizeB, datasetRows, method, epochs })
       setResult(r)
     } catch (e) {
       setErr(e instanceof Error ? e.message : t('common.failed'))
@@ -62,15 +56,10 @@ export function useCostEstimate() {
     setMethod,
     epochs,
     setEpochs,
-    gpuType,
-    setGpuType,
-    gpuCount,
-    setGpuCount,
     result,
     loading,
     err,
     dateError,
-    gpuOptions,
     activeOrgId,
     handleEstimate,
     onSubmit,
