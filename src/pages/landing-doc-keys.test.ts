@@ -109,13 +109,6 @@ const extract = (text: string, segments: Set<string>): string[] => {
 
 const docText = (name: (typeof DOCS)[number]) => readFileSync(docPath(name), 'utf8')
 
-/** 文档里点名、但 locale 里找不到的键（退役的除外）。探针用它证明守卫不是空转。 */
-export const docKeyGaps = (text: string): string[] => {
-  const segments = publicSegments('zh')
-  const allPaths = publicPaths('zh')
-  return extract(text, segments).filter((token) => !resolves(token, allPaths) && !(token in RETIRED))
-}
-
 describe('文档点名的键必须真的存在', () => {
   const segments = publicSegments('zh')
   const allPaths = publicPaths('zh')

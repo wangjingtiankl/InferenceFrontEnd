@@ -58,8 +58,6 @@ export const secondaryBtn =
 // 非交互 span，不带 hover/focus 类，视觉同款降透明。恢复开关后原 Link 原样回来。
 export const closedCtaBtn =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white opacity-60'
-export const closedCtaBtnGhost =
-  'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-muted opacity-60'
 
 // 时长档切换控件（块 04 价目表）—— 一条连起来的轨道，四个等宽段，选中的那一段是
 // 实心 indigo。四个散落的胶囊读起来像四个独立按钮（选哪个？），连成一条轨道才读成

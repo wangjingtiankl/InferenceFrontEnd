@@ -42,8 +42,8 @@ const toLocalInput = (iso: string | null): string => {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  // Local wall-clock for <input type="datetime-local"> — shift by the offset, then ISO-truncate.
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 const fromLocalInput = (v: string): string | null => (v ? new Date(v).toISOString() : null)
 

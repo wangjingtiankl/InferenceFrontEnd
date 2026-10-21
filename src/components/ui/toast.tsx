@@ -21,10 +21,6 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null)
 
-function genId(): string {
-  return Math.random().toString(36).slice(2, 9)
-}
-
 export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext)
   if (!ctx) throw new Error('useToast must be used within ToastProvider')
@@ -40,7 +36,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
 
   const toast = useCallback(
     (t: Omit<ToastItem, 'id'>): string => {
-      const id = genId()
+      const id = crypto.randomUUID()
       setToasts((prev) => [...prev, { ...t, id }])
       const ms = t.variant === 'error' ? 6000 : 4000
       window.setTimeout(() => dismiss(id), ms)

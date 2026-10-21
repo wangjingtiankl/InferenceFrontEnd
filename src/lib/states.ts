@@ -125,9 +125,6 @@ export function isTrainingTerminal(state: TrainingState): boolean {
  *  exactly for those terminal states. */
 export const EVAL_ACTIVE_STATES: ReadonlySet<EvalRunState> = new Set<EvalRunState>(['queued', 'running'])
 
-/** Eval run UI flow order — queued → running → completed (failed excluded). */
-export const EVAL_MAIN_FLOW = ['queued', 'running', 'completed'] as const satisfies readonly EvalRunState[]
-
 export function isEvalActive(state: EvalRunState): boolean {
   return EVAL_ACTIVE_STATES.has(state)
 }

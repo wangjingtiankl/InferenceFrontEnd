@@ -20,9 +20,6 @@ export type ProjectSpendLine = components['schemas']['ProjectSpendLine']
 export type DeliveryItem = ProjectDelivery['items'][number]
 export type DeliveryItemKind = DeliveryItem['kind']
 
-/** Workload create payloads stamp this; unset means unattributed. */
-export type ProjectAttribution = { projectId?: string }
-
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const projectsKeys = {
   all: (orgId: string | null) => ['projects', orgId] as const,

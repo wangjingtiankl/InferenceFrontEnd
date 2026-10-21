@@ -12,9 +12,6 @@ export const PUBLIC_PATHS = ['/', '/login', '/register', '/privacy', '/terms', '
 
 export const EN_PREFIX = '/en'
 
-/** 英文变体路由（/ → /en）。App.tsx 据此挂无鉴权路由。 */
-export const EN_PUBLIC_PATHS: string[] = PUBLIC_PATHS.map((p) => (p === '/' ? EN_PREFIX : `${EN_PREFIX}${p}`))
-
 export function isEnPublicPath(pathname: string): boolean {
   return pathname === EN_PREFIX || pathname.startsWith(`${EN_PREFIX}/`)
 }

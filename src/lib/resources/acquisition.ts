@@ -25,9 +25,6 @@ type AssertEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : ne
 const CHANNEL_PARITY: AssertEqual<AcquisitionChannel, WireChannel> = true
 void CHANNEL_PARITY
 
-/** Reason is the wire union — the branch vocabulary of the bind's answer. */
-export type { AcquisitionChannel, ReferralBindReason }
-
 export function bindReferral(
   orgId: string,
   input: { code: string; channel: AcquisitionChannel; source: string | null },

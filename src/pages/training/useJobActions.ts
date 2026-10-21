@@ -4,7 +4,7 @@
 // resume take the job id — so the detail page drives the same mutations as the
 // list. Error contract the views depend on: failures are scoped per surface —
 // submit failures surface as the submit* fields (the open form), cancel/resume
-// failures as err/errCode (the job-action surface), each set and cleared only
+// failures as the err/hint fields (the job-action surface), each set and cleared only
 // by its own surface's actions; OOM suffix only on ApiError resume failures,
 // and quota/dead-hub-base hint classifiers (gh #198 retires pin-first).
 import { useMemo, useState } from 'react'
@@ -29,7 +29,7 @@ export type JobSubmitPayload = {
 }
 
 // Action failure — the formatted display string the hint UI renders, plus the
-// raw error kept for errCode and hint classification. One slot per surface:
+// raw error kept for hint classification. One slot per surface:
 // submission (the form) and job actions (cancel/resume). Scoped writes — an
 // unrelated action can neither wipe nor replace the other surface's error and
 // recovery hint (review round 1: cancellation hid a failed submission).
@@ -48,7 +48,6 @@ function useFailureHints(failure: JobFailure | null) {
   // the wire code's leaf (namespace-agnostic matcher), pointing at re-import.
   return {
     err,
-    errCode,
     isQuotaError: hint?.kind === 'quota',
     isUpstreamUnreachable: typeof errCode === 'string' && isUpstreamUnreachableCode(errCode),
   }
@@ -136,9 +135,10 @@ export function useJobActions() {
     submit,
     cancel,
     resume,
-    ...jobHints,
+    err: jobHints.err,
+    isQuotaError: jobHints.isQuotaError,
+    isUpstreamUnreachable: jobHints.isUpstreamUnreachable,
     submitErr: submitHints.err,
-    submitErrCode: submitHints.errCode,
     submitIsQuotaError: submitHints.isQuotaError,
     submitIsUpstreamUnreachable: submitHints.isUpstreamUnreachable,
     confirmCancelId,

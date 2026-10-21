@@ -10,7 +10,7 @@ function isTheme(v: string | null): v is Theme {
   return v === 'light' || v === 'dark' || v === 'system'
 }
 
-export function getStoredTheme(): Theme {
+function getStoredTheme(): Theme {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
     if (isTheme(v)) return v
@@ -18,13 +18,13 @@ export function getStoredTheme(): Theme {
   return 'system'
 }
 
-export function getEffectiveTheme(theme: Theme): EffectiveTheme {
+function getEffectiveTheme(theme: Theme): EffectiveTheme {
   if (theme === 'light' || theme === 'dark') return theme
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
   return 'light'
 }
 
-export function applyTheme(theme: Theme): void {
+function applyTheme(theme: Theme): void {
   const eff = getEffectiveTheme(theme)
   const root = document.documentElement
   root.classList.remove('light', 'dark')

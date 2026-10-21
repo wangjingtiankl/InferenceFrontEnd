@@ -2,7 +2,7 @@
 // Asserts the error contract the form and detail views depend on: submit takes
 // the form values as its mutate payload while cancel/resume take just the job
 // id (the detail-page call shape), failures scoped per surface (submit* for
-// the form, err/errCode for the job actions) and set/cleared only by their own
+// the form, err for the job actions) and set/cleared only by their own
 // surface's actions, OOM suffix only on ApiError resume failures, and
 // quota/base-not-staged classifiers reading raw error code/message — never the
 // rendered display string.
@@ -82,7 +82,6 @@ describe('useJobActions', () => {
     })
 
     expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
-    expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
     expect(result.current.submitIsQuotaError).toBe(true)
     expect(result.current.submitIsUpstreamUnreachable).toBe(false)
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.submitFailed' }))
@@ -97,7 +96,6 @@ describe('useJobActions', () => {
     })
 
     expect(result.current.submitErr).toBe('NO_CAPACITY for this gpuType')
-    expect(result.current.submitErrCode).toBeNull()
     expect(result.current.submitIsQuotaError).toBe(true)
     expect(result.current.submitIsUpstreamUnreachable).toBe(false)
   })
@@ -119,7 +117,6 @@ describe('useJobActions', () => {
     // submission error and recovery hint — only a successful submit retry may.
     expect(cancelTrainingJob).toHaveBeenCalledWith('org-1', 'j2')
     expect(result.current.submitErr).toBe('QUOTA_EXCEEDED: over cap')
-    expect(result.current.submitErrCode).toBe('QUOTA_EXCEEDED')
     expect(result.current.submitIsQuotaError).toBe(true)
     expect(result.current.submitIsUpstreamUnreachable).toBe(false)
     expect(result.current.err).toBeNull()
@@ -135,7 +132,6 @@ describe('useJobActions', () => {
 
     expect(resumeTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
     expect(result.current.err).toBe(`training-lifecycle.UPSTREAM_MODEL_UNREACHABLE: link dead — ${mocks.oomDesc}`)
-    expect(result.current.errCode).toBe('training-lifecycle.UPSTREAM_MODEL_UNREACHABLE')
     expect(result.current.isUpstreamUnreachable).toBe(true)
     // The rendered display carries the QUOTA-laden sentinel — classification
     // must ignore it and stay on the raw code/message fields.
@@ -151,7 +147,6 @@ describe('useJobActions', () => {
     })
 
     expect(result.current.err).toBe('network down')
-    expect(result.current.errCode).toBeNull()
   })
 
   describe('detail-page call shape (TrainingDetail)', () => {
@@ -165,7 +160,6 @@ describe('useJobActions', () => {
 
       expect(cancelTrainingJob).toHaveBeenCalledWith('org-1', 'j1')
       expect(result.current.err).toBe('training-lifecycle.CANCEL_REJECTED: already terminal')
-      expect(result.current.errCode).toBe('training-lifecycle.CANCEL_REJECTED')
       expect(result.current.isQuotaError).toBe(false)
       expect(result.current.isUpstreamUnreachable).toBe(false)
       expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: 'training.toast.cancelFailed', description: 'training-lifecycle.CANCEL_REJECTED: already terminal' }))
@@ -200,8 +194,7 @@ describe('useJobActions', () => {
       })
 
       expect(result.current.err).toBeNull()
-      expect(result.current.errCode).toBeNull()
-      expect(result.current.isQuotaError).toBe(false)
+        expect(result.current.isQuotaError).toBe(false)
       expect(result.current.isUpstreamUnreachable).toBe(false)
       expect(inv).toHaveBeenCalledWith({ queryKey: trainingKeys.all('org-1') })
     })

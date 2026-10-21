@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   EN_PREFIX,
-  EN_PUBLIC_PATHS,
   PUBLIC_PATHS,
   isEnPublicPath,
   isPublicPath,
@@ -11,10 +10,10 @@ import {
   urlLocale,
 } from './publicLocale'
 
-describe('PUBLIC_PATHS ↔ EN_PUBLIC_PATHS 配对', () => {
+describe('PUBLIC_PATHS ↔ 英文变体往返', () => {
   it('每个 zh 公开路径都有英文变体，且往返映射封闭', () => {
-    expect(EN_PUBLIC_PATHS).toEqual(PUBLIC_PATHS.map((p) => (p === '/' ? EN_PREFIX : `${EN_PREFIX}${p}`)))
     for (const p of PUBLIC_PATHS) {
+      expect(toEnPath(p)).toBe(p === '/' ? EN_PREFIX : `${EN_PREFIX}${p}`)
       expect(toZhPath(toEnPath(p))).toBe(p)
     }
   })
@@ -23,7 +22,7 @@ describe('PUBLIC_PATHS ↔ EN_PUBLIC_PATHS 配对', () => {
 describe('isPublicPath / isEnPublicPath', () => {
   it('zh 公开路径、/en 变体都是公开页', () => {
     for (const p of PUBLIC_PATHS) expect(isPublicPath(p)).toBe(true)
-    for (const p of EN_PUBLIC_PATHS) expect(isPublicPath(p)).toBe(true)
+    expect(isPublicPath('/en/login')).toBe(true)
   })
 
   it('/en 前缀只认完整段（/en-x 不算）', () => {
