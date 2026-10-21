@@ -1799,7 +1799,7 @@
       "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
       "watchDemo": "Watch demo",
       "priceFrom": "Lightest workload: from {{day}}/day · from {{month}}/month",
-      "figureLabel": "Isometric line drawing: an endpoint appliance with a square slot in its top, standing on a base plate. A small card carrying one glowing tile falls from above into the slot; the moment it lands, the slot's inner edge lights up and a ring pulses across the lid. The node then wakes — a trace draws down the front face, the small screen lights block by block, the fan on top turns, and six lamps come up one after another — and a string of short marks, one per token, streams from the port on the right-hand face and away across the plate.",
+      "figureLabel": "Isometric line drawing: an endpoint appliance with a square slot in its top, standing on a base plate. Before the model arrives, four corner brackets on the lid mark where it will land; a small card carrying one glowing tile falls from above into the slot, and the moment it lands the slot's inner edge lights up, a ring pulses across the lid, and a few motes of dust lift off the rim. The node then wakes — a strip draws itself along the back of the lid with three lamps on it coming up one by one, a trace draws down the front face, the small screen lights block by block, the fan on top starts turning with its hub lamp breathing slowly, eight lamps come up one after another on the front, and a scan bar crosses the front lip of the lid — and a string of short marks, one per token, streams from the port on the right-hand face and away across the plate.",
       "authBadges": [
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
