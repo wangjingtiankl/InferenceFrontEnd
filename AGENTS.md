@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-21
-verified-against: 9c98503977ed45349bac4e11a13d1ddfd4597e5f
+verified-against: e5bd1da4ed00603d0a3237dd7b189d61f6e495b4
 agent-audience: context
 ---
 
@@ -128,10 +128,10 @@ There is no `format` script and no formatter configured.
 
 ## Testing & QA
 
-- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (`environment:'jsdom'`, `globals:true`, include `src/**/*.test.ts(x)` + `mock/**/*.test.ts`). **64 suites** match those globs (52 in `src/`, 12 in `mock/`). No `setupFiles`, no coverage, no e2e, no @testing-library, no msw.
+- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (`environment:'jsdom'`, `globals:true`, include `src/**/*.test.ts(x)` + `mock/**/*.test.ts`). **68 suites** match those globs (55 in `src/`, 13 in `mock/`). No `setupFiles`, no coverage, no e2e, no @testing-library, no msw.
 - **Conventions** — `describe`/`it`/`expect` only (no `test()`, no `.each`/`.skip`/`.only`); every suite imports explicitly from `vitest`. `globalThis.fetch` swaps for transport tests, `vi.mock('@/lib/api')` for hook tests, `vi.useFakeTimers` in exactly 3 files. Suites open with a `//` header naming the incident/ADR they guard.
 - **Harnesses** — `src/test/testkit.tsx` (`renderHook`, `flush`, `seedOrg`, `withQueryClient`) for React; `mock/testkit.ts` (`call`/`callAsync`, `dig`, `FakeRes`, `makeDb`/`setNow` fake clock) for mock handlers.
-- **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling); `mock/contract-{registry,auth,billing,deploy,projects,acquisition}.test.ts` (wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).
+- **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling); `mock/contract-{registry,auth,billing,deploy,projects,acquisition}.test.ts` (wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/i18n/count-keys.test.ts` (a key called with `count` must print that number — count=1 and count=2 must not render the same string); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).
 - **Guards outside vitest** — `scripts/check-tokens.mjs` (`pnpm check:tokens`, also `prebuild`; regenerate baseline manually with `node scripts/check-tokens.mjs --update-baseline`), `scripts/check-docs.mjs` (`pnpm check:docs`), `scripts/sync-openapi.mjs --check`, `tsc --noEmit`, oxlint.
 - **Manual collection** — `frontend-postman.json` (20 requests; vars `baseUrl`/`orgId`/`apiKey`).
 - **Backend-less runs** — `VITE_MOCK="true"` serves the `/api` namespace in-process in dev and preview; demo login `test@example.com` / `Test1234!`.

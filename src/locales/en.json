@@ -2367,8 +2367,8 @@
     "priceUnavailable": "Quote on demand",
     "priceUnavailableNote": "This workload sits outside the published envelope — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
     "tierPicked": "your pick",
-    "cardsUnit_one": "card",
-    "cardsUnit_other": "cards",
+    "cardsUnit_one": "{{count}} card",
+    "cardsUnit_other": "{{count}} cards",
     "migTitle": "Migration effort",
     "mig": {
       "wire": "Wire-up (endpoint & key)",

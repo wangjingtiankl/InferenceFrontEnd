@@ -2367,8 +2367,8 @@
     "priceUnavailable": "按需报价",
     "priceUnavailableNote": "这个负载在公开包络之外——公开面不猜价；控制台会按你声明的速度、上下文与并发报出价。",
     "tierPicked": "你选的这档",
-    "cardsUnit_one": "卡",
-    "cardsUnit_other": "卡",
+    "cardsUnit_one": "{{count}} 卡",
+    "cardsUnit_other": "{{count}} 卡",
     "migTitle": "迁移工作量",
     "mig": {
       "wire": "接入改造（端点与密钥）",
