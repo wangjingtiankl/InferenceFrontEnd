@@ -9,14 +9,21 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StreamAmbience } from '@/components/StreamAmbience'
 import { PublicLink } from '@/components/PublicLink'
+import { formatCnyWhole } from '@/lib/format'
+import { publicStartingPrices } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { LocalClock } from './chrome'
 import { IsoRack } from './IsoRack'
 import { primaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
 export function HeroSection() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = (i18n.language ?? 'zh').startsWith('zh') ? 'zh' : 'en'
   const cta = usePrimaryCta()
+  // 起价 —— 平台自己生成的发布费率卡里最便宜的两个窗（真源：后端
+  // `scripts/public-rate-card.ts`）。页面里没有价格字面量，改价只改后端真源一处。
+  const starting = publicStartingPrices()
+  const yuan = (cny: number) => formatCnyWhole(cny, { locale })
   const heroRef = useRef<HTMLElement | null>(null)
   const crossRef = useRef<HTMLDivElement | null>(null)
   const coordRef = useRef<HTMLSpanElement | null>(null)
@@ -80,9 +87,14 @@ export function HeroSection() {
             <span aria-disabled="true" className={closedCtaBtn}>{t('landing.closedCta')}</span>
           )}
         </div>
-        {/* 起价行 — 与块 04 的 24G 行同一口径（价格真源 src/lib/reservedPackages.ts，
-            改价只改真源一处），把「多少钱」提到首屏。 */}
-        <p className="mt-4 font-mono text-xs text-enterprise-muted">{t('landing.hero.priceFrom')}</p>
+        {/* 起价行 — 与块 04 的价目表同一口径（价格真源是平台生成的发布费率卡
+            `src/lib/publicRateCard.generated.ts`，改价只改后端真源一处），把「多少钱」
+            提到首屏。公开面只给起价，承诺由控制台的报价给。 */}
+        {starting ? (
+          <p className="mt-4 font-mono text-xs text-enterprise-muted">
+            {t('landing.hero.priceFrom', { day: yuan(starting.day / 100), month: yuan(starting.month / 100) })}
+          </p>
+        ) : null}
       </div>
 
       {/* 右栏 —— 机柜排 + ToR 的等距线稿（IsoRack，图形由 iso-glow 候选表生成，见 IsoRack.tsx）。

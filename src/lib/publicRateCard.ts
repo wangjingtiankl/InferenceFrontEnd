@@ -1,0 +1,120 @@
+// 公开面的**唯一**价格来源 —— 平台自己生成的费率卡（ADR-0052 §公开面）。
+//
+// 真源在后端：`scripts/public-rate-card.ts` 把 `reservedEndpointPriceCents` 的输出
+// 写成 `src/lib/publicRateCard.generated.ts`。落地页块 04 与 /calculator 都只读这里，
+// 构造上不可能分叉；**前端不得再存在第二张手写价表**（改价 = 后端改价 + 重新生成，
+// 校验走 `pnpm check:public-rate-card`）。
+//
+// 公开面只发布「声明的负载 → 发布价」：档位、卡数、卡型、费率、乘数、窗口秒数
+// 一个都不在产物里（后端 `test/public-rate-card.test.ts` 钉这条）。发布价是**起价**：
+// 控制台的报价才是承诺（今天许多负载还没有实测依据，控制台可能答「暂不可售」）。
+//
+// 三条阶梯（模型规模 / 上下文 / 并发）就是报价路径的同一组量化档：读者的声明
+// **向上取整**到最近的一档，三轴都向上取整 —— 公开价因此永远不会比实际要的小。
+import { PUBLIC_RATE_CARD } from './publicRateCard.generated'
+
+/** 平台卖的四段时长窗 —— 与后端的 `ReservedDuration` 一致。 */
+export type PublicTier = 'day' | 'week' | 'month' | 'quarter'
+
+export const PUBLIC_TIER_ORDER: readonly PublicTier[] = ['day', 'week', 'month', 'quarter']
+
+/** 读者声明的负载 —— 公开面的全部输入。 */
+export interface PublicWorkload {
+  /** 模型规模（十亿参数）。 */
+  modelSizeB: number
+  /** 上下文长度（token）。 */
+  contextTokens: number
+  /** 端点峰值并发（条流）。 */
+  peakConcurrency: number
+}
+
+export interface PublicTierPrice {
+  tier: PublicTier
+  /** 该时长窗的全含价（CNY 分）。 */
+  cents: number
+}
+
+export const PUBLIC_SIZE_LADDER = PUBLIC_RATE_CARD.sizeLadder
+export const PUBLIC_CONTEXT_LADDER = PUBLIC_RATE_CARD.contextLadder
+export const PUBLIC_CONCURRENCY_LADDER = PUBLIC_RATE_CARD.concurrencyLadder
+
+/**
+ * 落地页价目表声明的假设负载 —— 表里那一列价是在这个上下文与并发下成立的。
+ * 表头必须写明这个假设，否则读者会把「7B 那一行」当成「任何 7B 任何上下文」的价。
+ */
+export const PUBLIC_TABLE_ASSUMPTION = {
+  contextTokens: 32768,
+  peakConcurrency: 8,
+} as const
+
+/** 阶梯上第一个不小于 `value` 的档位下标；没有这样的档位则 null（装不下）。 */
+function rungIndexAtLeast(ladder: readonly number[], value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0) return null
+  for (let i = 0; i < ladder.length; i += 1) {
+    if ((ladder[i] as number) >= value) return i
+  }
+  return null
+}
+
+/** 负载点在费率卡里的下标 —— 与后端 `publicPointIndex` 同一套布局。 */
+export function publicPointIndex(sizeIndex: number, contextIndex: number, concurrencyIndex: number): number {
+  return (
+    sizeIndex * PUBLIC_CONTEXT_LADDER.length * PUBLIC_CONCURRENCY_LADDER.length +
+    contextIndex * PUBLIC_CONCURRENCY_LADDER.length +
+    concurrencyIndex
+  )
+}
+
+/**
+ * 声明的负载落在哪个发布价类；`null` = 公开信封装不下（页面据此回落到「按需报价」，
+ * 不猜一个数出来）。
+ */
+export function publicClassKey(workload: PublicWorkload): string | null {
+  const sizeIndex = rungIndexAtLeast(PUBLIC_SIZE_LADDER, workload.modelSizeB)
+  const contextIndex = rungIndexAtLeast(PUBLIC_CONTEXT_LADDER, workload.contextTokens)
+  const concurrencyIndex = rungIndexAtLeast(PUBLIC_CONCURRENCY_LADDER, workload.peakConcurrency)
+  if (sizeIndex === null || contextIndex === null || concurrencyIndex === null) return null
+  return PUBLIC_RATE_CARD.points[publicPointIndex(sizeIndex, contextIndex, concurrencyIndex)] ?? null
+}
+
+/** 声明的负载在四段时长窗上的发布价 —— 空数组 = 装不下。 */
+export function publicTierPrices(workload: PublicWorkload): PublicTierPrice[] {
+  const key = publicClassKey(workload)
+  if (key === null) return []
+  const cls = PUBLIC_RATE_CARD.classes[key as keyof typeof PUBLIC_RATE_CARD.classes]
+  if (!cls) return []
+  return PUBLIC_TIER_ORDER.flatMap((tier): PublicTierPrice[] => {
+    const cents = cls[tier]
+    return typeof cents === 'number' ? [{ tier, cents }] : []
+  })
+}
+
+/** 声明的负载在某个时长窗上的发布价；装不下则 undefined。 */
+export function publicPriceCents(workload: PublicWorkload, tier: PublicTier): number | undefined {
+  return publicTierPrices(workload).find((p) => p.tier === tier)?.cents
+}
+
+/**
+ * 落地页价目表的一行：某个模型规模在表头声明的假设下的四档价。
+ * 表与计算器读的是同一份费率卡（这里与 `publicTierPrices`），两者不可能分叉。
+ */
+export function publicSizeRowPrices(modelSizeB: number): PublicTierPrice[] {
+  return publicTierPrices({
+    modelSizeB,
+    contextTokens: PUBLIC_TABLE_ASSUMPTION.contextTokens,
+    peakConcurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+  })
+}
+
+/**
+ * 公开面能给出的起价 —— 全部发布价类里最短与最长两个窗的最低价（首屏「起」的那两个数）。
+ * 取的是**类里的最小值**而不是某个负载点的值：不同类之间价格不是单调的（更贵的一档
+ * 卡有时反而更便宜），起价必须取全体的最小，否则会漏掉真正最便宜的那档。
+ */
+export function publicStartingPrices(): { day: number; month: number } | null {
+  const classes = Object.values(PUBLIC_RATE_CARD.classes)
+  const day = Math.min(...classes.map((c) => c.day))
+  const month = Math.min(...classes.map((c) => c.month))
+  if (!Number.isFinite(day) || !Number.isFinite(month)) return null
+  return { day, month }
+}

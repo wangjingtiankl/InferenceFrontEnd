@@ -1798,7 +1798,7 @@
       "title2": "we take it from there.",
       "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
       "watchDemo": "Watch demo",
-      "priceFrom": "24G band — from ¥112/day · from ¥2,434/month",
+      "priceFrom": "Lightest workload: from {{day}}/day · from {{month}}/month",
       "authBadges": [
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
@@ -1821,8 +1821,8 @@
         "desc": "Paste a ModelScope link to import — the structure is worked out for you, and deploy and train pull the bytes straight from the link; copying them into platform storage is optional."
       },
       "stepSizing": {
-        "title": "Detect & size",
-        "desc": "We work out how big a GPU it needs and surface options with cost previews."
+        "title": "Detect & quote",
+        "desc": "We work out the model’s shape and, from the speed, context and concurrency you declare, give you a price you can buy."
       },
       "stepDeploy": {
         "title": "Deploy & call",
@@ -1900,23 +1900,24 @@
         "cta": "Open the cost calculator",
         "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
         "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
-        "scope": "Scope: the same capacity, the same month — compared only against running your own weights yourself."
+        "scope": "Scope: the same declared workload and the same window; the self-host column is your own hardware and your own people, not our machine."
       }
     },
     "pricing": {
       "eyebrow": "Pricing",
-      "title": "Five bandwidths × four terms — see the price before you decide.",
-      "subtitle": "Day, week, month or quarter — one price per card, staging and first wake-up included.",
-      "bandColumn": "Band",
-      "tableNote": "Per-card price · the day rate is the idle-day rate — a card sitting idle still bills.",
+      "title": "Model size × four terms — see the price before you decide.",
+      "subtitle": "Day, week, month or quarter — you declare the workload, we give one all-inclusive price, staging and first wake-up included.",
+      "sizeColumn": "Model size",
+      "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest step.",
       "tier": {
         "day": "Day",
         "week": "Week",
         "month": "Month",
         "quarter": "Quarter"
       },
-      "band96Note": "96G band: {{desc}}. It is priced the same as the 80G band today; that is today’s price, not a promise it stays the same.",
-      "tierNote": "Higher bands price up · stays available for the term · renew before expiry",
+      "assumptionNote": "These prices assume {{context}} context and {{concurrency}} concurrent streams; specs round up to the nearest step. This is a starting price — the console quote is the commitment.",
+      "onDemand": "Quote on demand",
+      "tierNote": "Longer windows cost less per day · stays available for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",
       "perUse": {
         "training": {
@@ -1928,7 +1929,7 @@
           "spec": [
             {
               "k": "Config",
-              "v": "model size · method · GPU type & count"
+              "v": "model size · method · dataset"
             },
             {
               "k": "Volume",
@@ -1962,7 +1963,7 @@
             },
             {
               "k": "Bill",
-              "v": "run · GPU · GPU seconds · cost"
+              "v": "run · usage · cost"
             }
           ],
           "note": "Same prepaid balance · a stopped run bills the part it finished"
@@ -2337,7 +2338,7 @@
   "calculator": {
     "eyebrow": "Run the numbers",
     "title": "What does building it yourself actually cost?",
-    "subtitle": "Pick a shape and get two answers: what that shape costs here, and what assembling it yourself costs per month. Everything computes in your browser.",
+    "subtitle": "Declare a workload and get two answers: what that workload costs here, and what assembling it yourself costs per month. Everything computes in your browser.",
     "inputsTitle": "Where you are today",
     "stackLabel": "How you run it now",
     "stack": {
@@ -2346,19 +2347,25 @@
       "own-server": "Your own / colocated server",
       "none": "Not in production yet"
     },
-    "bandLabel": "Band",
-    "cardsLabel": "Card count",
+    "modelSizeLabel": "Model size",
+    "contextLabel": "Context length",
+    "concurrencyLabel": "Peak concurrency",
     "tierLabel": "Duration window",
+    "selfHostCardLabel": "Your own card (memory)",
+    "selfHostCardsLabel": "Your own card count",
+    "streamsUnit": "streams",
     "rentLabel": "Self-host rent per card, monthly",
-    "rentHint": "Defaults to the public list point value for that band — put your own number in and the breakdown and the multiple both move.",
+    "rentHint": "Defaults to the public list point value for that card class — put your own number in and the breakdown and the multiple both move.",
     "rentSource": {
       "sampled": "Point value = median of first-party on-demand listings converted to ¥/card-hour, times 720 h (base month {{month}}, FX {{fx}}). The sample leans on overseas cards; domestic listings rent for less.",
       "magnitude": "This band carries an order-of-magnitude figure only, with no row-level sample behind it (base month {{month}}, FX {{fx}}) — put your own listing in."
     },
     "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
-    "resTitle": "What that shape costs",
+    "resTitle": "What that workload costs",
     "priceLabel": "All-inclusive price for that window",
-    "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry.",
+    "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry. This is a starting price — the console quote is the commitment.",
+    "priceUnavailable": "Quote on demand",
+    "priceUnavailableNote": "This workload sits outside the published envelope — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
     "tierPicked": "your pick",
     "cardsUnit_one": "card",
     "cardsUnit_other": "cards",
@@ -2370,9 +2377,9 @@
     },
     "migTotal": "Total",
     "manDay": "person-days",
-    "shTitle": "Self-hosted (same capacity, one month)",
+    "shTitle": "Self-hosted (your own stack, one month)",
     "shTotalLabel": "Self-host cash total",
-    "oursLabel": "Ours (same capacity, monthly tier)",
+    "oursLabel": "Ours (this workload’s published monthly price)",
     "differenceLabel": "Monthly difference",
     "breakdownTitle": "Breakdown & basis",
     "sh": {
@@ -2392,11 +2399,11 @@
       "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
     },
     "shIdleTag": "already inside GPU rental",
-    "ratioNote": "Same capacity, same month: self-hosting runs about {{x}}× our price — the gap is almost entirely ops labour. The card-hours you pay either way.",
-    "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
-    "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under the package price the sentence comes off — both totals stay on screen.",
-    "cta": "Deploy on this shape",
-    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the GPU rental basis is the source line under the input, and it is editable. Our price is the reserved-endpoint duration tier (all-inclusive). This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
+    "ratioNote": "Same workload, same window: assembling it yourself runs about {{x}}× our price — the gap is almost entirely ops labour. The machine money you pay either way.",
+    "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
+    "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
+    "cta": "Deploy on this workload",
+    "footnote": "Basis: the self-hosted column uses 0.25 FTE ops, 2 person-days/month driver & framework upkeep, 1.5 person-days/month incident response and 20 cold starts/day; the GPU rental basis is the source line under the input, and it is editable. Our price is the published rate card’s all-inclusive monthly price for this workload. This table explains the total cost of assembling the stack yourself; it is not a per-unit comparison against a third party.",
     "tier": {
       "day": "Day",
       "week": "Week",

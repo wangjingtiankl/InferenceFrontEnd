@@ -17,7 +17,7 @@ const SELF = 'calculator-rent.test.ts'
 
 /** 算账面的源码（跟着文件走：新增一个算账页面而漏进这张表时，本守卫要能被看见）。 */
 const CODE_SURFACE: Record<string, string> = Object.fromEntries(
-  ['Calculator.tsx', '../lib/tcoCalculator.ts', './landing/pricing.tsx'].map((rel) => [
+  ['Calculator.tsx', '../lib/tcoCalculator.ts', './landing/compare.tsx'].map((rel) => [
     rel,
     readFileSync(join(import.meta.dirname, rel), 'utf8'),
   ]),

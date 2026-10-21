@@ -1,6 +1,7 @@
 // 算账面纪律守卫（frontend-contract.md §18）：/calculator 与落地页算账钩子都是未登录
 // 可访问的获客面，控制面的价格端点（POST /deployments/reserved/quote）
-// 挂 requireUser，根本调不到 —— 所以包价只能静态镜像在 @/lib/reservedPackages。
+// 挂 requireUser，根本调不到 —— 所以发布价只能由后端生成成静态产物
+// （@/lib/publicRateCard.generated，真源见后端 `scripts/public-rate-card.ts`）。
 // 唯一允许的控制面调用是会话探测（AuthGate 对公开路径不 refresh，页面自己验一次以决定
 // 注册/控制台 CTA —— 与 Landing.tsx 同款），它不参与任何数字。这里拦的是 bare fetch
 // 拦不住的：有人把业务取数引进公开页（编译与 lint 都过，只有真人未登录访问时才 401），
@@ -12,10 +13,18 @@ import { PUBLIC_PATHS } from '@/lib/publicLocale'
 
 const source = (rel: string) => readFileSync(join(import.meta.dirname, rel), 'utf8')
 
-/** 页面 + 它依赖的两层纯计算 + 落地页钩子：整个算账面里都不该出现业务取数。
+/** 页面 + 它依赖的两层纯计算 + 价格真源 + 落地页钩子：整个算账面里都不该出现业务取数。
  *  2026-10-18：钩子从块 04 迁到块 03（与「对照」同块，07 §8），落位文件由
- *  `landing/pricing.tsx` 改为 `landing/compare.tsx`。 */
-const CALCULATOR_SURFACE = ['Calculator.tsx', '../lib/tcoCalculator.ts', '../lib/reservedPackages.ts', './landing/compare.tsx']
+ *  `landing/pricing.tsx` 改为 `landing/compare.tsx`。
+ *  2026-10-21：价格真源由手写镜像 `@/lib/reservedPackages` 换成后端生成的
+ *  `@/lib/publicRateCard`（公开面不再发布档位 / 卡数 / 卡型）。 */
+const CALCULATOR_SURFACE = [
+  'Calculator.tsx',
+  '../lib/tcoCalculator.ts',
+  '../lib/publicRateCard.ts',
+  '../lib/publicRateCard.generated.ts',
+  './landing/compare.tsx',
+]
 
 describe('算账公开面的取数纪律', () => {
   it('页面、计算层与价格镜像都不引用控制面传输', () => {
@@ -37,7 +46,7 @@ describe('算账公开面的取数纪律', () => {
     // 钩子的倍数必须来自 monthlyComparison（与计算器页同一函数、同一口径）
     expect(compare).toContain('monthlyComparison')
     // 绕过派生面直接取假设或自建合计，就是在屏幕上落出第二份公式
-    for (const banned of ['CALC_ASSUMPTIONS', 'estimateSelfHostCost', 'reservedPackagePriceCents']) {
+    for (const banned of ['CALC_ASSUMPTIONS', 'estimateSelfHostCost', 'publicPriceCents', 'publicTierPrices']) {
       expect(compare, `compare.tsx 自己重落了 ${banned}`).not.toContain(banned)
     }
   })

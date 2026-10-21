@@ -16,8 +16,8 @@
 // 合成。盒子与 /calculator 的价格面同形是有意的 —— 两块读同一份包价数据，构造上
 // 不可能分叉，**下一个 session 看到「重复」不许删一处**。
 //
-// ⚠ 倍数句（`calculator.ratioNote`）是有条件的：只在自建现金合计 ≥ 同容量包月价
-// 时出现，判定绑当前输入的月租；破线格子上不出现，也不代之以任何反向陈述。
+// ⚠ 倍数句（`calculator.ratioNote`）是有条件的：只在自建现金合计 ≥ 同一负载的包月
+// 发布价时出现，判定绑当前输入的月租；破线格子上不出现，也不代之以任何反向陈述。
 // 破线所需月租不印在页面上——读者用屏上的数自己算得出。六项明细永远在 /calculator。
 import { useTranslation } from 'react-i18next'
 import { Calculator as CalculatorIcon } from 'lucide-react'
@@ -29,14 +29,14 @@ import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
 import { CALC_ENTRY_STATE, eyebrowLabel, onCalcEntryClick, secondaryBtn, sectionShell } from './shared'
 
-// 算账盒的示例账 —— 与 /calculator 的默认值同一个形状，派生走同一个
-// monthlyComparison（公式不在这里重落一次）。**框定它的是一个形状，不是模型规模**：
-// 公开计算器不再替读者判容量（参数量到带宽的映射整段退役），所以这里也不给
-// 「7–13B 模型」。窗口固定「月」，与 ratioNote 同口径。
+// 算账盒的示例账 —— 与 /calculator 的默认值同一个负载，派生走同一个
+// monthlyComparison（公式不在这里重落一次）。**框定它的是一个声明的负载**：公开面
+// 不再让读者选机器（档位 / 卡数 / 卡型全部退役，ADR-0052 §公开面），读者只声明
+// 「这个规模的模型、这个上下文、这个并发」。窗口固定「月」，与 ratioNote 同口径。
 const HOOK_EXAMPLE: CalculatorInput = {
   stack: 'cloud-gpu',
-  band: '48G',
-  cards: 1,
+  workload: { modelSizeB: 7, contextTokens: 32768, peakConcurrency: 8 },
+  selfHost: { cardClass: '48GB', cards: 1 },
   tier: 'month',
 }
 
@@ -66,7 +66,7 @@ export function CompareSection() {
   const hookRow =
     hook.tierCents != null
       ? {
-          cap: `${hook.band} · ${hook.cards} ${t('calculator.cardsUnit', { count: hook.cards })} · ${t('calculator.tier.month')}`,
+          cap: `${HOOK_EXAMPLE.workload.modelSizeB}B · ${HOOK_EXAMPLE.workload.contextTokens / 1024}K · ${HOOK_EXAMPLE.workload.peakConcurrency} ${t('calculator.streamsUnit')} · ${t('calculator.tier.month')}`,
           price: yuan(hook.tierCents / 100),
         }
       : null

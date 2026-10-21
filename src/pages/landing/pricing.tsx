@@ -1,34 +1,35 @@
-// 块 04 `pricing`（图号 04）— 五种带宽 × 四种时长，先看到价格再决定。
+// 块 04 `pricing`（图号 04）— 模型规模 × 四种时长，先看到价格再决定。
 //
-// 五行四列价目表取代了旧的分段控件：控件一次只让读者看见一个数，读者得自己点着
-// 换四次才能拼出「这一档多少钱」；表把四个时长并排放出来，而**时长由读者自选**
-// （10 号票已把时长档从常驻小时派生里拆出来）—— 所以表是输出，不是建议项。
+// 行是**读者声明的负载**（模型规模档），列是时长档；格子里是平台自己发布的全含价。
+// 档位、卡数、卡型、费率一个都不出现 —— 机器对读者隐身（ADR-0052 §公开面）：
+// 公开面能给的只是「你声明这个负载，起价是这个」，承诺由控制台的报价给。
 //
-// 取值规则：`reservedPackagePriceCents(band, 1, tier) / 100`，显示走
-// `formatCnyWhole`（屏上自洽的那一支，与 /calculator 共用同一取整口径）。页面上
-// 不再有手写价格文案 —— 改价只改价格镜像一处。
+// 取值规则：`publicSizeRowPrices(sizeB)`（读 `@/lib/publicRateCard` —— 后端生成的
+// 费率卡产物，真源 `scripts/public-rate-card.ts`），显示走 `formatCnyWhole`
+// （屏上自洽的那一支，与 /calculator 共用同一取整口径）。页面上不再有手写价格文案 ——
+// 改价只改后端费率卡一处，落地页与 /calculator 读同一份数据，构造上不可能分叉。
 //
-// 96G 行照实渲染自己的四个数字（与 80G 逐位相同）：两行并排本身就是「同价」这句话
-// 的实证，让读者自己看见比让他往上找一行便宜。⚠ 这是**页面层**的判断，不许回灌到
-// 数据层 —— 镜像里两行各自独立抄写是后端已发布的两档位（12 号票拥有那道守卫）。
+// 表里的价有一个明写的假设：上下文 32K、并发 8（`PUBLIC_TABLE_ASSUMPTION`）。
+// 读者换一个上下文或并发，进 /calculator 算 —— 那一页与本页同源同算式。
 import { useTranslation } from 'react-i18next'
 import { Users } from 'lucide-react'
 import { PublicLink } from '@/components/PublicLink'
 import { formatCnyWhole } from '@/lib/format'
 import {
-  PACKAGE_BAND_ORDER,
-  RESERVED_TIER_ORDER,
-  reservedPackagePriceCents,
-  type PackageBand,
-  type ReservedTier,
-} from '@/lib/reservedPackages'
+  PUBLIC_SIZE_LADDER,
+  PUBLIC_TABLE_ASSUMPTION,
+  PUBLIC_TIER_ORDER,
+  publicSizeRowPrices,
+  type PublicTier,
+  type PublicTierPrice,
+} from '@/lib/publicRateCard'
 import { SectionHeader } from './chrome'
 import { sectionIndex } from './content'
 import { cardCls, closedCtaBtn, eyebrowLabel, primaryBtn, sectionShellPapered, usePrimaryCta } from './shared'
 
-/** 一张价目表格子的单价（CNY）—— 价格镜像的读法只有这一处，表格面按它渲染。 */
-function cellPrice(band: PackageBand, tier: ReservedTier): number | null {
-  const cents = reservedPackagePriceCents(band, 1, tier)
+/** 一张价目表格子的单价（CNY）—— 费率卡的读法只有这一处，表格面按它渲染。 */
+function cellPrice(prices: PublicTierPrice[], tier: PublicTier): number | null {
+  const cents = prices.find((p) => p.tier === tier)?.cents
   return cents === undefined ? null : cents / 100
 }
 
@@ -82,8 +83,8 @@ export function PricingSection() {
         />
       </div>
       <div className="mt-16 px-4 sm:px-6">
-        {/* 价目表 — 行 = 带宽档（PACKAGE_BAND_ORDER，= 镜像的列出顺序），列 = 时长档。
-            表头带单价口径与「包天价就是闲置日的价」—— §2.5 第一条的连读防线：读者
+        {/* 价目表 — 行 = 模型规模档（PUBLIC_SIZE_LADDER，= 费率卡的列出顺序），列 = 时长档。
+            表头带一句「包天价就是闲置那天的价」—— §2.5 第一条的连读防线：读者
             把这一块与块 03 那格并读时，不许推出「我们没有闲置成本」。 */}
         <div className={cardCls + ' p-5 sm:p-6'}>
           <p className="font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tableNote')}</p>
@@ -93,9 +94,9 @@ export function PricingSection() {
             <thead>
               <tr className="border-b border-enterprise-border">
                 <th scope="col" className="py-2 pr-3 font-mono text-xs font-normal text-enterprise-subtle">
-                  {t('landing.pricing.bandColumn')}
+                  {t('landing.pricing.sizeColumn')}
                 </th>
-                {RESERVED_TIER_ORDER.map((tier) => (
+                {PUBLIC_TIER_ORDER.map((tier) => (
                   <th key={tier} scope="col" className="py-2 pr-3 text-right font-mono text-xs font-normal text-enterprise-subtle">
                     {t(`landing.pricing.tier.${tier}`)}
                   </th>
@@ -103,30 +104,38 @@ export function PricingSection() {
               </tr>
             </thead>
             <tbody>
-              {PACKAGE_BAND_ORDER.map((band, rowIndex) => (
-                <tr key={band} className={rowIndex === 0 ? '' : 'border-t border-enterprise-border'}>
-                  <th scope="row" className="py-3 pr-3 text-left font-mono text-sm font-medium text-enterprise-text">
-                    {band}
-                  </th>
-                  {RESERVED_TIER_ORDER.map((tier) => {
-                    const price = cellPrice(band, tier)
-                    return (
-                      <td key={tier} className="py-3 pr-3 text-right font-mono text-sm tabular-nums text-enterprise-text">
-                        {price === null ? '—' : yuan(price)}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
+              {PUBLIC_SIZE_LADDER.map((sizeB, rowIndex) => {
+                const rowPrices = publicSizeRowPrices(sizeB)
+                return (
+                  <tr key={sizeB} className={rowIndex === 0 ? '' : 'border-t border-enterprise-border'}>
+                    <th scope="row" className="py-3 pr-3 text-left font-mono text-sm font-medium text-enterprise-text">
+                      {`≤${sizeB}B`}
+                    </th>
+                    {PUBLIC_TIER_ORDER.map((tier) => {
+                      const price = cellPrice(rowPrices, tier)
+                      return (
+                        <td key={tier} className="py-3 pr-3 text-right font-mono text-sm tabular-nums text-enterprise-text">
+                          {/* 这一档没有发布价时不写「—」：破折号是死数，读者看不出是装不下还是页面坏了。
+                              公开面不猜价，回落到「按需报价」（控制台按读者声明的负载报价）。 */}
+                          {price === null ? t('landing.pricing.onDemand') : yuan(price)}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
           <p className="mt-4 font-mono text-xs leading-5 text-enterprise-subtle">{t('landing.pricing.tierNote')}</p>
         </div>
-        {/* 96G 一行说明 — 必须同时说清三件事：96G 是什么 / 与 80G 档今天同价 /
-            不承诺一直同价。档位描述逐字取自档位列表那一行（`pricing.desc.96G`），
-            不许自己扩写成别的卡型。 */}
+        {/* 假设行 — 表里的价在什么负载下成立（上下文 32K / 并发 8），以及「起价」的边界：
+            公开面给的是起价，承诺由控制台的报价给。假设与规格取整口径都必须写在页面上，
+            否则读者会把这一行当成「任何上下文都这个价」。 */}
         <p className="mt-3 font-mono text-xs leading-5 text-enterprise-subtle">
-          {t('landing.pricing.band96Note', { desc: t('pricing.desc.96G') })}
+          {t('landing.pricing.assumptionNote', {
+            context: `${PUBLIC_TABLE_ASSUMPTION.contextTokens / 1024}K`,
+            concurrency: PUBLIC_TABLE_ASSUMPTION.peakConcurrency,
+          })}
         </p>
 
         {/* 按次两卡 — ADR-0049 定的是形态，rate 与 floor 仍是待定决定，ADR-0050 的
