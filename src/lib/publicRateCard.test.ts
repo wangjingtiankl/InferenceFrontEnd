@@ -11,6 +11,7 @@ import {
   publicClassKey,
   publicPointIndex,
   publicPriceCents,
+  publicSizeIntervals,
   publicSizeRowPrices,
   publicStartingPrices,
   publicTierPrices,
@@ -129,6 +130,37 @@ describe('负载 → 发布价', () => {
         publicTierPrices(workload(sizeB, 32768, 8)).map((p) => p.cents),
       )
     }
+  })
+})
+
+describe('价目表的行 —— 相邻同价档合并成一个规格区间', () => {
+  it('每一档都落进且只落进一个区间，区间的标签是上界，区间内的价就是那一档的价', () => {
+    const intervals = publicSizeIntervals()
+    expect(intervals.length).toBeGreaterThan(0)
+    expect(intervals.length).toBeLessThanOrEqual(PUBLIC_RATE_CARD.sizeLadder.length)
+    // 标签取区间上界：它必须在阶梯上，且逐条递增
+    for (const interval of intervals) expect(PUBLIC_RATE_CARD.sizeLadder).toContain(interval.maxSizeB)
+    for (let i = 1; i < intervals.length; i += 1) {
+      expect(intervals[i]!.maxSizeB).toBeGreaterThan(intervals[i - 1]!.maxSizeB)
+    }
+    // 每一档都落进恰好一个区间（区间 = 阶梯的连续切分），且那一档的价等于这个区间的价 ——
+    // 合并只是把同一行数字抄一遍的档并进一个区间，不改任何一个规格的公开价。
+    for (const sizeB of PUBLIC_RATE_CARD.sizeLadder) {
+      const owner = intervals.find((interval) => interval.maxSizeB >= sizeB)
+      expect(owner, `${sizeB}B 没有落进任何一个区间`).toBeDefined()
+      expect(publicSizeRowPrices(sizeB).map((p) => p.cents)).toEqual(owner!.prices.map((p) => p.cents))
+    }
+  })
+
+  it('相邻两个区间的价不相同（价散开了就合并不了——不许留下两行一样的数字）', () => {
+    const intervals = publicSizeIntervals()
+    for (let i = 1; i < intervals.length; i += 1) {
+      expect(intervals[i]!.prices.map((p) => p.cents)).not.toEqual(intervals[i - 1]!.prices.map((p) => p.cents))
+    }
+  })
+
+  it('区间比阶梯短（阶梯上今天有同价档，合并才有意义）', () => {
+    expect(publicSizeIntervals().length).toBeLessThan(PUBLIC_RATE_CARD.sizeLadder.length)
   })
 })
 

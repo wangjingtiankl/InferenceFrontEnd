@@ -1,4 +1,4 @@
-// Hero 区 — 左侧主张 + 右栏一排机柜的等距线稿（IsoRack）。
+// Hero 区 — 左侧主张 + 右栏一台端点的等距线稿（HeroEndpoint）。
 // 首屏只有一个可点动作：主 CTA（`usePrimaryCta` 的分叉，匿名 /register / 已登录深链
 // /deployments?new=1）。原来的「演示卡」「观看演示」「直接找我们聊 →」都已撤掉：
 // 前两者是全页第二视觉重心 / 第二个动作，后者读起来像身份宣告。观看演示留在页脚资源列，
@@ -13,7 +13,7 @@ import { formatCnyWhole } from '@/lib/format'
 import { publicStartingPrices } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { LocalClock } from './chrome'
-import { IsoRack } from './IsoRack'
+import { HeroEndpoint } from './HeroEndpoint'
 import { primaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
 export function HeroSection() {
@@ -97,12 +97,13 @@ export function HeroSection() {
         ) : null}
       </div>
 
-      {/* 右栏 —— 机柜排 + ToR 的等距线稿（IsoRack，图形由 iso-glow 候选表生成，见 IsoRack.tsx）。
-          原来的演示卡与单卡线稿都已撤掉：它们形态没问题，问题是重量 —— 480px 宽的深色块
-          是全页第二视觉重心，和左边那句 72px 大标题抢。现在首屏只有一个信息：读主张，然后点。
+      {/* 右栏 —— 一台端点的等距线稿（HeroEndpoint，图形由 iso-glow 候选表生成，见 HeroEndpoint.tsx）。
+          原来的演示卡与机柜排都已撤掉：机柜排形态没问题，问题是它只说「我们有硬件」——
+          每家都有的说法，而公开面还不许出现带宽档、卡数、卡型。现在这张画的是首屏那句话本身：
+          模型卡插进去，端点醒来，结果一串 token 出去。
           装饰只在 lg+ 出现：移动端右栏是叠在 CTA 与起价行下面的，线稿抢不动注意力
           也换不来东西，纯占垂直空间。 */}
-      <IsoRack />
+      <HeroEndpoint />
 
       {/* 图纸标题栏（hero 版）— 与页脚 TITLE/LEGAL 签名格同语言的标尺条，首尾呼应：
           LOCAL TIME 本机时钟（逐秒"此刻"锚点，纯本地事实不虚构指标）/ NOTES 徽章行

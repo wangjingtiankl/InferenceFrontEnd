@@ -1,0 +1,111 @@
+// 落地页块 04 价目表的形状守卫（2026-10-21 立，同日两次改判：价目表 → 规格区间，
+// 矩阵 → 时长档切换 + 单列清单）。
+//
+// 事故形态（两次，都是读者先看见、机器看不见的）：
+// ① 模型规模阶梯有八档，但公开价按**价类**发布 —— 0.5B / 1B / 3B 落在同一个价类。
+//    逐档列出时同一行数字连着抄三遍：读者看到的是一张在重复自己的表。
+// ② 5×4 的矩阵一次摊 20 个价格，读者要自己在格子里找「我的规模落在哪一行、这个
+//    时长多少钱」。屏上数字是这一块被抱怨过的地方 —— 于是时长档改成读者自己选的一档。
+//
+// 这条守卫钉的是**渲染出来的形状**：行数 = 区间的条数、行标签是区间上界、屏上价格
+// 数 = 行数（不是行数 × 时长档数）、四个时长档都可切且切了价跟着换、默认档是包天。
+// 有人把页面改回 `PUBLIC_SIZE_LADDER.map(...)` 或改回并排矩阵时它会红。
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import i18n from '@/i18n'
+import { flush, flushTask, makeQueryClient, withQueryClient } from '@/test/testkit'
+import { formatCnyWhole } from '@/lib/format'
+import { publicSizeIntervals } from '@/lib/publicRateCard'
+import { PricingSection } from './landing/pricing'
+
+const mounted: Array<() => void> = []
+
+async function mountPricing() {
+  await i18n.changeLanguage('zh')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      withQueryClient(makeQueryClient())(
+        <MemoryRouter initialEntries={['/']}>
+          <PricingSection />
+        </MemoryRouter>,
+      ),
+    )
+  })
+  await flush()
+  await flushTask()
+  mounted.push(() =>
+    act(() => {
+      root.unmount()
+      container.remove()
+    }),
+  )
+  return container
+}
+
+/** 价目面板里的行（每个规格区间一行）。 */
+const rowsOf = (container: HTMLElement) => [...container.querySelectorAll('#pricing [role="tabpanel"] li')]
+
+/** 时长档按钮（tablist 里的 tab）。 */
+const tabsOf = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('#pricing [role="tab"]')]
+
+describe('落地页价目表的形状', () => {
+  afterEach(() => {
+    while (mounted.length) mounted.pop()!()
+  })
+
+  it('一行 = 一个规格区间，行标签是区间上界', async () => {
+    const container = await mountPricing()
+    const intervals = publicSizeIntervals()
+    const rows = rowsOf(container)
+    expect(rows).toHaveLength(intervals.length)
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(
+      intervals.map((interval) => `≤${interval.maxSizeB}B`),
+    )
+  })
+
+  it('屏上价格数 = 行数：一次只显示一个时长档，不是 20 个格子', async () => {
+    const container = await mountPricing()
+    const rows = rowsOf(container)
+    const panel = container.querySelector('#pricing [role="tabpanel"]')
+    // 屏上的金额个数 —— 每一行一个，时长档由读者点，四个档不同时摊开。
+    const isAmount = (node: Element) => /¥\s?[\d,]+/.test(node.textContent ?? '')
+    for (const row of rows) {
+      expect([...row.querySelectorAll('span')].filter(isAmount)).toHaveLength(1)
+    }
+    expect([...panel!.querySelectorAll('span')].filter(isAmount)).toHaveLength(rows.length)
+    expect(container.querySelector('#pricing table')).toBeNull()
+  })
+
+  it('四个时长档都在，切档后价格跟着换', async () => {
+    const container = await mountPricing()
+    const tabs = tabsOf(container)
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['包天', '包周', '包月', '包季'])
+
+    const first = publicSizeIntervals()[0]!
+    const monthTab = tabs[2]!
+    act(() => {
+      monthTab.click()
+    })
+    await flush()
+
+    const monthPrice = first.prices.find((p) => p.tier === 'month')!
+    // 行内结构：规格 · 读屏用的时长档 · 价 —— 末尾那个数就是这一档的价。
+    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(monthPrice.cents / 100))
+  })
+
+  it('默认档是包天 —— 公开价是起价，默认态不给更长承诺的暗示', async () => {
+    const container = await mountPricing()
+    const tabs = tabsOf(container)
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(tabs.slice(1).every((tab) => tab.getAttribute('aria-selected') === 'false')).toBe(true)
+
+    const first = publicSizeIntervals()[0]!
+    const dayPrice = first.prices.find((p) => p.tier === 'day')!
+    expect(rowsOf(container)[0]!.lastElementChild?.textContent?.trim()).toBe(formatCnyWhole(dayPrice.cents / 100))
+  })
+})

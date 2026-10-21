@@ -1776,7 +1776,7 @@
   "landing": {
     "closedCta": "Sign-ups paused",
     "newUserGift": "First top-up matched up to ¥50 (valid 90 days).",
-    "coldStart": "Dedicated endpoints stay warm for the term",
+    "coldStart": "Your model stays up for the whole term",
     "nav": {
       "mechanism": "How it works",
       "compare": "Compare",
@@ -1799,6 +1799,7 @@
       "subtitle": "Paste a ModelScope link — grab a coffee, it’s up and running.",
       "watchDemo": "Watch demo",
       "priceFrom": "Lightest workload: from {{day}}/day · from {{month}}/month",
+      "figureLabel": "Isometric line drawing: an endpoint appliance standing on a base plate. A small card carrying one glowing tile slides in along a rail from the left and drops into a slot at the base of the front face; the node then wakes — the fan on top turns, the front screen and lamps light — and a string of short marks, one per token, streams from the port on the right-hand face and away across the plate.",
       "authBadges": [
         "Your model and data stay yours",
         "OpenAI / Anthropic compatible",
@@ -1818,11 +1819,11 @@
       "subtitle": "Already have a dataset but no model? Start by submitting one training job.",
       "stepImport": {
         "title": "Import the model",
-        "desc": "Paste a ModelScope link to import — the structure is worked out for you, and deploy and train pull the bytes straight from the link; copying them into platform storage is optional."
+        "desc": "Paste a ModelScope link to import — we work out the model’s structure for you, and training and deployment both pull the bytes straight from that link; copying them into platform storage is optional."
       },
       "stepSizing": {
         "title": "Detect & quote",
-        "desc": "We work out the model’s shape and, from the speed, context and concurrency you declare, give you a price you can buy."
+        "desc": "We work out the model’s structure and, from the speed, context and concurrency you declare, quote a price you can order right away."
       },
       "stepDeploy": {
         "title": "Deploy & call",
@@ -1848,7 +1849,7 @@
       "uc1Tag": "E-commerce · Support",
       "uc1Title": "Ticket-answering bot",
       "uc1Desc": "Six months of tickets plus canonical answers become training data; fine-tuned, it answers only the way your SOP says and hands off to a human when unsure.",
-      "uc1Foot": "You get · OpenAI-compatible endpoint + eval report",
+      "uc1Foot": "You get · OpenAI-compatible API + eval report",
       "uc1In": "Customer: “Ordered yesterday — tracking hasn’t moved in three days. Can I get a refund?”",
       "uc1Out": "“Order #A1823 is in transit. Per your after-sales SOP, 48h without an update qualifies — refund started; a human checks before payout.”",
       "uc2Tag": "Insurance · Underwriting",
@@ -1860,13 +1861,13 @@
       "uc3Tag": "Government · Hotline",
       "uc3Title": "Service-guide Q&A",
       "uc3Desc": "Service guides become a dataset; a Q&A model catches the repeat questions so agents handle only the complex ones.",
-      "uc3Foot": "You get · a dedicated Q&A endpoint",
+      "uc3Foot": "You get · a dedicated Q&A API",
       "uc3In": "Citizen: “What do I need to re-apply for a residence permit?”",
       "uc3Out": "“Per the service guide: ID plus proof of residence — book online, then any nearby counter.”",
       "uc4Tag": "Legal · Contracts",
       "uc4Title": "Contract risk pre-screening",
-      "uc4Desc": "Historical contracts plus legal annotations become a dataset; the pre-screener flags risky clauses before a lawyer reviews — the corpus never leaves your org.",
-      "uc4Foot": "You get · a private endpoint, data never leaves",
+      "uc4Desc": "Historical contracts plus legal annotations become a dataset; the pre-screener flags risky clauses before a lawyer reviews.",
+      "uc4Foot": "You get · a contract pre-screening API",
       "uc4In": "Clause 7.3: “Contractor bears no liability for delays caused by the client.”",
       "uc4Out": "Flags a one-sided liability clause into the legal-review queue; source text untouched.",
       "uc5Tag": "Delivery · Projects",
@@ -1877,14 +1878,14 @@
       "uc5Out": "Job done → v2 and the eval report; the report is the acceptance pack, the adapters and stored versions download.",
       "uc6Tag": "Internal · Knowledge base",
       "uc6Title": "Move off public APIs",
-      "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t leave — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
-      "uc6Foot": "You get · a private endpoint with the same interface",
+      "uc6Desc": "Internal Q&A used to call a public LLM, and the corpus can’t be sent to a public API — fine-tune on your own data instead; the interface is compatible, so swapping the base URL is the whole migration.",
+      "uc6Foot": "You get · a private API, same interface as before",
       "uc6In": "Internal Q&A: “How do I request annual leave?” — previously a public API.",
       "uc6Out": "“Per the handbook: submit online, manager approves.” Same path — only base_url changed."
     },
     "compare": {
       "eyebrow": "Compare · only against self-hosting",
-      "title": "What you save is the ops, not the card-hours.",
+      "title": "What you save is the ops, not the machine money.",
       "rowOpsAllIn": "Ops and the all-in price",
       "colSelf": "Rent your own cards",
       "colTogence": "Togence",
@@ -1892,7 +1893,7 @@
         "ops": "Card choice, scaling, bill-watching, driver upgrades and incident response are all yours; rent is charged per day, cold starts and storage billed separately."
       },
       "ours": {
-        "ops": "None of that is yours. One price per term — card, staging, first wake-up and storage are all inside it, so an idle day is a billed day."
+        "ops": "None of that is yours. One price for the whole term — card, going live, taking it down, the first wake-up and storage are all inside it, so an idle day is a billed day."
       },
       "calcHook": {
         "caption": "An example bill — also computed in your browser",
@@ -1900,24 +1901,24 @@
         "cta": "Open the cost calculator",
         "opsShare": "{{cny}} of the self-host cash total is people's time ({{pct}}%) — labour, driver upgrades and incident response.",
         "migration": "Moving from {{stack}}: {{days}} {{unit}}.",
-        "scope": "Scope: the same declared workload and the same window; the self-host column is your own hardware and your own people, not our machine."
+        "scope": "What this bill covers: the same declared workload and the same term; the self-host column is your own hardware and your own people, not our machine."
       }
     },
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Model size × four terms — see the price before you decide.",
-      "subtitle": "Day, week, month or quarter — you declare the workload, we give one all-inclusive price, staging and first wake-up included.",
-      "sizeColumn": "Model size",
-      "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest step.",
+      "subtitle": "Day, week, month or quarter — tell us the model size, the context length and the concurrent streams you need, and you get one price; going live, taking it down and the first wake-up are all included.",
+      "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest row.",
       "tier": {
         "day": "Day",
         "week": "Week",
         "month": "Month",
         "quarter": "Quarter"
       },
-      "assumptionNote": "These prices assume {{context}} context and {{concurrency}} concurrent streams; specs round up to the nearest step. This is a starting price — the console quote is the commitment.",
+      "tierPicker": "Term",
+      "assumptionNote": "These prices assume {{context}} context and {{concurrency}} concurrent streams. This is a starting price — the console quote is the commitment.",
       "onDemand": "Quote on demand",
-      "tierNote": "Longer windows cost less per day · stays available for the term · renew before expiry",
+      "tierNote": "Longer terms cost less per day · stays available for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",
       "perUse": {
         "training": {
@@ -1966,7 +1967,7 @@
               "v": "run · usage · cost"
             }
           ],
-          "note": "Same prepaid balance · a stopped run bills the part it finished"
+          "note": "Same top-up balance · a stopped run bills the part it finished"
         },
         "terms": "Neither training nor eval shows a unit rate or a source cost — bills carry totals only; the preview and the charge lines live on the console Billing page."
       },
@@ -2350,7 +2351,7 @@
     "modelSizeLabel": "Model size",
     "contextLabel": "Context length",
     "concurrencyLabel": "Peak concurrency",
-    "tierLabel": "Duration window",
+    "tierLabel": "Term",
     "selfHostCardLabel": "Your own card (memory)",
     "selfHostCardsLabel": "Your own card count",
     "streamsUnit": "streams",
@@ -2362,10 +2363,10 @@
     },
     "privacy": "Nothing is collected or uploaded — the math runs in your browser.",
     "resTitle": "What that workload costs",
-    "priceLabel": "All-inclusive price for that window",
-    "priceNote": "Priced for the whole window: staging, cold start, storage and warm-keeping included; renew before expiry. This is a starting price — the console quote is the commitment.",
+    "priceLabel": "Total price for that period",
+    "priceNote": "Priced for the term you pick: going live, the first wake-up and storage are included, and the model stays up the whole way through; renew before it ends. This is a starting price — the console quote is the commitment.",
     "priceUnavailable": "Quote on demand",
-    "priceUnavailableNote": "This workload sits outside the published envelope — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
+    "priceUnavailableNote": "This workload has no matching price in the published price list — the public page will not guess a price; the console quotes it from the speed, context and concurrency you declare.",
     "tierPicked": "your pick",
     "cardsUnit_one": "{{count}} card",
     "cardsUnit_other": "{{count}} cards",
@@ -2399,7 +2400,7 @@
       "coldStart": "{{starts}}/day × {{minutes}} min × 30 days × card-hour cost"
     },
     "shIdleTag": "already inside GPU rental",
-    "ratioNote": "Same workload, same window: assembling it yourself runs about {{x}}× our price — the gap is almost entirely ops labour. The machine money you pay either way.",
+    "ratioNote": "Same workload, same term: assembling it yourself runs about {{x}}× our price — the gap is almost entirely ops labour. The machine money you pay either way.",
     "conclusionScopeDefault": "The multiple above follows the default point value and moves when you edit the rent. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
     "conclusionScopeCustom": "The multiple above uses the rent you entered. When self-host cash lands under this workload’s published monthly price the sentence comes off — both totals stay on screen.",
     "cta": "Deploy on this workload",

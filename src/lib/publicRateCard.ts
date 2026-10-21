@@ -106,6 +106,48 @@ export function publicSizeRowPrices(modelSizeB: number): PublicTierPrice[] {
   })
 }
 
+/** 落地页价目表的一行 —— 一个「规格区间」。 */
+export interface PublicSizeInterval {
+  /** 区间上界（模型规模十亿参数）—— 页面上这一行的标签（`≤N B`）。 */
+  maxSizeB: number
+  /** 这个区间在表头假设下的四档价。 */
+  prices: PublicTierPrice[]
+}
+
+/** 两组价是否逐档相等（比的是时长窗与分，不是数组下标）。 */
+function sameTierPrices(a: PublicTierPrice[], b: PublicTierPrice[]): boolean {
+  if (a.length !== b.length) return false
+  return a.every((p, i) => {
+    const other = b[i]
+    return other !== undefined && other.tier === p.tier && other.cents === p.cents
+  })
+}
+
+/**
+ * 落地页价目表的行 —— **相邻同价档合并成一个规格区间**。
+ *
+ * 阶梯上有八档模型规模，但公开价按**价类**发布：0.5B / 1B / 3B 落在同一个价类，
+ * 逐档列出会把同一行数字在页面上抄三遍（读者看到的是表格在重复自己）。
+ * 合并后一行一区间，标签取区间上界（`≤3B`）—— 区间内任何规格的公开价都等于
+ * 这一行，所以这一行对区间内每一个规格都成立。
+ *
+ * 合并是**数据驱动**的（比的是这一档自己的四档价），不写死哪几档相等：改价或改
+ * 阶梯都不用动这段代码，价一散开合并自然解开。
+ */
+export function publicSizeIntervals(): PublicSizeInterval[] {
+  const intervals: PublicSizeInterval[] = []
+  for (const sizeB of PUBLIC_SIZE_LADDER) {
+    const prices = publicSizeRowPrices(sizeB)
+    const last = intervals[intervals.length - 1]
+    if (last && sameTierPrices(last.prices, prices)) {
+      last.maxSizeB = sizeB
+    } else {
+      intervals.push({ maxSizeB: sizeB, prices })
+    }
+  }
+  return intervals
+}
+
 /**
  * 公开面能给出的起价 —— 全部发布价类里最短与最长两个窗的最低价（首屏「起」的那两个数）。
  * 取的是**类里的最小值**而不是某个负载点的值：不同类之间价格不是单调的（更贵的一档

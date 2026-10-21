@@ -59,7 +59,18 @@ export const secondaryBtn =
 export const closedCtaBtn =
   'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full bg-enterprise-indigo px-6 text-sm font-medium text-white opacity-60'
 export const closedCtaBtnGhost =
-  'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-text opacity-60'
+  'inline-flex h-11 min-h-[44px] sm:min-h-0 cursor-not-allowed items-center justify-center rounded-full border border-enterprise-border bg-enterprise-surface px-5 text-sm font-medium text-enterprise-muted opacity-60'
+
+// 时长档切换控件（块 04 价目表）—— 一条连起来的轨道，四个等宽段，选中的那一段是
+// 实心 indigo。四个散落的胶囊读起来像四个独立按钮（选哪个？），连成一条轨道才读成
+// 「同一个控件的四个档」。两套段类串形状相同，只有配色不同：选中态只差一个颜色。
+// 触达下限 44px 只在移动端生效（sm 起用 h-9），与 navPill 同一套断点规矩。
+export const tierTrack =
+  'grid w-full grid-cols-4 gap-1 rounded-full border border-enterprise-border bg-enterprise-surface p-1'
+export const tierSegment =
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full px-2 font-mono text-xs tracking-wide text-enterprise-muted transition-colors duration-fast hover:bg-enterprise-raised hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
+export const tierSegmentActive =
+  'inline-flex h-9 min-h-[44px] items-center justify-center rounded-full bg-enterprise-indigo px-2 font-mono text-xs tracking-wide text-enterprise-on-accent transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo focus-visible:ring-offset-1 focus-visible:ring-offset-enterprise-surface motion-reduce:transition-none sm:min-h-0'
 
 // ─── 落地页 chrome 链接类 —— 顶栏导航 / 移动端抽屉 / 页脚四类目标共用的类串真源 ───
 // 原先这些串在 Landing.tsx 里按出现位置各抄一份（顶栏抽了两个 const，登录链接与页脚
