@@ -9,11 +9,21 @@
 // nginx.conf is the prod edge for the console container; vite.config.ts holds
 // the authoritative dev proxy table — they must not drift from each other.
 // Since the API namespace migration the whole CP API lives under /api
-// (backend basePath); /health /ready are root probes. No page path collides
-// with an API prefix anymore, so no Accept-header disambiguation survives.
+// (backend basePath); /health /ready are root probes.
+//
+// The two tables must also agree on HOW they match, not only on WHICH
+// prefixes they cover. nginx anchors the boundary (`^/(api|health|ready)
+// (?:/|$)`), but a bare '/api' key in Vite is a PREFIX match
+// (url.startsWith) — so /api-keys, the console's own page, was proxied to
+// the backend and a hard navigation to it 404'd in dev while prod served the
+// SPA. The suite now locks the key shape and the no-collision rule, so the
+// two tables cannot drift apart again. No Accept-header disambiguation is
+// needed: no page path collides with an API prefix.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ROUTE_MANIFEST } from '@/lib/nav'
+import { PUBLIC_PATHS } from '@/lib/publicLocale'
 
 const NGINX = readFileSync(join(import.meta.dirname, '../nginx.conf'), 'utf8')
 const VITE = readFileSync(join(import.meta.dirname, '../vite.config.ts'), 'utf8')
@@ -23,6 +33,14 @@ const VITE = readFileSync(join(import.meta.dirname, '../vite.config.ts'), 'utf8'
  *  root probes; the module routes (/models, /v1/*, …) all live under it. */
 const REQUIRED_PREFIXES = ['api', 'health', 'ready']
 
+/** Every path the console serves as a page — what a proxy key must not
+ *  swallow. Detail routes (/models/:id) live under these prefixes. */
+const PAGE_PATHS = [
+  ...ROUTE_MANIFEST.map((r) => r.to),
+  ...PUBLIC_PATHS,
+  ...PUBLIC_PATHS.map((p) => `/en${p === '/' ? '' : p}`),
+]
+
 /** The alternation out of `location ~ ^/(a|b|c)(?:/|$)`. */
 function nginxApiPrefixes(): Set<string> {
   const m = NGINX.match(/location\s*~\s*\^\/\(([^)]+)\)\(\?:\/\|\$\)/)
@@ -30,14 +48,38 @@ function nginxApiPrefixes(): Set<string> {
   return new Set(m[1]!.split('|'))
 }
 
-/** Proxy keys from vite.config.ts `server.proxy` — lines like `'/auth':`. */
-function viteProxyPrefixes(): Set<string> {
-  const keys = new Set<string>()
-  for (const m of VITE.matchAll(/^\s*'(\/[a-z0-9-]+)':/gm)) {
-    keys.add(m[1]!.slice(1))
+/** The ONE legal shape for a vite proxy key: nginx's boundary, spelled for
+ *  Vite's regex keys. Vite matches a '^' key with new RegExp(key).test(url)
+ *  against path+query, so the boundary has to allow '?' as well as '/' and
+ *  end-of-string — otherwise `/api?x=1` would miss the API namespace. */
+const ANCHORED_PROXY_KEY = /^\^\/([a-z0-9-]+)\(\?:\[\/\?\]\|\$\)$/
+
+/** Proxy keys from vite.config.ts `server.proxy` — lines like
+ *  `'^/api(?:[/?]|$)':` (or the unanchored `'/api':` this replaced). */
+function viteProxyKeys(): string[] {
+  const keys: string[] = []
+  for (const m of VITE.matchAll(/^\s*'(\^?\/[^']+)':/gm)) {
+    keys.push(m[1]!)
   }
-  if (keys.size === 0) throw new Error('vite.config.ts: no proxy prefixes parsed')
+  if (keys.length === 0) throw new Error('vite.config.ts: no proxy keys parsed')
   return keys
+}
+
+/** The prefix names the vite keys cover — 'api', 'health', 'ready'. */
+function viteProxyPrefixes(): Set<string> {
+  const names = new Set<string>()
+  for (const key of viteProxyKeys()) {
+    const m = key.match(/^\^?\/([a-z0-9-]+)/)
+    if (m) names.add(m[1]!)
+  }
+  return names
+}
+
+/** Vite's own matcher (vite/src/node/.../proxy.ts): a '^' key is a RegExp, a
+ *  string key is url.startsWith — a bare prefix. */
+function viteProxyMatches(key: string, url: string): boolean {
+  if (key.startsWith('^')) return new RegExp(key).test(url)
+  return url.startsWith(key)
 }
 
 /** Brace-matched `location … { … }` blocks (name = the match expression). */
@@ -83,6 +125,34 @@ describe('nginx API proxy table', () => {
     // collides with an API prefix anymore.
     expect(api!.body).not.toContain('text/html')
     expect(api!.body).not.toContain('index.html')
+  })
+})
+
+describe('vite dev-proxy table', () => {
+  it('every proxy key is boundary-anchored, like the nginx location', () => {
+    // A bare '/api' key is url.startsWith in Vite: the console's own
+    // /api-keys page would be proxied to the backend and 404 on a hard
+    // navigation — the drift this table must not have.
+    const bare = viteProxyKeys().filter((key) => !ANCHORED_PROXY_KEY.test(key))
+    expect(
+      bare,
+      `vite.config.ts proxy keys are not boundary-anchored: ${bare.join(', ')} — a bare prefix swallows every page under it`,
+    ).toEqual([])
+  })
+
+  it('covers exactly the same prefixes as nginx', () => {
+    expect([...viteProxyPrefixes()].sort()).toEqual([...nginxApiPrefixes()].sort())
+  })
+
+  it('no console page path is swallowed by a proxy key', () => {
+    // The invariant the nginx table already had by anchoring, and the dev
+    // table did not: a page must reach the SPA, never the backend.
+    const keys = viteProxyKeys()
+    const collisions = PAGE_PATHS.filter((p) => keys.some((k) => viteProxyMatches(k, p)))
+    expect(
+      collisions,
+      `these page paths would be proxied to the backend instead of served the SPA: ${collisions.join(', ')}`,
+    ).toEqual([])
   })
 })
 

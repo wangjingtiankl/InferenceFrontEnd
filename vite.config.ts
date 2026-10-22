@@ -61,9 +61,15 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        '/api': 'http://localhost:3000',
-        '/health': 'http://localhost:3000',
-        '/ready': 'http://localhost:3000',
+        // Anchored like nginx's `location ~ ^/(api|health|ready)(?:/|$)`.
+        // A bare '/api' key is a PREFIX match in Vite (url.startsWith), so
+        // the console's own /api-keys page was proxied to the backend and a
+        // hard navigation to it 404'd. Vite tests these keys against
+        // path+query, so the boundary is '/' , '?' or end-of-string.
+        // src/edge-contract.test.ts locks the shape and the no-collision rule.
+        '^/api(?:[/?]|$)': 'http://localhost:3000',
+        '^/health(?:[/?]|$)': 'http://localhost:3000',
+        '^/ready(?:[/?]|$)': 'http://localhost:3000',
       },
     },
     build: {

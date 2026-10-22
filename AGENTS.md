@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-22
-verified-against: 939a2dff89ec4765c440a3eea8721adeec30f957
+verified-against: aa3c08f74acd9c60e74502f443f05ba1ab042a0a
 agent-audience: context
 ---
 
@@ -127,7 +127,7 @@ The baseline only ratchets up: `--update-baseline` is honoured on the FAIL branc
 - **Config** — `vite.config.ts` (plugins, alias, dev proxy, two HTML entries, the vitest block), `tsconfig.json` + `tsconfig.node.json` (the latter is an unbuilt project reference, so `tsc --noEmit` never covers `mock/` or `vite.config.ts`), `.oxlintrc.json`, `tailwind.config.js`, `postcss.config.js`, `nginx.conf`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.token-baseline.json`, `.githooks/pre-push`.
 - **Docs** — `frontend-contract.md` (console-side wire semantics, error catalog, state machines, flow sequences; the backend copy `F:/InferenceAndTrain/docs/api-contract.md` is normative for the wire), `docs/deploy.md` (runbook, env scope, real-backend gotchas — read before editing `nginx.conf`), `docs/key-files.md` (a **partial** reference index — it deliberately lists the `src/lib/resources/` and `src/pages/` inventories as "enumerate the directory, not this row", so trust the filesystem over the row), `DESIGN.md` (token mirror of `src/index.css`), `GLOSSARY.md` (product vocabulary), `PRODUCT.md`, `README.md`, `mock/README.md`. ADRs live in the backend repo's `docs/adr` (ADR-0052 is the one the reserved/billing/eval/training/public faces above rest on).
 - **Env** — build-time: `VITE_API_BASE`, `VITE_MOCK`, `VITE_AUTH_CLOSED`, `SOURCE_COMMIT` (→ `__BUILD_ID__`); runtime (nginx/compose only): `BACKEND_UPSTREAM`, `CSP_CONNECT_SRC`. `.env` is gitignored; `.env.example` is the source.
-- **Edge contract** — `src/edge-contract.test.ts` locks the nginx ↔ vite-proxy contract: the API location proxies exactly `api|health|ready`, `index.html` and the SPA fallback are `no-cache`, `/assets/` is `public, max-age=31536000, immutable` and `=404`, and `immutable` may appear only under `/assets/`. Change `nginx.conf` and this suite together.
+- **Edge contract** — `src/edge-contract.test.ts` locks the nginx ↔ vite-proxy contract: the API location proxies exactly `api|health|ready`, the dev proxy's keys are **boundary-anchored** (a bare `'/api'` key is a `startsWith` prefix in Vite and would swallow the console's own `/api-keys` page) and no page path is swallowed by one, `index.html` and the SPA fallback are `no-cache`, `/assets/` is `public, max-age=31536000, immutable` and `=404`, and `immutable` may appear only under `/assets/`. Change `nginx.conf`, `vite.config.ts` and this suite together.
 
 ## Runtime/Tooling Preferences
 
