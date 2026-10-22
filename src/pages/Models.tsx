@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
@@ -22,6 +22,7 @@ import { formatCount } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
 import { useTranslation } from 'react-i18next'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { useOpenOn } from '@/lib/use-open-on'
 import { useToast } from '@/components/ui/toast'
 import type { HubImportResult, Model } from '@/types/api'
 
@@ -72,9 +73,9 @@ export function Models() {
   const count = list.data?.total ?? models.length
 
   // 列表为主任务：导入面板默认收起；空列表时自动展开给出明显入口
-  useEffect(() => {
-    if (list.isSuccess && count === 0) setFormOpen(true)
-  }, [list.isSuccess, count])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = list.isSuccess && count === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   if (orgGuard.state !== 'ready') {
     return (

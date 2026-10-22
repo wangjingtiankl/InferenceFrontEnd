@@ -7,6 +7,7 @@ import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { apiKeysKeys, fetchApiKeys, createApiKey } from '@/lib/resources/apiKeys'
 import { getStoredApiKey, setStoredApiKey } from '@/lib/utils'
+import { useOpenOn } from '@/lib/use-open-on'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +45,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   useEffect(() => {
     if (!activeOrgId) return
     const v = getStoredApiKey(activeOrgId)
+    // oxlint-disable-next-line react/set-state-in-effect -- localStorage is an external system; an effect is the documented way to sync it
     setStoredKey(v)
   }, [activeOrgId])
 
@@ -55,12 +57,13 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
   const isNameEmpty = !trimmed
 
   // 空列表自动展开创建面板，给出明显入口（canonical 列表为主区）
-  useEffect(() => {
-    if (list.isSuccess && keys.length === 0) setFormOpen(true)
-  }, [list.isSuccess, keys.length])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = list.isSuccess && keys.length === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   // ?return= 深链在已挂载页面上变化时也要展开（组件随 searchParams 复用）
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (searchParams.get('return')) setFormOpen(true)
   }, [searchParams])
 

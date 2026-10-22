@@ -22,6 +22,7 @@ import { isOrderTerminal } from '@/lib/states'
 import { CONTRACTS_POLL_MS } from '@/lib/constants'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatPrice } from '@/lib/format'
+import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
@@ -175,9 +176,9 @@ export function Contracts() {
   }, [orderStateSig, activeOrgId, qc])
 
   // 空订单列表自动展开创建面板，给出明显入口（canonical 列表为主区）
-  useEffect(() => {
-    if (orders.isSuccess && (orders.data ?? []).length === 0) setFormOpen(true)
-  }, [orders.isSuccess, orders.data])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = orders.isSuccess && (orders.data ?? []).length === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: contractsKeys.all(activeOrgId) })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrg } from '@/stores/org'
@@ -9,6 +9,7 @@ import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { membersKeys, fetchOrgSummary, fetchOrgMembers, addMember, updateMemberRole, removeMember } from '@/lib/resources/members'
 import { formatDateLocale, shortId } from '@/lib/unwrap'
+import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/input'
@@ -65,9 +66,9 @@ export function OrgMembers() {
   const members = (list.data ?? []) as OrgMember[]
 
   // 空成员列表自动展开邀请面板，给出明显入口（canonical 列表为主区）
-  useEffect(() => {
-    if (canManage && list.isSuccess && members.length === 0) setFormOpen(true)
-  }, [canManage, list.isSuccess, members.length])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = canManage && list.isSuccess && members.length === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   const invalidateMembers = () => {
     void qc.invalidateQueries({ queryKey: membersKeys.all(activeOrgId) })

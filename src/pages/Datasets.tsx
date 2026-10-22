@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -24,6 +24,7 @@ import type { Dataset } from '@/types/api'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatCount } from '@/lib/format'
+import { useOpenOn } from '@/lib/use-open-on'
 import { countFileRows } from '@/lib/dataset-rows'
 
 export function Datasets() {
@@ -55,9 +56,9 @@ export function Datasets() {
   const list = useOrgQuery(datasetsKeys.list, (orgId) => fetchDatasets(orgId))
 
   // 列表为主任务：创建表单默认收起；空列表时自动展开给出明显入口
-  useEffect(() => {
-    if (list.isSuccess && (list.data?.datasets.length ?? 0) === 0) setFormOpen(true)
-  }, [list.isSuccess, list.data])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = list.isSuccess && (list.data?.datasets.length ?? 0) === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   const create = useOrgMutation(
     async (orgId) => {

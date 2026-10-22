@@ -9,6 +9,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { motionSafeScrollBehavior } from '@/lib/motion'
+import { useOpenOn } from '@/lib/use-open-on'
 import { PageHeader } from '@/components/PageHeader'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { DEPLOYMENT_POLL_MS } from '@/lib/constants'
@@ -41,12 +42,15 @@ export function Deployments() {
     })
   }
 
-  useEffect(() => {
-    if (dl.list.isSuccess && count === 0) setWizardOpen(true)
-  }, [dl.list.isSuccess, count])
+  // An empty list forces the wizard open. Adjusting the state during render
+  // (React's "reset when a source changes" idiom) opens it in the same commit
+  // instead of paying an extra render pass; the user can still close it.
+  const listEmpty = dl.list.isSuccess && count === 0
+  useOpenOn(listEmpty, () => setWizardOpen(true))
 
   // 同路由深链（如落地页 CTA → ?new=1）：参数变化时确保向导展开
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (searchParams.get('modelId') || searchParams.get('versionId') || searchParams.get('new')) setWizardOpen(true)
   }, [searchParams])
 

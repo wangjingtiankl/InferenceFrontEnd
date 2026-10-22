@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { projectsKeys, fetchProjects, createProject, updateProject } from '@/lib/resources/projects'
 import type { Project } from '@/lib/resources/projects'
 import { formatDateLocale } from '@/lib/unwrap'
+import { useOpenOn } from '@/lib/use-open-on'
 import { useLocale } from '@/stores/locale'
 import { Button } from '@/components/ui/button'
 import { Badge, stateBadge, humanStateLabel } from '@/components/ui/badge'
@@ -62,9 +63,9 @@ export function Projects() {
   const list = useOrgQuery(projectsKeys.list, (orgId) => fetchProjects(orgId))
 
   // 空列表自动展开创建面板（canonical 列表为主区）
-  useEffect(() => {
-    if (list.isSuccess && (list.data ?? []).length === 0) setFormOpen(true)
-  }, [list.isSuccess, list.data])
+  // 空列表自动展开：按 React 的「来源变化时调整状态」写法在渲染期调整，同一次提交即展开（用户仍可手动收起）。
+  const listEmpty = list.isSuccess && (list.data ?? []).length === 0
+  useOpenOn(listEmpty, () => setFormOpen(true))
 
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: projectsKeys.all(activeOrgId) })

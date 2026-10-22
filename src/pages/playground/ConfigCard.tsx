@@ -12,6 +12,7 @@ import { CopyableId } from '@/components/CopyableId'
 import { ListError } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
 import { SK } from '@/lib/storageKeys'
+import { useOpenOn } from '@/lib/use-open-on'
 import type { Deployment } from '@/types/api'
 import type { ApiKeyField } from './useApiKeyField'
 import { ROUTE_PATH, clamp } from './shared'
@@ -107,9 +108,10 @@ export function ConfigCard({
 
   // a failed deployments fetch must be visible on mobile — auto-open the
   // collapsed controls once instead of hiding the only Retry behind them.
-  useEffect(() => {
-    if (deploymentsError) setMobileControlsOpen(true)
-  }, [deploymentsError])
+  // Adjusting the state during render (React's "reset when a source changes"
+  // idiom) opens it in the same commit, once per failure — the user can
+  // still close it while the error is on screen.
+  useOpenOn(!!deploymentsError, () => setMobileControlsOpen(true))
 
   // persist advanced disclosure
   useEffect(() => {
