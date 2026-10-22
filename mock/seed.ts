@@ -3,8 +3,8 @@
 // ready deployment "qwen-test" (warm), plus entities to exercise every state.
 //
 // The demo user ALSO carries a verified phone (+86 13900139000): phone OTP is
-// the only UI login path (email forms are dormant behind ENABLE_EMAIL_*), and
-// user-scoped seeds (notifications inbox) must stay reachable through it.
+// the only UI login path (the email/password forms were removed on 2026-10-22),
+// and user-scoped seeds (notifications inbox) must stay reachable through it.
 // 13800138000 stays UNREGISTERED on purpose — mock/phone.test.ts uses it for
 // the 404 USER_NOT_FOUND path.
 //

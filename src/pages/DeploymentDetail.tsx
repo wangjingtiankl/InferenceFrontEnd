@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { CopyableId } from '@/components/CopyableId'
 import { DetailList } from '@/components/DetailList'
-import { idDisplayProps, formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
 import { formatPrice } from '@/lib/format'
 import { safeHttpUrl } from '@/lib/utils'
@@ -139,7 +139,8 @@ export function DeploymentDetail() {
   if (q.isError) {
     const err = q.error as unknown
     const status = err instanceof ApiError ? err.status : 0
-    const nameProps = idDisplayProps(id ?? '', { len: 12 })
+    const nameText = String(id ?? '')
+    const nameShort = shortId(nameText, 12)
     return (
       <BlueprintShell>
         <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
@@ -161,7 +162,7 @@ export function DeploymentDetail() {
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
             <span className="font-sans text-enterprise-muted">{t('deploymentDetail.requested')}</span>
             <CopyableId id={id} len={12} />
-            <span className="text-enterprise-muted" title={nameProps.title}>{nameProps.short}</span>
+            <span className="text-enterprise-muted" title={nameText}>{nameShort}</span>
           </div>
         </div>
       </BlueprintShell>
@@ -315,7 +316,7 @@ export function DeploymentDetail() {
                     </span>
                   ),
                 },
-                { key: 'createdAt', label: t('deploymentDetail.details.createdAt'), value: formatDateTimeLocale(d.createdAt, locale) },
+                { key: 'createdAt', label: t('deploymentDetail.details.createdAt'), value: formatDateLocale(d.createdAt, locale) },
                 ...((d as ReservedDeployment).billingMode === 'prepaid'
                   ? [
                       {
@@ -327,7 +328,7 @@ export function DeploymentDetail() {
                         key: 'reservedUntil',
                         label: t('deploymentDetail.details.reservedUntil'),
                         value: (d as ReservedDeployment).reservedUntil
-                          ? formatDateTimeLocale((d as ReservedDeployment).reservedUntil as string, locale)
+                          ? formatDateLocale((d as ReservedDeployment).reservedUntil as string, locale)
                           : '—',
                       },
                     ]
@@ -416,7 +417,7 @@ export function DeploymentDetail() {
         </BlueprintGrid>
 
         <div className="border-t border-enterprise-border bg-enterprise-bg p-4">
-          <JsonViewer data={d} title={t('common.rawPayload')} defaultCollapsed variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} className="bg-enterprise-bg" />
+          <JsonViewer data={d} title={t('common.rawPayload')} variant="reference" collapsedLabel={t('deploymentDetail.rawPayloadCollapsed')} className="bg-enterprise-bg" />
         </div>
       </div>
 

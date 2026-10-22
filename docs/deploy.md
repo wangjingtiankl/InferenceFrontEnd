@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-22
-verified-against: e94b916dfb765b2c22d981a1b0a2fe2b229977ce
+verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
 ---
 
 # Deploy & Ops — Togence console
@@ -34,8 +34,10 @@ host is not reachable (§7).
 credentials). `mock/` serves the whole `/api` namespace (+ `/health` `/ready`)
 in-process — every page and flow
 clickable with zero backend (OTP via the mock-only `devCode` field, cold-start
-via the `llama-cold` seed, rate limits via `/429` in the prompt). Demo login
-`test@example.com / Test1234!`, org `acme`, key `sk-demo-0123456789abcdef0123456789abcdef`.
+via the `llama-cold` seed, rate limits via `/429` in the prompt). Console sign-in
+is the phone path: `13900139000` + the `devCode` hint (same account as
+`test@example.com / Test1234!`), org `acme`, key
+`sk-demo-0123456789abcdef0123456789abcdef`.
 Seeds, triggers and fidelity notes: `mock/README.md`.
 
 **Smoke test** (real backend; needs `AUTH_EMAIL_AUTH_ENABLED=true` for the

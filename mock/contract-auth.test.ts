@@ -3,12 +3,20 @@
 // function apiFetch runs), then yield the documented key the matching resource
 // fetcher digs — the shape console pages consume.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, DEMO, ORG, FakeRes, dig } from './testkit'
 import { createMockMiddleware } from './server'
 import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 describe('system & auth', () => {
   it('GET /ready is a bare {status:"ok"} object', async () => {
@@ -37,14 +45,13 @@ describe('system & auth', () => {
   })
 
   it('register → 201 + session cookie + personal org', async () => {
-    const db = makeDb().db
     const { res } = await callAsync(db, 'POST', '/auth/register', {
       body: { email: 'new@example.com', password: 'Password1!', name: 'New User' },
     })
     expect(res.statusCode).toBe(201)
     expect(res.header('set-cookie')).toContain('session=')
-    const cookie = { session: /session=([^;]+)/.exec(res.header('set-cookie') ?? '')?.[1] ?? '' }
-    const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie })
+    const regCookie = { session: /session=([^;]+)/.exec(res.header('set-cookie') ?? '')?.[1] ?? '' }
+    const { res: orgsRes } = await callAsync(db, 'GET', '/orgs', { cookie: regCookie })
     const orgs = dig<{ name: string }[]>(orgsRes.json(), 'orgs')
     expect(orgs.length).toBeGreaterThan(0)
   })
@@ -57,16 +64,12 @@ describe('system & auth', () => {
 
 describe('orgs & api keys', () => {
   it('GET /orgs wraps {orgs} — fetcher digs Org[] with role', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', '/orgs', { cookie })
     const orgs = dig<{ id: string; name: string; role?: string }[]>(res.json(), 'orgs')
     expect(orgs.map((o) => o.name)).toContain('acme')
   })
 
   it('api key list rows carry only keyPrefix (backend wire — the console type reads keyPrefix)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/api-keys?orgId=${ORG}`, { cookie })
     const keys = dig<{ prefix?: string; keyPrefix?: string; lastUsedAt?: string | null; revokedAt?: string | null; name: string }[]>(res.json(), 'keys')
     expect(keys.length).toBeGreaterThan(0)
@@ -79,8 +82,6 @@ describe('orgs & api keys', () => {
   })
 
   it('POST /api-keys answers exactly {key,keyId,keyPrefix} — plaintext sk-… once (ApiKeys.tsx stores data.key)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/api-keys?orgId=${ORG}`, { cookie, body: { name: 'ci-key' } })
     expect(res.statusCode).toBe(201)
     // apiFetch peels {success,data} → the flat object passes through.
@@ -92,8 +93,6 @@ describe('orgs & api keys', () => {
   })
 
   it('org-scoped calls without ?orgId= → 400 core.INVALID_ARGUMENT', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', '/models', { cookie })
     expect(res.statusCode).toBe(400)
     expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
@@ -102,8 +101,6 @@ describe('orgs & api keys', () => {
 
 describe('org isolation', () => {
   it('cross-org reads are invisible (404, same as missing)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     // create a second user+org
     const reg = await callAsync(db, 'POST', '/auth/register', { body: { email: 'other@example.com', password: 'Password1!', name: 'Other' } })
     const otherCookie = { session: /session=([^;]+)/.exec(reg.res.header('set-cookie') ?? '')?.[1] ?? '' }
@@ -143,7 +140,6 @@ describe('session enforcement (mock middleware — dogfood #5)', () => {
   }
 
   it('protected prefixes 401 auth.UNAUTHENTICATED without a session (real-backend parity)', async () => {
-    const db = makeDb().db
     for (const path of [`/api/models?orgId=${ORG}`, `/api/api-keys?orgId=${ORG}`, `/api/deployments?orgId=${ORG}`, `/api/balances?orgId=${ORG}`, '/api/orgs']) {
       const { res } = await mwCall(db, 'GET', path)
       expect(res.statusCode, path).toBe(401)
@@ -152,8 +148,6 @@ describe('session enforcement (mock middleware — dogfood #5)', () => {
   })
 
   it('the demo session passes, and the public carve-outs stay open', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const models = await mwCall(db, 'GET', `/api/models?orgId=${ORG}`, { cookie })
     expect(models.res.statusCode).toBe(200)
     expect(models.passthrough).toBe(false)

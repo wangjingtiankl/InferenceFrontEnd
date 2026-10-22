@@ -5,7 +5,7 @@
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
-import { bodyObject, requireFields, resolveOrg } from '../util'
+import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
 import { inferenceGpuSeconds, meteredUsage, storageCostCny, trainingGpuSeconds, windowFrom } from './meters'
 
 // Mirrors the backend planMap (composition.ts, ADR-0028): checkout resolves the
@@ -208,20 +208,7 @@ export const mlopsBillingRoutes: Route[] = [
       // Credit the pooled prepaid balance (create-on-first-credit, like the
       // reconcile sweep's confirm path), with an idempotent entry keyed on the
       // trade so a retried checkout can't double-credit.
-      let balance = ctx.db.contractBalances.find((x) => x.orgId === org.orgId)
-      if (!balance) {
-        balance = {
-          id: newId('bal'),
-          orgId: org.orgId,
-          balanceCents: 0,
-          remainderMillicents: 0,
-          expiresAt: null,
-          state: 'active',
-          createdAt: now,
-          updatedAt: now,
-        }
-        ctx.db.contractBalances.push(balance)
-      }
+      const balance = ensurePooledBalance(ctx, org.orgId)
       balance.balanceCents += amountCents
       balance.updatedAt = now
       const idempotencyKey = `topup:${outTradeNo}`
@@ -295,11 +282,7 @@ export const mlopsBillingRoutes: Route[] = [
       if (!ctx.db.contractPayments.some((p) => p.orderId === order.id && p.reference === outTradeNo)) {
         ctx.db.contractPayments.push({ id: newId('pay'), orgId: org.orgId, orderId: order.id, amountCents: order.amountCents, reference: outTradeNo, receivedAt: now, createdAt: now })
       }
-      let balance = ctx.db.contractBalances.find((x) => x.orgId === org.orgId)
-      if (!balance) {
-        balance = { id: newId('bal'), orgId: org.orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: now, updatedAt: now }
-        ctx.db.contractBalances.push(balance)
-      }
+      const balance = ensurePooledBalance(ctx, org.orgId)
       if (!ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) {
         ctx.db.contractBalanceEntries.push({ id: newId('ent'), orgId: org.orgId, balanceId: balance.id, direction: 'credit', kind: 'order-payment', amountCents: order.amountCents, meterKey: null, idempotencyKey, createdAt: now })
         balance.balanceCents += order.amountCents

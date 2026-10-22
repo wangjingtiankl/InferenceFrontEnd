@@ -169,7 +169,6 @@ export function ConfigCard({
           </div>
           <IconButton
             type="button"
-            variant="ghost"
             size="sm"
             onClick={() => setMobileControlsOpen((v) => !v)}
             aria-expanded={mobileControlsOpen}
@@ -323,7 +322,6 @@ export function ConfigCard({
                   />
                   <IconButton
                     type="button"
-                    variant="ghost"
                     size="icon"
                     onClick={() => setShowKey((v) => !v)}
                     aria-label={showKey ? t('playground.hideApiKey') : t('playground.showApiKey')}

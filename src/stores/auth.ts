@@ -8,8 +8,6 @@ type AuthState = {
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
-  login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, name?: string) => Promise<void>
   sendPhoneCode: (phone: string) => Promise<PhoneCodeResult>
   loginWithPhone: (phone: string, code: string) => Promise<void>
   registerWithPhone: (phone: string, code: string, name?: string) => Promise<void>
@@ -52,49 +50,6 @@ export const useAuth = create<AuthState>((set, get) => ({
       if (msg) set({ error: msg, loading: false, user: null })
       else set({ user: null, loading: false, error: null })
     }
-  },
-
-  login: async (email, password) => {
-    set({ error: null })
-    // /auth/login answers { user } and sets the HttpOnly cookie
-    const user = await fetchUser('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    })
-    // New session established — wipe any previous tenant's residue before
-    // hydrating (covers account switch without an explicit logout).
-    teardownSession()
-    if (user) {
-      set({ user })
-      return
-    }
-    // Fallback: hydrate via /auth/me
-    set({ user: await fetchUser('/auth/me') })
-  },
-
-  register: async (email, password, name) => {
-    set({ error: null })
-    const regUser = await fetchUser('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, name }),
-    })
-    teardownSession()
-    if (regUser) {
-      set({ user: regUser })
-      return
-    }
-    // Fallback: try login then me
-    try {
-      const user = await fetchUser('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      })
-      if (user) {
-        set({ user })
-        return
-      }
-    } catch {}
-    set({ user: await fetchUser('/auth/me') })
   },
 
   sendPhoneCode: async (phone) => {

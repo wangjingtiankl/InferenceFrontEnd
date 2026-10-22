@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { formatCount, formatPrice } from '@/lib/format'
-import { formatDateLocale, formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -43,7 +43,7 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       {
         id: 'billedAt',
         header: t('billing.lines.cols.billedAt'),
-        cell: (l) => <span className="whitespace-nowrap font-mono">{formatDateTimeLocale(l.billedAt, locale)}</span>,
+        cell: (l) => <span className="whitespace-nowrap font-mono">{formatDateLocale(l.billedAt, locale)}</span>,
       },
       {
         id: 'kind',

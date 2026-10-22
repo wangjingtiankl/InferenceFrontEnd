@@ -106,20 +106,15 @@ export function parseRetryAfter(res: Response): number | null {
 }
 
 /**
- * Auth paths whose 401 is a flow answer (bad code, wrong password, expired
- * session probe) rather than a stale cookie — they never trigger the
- * reactive /auth/refresh replay. Phone-OTP paths stay exempt because a
- * replayed login would burn a second verify attempt on the same OTP.
+ * Auth paths whose 401 is a flow answer (bad code, expired session probe)
+ * rather than a stale cookie — they never trigger the reactive
+ * /auth/refresh replay. Phone-OTP paths stay exempt because a replayed
+ * login would burn a second verify attempt on the same OTP.
  */
 const REACTIVE_REFRESH_EXEMPT = new Set([
-  '/auth/login',
-  '/auth/register',
   '/auth/refresh',
   '/auth/logout',
   '/auth/me',
-  '/auth/forgot-password',
-  '/auth/reset-password',
-  '/auth/resend-verification',
   '/auth/phone/send-code',
   '/auth/phone/verify',
   '/auth/phone/register',

@@ -16,7 +16,7 @@ export function KeysTab({ keysData }: { keysData: ApiKey[] | undefined }) {
             {t('playground.rawData', { defaultValue: '原始数据' })}
           </summary>
           <div className="border-t border-enterprise-border p-3">
-            <JsonViewer data={keysData} title={t('playground.tabs.keys', { defaultValue: '密钥' })} defaultCollapsed variant="reference" />
+            <JsonViewer data={keysData} title={t('playground.tabs.keys', { defaultValue: '密钥' })} variant="reference" />
           </div>
         </details>
       ) : null}

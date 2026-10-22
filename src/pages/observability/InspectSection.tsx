@@ -8,7 +8,7 @@ import { Input, Label, Select } from '@/components/ui/input'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { JsonViewer } from '@/components/JsonViewer'
 import { DetailList } from '@/components/DetailList'
-import { shortIdMiddle, formatDateTimeLocale } from '@/lib/unwrap'
+import { shortIdMiddle, formatDateLocale } from '@/lib/unwrap'
 import { formatCount } from '@/lib/format'
 import { formatDeclaredSpec, readDeclaredSpec } from '@/lib/declaredSpec'
 import { CopyableId } from '@/components/CopyableId'
@@ -123,7 +123,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
           <Badge variant="outline">{t(`observability.health.${d.health}`, { defaultValue: d.health })}</Badge>
           <span className="font-medium tabular-nums text-enterprise-text">{d.name}</span>
           <CopyableId id={d.deploymentId} len={8} monoClassName="tabular-nums" />
-          <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateTimeLocale(d.updatedAt, locale)}</span>
+          <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateLocale(d.updatedAt, locale)}</span>
         </div>
         <DetailList
           items={[
@@ -134,13 +134,13 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
             // a machine — so the inspect view shows the declared spec (when the
             // row has one) instead of card type, parallelism and idle timeout.
             { key: 'declaredSpec', label: <span className="font-sans">{t('observability.fields.declaredSpec')}</span>, value: declaredSpec ? <span className="font-mono tabular-nums">{formatDeclaredSpec(declaredSpec)}</span> : '—' },
-            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateTimeLocale(d.createdAt, locale) },
+            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateLocale(d.createdAt, locale) },
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
-            <JsonViewer data={deployment.data} defaultCollapsed={true} maxHeight="320px" />
+            <JsonViewer data={deployment.data} />
           </div>
         </TerminalCardDark>
       </div>
@@ -183,7 +183,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
         <div className="flex flex-wrap items-center gap-2 border border-enterprise-border bg-enterprise-surface px-3 py-2 font-mono text-xs tabular-nums">
           <Badge variant={stateBadge(j.state, 'training')} title={jobState.hint ? `${jobState.label} · ${jobState.hint}` : j.state}>{jobState.label}</Badge>
           <CopyableId id={j.jobId} len={8} monoClassName="tabular-nums" />
-          <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateTimeLocale(j.updatedAt, locale)}</span>
+          <span className="ml-auto font-mono tabular-nums text-enterprise-muted">{formatDateLocale(j.updatedAt, locale)}</span>
         </div>
         <DetailList
           items={[
@@ -192,13 +192,13 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
             { key: 'outputVersionId', label: <span className="font-sans">{t('observability.fields.outputVersionId')}</span>, value: j.outputVersionId ? <CopyableId id={j.outputVersionId} len={12} /> : '—' },
             { key: 'elapsed', label: <span className="font-sans">{t('observability.fields.elapsed')}</span>, value: `${formatCount(Math.round(j.progress.elapsedSeconds), locale)}s` },
             { key: 'error', label: <span className="font-sans">{t('observability.fields.error')}</span>, value: j.error ?? '—' },
-            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateTimeLocale(j.createdAt, locale) },
+            { key: 'createdAt', label: <span className="font-sans">{t('observability.fields.createdAt')}</span>, value: formatDateLocale(j.createdAt, locale) },
           ]}
         />
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
-            <JsonViewer data={training.data} defaultCollapsed={true} maxHeight="320px" />
+            <JsonViewer data={training.data} />
           </div>
         </TerminalCardDark>
       </div>

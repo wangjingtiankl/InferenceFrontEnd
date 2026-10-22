@@ -16,6 +16,16 @@ export { DEMO }
 export const dig = <T>(body: unknown, key: string): T =>
   (peelEnvelope<Record<string, unknown>>(body))[key] as T
 
+/** The error code of a failed mock answer — the SaasKit error envelope is
+ *  `{success:false, error:{code,message}}`, read with a runtime check. */
+export function errorCode(res: FakeRes): string {
+  const body = res.json()
+  if (typeof body !== 'object' || body === null || !('error' in body)) return ''
+  const error = body.error
+  if (typeof error !== 'object' || error === null || !('code' in error)) return ''
+  return typeof error.code === 'string' ? error.code : ''
+}
+
 export class FakeRes {
   statusCode = 200
   headers: Record<string, string> = {}

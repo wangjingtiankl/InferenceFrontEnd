@@ -37,7 +37,7 @@ export function StatusPills({
         >
           {/* 纯信息卡 — 唤醒期中止在控制行的「停止」、重试在回答面板的 pills 里，
               这里再放一对按钮会在手机上叠出三份同效控件 */}
-          <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.coldStartWarming')}>
+          <AnnouncementPill variant="warning" aria-label={t('playground.coldStartWarming')}>
             {t('playground.coldStartWarming')}
             {' — '}
             {coldStartRemaining !== null && coldStartRemaining > 0
@@ -64,7 +64,7 @@ export function StatusPills({
             err?.includes('TOKEN_RATE_LIMITED') ||
             err?.includes('RATE_LIMIT')) && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <AnnouncementPill variant="danger" size="sm" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
+              <AnnouncementPill variant="danger" aria-label={t('playground.aria.rateLimitedRetryAfter')}>
                 429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED
               </AnnouncementPill>
               <Button size="sm" variant="outline" onClick={onRun} type="button" className="bg-enterprise-surface focus-visible:ring-enterprise-indigo">
@@ -85,7 +85,7 @@ export function StatusPills({
             errStatus === 503 ||
             err?.toLowerCase().includes('cold_start')) && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <AnnouncementPill variant="warning" size="sm" aria-label={t('playground.aria.coldStart')}>
+              <AnnouncementPill variant="warning" aria-label={t('playground.aria.coldStart')}>
                 {t('playground.coldStartRetry', { sec: retryAfter !== null ? retryAfter : 5 })}
               </AnnouncementPill>
               <Link to={`/deployments/${encodeURIComponent(deployment.trim())}`} className="inline-flex">

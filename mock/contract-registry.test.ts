@@ -2,15 +2,22 @@
 // mock response must survive the frontend's own standard envelope peel, then
 // yield the documented key the matching resource fetcher digs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
 import type { VersionFileList } from '../src/lib/resources/artifacts'
+import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 describe('model registry & gpu', () => {
   it('GET /models wraps {models,total} — total is the org count, not the page size', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/models?orgId=${ORG}`, { cookie })
     const page = peelEnvelope<{ models: { id: string; orgId: string; name: string; lifecycleState: string }[]; total: number }>(res.json())
     expect(page.models.length).toBeGreaterThan(0)
@@ -26,9 +33,6 @@ describe('model registry & gpu', () => {
   })
 
   it('datasets/jobs/runs/deployments carry the same {…,total} — total honors filters, not limit', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     const datasets = await callAsync(db, 'GET', `/datasets?orgId=${ORG}&limit=1`, { cookie })
     const dPage = peelEnvelope<{ datasets: unknown[]; total: number }>(datasets.res.json())
     expect(dPage.datasets.length).toBe(1)
@@ -58,8 +62,6 @@ describe('model registry & gpu', () => {
   })
 
   it('GET /gpu/catalog publishes the catalog with no price fields (the platform surface)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/gpu/catalog?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // The envelope peel leaves {catalog} — the route's own shape.
@@ -87,8 +89,6 @@ describe('model registry & gpu', () => {
 
 describe('upload flow', () => {
   it('init-upload → same-origin uploadUrl → complete dedups by sha256', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const sha = 'a'.repeat(64)
     const init = await callAsync(db, 'POST', `/artifacts/blobs/init-upload?orgId=${ORG}`, {
       cookie,
@@ -129,8 +129,6 @@ describe('upload flow', () => {
   })
 
   it('multipart init → sign-parts → list-parts → complete → abort lifecycle', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const sha = 'b'.repeat(64)
 
     const init = await callAsync(db, 'POST', `/artifacts/blobs/multipart/init?orgId=${ORG}`, {
@@ -204,8 +202,6 @@ describe('upload flow', () => {
   })
 
   it('created versions are born available with detectionResult (synchronous detection)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const created = await callAsync(db, 'POST', `/models/mdl_qwentest000000000000000/versions?orgId=${ORG}`, {
       cookie,
       body: { orgId: ORG, manifestUri: 'models/x/9/manifest.json', tag: 'v9' },
@@ -218,8 +214,6 @@ describe('upload flow', () => {
   })
 
   it('console adapter body creates the version: fine_tune + parentVersionId, inherited detection (ADR-0045)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const sha = 'c'.repeat(64)
     // The console uploads first (PUT + complete registers the blob)…
     db.blobs.set(sha, { sha256: sha, orgId: ORG, sizeBytes: 4096, refcount: 1, createdAt: new Date().toISOString() })
@@ -273,8 +267,6 @@ describe('upload flow', () => {
 
 describe('hub import (ADR-0026)', () => {
   it('POST /hub-import/models creates model+version(source=hub, stagedAt=null); envelope-peel keeps the multi-part payload', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
       body: { source: 'https://modelscope.cn/models/Qwen/Qwen3.8-0.6B-Instruct' },
@@ -302,8 +294,6 @@ describe('hub import (ADR-0026)', () => {
   }, 10_000)
 
   it('repoId-only source is accepted (name override wins); a non-repo source is 400 HUB_INVALID_SOURCE', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const okImport = await callAsync(db, 'POST', `/hub-import/models?orgId=${ORG}`, {
       cookie,
       body: { source: 'Qwen/Qwen3.8-0.6B-Instruct', name: 'hub-q' },
@@ -319,9 +309,6 @@ describe('hub import (ADR-0026)', () => {
   }, 10_000)
 
   it('an unstaged hub base trains without a pin (gh #198 — the node pulls weights from the live upstream)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     const t = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
       body: { baseModelId: 'mdl_hubqwen00000000000000', baseVersionId: 'ver_hubv2unpinned000000', datasetId: 'ds_sftdemo000000000000000', method: 'lora' },
@@ -337,8 +324,6 @@ describe('hub import (ADR-0026)', () => {
 // 与 mock 服务端的 manifest 派生一致」，不是复刻后端 —— 后端契约在 openapi.yaml 的 /files 段。
 describe('manifest retrieval (gh #198)', () => {
   it('a pinned version lists its blobs with a readable filename and a same-origin GET url', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const body = peelEnvelope<VersionFileList>(res.json())
@@ -354,8 +339,6 @@ describe('manifest retrieval (gh #198)', () => {
   })
 
   it('the listed files and the manifest endpoint agree on what a version holds', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const files = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000/files?orgId=${ORG}`, { cookie })
     const manifest = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_hubv1pinned00000000?orgId=${ORG}`, { cookie })
     const listed = peelEnvelope<VersionFileList>(files.res.json()).files.map((f) => f.sha256).sort()
@@ -364,8 +347,6 @@ describe('manifest retrieval (gh #198)', () => {
   })
 
   it('no manifest for the version → 404 MANIFEST_NOT_FOUND', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/artifacts/manifests/mdl_hubqwen00000000000000/ver_does_not_exist/files?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(404)
     expect((res.json() as { error: { code: string } }).error.code).toBe('artifact-storage.MANIFEST_NOT_FOUND')

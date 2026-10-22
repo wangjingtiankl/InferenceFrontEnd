@@ -46,12 +46,12 @@ export type ExplainedError = {
   debugCode?: string
 }
 
-export type ExplainOptions = {
-  /** Per-site fallback copy (formatApiError contract — each site passes its own literal). */
-  fallback?: string
-  t?: TranslateFn
-  scope?: ErrorScope
-}
+/** Per-site fallback copy (formatApiError contract — each site passes its own literal). */
+export type ExplainOptions =
+  /** Scoped copy needs a translator — the locales own the wording. */
+  | { scope: ErrorScope; t: TranslateFn; fallback?: string }
+  /** No scope → no copy table; the message is the caller's own rendering. */
+  | { scope?: undefined; t?: TranslateFn; fallback?: string }
 
 // ── raw fields ──────────────────────────────────────────────────────────────
 // Read before any formatting/translation touches them. Typed errors carry the
@@ -196,7 +196,7 @@ function classifyFields(code: string, status: number | null, message: string): {
 }
 
 // ── message rules (family-scoped copy; existing locale keys only) ───────────
-type Copy = { key: string; en: string; opts?: Record<string, unknown>; field?: FieldHint }
+type Copy = { key: string; opts?: Record<string, unknown>; field?: FieldHint }
 
 type MessageRule = {
   codes?: readonly string[]
@@ -218,13 +218,9 @@ function rateLimitedCopy(f: RawFields): Copy {
   const retry = f.retryAfter
   if (typeof retry === 'number' && retry > 0) {
     const s = Math.ceil(retry)
-    return {
-      key: 'auth.errors.rateLimitedRetry',
-      en: `Too many attempts. Try again in ${s} second${s === 1 ? '' : 's'}.`,
-      opts: { s, plural: s === 1 ? '' : 's' },
-    }
+    return { key: 'auth.errors.rateLimitedRetry', opts: { s, plural: s === 1 ? '' : 's' } }
   }
-  return { key: 'auth.errors.rateLimited', en: 'Too many attempts. Please wait a moment and try again.' }
+  return { key: 'auth.errors.rateLimited' }
 }
 
 // Auth rows: phone-OTP codes first (an
@@ -232,61 +228,61 @@ function rateLimitedCopy(f: RawFields): Copy {
 // code/phone, not email+password), then the generic status branches.
 const AUTH_RULES: readonly MessageRule[] = [
   { codes: ['OTP_RATE_LIMITED', 'OTP_ATTEMPTS_EXCEEDED'], copy: rateLimitedCopy },
-  { codes: ['INVALID_OTP', 'OTP_EXPIRED'], copy: { key: 'auth.errors.invalidCode', en: 'The code is incorrect or expired. Request a new one.' } },
-  { codes: ['USER_NOT_FOUND'], copy: { key: 'auth.errors.phoneNotRegistered', en: 'No account for this phone. Please sign up first.', field: 'phone' } },
-  { codes: ['PHONE_TAKEN'], copy: { key: 'auth.errors.phoneTaken', en: 'This phone is already registered. Try signing in.', field: 'phone' } },
-  { codes: ['INVALID_PHONE'], copy: { key: 'auth.errors.invalidPhone', en: 'Enter a valid phone number.', field: 'phone' } },
-  { codes: ['SMS_PROVIDER_ERROR', 'SMS_NOT_CONFIGURED'], copy: { key: 'auth.errors.smsUnavailable', en: 'SMS delivery is unavailable right now. Please try again later.' } },
+  { codes: ['INVALID_OTP', 'OTP_EXPIRED'], copy: { key: 'auth.errors.invalidCode' } },
+  { codes: ['USER_NOT_FOUND'], copy: { key: 'auth.errors.phoneNotRegistered', field: 'phone' } },
+  { codes: ['PHONE_TAKEN'], copy: { key: 'auth.errors.phoneTaken', field: 'phone' } },
+  { codes: ['INVALID_PHONE'], copy: { key: 'auth.errors.invalidPhone', field: 'phone' } },
+  { codes: ['SMS_PROVIDER_ERROR', 'SMS_NOT_CONFIGURED'], copy: { key: 'auth.errors.smsUnavailable' } },
   { codes: ['RATE_LIMITED', 'TOO_MANY'], orStatus: [429], copy: rateLimitedCopy },
   {
     codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'],
     orStatus: [401],
-    copy: { key: 'auth.errors.invalidCredentials', en: 'Email or password is incorrect. Try again or create an account.' },
+    copy: { key: 'auth.errors.invalidCredentials' },
   },
   {
     codes: ['ALREADY_EXISTS', 'CONFLICT'],
     orStatus: [409],
-    copy: { key: 'auth.errors.alreadyExists', en: 'An account with that email already exists. Try signing in instead.', field: 'email' },
+    copy: { key: 'auth.errors.alreadyExists', field: 'email' },
   },
-  { codes: ['INVALID_ARGUMENT', 'VALIDATION'], orStatus: [400], copy: { key: 'auth.errors.checkEmailPassword', en: 'Please check your email and password and try again.' } },
-  { orStatus: [422], copy: { key: 'auth.errors.checkDetails', en: 'Please check your details and try again.' } },
-  { statusAtLeast: 500, copy: { key: 'auth.errors.serverError', en: 'Something went wrong on our side. Please try again in a moment.' } },
+  { codes: ['INVALID_ARGUMENT', 'VALIDATION'], orStatus: [400], copy: { key: 'auth.errors.checkEmailPassword' } },
+  { orStatus: [422], copy: { key: 'auth.errors.checkDetails' } },
+  { statusAtLeast: 500, copy: { key: 'auth.errors.serverError' } },
 ]
 
 const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
   auth: AUTH_RULES,
   members: [
-    { codes: ['ALREADY_MEMBER'], copy: { key: 'members.errors.alreadyMember', en: 'This user is already a member of the organization.' } },
-    { codes: ['LAST_OWNER'], copy: { key: 'members.errors.lastOwner', en: 'The last owner cannot be demoted or removed.' } },
-    { codes: ['USER_NOT_FOUND'], copy: { key: 'members.errors.userNotFound', en: 'No such user.' } },
-    { codes: ['NOT_A_MEMBER'], copy: { key: 'members.errors.notAMember', en: 'This user is not a member of the organization.' } },
+    { codes: ['ALREADY_MEMBER'], copy: { key: 'members.errors.alreadyMember' } },
+    { codes: ['LAST_OWNER'], copy: { key: 'members.errors.lastOwner' } },
+    { codes: ['USER_NOT_FOUND'], copy: { key: 'members.errors.userNotFound' } },
+    { codes: ['NOT_A_MEMBER'], copy: { key: 'members.errors.notAMember' } },
   ],
   contracts: [
-    { codes: ['ORDER_INVALID_STATE'], copy: { key: 'contracts.errors.invalidState', en: 'The order is not in a state that allows this action.' } },
-    { codes: ['PAYMENT_OVERPAYS_ORDER'], copy: { key: 'contracts.errors.overpays', en: 'Receipts may not exceed the contracted amount.' } },
-    { codes: ['ORDER_NOT_FOUND'], copy: { key: 'contracts.errors.orderNotFound', en: 'Order not found.' } },
+    { codes: ['ORDER_INVALID_STATE'], copy: { key: 'contracts.errors.invalidState' } },
+    { codes: ['PAYMENT_OVERPAYS_ORDER'], copy: { key: 'contracts.errors.overpays' } },
+    { codes: ['ORDER_NOT_FOUND'], copy: { key: 'contracts.errors.orderNotFound' } },
   ],
   invoices: [
-    { codes: ['TRADE_NOT_FOUND'], copy: { key: 'invoices.errors.tradeNotFound', en: 'No such trade in this organization.' } },
-    { codes: ['TRADE_NOT_CONFIRMED'], copy: { key: 'invoices.errors.tradeNotConfirmed', en: 'The trade is not settled yet.' } },
+    { codes: ['TRADE_NOT_FOUND'], copy: { key: 'invoices.errors.tradeNotFound' } },
+    { codes: ['TRADE_NOT_CONFIRMED'], copy: { key: 'invoices.errors.tradeNotConfirmed' } },
     // real wire leaf is INVOICE_ALREADY_REQUESTED (invoicing.*); ALREADY_REQUESTED kept as the short form
-    { codes: ['INVOICE_ALREADY_REQUESTED', 'ALREADY_REQUESTED'], copy: { key: 'invoices.errors.alreadyRequested', en: 'An invoice was already requested for this trade.' } },
+    { codes: ['INVOICE_ALREADY_REQUESTED', 'ALREADY_REQUESTED'], copy: { key: 'invoices.errors.alreadyRequested' } },
   ],
   deployments: [
     // ADR-0041: metered creates are operator-roster-gated; the console hides
     // the option via GET /deployments/metered-eligibility, so this copy only
     // surfaces for stale sessions (roster changed mid-flight) — no retry.
-    { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly', en: 'This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.' } },
+    { codes: ['OPERATOR_ONLY'], copy: { key: 'deployments.error.operatorOnly' } },
     // ADR-0045: weights live on ModelScope — a deleted/unreachable upstream
     // repo is terminal and user-fixable (fix the repo or re-import), so the
     // copy names the remediation instead of a retry.
-    { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable', en: 'The model link is no longer reachable — fix the repo on ModelScope or re-import it.' } },
+    { codes: ['UPSTREAM_MODEL_UNREACHABLE'], copy: { key: 'deployments.error.upstreamUnreachable' } },
     // ADR-0052 #56: a renewal re-reads the basis on the endpoint's OWN slice,
     // and a slice with no current measurement has no figure to renew a
     // promise on. The refusal is not a fault and not a retry — the endpoint
     // keeps serving until its window ends, and the alternatives that ARE
     // sellable ride the refusal body.
-    { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement', en: 'This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.' } },
+    { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
   ],
 }
 
@@ -296,18 +292,13 @@ function ruleMatches(rule: MessageRule, f: RawFields): boolean {
   return rule.statusAtLeast !== undefined && f.status !== null && f.status >= rule.statusAtLeast
 }
 
-// translate with English fallback — i18next returns the key itself when missing.
-function tr(t: TranslateFn | undefined, key: string, fallbackEn: string, opts?: Record<string, unknown>): string {
-  if (t) {
-    const v = t(key, opts)
-    if (v && v !== key) return v
-  }
-  if (opts && fallbackEn.includes('{{')) {
-    let out = fallbackEn
-    for (const [k, val] of Object.entries(opts)) out = out.replaceAll(`{{${k}}}`, String(val))
-    return out
-  }
-  return fallbackEn
+// translate — the locales are the only place the wording lives. i18next
+// returns the key itself when a key is missing, so a missing key (or no
+// translator at all) degrades to the caller's own fallback copy.
+function tr(t: TranslateFn | undefined, key: string, fallback: string, opts?: Record<string, unknown>): string {
+  if (!t) return fallback
+  const v = t(key, opts)
+  return v && v !== key ? v : fallback
 }
 
 // Browser fetch failures are codeless — matched structurally (TypeError:
@@ -345,7 +336,7 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
       const copy = typeof rule.copy === 'function' ? rule.copy(f) : rule.copy
       return withDebug({
         ...base,
-        message: tr(t, copy.key, copy.en, copy.opts),
+        message: tr(t, copy.key, fallback, copy.opts),
         ...(copy.field ? { field: copy.field } : {}),
       })
     }
@@ -353,7 +344,7 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
       if (isNetworkError(e)) {
         return {
           ...base,
-          message: tr(t, 'auth.errors.networkError', 'Cannot reach the console. Check your connection and try again.'),
+          message: tr(t, 'auth.errors.networkError', fallback),
           debugCode: e.message,
         }
       }
@@ -366,7 +357,7 @@ export function explainError(e: unknown, opts: ExplainOptions = {}): ExplainedEr
     const rule = SCOPE_RULES[scope].find((r) => ruleMatches(r, f))
     if (rule) {
       const copy = typeof rule.copy === 'function' ? rule.copy(f) : rule.copy
-      return { ...base, message: tr(t, copy.key, copy.en, copy.opts), ...(copy.field ? { field: copy.field } : {}) }
+      return { ...base, message: tr(t, copy.key, fallback, copy.opts), ...(copy.field ? { field: copy.field } : {}) }
     }
   }
   // A malformed wire code (non-string, normalized away in rawFields) leaves

@@ -27,11 +27,7 @@ export function formatCnyWhole(cny: number, opts?: { locale?: Locale }): string 
 
 export function formatCount(n: number, locale: Locale = 'zh'): string {
   if (!Number.isFinite(n)) return '—'
-  try {
-    return n.toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN')
-  } catch {
-    return n.toLocaleString('en-US')
-  }
+  return n.toLocaleString(locale === 'en' ? 'en-US' : 'zh-CN')
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const

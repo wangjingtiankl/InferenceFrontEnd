@@ -31,7 +31,6 @@ type EmptyStateProps = {
   secondaryAction?: React.ReactNode
   onClearFilters?: () => void
   className?: string
-  hint?: string
 }
 
 function Illustration({ kind }: { kind: EmptyStateIllustrationKind }) {
@@ -90,7 +89,6 @@ export function EmptyState({
   secondaryAction,
   onClearFilters,
   className,
-  hint,
 }: EmptyStateProps) {
   const { t } = useTranslation()
   const resolvedClearLabel = t('common.clearFilters', { defaultValue: 'Clear filters' })
@@ -111,7 +109,6 @@ export function EmptyState({
 
       <div className="space-y-1.5">
         {title ? <h3 className="text-sm font-semibold leading-none tracking-tight text-enterprise-text text-balance">{title}</h3> : null}
-        {hint ? <p className="mx-auto max-w-[60ch] text-sm leading-5 text-enterprise-subtle text-balance">{hint}</p> : null}
         {description ? (
           <p className="mx-auto max-w-[60ch] text-sm leading-relaxed text-enterprise-muted text-balance">{description}</p>
         ) : null}

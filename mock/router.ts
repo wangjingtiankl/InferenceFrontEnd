@@ -158,19 +158,10 @@ export class SseWriter {
     this.res.write(`data: ${data}\n\n`)
   }
 
-  namedEvent(event: string, data: string): void {
-    if (!this.isOpen) return
-    this.res.write(`event: ${event}\ndata: ${data}\n\n`)
-  }
-
   done(): void {
     if (!this.isOpen) return
     this.res.write('data: [DONE]\n\n')
     this.res.end()
-  }
-
-  close(): void {
-    if (!this.res.writableEnded) this.res.end()
   }
 }
 

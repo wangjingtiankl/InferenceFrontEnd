@@ -26,5 +26,5 @@ node scripts/check-modal.mjs      # Landing 视频弹层冒烟测试（自起 :5
 
 - 依赖（remotion/playwright/ffmpeg-static）只在本目录的 `package.json` / `pnpm-lock.yaml`；`demo/pnpm-workspace.yaml` 的 `packages: ['.']` + `allowBuilds` 让它脱离主应用 workspace 并放行 ffmpeg 下载脚本。**不要把任何 remotion 包引入主应用**（内嵌 Player 会触发 Automators 授权）。
 - `mock/` 只读：录屏脚本只调用它的 HTTP 接口，不改行为。
-- 登录说明：UI 的邮箱表单休眠（`Login.tsx` `ENABLE_EMAIL_LOGIN=false`，手机 OTP 无法进种子 org），录屏脚本停在 /login 画面后用仍存活的 `POST /auth/login` 注入 test@example.com 会话再进控制台。
+- 登录说明：控制台现在只有手机验证码登录（邮箱/密码表单已于 2026-10-22 删除；种子账号带已验证手机号 `13900139000`，手机 OTP 能进种子 org）。录屏脚本不敲验证码：停在 /login 画面后用 mock 仍存活的 `POST /auth/login` 注入 test@example.com 会话再进控制台。
 - Playground 终端固定深底浅字（浅色主题下的对比度问题已修）——录屏仍钉 `colorScheme: 'dark'` 保持全片深色观感一致。

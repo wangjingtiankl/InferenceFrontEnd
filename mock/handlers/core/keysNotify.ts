@@ -161,21 +161,15 @@ export const coreKeyNotifyRoutes: Route[] = [
 // Org resolution for framework surfaces: ?orgId= query wins, body.orgId accepted.
 function resolveOrgRef(ctx: Ctx): string | null {
   const fromQuery = ctx.query.get('orgId')
-  if (fromQuery) {
-    if (!ctx.db.orgs.some((o) => o.id === fromQuery)) {
-      fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${fromQuery} not found`)
-      return null
-    }
-    return fromQuery
-  }
   const fromBody = bodyObject(ctx).orgId
-  if (typeof fromBody === 'string' && fromBody) {
-    if (!ctx.db.orgs.some((o) => o.id === fromBody)) {
-      fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${fromBody} not found`)
-      return null
-    }
-    return fromBody
+  const orgId = fromQuery || (typeof fromBody === 'string' ? fromBody : '')
+  if (!orgId) {
+    fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
+    return null
   }
-  fail(ctx, 400, 'core.INVALID_ARGUMENT', 'Missing ?orgId= — every org-scoped route requires it', { param: 'orgId' })
-  return null
+  if (!ctx.db.orgs.some((o) => o.id === orgId)) {
+    fail(ctx, 404, 'org.ORG_NOT_FOUND', `Org ${orgId} not found`)
+    return null
+  }
+  return orgId
 }

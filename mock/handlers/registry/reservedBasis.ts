@@ -15,6 +15,7 @@ import type {
   ModelVersionRow,
   ReservedDurationRow,
 } from '../../rows'
+import { ensurePooledBalance } from '../util'
 
 /** The ladders the platform prices — powers of two, and the platform sells
  *  the NEXT rung up: a declared 100 tok/s is sold as the 128 rung. */
@@ -167,11 +168,7 @@ export function debitReservedEndpoint(
 ): void {
   if (ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) return
   const nowIso = isoNow(ctx.db.now)
-  let balance = ctx.db.contractBalances.find((x) => x.orgId === orgId)
-  if (!balance) {
-    balance = { id: newId('bal'), orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: nowIso, updatedAt: nowIso }
-    ctx.db.contractBalances.push(balance)
-  }
+  const balance = ensurePooledBalance(ctx, orgId)
   ctx.db.contractBalanceEntries.push({
     id: newId('ent'),
     orgId,

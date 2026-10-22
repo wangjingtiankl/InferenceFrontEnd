@@ -10,7 +10,7 @@
 import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow } from '../../rows'
-import { bodyObject, notFoundInOrg, requireFields, resolveOrg } from '../util'
+import { bodyObject, ensurePooledBalance, notFoundInOrg, requireFields, resolveOrg } from '../util'
 
 /** Materialize this project's settlement-ledger debits once per source row
  *  (idempotency key = `proj-usage:<meter>:<refId>`) so the usage rollup reads
@@ -23,12 +23,7 @@ function mintProjectDebits(ctx: Ctx, orgId: string, projectId: string): void {
     if (amount <= 0) return
     const idempotencyKey = `proj-usage:${meterKey}:${refId}`
     if (ctx.db.contractBalanceEntries.some((e) => e.idempotencyKey === idempotencyKey)) return
-    let balance = ctx.db.contractBalances.find((b) => b.orgId === orgId)
-    if (!balance) {
-      const now = isoNow(ctx.db.now)
-      balance = { id: newId('bal'), orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: now, updatedAt: now }
-      ctx.db.contractBalances.push(balance)
-    }
+    const balance = ensurePooledBalance(ctx, orgId)
     const entry: ContractBalanceEntryRow = {
       id: newId('ent'),
       orgId,

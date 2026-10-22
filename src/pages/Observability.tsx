@@ -169,7 +169,7 @@ export function Observability() {
         <TerminalCardDark className="p-0 overflow-hidden">
           <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
           <div className="p-2">
-            <JsonViewer data={usage.data} defaultCollapsed={true} maxHeight="320px" />
+            <JsonViewer data={usage.data} />
           </div>
         </TerminalCardDark>
       </div>

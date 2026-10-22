@@ -3,17 +3,23 @@
 // standard envelope peel, then yield the documented key the matching resource
 // fetcher digs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG } from './testkit'
+import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 describe('acquisition — deposit-gated referral (ADR-0042)', () => {
   const INVITER = 'f47ac10b-58cc-4372-a567-0e02b2c3d479' // seeded phantom org
 
   it('POST /acquisition/referral-bind binds once, then answers existing — a refusal is never a 5xx', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     const first = await callAsync(db, 'POST', `/acquisition/referral-bind?orgId=${ORG}`, {
       cookie,
       body: { code: INVITER, channel: 'referral', source: 'togence-blog' },
@@ -44,9 +50,6 @@ describe('acquisition — deposit-gated referral (ADR-0042)', () => {
   })
 
   it('refusals are 200 decisions: self-referral and unknown inviter write nothing', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     // The demo org id is not a uuid, so seed a uuid-shaped org id by pushing
     // a row then pointing the org's own code at itself via a fresh binding
     // target: simplest self-referral is code === the ?orgId= itself — but
@@ -80,8 +83,6 @@ describe('acquisition — deposit-gated referral (ADR-0042)', () => {
   })
 
   it('POST /acquisition/referral-bind without ?orgId= is a 400 core.INVALID_ARGUMENT', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', '/acquisition/referral-bind', { cookie, body: { code: INVITER } })
     expect(res.statusCode).toBe(400)
     expect((res.json() as { error: { code: string } }).error.code).toBe('core.INVALID_ARGUMENT')
@@ -94,8 +95,6 @@ describe('notifications inbox (hub §8.3)', () => {
     peelEnvelope<{ inbox: InboxItem[]; nextCursor: string | null; unreadTotal: number }>(body)
 
   it('GET /notifications/inbox peels to {inbox, nextCursor, unreadTotal} — newest first, the action riding data.actionUrl', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const page = inbox(res.json())
@@ -111,9 +110,6 @@ describe('notifications inbox (hub §8.3)', () => {
   })
 
   it('status= filters the page; cursor walks the remainder', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     const unread = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}&status=unread`, { cookie })
     const unreadPage = inbox(unread.res.json())
     expect(unreadPage.inbox.length).toBe(2)
@@ -137,9 +133,6 @@ describe('notifications inbox (hub §8.3)', () => {
   })
 
   it('POST /notifications/inbox/:id/read is idempotent; a foreign id is a 404', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
-
     const mark = await callAsync(db, 'POST', `/notifications/inbox/ntf_poolreminder0000000/read?orgId=${ORG}`, { cookie })
     expect(mark.res.statusCode).toBe(200)
     expect(peelEnvelope<{ read: boolean }>(mark.res.json())).toEqual({ read: true })
@@ -159,10 +152,8 @@ describe('notifications inbox (hub §8.3)', () => {
   })
 
   it('no session → 401; no orgId → 400 (the caller never names a recipient)', async () => {
-    const db = makeDb().db
     const anon = await callAsync(db, 'GET', `/notifications/inbox?orgId=${ORG}`)
     expect(anon.res.statusCode).toBe(401)
-    const cookie = await demoCookie(db)
     const noOrg = await callAsync(db, 'GET', '/notifications/inbox', { cookie })
     expect(noOrg.res.statusCode).toBe(400)
   })

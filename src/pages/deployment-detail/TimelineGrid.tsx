@@ -2,7 +2,7 @@ import { formatApiError } from '@/lib/api'
 import { BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListError } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { useTranslation } from 'react-i18next'
 import type { UseQueryResult } from '@tanstack/react-query'
@@ -68,7 +68,7 @@ export function TimelineGrid({ timelineQ }: { timelineQ: UseQueryResult<Deployme
                       const label = t(`deploymentDetail.timeline.kinds.${suffix}`, { defaultValue: ev.kind })
                       return (
                         <li key={`${ev.kind}:${ev.at}:${idx}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-enterprise-border py-2 last:border-0">
-                          <span className="shrink-0 font-mono text-xs text-enterprise-muted">{formatDateTimeLocale(ev.at, locale)}</span>
+                          <span className="shrink-0 font-mono text-xs text-enterprise-muted">{formatDateLocale(ev.at, locale)}</span>
                           <span className="font-mono text-xs font-medium text-enterprise-text">{label}</span>
                           {ev.code ? <span className="font-mono text-xs text-enterprise-muted">[{ev.code}]</span> : null}
                           {ev.cause ? <span className="min-w-0 flex-1 break-all font-mono text-xs text-enterprise-muted">{ev.cause}</span> : null}

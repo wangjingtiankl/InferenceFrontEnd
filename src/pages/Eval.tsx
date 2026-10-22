@@ -5,7 +5,7 @@ import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery } from '@/lib/queries'
 import { evalsKeys, fetchEvalRuns } from '@/lib/resources/evals'
-import { shortId, formatDateTimeLocale } from '@/lib/unwrap'
+import { shortId, formatDateLocale } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -152,7 +152,7 @@ export function Eval() {
                     </span>
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-enterprise-muted">
-                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateTimeLocale(r.createdAt, locale)}</span>
+                    <span>{t('eval.list.candidate')}</span> <CopyableId id={r.candidateVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.base')}</span> <CopyableId id={r.baseVersionId} /> <span aria-hidden="true">·</span> <span>{t('eval.list.dataset')}</span> <CopyableId id={r.datasetId} /> <span aria-hidden="true">·</span> <span className="font-mono">{formatDateLocale(r.createdAt, locale)}</span>
                   </span>
                 </NumberedRow>
               )

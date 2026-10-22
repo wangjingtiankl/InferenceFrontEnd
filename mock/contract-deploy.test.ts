@@ -2,24 +2,21 @@
 // mock response must survive the frontend's own standard envelope peel, then
 // yield the documented key the matching resource fetcher digs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig, type FakeRes } from './testkit'
+import { callAsync, makeDb, demoCookie, ORG, dig, errorCode } from './testkit'
+import type { Db } from './rows'
 
-/** The error code of a failed mock answer — the SaasKit error envelope is
- *  `{success:false, error:{code,message}}`, read with a runtime check. */
-function errorCode(res: FakeRes): string {
-  const body = res.json()
-  if (typeof body !== 'object' || body === null || !('error' in body)) return ''
-  const error = body.error
-  if (typeof error !== 'object' || error === null || !('code' in error)) return ''
-  return typeof error.code === 'string' ? error.code : ''
-}
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 describe('serverless (ADR-0041)', () => {
   it('POST /sizing/serverless-estimate answers {estimate} with the four-field view', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/sizing/serverless-estimate?orgId=${ORG}`, {
       cookie,
       body: { detection: { family: 'qwen', parameterCount: 8, confidence: 'high' }, slo: { ttftSensitive: true, concurrency: 1 } },
@@ -34,8 +31,6 @@ describe('serverless (ADR-0041)', () => {
   })
 
   it('POST /deployments/serverless creates a pollable metered row; unknown version → 200 pending/needs_attention; a *soldout* model → pending/queuing', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const created = await callAsync(db, 'POST', `/deployments/serverless?orgId=${ORG}`, {
       cookie,
       body: { modelId: 'mdl_qwentest000000000000000', versionId: 'ver_qwenv10000000000000000', name: 'sl-wizard' },
@@ -82,8 +77,6 @@ describe('serverless (ADR-0041)', () => {
   })
 
   it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:false} — the tenant view the wizard hides metered on (ADR-0041)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // Bare boolean wrapper — no keyed dig; fetchMeteredEligibility reads the field directly.
@@ -94,8 +87,6 @@ describe('serverless (ADR-0041)', () => {
 
 describe('deployment timeline', () => {
   it('GET /deployments/:id/timeline peels to {state, events[]} with deployments.deployment.* kinds', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/deployments/dep_qwentest0000000000000/timeline?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // apiFetch peels {success,data:{state,…,events}} → the whole bare object
@@ -110,8 +101,6 @@ describe('deployment timeline', () => {
   })
 
   it('failed-demo timeline carries the failure block + a .failed event cause', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/deployments/dep_faileddemo00000000000/timeline?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const tl = peelEnvelope<{ state: string; failure?: { code?: string; cause?: string; logTail?: string }; events: { kind: string; cause?: string }[] }>(res.json())
@@ -121,8 +110,6 @@ describe('deployment timeline', () => {
   })
 
   it('unknown deployment → 404 deployment-lifecycle.DEPLOYMENT_NOT_FOUND', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/deployments/dep_nosuch00000000000000/timeline?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(404)
     expect(errorCode(res)).toBe('deployment-lifecycle.DEPLOYMENT_NOT_FOUND')

@@ -22,14 +22,6 @@ export function shortIdMiddle(value: unknown, head = 4, tail = 4): string {
   return `${s.slice(0, head)}…${s.slice(-tail)}`
 }
 
-// Helper returning props for the ID convention: short + full + title + copy.
-// Usage: <span title={p.full}>{p.short}</span> + copy button
-export function idDisplayProps(id: unknown, opts?: { len?: number; middle?: boolean }): { short: string; full: string; title: string } {
-  const full = String(id ?? '')
-  const short = opts?.middle ? shortIdMiddle(full, 4, 4) : shortId(full, opts?.len ?? 8)
-  return { short: full ? short : '—', full, title: full }
-}
-
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -78,19 +70,6 @@ export function formatDateLocale(value: unknown, locale: Locale): string {
     }).format(d)
   } catch {
     return d.toISOString().slice(0, 16).replace('T', ' ')
-  }
-}
-
-export function formatDateTimeLocale(value: unknown, locale: Locale): string {
-  const d = parseDateValue(value)
-  if (d === null) return value == null || value === '' ? '—' : String(value)
-  try {
-    return new Intl.DateTimeFormat(localeTag(locale), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(d)
-  } catch {
-    return d.toISOString().slice(0, 19).replace('T', ' ')
   }
 }
 

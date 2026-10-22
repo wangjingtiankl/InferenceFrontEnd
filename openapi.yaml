@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: |
     Product API for InferenceAndTrain (SaasKit + product modules; see docs/module-manifest.json for the current set).
-    Single source of truth for frontend. Generated from declarative routes in src/modules/*/module.ts + Zod schemas in service.ts.
+    Single source of truth for frontend. Hand-maintained, NOT generated — edit it in the same change as the route and Zod schema it documents. test/openapi-completeness.test.ts guards path+method completeness only; request/response shapes are not machine-checked.
     Framework modules (@saaskit/module-auth etc.) are summarized; product modules are exhaustive.
     See docs/api-contract.md for auth/org/error/state-machine semantics.
   contact:

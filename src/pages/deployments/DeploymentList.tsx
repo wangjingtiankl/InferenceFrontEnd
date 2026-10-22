@@ -10,7 +10,7 @@ import { formatApiError } from '@/lib/api'
 import { isDeploymentPollable } from '@/lib/states'
 import { formatDeclaredSpec, isLegacyPackage, isPackageRow, readDeclaredSpec } from '@/lib/declaredSpec'
 import { formatCount } from '@/lib/format'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
@@ -165,7 +165,7 @@ export function DeploymentList({ dl, onOpenWizard }: { dl: DeploymentsList; onOp
                       按量行没有包期，也不再有空闲超时（#47：行里不再有机器事实）。 */}
                   {dr.billingMode === 'prepaid' && typeof dr.reservedUntil === 'string' ? (
                     <span className="font-sans">
-                      {t('deployments.list.reservedWindow', { date: formatDateTimeLocale(dr.reservedUntil, locale) })}
+                      {t('deployments.list.reservedWindow', { date: formatDateLocale(dr.reservedUntil, locale) })}
                     </span>
                   ) : null}
                   {dr.endpointUrl ? (

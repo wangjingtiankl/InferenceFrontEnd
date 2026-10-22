@@ -2,16 +2,23 @@
 // response must survive the frontend's own standard envelope peel, then yield
 // the documented key the matching resource fetcher digs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
 import { allRoutes } from './server'
 import { matchRoute } from './router'
+import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 describe('billing & observability', () => {
   it('billing usage returns the aggregate MeteredUsage object (GPU-seconds)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/inference/usage?orgId=${ORG}&startDate=2020-01-01T00:00:00Z&endDate=2030-01-01T00:00:00Z`, { cookie })
     expect(res.statusCode).toBe(200)
     // `usage` is an OBJECT — the envelope peel keeps the wrapper for the
@@ -27,8 +34,6 @@ describe('billing & observability', () => {
   // decision 5) — routed, but no longer a pricing surface. The console no
   // longer consumes them; these stay as wire-shape coverage of the mock mirror.
   it('GET /billing/subscription keeps the {subscription:null} shape detectable after peeling (demo seed has no subscription)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/subscription?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // {subscription:null} survives the envelope peel intact — a valid state,
@@ -39,8 +44,6 @@ describe('billing & observability', () => {
   })
 
   it('POST /billing/checkout answers 201 and peels to the flat {sessionId,url,customerId} session', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
       cookie,
       body: {
@@ -61,8 +64,6 @@ describe('billing & observability', () => {
   })
 
   it('POST /billing/checkout rejects a retired/unknown priceId with 400 billing.INVALID_PRICE', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
       cookie,
       body: {
@@ -77,16 +78,12 @@ describe('billing & observability', () => {
   })
 
   it('POST /billing/cancel peels to {canceled:true}; the backend takes no body', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     expect(peelEnvelope<{ canceled: boolean }>(res.json()).canceled).toBe(true)
   })
 
   it('POST /billing/topup answers 201 {checkout} with a same-origin url; the mock settles instantly (balance credited, bounds enforced)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const before = dig<{ balance: { balanceCents: number } | null }>(
       (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),
       'balance',
@@ -122,8 +119,6 @@ describe('billing & observability', () => {
   })
 
   it('GET /training/limits carries only the single concurrency ceiling (no plan tier, no entitlement flags)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/training/limits?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // Dashboard's usage meter reads limits.concurrency.{limit,running} verbatim.
@@ -134,8 +129,6 @@ describe('billing & observability', () => {
   })
 
   it('observability usage returns the three-domain breakdown + advancedAccess gate', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/usage?orgId=${ORG}`, { cookie })
     const data = peelEnvelope<{
       usage: { inference: { value: number; unit: string }; training: { value: number; unit: string }; storage: { value: number; unit: string } }
@@ -148,8 +141,6 @@ describe('billing & observability', () => {
   })
 
   it('observability deployment status wraps {deployment:{…,name}}; the fetcher digs the bare status object', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/observability/deployments/dep_qwentest0000000000000?orgId=${ORG}`, { cookie })
     // apiFetch peels {success,data:{deployment}} → observability digs .deployment
     const dep = dig<{ deploymentId: string; name: string; state: string; health: string; gpuCount: number }>(res.json(), 'deployment')
@@ -161,8 +152,6 @@ describe('billing & observability', () => {
 
 describe('inference billing lines', () => {
   it('GET /billing/inference/lines peels to the whole page object {lines,nextCursor,…}', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // apiFetch peels {success,data:{lines,nextCursor,…}} → the whole page object
@@ -187,8 +176,6 @@ describe('inference billing lines', () => {
   })
 
   it('keyset walk: cursor + echoed snapshotTime pages through without overlap', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const first = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&limit=50`, { cookie })
     const p1 = peelEnvelope<{ lines: { id: string }[]; nextCursor: string | null; snapshotTime: string }>(first.res.json())
     expect(p1.lines.length).toBe(50)
@@ -206,8 +193,6 @@ describe('inference billing lines', () => {
   })
 
   it('kind + deploymentId filters narrow the feed', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&kind=occupancy_cycle`, { cookie })
     const page = peelEnvelope<{ lines: { kind: string; cycleId: string | null }[] }>(res.json())
     expect(page.lines.length).toBeGreaterThan(0)
@@ -220,8 +205,6 @@ describe('inference billing lines', () => {
   })
 
   it('bad kind → 400; window bounds apply on billedAt', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const bad = await callAsync(db, 'GET', `/billing/inference/lines?orgId=${ORG}&kind=bogus`, { cookie })
     expect(bad.res.statusCode).toBe(400)
 
@@ -238,8 +221,6 @@ describe('inference billing lines', () => {
 
 describe('eval run charges', () => {
   it('GET /billing/eval/charges wraps {charges} — the money and nothing else (#58/#61/#62)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/eval/charges?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // apiFetch peels {success,data:{charges:[…]}} → billing digs .charges.
@@ -277,8 +258,6 @@ describe('eval run charges', () => {
   })
 
   it('a failed run whose legs never drew settles nothing', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     // a failure that burned nothing leaves no money behind — the face stays silent
     const failed = db.evalRuns.find((r) => r.id === 'evr_faileddemo00000000000')!
     failed.chargedCny = null
@@ -296,8 +275,6 @@ describe('invoice requests', () => {
   const INVOICED = '2026090922001485701414003'
 
   it('GET /billing/invoice-requests wraps {invoices} — fetcher digs the ledger array (seeded requested row renders)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/billing/invoice-requests?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const invoices = dig<{ outTradeNo: string; status: string; amountCents: number | null; invoiceNumber: string | null }[]>(res.json(), 'invoices')
@@ -311,8 +288,6 @@ describe('invoice requests', () => {
   })
 
   it('POST peels ok({invoice}) to the bare ledger row (status requested, amount null until issued)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, {
       cookie,
       body: { outTradeNo: CONFIRMED, titleType: 'personal', title: 'Test User' },
@@ -326,8 +301,6 @@ describe('invoice requests', () => {
   })
 
   it('POST error paths mirror invoicing.* codes: 404 unknown trade, 400 unsettled, 409 duplicate, 400 company-without-taxId', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const post = async (body: Record<string, unknown>) => {
       const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, { cookie, body })
       return { status: res.statusCode, code: (res.json() as { error?: { code?: string } }).error?.code ?? '' }
@@ -345,8 +318,6 @@ describe('contract settlement (ADR-0030)', () => {
   const TERMS_PAST_DUE = 'ord_termspastdue000000'
 
   it('GET /orders wraps {orders}; fetcher digs the array — overdue is computed (40d-old terms order flags)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/orders?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const orders = dig<{ id: string; state: string; overdue: boolean }[]>(res.json(), 'orders')
@@ -357,8 +328,6 @@ describe('contract settlement (ADR-0030)', () => {
   })
 
   it('POST /orders requires no plan — the backend order schema carries neither plan nor reservationId', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/orders?orgId=${ORG}`, {
       cookie,
       body: { amountCents: 5_000_000, titleType: 'personal', title: '李四' },
@@ -371,8 +340,6 @@ describe('contract settlement (ADR-0030)', () => {
   })
 
   it('GET /balances wraps {balance} — fetcher digs the pooled row; {entries} digs to the ledger (credit+debit)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     const bal = dig<{ id: string; balanceCents: number; overdue: boolean }>(res.json(), 'balance')
@@ -404,8 +371,6 @@ describe('contract settlement (ADR-0030)', () => {
   })
 
   it('cancel confirmed → cancelled; cancelling a terminal order 409s', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/cancel?orgId=${ORG}`, { cookie })
     expect(dig<{ state: string }>(res.json(), 'order').state).toBe('cancelled')
     const { res: again } = await callAsync(db, 'POST', `/orders/${TERMS_CONFIRMED}/cancel?orgId=${ORG}`, { cookie })

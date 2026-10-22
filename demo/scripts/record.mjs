@@ -12,11 +12,11 @@
 //    [{ id, title:{zh,en}, startMs, endMs, focusSelector?, focusRect? }]) and
 //    demo/out/meta.json (recording environment + raw video path)
 //
-// Login note: the UI's email/password form is dormant (Login.tsx
-// ENABLE_EMAIL_LOGIN=false, phone-OTP only, which cannot reach the seeded acme
-// org). The recording therefore shows /login, authenticates the seeded demo
-// account test@example.com via the still-live POST /auth/login mock route from
-// inside the page, then continues in the console.
+// Login note: the console's only sign-in surface is phone OTP (the
+// email/password forms were removed on 2026-10-22), and the seeded demo
+// account does answer it — but the recording does not type a code. It shows
+// /login, then authenticates test@example.com via the mock's still-live
+// POST /auth/login route from inside the page, and continues in the console.
 //
 // The script idles 1s after context creation before navigating, so video time
 // maps 1:1 to (Date.now() - t0): footage frame f == t0 + f/fps seconds.
@@ -227,7 +227,8 @@ async function main() {
       await page.goto(`${BASE_URL}/login`)
       await page.waitForSelector('#phone', { timeout: 30_000 })
       await sleep(1200) // let the viewer read the login surface
-      // Seed demo session via the (UI-dormant but live) email login route, then continue.
+      // Seed demo session via the mock's live email login route (no longer a
+      // console UI surface), then continue.
       const ok = await page.evaluate(async (creds) => {
         const res = await fetch('/auth/login', {
           method: 'POST',

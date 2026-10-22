@@ -5,7 +5,7 @@ import { useLocale } from '@/stores/locale'
 import { useOrgQuery } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
 import { formatCount, formatPrice } from '@/lib/format'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { fetchEvalCharges, billingKeys } from '@/lib/resources/billing'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
 import { ListSkeleton, ListError } from '@/components/ui/list-row'
@@ -31,7 +31,7 @@ export function EvalChargesCard() {
       {
         id: 'createdAt',
         header: t('billing.evalCharges.cols.settledAt'),
-        cell: (c) => <span className="whitespace-nowrap font-mono">{formatDateTimeLocale(c.createdAt, locale)}</span>,
+        cell: (c) => <span className="whitespace-nowrap font-mono">{formatDateLocale(c.createdAt, locale)}</span>,
       },
       {
         id: 'runId',

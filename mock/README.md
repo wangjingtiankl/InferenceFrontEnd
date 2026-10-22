@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-22
-verified-against: 465e5dc87cb802c5193c3403f70417e89ebc626b
+verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
 agent-audience: context
 ---
 
@@ -22,7 +22,7 @@ Also settable per-invocation: `VITE_MOCK=true pnpm dev`. When active the dev ser
 
 | What | Value |
 |---|---|
-| Login (UI path) | 手机号 `13900139000` + SMS OTP — the mock has no SMS channel, so `send-code` answers `devCode` and `PhoneAuthForm` displays it. This is the **same account** as `test@example.com` / `Test1234!` (owner), so every user-scoped seed (notifications inbox, …) is reachable. The email forms are dormant (`ENABLE_EMAIL_LOGIN/REGISTER = false`) but the credentials still work over the API. `13800138000` stays deliberately UNREGISTERED — `mock/phone.test.ts` uses it for the 404 `USER_NOT_FOUND` path. |
+| Login (UI path) | 手机号 `13900139000` + SMS OTP — the mock has no SMS channel, so `send-code` answers `devCode` and `PhoneAuthForm` displays it. This is the **same account** as `test@example.com` / `Test1234!` (owner), so every user-scoped seed (notifications inbox, …) is reachable. The console has no email form (the email/password path was removed on 2026-10-22) but the mock still serves `POST /auth/login` + `POST /auth/register` — the credentials work over the API, and `mock/testkit.ts`'s `demoCookie` uses them. `13800138000` stays deliberately UNREGISTERED — `mock/phone.test.ts` uses it for the 404 `USER_NOT_FOUND` path. |
 | Org | `acme` (`org_acme000000000000000000`) |
 | API key (plaintext) | `sk-demo-0123456789abcdef0123456789abcdef` |
 | Alice (second member) | `alice@example.com` / `Test1234!` (member — gives `/members` a non-owner row; no session until signed in) |

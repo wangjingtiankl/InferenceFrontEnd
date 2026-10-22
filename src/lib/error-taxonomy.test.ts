@@ -36,10 +36,6 @@ describe('error taxonomy — auth family', () => {
     expect(x.retryAfter).toBe(5.4)
     expect(x.message).toBe('«auth.errors.rateLimitedRetry»')
     expect(x.debugCode).toBe('auth.OTP_RATE_LIMITED: OTP resend too frequent')
-    // English fallback interpolates the ceiled seconds
-    expect(explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5.4), { scope: 'auth', fallback: 'fb' }).message).toBe(
-      'Too many attempts. Try again in 6 seconds.',
-    )
   })
 
   it('auth.INVALID_OTP → validation copy; auth.USER_NOT_FOUND → not-found + phone field', () => {
@@ -62,6 +58,21 @@ describe('error taxonomy — auth family', () => {
   it('unmapped codes keep the status copy rows and the fallback tail', () => {
     expect(explainError(api('auth.MYSTERY', 422), { scope: 'auth', fallback: 'fb', t }).message).toBe('«auth.errors.checkDetails»')
     expect(explainError(api('auth.MYSTERY', 418), { scope: 'auth', fallback: 'fb', t }).message).toBe('fb')
+  })
+
+  it('the retry seconds reach the locale, and a missing key degrades to the site fallback', () => {
+    const seen: Record<string, unknown>[] = []
+    const spy = (key: string, opts?: Record<string, unknown>) => {
+      seen.push(opts ?? {})
+      return `«${key}»`
+    }
+    explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5.4), { scope: 'auth', fallback: 'fb', t: spy })
+    expect(seen[0]).toEqual({ s: 6, plural: 's' })
+    // i18next returns the key itself for a missing key — the taxonomy must not
+    // show it, and it must not fall back to a second English table either
+    const missing = (key: string) => key
+    expect(explainError(api('auth.INVALID_OTP', 401), { scope: 'auth', fallback: 'fb', t: missing }).message).toBe('fb')
+    expect(explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t: missing }).message).toBe('fb')
   })
 
   it('codeless network failures are matched structurally, with debug details', () => {
@@ -129,9 +140,6 @@ describe('error taxonomy — deployments family', () => {
     expect(x.message).toBe('«deployments.error.operatorOnly»')
     // the option is hidden for non-operators, so the 403 only reaches a stale
     // session — no retry semantics, just the guidance copy
-    expect(explainError(api('deployment-lifecycle.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb' }).message).toBe(
-      'This purchase option is platform-operations only. Use a prepaid dedicated (reserved) endpoint instead.',
-    )
     // a foreign namespace cannot borrow it; unmapped deployment codes keep
     // formatApiError rendering
     expect(explainError(api('other.OPERATOR_ONLY', 403), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.OPERATOR_ONLY: boom')
@@ -145,9 +153,6 @@ describe('error taxonomy — deployments family', () => {
     // user-fixable, so the copy names the remediation, never a retry.
     const x = explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.upstreamUnreachable»')
-    expect(explainError(api('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE', 502), { scope: 'deployments', fallback: 'fb' }).message).toBe(
-      'The model link is no longer reachable — fix the repo on ModelScope or re-import it.',
-    )
     // the timeline predicate matches the same leaf contract — full code, bare
     // leaf, case-insensitive — and nothing else
     expect(isUpstreamUnreachableCode('deployment-lifecycle.UPSTREAM_MODEL_UNREACHABLE')).toBe(true)
@@ -164,9 +169,6 @@ describe('error taxonomy — deployments family', () => {
     // offers no retry.
     const x = explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t })
     expect(x.message).toBe('«deployments.error.noMeasurement»')
-    expect(explainError(api('deployment-lifecycle.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb' }).message).toBe(
-      'This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.',
-    )
     // a foreign namespace cannot borrow it
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
@@ -295,6 +297,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'invoices.errors.alreadyRequested',
     'deployments.error.operatorOnly',
     'deployments.error.upstreamUnreachable',
+    'deployments.error.noMeasurement',
   ]
 
   it('every mapped key resolves in both locales', () => {

@@ -7,7 +7,6 @@ export type TerminalCardProps = React.HTMLAttributes<HTMLDivElement> & {
   subtitle?: string
   headerAction?: React.ReactNode
   loading?: boolean
-  disabled?: boolean
   padded?: boolean
 }
 
@@ -23,14 +22,11 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
       headerAction,
       children,
       loading = false,
-      disabled = false,
       padded = true,
       ...props
     },
     ref,
   ) => {
-    const isDisabled = disabled || loading
-
     return (
       <div
         ref={ref}
@@ -39,12 +35,12 @@ export const TerminalCard = React.forwardRef<HTMLDivElement, TerminalCardProps>(
           'transition-colors duration-fast motion-reduce:transition-none',
           'hover:border-enterprise-border-strong',
           'focus-within:ring-2 focus-within:ring-enterprise-indigo focus-within:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
-          isDisabled ? 'pointer-events-none opacity-50' : null,
+          loading ? 'pointer-events-none opacity-50' : null,
           loading ? 'cursor-wait' : null,
           className,
         )}
         aria-busy={loading || undefined}
-        aria-disabled={isDisabled || undefined}
+        aria-disabled={loading || undefined}
         {...props}
       >
         {(title || subtitle || headerAction) && (

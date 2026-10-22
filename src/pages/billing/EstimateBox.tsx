@@ -184,7 +184,7 @@ export function EstimateBox() {
             <TerminalCardDark className="p-0 overflow-hidden">
               <div className="border-b border-enterprise-border px-3 py-2 text-sm text-white/70">{t('billing.estimate.rawEstimateTitle')}</div>
               <div className="p-2">
-                <JsonViewer data={result} defaultCollapsed={true} maxHeight="320px" />
+                <JsonViewer data={result} />
               </div>
             </TerminalCardDark>
           </div>

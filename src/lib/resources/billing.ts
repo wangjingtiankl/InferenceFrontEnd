@@ -107,6 +107,8 @@ export async function fetchTrainingEstimate(
  *  Amount bounds enforced server-side (¥10..¥50,000). */
 export type CheckoutSession = components['schemas']['CheckoutSession']
 
+type ContractBalance = components['schemas']['ContractBalance']
+
 /** Peeled shape of GET /balances — {balance: null} until the first top-up lands.
  *  `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
  *  ledger from the paid balance, always drawn first, expiring if unused — so it
@@ -115,13 +117,7 @@ export type CheckoutSession = components['schemas']['CheckoutSession']
  *  concepts (ADR-0036: balance is the spending cap) and are NOT peeled — no
  *  UI may be built on them (frontend-contract §8.1).
  *  The wire carries no grant expiry date — the UI must not invent one. */
-export interface WalletBalance {
-  id: string
-  orgId: string
-  balanceCents: number
-  remainderMillicents: number
-  state: 'active' | 'expired' | 'breakage'
-}
+export type WalletBalance = Pick<ContractBalance, 'id' | 'orgId' | 'balanceCents' | 'remainderMillicents' | 'state'>
 
 export async function fetchWalletBalance(
   orgId: string,

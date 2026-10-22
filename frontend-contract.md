@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-21
-verified-against: 9c98503977ed45349bac4e11a13d1ddfd4597e5f
+last-verified: 2026-10-22
+verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
 agent-audience: contract
 paths-scope: backend
 ---
@@ -32,22 +32,21 @@ npm i @saaskit/client   # framework typed client
 ### 2.1 Control plane (everything except `POST /v1/*`) — HttpOnly cookie
 
 ```
-POST /auth/register {email,password,name} → 201
-POST /auth/login    {email,password}      → 200 Set-Cookie: session=…; HttpOnly; SameSite=Lax
 GET  /auth/me                             → {user} or 401 auth.UNAUTHENTICATED
 POST /auth/logout                         → clears cookie
 POST /auth/refresh                        → 200 {user} + rotated Set-Cookie; 401 when no valid session
-POST /auth/phone/*                        → see §2.3 (phone OTP — the primary login surface)
+POST /auth/phone/*                        → see §2.3 (phone OTP — the console's only sign-in surface)
 ```
 
+* **The console signs in with phone OTP only.** The backend still serves `POST /auth/login {email,password}` and `POST /auth/register {email,password,name}` (the mock implements them; `docs/deploy.md`'s smoke test mints a session with them), but no console code path reaches them: `src/pages/Login.tsx` / `src/pages/Register.tsx` render `PhoneAuthForm` and nothing else, and `src/stores/auth.ts` exposes no email-credential method.
 * Frontend sends **nothing** — browser sends cookie automatically when `credentials: "include"` + same-origin. Vite dev proxy (frontend repo `vite.config.ts` proxies `/api` + `/health` + `/ready` to `:3000`) makes `fetch("/api/models?orgId=…", {credentials:"include"})` just work. No `Authorization` header, no token storage, no CORS in dev.
 * `401 auth.UNAUTHENTICATED` = no/invalid cookie (expired). Redirect to login.
-* **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/login|register|refresh|logout|me|session`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
+* **Reactive session renewal:** `apiFetch` (`src/lib/api.ts`) answers a 401 on a guarded resource with ONE single-flight `POST /auth/refresh`, then replays the original request with the rotated cookie. Refresh failure rethrows the original 401 — `Protected`'s redirect to `/login` stays the single owner of the unauthenticated transition. Auth-flow and session-probe paths are exempt (`/auth/refresh|logout|me`, `/auth/phone/*`): a phone-OTP 401 is a flow answer (e.g. wrong code), not a stale cookie, and a replayed verify would burn a second attempt on the same OTP. FormData bodies cannot replay (stream consumed) and surface the 401 directly.
 
 ```ts
 // console pattern — src/lib/api.ts apiFetch wraps this (and prefixes /api)
-// login (session cookie set by response; browser stores it)
-await fetch("/api/auth/login", { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body: JSON.stringify({email,password}) })
+// sign-in (session cookie set by response; browser stores it)
+await fetch("/api/auth/phone/login", { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body: JSON.stringify({phone, code}) })
 // every subsequent call: cookie auto-sent
 const { models } = await (await fetch("/api/models?orgId="+orgId, {credentials:"include"})).json()
 ```
@@ -88,7 +87,7 @@ POST /auth/phone/bind     {phone, code}         → 200 {user}                  
 | `auth.OTP_RATE_LIMITED` / `auth.OTP_ATTEMPTS_EXCEEDED` | 429 | rate-limited copy (uses `Retry-After` when the in-memory limiter sent one) |
 | `auth.SMS_PROVIDER_ERROR` / `auth.SMS_NOT_CONFIGURED` | 502/501 | SMS-unavailable copy (501 = no `SMS_ALIYUN_*` / `PHONE_AUTH_ENABLED` unset on the backend) |
 
-* **Email/password path is dormant, not deleted:** both pages keep the email forms behind `const ENABLE_EMAIL_LOGIN = false` (`src/pages/Login.tsx`) and `const ENABLE_EMAIL_REGISTER = false` (`src/pages/Register.tsx`). Flip the flag to restore the email surface — no code was removed.
+* **The email/password path is gone (2026-10-22).** The console signs in with phone OTP only: `src/pages/Login.tsx` and `src/pages/Register.tsx` render `PhoneAuthForm` and nothing else, `src/stores/auth.ts` exposes no email-credential method, and the email/password copy is out of both locales. The backend's `POST /auth/login` / `POST /auth/register` are untouched (the mock implements them too) — they are just not a console surface anymore.
 * **`devCode` — mock only:** the embedded mock (`mock/` — see `mock/README.md`) has no SMS channel, so its `send-code` response carries an extra `devCode` field holding the OTP so the flow is clickable locally; `PhoneAuthForm` renders it as a hint. The real backend NEVER returns `devCode` — without `SMS_ALIYUN_*` it engages a dev log stub (`sms-console-dev`) that prints OTPs to the SERVER console when `NODE_ENV !== 'production'` (production never stubs: absent config → `501 SMS_NOT_CONFIGURED`).
 
 ## 3. Org & tenant isolation
@@ -153,7 +152,7 @@ The rows below are kept because they are console behavior the backend copy does 
 The diagram and the per-state UI/polling table live once, in the backend copy §6.1 — byte-identical to what used to be here, so they are not restated. Two things this copy must pin down, because the backend copy gets them wrong or states them differently:
 
 * **The machine has 9 states, not 8.** The backend copy's heading still reads "Deployment 8-state" while its own body lists all nine (`creating → provisioning → loading → ready → idle → scaling_down → scaled_to_zero → cold_starting`, plus `failed`). `openapi.yaml` is the machine-readable source and agrees on nine. Don't "correct" this repo to eight.
-* **This repo's authority for what the UI may do is code, not prose:** the enums, the pollable/active state sets and the flow order live in `src/lib/states.ts` (`DEPLOYMENT_MAIN_FLOW`, `DEPLOYMENT_IDLE_BRANCH`, `DEPLOYMENT_AUX_STATES`, `DEPLOYMENT_POLLABLE_STATES`); pages must import them, never re-declare a state set locally (`AGENTS.md` §Boundaries). The rendered state strip is `src/pages/deployments/DeploymentStateDiagram.tsx`; the 5s poll interval is `DEPLOYMENT_POLL_MS` in `src/lib/constants.ts`. `409 INVALID_STATE_TRANSITION` on an illegal `PATCH` is surfaced by `src/lib/error-taxonomy.ts`.
+* **This repo's authority for what the UI may do is code, not prose:** the enums, the pollable/active state sets and the flow order live in `src/lib/states.ts` (`DEPLOYMENT_MAIN_FLOW`, `DEPLOYMENT_IDLE_BRANCH`, `DEPLOYMENT_AUX_STATES`; the pollable set is reached through the `isDeploymentPollable` predicate); pages must import them, never re-declare a state set locally (`AGENTS.md` §Boundaries). The rendered state strip is `src/pages/deployments/DeploymentStateDiagram.tsx`; the 5s poll interval is `DEPLOYMENT_POLL_MS` in `src/lib/constants.ts`. `409 INVALID_STATE_TRANSITION` on an illegal `PATCH` is surfaced by `src/lib/error-taxonomy.ts`.
 
 ### 6.2 Training job 10-state (frozen `src/modules/training-lifecycle/service.ts`)
 

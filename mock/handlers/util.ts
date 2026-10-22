@@ -1,8 +1,18 @@
 // Shared helpers for mock handlers: org scoping, deterministic detection, sizing.
 
 import { fail, type Ctx } from '../router'
-import { findOrg, GPU_CATALOG } from '../db'
-import type { DeploymentRow, DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
+import { findOrg, GPU_CATALOG, newId, isoNow } from '../db'
+import type { ContractBalanceRow, DeploymentRow, DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
+
+/** The org's pooled prepaid balance — created on first credit (ADR-0036). */
+export function ensurePooledBalance(ctx: Ctx, orgId: string): ContractBalanceRow {
+  const existing = ctx.db.contractBalances.find((x) => x.orgId === orgId)
+  if (existing) return existing
+  const now = isoNow(ctx.db.now)
+  const balance: ContractBalanceRow = { id: newId('bal'), orgId, balanceCents: 0, remainderMillicents: 0, expiresAt: null, state: 'active', createdAt: now, updatedAt: now }
+  ctx.db.contractBalances.push(balance)
+  return balance
+}
 
 export function bodyObject(ctx: Ctx): Record<string, unknown> {
   return ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? (ctx.body as Record<string, unknown>) : {}
@@ -44,7 +54,7 @@ const FAMILY_HINTS: [RegExp, string][] = [
 // Deterministic detection result for uploaded versions without an explicit manifest.
 export function detectFromName(name: string): DetectionResultRow {
   const family = FAMILY_HINTS.find(([re]) => re.test(name))?.[1] ?? 'other'
-  const base = family === 'other' ? 7 : 7
+  const base = 7
   return {
     family,
     architecture: family === 'other' ? null : `${family.charAt(0).toUpperCase()}${family.slice(1)}ForCausalLM`,

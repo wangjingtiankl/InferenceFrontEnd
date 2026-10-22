@@ -8,8 +8,8 @@
 // is fine, the renewal is not available right now.
 //
 // Rendered through the console's own providers with the resource fetchers
-// stubbed at the network seam and i18n echoing keys, so the assertion
-// targets the sentence the tenant actually reads.
+// stubbed at the network seam and i18n marking keys, so the assertion
+// targets the copy the console picked for the refusal.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactElement } from 'react'
@@ -51,12 +51,14 @@ const state = vi.hoisted(() => ({
 
 vi.mock('react-i18next', async () => {
   // The real module stays real (the locale store calls initReactI18next);
-  // only the hook is stubbed to echo keys, so an assertion names the copy
-  // the console picked for a given key.
+  // only the hook is stubbed to mark keys («key»), so an assertion names the
+  // copy the console picked for a given key. The mark is not the key itself,
+  // so the taxonomy reads it as a resolved translation — the same convention
+  // src/lib/error-taxonomy.test.ts uses.
   const actual = await vi.importActual<Record<string, unknown>>('react-i18next')
   return {
     ...actual,
-    useTranslation: () => ({ t: (k: string) => k }),
+    useTranslation: () => ({ t: (k: string) => `«${k}»` }),
   }
 })
 
@@ -147,7 +149,7 @@ describe('DeploymentDetail — a renewal refused for lack of measurement', () =>
   it('shows the curated sentence, not the wire code, and keeps the endpoint on screen', async () => {
     const { root, container } = await renderDetail()
 
-    const renewButton = buttonByText(container, 'deploymentDetail.reserved.renew')
+    const renewButton = buttonByText(container, '«deploymentDetail.reserved.renew»')
     expect(renewButton).toBeDefined()
     await act(async () => {
       renewButton?.click()
@@ -156,7 +158,7 @@ describe('DeploymentDetail — a renewal refused for lack of measurement', () =>
 
     const dialog = document.querySelector('[role="dialog"]')
     expect(dialog).not.toBeNull()
-    const confirmButton = buttonByText(dialog as ParentNode, 'deploymentDetail.reserved.renew')
+    const confirmButton = buttonByText(dialog as ParentNode, '«deploymentDetail.reserved.renew»')
     expect(confirmButton).toBeDefined()
     await act(async () => {
       confirmButton?.click()
@@ -167,10 +169,11 @@ describe('DeploymentDetail — a renewal refused for lack of measurement', () =>
     expect(state.renew).toHaveBeenCalledTimes(1)
 
     const shown = document.body.textContent ?? ''
-    // The curated sentence (locales/en.json `deployments.error.noMeasurement`).
-    expect(shown).toContain(
-      'This endpoint cannot be renewed right now — its promised configuration has no current measurement. It keeps serving until its current window ends.',
-    )
+    // The curated copy for that code. The sentence itself belongs to the
+    // locales (both carry it — src/lib/error-taxonomy.test.ts guards the key);
+    // what the console owes here is picking this key for this code instead
+    // of a generic failure message.
+    expect(shown).toContain('«deployments.error.noMeasurement»')
     // The wire code is a diagnostic, not the tenant's copy.
     expect(shown).not.toContain('RESERVED_NO_MEASUREMENT')
 

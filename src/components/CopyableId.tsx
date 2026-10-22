@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
-import { copyText, shortId, shortIdMiddle, idDisplayProps } from '@/lib/unwrap'
+import { copyText, shortId, shortIdMiddle } from '@/lib/unwrap'
 import { IconButton } from '@/components/ui/icon-button'
 import { Copy, Check } from 'lucide-react'
 
@@ -24,7 +24,6 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
   // 截断统一规则：head 截断补「…」明示（避免 dep_llam/evr_judg 式词中硬截读作完整词），
   // middle 模式自带 head…tail；title 始终全量
   const short = middle ? shortIdMiddle(full) : shortId(full, len) + (full.length > len ? '…' : '')
-  const { title } = idDisplayProps(full, { len, middle })
 
   const handleCopy = async () => {
     const ok = await copyText(full)
@@ -39,7 +38,7 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
       {label ? <span className="font-mono text-xs tabular-nums text-enterprise-muted">{label}</span> : null}
       <span
         className={cn('font-mono text-xs text-enterprise-muted', monoClassName)}
-        title={title}
+        title={full}
       >
         {short}
       </span>
@@ -47,7 +46,6 @@ export function CopyableId({ id, value, label, len = 8, middle = false, classNam
         aria-label={copied ? t('common.copied') : t('common.copyId', { id: full })}
         title={full}
         size="sm"
-        variant="ghost"
         className="-m-1.5 shrink-0"
         onClick={(e) => {
           e.stopPropagation()

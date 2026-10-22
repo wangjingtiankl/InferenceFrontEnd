@@ -8,7 +8,7 @@ import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { evalsKeys, fetchEvalRun, createEvalRun, exportEvalRun } from '@/lib/resources/evals'
-import { formatDateTimeLocale, shortId } from '@/lib/unwrap'
+import { formatDateLocale, shortId } from '@/lib/unwrap'
 import { formatCount, formatPrice } from '@/lib/format'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
@@ -179,7 +179,7 @@ export function EvalDetail() {
       // The ONE fee slot (#61): what was actually charged. A run that has not
       // been charged yet says so rather than quoting a price.
       { key: 'fee', label: t('eval.detail.feeLabel'), value: run.chargedCny === null ? '—' : formatPrice(run.chargedCny, { locale }) },
-      { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateTimeLocale(run.createdAt, locale) },
+      { key: 'created', label: t('eval.detail.createdLabel'), value: formatDateLocale(run.createdAt, locale) },
     )
   }
 
@@ -475,7 +475,7 @@ export function EvalDetail() {
             ) : null}
 
             <div className="px-0 py-2">
-              <JsonViewer data={runQ.data} title={t('common.rawPayload')} defaultCollapsed variant="reference" />
+              <JsonViewer data={runQ.data} title={t('common.rawPayload')} variant="reference" />
             </div>
           </>
         ) : (

@@ -186,7 +186,6 @@ export function VersionsCard({
                         className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 text-enterprise-muted hover:bg-enterprise-raised"
                         aria-label={t('modelDetail.versions.filterClear')}
                         size="sm"
-                        variant="ghost"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </IconButton>

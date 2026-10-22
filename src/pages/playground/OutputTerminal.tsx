@@ -89,14 +89,14 @@ export function OutputTerminal({
           {/* cold start and rate limited pills inside terminal */}
           {coldStart && (
             <div className="flex flex-wrap items-center gap-2">
-              <AnnouncementPill variant="warning" size="sm">{t('playground.coldStartWarming')} {t('playground.retryAfter', { sec: coldStartRemaining ?? 5 })}</AnnouncementPill>
+              <AnnouncementPill variant="warning">{t('playground.coldStartWarming')} {t('playground.retryAfter', { sec: coldStartRemaining ?? 5 })}</AnnouncementPill>
               <Button size="sm" variant="outline" onClick={onRun} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.retry')}</Button>
               <Button size="sm" variant="ghost" onClick={onAbort} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">{t('playground.abort')}</Button>
             </div>
           )}
           {(errStatus === 429 || errCode?.includes('TOKEN_RATE_LIMITED') || errCode?.includes('RATE_LIMIT')) && (
             <div className="flex flex-wrap items-center gap-2">
-              <AnnouncementPill variant="danger" size="sm">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
+              <AnnouncementPill variant="danger">429 {t('playground.retryAfter', { sec: retryAfter ?? '?' })} — TOKEN_RATE_LIMITED</AnnouncementPill>
               <Button size="sm" variant="outline" onClick={onRun} type="button" className="h-7 text-xs focus-visible:ring-enterprise-indigo">
                 {retryCountdown !== null && retryCountdown > 0 ? t('playground.retryAfter', { sec: retryCountdown }) : t('playground.retry')}
               </Button>

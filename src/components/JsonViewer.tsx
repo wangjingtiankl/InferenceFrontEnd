@@ -8,8 +8,6 @@ import { useTranslation } from 'react-i18next'
 type JsonViewerProps = {
   data: unknown
   title?: string
-  defaultCollapsed?: boolean
-  maxHeight?: string
   className?: string
   collapsedLabel?: string
   variant?: 'result' | 'reference'
@@ -22,14 +20,12 @@ function escapeHtml(s: string): string {
 export function JsonViewer({
   data,
   title,
-  defaultCollapsed = true,
-  maxHeight = '320px',
   className,
   collapsedLabel,
   variant = 'result',
 }: JsonViewerProps) {
   const { t } = useTranslation()
-  const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const [collapsed, setCollapsed] = useState(true)
   const [copied, setCopied] = useState(false)
   const [query, setQuery] = useState('')
 
@@ -175,7 +171,7 @@ export function JsonViewer({
 
           <pre
             className="overflow-auto bg-enterprise-raised p-3 pr-4 font-mono text-xs leading-5 text-enterprise-text"
-            style={{ maxHeight }}
+            style={{ maxHeight: '320px' }}
           >
             {highlighted ? (
               <code dangerouslySetInnerHTML={{ __html: highlighted }} />

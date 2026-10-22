@@ -4,8 +4,17 @@
 // path must survive the frontend's own envelope peel and mirror the backend's
 // wire semantics (foreign = same 404; archived = 409 on NEW attribution only).
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 type Project = { id: string; orgId: string; name: string; clientLabel: string | null; status: 'active' | 'archived'; createdAt: string; updatedAt: string }
 
@@ -20,8 +29,6 @@ async function createProject(db: ReturnType<typeof makeDb>['db'], cookie: Record
 
 describe('projects CRUD + attribution gate', () => {
   it('create → 201 {project}; list surfaces it newest-first', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie, 'Acme phase 1', 'Acme Corp')
     expect(project.name).toBe('Acme phase 1')
     expect(project.clientLabel).toBe('Acme Corp')
@@ -35,8 +42,6 @@ describe('projects CRUD + attribution gate', () => {
   })
 
   it('GET/PATCH a missing or foreign-org project answers the same 404 (no existence leak)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie)
 
     // A project under a second org is invisible to ORG.
@@ -48,8 +53,6 @@ describe('projects CRUD + attribution gate', () => {
   })
 
   it('archive flips status; archived stays readable but refuses NEW attribution (409)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie)
 
     const { res: patched } = await callAsync(db, 'PATCH', `/projects/${project.id}?orgId=${ORG}`, { cookie, body: { status: 'archived' } })
@@ -75,8 +78,6 @@ describe('projects CRUD + attribution gate', () => {
   })
 
   it('workload creates stamp projectId; a missing/foreign projectId answers 404', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie)
 
     const { res: ds } = await callAsync(db, 'POST', `/datasets?orgId=${ORG}`, {
@@ -103,8 +104,6 @@ describe('projects CRUD + attribution gate', () => {
 
 describe('project usage rollup', () => {
   it('sums debits by meterKey×projectId — four buckets + total; storage never appears', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie)
     const other = await createProject(db, cookie, 'Other client')
 
@@ -130,8 +129,6 @@ describe('project usage rollup', () => {
 
 describe('spend lines + statement (slice B1)', () => {
   it('usage/lines returns the debit rows behind the rollup and foots to it', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie)
 
     db.contractBalanceEntries.push(
@@ -156,8 +153,6 @@ describe('spend lines + statement (slice B1)', () => {
   })
 
   it('statement is a white-label markdown (summary + lines; no orgId)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie, 'Acme phase 1', 'Acme Corp')
     db.contractBalanceEntries.push(
       { id: 'ent_s1', orgId: ORG, balanceId: 'bal_acme00000000000000', direction: 'debit', amountCents: 3500, meterKey: 'training_gpu_seconds', projectId: project.id, idempotencyKey: 'proj-usage:training_gpu_seconds:job_x', createdAt: '2026-10-13T00:00:00Z' },
@@ -173,8 +168,6 @@ describe('spend lines + statement (slice B1)', () => {
   })
 
   it('missing/foreign project answers the same 404 on both routes', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const a = await callAsync(db, 'GET', `/projects/prj_missing000000000/usage/lines?orgId=${ORG}`, { cookie })
     const b = await callAsync(db, 'GET', `/projects/prj_missing000000000/statement?orgId=${ORG}`, { cookie })
     expect(a.res.statusCode).toBe(404)
@@ -184,8 +177,6 @@ describe('spend lines + statement (slice B1)', () => {
 
 describe('delivery manifests', () => {
   it('packages a manifest; the export is white-label markdown (no orgId)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await createProject(db, cookie, 'Acme phase 1', 'Acme Corp')
 
     const { res } = await callAsync(db, 'POST', `/projects/${project.id}/deliveries?orgId=${ORG}`, {
@@ -212,8 +203,6 @@ describe('delivery manifests', () => {
   })
 
   it('rejects an entity attributed to a DIFFERENT project; archived project refuses packaging', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const a = await createProject(db, cookie, 'A')
     const b = await createProject(db, cookie, 'B')
 
@@ -238,8 +227,6 @@ describe('delivery manifests', () => {
 
 describe('order-checkout (PREPAY self-serve)', () => {
   it('a draft PREPAY order checks out and instantly settles (mock deviation parity with topup)', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/order-checkout?orgId=${ORG}`, {
       cookie,
       body: { orderId: 'ord_draftnegotiating00000', successUrl: 'http://localhost:5173/contracts?checkout=success', cancelUrl: 'http://localhost:5173/contracts?checkout=cancel' },
@@ -258,8 +245,6 @@ describe('order-checkout (PREPAY self-serve)', () => {
   })
 
   it('TERMS orders answer 400; non-draft answers 409; missing order answers 404', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     db.contractOrders.push({
       id: 'ord_draftterms000000000', orgId: ORG, amountCents: 100_000, settlementPeriodDays: 30,
       titleType: 'personal', title: 'T', taxId: null, state: 'draft', createdAt: '2026-10-13T00:00:00Z', updatedAt: '2026-10-13T00:00:00Z',
@@ -276,8 +261,6 @@ describe('order-checkout (PREPAY self-serve)', () => {
 
 describe('invoice-requests — the contract-order path', () => {
   it('{orderId} on a settled order records the request with the contract details; re-request 409s', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, {
       cookie,
       body: { orderId: 'ord_prepaysettled0000000' },
@@ -297,8 +280,6 @@ describe('invoice-requests — the contract-order path', () => {
   })
 
   it('a draft order is NOT an invoiceable obligation — the same 404 as missing', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, {
       cookie,
       body: { orderId: 'ord_draftnegotiating00000' },
@@ -307,8 +288,6 @@ describe('invoice-requests — the contract-order path', () => {
   })
 
   it('title fields are rejected on the order path; both refs together answer 400', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res: titled } = await callAsync(db, 'POST', `/billing/invoice-requests?orgId=${ORG}`, {
       cookie,
       body: { orderId: 'ord_prepaysettled0000000', title: 'x', titleType: 'personal' },

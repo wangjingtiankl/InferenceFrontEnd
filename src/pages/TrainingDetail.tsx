@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListSkeleton } from '@/components/ui/list-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
-import { copyText, formatDateTimeLocale, shortId } from '@/lib/unwrap'
+import { copyText, formatDateLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CopyableId } from '@/components/CopyableId'
@@ -216,9 +216,9 @@ export function TrainingDetail() {
       label: t('trainingDetail.label.created___updated'),
       value: (
         <span className="tabular-nums">
-          <span title={String(job.createdAt)}>{formatDateTimeLocale(job.createdAt, locale)}</span>
+          <span title={String(job.createdAt)}>{formatDateLocale(job.createdAt, locale)}</span>
           {' / '}
-          <span title={String(job.updatedAt)}>{formatDateTimeLocale(job.updatedAt, locale)}</span>
+          <span title={String(job.updatedAt)}>{formatDateLocale(job.updatedAt, locale)}</span>
         </span>
       ),
     },
@@ -342,7 +342,7 @@ export function TrainingDetail() {
         </BlueprintGrid>
 
         <div className="px-0 py-2">
-          <JsonViewer data={detailsPayload} title={t('trainingDetail.rawTitle')} defaultCollapsed variant="reference" collapsedLabel={t('trainingDetail.rawCollapsedLabel')} />
+          <JsonViewer data={detailsPayload} title={t('trainingDetail.rawTitle')} variant="reference" collapsedLabel={t('trainingDetail.rawCollapsedLabel')} />
         </div>
 
         <ConfirmDialog

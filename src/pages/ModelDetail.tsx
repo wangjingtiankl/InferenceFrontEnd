@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ListError } from '@/components/ui/list-row'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { useTranslation } from 'react-i18next'
-import { formatDateTimeLocale } from '@/lib/unwrap'
+import { formatDateLocale } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import { AdapterUploadCard } from './model-detail/AdapterUploadCard'
 import { VersionsCard } from './model-detail/VersionsCard'
@@ -154,12 +154,12 @@ export function ModelDetail() {
     {
       key: 'created',
       label: t('modelDetail.fields.created'),
-      value: <span title={model?.createdAt ?? ''}>{formatDateTimeLocale(model?.createdAt, locale)}</span>,
+      value: <span title={model?.createdAt ?? ''}>{formatDateLocale(model?.createdAt, locale)}</span>,
     },
     {
       key: 'updated',
       label: t('modelDetail.fields.updated'),
-      value: <span title={model?.updatedAt ?? ''}>{formatDateTimeLocale(model?.updatedAt, locale)}</span>,
+      value: <span title={model?.updatedAt ?? ''}>{formatDateLocale(model?.updatedAt, locale)}</span>,
     },
   ]
 
@@ -248,7 +248,7 @@ export function ModelDetail() {
         </BlueprintGrid>
 
         <div className="px-0 pb-4 pt-2">
-          <JsonViewer data={modelQ.data} title={t('common.rawJson')} defaultCollapsed variant="reference" collapsedLabel={t('common.rawJson')} />
+          <JsonViewer data={modelQ.data} title={t('common.rawJson')} variant="reference" collapsedLabel={t('common.rawJson')} />
         </div>
       </div>
     </BlueprintShell>

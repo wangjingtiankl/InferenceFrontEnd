@@ -8,9 +8,18 @@
 // derives is its own simplification, and what this file pins is that the card
 // NEVER REACHES THE TENANT.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
 import { callAsync, makeDb, demoCookie, ORG, dig } from './testkit'
+import type { Db } from './rows'
+
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 const BASE = {
   baseModelId: 'mdl_qwentest000000000000000',
@@ -30,9 +39,6 @@ function expectNoMachine(row: Record<string, unknown>, where: string): void {
 
 describe('training face (ADR-0052 §the training face)', () => {
   it('submit names the job, answers no card, and ignores a card in the body', async () => {
-    const { db } = makeDb()
-    const cookie = await demoCookie(db)
-
     const { res } = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, {
       cookie,
       body: { ...BASE, gpuType: 'A100-80G', gpuCount: 4 },
@@ -51,9 +57,6 @@ describe('training face (ADR-0052 §the training face)', () => {
   })
 
   it('list and detail name no card', async () => {
-    const { db } = makeDb()
-    const cookie = await demoCookie(db)
-
     const created = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
     const jobId = dig<{ id: string }>(created.res.json(), 'job').id
 
@@ -69,9 +72,6 @@ describe('training face (ADR-0052 §the training face)', () => {
   })
 
   it('the training progress read names no card', async () => {
-    const { db } = makeDb()
-    const cookie = await demoCookie(db)
-
     const created = await callAsync(db, 'POST', `/training/jobs?orgId=${ORG}`, { cookie, body: BASE })
     const jobId = dig<{ id: string }>(created.res.json(), 'job').id
 
@@ -82,9 +82,6 @@ describe('training face (ADR-0052 §the training face)', () => {
   })
 
   it('the estimate answers one price plus its confidence, and refuses an unoffered method', async () => {
-    const { db } = makeDb()
-    const cookie = await demoCookie(db)
-
     const { res } = await callAsync(db, 'POST', `/billing/training/estimate?orgId=${ORG}`, {
       cookie,
       body: { modelSizeB: 7, datasetRows: 10000, method: 'lora', epochs: 3 },

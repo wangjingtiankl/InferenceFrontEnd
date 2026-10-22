@@ -4,22 +4,20 @@
 // standard envelope peel, then yield the documented key the matching resource
 // fetcher digs.
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig, type FakeRes } from './testkit'
+import { callAsync, makeDb, demoCookie, ORG, dig, errorCode } from './testkit'
 import { matchRoute } from './router.js'
 import { allRoutes } from './server.js'
 import type { Db } from './rows.js'
 
-/** The error code of a failed mock answer — the SaasKit error envelope is
- *  `{success:false, error:{code,message}}`, read with a runtime check. */
-function errorCode(res: FakeRes): string {
-  const body = res.json()
-  if (typeof body !== 'object' || body === null || !('error' in body)) return ''
-  const error = body.error
-  if (typeof error !== 'object' || error === null || !('code' in error)) return ''
-  return typeof error.code === 'string' ? error.code : ''
-}
+let db: Db
+let cookie: Record<string, string>
+
+beforeEach(async () => {
+  db = makeDb().db
+  cookie = await demoCookie(db)
+})
 
 // The reserved path (ADR-0052 ticket #47): the quote answers 200 in BOTH
 // cases, the handle IS the idempotency key, and the deployment entity is a
@@ -85,8 +83,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   }
 
   it('POST /deployments/reserved/quote answers 200 with a sellable body — the ladder rungs, four tiers, one handle', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res, body } = await quote(db, cookie, { ...MEASURED, speedTps: 100, contextLength: 8192, peakConcurrency: 8 })
     expect(res.statusCode).toBe(200)
     const sellable = sellableQuote(body)
@@ -105,8 +101,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/reserved/quote answers 200 with an UNSELLABLE body — a named reason and only feasible alternatives', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     // Nothing has been measured for the `validating` version → no_measurement.
     const { res, body } = await quote(db, cookie, { ...UNMEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })
     expect(res.statusCode).toBe(200)
@@ -125,8 +119,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/reserved/quote refuses an over-limit declaration with a lower_speed counterfactual that sells', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res, body } = await quote(db, cookie, { ...MEASURED, speedTps: 8192, contextLength: 8192, peakConcurrency: 8 })
     expect(res.statusCode).toBe(200)
     const refusal = unsellableQuote(body)
@@ -142,8 +134,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/reserved consumes the handle exactly once — the replay returns the same deployment and debits once', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const project = await callAsync(db, 'POST', `/projects?orgId=${ORG}`, { cookie, body: { name: 'reserved-demo' } })
     const projectId = dig<{ id: string }>(project.res.json(), 'project').id
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
@@ -187,8 +177,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/reserved refuses a DRIFTED replay with deployment-lifecycle.RESERVED_QUOTE_CONSUMED', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
     const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
       cookie,
@@ -212,8 +200,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/reserved refuses an unknown handle with deployment-lifecycle.RESERVED_QUOTE_EXPIRED', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
       cookie,
       body: { handle: '01JQUOTEUNKNOWN00000000000000', duration: 'month', name: 'reserved-1' },
@@ -223,8 +209,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('POST /deployments/:id/renew extends the window on a CAS base and debits it once', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
     const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
       cookie,
@@ -256,8 +240,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it("GET /deployments/:id/reserved-price answers the quote's own tiers — preview ≡ bill", async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const quoted = sellableQuote((await quote(db, cookie, { ...MEASURED, speedTps: 128, contextLength: 8192, peakConcurrency: 8 })).body)
     const bought = await callAsync(db, 'POST', `/deployments/reserved?orgId=${ORG}`, {
       cookie,
@@ -281,8 +263,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('a deployment response carries the PROMISE and no machine field', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const listed = await callAsync(db, 'GET', `/deployments?orgId=${ORG}`, { cookie })
     const rows = dig<WireDeployment[]>(listed.res.json(), 'deployments')
     expect(rows.length).toBeGreaterThan(0)
@@ -321,8 +301,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('the published band table is RETIRED — the route is gone and the quote is the price', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     // ADR-0052 §billing face: the band is machine, so the published band table
     // folds away together with the read face that fed it. A tenant's price is
     // the quote for its own declaration. An unmounted route has no handler at
@@ -341,8 +319,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('GET /deployments/reserved/options answers the MENU — rungs only, no price and no machine fact', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(
       db,
       'GET',
@@ -378,8 +354,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('GET /deployments/reserved/options answers an EMPTY menu with the REFUSAL PACKET — 暂不可售 is a body, not an error', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(
       db,
       'GET',
@@ -410,8 +384,6 @@ describe('reserved endpoints (ADR-0052 / #47)', () => {
   })
 
   it('GET /deployments/reserved/options 404s another org\'s version', async () => {
-    const db = makeDb().db
-    const cookie = await demoCookie(db)
     const { res } = await callAsync(
       db,
       'GET',

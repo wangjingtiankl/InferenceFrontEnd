@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { apiFetch, ApiError } from '@/lib/api'
+import { apiFetch, formatApiError } from '@/lib/api'
 import { ACTIVE_ORG_KEY } from '@/lib/constants'
 import { slugify } from '@/lib/utils'
 import type { Org } from '@/types/api'
@@ -43,13 +43,7 @@ export const useOrg = create<OrgState>((set, get) => ({
       }
       set({ orgs: list, activeOrgId: valid, loading: false })
     } catch (e) {
-      const msg =
-        e instanceof ApiError
-          ? `${e.code}: ${e.message}`
-          : e instanceof Error
-            ? e.message
-            : 'Failed to load orgs'
-      set({ error: msg, loading: false })
+      set({ error: formatApiError(e, 'Failed to load orgs'), loading: false })
     }
   },
 

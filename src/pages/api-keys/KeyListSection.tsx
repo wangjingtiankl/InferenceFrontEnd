@@ -221,7 +221,7 @@ export function KeyListSection({
 
       {keys.length > 0 && (
         <div className="border-t border-enterprise-border bg-enterprise-surface p-4">
-          <JsonViewer data={list.data} title={t('keys.rawResponse')} defaultCollapsed variant="reference" />
+          <JsonViewer data={list.data} title={t('keys.rawResponse')} variant="reference" />
         </div>
       )}
     </>
