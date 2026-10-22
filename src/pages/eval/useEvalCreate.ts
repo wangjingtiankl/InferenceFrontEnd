@@ -70,6 +70,7 @@ export function useEvalCreate() {
     const cv = searchParams.get('candidateVersionId')
     const bv = searchParams.get('baseVersionId')
     const ds = searchParams.get('datasetId')
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (cv) setCandidateVersionId(cv)
     if (bv) setBaseVersionId(bv)
     if (ds) setDatasetId(ds)

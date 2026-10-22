@@ -70,6 +70,7 @@ export function Notifications() {
 
   const firstData = inbox.data
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a refetched page 1 starts a new walk; the reset belongs to the data, not to a render
     setExtraItems([])
     setMoreErr(null)
     setWalkCursor(firstData?.nextCursor ?? null)

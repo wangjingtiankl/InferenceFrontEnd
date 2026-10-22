@@ -33,6 +33,7 @@ export function InspectSection({ deploymentOptions, jobOptions }: { deploymentOp
   const [pickerFilter, setPickerFilter] = useState('')
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     setDeploymentDraft(searchParams.get('deploymentId') ?? '')
     setJobDraft(searchParams.get('jobId') ?? '')
   }, [searchParams])

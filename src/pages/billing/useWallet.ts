@@ -101,6 +101,7 @@ export function useWallet() {
   // to it) re-fills the field. The param is never auto-paid: it only selects an
   // amount, and paying stays the customer's own click.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (topupPrefill) setCustomYuan(String(topupPrefill.cents / 100))
   }, [topupFlow])
 
@@ -119,6 +120,7 @@ export function useWallet() {
     }, { replace: true })
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the return flow is an external system; an effect is the documented way to sync it
     if (topupFlow === 'success') setPollDeadline((prev) => prev ?? Date.now() + TOPUP_POLL_WINDOW_MS)
     else if (topupFlow === 'cancel') {
       toast({ variant: 'info', title: t('billing.wallet.topupCanceled') })
@@ -131,6 +133,7 @@ export function useWallet() {
   useEffect(() => {
     if (topupFlow === 'success' && seenBalance != null && seenBalance > 0) {
       toast({ variant: 'success', title: t('billing.wallet.topupSuccess') })
+      // oxlint-disable-next-line react/set-state-in-effect -- the poll window ends on data arriving, not on a render
       setPollDeadline(null)
       clearTopupParam()
     }
@@ -171,6 +174,7 @@ export function useWallet() {
     return cents >= TOPUP_MIN_CENTS && cents <= TOPUP_MAX_CENTS ? cents : null
   })()
 
+  // oxlint-disable-next-line react/purity -- the poll window expires on wall-clock time, which is the point
   const pollExpired = pollDeadline != null && Date.now() >= pollDeadline
 
   // Projected runway (frontend-contract §8.1): the balance is the spending
@@ -189,6 +193,7 @@ export function useWallet() {
       .filter(
         (en) =>
           en.direction === 'debit' &&
+          // oxlint-disable-next-line react/purity -- the burn window is a trailing 24h, so it must read the clock
           Date.now() - new Date(en.createdAt).getTime() < 24 * 3600_000,
       )
       .reduce((sum, en) => sum + en.amountCents, 0)

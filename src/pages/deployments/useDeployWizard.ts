@@ -70,6 +70,7 @@ export function useDeployWizard() {
   useEffect(() => {
     const qm = searchParams.get('modelId')
     const qv = searchParams.get('versionId')
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (qm) setModelId(qm)
     if (qv) setVersionId(qv)
     if (qm && qv) setStep((s) => (s < 3 ? 3 : s))

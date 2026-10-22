@@ -33,6 +33,10 @@ export function useOrgRouteSync(): OrgRouteSyncState {
   const urlMember = urlOrgId !== null && orgs.some((o) => o.id === urlOrgId)
   // Read before the effect writes it back: true only for a navigation the
   // effect has not processed yet (deep link, in-app link, back/forward).
+  // The marker has to be readable during render — the gate's state depends on
+  // it — and a state mirror would re-run the effect whenever the marker
+  // changes, which is exactly the stale-param revert this guard prevents.
+  // oxlint-disable-next-line react/refs -- deliberate "last processed navigation" marker
   const navChanged = lastNavKey.current !== location.key
 
   useEffect(() => {

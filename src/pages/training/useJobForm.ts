@@ -37,6 +37,7 @@ export function useJobForm() {
   // 数据集行「用于训练」深链：/training?datasetId=… 预选数据集
   useEffect(() => {
     const ds = searchParams.get('datasetId')
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     if (ds) setDatasetId(ds)
   }, [searchParams])
 

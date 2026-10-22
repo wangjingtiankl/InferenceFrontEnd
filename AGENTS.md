@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-22
-verified-against: 517cf534cd2eb3f3a4804065fc0be220cff0043a
+verified-against: 543c8015b53fcd667a3d93c3114fad33fe91970d
 agent-audience: context
 ---
 
@@ -42,7 +42,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 
 | Path | Purpose |
 |---|---|
-| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — 33 modules + 19 test files |
+| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 34 modules + 20 test files |
 | `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 19 modules + 5 test files (16 of 19 export a key factory) |
 | `src/pages/` | Route components + page-local subcomponents/hooks — 27 page modules, 20 top-level tests, 78 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …) |
 | `src/components/` | App chrome + shared components (23 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/` |
@@ -141,10 +141,10 @@ The baseline only ratchets up: `--update-baseline` is honoured on the FAIL branc
 
 ## Testing & QA
 
-- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (no separate vitest config file): `environment:'jsdom'`, `globals:true`, `include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'mock/**/*.test.ts']`. **72 suites** match those globs (59 in `src/`, 13 in `mock/`). No `setupFiles`, no coverage, no e2e for the app, no @testing-library, no msw.
+- **Vitest 4.1.11 + jsdom 30.0.1**, config inlined in `vite.config.ts` (no separate vitest config file): `environment:'jsdom'`, `globals:true`, `include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'mock/**/*.test.ts']`. **73 suites** match those globs (60 in `src/`, 13 in `mock/`). No `setupFiles`, no coverage, no e2e for the app, no @testing-library, no msw.
 - **Conventions** — `describe`/`it`/`expect` only (no `test()`, no `.each`/`.skip`/`.only`); every suite imports explicitly from `vitest` even though `globals:true` is set. Suites open with a `//` header naming the incident/ADR they guard. `globalThis.fetch` is swapped (and restored) in 8 suites; `vi.mock('@/lib/api')` appears in exactly one (`src/pages/playground/useInferenceRunner.test.tsx`); `vi.useFakeTimers()` in exactly 3 files. Co-locate the suite with its subject; the filename must end `*.test.ts`/`*.test.tsx` or it will not run.
 - **Harnesses** — `src/test/testkit.tsx` (`renderHook`, `flush`, `flushTask`, `seedOrg`, `resetOrg`, `makeQueryClient`, `withQueryClient`, `ORG`) for React; `mock/testkit.ts` (`call`, `callAsync`, `dig`, `errorCode`, `FakeRes`, `makeDb`/`setNow` fake clock, `demoCookie`, `ORG`) for mock handlers.
-- **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling + error discrimination); the 8 `mock/contract-*.test.ts` (registry, auth, billing, deploy, projects, acquisition, reserved, training — wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/i18n/count-keys.test.ts` (a key called with `count` must print that number); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).
+- **Load-bearing suites** — `src/lib/transport.contract.test.ts` (envelope peeling + error discrimination); the 8 `mock/contract-*.test.ts` (registry, auth, billing, deploy, projects, acquisition, reserved, training — wire shapes vs console peelers); `src/lib/api.sse.test.ts` + `mock/gateway.test.ts` (SSE, cold start, 429); `src/lib/request-policy.test.ts` (exactly one retry); `src/lib/use-open-on.test.ts` (the empty-list auto-open contract eight pages share); `mock/machines.test.ts` (fake-clock state machines); `src/i18n/locale.test.ts` (zh/en key parity + both `index.html` head copies); `src/i18n/count-keys.test.ts` (a key called with `count` must print that number); `src/lib/nav.test.ts` (mobile route coverage); `src/pages/sovereignty-claims.test.ts` (copy whitelist); `src/pages/landing-serif-coverage.test.tsx` (zh glyph subset); `src/edge-contract.test.ts` (nginx ↔ vite proxy + cache contract).
 - **Guards outside vitest** — `scripts/check-tokens.mjs` (also `prebuild`), `scripts/check-docs.mjs`, `scripts/sync-openapi.mjs --check`, `tsc --noEmit`, oxlint.
 - **Manual collection** — `frontend-postman.json` (20 requests; vars `baseUrl`/`orgId`/`apiKey`) mirrors the console's own request bodies (no card in the training submit). Its two `Auth — Register/Login` requests are the one exception: the console signs in with phone OTP, so those email calls exist only to mint a session cookie for the other 18 (the mock and the real backend both still serve them).
 - **Backend-less runs** — `VITE_MOCK="true"` serves the `/api` namespace in-process in dev and preview; the console signs in with phone `13900139000` and the mock's `devCode` hint (the same account as `test@example.com` / `Test1234!` — `mock/README.md` §Demo data).

@@ -42,6 +42,7 @@ export function useInferenceLines(rangeFrom: string, rangeTo: string) {
   // the cursor/snapshot pair from the response.
   const firstData = first.data
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a refreshed page 1 starts a new walk; the reset belongs to the data, not to a render
     setExtraLines([])
     setMoreErr(null)
     setWalk({

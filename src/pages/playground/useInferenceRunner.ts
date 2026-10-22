@@ -196,6 +196,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
     setOutput('')
     setRawEvents([])
     // streaming feedback timing init
+    // oxlint-disable-next-line react/purity -- request-timeline read, never during render
     startTimeRef.current = performance.now()
     setTtfbMs(null)
     setTotalMs(null)
@@ -262,6 +263,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
         const text = await res.text()
         if (!text) {
           setOutput(t('playground.emptyResponse'))
+          // oxlint-disable-next-line react/purity -- request-timeline read, never during render
           const elapsedEmpty = Math.round(performance.now() - startTimeRef.current)
           setTtfbMs(elapsedEmpty)
           setTotalMs(elapsedEmpty)
@@ -275,6 +277,7 @@ export function useInferenceRunner(opts: InferenceRunnerOptions) {
           setOutput(text)
           setRawEvents([text])
         }
+        // oxlint-disable-next-line react/purity -- request-timeline read, never during render
         const elapsed = Math.round(performance.now() - startTimeRef.current)
         setTtfbMs(elapsed)
         setTotalMs(elapsed)
