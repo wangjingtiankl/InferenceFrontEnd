@@ -706,7 +706,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete org — drains first: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; cascade revokes API keys, soft-deletes models/versions, deletes manifest objects */
+        /** Delete org — notify-then-grace: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; 409 org-guard.ORG_CLOSEOUT_NOT_SCHEDULED until a close-out is scheduled (POST /api/orgs/closeout); 409 org-guard.ORG_CLOSEOUT_GRACE_ACTIVE until the notice's deadline passes; after that the cascade revokes API keys, soft-deletes models/versions, deletes manifest objects */
         delete: {
             parameters: {
                 query?: never;
@@ -732,7 +732,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description org-guard.ORG_DRAIN_REQUIRED — live resources must be released first */
+                /** @description org-guard.ORG_DRAIN_REQUIRED / org-guard.ORG_CLOSEOUT_NOT_SCHEDULED / org-guard.ORG_CLOSEOUT_GRACE_ACTIVE */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -777,6 +777,79 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/orgs/closeout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the close-out notice — the deadline and what is pending (404 when none was scheduled) */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description notice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** Schedule the close-out (owner only) — writes the notice, notifies the org's members and starts the grace window; the org and its bytes stay available until the deadline, then the sweep destroys them */
+        post: {
+            parameters: {
+                query: {
+                    /** @description Tenant scope. Every org-scoped route requires ?orgId=. resolveOrg steals :orgId/:id params, so entity ids use :modelId/:deploymentId. */
+                    orgId: components["parameters"]["OrgIdQuery"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description notice */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description org-guard.FORBIDDEN — not owner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description org-guard.ORG_DRAIN_REQUIRED — live resources must be released first */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/orgs/{orgId}/members": {

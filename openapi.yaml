@@ -1278,9 +1278,20 @@ paths:
       responses: { "200": { description: org }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" } }
     delete:
       tags: [Org]
-      summary: "Delete org — drains first: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; cascade revokes API keys, soft-deletes models/versions, deletes manifest objects"
+      summary: "Delete org — notify-then-grace: 409 org-guard.ORG_DRAIN_REQUIRED while deployments/jobs are live; 409 org-guard.ORG_CLOSEOUT_NOT_SCHEDULED until a close-out is scheduled (POST /api/orgs/closeout); 409 org-guard.ORG_CLOSEOUT_GRACE_ACTIVE until the notice's deadline passes; after that the cascade revokes API keys, soft-deletes models/versions, deletes manifest objects"
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
-      responses: { "200": { description: deleted }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
+      responses: { "200": { description: deleted }, "403": { description: "org-guard.FORBIDDEN — not owner/admin" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED / org-guard.ORG_CLOSEOUT_NOT_SCHEDULED / org-guard.ORG_CLOSEOUT_GRACE_ACTIVE" } }
+  /api/orgs/closeout:
+    get:
+      tags: [Org]
+      summary: Read the close-out notice — the deadline and what is pending (404 when none was scheduled)
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "200": { description: notice }, "404": { $ref: "#/components/responses/NotFound" } }
+    post:
+      tags: [Org]
+      summary: "Schedule the close-out (owner only) — writes the notice, notifies the org's members and starts the grace window; the org and its bytes stay available until the deadline, then the sweep destroys them"
+      parameters: [{ $ref: "#/components/parameters/OrgIdQuery" }]
+      responses: { "201": { description: notice }, "403": { description: "org-guard.FORBIDDEN — not owner" }, "409": { description: "org-guard.ORG_DRAIN_REQUIRED — live resources must be released first" } }
   /api/orgs/{orgId}/members:
     get:
       tags: [Org]
