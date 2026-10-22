@@ -11,15 +11,13 @@ const DURATION_MS = 700
 
 export function useCountUp(target: number): number {
   const reduced = prefersReducedMotion()
-  const [display, setDisplay] = useState(() => (reduced ? target : 0))
+  const [display, setDisplay] = useState(0)
   const fromRef = useRef(0)
 
   useEffect(() => {
-    if (reduced) {
-      fromRef.current = target
-      setDisplay(target)
-      return
-    }
+    // Reduced motion never tweens: the target IS the display value, so there
+    // is nothing to schedule and nothing to set.
+    if (reduced) return
     const from = fromRef.current
     if (from === target) return
     let raf = 0
@@ -40,5 +38,5 @@ export function useCountUp(target: number): number {
     return () => cancelAnimationFrame(raf)
   }, [target, reduced])
 
-  return Math.round(display)
+  return Math.round(reduced ? target : display)
 }

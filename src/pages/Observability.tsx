@@ -42,6 +42,7 @@ export function Observability() {
   const [toDraft, setToDraft] = useState(committedTo)
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the URL is an external system; an effect is the documented way to sync it
     setFromDraft(searchParams.get('from') ?? defaultR.from)
     setToDraft(searchParams.get('to') ?? defaultR.to)
   }, [searchParams, defaultR.from, defaultR.to])
@@ -63,7 +64,8 @@ export function Observability() {
   const usageRangeInvalid = Boolean(fromDraft && toDraft && fromDraft > toDraft)
 
   // 预设分段控件的选中态：与当前 from/to 草稿对齐（Billing 同一判定）
-  const todayIso = toDateInput(new Date().toISOString())
+  // "今天"锚定在挂载时刻：渲染期读时钟会让高亮跨零点漂移。
+  const [todayIso] = useState(() => toDateInput(new Date().toISOString()))
   const presetActive = (days: number): boolean => {
     if (!fromDraft || !toDraft) return false
     if (days === 0) return fromDraft === todayIso && toDraft === todayIso
@@ -73,7 +75,9 @@ export function Observability() {
   }
 
   const handleObsPreset = (days: number) => {
+    // oxlint-disable-next-line react/purity -- the preset window is computed on click, never during render
     const t = toDateInput(new Date().toISOString())
+    // oxlint-disable-next-line react/purity -- the preset window is computed on click, never during render
     const f = days === 0 ? t : toDateInput(new Date(Date.now() - days * 864e5).toISOString())
     setFromDraft(f)
     setToDraft(t)

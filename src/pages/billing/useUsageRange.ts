@@ -9,11 +9,16 @@ import { usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage
 // handleFetch/handlePreset, never live on keystroke).
 export function useUsageRange() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
-  const weekAgoIso = toDateInput(new Date(Date.now() - 7 * 864e5).toISOString())
-  const todayIso = toDateInput(new Date().toISOString())
-  const [from, setFrom] = useState(() => weekAgoIso)
-  const [to, setTo] = useState(() => todayIso)
-  const [range, setRange] = useState(() => ({ from: weekAgoIso, to: todayIso }))
+  // The default window is the window this hook mounted with: a render-time
+  // clock read would drift mid-session and re-derive two Date objects on every
+  // render for a value only the first render consumes.
+  const [defaultRange] = useState(() => ({
+    from: toDateInput(new Date(Date.now() - 7 * 864e5).toISOString()),
+    to: toDateInput(new Date().toISOString()),
+  }))
+  const [from, setFrom] = useState(defaultRange.from)
+  const [to, setTo] = useState(defaultRange.to)
+  const [range, setRange] = useState(() => ({ from: defaultRange.from, to: defaultRange.to }))
   const [dateError, setDateError] = useState<string | null>(null)
   const [lastFetchedAt, setLastFetchedAt] = useState<Date | null>(null)
   function isInvalidRange(a: string, b: string): boolean {

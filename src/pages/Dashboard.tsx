@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -82,7 +82,10 @@ export function Dashboard() {
     },
   )
 
-  const month = useMemo(() => monthRangeIso(new Date()), [])
+  // The billing month is the month this page mounted in: a render-time clock
+  // read would drift mid-session, and useMemo is only a cache hint, not a
+  // guarantee that the value is computed once.
+  const [month] = useState(() => monthRangeIso(new Date()))
   const billing = useOrgQuery(
     billingKeys.inferenceMonth(month.label),
     (orgId) => fetchInferenceUsage(orgId, month.start, month.end),

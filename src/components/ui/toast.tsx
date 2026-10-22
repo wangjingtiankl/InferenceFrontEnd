@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -62,9 +62,6 @@ function ToastViewport({
   toasts: ToastItem[]
   onDismiss: (id: string) => void
 }): React.ReactElement | null {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  if (!mounted) return null
   const root = document.body
   return createPortal(
     <div

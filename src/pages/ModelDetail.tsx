@@ -61,20 +61,32 @@ export function ModelDetail() {
   const polledVersion = polledVersionQ.data
   const [validatingElapsed, setValidatingElapsed] = useState(0)
   const validatingStartRef = useRef<number | null>(null)
+  const isValidating = polledVersion?.lifecycleState === 'validating' && !!createdVersionId
+
+  // The elapsed clock is derived: it only means something while validating, and
+  // it restarts from zero each time validation starts. Adjusting the state
+  // during render (React's "reset when a source changes" idiom) restarts it in
+  // the same commit instead of a render behind.
+  const [prevValidating, setPrevValidating] = useState(isValidating)
+  if (isValidating !== prevValidating) {
+    setPrevValidating(isValidating)
+    if (isValidating) setValidatingElapsed(0)
+  }
 
   useEffect(() => {
-    const isValidating = polledVersion?.lifecycleState === 'validating' && !!createdVersionId
-    if (isValidating) {
-      if (validatingStartRef.current == null) validatingStartRef.current = Date.now()
-      const id = window.setInterval(() => {
-        if (validatingStartRef.current != null) setValidatingElapsed(Math.floor((Date.now() - validatingStartRef.current) / 1000))
-      }, 1000)
-      return () => window.clearInterval(id)
+    if (!isValidating) {
+      validatingStartRef.current = null
+      return undefined
     }
-    validatingStartRef.current = null
-    setValidatingElapsed(0)
-    return undefined
-  }, [polledVersion?.lifecycleState, createdVersionId])
+    if (validatingStartRef.current == null) validatingStartRef.current = Date.now()
+    const id = window.setInterval(() => {
+      if (validatingStartRef.current != null) setValidatingElapsed(Math.floor((Date.now() - validatingStartRef.current) / 1000))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [isValidating])
+
+  // Zero once validation stops — the counter is only meaningful while it runs.
+  const elapsedSeconds = isValidating ? validatingElapsed : 0
 
   const versions: ModelVersion[] = (() => {
     const base = versionsListQ.data ?? []
@@ -232,14 +244,14 @@ export function ModelDetail() {
             createdVersionId={createdVersionId}
             onCreatedVersion={setCreatedVersionId}
             polledVersion={polledVersion}
-            validatingElapsed={validatingElapsed}
+            validatingElapsed={elapsedSeconds}
           />
 
           <VersionsCard
             modelId={modelId}
             versions={versions}
             versionsListQ={versionsListQ}
-            validatingElapsed={validatingElapsed}
+            validatingElapsed={elapsedSeconds}
           />
 
           <BlueprintGridCell className="bg-enterprise-surface p-0">

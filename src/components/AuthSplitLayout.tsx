@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { prefersReducedMotion } from '@/lib/motion'
 
 // 部署生命周期演示环 — 状态名与 src/lib/states.ts 一致（不含 failed）
 const LIFECYCLE_DEMO = [
@@ -101,23 +102,24 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
  *  fill 用 scaleX transform（不碰布局）；reduce-motion 定格在 ready。 */
 function LifecycleStrip() {
   const [step, setStep] = useState(0)
+  const reduced = prefersReducedMotion()
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setStep(3)
-      return
-    }
+    // Reduced motion freezes the strip on `ready`: no timer to run.
+    if (reduced) return
     const id = window.setTimeout(
       () => setStep((s) => (s + 1) % LIFECYCLE_DEMO.length),
       LIFECYCLE_DEMO[step]?.holdMs ?? 1000,
     )
     return () => window.clearTimeout(id)
-  }, [step])
+  }, [step, reduced])
 
-  const current = LIFECYCLE_DEMO[step] ?? LIFECYCLE_DEMO[0]
+  // Reduced motion shows the frozen step; the timer never advances it.
+  const shown = reduced ? 3 : step
+  const current = LIFECYCLE_DEMO[shown] ?? LIFECYCLE_DEMO[0]
   const isReady = current.state === 'ready'
   const inFlight = IN_FLIGHT.has(current.state)
-  const progress = (step + 1) / LIFECYCLE_DEMO.length
+  const progress = (shown + 1) / LIFECYCLE_DEMO.length
 
   return (
     <div className="relative border border-enterprise-border bg-enterprise-bg p-4" aria-hidden="true">

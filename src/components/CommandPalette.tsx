@@ -145,10 +145,10 @@ export function CommandPalette() {
     return allItems.filter((it) => matches(query, [it.label, it.sub, it.keywords, it.hint ?? ''].join(' ')))
   }, [allItems, query])
 
-  // clamp activeIdx
-  useEffect(() => {
-    if (activeIdx >= filtered.length) setActiveIdx(filtered.length ? 0 : 0)
-  }, [filtered.length, activeIdx])
+  // clamp activeIdx — the highlight never points past the filtered list.
+  // Adjusting during render keeps the clamp in the same commit as the list
+  // change, instead of a render where the highlight is briefly out of range.
+  if (activeIdx >= filtered.length) setActiveIdx(0)
 
   useEffect(() => {
     // keep focused option visible

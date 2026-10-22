@@ -2,6 +2,7 @@
 // useHeadReveal/LocalClock 跨 section 共享。从 Landing.tsx 拆出（#37）。
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { prefersReducedMotion } from '@/lib/motion'
 
 // 章节头进场：进入视口加 .landing-head-in（一次性）；减弱动效或无 IO 时直接显示。
 // 泛型而不是写死 HTMLDivElement —— 观察目标可以是任意容器（收尾块挂的是 ul），这里没有
@@ -10,13 +11,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null)
   const [inView, setInView] = useState(false)
+  // 无 IO 或减弱动效：直接显示，没有观察器可挂，也没有状态可置。
+  const instant = typeof IntersectionObserver === 'undefined' || prefersReducedMotion()
   useEffect(() => {
     const el = ref.current
-    if (!el) return
-    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setInView(true)
-      return
-    }
+    if (!el || instant) return
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -28,8 +27,8 @@ export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [])
-  return { ref, inView }
+  }, [instant])
+  return { ref, inView: inView || instant }
 }
 
 // 格子群滚动进场容器 — 与章节头 reveal 同一 IO 机制（一次性 .landing-head-in），

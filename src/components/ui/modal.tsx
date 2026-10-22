@@ -71,10 +71,16 @@ export function Modal({
   const onKeyDownRef = useRef(onKeyDown)
   const initialFocusRefRef = useRef(initialFocusRef)
   const restoreFocusRefRef = useRef(restoreFocusRef)
-  onCloseRef.current = onClose
-  onKeyDownRef.current = onKeyDown
-  initialFocusRefRef.current = initialFocusRef
-  restoreFocusRefRef.current = restoreFocusRef
+  // The refs are refreshed after commit, not during render: a render can be
+  // discarded, and a ref written during one would keep that discarded
+  // render's value. Declared before the open effect so the write lands
+  // before it reads the refs.
+  useEffect(() => {
+    onCloseRef.current = onClose
+    onKeyDownRef.current = onKeyDown
+    initialFocusRefRef.current = initialFocusRef
+    restoreFocusRefRef.current = restoreFocusRef
+  })
 
   useEffect(() => {
     if (!open) return
