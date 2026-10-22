@@ -6,7 +6,6 @@ import type { User } from '@/types/api'
 type AuthState = {
   user: User | null
   loading: boolean
-  error: string | null
   refresh: () => Promise<void>
   sendPhoneCode: (phone: string) => Promise<PhoneCodeResult>
   loginWithPhone: (phone: string, code: string) => Promise<void>
@@ -26,29 +25,21 @@ async function fetchUser(path: string, init?: RequestInit): Promise<User | null>
 export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   loading: true,
-  error: null,
 
   refresh: async () => {
     // 已有 user 时静默再验证：AuthGate 每次路由切换都调 refresh，
     // 置 loading 会让 Protected 全屏 spinner 并卸载整棵 Layout 子树。
-    set({ loading: get().user == null, error: null })
+    set({ loading: get().user == null })
     try {
       const user = await fetchUser('/auth/me')
       if (user == null) teardownSession()
       set({ user, loading: false })
     } catch (e) {
-      // No session = unauthenticated, not error
-      const msg =
-        e instanceof Error && e.message.includes('401')
-          ? null
-          : e instanceof Error
-            ? e.message
-            : 'Failed to load session'
       // 401 = definitive session loss → wipe tenant state; transient errors
       // (network/5xx) keep stored keys so a hiccup doesn't force re-paste.
-      if (msg == null) teardownSession()
-      if (msg) set({ error: msg, loading: false, user: null })
-      else set({ user: null, loading: false, error: null })
+      // No session = unauthenticated, not an error state.
+      if (e instanceof Error && e.message.includes('401')) teardownSession()
+      set({ user: null, loading: false })
     }
   },
 
@@ -61,7 +52,6 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   loginWithPhone: async (phone, code) => {
-    set({ error: null })
     // /auth/phone/login answers { user } and sets the cookie;
     // unregistered numbers throw ApiError('auth.USER_NOT_FOUND', 404) —
     // the page switches to the register surface.
@@ -79,7 +69,6 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   registerWithPhone: async (phone, code, name) => {
-    set({ error: null })
     // /auth/phone/register → 201 { user } + cookie (phoneVerified: true)
     const user = await fetchUser('/auth/phone/register', {
       method: 'POST',

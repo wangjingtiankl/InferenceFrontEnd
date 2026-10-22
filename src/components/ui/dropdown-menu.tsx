@@ -70,11 +70,9 @@ export function DropdownMenuTrigger({
 export function DropdownMenuContent({
   children,
   className,
-  align = 'end',
 }: {
   children: ReactNode
   className?: string
-  align?: 'start' | 'end'
 }) {
   const { open } = useMenu()
   if (!open) return null
@@ -82,8 +80,7 @@ export function DropdownMenuContent({
     <div
       role="menu"
       className={cn(
-        'absolute top-full z-50 mt-1 min-w-[180px] border border-enterprise-border bg-enterprise-surface p-1 shadow-hairline',
-        align === 'end' ? 'right-0' : 'left-0',
+        'absolute right-0 top-full z-50 mt-1 min-w-[180px] border border-enterprise-border bg-enterprise-surface p-1 shadow-hairline',
         className,
       )}
     >

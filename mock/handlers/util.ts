@@ -2,7 +2,7 @@
 
 import { fail, type Ctx } from '../router'
 import { findOrg, GPU_CATALOG, newId, isoNow } from '../db'
-import type { ContractBalanceRow, DeploymentRow, DetectionResultRow, GpuTypeRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
+import type { ContractBalanceRow, DeploymentRow, DetectionResultRow, ModelRow, ModelVersionRow, ProjectRow } from '../rows'
 
 /** The org's pooled prepaid balance — created on first credit (ADR-0036). */
 export function ensurePooledBalance(ctx: Ctx, orgId: string): ContractBalanceRow {
@@ -71,49 +71,16 @@ export function detectFromName(name: string): DetectionResultRow {
   }
 }
 
-export function planFromDetection(detection: DetectionResultRow): { plan: Record<string, unknown>; gpu: GpuTypeRow } {
+/** The GPU a detection fits on — the only two plan facts the mock's serverless
+ *  create reads (gpuType + gpuCount). The full plan surface (vram breakdown,
+ *  runtime config, cost preview) belongs to the backend; nothing here reads it. */
+export function planFromDetection(detection: DetectionResultRow): { gpuType: string; gpuCount: number } {
   const minVram = detection.minVramMb ?? 16384
   const withHeadroom = minVram * 1.35
   const candidates = GPU_CATALOG.filter((g) => g.vramMb >= withHeadroom).sort((a, b) => a.pricePerSecondCny - b.pricePerSecondCny)
   const gpu = candidates[0] ?? GPU_CATALOG.reduce((best, g) => (g.vramMb > best.vramMb ? g : best), GPU_CATALOG[0]!)
   const gpuCount = gpu.vramMb >= withHeadroom ? 1 : Math.ceil(withHeadroom / gpu.vramMb)
-  const weightsMb = Math.round(minVram * 0.82)
-  const runtimeOverheadMb = Math.round(minVram * 0.08)
-  const dynamicKvCacheMb = Math.round(minVram * 0.1)
-  const totalRequiredMb = weightsMb + runtimeOverheadMb + dynamicKvCacheMb
-  return {
-    gpu,
-    plan: {
-      gpuType: gpu.id,
-      gpuCount,
-      // ADR-0045 multi-GPU: vLLM spans the cards with TP — the topology the
-      // wizard surfaces (TP>1 renders in the plan summary).
-      tensorParallelSize: Math.max(1, gpuCount),
-      pipelineParallelSize: 1,
-      vramBreakdown: {
-        weightsMb,
-        runtimeOverheadMb,
-        dynamicKvCacheMb,
-        totalRequiredMb,
-        availableMb: gpu.vramMb * gpuCount,
-        headroomMb: Math.max(0, gpu.vramMb * gpuCount - totalRequiredMb),
-        minVramMb: minVram,
-      },
-      runtimeConfig: {
-        runtime: 'vllm',
-        tensorParallelSize: Math.max(1, gpuCount),
-        pipelineParallelSize: 1,
-        gpuMemoryUtilization: 0.9,
-        extra: { maxModelLen: 8192 },
-      },
-      warnings: [],
-      // Tenant wire: plan-unit figure only — no per-second/per-M-token rates,
-      // no pricing snapshot (issue 11 upstream confidentiality).
-      costPreview: {
-        hourlyCostCny: Number((gpu.pricePerSecondCny * 3600 * gpuCount).toFixed(4)),
-      },
-    },
-  }
+  return { gpuType: gpu.id, gpuCount }
 }
 
 export function hashInt(input: string): number {

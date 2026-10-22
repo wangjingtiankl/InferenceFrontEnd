@@ -76,7 +76,7 @@ export interface FieldRow {
 /** 请求体字段表递归上限 —— ≤2 层（根属性 + 一层嵌套）。 */
 export const FIELD_MAX_DEPTH = 2
 
-// 平台级非 org 键 —— systemKeys 惯例的 plain as const 元组（见 resources/system.ts）。
+// 平台级非 org 键 —— plain as const 元组（不带 org 段）。
 export const SPEC_KEY = ['docs', 'openapi-spec'] as const
 
 export async function fetchSpec(): Promise<OpenApiDoc> {

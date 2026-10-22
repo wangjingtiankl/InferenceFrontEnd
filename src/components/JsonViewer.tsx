@@ -17,6 +17,48 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+/**
+ * The JSON search field — ONE field, rendered twice: in the header (desktop)
+ * and above the body (mobile). Both drive the same query state; the surface
+ * background differs, so it is passed in rather than hard-coded.
+ */
+function SearchField({
+  value,
+  onChange,
+  className,
+}: {
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="relative">
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t('common.searchJsonPlaceholder')}
+        aria-label={t('common.searchJsonAria')}
+        className={cn(
+          'h-7 w-full rounded-none border border-enterprise-border px-2 pr-6 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo',
+          className,
+        )}
+      />
+      {value ? (
+        <IconButton
+          type="button"
+          onClick={() => onChange('')}
+          className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-enterprise-muted hover:text-enterprise-text"
+          aria-label={t('common.clearSearch')}
+          size="sm"
+        >
+          <X className="h-3 w-3" aria-hidden="true" />
+        </IconButton>
+      ) : null}
+    </div>
+  )
+}
+
 export function JsonViewer({
   data,
   title,
@@ -113,25 +155,8 @@ export function JsonViewer({
 
         <div className="ml-auto flex items-center gap-2">
           {!collapsed && (
-            <div className="relative hidden sm:block">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('common.searchPlaceholder')}
-                aria-label={t('common.searchJsonAria')}
-                className="h-7 w-28 rounded-none border border-enterprise-border bg-enterprise-surface px-2 pr-6 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo sm:w-32"
-              />
-              {query ? (
-                <IconButton
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-enterprise-muted hover:text-enterprise-text"
-                  aria-label={t('common.clearSearch')}
-                  size="sm"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </IconButton>
-              ) : null}
+            <div className="hidden w-32 sm:block">
+              <SearchField value={query} onChange={setQuery} className="bg-enterprise-surface" />
             </div>
           )}
           <button
@@ -147,26 +172,7 @@ export function JsonViewer({
       {!collapsed && (
         <div className="relative">
           <div className="border-b border-enterprise-border px-3 py-2 sm:hidden">
-            <div className="relative">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('common.searchJsonPlaceholder')}
-                aria-label={t('common.searchJsonAria')}
-                className="h-7 w-full rounded-none border border-enterprise-border bg-enterprise-raised px-2 pr-6 font-mono text-xs text-enterprise-text placeholder:text-enterprise-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo"
-              />
-              {query ? (
-                <IconButton
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="absolute right-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full p-0.5 text-enterprise-muted"
-                  aria-label={t('common.clearSearch')}
-                  size="sm"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </IconButton>
-              ) : null}
-            </div>
+            <SearchField value={query} onChange={setQuery} className="bg-enterprise-raised" />
           </div>
 
           <pre

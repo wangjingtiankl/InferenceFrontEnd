@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-22
-verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
+verified-against: d92e497c037a8900b24be5fb18b9e7bce8529336
 agent-audience: contract
 paths-scope: backend
 ---
@@ -292,7 +292,7 @@ Product-owned `invoicing` module routes consumed by the Billing page's 发票 se
 
 ## 15. Subscription billing — RETIRED IN PLACE (ADR-0036; console removal landed 2026-09-26)
 
-> **Retired as a pricing surface, but still routed.** There is no subscription, no plan price and no recurring fee. The console’s 订阅 section is gone (`src/pages/billing/` holds only the wallet card, its hooks, the estimate box and the usage/invoice cards) and `src/lib/resources/billing.ts` exports no subscription/checkout/cancel fetcher — the note at `src/lib/resources/billing.ts:95` is the code-side record of that. The three routes are nevertheless **still routed** by framework `@saaskit/module-billing` (see `openapi.yaml` `/billing/subscription`, `/billing/checkout`, `/billing/cancel` — each marked `RETIRED` in its own `summary`), and `mock/handlers/mlops.ts:596` still serves them for the demo (`GET` → `{ subscription: null }`; `POST /billing/checkout` validates `priceId` against `CHECKOUT_PRICE_IDS` and 201-loop-backs to `/billing?checkout=success`; `mock/contract.test.ts` pins both). **No console code may call them again** — a call would upsert the legacy subscription row without buying anything.
+> **Retired in place — the routes are gone, not just unpriced.** There is no subscription, no plan price and no recurring fee. The console’s 订阅 section is gone (`src/pages/billing/` holds only the wallet card, its hooks, the estimate box and the usage/invoice cards) and `src/lib/resources/billing.ts` exports no subscription/checkout/cancel fetcher — the note above `fetchBalances` in that file is the code-side record of that. The backend retired the HTTP surface with the shapes (ADR-0036 decision 5 — `paymentsEnabled: false`): `openapi.yaml` publishes **no** `/billing/subscription`, `/billing/checkout` or `/billing/cancel`, and its billing note says every one of those routes 404s. The mock mirrors the backend surface, so it does not mount them either. **No console code may call them again** — a call would upsert the legacy subscription row without buying anything.
 
 The funding path is `POST /billing/topup` — an Alipay cashier for a balance credit (`amountCents` ¥10–¥50,000, encoded `price_topup_c<amountCents>`, `503 billing.TOPUP_UNAVAILABLE` when no provider is wired; field-for-field in `openapi.yaml` `/billing/topup`) → poll `GET /balances` until the credit lands — plus the contract-order path (ADR-0030). Recurring collection is **not** a subscription: ADR-0038 replaces it with an auto-top-up **mandate on the prepaid balance**, contract-derived (the `overdue` computed fields in `openapi.yaml`) and not surfaced in the console. Normative billing rules and UI obligations: the backend copy of this contract (`F:/InferenceAndTrain/docs/api-contract.md` §8.1).
 

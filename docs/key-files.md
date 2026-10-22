@@ -3,7 +3,7 @@ doc-type: reference-index
 status: living — mirrors the codebase; update when files are added/renamed
 paths-scope: frontend
 last-verified: 2026-10-22
-verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
+verified-against: d92e497c037a8900b24be5fb18b9e7bce8529336
 ---
 
 # Key Files & Directories
@@ -19,7 +19,7 @@ Reference index for the frontend repo. Lifted out of `AGENTS.md` to keep the res
 | `src/lib/api.ts` | **Core** — `ApiError`/`GatewayApiError` (carry `requestId`/`traceId` off `error.request_id` + `x-request-id`/`x-trace-id` response headers; 5xx/network failures auto-report via `lib/report`), `formatApiError`, `buildUrl`, `apiFetch`, `gatewayFetch`, `sseParseStream`/`readSSE` (spec-level event frames → `SSEEvent {event,data,id?}`) |
 | `src/lib/report.ts` | Client beacon → `POST /observability/client-events` (unauthenticated by design — never `apiFetch`): `sendBeacon`→fetch-keepalive fallback, field truncation, `VITE_MOCK` no-op, `crypto.randomUUID` event ids. Two budgets, never shared: error kinds (60s window 20-cap + session 50-cap + (kind,message,path) dedup) and `reportFunnelStep` (session 40-cap + 2s per-step dedup, no `orgId`/`message`/`stack` — see `docs/landing-calculator.md` §6); `installGlobalErrorReporters` wires window handlers once |
 | `src/lib/transport.ts` | Envelope peeling — `peelEnvelope` only (standard `{data}`/`{success,data}` layers; no key-name guessing — keyed shapes are dug in `src/lib/resources/*`) |
-| `src/lib/resources/` | Thin per-resource modules owning URL+shape (`acquisition`/`announcements`/`apiKeys`/`artifacts`/`billing`/`contracts`/`datasets`/`deployments`/`evals`/`hubImport`/`invoices`/`members`/`models`/`notifications`/`observability`/`projects`/`reservedEndpoints`/`sizing`/`system`/`training` — enumerate from the directory, not from this row); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
+| `src/lib/resources/` | Thin per-resource modules owning URL+shape (`acquisition`/`announcements`/`apiKeys`/`artifacts`/`billing`/`contracts`/`datasets`/`deployments`/`evals`/`hubImport`/`invoices`/`members`/`models`/`notifications`/`observability`/`projects`/`reservedEndpoints`/`sizing`/`training` — enumerate from the directory, not from this row); React-free fetchers + cache-key builders — pages compose `useOrgQuery(resource.fetcher)` |
 | `src/lib/queries.ts` | Org-scoped query module — `useOrgQuery`/`useOrgMutation`; owns queryKey+orgId injection, poll-until-terminal, error formatting |
 | `src/lib/queryClient.ts` | TanStack `QueryClient` singleton (`retry:1`, `refetchOnWindowFocus:false`, `staleTime:3000`) — module-level so teardown can clear it |
 | `src/lib/storageKeys.ts` | `SK` registry — every persisted browser key (fixed + param factories), tenant/prefs retention split, `v0→v1` `migrateLegacyStorage()` boot hook |

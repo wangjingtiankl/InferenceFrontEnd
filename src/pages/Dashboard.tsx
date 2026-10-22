@@ -114,7 +114,7 @@ export function Dashboard() {
     { enabled: !!balanceQ.data, retry: 1, refetchOnWindowFocus: false },
   )
 
-  // 平台公告板 — 非 org 资源：plain tuple key + 裸 useQuery（systemKeys 惯例），
+  // 平台公告板 — 非 org 资源：plain tuple key + 裸 useQuery，
   // 登录态下与 Landing 共享同一缓存。天级内容，staleTime 给足不轮询。
   const announcementsQ = useQuery({
     queryKey: announcementsKeys.public,

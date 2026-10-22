@@ -21,6 +21,7 @@ import {
   publicPriceCents,
   publicTierPrices,
   type PublicTier,
+  type PublicTierPrice,
   type PublicWorkload,
 } from '@/lib/publicRateCard'
 
@@ -190,12 +191,6 @@ export function estimateSelfHostCost(cards: SelfHostCards, rentCnyPerCardMonth: 
   }
 }
 
-export interface TierPrice {
-  tier: PublicTier
-  /** 该负载在该时长窗的全含价（CNY 分）。 */
-  cents: number
-}
-
 export interface MonthlyComparison {
   /** 读者声明的负载 —— 对照的两边都对着它。 */
   workload: PublicWorkload
@@ -206,7 +201,7 @@ export interface MonthlyComparison {
   /** 同一负载的包月发布价（CNY 分）—— 自建对照的分母，窗口固定为「月」。 */
   packageCents: number | undefined
   /** 该负载的四档发布价，按 `PUBLIC_TIER_ORDER` —— 读者自选时长，这张表就是比较面。 */
-  tierPrices: TierPrice[]
+  tierPrices: PublicTierPrice[]
   selfHost: SelfHostEstimate
   /**
    * 自建现金合计 ÷ 同一负载的包月发布价 —— 结论句里的那个倍数。
@@ -288,6 +283,3 @@ export function estimateMigration(stack: StackOption): MigrationEstimate {
   }
 }
 
-/** 计算器支持的自建形状（卡型 × 卡数）—— 页面与守卫共用一处清单，不各写一遍。 */
-export const SELF_HOST_SHAPES: ReadonlyArray<{ cardClass: SelfHostCardClass; cards: SelfHostCards }> =
-  SELF_HOST_CARD_CLASSES.flatMap((cardClass) => ([1, 2, 4] as const).map((cards) => ({ cardClass, cards })))

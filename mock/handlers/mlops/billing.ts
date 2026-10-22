@@ -1,5 +1,5 @@
 // Billing — usage meters, inference lines, eval charges, estimates, topup
-// (ADR-0041 wallet funding), subscription checkout, invoice requests.
+// (ADR-0041 wallet funding), invoice requests.
 // Split from handlers/mlops.ts (#37).
 
 import { fail, ok, type Route } from '../../router'
@@ -7,14 +7,6 @@ import { newId, isoNow } from '../../db'
 import type { ContractBalanceEntryRow, InvoiceRow, TradeRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, requireFields, resolveOrg } from '../util'
 import { inferenceGpuSeconds, meteredUsage, storageCostCny, trainingGpuSeconds, windowFrom } from './meters'
-
-// Mirrors the backend planMap (composition.ts, ADR-0028): checkout resolves the
-// provider first (billing.INVALID_PROVIDER), then priceId (billing.INVALID_PRICE).
-const CHECKOUT_PRICE_IDS: Record<string, string[]> = {
-  alipay: ['price_payg_monthly', 'price_committed_monthly'],
-  wechat_pay: ['price_payg_monthly', 'price_committed_monthly'],
-  mock: ['price_mock', 'price_mock_committed'],
-}
 
 export const mlopsBillingRoutes: Route[] = [
   // ── Billing ──
@@ -292,45 +284,6 @@ export const mlopsBillingRoutes: Route[] = [
       order.updatedAt = now
       // Relative url — passes safeCheckoutTarget and lands back on /contracts.
       ok(ctx, 201, { checkout: { sessionId: `mock_cs_${Date.now().toString(36)}`, url: '/contracts?checkout=success', customerId: 'mock_cus_1' } })
-    },
-  },
-
-  // ── Billing subscription (Alipay checkout) ──
-  // Demo seed has NO subscription: GET always answers { subscription: null } so the
-  // console exercises the upgrade path. checkout loops back in-page via a relative url.
-  {
-    method: 'GET',
-    pattern: '/billing/subscription',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      ok(ctx, 200, { subscription: null })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/billing/checkout',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      const b = bodyObject(ctx)
-      if (!requireFields(ctx, b, ['priceId', 'provider', 'successUrl', 'cancelUrl'])) return
-      const ids = CHECKOUT_PRICE_IDS[String(b.provider)]
-      if (!ids) return void fail(ctx, 400, 'billing.INVALID_PROVIDER', `Unknown provider ${String(b.provider)}`)
-      if (!ids.includes(String(b.priceId))) {
-        return void fail(ctx, 400, 'billing.INVALID_PRICE', `Price ID ${String(b.priceId)} not found for provider ${String(b.provider)}`)
-      }
-      ok(ctx, 201, { sessionId: 'mock_cs_1', url: '/billing?checkout=success', customerId: 'mock_cus_1' })
-    },
-  },
-  {
-    method: 'POST',
-    pattern: '/billing/cancel',
-    handler: (ctx) => {
-      const org = resolveOrg(ctx)
-      if (!org.ok) return
-      // Backend resolves the subscription from session+org — no body.
-      ok(ctx, 200, { canceled: true })
     },
   },
 

@@ -32,7 +32,7 @@ export const projectsKeys = {
 
 /** GET /projects — the org's projects, newest first. */
 export async function fetchProjects(orgId: string): Promise<Project[]> {
-  return (await apiFetch<{ projects: Project[]; total?: number }>('/projects', { orgId })).projects
+  return (await apiFetch<{ projects: Project[] }>('/projects', { orgId })).projects
 }
 
 /** GET /projects/:projectId — 404 on nonexistent or foreign-org. */
@@ -91,10 +91,7 @@ export function exportProjectStatement(orgId: string, projectId: string): Promis
 
 /** GET /projects/:projectId/deliveries — manifests, newest first. */
 export async function fetchDeliveries(orgId: string, projectId: string): Promise<ProjectDelivery[]> {
-  return (await apiFetch<{ deliveries: ProjectDelivery[]; total?: number }>(
-    `/projects/${projectId}/deliveries`,
-    { orgId },
-  )).deliveries
+  return (await apiFetch<{ deliveries: ProjectDelivery[] }>(`/projects/${projectId}/deliveries`, { orgId })).deliveries
 }
 
 /** POST /projects/:projectId/deliveries — package a delivery manifest. Each ref

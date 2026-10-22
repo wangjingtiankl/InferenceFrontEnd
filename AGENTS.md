@@ -1,6 +1,6 @@
 ---
 last-verified: 2026-10-22
-verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
+verified-against: d92e497c037a8900b24be5fb18b9e7bce8529336
 agent-audience: context
 ---
 
@@ -43,7 +43,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 | Path | Purpose |
 |---|---|
 | `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — 33 modules + 19 test files |
-| `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 20 modules + 5 test files (17 of 20 export a key factory) |
+| `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 19 modules + 5 test files (16 of 19 export a key factory) |
 | `src/pages/` | Route components + page-local subcomponents/hooks — 27 page modules, 16 top-level tests, 78 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …) |
 | `src/components/` | App chrome + shared components (23 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/` |
 | `src/stores/` | `useAuth`, `useOrg`, `useLocale` (3 stores + 2 tests) |
@@ -126,7 +126,7 @@ The baseline only ratchets up: `--update-baseline` is honoured on the FAIL branc
 - **Entry** — `src/main.tsx` (`installGlobalErrorReporters()` → `ErrorBoundary` → `QueryClientProvider` → `ToastProvider` → `<App/>`; CSS import order is the cascade order), `src/App.tsx` (router, gates, generated routes, 14-key `PAGES`).
 - **Config** — `vite.config.ts` (plugins, alias, dev proxy, two HTML entries, the vitest block), `tsconfig.json` + `tsconfig.node.json` (the latter is an unbuilt project reference, so `tsc --noEmit` never covers `mock/` or `vite.config.ts`), `.oxlintrc.json`, `tailwind.config.js`, `postcss.config.js`, `nginx.conf`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.token-baseline.json`, `.githooks/pre-push`.
 - **Docs** — `frontend-contract.md` (console-side wire semantics, error catalog, state machines, flow sequences; the backend copy `F:/InferenceAndTrain/docs/api-contract.md` is normative for the wire), `docs/deploy.md` (runbook, env scope, real-backend gotchas — read before editing `nginx.conf`), `docs/key-files.md` (a **partial** reference index — it deliberately lists the `src/lib/resources/` and `src/pages/` inventories as "enumerate the directory, not this row", so trust the filesystem over the row), `DESIGN.md` (token mirror of `src/index.css`), `GLOSSARY.md` (product vocabulary), `PRODUCT.md`, `README.md`, `mock/README.md`. ADRs live in the backend repo's `docs/adr` (ADR-0052 is the one the reserved/billing/eval/training/public faces above rest on).
-- **Env** — build-time: `VITE_API_BASE`, `VITE_MOCK`, `VITE_DEMO`, `VITE_AUTH_CLOSED`, `SOURCE_COMMIT` (→ `__BUILD_ID__`); runtime (nginx/compose only): `BACKEND_UPSTREAM`, `CSP_CONNECT_SRC`. `.env` is gitignored; `.env.example` is the source.
+- **Env** — build-time: `VITE_API_BASE`, `VITE_MOCK`, `VITE_AUTH_CLOSED`, `SOURCE_COMMIT` (→ `__BUILD_ID__`); runtime (nginx/compose only): `BACKEND_UPSTREAM`, `CSP_CONNECT_SRC`. `.env` is gitignored; `.env.example` is the source.
 - **Edge contract** — `src/edge-contract.test.ts` locks the nginx ↔ vite-proxy contract: the API location proxies exactly `api|health|ready`, `index.html` and the SPA fallback are `no-cache`, `/assets/` is `public, max-age=31536000, immutable` and `=404`, and `immutable` may appear only under `/assets/`. Change `nginx.conf` and this suite together.
 
 ## Runtime/Tooling Preferences

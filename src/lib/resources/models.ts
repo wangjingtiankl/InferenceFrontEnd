@@ -55,15 +55,14 @@ export async function createAdapterVersion(
   modelId: string,
   input: AdapterVersionInput,
 ): Promise<ModelVersion> {
-  const body: Record<string, unknown> = {
-    blobs: input.blobs,
-    lineageType: 'fine_tune',
-    parentVersionId: input.parentVersionId,
-  }
-  if (input.tag) body.tag = input.tag
   return (await apiFetch<{ version: ModelVersion }>(`/models/${modelId}/versions`, {
     method: 'POST',
     orgId,
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      blobs: input.blobs,
+      lineageType: 'fine_tune',
+      parentVersionId: input.parentVersionId,
+      ...(input.tag ? { tag: input.tag } : {}),
+    }),
   })).version
 }

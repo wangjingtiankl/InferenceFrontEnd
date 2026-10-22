@@ -72,7 +72,7 @@ export const registrySizingRoutes: Route[] = [
         return
       }
       const detection = version.detectionResult ?? detectFromName(model.name)
-      const { plan } = planFromDetection(detection)
+      const plan = planFromDetection(detection)
       const nowIso = isoNow(ctx.db.now)
       const deployment: DeploymentRow = {
         id: newId('dep'),

@@ -17,20 +17,16 @@ export function CapabilityCard({
   title,
   desc,
   status,
-  hint,
   children,
   action,
-  example,
   dashedAfter,
 }: {
   index: string
   title: string
   desc: string
   status?: React.ReactNode
-  hint?: string
   children?: React.ReactNode
   action?: React.ReactNode
-  example?: string
   dashedAfter?: boolean
 }) {
   return (
@@ -43,7 +39,6 @@ export function CapabilityCard({
       </div>
       {/* desc 归一化为两行槽位 —— 各卡描述行数不同不再带歪徽章/统计行落点 */}
       <p className="mt-1 min-h-10 text-xs leading-5 text-enterprise-muted">{desc}</p>
-      {hint ? <p className="mt-1 text-xs leading-4 text-enterprise-subtle">{hint}</p> : null}
       {/* 固定行槽：标题/描述/状态区/按钮四行对齐 — 状态区占位避免卡片间参差 */}
       <div className="mt-4 flex-1 space-y-3">
         {status ? (
@@ -54,7 +49,6 @@ export function CapabilityCard({
         {children}
       </div>
       {action ? <div className="mt-auto pt-4">{action}</div> : null}
-      {example ? <p className="mt-3 text-xs leading-4 text-enterprise-subtle">{example}</p> : null}
       {dashedAfter ? (
         <span
           aria-hidden="true"

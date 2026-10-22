@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-22
-verified-against: ec67fc4cc09ca7edb3f1f349ee16e7212c27287e
+verified-against: d92e497c037a8900b24be5fb18b9e7bce8529336
 ---
 
 # Deploy & Ops — Togence console
@@ -183,7 +183,6 @@ form-action 'self'; frame-ancestors 'none'
 |---|---|---|
 | `VITE_API_BASE` | build ARG | API origin/base only — `""` = same-origin via proxy (recommended); full URL = cross-origin (needs CORS). The transport appends `/api`; never include it here |
 | `VITE_MOCK` | dev/preview | `"true"` = in-process mock — never ship in a real deployment |
-| `VITE_DEMO` | build | `"true"` = Login pre-fills demo credentials (demo envs only, not a build secret) |
 | `VITE_AUTH_CLOSED` | build | `"true"` = temporarily close sign-up/login: Landing hides auth CTAs, `/login` + `/register` render a maintenance notice (`AuthClosedNotice`). UI-only — the `/auth/*` endpoints are NOT blocked; pair with nginx/backend enforcement if requests must be refused. Existing sessions keep working |
 | `SOURCE_COMMIT` | build ARG | commit sha stamped into the bundle as `__BUILD_ID__` (footer + `client-event` `buildId`); default `dev` |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |

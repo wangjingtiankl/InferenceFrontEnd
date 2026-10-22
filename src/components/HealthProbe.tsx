@@ -1,13 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchReady, systemKeys } from '@/lib/resources/system'
+import { apiFetch } from '@/lib/api'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
+
+// GET /ready health probe. /ready is a core probe at ROOT (outside the /api
+// namespace) — buildUrl skips the prefix for /health + /ready, so this
+// call-site stays literally '/ready'. The key is a plain non-org tuple
+// (platform-level resource, no ?orgId=).
+const HEALTH_KEY = ['health-probe'] as const
 
 export function HealthProbe() {
   const { t } = useTranslation()
   const q = useQuery({
-    queryKey: systemKeys.health,
-    queryFn: () => fetchReady(),
+    queryKey: HEALTH_KEY,
+    queryFn: () => apiFetch<{ status: string }>('/ready'),
     refetchInterval: 30000,
     retry: 1,
   })

@@ -21,23 +21,30 @@ const PATTERNS = {
   hex: /#[0-9a-fA-F]{3,8}\b/g,
 };
 
-function walk(dir) {
-  const out = [];
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) out.push(...walk(p));
-    else if (/\.(tsx?|ts)$/.test(ent.name) || ent.name.endsWith('.tsx') || ent.name.endsWith('.ts')) {
-      // already filtered via regex, but keep stricter: .ts or .tsx only
-      if (p.endsWith('.ts') || p.endsWith('.tsx')) out.push(p);
-    }
-  }
-  return out;
-}
+/**
+ * Per-category exemptions — a hit on such a line is legal for that category.
+ * `jsonStringify` only counts raw JSON in JSX; a payload/localStorage/pretty-print
+ * use is not a violation.
+ */
+const EXEMPT = {
+  jsonStringify: (rel, line) =>
+    // canonical viewer itself
+    rel === 'src/components/JsonViewer.tsx' ||
+    // api payload serialization: body: JSON.stringify(...)
+    (line.includes('body:') && line.includes('JSON.stringify')) ||
+    // localStorage persistence
+    (line.includes('localStorage') && line.includes('JSON.stringify')) ||
+    // Playground output pretty (non-JSX, via state) — allowed; display via <pre>{output}</pre> not direct JSX stringify
+    (rel === 'src/pages/Playground.tsx' && line.includes('setOutput') && line.includes('JSON.stringify')),
+};
 
 function scan() {
-  const files = walk(SRC_DIR);
-  const counts = { bareRounded: 0, oklch: 0, tailwind: 0, jsonStringify: 0, hex: 0 };
-  const violations = { bareRounded: [], oklch: [], tailwind: [], jsonStringify: [], hex: [] };
+  const files = fs
+    .readdirSync(SRC_DIR, { recursive: true, withFileTypes: true })
+    .filter((ent) => ent.isFile() && (ent.name.endsWith('.ts') || ent.name.endsWith('.tsx')))
+    .map((ent) => path.join(ent.parentPath, ent.name));
+  const counts = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0]));
+  const violations = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, []]));
 
   for (const file of files) {
     const rel = path.relative(ROOT, file).replaceAll(path.sep, '/');
@@ -45,58 +52,13 @@ function scan() {
     const lines = content.split(/\r?\n/);
     lines.forEach((line, idx) => {
       const lineNo = idx + 1;
-      // bareRounded
-      {
-        const re = new RegExp(PATTERNS.bareRounded.source, 'g');
+      for (const category of CATEGORY_KEYS) {
+        const re = new RegExp(PATTERNS[category].source, 'g');
         let m;
         while ((m = re.exec(line)) !== null) {
-          counts.bareRounded++;
-          violations.bareRounded.push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
-        }
-      }
-      // oklch
-      {
-        const re = new RegExp(PATTERNS.oklch.source, 'g');
-        let m;
-        while ((m = re.exec(line)) !== null) {
-          counts.oklch++;
-          violations.oklch.push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
-        }
-      }
-      // tailwind
-      {
-        const re = new RegExp(PATTERNS.tailwind.source, 'g');
-        let m;
-        while ((m = re.exec(line)) !== null) {
-          counts.tailwind++;
-          violations.tailwind.push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
-        }
-      }
-      // hex — 裸 hex 颜色字面量（含 arbitrary Tailwind 值 text-[#FAFAFA]）；棘轮只减不增
-      {
-        const re = new RegExp(PATTERNS.hex.source, 'g');
-        let m;
-        while ((m = re.exec(line)) !== null) {
-          counts.hex++;
-          violations.hex.push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
-        }
-      }
-      // jsonStringify — only JSX raw JSON counts; allow body/localStorage/JsonViewer
-      {
-        const re = new RegExp(PATTERNS.jsonStringify.source, 'g');
-        let m;
-        while ((m = re.exec(line)) !== null) {
-          // canonical viewer itself
-          if (rel === 'src/components/JsonViewer.tsx') continue;
-          // api payload serialization: body: JSON.stringify(...)
-          if (line.includes('body:') && line.includes('JSON.stringify')) continue;
-          // localStorage persistence
-          if (line.includes('localStorage') && line.includes('JSON.stringify')) continue;
-          // Playground output pretty (non-JSX, via state) — allowed; display via <pre>{output}</pre> not direct JSX stringify
-          if (rel === 'src/pages/Playground.tsx' && line.includes('setOutput') && line.includes('JSON.stringify')) continue;
-          // billing / other logic JSON.stringify(v) for truncation is migrated to String(v) or handled; count remaining as violation
-          counts.jsonStringify++;
-          violations.jsonStringify.push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
+          if (EXEMPT[category]?.(rel, line)) continue;
+          counts[category]++;
+          violations[category].push({ file: rel, line: lineNo, col: m.index + 1, text: line.trim().slice(0, 160) });
         }
       }
     });

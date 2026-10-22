@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -100,11 +100,9 @@ function IconFor({ variant }: { variant: ToastVariant }): React.ReactElement {
 }
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }): React.ReactElement {
-  const ref = useRef<HTMLDivElement>(null)
   // auto-focus close button for screen reader? no, keep polite.
   return (
     <div
-      ref={ref}
       role="status"
       className={cn(
         'pointer-events-auto flex items-start gap-3 rounded-none border p-3 text-sm motion-safe:transition-all motion-safe:duration-base motion-reduce:transition-none',

@@ -50,10 +50,8 @@ export const PUBLIC_TABLE_ASSUMPTION = {
 /** 阶梯上第一个不小于 `value` 的档位下标；没有这样的档位则 null（装不下）。 */
 function rungIndexAtLeast(ladder: readonly number[], value: number): number | null {
   if (!Number.isFinite(value) || value <= 0) return null
-  for (let i = 0; i < ladder.length; i += 1) {
-    if ((ladder[i] as number) >= value) return i
-  }
-  return null
+  const index = ladder.findIndex((rung) => rung >= value)
+  return index === -1 ? null : index
 }
 
 /** 负载点在费率卡里的下标 —— 与后端 `publicPointIndex` 同一套布局。 */

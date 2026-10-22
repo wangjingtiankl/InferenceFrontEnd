@@ -30,59 +30,6 @@ describe('billing & observability', () => {
     expect(data.usage.source).toBe('rollup')
   })
 
-  // The backend keeps the subscription routes retired-in-place (ADR-0036
-  // decision 5) — routed, but no longer a pricing surface. The console no
-  // longer consumes them; these stay as wire-shape coverage of the mock mirror.
-  it('GET /billing/subscription keeps the {subscription:null} shape detectable after peeling (demo seed has no subscription)', async () => {
-    const { res } = await callAsync(db, 'GET', `/billing/subscription?orgId=${ORG}`, { cookie })
-    expect(res.statusCode).toBe(200)
-    // {subscription:null} survives the envelope peel intact — a valid state,
-    // never a 404.
-    const peeled = peelEnvelope<Record<string, unknown>>(res.json())
-    expect('subscription' in peeled).toBe(true)
-    expect(peeled.subscription).toBeNull()
-  })
-
-  it('POST /billing/checkout answers 201 and peels to the flat {sessionId,url,customerId} session', async () => {
-    const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
-      cookie,
-      body: {
-        priceId: 'price_payg_monthly',
-        provider: 'alipay',
-        successUrl: 'http://localhost:5173/billing?checkout=success',
-        cancelUrl: 'http://localhost:5173/billing?checkout=cancel',
-      },
-    })
-    expect(res.statusCode).toBe(201)
-    const raw = res.json() as { success: boolean; data: { sessionId: string; url: string; customerId: string } }
-    expect(raw.success).toBe(true)
-    // Relative url keeps the demo redirect same-origin instead of leaving the mock.
-    expect(raw.data.url).toBe('/billing?checkout=success')
-    const session = peelEnvelope<{ sessionId: string; url: string; customerId: string }>(res.json())
-    expect(session.sessionId).toBe('mock_cs_1')
-    expect(session.customerId).toBe('mock_cus_1')
-  })
-
-  it('POST /billing/checkout rejects a retired/unknown priceId with 400 billing.INVALID_PRICE', async () => {
-    const { res } = await callAsync(db, 'POST', `/billing/checkout?orgId=${ORG}`, {
-      cookie,
-      body: {
-        priceId: 'price_pro_monthly',
-        provider: 'alipay',
-        successUrl: 'http://localhost:5173/billing?checkout=success',
-        cancelUrl: 'http://localhost:5173/billing?checkout=cancel',
-      },
-    })
-    expect(res.statusCode).toBe(400)
-    expect((res.json() as { error: { code: string } }).error.code).toBe('billing.INVALID_PRICE')
-  })
-
-  it('POST /billing/cancel peels to {canceled:true}; the backend takes no body', async () => {
-    const { res } = await callAsync(db, 'POST', `/billing/cancel?orgId=${ORG}`, { cookie })
-    expect(res.statusCode).toBe(200)
-    expect(peelEnvelope<{ canceled: boolean }>(res.json()).canceled).toBe(true)
-  })
-
   it('POST /billing/topup answers 201 {checkout} with a same-origin url; the mock settles instantly (balance credited, bounds enforced)', async () => {
     const before = dig<{ balance: { balanceCents: number } | null }>(
       (await callAsync(db, 'GET', `/balances?orgId=${ORG}`, { cookie })).res.json(),

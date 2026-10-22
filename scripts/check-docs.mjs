@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -70,12 +71,12 @@ function listMarkdown() {
 function frontmatter(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!m) return {};
-  const fm = {};
-  for (const line of m[1].split(/\r?\n/)) {
-    const kv = /^([a-z-]+):\s*(.+)$/.exec(line.trim());
-    if (kv) fm[kv[1]] = kv[2].trim();
+  try {
+    const fm = parseYaml(m[1]);
+    return fm && typeof fm === 'object' ? fm : {};
+  } catch {
+    return {};
   }
-  return fm;
 }
 
 function resolveToken(token, file) {

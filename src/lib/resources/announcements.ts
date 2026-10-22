@@ -10,9 +10,8 @@
 //
 // PLATFORM-LEVEL, not org-scoped: no ?orgId= rides any call — the board is
 // identical for every reader, and the public list answers unauthenticated
-// landing visitors. Keys are therefore plain `as const` tuples (systemKeys
-// convention), not OrgQueryKey factories — never hang this domain on
-// useOrgQuery.
+// landing visitors. Keys are therefore plain `as const` tuples, not
+// OrgQueryKey factories — never hang this domain on useOrgQuery.
 import { apiFetch } from '@/lib/api'
 import { toConsolePath, toPublicPath } from '@/lib/consolePath'
 import type { components } from '@/types/openapi'
@@ -39,7 +38,7 @@ export interface CreateAnnouncementInput {
 /** PATCH /admin/announcements/{id}: absent field untouched, explicit null clears. */
 export type UpdateAnnouncementInput = Partial<CreateAnnouncementInput>
 
-// Plain non-org tuples — see systemKeys.health for the convention.
+// Plain non-org tuples — a platform-level resource carries no org segment.
 export const announcementsKeys = {
   /** The live public board (landing bar + dashboard section + banner share it). */
   public: ['announcements', 'public'] as const,
@@ -48,39 +47,32 @@ export const announcementsKeys = {
 }
 
 export async function fetchPublicAnnouncements(): Promise<PublicAnnouncement[]> {
-  const page = await apiFetch<{ items: PublicAnnouncement[] }>('/announcements')
-  return page.items
+  return (await apiFetch<{ items: PublicAnnouncement[] }>('/announcements')).items
 }
 
 export async function fetchAdminAnnouncements(): Promise<AdminAnnouncement[]> {
-  const page = await apiFetch<{ items: AdminAnnouncement[] }>('/admin/announcements')
-  return page.items
+  return (await apiFetch<{ items: AdminAnnouncement[] }>('/admin/announcements')).items
 }
 
 export async function createAnnouncement(input: CreateAnnouncementInput): Promise<AdminAnnouncement> {
-  const res = await apiFetch<{ entry: AdminAnnouncement }>('/admin/announcements', {
+  return (await apiFetch<{ entry: AdminAnnouncement }>('/admin/announcements', {
     method: 'POST',
     body: JSON.stringify(input),
-  })
-  return res.entry
+  })).entry
 }
 
 export async function updateAnnouncement(
   announcementId: string,
   input: UpdateAnnouncementInput,
 ): Promise<AdminAnnouncement> {
-  const res = await apiFetch<{ entry: AdminAnnouncement }>(
+  return (await apiFetch<{ entry: AdminAnnouncement }>(
     `/admin/announcements/${encodeURIComponent(announcementId)}`,
     { method: 'PATCH', body: JSON.stringify(input) },
-  )
-  return res.entry
+  )).entry
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {
-  await apiFetch<{ deleted: true }>(
-    `/admin/announcements/${encodeURIComponent(announcementId)}`,
-    { method: 'DELETE' },
-  )
+  await apiFetch<{ deleted: true }>(`/admin/announcements/${encodeURIComponent(announcementId)}`, { method: 'DELETE' })
 }
 
 /**

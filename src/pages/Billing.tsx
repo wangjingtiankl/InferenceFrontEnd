@@ -95,7 +95,7 @@ export function Billing() {
       ? GPU_BAND_ORDER.map((key) => ({
           title: key,
           description: t(`pricing.desc.${key}`),
-          price: formatPrice(GPU_BANDS[key].rateCnyPerCardHour, { locale }),
+          price: formatPrice(GPU_BANDS[key], { locale }),
           period: t('pricing.rateUnit'),
           badge: '¥',
         }))

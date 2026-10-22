@@ -25,19 +25,12 @@ export type ReservedUsage = {
  * at or above it (the platform sells the next rung up — a declared 100 tok/s
  * is sold as the 128 rung), or the LARGEST offered rung below it when the
  * menu stops short of what was wanted. Null when nothing is offered.
+ * `options` must be ascending — every caller passes a sorted rung list.
  */
 function nearestRung(options: readonly number[], wanted: number): number | null {
-  if (options.length === 0) return null
-  let above: number | null = null
-  let below: number | null = null
-  for (const option of options) {
-    if (option >= wanted) {
-      if (above === null || option < above) above = option
-    } else if (below === null || option > below) {
-      below = option
-    }
-  }
-  return above ?? below
+  const above = options.find((option) => option >= wanted)
+  if (above !== undefined) return above
+  return options[options.length - 1] ?? null
 }
 
 /** The speed rungs the menu publishes, ascending. */

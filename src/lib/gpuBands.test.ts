@@ -4,7 +4,7 @@ import { GPU_BANDS, GPU_BAND_ORDER } from './gpuBands'
 describe('published rate card', () => {
   it('publishes the five bands at the ADR-0036 rates, cheapest first', () => {
     expect(GPU_BAND_ORDER).toEqual(['24G', '48G', '80G', '96G', '80G-H'])
-    expect(GPU_BAND_ORDER.map((k) => [k, GPU_BANDS[k].rateCnyPerCardHour])).toEqual([
+    expect(GPU_BAND_ORDER.map((k) => [k, GPU_BANDS[k]])).toEqual([
       ['24G', 2.6],
       ['48G', 5.5],
       ['80G', 18],

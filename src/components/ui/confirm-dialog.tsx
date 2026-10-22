@@ -29,7 +29,6 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): React.ReactElement | null {
-  const confirmRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
   const close = () => {
@@ -86,7 +85,6 @@ export function ConfirmDialog({
           {cancelText}
         </Button>
         <Button
-          ref={confirmRef}
           type="button"
           variant={variant === 'destructive' ? 'destructive' : 'default'}
           loading={loading}

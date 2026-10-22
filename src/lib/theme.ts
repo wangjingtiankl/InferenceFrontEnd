@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { SK } from '@/lib/storageKeys'
 
 export type Theme = 'light' | 'dark' | 'system'
-export type EffectiveTheme = 'light' | 'dark'
 
 const STORAGE_KEY = SK.theme
 
@@ -18,7 +17,7 @@ function getStoredTheme(): Theme {
   return 'system'
 }
 
-function getEffectiveTheme(theme: Theme): EffectiveTheme {
+function getEffectiveTheme(theme: Theme): 'light' | 'dark' {
   if (theme === 'light' || theme === 'dark') return theme
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
   return 'light'
@@ -37,30 +36,25 @@ function applyTheme(theme: Theme): void {
 
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => getStoredTheme())
-  const [effective, setEffective] = useState<EffectiveTheme>(() => getEffectiveTheme(getStoredTheme()))
 
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t)
     applyTheme(t)
-    // effective will update via effect or immediately
-    setEffective(getEffectiveTheme(t))
   }, [])
 
   useEffect(() => {
     // sync on mount (early script already applied, but ensure state matches DOM)
     applyTheme(theme)
-    setEffective(getEffectiveTheme(theme))
 
     // follow system when in 'system' mode
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = () => {
       if (getStoredTheme() === 'system') {
-        const eff: EffectiveTheme = mql.matches ? 'dark' : 'light'
+        const eff = mql.matches ? 'dark' : 'light'
         const root = document.documentElement
         root.classList.remove('light', 'dark')
         root.classList.add(eff)
         root.style.colorScheme = eff
-        setEffective(eff)
       }
     }
     // modern browsers
@@ -72,7 +66,6 @@ export function useTheme() {
       if (e.key === STORAGE_KEY && isTheme(e.newValue)) {
         setThemeState(e.newValue)
         applyTheme(e.newValue)
-        setEffective(getEffectiveTheme(e.newValue))
       }
     }
     window.addEventListener('storage', onStorage)
@@ -83,5 +76,5 @@ export function useTheme() {
     }
   }, [theme])
 
-  return { theme, effective, setTheme }
+  return { theme, setTheme }
 }

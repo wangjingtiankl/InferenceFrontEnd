@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 export type BlueprintGridProps = React.HTMLAttributes<HTMLDivElement> & {
-  cols?: 1 | 2 | 3 | 4
+  cols?: 1 | 2 | 3
 }
 
 /**
@@ -17,9 +17,7 @@ export const BlueprintGrid = React.forwardRef<HTMLDivElement, BlueprintGridProps
         ? 'grid-cols-1'
         : cols === 2
           ? 'grid-cols-1 md:grid-cols-2'
-          : cols === 3
-            ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+          : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
 
     return (
       <div

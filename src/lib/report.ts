@@ -259,7 +259,7 @@ export function reportFunnelStep(step: FunnelStep): void {
 export function reportError(
   err: unknown,
   eventKind: ClientEventKind,
-  fields: Omit<ClientEventInput, 'eventKind' | 'message' | 'stack'> = {},
+  fields: { extra?: ClientEventInput['extra'] } = {},
 ): void {
   const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : 'non-error thrown')
   const corr = err as { requestId?: string; traceId?: string; code?: unknown; status?: unknown }
@@ -271,9 +271,9 @@ export function reportError(
     eventKind,
     message: (wireLabel ?? `${e.name}: ${e.message}`).slice(0, MAX_MESSAGE),
     stack: wireLabel === null ? e.stack : undefined,
-    requestId: fields.requestId ?? corr.requestId,
-    traceId: fields.traceId ?? corr.traceId,
-    httpStatus: fields.httpStatus ?? (wireStatus ?? undefined),
+    requestId: corr.requestId,
+    traceId: corr.traceId,
+    httpStatus: wireStatus ?? undefined,
     extra: fields.extra,
   })
 }

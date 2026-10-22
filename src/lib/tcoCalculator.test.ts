@@ -14,7 +14,7 @@ import {
   RENT_BASIS,
   RENT_POINT_VALUE_PROVENANCE,
   SELF_HOST_CARD_CLASSES,
-  SELF_HOST_SHAPES,
+  SELF_HOST_CARD_COUNTS,
   type CalculatorInput,
   type SelfHostCardClass,
   type SelfHostCards,
@@ -142,7 +142,9 @@ describe('守卫：逐格破线判定（现金比矩阵）', () => {
 
   it('每一格的倍数与复核表一致（null = 破线，页面上没有那句）', () => {
     const actual = Object.fromEntries(
-      SELF_HOST_SHAPES.map(({ cardClass, cards }) => {
+      SELF_HOST_CARD_CLASSES.flatMap((cardClass) =>
+        SELF_HOST_CARD_COUNTS.map((cards) => ({ cardClass, cards })),
+      ).map(({ cardClass, cards }) => {
         const { ratio } = monthlyComparison({ ...base, selfHost: { cardClass, cards } })
         return [`${cardClass}×${cards}`, ratio === null ? null : Number(ratio.toFixed(3))]
       }),

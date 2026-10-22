@@ -5,15 +5,13 @@ import type { Locale } from '@/i18n/config'
  * Use these instead of ad-hoc Intl / toLocaleString / template literals.
  */
 
-export function formatPrice(cny: number, opts?: { per?: string; locale?: Locale }): string {
+export function formatPrice(cny: number, opts?: { locale?: Locale }): string {
   if (!Number.isFinite(cny)) return '—'
   const locale = opts?.locale ?? 'zh'
   try {
-    const fmt = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }).format(cny)
-    return opts?.per ? `${fmt}/${opts.per}` : fmt
+    return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-CN', { style: 'currency', currency: 'CNY', currencyDisplay: 'narrowSymbol' }).format(cny)
   } catch {
-    const base = `¥${cny.toFixed(2)}`
-    return opts?.per ? `${base}/${opts.per}` : base
+    return `¥${cny.toFixed(2)}`
   }
 }
 

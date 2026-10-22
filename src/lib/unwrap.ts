@@ -48,7 +48,8 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 // Relative time — "Xm ago" helpers for secondary line (ID + relative time split).
-// formatRelativeTimeLocale carries its own inlined logic + a locale-formatted absolute title.
+// formatRelativeTimeLocale buckets the gap, Intl phrases the unit, and the
+// absolute timestamp rides along as a locale-formatted title.
 function parseDateValue(value: unknown): Date | null {
   if (value == null || value === '') return null
   const d = new Date(String(value))
@@ -73,25 +74,26 @@ export function formatDateLocale(value: unknown, locale: Locale): string {
   }
 }
 
+// CLDR phrases the unit — `narrow` + `always` is the compact "5m ago" / "5分钟前"
+// the console ships. Built once per locale: an Intl formatter is not free to
+// construct per call, and these run once per list row.
+const RELATIVE_FORMATTERS: Record<Locale, Intl.RelativeTimeFormat> = {
+  zh: new Intl.RelativeTimeFormat(localeTag('zh'), { numeric: 'always', style: 'narrow' }),
+  en: new Intl.RelativeTimeFormat(localeTag('en'), { numeric: 'always', style: 'narrow' }),
+}
+
 export function formatRelativeTimeLocale(value: unknown, locale: Locale): { label: string; title: string } {
   if (value == null || value === '') return { label: '—', title: '' }
   const d = parseDateValue(value)
   if (!d) return { label: String(value), title: String(value) }
   const title = formatDateLocale(value, locale)
   const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000))
+  // Sub-minute is ours alone — no Intl unit says "just now".
   if (diffSec < 60) return { label: locale === 'zh' ? '刚刚' : 'just now', title }
-  if (diffSec < 3600) {
-    const m = Math.floor(diffSec / 60)
-    return { label: locale === 'zh' ? `${m}分钟前` : `${m}m ago`, title }
-  }
-  if (diffSec < 86400) {
-    const h = Math.floor(diffSec / 3600)
-    return { label: locale === 'zh' ? `${h}小时前` : `${h}h ago`, title }
-  }
-  if (diffSec < 30 * 86400) {
-    const days = Math.floor(diffSec / 86400)
-    return { label: locale === 'zh' ? `${days}天前` : `${days}d ago`, title }
-  }
+  const rtf = RELATIVE_FORMATTERS[locale]
+  if (diffSec < 3600) return { label: rtf.format(-Math.floor(diffSec / 60), 'minute'), title }
+  if (diffSec < 86400) return { label: rtf.format(-Math.floor(diffSec / 3600), 'hour'), title }
+  if (diffSec < 30 * 86400) return { label: rtf.format(-Math.floor(diffSec / 86400), 'day'), title }
   return { label: title, title }
 }
 

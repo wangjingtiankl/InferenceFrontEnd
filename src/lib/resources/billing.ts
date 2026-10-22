@@ -9,6 +9,9 @@
 import { apiFetch } from '@/lib/api'
 import type { components } from '@/types/openapi'
 import type { EvalRunCharge, InferenceBillingLinesPage } from '@/types/api'
+// The money-path types (checkout session, contract balance) are owned by the
+// contract-settlement module — this one only projects them.
+import type { CheckoutSession, ContractBalance } from '@/lib/resources/contracts'
 
 export type MeteredUsage = components['schemas']['MeteredUsage']
 export type TrainingCostEstimate = components['schemas']['TrainingCostEstimate']
@@ -101,14 +104,6 @@ export async function fetchTrainingEstimate(
 // consumed here: a plan carries no price and no rate, and funding a balance is
 // POST /billing/topup.
 
-/** POST /billing/topup → 201 {checkout: {sessionId, url, customerId}}. `url` is
- *  the Alipay cashier redirect — navigate with window.location.assign; the
- *  confirmed trade credits the org's pooled balance (GET /balances).
- *  Amount bounds enforced server-side (¥10..¥50,000). */
-export type CheckoutSession = components['schemas']['CheckoutSession']
-
-type ContractBalance = components['schemas']['ContractBalance']
-
 /** Peeled shape of GET /balances — {balance: null} until the first top-up lands.
  *  `grantCents` (ADR-0037) is the drawable platform GRANT remainder: a separate
  *  ledger from the paid balance, always drawn first, expiring if unused — so it
@@ -126,6 +121,10 @@ export async function fetchWalletBalance(
   return { balance: res.balance, grantCents: res.grantCents ?? 0 }
 }
 
+/** POST /billing/topup → 201 {checkout: {sessionId, url, customerId}}. `url` is
+ *  the Alipay cashier redirect — navigate with window.location.assign; the
+ *  confirmed trade credits the org's pooled balance (GET /balances).
+ *  Amount bounds enforced server-side (¥10..¥50,000). */
 export function createWalletTopup(
   orgId: string,
   input: { amountCents: number; successUrl: string; cancelUrl: string },

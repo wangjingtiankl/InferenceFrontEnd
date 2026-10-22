@@ -9,7 +9,6 @@ type StatusDistributionChartProps = {
   data: DistItem[]
   emptyText?: string
   ariaLabel?: string
-  color?: string
   getColor?: (label: string) => string
   // 状态域 — 人话标签按域分词（deployment/training），未传时回退原始 label
   stateDomain?: StateDomain
@@ -33,7 +32,6 @@ export function StatusDistributionChart({
   data,
   emptyText,
   ariaLabel,
-  color,
   getColor,
   stateDomain,
 }: StatusDistributionChartProps) {
@@ -87,7 +85,7 @@ export function StatusDistributionChart({
       <div className="space-y-2 border border-enterprise-border bg-enterprise-surface p-4 shadow-none">
         {sorted.map((item) => {
           const pct = total > 0 ? (item.count / total) * 100 : 0
-          const barColor = getColor ? getColor(item.label) : (color ?? barColorFor(item.label))
+          const barColor = getColor ? getColor(item.label) : barColorFor(item.label)
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2">

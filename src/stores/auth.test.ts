@@ -23,12 +23,12 @@ describe('useAuth.refresh', () => {
   afterEach(() => {
     globalThis.fetch = origFetch
     vi.restoreAllMocks()
-    useAuth.setState({ user: null, loading: true, error: null })
+    useAuth.setState({ user: null, loading: true })
   })
 
   it('silent revalidation: keeps loading=false when a user is already loaded', async () => {
     const user = { id: 'u1', email: 'a@b.c' }
-    useAuth.setState({ user, loading: false, error: null })
+    useAuth.setState({ user, loading: false })
     // Real wire: {success, data:{user}} — the store digs .user after the
     // standard envelope peel.
     globalThis.fetch = mockFetchJson({ success: true, data: { user } }) as unknown as typeof fetch
@@ -43,7 +43,7 @@ describe('useAuth.refresh', () => {
 
   it('first load: sets loading while no user is known', async () => {
     const user = { id: 'u1', email: 'a@b.c' }
-    useAuth.setState({ user: null, loading: false, error: null })
+    useAuth.setState({ user: null, loading: false })
     globalThis.fetch = mockFetchJson({ success: true, data: { user } }) as unknown as typeof fetch
 
     const p = useAuth.getState().refresh()

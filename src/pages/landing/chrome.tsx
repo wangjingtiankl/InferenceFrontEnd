@@ -36,18 +36,14 @@ export function useHeadReveal<T extends HTMLElement = HTMLDivElement>() {
 // 滚到视口才错落亮起；替换 mount-based 的 landing-stagger（首屏以下的网格不再空放动画）。
 export function RevealGrid({
   className,
-  role,
-  ariaLabel,
   children,
 }: {
   className: string
-  role?: string
-  ariaLabel?: string
   children: ReactNode
 }) {
   const { ref, inView } = useHeadReveal()
   return (
-    <div ref={ref} role={role} aria-label={ariaLabel} className={`${className} landing-cells-reveal${inView ? ' landing-head-in' : ''}`}>
+    <div ref={ref} className={`${className} landing-cells-reveal${inView ? ' landing-head-in' : ''}`}>
       {children}
     </div>
   )
@@ -162,19 +158,15 @@ export function SectionHeader({
   title,
   subtitle,
   align = 'center',
-  tone = 'muted',
   index,
   titleId,
-  titleClassName,
 }: {
   eyebrow: string
   title: string
   subtitle?: string
   align?: 'left' | 'center'
-  tone?: 'muted' | 'accent'
   index?: string
   titleId?: string
-  titleClassName?: string
 }) {
   const centered = align === 'center'
   const { ref, inView } = useHeadReveal()
@@ -184,7 +176,7 @@ export function SectionHeader({
       className={`landing-head-reveal ${inView ? 'landing-head-in' : ''} ${centered ? 'mx-auto max-w-[64ch] text-center' : 'max-w-[64ch]'}`}
     >
       <div
-        className={`landing-head-pill inline-flex items-center rounded-pill border px-3 py-1 font-mono text-xs tracking-wide ${tone === 'accent' ? 'border-enterprise-indigo text-enterprise-indigo' : 'border-enterprise-border bg-enterprise-surface text-enterprise-subtle'}`}
+        className="landing-head-pill inline-flex items-center rounded-pill border border-enterprise-border bg-enterprise-surface px-3 py-1 font-mono text-xs tracking-wide text-enterprise-subtle"
         aria-hidden="true"
       >
         {/* 图纸图号 — 章节在页面目录中的序号，indigo mono */}
@@ -192,10 +184,10 @@ export function SectionHeader({
         {eyebrow}
       </div>
       {/* keep-all：CJK 标题只在标点/空格处断行（防「控制/台」这类断词）；320px 下确实放不下的
-          无标点长题由 break-words 兜底。CTA 传 titleClassName 走自定义宽度/断行，不带此规则。 */}
+          无标点长题由 break-words 兜底。 */}
       <h2
         id={titleId}
-        className={`mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance ${titleClassName ?? 'text-3xl break-words [word-break:keep-all] sm:text-5xl'}`}
+        className="mt-3 font-serif font-semibold leading-tight tracking-tight text-enterprise-text text-balance text-3xl break-words [word-break:keep-all] sm:text-5xl"
       >
         {title}
       </h2>
