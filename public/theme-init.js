@@ -10,5 +10,5 @@
     r.classList.remove('light', 'dark');
     r.classList.add(eff);
     r.style.colorScheme = eff;
-  } catch (e) {}
+  } catch {}
 })();

@@ -7,7 +7,7 @@
 // reason existing is the recorded no-op, self_referral/unknown_inviter are
 // recorded refusals — never a 5xx.
 import { apiFetch } from '@/lib/api'
-import type { AcquisitionChannel, ReferralBindReason } from '@/lib/acquisition'
+import type { AcquisitionChannel } from '@/lib/acquisition'
 import type { paths } from '@/types/openapi'
 
 type ReferralBindWire = paths['/api/acquisition/referral-bind']['post']['responses'][200]['content']['application/json']

@@ -80,7 +80,6 @@ export function useDeployWizard() {
   // declaration, the quote and the counterfactuals are one concern, and the
   // wizard keeps the step machine.
   const reserved = useReservedPath({
-    orgId: activeOrgId,
     modelId,
     versionId,
     t,

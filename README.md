@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-21
-verified-against: 5ebb5ec04647f8a4ecf55f078fce67b27f807aaf
+last-verified: 2026-10-22
+verified-against: 517cf534cd2eb3f3a4804065fc0be220cff0043a
 ---
 
 # Togence Console
@@ -16,7 +16,7 @@ pnpm typecheck && npx vitest run                    # type check + tests (no "te
 pnpm verify                                         # full pre-push gate: check:tokens + typecheck + lint + vitest + sync:openapi:check + check:public-rate-card (needs ../InferenceAndTrain)
 ```
 
-Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` serves `/api`; demo login `test@example.com` / `Test1234!`. See `.env.example` for all env vars.
+Backend-less mode: set `VITE_MOCK=true` in `.env` → the in-process `mock/` serves `/api`; the console signs in with phone `13900139000` and the mock's `devCode` hint. See `.env.example` for all env vars.
 
 ## Docs
 

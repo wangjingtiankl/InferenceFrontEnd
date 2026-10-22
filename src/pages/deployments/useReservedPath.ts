@@ -19,6 +19,10 @@
 // version and the three usage numbers, and nothing else. The served
 // arithmetic is the platform's choice (ADR-0052 decision 6) — the buyer
 // never names it.
+//
+// Org scoping is the store's, not this hook's: useOrgQuery/useOrgMutation
+// inject the active org into their fetchers, so the hook takes no orgId —
+// a passed-in one would only shadow the injection.
 import { useEffect, useMemo, useState } from 'react'
 import { formatApiError, type TranslateFn } from '@/lib/api'
 import { useOrgMutation, useOrgQuery } from '@/lib/queries'
@@ -37,8 +41,6 @@ import {
 import { snapUsageFrom, type ReservedUsage } from '@/lib/reservedMenu'
 
 export type UseReservedPathArgs = {
-  /** The active org — the menu and the quote are org-scoped. */
-  orgId: string | null
   modelId: string
   versionId: string
   t: TranslateFn
@@ -50,7 +52,7 @@ export type UseReservedPathArgs = {
   setVersionId: (id: string) => void
 }
 
-export function useReservedPath({ orgId, modelId, versionId, t, setModelId, setVersionId }: UseReservedPathArgs) {
+export function useReservedPath({ modelId, versionId, t, setModelId, setVersionId }: UseReservedPathArgs) {
   const [reservedDuration, setReservedDuration] = useState<ReservedDuration>('week')
   const [usage, setUsage] = useState<ReservedUsage>({ speedTps: 64, contextLength: 8192, peakConcurrency: 8 })
 
