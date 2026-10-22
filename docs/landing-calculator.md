@@ -2,8 +2,8 @@
 doc-type: decision-record
 status: landed — 读者声明负载、平台发布价格（2026-10-21 公开面切流后）；文中点名的已退役静态价表镜像路径检查报「not found」属预期（该镜像在本次切流中删除）
 paths-scope: frontend
-last-verified: 2026-10-21
-verified-against: 6c7ed126accf32290aa299fb1e1e3dba3bd0d196
+last-verified: 2026-10-22
+verified-against: 50254fd24723bf27e636e926135abeea5206fd33
 ---
 
 # 「算账」计算器 `/calculator`（GH #189）
