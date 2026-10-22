@@ -2,7 +2,7 @@
 // Doc guard — freshness of `verified-against` stamps + relative-link integrity + doc-truth.
 // Errors (exit 1): verified-against not 40-hex / not a HEAD ancestor; markdown-link target missing;
 //   legacy strike markup (~~) in a truth surface — rewrite to current truth, keep history in git/ADRs.
-// Warnings (exit 0 unless DOC_STRICT=1): stamp > DOC_STALE_COMMITS behind HEAD; repo path not found.
+// Warnings (exit 0 unless DOC_STRICT=1): stamp > DOC_STALE_COMMITS behind HEAD (point-in-time records exempt); repo path not found.
 // Info (never fails): `docs/…` paths (convention: backend repo) or files declaring `paths-scope: backend`.
 // Exempt from the ~~ ban: `status:`-frontmatter point-in-time records (docs/archive/ is never scanned).
 // Bare filenames and suffix paths resolve via a unique-match index over the repo (badge.tsx → src/components/ui/badge.tsx).
@@ -136,6 +136,11 @@ function checkFreshness(file, fm) {
     return;
   }
   if (behind > STALE_COMMITS) {
+    // A point-in-time record describes the tree it was written against, not HEAD:
+    // telling it to "re-verify and bump the stamp" asks for a stamp that would be
+    // a lie (the record would then claim to describe the current code). Same
+    // exemption the strike ban already gives `status:` files.
+    if (typeof fm['status'] === 'string' && fm['status'].includes('point-in-time')) return;
     const days = fm['last-verified'] ? Math.floor((Date.now() - new Date(fm['last-verified'])) / 86400000) : '?';
     report(STRICT ? 'err' : 'warn', file, `verified-against ${sha.slice(0, 8)} is ${behind} commits behind HEAD (>${STALE_COMMITS}; last-verified ${days}d ago) — re-verify and bump the stamp`);
   }
