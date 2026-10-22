@@ -3,7 +3,7 @@ doc-type: runbook
 status: living — run modes + deployment topology; update when compose/nginx/env/auth surfaces change
 paths-scope: frontend
 last-verified: 2026-10-22
-verified-against: c98cc71a41ddd564219bc4aabb9143dbcae9cb50
+verified-against: ec67fc4cc09ca7edb3f1f349ee16e7212c27287e
 ---
 
 # Deploy & Ops — Togence console
@@ -106,6 +106,9 @@ the HttpOnly `session` cookie; `/v1/*` carries `Authorization: Bearer sk-*`.
 ```bash
 # 1. backend on :3000 — InferenceAndTrain: PG + pnpm db:setup + pnpm dev (or node dist)
 #    never expose :3000 publicly; nginx is its only consumer
+#    `pnpm dev` loads NO .env (all-mock providers → phone + email auth OFF) → the
+#    console's sign-in answers 501. Real env: `pnpm exec tsx --env-file=.env src/index.ts`
+#    with PHONE_AUTH_ENABLED=true in that .env (see §7).
 # 2. pick the upstream wiring:
 docker compose up -d --build                                    # backend = compose service "backend" on shared network
 BACKEND_UPSTREAM=host.docker.internal:3000 docker compose up -d # backend runs on the host (pnpm dev / dist)
@@ -185,13 +188,25 @@ form-action 'self'; frame-ancestors 'none'
 | `SOURCE_COMMIT` | build ARG | commit sha stamped into the bundle as `__BUILD_ID__` (footer + `client-event` `buildId`); default `dev` |
 | `BACKEND_UPSTREAM` | container runtime | nginx upstream `host:port`, default `backend:3000` |
 | `CSP_CONNECT_SRC` | container runtime | extra `connect-src` origins (space-separated) for cross-origin API / presigned-storage endpoints; default empty = `'self'` only |
-| `DATABASE_URL` | backend | `.env` default targets `localhost:5432`; the `saaskit-pg` container actually publishes host **5434** — override explicitly |
+| `DATABASE_URL` | backend | the backend `.env` targets `localhost:5433` and the `saaskit-pg` container publishes host **5433** (5432 is squatted by another project on the dev box) — they agree today; if the container's published port differs, override explicitly |
 | `JWT_SECRET` | backend | ≥32 chars; backend fail-fasts on dev default under `NODE_ENV=production` |
 | `STORAGE_S3_*` | backend | real uploads need real object storage (dev: MinIO `saaskit-minio` :9000, bucket `saaskit-blobs`); mock S3 presigned URLs are dead endpoints. Absent → `createS3Mock` (alongside `createMockGpuProvider`/`createMockRuntimeAdapter`, wired in the backend's composition root `F:/InferenceAndTrain/src/composition/index.ts`) — the console still runs in dev without real S3/GPU, but blobs land in an in-memory Map lost on restart |
 | `SMS_ALIYUN_*` | backend | real Aliyun Dysmsapi OTP channel; absent → `sms-console-dev` log stub |
+| `PHONE_AUTH_ENABLED` | backend | `true` turns the phone-OTP routes on — the console's ONLY sign-in path; unset → `/api/auth/phone/*` answers `501 auth.SMS_NOT_CONFIGURED` |
 | `RUNPOD_*`/`VLLM_*`/`ALIYUN_*` | backend | absent → mock providers (`createMockGpuProvider`/`createMockRuntimeAdapter`), no cloud bill |
 
 ## 6. Verification
+
+**Cut sequence** — the gate, then the image, then the checks below:
+
+```bash
+pnpm verify                               # THE gate: check:tokens → typecheck → lint → vitest →
+                                          # sync:openapi:check → check:public-rate-card
+pnpm check:docs                          # doc stamps + links — outside verify, run it yourself
+SOURCE_COMMIT=$(git rev-parse --short HEAD) docker compose build   # the RC artifact
+# `pnpm build` is NOT part of verify and is NOT the RC artifact — see §7 (VITE_MOCK).
+grep -r "sk-demo-" dist/assets/ || echo "bundle clean: no mock demo key"
+```
 
 ```bash
 docker compose config                     # validates (depends_on targets must exist)
@@ -200,7 +215,7 @@ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/          # 200 —
 curl -s http://127.0.0.1:4173/ready                                    # backend /ready passthrough (or 502 if down)
 curl -s http://127.0.0.1:4173/api/orgs                                 # 401/JSON — NOT index.html
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/models     # 200 — SPA page path (no proxy collision)
-curl -s http://127.0.0.1:4173/en/ | grep -o 'og:title" content="[^"]*"'   # "Your model, one curl to API." — en entry head
+curl -s http://127.0.0.1:4173/en/ | grep -o 'og:title" content="[^"]*"'   # "You pick the model, we take it from there." — en entry head
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/en/login     # 200 — en SPA fallback
 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4173/og-card-en.png # 200 — en share card
 curl -sI http://127.0.0.1:4173/ | grep -i content-security-policy        # CSP header present
@@ -210,13 +225,31 @@ docker compose ps                                                      # healthy
 ```
 
 End-to-end login in a browser beats all of the above — it exercises cookie,
-proxy and backend in one shot.
+proxy and backend in one shot. The RC path: phone → **Send code** → without
+`SMS_ALIYUN_*` the OTP only reaches the backend log (`[sms-console-dev] OTP for
+…`) → a first visit answers `404 auth.USER_NOT_FOUND` → the page switches to
+the register surface → **Create account** → land on `/dashboard?orgId=…` →
+create an org → every org-scoped `/api/*` call must answer 200. Send-code is
+rate-limited **per phone number** (`x-ratelimit-limit: 5`) — a locked number
+needs a different number, not a retry.
 
-## 7. Known gotchas (still load-bearing; origin: the 2026-09-05 real-backend integration session, git history)
+## 7. Known gotchas (still load-bearing; origins: the 2026-09-05 real-backend integration session and the 2026-10-22 RC-cut session, git history)
 
-- **saaskit-pg publishes host 5434**, not 5432 (5432 is squatted by another
-  project on the dev box). Backend `.env` default `DATABASE_URL` points at 5432 —
-  override or you connect to the wrong database.
+- **saaskit-pg publishes host 5433**, not 5432 (5432 is squatted by another
+  project on the dev box). The backend `.env` `DATABASE_URL` points at 5433 too,
+  so they agree today — re-check `docker ps` before assuming, and override
+  `DATABASE_URL` if the container moved.
+- **A local `pnpm build` is NOT the RC artifact.** The dev box's `.env` carries
+  `VITE_MOCK="true"`, and Vite folds it into the build → the Playground chunk
+  bakes the mock demo key `sk-demo-…` into the bundle. The Docker image
+  excludes `.env` (`.dockerignore`), so `docker compose build` is clean — cut
+  the RC through the image, or build with `VITE_MOCK=false`. Check:
+  `grep -r "sk-demo-" dist/assets/` must print nothing.
+- **`pnpm dev` on the backend loads no `.env`** (by design — all-mock providers),
+  so phone OTP answers `501 auth.SMS_NOT_CONFIGURED` and email auth is closed:
+  the console's sign-in path looks dead. Real env:
+  `pnpm exec tsx --env-file=.env src/index.ts` with `PHONE_AUTH_ENABLED=true`
+  in that `.env` (the phone routes are gated on it, not on the SMS provider).
 - **`Secure` cookie on `http://localhost` works** (browsers treat localhost as a
   trustworthy origin) but curl/scripts must pass `Cookie: session=…` by hand —
   and any other `http://` origin silently drops it (see §4).
