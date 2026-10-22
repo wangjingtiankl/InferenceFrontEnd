@@ -2,8 +2,8 @@
 doc-type: reference-index
 status: living — the editing rules for landing copy + the source of every published claim（文中点名的已退役静态价表镜像路径检查报「not found」属预期 —— 2026-10-21 公开面切流时删除）
 paths-scope: frontend
-last-verified: 2026-10-21
-verified-against: 0122a72d63e33c7c522f535363d36acea990611a
+last-verified: 2026-10-22
+verified-against: 3553606683438c65b58b66fe6fc50e7a89883fa3
 ---
 
 # Landing copy policy
