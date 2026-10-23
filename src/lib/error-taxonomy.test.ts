@@ -316,6 +316,16 @@ describe('error taxonomy — the retry copy is a real plural (real i18n instance
   })
 })
 
+describe('error taxonomy — training family', () => {
+  it('training-lifecycle.JOB_NOT_FOUND maps to the "not found" copy, not the wire leaf', () => {
+    const x = explainError(api('training-lifecycle.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t })
+    expect(x.kind).toBe('not-found')
+    expect(x.message).toBe('«trainingDetail.notFoundTitle»')
+    // the namespace guard holds — a foreign namespace keeps the raw rendering
+    expect(explainError(api('other.JOB_NOT_FOUND', 404), { scope: 'training', fallback: 'fb', t }).message).toBe('other.JOB_NOT_FOUND: boom')
+  })
+})
+
 describe('error taxonomy — locale keys exist (no new keys)', () => {
   const KEYS = [
     'auth.errors.rateLimitedRetry_one',
@@ -346,6 +356,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.upstreamUnreachable',
     'deployments.error.noMeasurement',
     'deploymentDetail.notFound404',
+    'trainingDetail.notFoundTitle',
   ]
 
   it('every mapped key resolves in both locales', () => {

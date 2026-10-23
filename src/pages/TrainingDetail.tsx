@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { formatApiError } from '@/lib/api'
+import { explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery } from '@/lib/queries'
 import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
@@ -93,7 +93,7 @@ export function TrainingDetail() {
         </div>
         <div className="p-4">
           <ListError
-            message={formatApiError(q.error, t('trainingDetail.failedTitle'))}
+            message={explainError(q.error, { scope: 'training', fallback: t('trainingDetail.failedTitle'), t }).message}
             onRetry={() => q.refetch()}
           />
         </div>

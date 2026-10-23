@@ -29,7 +29,7 @@ export type ErrorKind = 'quota' | 'cold-start' | 'rate-limit' | 'auth' | 'not-fo
 export type ErrorAction = 'focus-model-field' | 'focus-api-key' | 'select-org'
 
 /** Message family — which page's copy table applies. Classification is family-agnostic. */
-export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments'
+export type ErrorScope = 'auth' | 'members' | 'contracts' | 'invoices' | 'deployments' | 'training'
 
 export type FieldHint = 'email' | 'password' | 'phone'
 
@@ -127,7 +127,7 @@ const KIND_RULES: readonly KindRule[] = [
   // auth
   { codes: ['INVALID_CREDENTIALS', 'UNAUTHORIZED', 'UNAUTHENTICATED'], kind: 'auth' },
   // not-found
-  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'NOT_A_MEMBER'], kind: 'not-found' },
+  { codes: ['USER_NOT_FOUND', 'ORDER_NOT_FOUND', 'TRADE_NOT_FOUND', 'OBLIGATION_NOT_FOUND', 'RESERVATION_NOT_FOUND', 'DEPLOYMENT_NOT_FOUND', 'JOB_NOT_FOUND', 'NOT_A_MEMBER'], kind: 'not-found' },
   // validation — bad input or bad state
   {
     codes: [
@@ -211,6 +211,7 @@ const SCOPE_NS: Record<ErrorScope, readonly string[]> = {
   contracts: ['contractSettlement'],
   invoices: ['invoicing'],
   deployments: ['deployment-lifecycle'],
+  training: ['training-lifecycle'],
 }
 
 // Rate-limited copy interpolates the retry seconds (auth.errors.rateLimitedRetry).
@@ -290,6 +291,12 @@ const SCOPE_RULES: Record<ErrorScope, readonly MessageRule[]> = {
     // keeps serving until its window ends, and the alternatives that ARE
     // sellable ride the refusal body.
     { codes: ['RESERVED_NO_MEASUREMENT'], copy: { key: 'deployments.error.noMeasurement' } },
+  ],
+  training: [
+    // A job that is gone (deleted, or never existed under this org) has no
+    // retry and no remediation beyond going back to the list — the copy says
+    // "not found" in words instead of leaking the wire leaf.
+    { codes: ['JOB_NOT_FOUND'], copy: { key: 'trainingDetail.notFoundTitle' } },
   ],
 }
 
