@@ -1317,7 +1317,7 @@
       "subtitle": "先看到训练要花多少，再决定。",
       "title": "预估",
       "qlora": "QLoRA",
-      "confidenceEmpirical": "按实测吞吐估算",
+      "confidenceEmpirical": "按平台吞吐模型估算",
       "confidenceHeuristic": "按经验估算"
     },
     "failedToLoad": "加载失败",

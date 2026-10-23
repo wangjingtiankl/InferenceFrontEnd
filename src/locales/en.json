@@ -1317,7 +1317,7 @@
       "subtitle": "See training cost before you commit.",
       "title": "Estimate",
       "qlora": "QLoRA",
-      "confidenceEmpirical": "Estimated from measured throughput",
+      "confidenceEmpirical": "Estimated from the platform's throughput model",
       "confidenceHeuristic": "Estimated from a heuristic"
     },
     "failedToLoad": "Failed to load",
