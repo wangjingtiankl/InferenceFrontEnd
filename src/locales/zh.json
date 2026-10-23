@@ -122,8 +122,7 @@
     "itemCount": "{{count}} 项",
     "keyCount": "{{count}} 键",
     "labels": {
-      "cost": "费用",
-      "gpuSeconds": "GPU·秒"
+      "cost": "费用"
     },
     "rawPayload": "原始负载"
       },
@@ -206,10 +205,8 @@
     "noOrgDesc": "创建或选择一个组织以开始。",
     "glance": {
       "deployments": "部署状态",
-      "usage": "本月用量",
+      "usage": "额度与余额",
       "viewAll": "查看全部",
-      "inference": "推理",
-      "training": "训练",
       "noDeployments": "暂无部署",
       "meters": {
         "concurrency": "训练并发",
@@ -1287,7 +1284,7 @@
     "description": "请选择组织以查看账单。",
     "headerDescription": "一个组织、一个时间范围的花费，以 ¥ 计。",
     "cost": "费用",
-    "billingCurrency": "以 CNY（¥）计 · 小时价 = 每秒价 ×3600 · {{footnote}}",
+    "billingCurrency": "以 CNY（¥）计 · {{footnote}}",
     "viewByDeployment": "按部署查看 → 观测",
     "priceFootnote": "1 CNY ≈ $0.14 · 报价为估算",
     "pricing": {
@@ -1297,7 +1294,6 @@
       "storagePeriod": "/GB·月"
     },
     "endAfterStart": "结束需晚于开始",
-    "copyTotal": "复制总计",
     "dateRangeLegend": "日期范围",
     "estimate": {
       "dataLegend": "数据",
@@ -1329,28 +1325,20 @@
     "fetching": "查询中…",
     "fromBeforeTo": "开始需早于结束",
     "fromDate": "开始日期",
-    "inferenceLabel": "回答",
-    "inferenceUsageDesc": "该范围内回答计量的 {{unit}} — 费用按下方明细逐条结算。",
-    "inferenceUsageTitle": "回答用量",
     "last30Days": "近 30 天",
     "last7Days": "近 7 天",
-    "noInferenceUsage": "这段没有回答",
     "noOrgDescription": "选择组织以查看账单。",
     "noStorageUsage": "这段没有存储",
-    "noTrainingUsage": "这段没有训练",
     "pricingTiersTitle": "按档计价",
     "selectBothDates": "请选择起止日期",
     "storageLabel": "存储",
     "storageUsageDesc": "该范围内模型与数据集存储的结算费用（¥）。",
     "storageUsageTitle": "存储费用",
-    "tiersNote": "参考价目 — 结算按下方明细行的计费量与适用单价计算",
+    "tiersNote": "参考价目 — 实际结算按下方明细行的金额",
     "toDate": "结束日期",
-    "trainingLabel": "训练",
-    "trainingUsageDesc": "该范围内训练计量的 {{unit}}。",
-    "trainingUsageTitle": "训练用量",
     "tryWiderDateRange": "把日期拉大一点",
     "updatedAt": "已更新 · {{time}}",
-    "usageTitle": "用量",
+    "usageTitle": "费用",
     "currencyCny": "CNY",
     "estimateResult_one": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{count}} 轮 — 未计费",
     "estimateResult_other": "预估 {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} 行 · {{count}} 轮 — 未计费",
@@ -1390,7 +1378,6 @@
         "kind": "类型",
         "deployment": "部署",
         "ref": "引用",
-        "billedSeconds": "计费量（{{unit}}）",
         "detail": "明细",
         "cost": "费用"
       }

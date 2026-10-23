@@ -122,8 +122,7 @@
     "itemCount": "{{count}} item",
     "keyCount": "{{count}} key",
     "labels": {
-      "cost": "Fee",
-      "gpuSeconds": "GPU-seconds"
+      "cost": "Fee"
     },
     "rawPayload": "Raw payload"
       },
@@ -206,10 +205,8 @@
     "noOrgDesc": "Create or select an organization to get started.",
     "glance": {
       "deployments": "Deployments",
-      "usage": "Usage this month",
+      "usage": "Quota & balance",
       "viewAll": "View all",
-      "inference": "Inference",
-      "training": "Training",
       "noDeployments": "No deployments yet",
       "meters": {
         "concurrency": "Training concurrency",
@@ -1287,7 +1284,7 @@
     "description": "Select an organization to view billing.",
     "headerDescription": "Cost for one organization and date range, in ¥.",
     "cost": "Cost",
-    "billingCurrency": "Billed in CNY (¥) · hourly price = per-second × 3600 · {{footnote}}",
+    "billingCurrency": "Billed in CNY (¥) · {{footnote}}",
     "viewByDeployment": "View by deployment → Observability",
     "priceFootnote": "1 CNY ≈ $0.14 · Estimate only",
     "pricing": {
@@ -1297,7 +1294,6 @@
       "storagePeriod": "/GB·mo"
     },
     "endAfterStart": "End must be after start",
-    "copyTotal": "Copy total",
     "dateRangeLegend": "Date range",
     "estimate": {
       "dataLegend": "Data",
@@ -1329,28 +1325,20 @@
     "fetching": "Fetching…",
     "fromBeforeTo": "From date must be before To date",
     "fromDate": "From date",
-    "inferenceLabel": "Answers",
-    "inferenceUsageDesc": "Metered {{unit}} for answers in this range — charges settle per line below.",
-    "inferenceUsageTitle": "Answer usage",
     "last30Days": "Last 30 days",
     "last7Days": "Last 7 days",
-    "noInferenceUsage": "No answers in this range",
     "noOrgDescription": "Select an organization to view billing.",
     "noStorageUsage": "No storage in this range",
-    "noTrainingUsage": "No training in this range",
     "pricingTiersTitle": "Prices by tier",
     "selectBothDates": "Select both dates",
     "storageLabel": "Storage",
     "storageUsageDesc": "The settled storage charge (¥) for models and datasets in this range.",
     "storageUsageTitle": "Storage cost",
-    "tiersNote": "Reference rates — charges settle per detail line at its metered quantity",
+    "tiersNote": "Reference rates — the amount on each detail line below is what settles",
     "toDate": "To date",
-    "trainingLabel": "Training",
-    "trainingUsageDesc": "Metered {{unit}} for training runs in this range.",
-    "trainingUsageTitle": "Training usage",
     "tryWiderDateRange": "Widen the dates",
     "updatedAt": "Updated · {{time}}",
-    "usageTitle": "Usage",
+    "usageTitle": "Cost",
     "currencyCny": "CNY",
     "estimateResult_one": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epoch — not charged",
     "estimateResult_other": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epochs — not charged",
@@ -1390,7 +1378,6 @@
         "kind": "Kind",
         "deployment": "Deployment",
         "ref": "Ref",
-        "billedSeconds": "Billed ({{unit}})",
         "detail": "Detail",
         "cost": "Cost"
       }

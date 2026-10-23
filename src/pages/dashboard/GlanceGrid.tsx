@@ -6,30 +6,25 @@ import { useTranslation } from 'react-i18next'
 import { Badge, humanStateLabel, stateColorHex } from '@/components/ui/badge'
 import { formatDeclaredSpec, isLegacyPackage, readDeclaredSpec } from '@/lib/declaredSpec'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
-import { formatCount, formatPrice } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { formatRelativeTimeLocale, shortId } from '@/lib/unwrap'
 import { useLocale } from '@/stores/locale'
 import type { fetchDeployments } from '@/lib/resources/deployments'
-import type { fetchInferenceUsage, fetchTrainingUsage } from '@/lib/resources/billing'
 import type { fetchTrainingLimits } from '@/lib/resources/training'
 import type { fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
-import { errorChip, loadingBadge } from './status'
+import { errorChip } from './status'
 import { UsageMeter } from './cards'
 
 type Q<T> = { data?: T; isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }
 
 export function GlanceGrid({
   deployments,
-  billing,
-  trainingBilling,
   limitsQ,
   balanceQ,
   balanceEntriesQ,
   hasJobs,
 }: {
   deployments: Q<Awaited<ReturnType<typeof fetchDeployments>>>
-  billing: Q<Awaited<ReturnType<typeof fetchInferenceUsage>>>
-  trainingBilling: Q<Awaited<ReturnType<typeof fetchTrainingUsage>>>
   limitsQ: Q<Awaited<ReturnType<typeof fetchTrainingLimits>>>
   balanceQ: Q<Awaited<ReturnType<typeof fetchBalance>> | null>
   balanceEntriesQ: Q<Awaited<ReturnType<typeof fetchBalanceEntries>>>
@@ -39,22 +34,16 @@ export function GlanceGrid({
   const { locale } = useLocale()
   const deploymentsList = deployments.data?.deployments ?? []
   const hasDeps = deploymentsList.length > 0
-  const monthlyGpuSeconds = billing.data?.usage.value
-  const monthlyTrainingSeconds = trainingBilling.data?.usage.value
-  // 用量单位只从 locale 键取一次（GPU·秒 / GPU·s）—— 数值后面不再拼字面量单位。
-  const gpuSecondsUnit = t('common.labels.gpuSeconds')
   // 合约余额条：总额 = credit 分录之和，used = 总额 − 剩余
   const balanceTotalCredit = (balanceEntriesQ.data ?? [])
     .filter((e) => e.direction === 'credit')
     .reduce((s, e) => s + e.amountCents, 0)
   const balanceUsedCents = Math.max(0, balanceTotalCredit - (balanceQ.data?.balanceCents ?? 0))
 
-  // org 一旦有活动数据、真实用量或任一数据源报错就置顶。用量>0 时即便部署/任务已清空
-  // 也要渲染 —— 本月 GPU·s 只在这里出现一次（底部条已删）。错误位也开门：limits/账单
-  // 失败时面板不能整体缺席，否则账单入口和重试无处可点。
+  // org 一旦有活动数据或任一数据源报错就置顶 —— 即便部署/任务已清空也要渲染，
+  // 面板缺席会让限额/余额的入口和重试无处可点。
   const visible =
-    hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError || billing.isError ||
-    trainingBilling.isError || (monthlyGpuSeconds ?? 0) > 0 || (monthlyTrainingSeconds ?? 0) > 0
+    hasDeps || hasJobs || limitsQ.data || limitsQ.isError || deployments.isError
   if (!visible) return null
 
   return (
@@ -116,7 +105,7 @@ export function GlanceGrid({
       <BlueprintGridCell className="bg-enterprise-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-section text-enterprise-text">
-            {t('dashboard.glance.usage', { defaultValue: '本月用量' })}
+            {t('dashboard.glance.usage', { defaultValue: '额度与余额' })}
           </h3>
           <Link
             to="/billing"
@@ -126,26 +115,6 @@ export function GlanceGrid({
           </Link>
         </div>
         <div className="mt-2 space-y-2">
-          {billing.isError ? (
-            errorChip(t, billing.error, () => void billing.refetch())
-          ) : (
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-xs text-enterprise-muted">{t('dashboard.glance.inference', { defaultValue: '推理' })}</span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                {billing.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} ${gpuSecondsUnit}`}
-              </span>
-            </div>
-          )}
-          {trainingBilling.isError ? (
-            errorChip(t, trainingBilling.error, () => void trainingBilling.refetch())
-          ) : (
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-xs text-enterprise-muted">{t('dashboard.glance.training', { defaultValue: '训练' })}</span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                {trainingBilling.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} ${gpuSecondsUnit}`}
-              </span>
-            </div>
-          )}
           {limitsQ.data ? (
             <>
               <div className="!mt-3 h-px bg-enterprise-border" aria-hidden="true" />

@@ -2,24 +2,23 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
 import { formatApiError } from '@/lib/api'
-import { formatCount, formatPrice } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { JsonViewer } from '@/components/JsonViewer'
 import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { ListSkeleton, ListError, ListEmpty } from '@/components/ui/list-row'
 import type { BillingUsageResponse } from '@/lib/resources/billing'
 
-// Usage aggregate block — GET /billing/{domain}/usage peels to {usage: MeteredUsage}
-// ({value, periodStart, periodEnd, aggregation, source, rollupLag}). value is
-// GPU-seconds for inference/training and the CNY charge for storage.
+// Usage aggregate block — GET /billing/storage/usage peels to {usage: MeteredUsage}
+// ({value, periodStart, periodEnd, aggregation, source, rollupLag}). value is the
+// settled CNY charge. The per-second card quantity is retired from the customer
+// face (GLOSSARY 机器信息), so this block only ever carries money.
 export function UsageBlock({
   query,
   emptyLabel,
-  unit,
 }: {
   query: { data: BillingUsageResponse | undefined; isLoading: boolean; isFetching?: boolean; isError: boolean; error: unknown; refetch?: () => void }
   emptyLabel: string
-  unit: 'gpu-second' | 'cny'
 }) {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
   const { locale } = useLocale()
@@ -29,15 +28,14 @@ export function UsageBlock({
   }
   const usage = query.data?.usage
   if (usage && usage.value > 0) {
-    // 用量单位只出现一次：GPU·秒由 locale 键（common.labels.gpuSeconds）承担，
-    // 值里不再补 's' 后缀；金额自带 ¥ 符号，不再另挂一个币种标签。
-    const valueMain = unit === 'cny' ? formatPrice(usage.value, { locale }) : formatCount(Math.round(usage.value), locale)
+    // 金额自带 ¥ 符号，不再另挂一个币种标签。
+    const valueMain = formatPrice(usage.value, { locale })
     return (
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
           <div className="bg-enterprise-surface p-3">
             <div className="text-sm tracking-wide text-enterprise-muted">
-              {unit === 'cny' ? t('billing.cost') : t('common.labels.gpuSeconds')}
+              {t('billing.cost')}
             </div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(usage.value)}>
               {valueMain}

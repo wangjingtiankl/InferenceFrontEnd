@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrgQuery } from '@/lib/queries'
 import { toDateInput } from '@/lib/utils'
-import { usageWindow, fetchInferenceUsage, fetchTrainingUsage, fetchStorageUsage, billingKeys } from '@/lib/resources/billing'
+import { usageWindow, fetchStorageUsage, billingKeys } from '@/lib/resources/billing'
 
 // Billing's committed date range: from/to are the form inputs, range is the
-// committed pair the three usage queries key on (commit happens in
+// committed pair the usage query keys on (commit happens in
 // handleFetch/handlePreset, never live on keystroke).
 export function useUsageRange() {
   const { t } = useTranslation() as unknown as { t: (k: string, o?: unknown) => string }
@@ -44,26 +44,6 @@ export function useUsageRange() {
     return from === expectedFrom
   })()
 
-  const inference = useOrgQuery(
-    billingKeys.inference(range.from, range.to),
-    (orgId) => {
-      if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
-      const { startDate, endDate } = usageWindow(range.from, range.to)
-      return fetchInferenceUsage(orgId, startDate, endDate)
-    },
-    { enabled: !!range.from && !!range.to },
-  )
-
-  const training = useOrgQuery(
-    billingKeys.training(range.from, range.to),
-    (orgId) => {
-      if (!range.from || !range.to) throw new Error(t('billing.selectBothDates'))
-      const { startDate, endDate } = usageWindow(range.from, range.to)
-      return fetchTrainingUsage(orgId, startDate, endDate)
-    },
-    { enabled: !!range.from && !!range.to },
-  )
-
   const storage = useOrgQuery(
     billingKeys.storage(range.from, range.to),
     (orgId) => {
@@ -74,11 +54,7 @@ export function useUsageRange() {
     { enabled: !!range.from && !!range.to },
   )
 
-  const isFetching = !!inference.isFetching || !!training.isFetching || !!storage.isFetching
-
-  const inferenceUsage = inference.data?.usage
-  const trainingUsage = training.data?.usage
-  const storageUsage = storage.data?.usage
+  const isFetching = !!storage.isFetching
 
   const handleFetch = () => {
     if (!from || !to) {
@@ -119,13 +95,8 @@ export function useUsageRange() {
     isRangeInvalid,
     isSevenActive,
     isThirtyActive,
-    inference,
-    training,
     storage,
     isFetching,
-    inferenceUsage,
-    trainingUsage,
-    storageUsage,
     handleFetch,
     handlePreset,
   }

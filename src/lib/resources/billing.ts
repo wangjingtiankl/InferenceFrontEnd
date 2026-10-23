@@ -1,9 +1,12 @@
 // Resource module — billing usage endpoints (/billing). React-free.
 // Post-envelope shapes come from the generated OpenAPI contract (components['schemas']):
-//  - GET /billing/{inference,training,storage}/usage → {usage: MeteredUsage} — the
-//    metering aggregate {value, periodStart, periodEnd, aggregation, source,
-//    rollupLag}. value is GPU-seconds for inference/training and the CNY charge
-//    for storage. The {usage: …} object IS BillingUsageResponse — no dig.
+//  - GET /billing/storage/usage → {usage: MeteredUsage} — the metering
+//    aggregate {value, periodStart, periodEnd, aggregation, source, rollupLag}.
+//    value is the settled CNY charge. The {usage: …} object IS
+//    BillingUsageResponse — no dig.
+//    The inference/training usage aggregates (GPU-seconds) are deliberately NOT
+//    consumed: the per-second card unit is retired from every customer face
+//    (GLOSSARY 机器信息), so the console never asks for it.
 //  - POST /billing/training/estimate → {estimate: TrainingCostEstimate} —
 //    keyed wrapper, dug explicitly (bare estimate tolerated).
 import { apiFetch } from '@/lib/api'
@@ -22,11 +25,7 @@ export type BillingUsageResponse = { usage: MeteredUsage }
 // Key contract: [domain, orgId, leaf, ...params] — see OrgQueryKey in @/lib/queries.
 export const billingKeys = {
   all: (orgId: string | null) => ['billing', orgId] as const,
-  inference: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'inference', from, to] as const,
-  training: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'training', from, to] as const,
   storage: (from: string, to: string) => (orgId: string | null) => ['billing', orgId, 'storage', from, to] as const,
-  /** Dashboard month rollup. */
-  inferenceMonth: (label: string) => (orgId: string | null) => ['billing', orgId, 'inference-month', label] as const,
   /** Inference lines first page: filter params follow the leaf. */
   inferenceLines: (from: string, to: string, kind: string, deploymentId: string) => (orgId: string | null) =>
     ['billing', orgId, 'inference-lines', from, to, kind, deploymentId] as const,
@@ -44,16 +43,8 @@ export function usageWindow(from: string, to: string): { startDate: string; endD
   }
 }
 
-/** All usage fetchers take verbatim ISO start/end (Dashboard passes full timestamps;
- *  Billing converts its date-only range via usageWindow first). */
-export function fetchInferenceUsage(orgId: string, startDate: string, endDate: string): Promise<BillingUsageResponse> {
-  return apiFetch<BillingUsageResponse>('/billing/inference/usage', { orgId, params: { startDate, endDate } })
-}
-
-export function fetchTrainingUsage(orgId: string, startDate: string, endDate: string): Promise<BillingUsageResponse> {
-  return apiFetch<BillingUsageResponse>('/billing/training/usage', { orgId, params: { startDate, endDate } })
-}
-
+/** The storage usage fetcher takes verbatim ISO start/end (Billing converts its
+ *  date-only range via usageWindow first). */
 export function fetchStorageUsage(orgId: string, startDate: string, endDate: string): Promise<BillingUsageResponse> {
   return apiFetch<BillingUsageResponse>('/billing/storage/usage', { orgId, params: { startDate, endDate } })
 }

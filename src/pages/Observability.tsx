@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { Badge, stateColorHex } from '@/components/ui/badge'
 import { defaultRange, toDateInput } from '@/lib/utils'
-import { JsonViewer } from '@/components/JsonViewer'
 import { StatusDistributionChart } from '@/components/charts/StatusDistributionChart'
 import { formatDateLocale } from '@/lib/unwrap'
 import { CopyableId } from '@/components/CopyableId'
@@ -20,7 +19,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PieChart } from 'lucide-react'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
-import { TerminalCardDark } from '@/components/blueprint/TerminalCard'
 import { PageHeader } from '@/components/PageHeader'
 import { formatCount, formatPrice } from '@/lib/format'
 import { useLocale } from '@/stores/locale'
@@ -139,7 +137,9 @@ export function Observability() {
     if (usage.isLoading) return <ListSkeleton count={3} />
     if (usage.isError) return <ListError message={formatApiError(usage.error, String(usage.error))} onRetry={() => void usage.refetch()} />
     const u = usage.data?.usage
-    if (!u || (u.inference.value === 0 && u.training.value === 0 && u.storage.value === 0))
+    // 只有结算后的金额进对客面：推理/训练的按秒卡量已从客户面退役（GLOSSARY 机器信息），
+    // 原始负载里同样带着那个单位，所以整块原始负载不渲染。
+    if (!u || u.storage.value === 0)
       return (
         <EmptyState
           illustration="generic"
@@ -147,35 +147,23 @@ export function Observability() {
           description={t('observability.tryWiderDateRange')}
         />
       )
-    const breakdowns: { label: string; bd: UsageBreakdown }[] = [
-      { label: t('billing.inferenceLabel'), bd: u.inference },
-      { label: t('billing.trainingLabel'), bd: u.training },
-      { label: t('billing.storageLabel'), bd: u.storage },
-    ]
+    const bd: UsageBreakdown = u.storage
     return (
       <div className="space-y-3">
-        <div className="grid grid-cols-3 gap-px bg-enterprise-border border border-enterprise-border">
-          {breakdowns.map(({ label, bd }) => (
-            <div key={label} className="bg-enterprise-surface p-3">
-              <div className="text-xs tabular-nums tracking-wide text-enterprise-subtle">{label}</div>
-              <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(bd.value)}>
-                {bd.unit === 'cny' ? formatPrice(bd.value, { locale }) : `${formatCount(Math.round(bd.value), locale)}s`}
-              </div>
-              <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
-                {bd.unit === 'cny' ? t('billing.currencyCny') : t('common.labels.gpuSeconds')} · {bd.aggregation} · {bd.source}
-              </div>
-              <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
-                {formatDateLocale(bd.periodStart, locale)} – {formatDateLocale(bd.periodEnd, locale)}
-              </div>
+        <div className="grid grid-cols-1 gap-px bg-enterprise-border border border-enterprise-border">
+          <div className="bg-enterprise-surface p-3">
+            <div className="text-xs tabular-nums tracking-wide text-enterprise-subtle">{t('billing.storageLabel')}</div>
+            <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(bd.value)}>
+              {formatPrice(bd.value, { locale })}
             </div>
-          ))}
-        </div>
-        <TerminalCardDark className="p-0 overflow-hidden">
-          <div className="border-b border-enterprise-border px-3 py-2 font-mono text-xs tabular-nums text-white/70">{t('common.rawPayload')}</div>
-          <div className="p-2">
-            <JsonViewer data={usage.data} />
+            <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
+              {t('billing.currencyCny')} · {bd.aggregation} · {bd.source}
+            </div>
+            <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
+              {formatDateLocale(bd.periodStart, locale)} – {formatDateLocale(bd.periodEnd, locale)}
+            </div>
           </div>
-        </TerminalCardDark>
+        </div>
       </div>
     )
   }

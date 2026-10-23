@@ -17,8 +17,6 @@ vi.mock('@/lib/resources/billing', async (importOriginal) => {
   const usage = { usage: { value: 0 } }
   return {
     ...actual,
-    fetchInferenceUsage: vi.fn(async () => usage),
-    fetchTrainingUsage: vi.fn(async () => usage),
     fetchStorageUsage: vi.fn(async () => usage),
   }
 })

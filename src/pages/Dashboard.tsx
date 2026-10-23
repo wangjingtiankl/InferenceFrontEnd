@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useOrgGuard } from '@/components/OrgGuard'
@@ -11,7 +10,6 @@ import { fetchEvalRuns, evalsKeys } from '@/lib/resources/evals'
 import { EVAL_POLL_MS } from '@/lib/constants'
 import { isEvalActive } from '@/lib/states'
 import { fetchTrainingJobs, fetchTrainingLimits, trainingKeys } from '@/lib/resources/training'
-import { fetchInferenceUsage, fetchTrainingUsage, billingKeys } from '@/lib/resources/billing'
 import { contractsKeys, fetchBalance, fetchBalanceEntries } from '@/lib/resources/contracts'
 import { announcementsKeys, fetchPublicAnnouncements } from '@/lib/resources/announcements'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
@@ -20,13 +18,6 @@ import { TuningIncrementCard } from './dashboard/cards'
 import { GlanceGrid } from './dashboard/GlanceGrid'
 import { UpdatesSection } from './dashboard/UpdatesSection'
 import { WorkflowGrid } from './dashboard/WorkflowGrid'
-
-function monthRangeIso(now: Date): { start: string; end: string; label: string } {
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)).toISOString()
-  const end = now.toISOString()
-  const label = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
-  return { start, end, label }
-}
 
 export function Dashboard() {
   const { t } = useTranslation()
@@ -80,22 +71,6 @@ export function Dashboard() {
       pollWhile: (page) => (page?.runs ?? []).some((run) => isEvalActive(run.state)),
       pollMs: EVAL_POLL_MS,
     },
-  )
-
-  // The billing month is the month this page mounted in: a render-time clock
-  // read would drift mid-session, and useMemo is only a cache hint, not a
-  // guarantee that the value is computed once.
-  const [month] = useState(() => monthRangeIso(new Date()))
-  const billing = useOrgQuery(
-    billingKeys.inferenceMonth(month.label),
-    (orgId) => fetchInferenceUsage(orgId, month.start, month.end),
-    { retry: 1, refetchOnWindowFocus: false },
-  )
-
-  const trainingBilling = useOrgQuery(
-    billingKeys.training(month.start, month.end),
-    (orgId) => fetchTrainingUsage(orgId, month.start, month.end),
-    { retry: 1, refetchOnWindowFocus: false },
   )
 
   // 计量条数据源：训练并发上限（后端 /training/limits 与 launch 同一解析路径）
@@ -168,8 +143,6 @@ export function Dashboard() {
 
       <GlanceGrid
         deployments={deployments}
-        billing={billing}
-        trainingBilling={trainingBilling}
         limitsQ={limitsQ}
         balanceQ={balanceQ}
         balanceEntriesQ={balanceEntriesQ}

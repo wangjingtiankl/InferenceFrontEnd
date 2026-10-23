@@ -3,7 +3,9 @@
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000" },
     { "key": "orgId", "value": "" },
-    { "key": "apiKey", "value": "sk-..." }
+    { "key": "apiKey", "value": "sk-..." },
+    { "key": "startDate", "value": "2026-10-01T00:00:00.000Z" },
+    { "key": "endDate", "value": "2026-10-31T23:59:59.999Z" }
   ],
   "item": [
     { "name": "System /ready", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } },
@@ -25,6 +27,6 @@
     { "name": "Datasets — Create", "request": { "method": "POST", "url": "{{baseUrl}}/api/datasets", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"orgId\":\"{{orgId}}\",\"name\":\"my-ds\",\"format\":\"jsonl\",\"schema\":{\"fields\":{\"input\":\"text\"}},\"rowCount\":100,\"manifestUri\":\"datasets/{{orgId}}/ds/manifest.json\"}" } } },
     { "name": "Training — Submit", "request": { "method": "POST", "url": "{{baseUrl}}/api/training/jobs", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"orgId\":\"{{orgId}}\",\"baseModelId\":\"<m>\",\"baseVersionId\":\"<v>\",\"datasetId\":\"<d>\",\"method\":\"lora\"}" } } },
     { "name": "Training — Get (poll progress)", "request": { "method": "GET", "url": "{{baseUrl}}/api/training/jobs/:jobId?orgId={{orgId}}" } },
-    { "name": "Billing — Inference Usage", "request": { "method": "GET", "url": "{{baseUrl}}/api/billing/inference/usage?orgId={{orgId}}" } }
+    { "name": "Billing — Storage Usage", "request": { "method": "GET", "url": "{{baseUrl}}/api/billing/storage/usage?orgId={{orgId}}&startDate={{startDate}}&endDate={{endDate}}" } }
   ]
 }

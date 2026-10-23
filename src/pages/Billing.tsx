@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
-import { formatCount, formatPrice } from '@/lib/format'
+import { formatPrice } from '@/lib/format'
 import { formatDateLocale } from '@/lib/unwrap'
 import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { BlueprintGrid, BlueprintGridCell } from '@/components/blueprint/BlueprintGrid'
@@ -38,13 +38,8 @@ export function Billing() {
     isRangeInvalid,
     isSevenActive,
     isThirtyActive,
-    inference,
-    training,
     storage,
     isFetching,
-    inferenceUsage,
-    trainingUsage,
-    storageUsage,
     handleFetch,
     handlePreset,
   } = useUsageRange()
@@ -58,22 +53,6 @@ export function Billing() {
   // published band table is retired, so this page publishes no package price.
   // Operators read the internal card-hour ledger instead (ADR-0041) — that
   // ledger stays operator-only, and the storage line stays for everyone.
-
-  const handleCopyTotal = async () => {
-    // 用量单位只从 locale 键取（GPU·秒 / GPU·s）——不写死字面量单位。
-    const gpuSecondsUnit = t('common.labels.gpuSeconds')
-    const text = [
-      `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} ${gpuSecondsUnit}`,
-      `${t('billing.trainingLabel')} ${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} ${gpuSecondsUnit}`,
-      `${t('billing.storageLabel')} ${formatPrice(storageUsage?.value ?? 0, { locale })}`,
-      `${formatDateLocale(range.from, locale)} – ${formatDateLocale(range.to, locale)}`,
-    ].join(' · ')
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      // ignore
-    }
-  }
 
   if (orgGuard.state !== 'ready')
     return (
@@ -201,10 +180,11 @@ export function Billing() {
         ) : null}
       </div>
 
-      {/* Usage — the ONE canonical surface: inference/training/storage
-          aggregates for the committed range. The retired hero strip and the
-          NumberedRow quick-refs re-rendered these same three numbers; each
-          metric now appears exactly once, inside UsageBlock. */}
+      {/* Cost — the ONE canonical surface for the committed range: the settled
+          storage charge. The retired hero strip and the NumberedRow quick-refs
+          re-rendered these same amounts; each one now appears exactly once,
+          inside UsageBlock. The per-second card quantity is retired from every
+          customer face (GLOSSARY 机器信息) — only the settled amount is shown. */}
       <div className="border-b border-enterprise-border">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -213,45 +193,8 @@ export function Billing() {
               {formatDateLocale(range.from, locale)} – {formatDateLocale(range.to, locale)}
             </span>
           </div>
-          <Button variant="outline" size="sm" onClick={handleCopyTotal} className="text-xs">
-            {t('billing.copyTotal')}
-          </Button>
         </div>
-        <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0">
-          <BlueprintGridCell className="bg-enterprise-surface">
-            <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
-            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc', { unit: t('common.labels.gpuSeconds') })}</p>
-            <UsageBlock
-              query={{
-                data: inference.data,
-                isLoading: inference.isLoading,
-                isFetching: inference.isFetching,
-                isError: inference.isError,
-                error: inference.error,
-                refetch: inference.refetch,
-              }}
-              emptyLabel={t('billing.noInferenceUsage')}
-              unit="gpu-second"
-            />
-          </BlueprintGridCell>
-
-          <BlueprintGridCell className="bg-enterprise-surface">
-            <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
-            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc', { unit: t('common.labels.gpuSeconds') })}</p>
-            <UsageBlock
-              query={{
-                data: training.data,
-                isLoading: training.isLoading,
-                isFetching: training.isFetching,
-                isError: training.isError,
-                error: training.error,
-                refetch: training.refetch,
-              }}
-              emptyLabel={t('billing.noTrainingUsage')}
-              unit="gpu-second"
-            />
-          </BlueprintGridCell>
-
+        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border border-0">
           <BlueprintGridCell className="bg-enterprise-surface">
             <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.storageUsageTitle')}</div>
             <p className="mb-2 text-sm text-enterprise-muted">{t('billing.storageUsageDesc')}</p>
@@ -265,7 +208,6 @@ export function Billing() {
                 refetch: storage.refetch,
               }}
               emptyLabel={t('billing.noStorageUsage')}
-              unit="cny"
             />
           </BlueprintGridCell>
         </BlueprintGrid>

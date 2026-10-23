@@ -68,22 +68,6 @@ vi.mock('@/lib/resources/evals', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/evals')>()
   return { ...actual, fetchEvalRuns: vi.fn(async () => ({ runs: [] })) }
 })
-vi.mock('@/lib/resources/billing', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/resources/billing')>()
-  const usage = {
-    value: 0,
-    periodStart: '2026-09-01T00:00:00.000Z',
-    periodEnd: '2026-09-30T00:00:00.000Z',
-    aggregation: 'sum',
-    source: 'rollup',
-    rollupLag: null,
-  }
-  return {
-    ...actual,
-    fetchInferenceUsage: vi.fn(async () => ({ usage })),
-    fetchTrainingUsage: vi.fn(async () => ({ usage })),
-  }
-})
 vi.mock('@/lib/resources/contracts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/resources/contracts')>()
   return {
