@@ -123,7 +123,7 @@
     "keyCount": "{{count}} key",
     "labels": {
       "cost": "Fee",
-      "gpuSeconds": "GPU·s"
+      "gpuSeconds": "GPU-seconds"
     },
     "rawPayload": "Raw payload"
       },
@@ -1330,7 +1330,7 @@
     "fromBeforeTo": "From date must be before To date",
     "fromDate": "From date",
     "inferenceLabel": "Answers",
-    "inferenceUsageDesc": "Metered GPU-seconds for answers in this range — charges settle per line below.",
+    "inferenceUsageDesc": "Metered {{unit}} for answers in this range — charges settle per line below.",
     "inferenceUsageTitle": "Answer usage",
     "last30Days": "Last 30 days",
     "last7Days": "Last 7 days",
@@ -1346,7 +1346,7 @@
     "tiersNote": "Reference rates — charges settle per detail line at its metered quantity",
     "toDate": "To date",
     "trainingLabel": "Training",
-    "trainingUsageDesc": "Metered GPU-seconds for training runs in this range.",
+    "trainingUsageDesc": "Metered {{unit}} for training runs in this range.",
     "trainingUsageTitle": "Training usage",
     "tryWiderDateRange": "Widen the dates",
     "updatedAt": "Updated · {{time}}",
@@ -1390,7 +1390,7 @@
         "kind": "Kind",
         "deployment": "Deployment",
         "ref": "Ref",
-        "billedSeconds": "Billed",
+        "billedSeconds": "Billed ({{unit}})",
         "detail": "Detail",
         "cost": "Cost"
       }

@@ -70,8 +70,10 @@ export function InferenceLinesCard({ rangeFrom, rangeTo }: { rangeFrom: string; 
       },
       {
         id: 'billedGpuSeconds',
-        header: t('billing.lines.cols.billedSeconds'),
-        cell: (l) => <span className="font-mono tabular-nums">{formatCount(l.billedGpuSeconds, locale)}s</span>,
+        // 单位只出现在表头（common.labels.gpuSeconds），值是裸数字：计费量是
+        // GPU·秒（卡数 × 秒），挂一个 's' 会把它说成墙钟秒，和「明细」列混淆。
+        header: t('billing.lines.cols.billedSeconds', { unit: t('common.labels.gpuSeconds') }),
+        cell: (l) => <span className="font-mono tabular-nums">{formatCount(l.billedGpuSeconds, locale)}</span>,
       },
       {
         id: 'detail',

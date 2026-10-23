@@ -220,7 +220,7 @@ export function Billing() {
         <BlueprintGrid cols={3} className="gap-px bg-enterprise-border border-0">
           <BlueprintGridCell className="bg-enterprise-surface">
             <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.inferenceUsageTitle')}</div>
-            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc')}</p>
+            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.inferenceUsageDesc', { unit: t('common.labels.gpuSeconds') })}</p>
             <UsageBlock
               query={{
                 data: inference.data,
@@ -237,7 +237,7 @@ export function Billing() {
 
           <BlueprintGridCell className="bg-enterprise-surface">
             <div className="mb-2 text-sm font-semibold text-enterprise-text">{t('billing.trainingUsageTitle')}</div>
-            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc')}</p>
+            <p className="mb-2 text-sm text-enterprise-muted">{t('billing.trainingUsageDesc', { unit: t('common.labels.gpuSeconds') })}</p>
             <UsageBlock
               query={{
                 data: training.data,

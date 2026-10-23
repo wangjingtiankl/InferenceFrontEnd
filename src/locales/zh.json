@@ -1330,7 +1330,7 @@
     "fromBeforeTo": "开始需早于结束",
     "fromDate": "开始日期",
     "inferenceLabel": "回答",
-    "inferenceUsageDesc": "该范围内回答计量的 GPU·秒 — 费用按下方明细逐条结算。",
+    "inferenceUsageDesc": "该范围内回答计量的 {{unit}} — 费用按下方明细逐条结算。",
     "inferenceUsageTitle": "回答用量",
     "last30Days": "近 30 天",
     "last7Days": "近 7 天",
@@ -1346,7 +1346,7 @@
     "tiersNote": "参考价目 — 结算按下方明细行的计费量与适用单价计算",
     "toDate": "结束日期",
     "trainingLabel": "训练",
-    "trainingUsageDesc": "该范围内训练计量的 GPU·秒。",
+    "trainingUsageDesc": "该范围内训练计量的 {{unit}}。",
     "trainingUsageTitle": "训练用量",
     "tryWiderDateRange": "把日期拉大一点",
     "updatedAt": "已更新 · {{time}}",
@@ -1375,8 +1375,8 @@
       "deploymentFilterLabel": "按部署 ID 筛选",
       "apply": "应用",
       "partialWindow": "明细行仅从 {{from}} 起存在 — 更早的用量没有逐单元记录，此列表会低估该区间总额。",
-      "forwardPass": "前向 {{seconds}}s",
-      "cycleBreakdown": "冷启动 {{cold}}s · 空闲 {{idle}}s",
+      "forwardPass": "前向 {{seconds}} 秒",
+      "cycleBreakdown": "冷启动 {{cold}} 秒 · 空闲 {{idle}} 秒",
       "grantRetired": "赠金抵扣 {{amount}}（{{reasons}}）",
       "grantReasons": {
         "launch": "启动赠金",
@@ -1390,7 +1390,7 @@
         "kind": "类型",
         "deployment": "部署",
         "ref": "引用",
-        "billedSeconds": "计费量",
+        "billedSeconds": "计费量（{{unit}}）",
         "detail": "明细",
         "cost": "费用"
       }
