@@ -1286,7 +1286,7 @@
     "cost": "费用",
     "billingCurrency": "以 CNY（¥）计 · {{footnote}}",
     "viewByDeployment": "按部署查看 → 观测",
-    "priceFootnote": "1 CNY ≈ $0.14 · 报价为估算",
+    "priceFootnote": "1 CNY ≈ $0.14",
     "pricing": {
       "storage": "存储",
       "storageDesc": "每 GB 每月",

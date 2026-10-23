@@ -1286,7 +1286,7 @@
     "cost": "Cost",
     "billingCurrency": "Billed in CNY (¥) · {{footnote}}",
     "viewByDeployment": "View by deployment → Observability",
-    "priceFootnote": "1 CNY ≈ $0.14 · Estimate only",
+    "priceFootnote": "1 CNY ≈ $0.14",
     "pricing": {
       "storage": "Storage",
       "storageDesc": "per GB per month",
