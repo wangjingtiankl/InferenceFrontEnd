@@ -146,9 +146,7 @@ export function OrgMembers() {
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <PageHeader titleKey="members.title" descriptionKey="members.description" />
           </div>
-          <div className="p-4">
-            {orgGuard.node}
-          </div>
+          {orgGuard.node}
         </div>
       </BlueprintShell>
     )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOrg } from '@/stores/org'
+import { useOrgGuard } from '@/components/OrgGuard'
 import { useOrgQuery } from '@/lib/queries'
 import { formatApiError } from '@/lib/api'
 import { classifyCode } from '@/lib/error-taxonomy'
@@ -39,6 +40,9 @@ export function Playground() {
 function PlaygroundInner() {
   const { t } = useTranslation()
   const { activeOrgId } = useOrg()
+  // Playground fetches org-scoped deployments/keys — without an org the picker
+  // would just be empty. The guard gives the standard no-org branch instead.
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'common.noOrgDesc' })
   const initialDep = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('deployment') ?? '') : ''
   const [deployment, setDeployment] = useState(initialDep)
   const [modelRoute, setModelRoute] = useState<ModelRoute>('chat')
@@ -144,6 +148,20 @@ function PlaygroundInner() {
   }
   const onRun = () => void runner.run(runParams)
 
+  // No org context → the standard no-org branch (the guard owns the inset),
+  // exactly like the other console pages. Every hook above already ran, so
+  // the hook count stays stable across the ready/blocked transition.
+  if (orgGuard.state !== 'ready') {
+    return (
+      <BlueprintShell>
+        <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
+          <PageHeader titleKey="playground.title" />
+        </div>
+        {orgGuard.node}
+      </BlueprintShell>
+    )
+  }
+
   return (
     <BlueprintShell>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -163,7 +181,7 @@ function PlaygroundInner() {
       <div
         className="flex items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4"
         role="tablist"
-        aria-label={t('playground.tabs.aria', { defaultValue: 'playground tabs' })}
+        aria-label={t('playground.tabs.aria', { defaultValue: '演练场标签页' })}
         onKeyDown={onTablistKeyDown}
       >
         <button

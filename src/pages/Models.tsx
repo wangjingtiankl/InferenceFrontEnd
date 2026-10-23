@@ -30,7 +30,7 @@ export function Models() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
-  const orgGuard = useOrgGuard({ titleKey: 'models.noOrg.title', descKey: 'models.noOrg.desc', illustration: 'models', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'models.noOrg.title', descKey: 'models.noOrg.desc', illustration: 'models' })
   const qc = useQueryClient()
   const { toast } = useToast()
   const [hubSource, setHubSource] = useState('')

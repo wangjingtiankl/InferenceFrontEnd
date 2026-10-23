@@ -29,7 +29,9 @@ export function UsageBlock({
   }
   const usage = query.data?.usage
   if (usage && usage.value > 0) {
-    const valueMain = unit === 'cny' ? formatPrice(usage.value, { locale }) : `${formatCount(Math.round(usage.value), locale)}s`
+    // 用量单位只出现一次：GPU·秒由 locale 键（common.labels.gpuSeconds）承担，
+    // 值里不再补 's' 后缀；金额自带 ¥ 符号，不再另挂一个币种标签。
+    const valueMain = unit === 'cny' ? formatPrice(usage.value, { locale }) : formatCount(Math.round(usage.value), locale)
     return (
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-px bg-enterprise-border border border-enterprise-border">
@@ -39,9 +41,6 @@ export function UsageBlock({
             </div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-enterprise-text" title={String(usage.value)}>
               {valueMain}
-            </div>
-            <div className="mt-1 text-sm text-enterprise-muted">
-              {unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'}
             </div>
           </div>
           <div className="bg-enterprise-surface p-3">

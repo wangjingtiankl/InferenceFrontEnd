@@ -220,7 +220,7 @@ export function TopBar() {
               {unreadCount > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-enterprise-indigo px-1 font-mono text-[10px] font-bold tabular-nums text-enterprise-on-accent"
+                  className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-enterprise-indigo px-1 font-mono text-eyebrow font-bold tracking-normal tabular-nums text-enterprise-on-accent"
                 >
                   {unreadCount}
                 </span>
@@ -237,7 +237,7 @@ export function TopBar() {
                 title={user?.email ?? undefined}
                 className="shrink-0 gap-2 px-2 font-mono text-xs"
               >
-                <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center bg-enterprise-indigo font-mono text-[10px] font-bold text-white">
+                <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center bg-enterprise-indigo font-mono text-eyebrow font-bold tracking-normal text-white">
                   {(userLabel ?? '?').slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden max-w-[120px] truncate text-enterprise-text sm:inline">{userLabel}</span>

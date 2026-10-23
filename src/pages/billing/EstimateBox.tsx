@@ -173,7 +173,7 @@ export function EstimateBox() {
           <div className="space-y-2">
             <div className="border border-enterprise-border bg-enterprise-surface p-3 text-sm tabular-nums" role="status">
               {costText ? (
-                <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), epochs, plural: locale === 'en' && epochs > 1 ? 's' : '' })}</>
+                <>{t('billing.estimateResult', { cost: costText, modelSizeB, method, rows: formatCount(datasetRows, locale), count: epochs })}</>
               ) : (
                 <>{t('billing.estimate.estimatedSeeDetails')}</>
               )}

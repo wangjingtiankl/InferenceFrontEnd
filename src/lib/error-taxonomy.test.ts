@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, GatewayApiError, parseErrorInner, type TranslateFn } from '@/lib/api'
 import { classifyCode, explainError, isUpstreamUnreachableCode } from '@/lib/error-taxonomy'
+import i18n from '@/i18n/index'
 import en from '@/locales/en.json'
 import zh from '@/locales/zh.json'
 
@@ -67,7 +68,9 @@ describe('error taxonomy — auth family', () => {
       return `«${key}»`
     }
     explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5.4), { scope: 'auth', fallback: 'fb', t: spy })
-    expect(seen[0]).toEqual({ s: 6, plural: 's' })
+    // i18next v23 pluralization: the count drives the _one / _other variant —
+    // the old `plural` option hand-glued an "s" onto the number
+    expect(seen[0]).toEqual({ count: 6 })
     // i18next returns the key itself for a missing key — the taxonomy must not
     // show it, and it must not fall back to a second English table either
     const missing = (key: string) => key
@@ -172,6 +175,20 @@ describe('error taxonomy — deployments family', () => {
     // a foreign namespace cannot borrow it
     expect(explainError(api('other.RESERVED_NO_MEASUREMENT', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.RESERVED_NO_MEASUREMENT: boom')
   })
+
+  it('deployment-lifecycle.DEPLOYMENT_NOT_FOUND maps to the "not found" copy, not the wire leaf', () => {
+    // a deleted (or never-existed) deployment is terminal: the copy says it in
+    // words, so the page never shows `deployment-lifecycle.DEPLOYMENT_NOT_FOUND: …`
+    const x = explainError(api('deployment-lifecycle.DEPLOYMENT_NOT_FOUND', 404), { scope: 'deployments', fallback: 'fb', t })
+    expect(x.kind).toBe('not-found')
+    expect(x.message).toBe('«deploymentDetail.notFound404»')
+    // the namespace guard still holds — a foreign namespace keeps the
+    // formatApiError rendering, and so does every unmapped deployment leaf
+    expect(explainError(api('other.DEPLOYMENT_NOT_FOUND', 404), { scope: 'deployments', fallback: 'fb', t }).message).toBe('other.DEPLOYMENT_NOT_FOUND: boom')
+    expect(explainError(api('deployment-lifecycle.DEPLOYMENT_NAME_TAKEN', 409), { scope: 'deployments', fallback: 'fb', t }).message).toBe(
+      'deployment-lifecycle.DEPLOYMENT_NAME_TAKEN: boom',
+    )
+  })
 })
 
 describe('error taxonomy — inference family', () => {
@@ -270,9 +287,39 @@ describe('error taxonomy — one rendering convention (formatApiError semantics)
   })
 })
 
+describe('error taxonomy — the retry copy is a real plural (real i18n instance)', () => {
+  // 旧写法把词缀当参数传（{ s, plural }），中文渲染成「5 秒s后重试」。
+  // 这里过真的 i18n 实例：i18next v23 按 count 选 _one / _other 变体，
+  // 数字必须真的印出来，count=1 与 count=2 必须读得出差别。
+  const realT = i18n.t as unknown as TranslateFn
+
+  it('zh renders the retry seconds without a Latin letter glued to 秒', async () => {
+    await i18n.changeLanguage('zh')
+    const five = explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 5), { scope: 'auth', fallback: 'fb', t: realT }).message
+    expect(five).toContain('5')
+    expect(five).toContain('秒')
+    expect(five).not.toMatch(/[A-Za-z]/)
+    expect(five).not.toBe('fb')
+  })
+
+  it('both locales print the number and differ between count=1 and count=2', async () => {
+    for (const locale of ['zh', 'en'] as const) {
+      await i18n.changeLanguage(locale)
+      const one = explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 1), { scope: 'auth', fallback: 'fb', t: realT }).message
+      const two = explainError(api('auth.OTP_RATE_LIMITED', 429, 'x', 2), { scope: 'auth', fallback: 'fb', t: realT }).message
+      expect(one, `${locale} 的 count=1 没印出数字`).toContain('1')
+      expect(two, `${locale} 的 count=2 没印出数字`).toContain('2')
+      expect(one, `${locale}：count=1 与 count=2 渲染成同一串字`).not.toBe(two)
+      expect(one).not.toBe('fb')
+      expect(two).not.toBe('fb')
+    }
+  })
+})
+
 describe('error taxonomy — locale keys exist (no new keys)', () => {
   const KEYS = [
-    'auth.errors.rateLimitedRetry',
+    'auth.errors.rateLimitedRetry_one',
+    'auth.errors.rateLimitedRetry_other',
     'auth.errors.rateLimited',
     'auth.errors.invalidCode',
     'auth.errors.phoneNotRegistered',
@@ -298,6 +345,7 @@ describe('error taxonomy — locale keys exist (no new keys)', () => {
     'deployments.error.operatorOnly',
     'deployments.error.upstreamUnreachable',
     'deployments.error.noMeasurement',
+    'deploymentDetail.notFound404',
   ]
 
   it('every mapped key resolves in both locales', () => {

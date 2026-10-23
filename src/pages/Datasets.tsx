@@ -31,7 +31,7 @@ export function Datasets() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
-  const orgGuard = useOrgGuard({ titleKey: 'datasets.noOrgTitle', descKey: 'datasets.noOrgDesc', illustration: 'datasets', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'datasets.noOrgTitle', descKey: 'datasets.noOrgDesc', illustration: 'datasets' })
   const qc = useQueryClient()
   const { toast } = useToast()
   const [name, setName] = useState('')

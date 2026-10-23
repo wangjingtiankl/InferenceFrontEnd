@@ -23,7 +23,7 @@ import { DeploymentStateDiagram } from './deployments/DeploymentStateDiagram'
 export function Deployments() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const orgGuard = useOrgGuard({ titleKey: 'deployments.noOrg.title', descKey: 'deployments.noOrg.desc', illustration: 'deployments', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'deployments.noOrg.title', descKey: 'deployments.noOrg.desc', illustration: 'deployments' })
   const [searchParams, setSearchParams] = useSearchParams()
   const dl = useDeploymentsList()
   const w = useDeployWizard()

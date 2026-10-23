@@ -116,7 +116,7 @@ export function Projects() {
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <PageHeader titleKey="projects.title" descriptionKey="projects.description" />
           </div>
-          <div className="p-4">{orgGuard.node}</div>
+          {orgGuard.node}
         </div>
       </BlueprintShell>
     )

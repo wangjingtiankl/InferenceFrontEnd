@@ -214,7 +214,7 @@ export function WorkflowGrid({
   ) : hasReady ? (
     <>
       <span className="h-2 w-2 rounded-full bg-enterprise-success motion-safe:animate-pulse" aria-hidden="true" />
-      <span className="text-xs font-medium text-enterprise-success">{t('dashboard.playground.readyLabel', { defaultValue: '可用 · 可调用' })}</span>
+      <span className="text-xs font-medium text-enterprise-success">{t('dashboard.playground.readyLabel', { defaultValue: '可用' })}</span>
     </>
   ) : playgroundBlocked ? (
     <Badge variant="secondary" className="font-mono text-xs">
@@ -372,7 +372,7 @@ export function WorkflowGrid({
           </p>
         </div>
       ) : hasReady ? (
-        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '就绪可调用 · 去演练场体验' })}</p>
+        <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.tryHint', { defaultValue: '去演练场体验' })}</p>
       ) : playgroundBlocked ? (
         <p className="text-xs leading-5 text-enterprise-muted">{t('dashboard.playground.blockedHint', { defaultValue: '上游部署失败，恢复后即可体验' })}</p>
       ) : hasDeps ? (

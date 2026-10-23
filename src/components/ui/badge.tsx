@@ -51,7 +51,8 @@ export type StateDomain = 'deployment' | 'training' | 'eval' | 'contract' | 'bal
 type Translator = (key: string, opts?: Record<string, unknown>) => string
 
 // canonical single source — variant + i18n labelKey (+ optional hintKey), tagged with domain.
-// 同名状态跨域分词：deployment.failed =「部署失败」，training.failed =「训练失败」（失败≠未就绪）。
+// 同名状态跨域分词：deployment.failed =「部署失败」，training.failed =「训练失败」（失败≠未就绪）；
+// deployment.provisioning =「正在准备端点…」，training.provisioning =「资源准备中…」。
 const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hintKey?: string }> = {
   // deployment 9
   creating: { variant: 'info', labelKey: 'state.deployment.creating' },
@@ -64,7 +65,9 @@ const STATE_CONFIG: Record<string, { variant: BadgeVariant; labelKey: string; hi
   cold_starting: { variant: 'info', labelKey: 'state.deployment.cold_starting', hintKey: 'state.hint.coldStartRetry' },
   failed: { variant: 'danger', labelKey: 'state.deployment.failed', hintKey: 'state.hint.viewReason' },
   // training 10 — failed 走 failed_training；已取消为中性次级（用户主动行为，非故障）
+  // provisioning 同名跨域：训练任务等的是「资源准备中」，不是部署的「正在准备端点…」。
   queued: { variant: 'info', labelKey: 'state.training.queued' },
+  provisioning_training: { variant: 'info', labelKey: 'state.training.provisioning' },
   initializing: { variant: 'info', labelKey: 'state.training.initializing' },
   running: { variant: 'info', labelKey: 'state.training.running' },
   checkpointing: { variant: 'info', labelKey: 'state.training.checkpointing' },
@@ -112,8 +115,14 @@ function resolveConfig(normalized: string, domain?: StateDomain) {
     if (domainCfg) return domainCfg
   }
   if (normalized === 'failed') {
-    // failed 本身无域倾向：显式传 domain 时按域取词，未传时按部署域（唯一同名冲突状态）
+    // failed 本身无域倾向：显式传 domain 时按域取词，未传时按部署域（同名冲突状态之一，另一处是 provisioning）
     return STATE_CONFIG[domain === 'training' ? 'failed_training' : 'failed']
+  }
+  if (normalized === 'provisioning') {
+    // 同名跨域的第二处：部署域「正在准备端点…」vs 训练域「资源准备中…」。
+    // 训练任务的 wire state 里确实有 provisioning（见 src/lib/states.ts TRAINING_ACTIVE_STATES），
+    // 不按域分词 = 一条在等资源的训练任务挂着部署的措辞。
+    return STATE_CONFIG[domain === 'training' ? 'provisioning_training' : 'provisioning']
   }
   return STATE_CONFIG[normalized]
 }
@@ -130,7 +139,8 @@ export function stateColorHex(state: string): string {
 /**
  * 人话状态标签（域感知 + i18n）。
  * - `t` 未传时回退为原始状态串（仅兜底场景）。
- * - `domain` 决定跨域状态（failed）用哪套词：训练任务传 'training' → 「训练失败」。
+ * - `domain` 决定跨域状态（failed / provisioning）用哪套词：训练任务传 'training' →
+ *   「训练失败」/「资源准备中…」。
  * - hint 为补充说明（如「查看原因」），调用方应渲染成正常尺寸的可点链接，不再用 10px 微字。
  */
 export function humanStateLabel(

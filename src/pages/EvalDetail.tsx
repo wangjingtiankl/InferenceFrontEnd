@@ -53,7 +53,7 @@ export function EvalDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { activeOrgId } = useOrg()
-  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
   const { runId } = useParams<{ runId: string }>()
   const qc = useQueryClient()
   const { toast } = useToast()

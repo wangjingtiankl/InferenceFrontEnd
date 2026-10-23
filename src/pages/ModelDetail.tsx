@@ -14,8 +14,7 @@ import { BlueprintShell } from '@/components/blueprint/BlueprintShell'
 import { TerminalCard } from '@/components/blueprint/TerminalCard'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ServerlessEstimatePanel } from '@/components/ServerlessEstimatePanel'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListError } from '@/components/ui/list-row'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { DetailList, type DetailItem } from '@/components/DetailList'
 import { useTranslation } from 'react-i18next'
 import { formatDateLocale } from '@/lib/unwrap'
@@ -29,7 +28,7 @@ export function ModelDetail() {
   const { locale } = useLocale()
   const { modelId } = useParams<{ modelId: string }>()
   const { activeOrgId } = useOrg()
-  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'modelDetail.noOrg.text', illustration: 'models', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', descKey: 'modelDetail.noOrg.text', illustration: 'models' })
 
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -117,21 +116,9 @@ export function ModelDetail() {
   if (modelQ.isLoading) {
     return (
       <BlueprintShell>
-        <BlueprintGrid cols={1} className="gap-px bg-enterprise-border">
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="mt-3 h-4 w-full" />
-            <Skeleton className="mt-2 h-3 w-2/3" />
-          </BlueprintGridCell>
-          <BlueprintGridCell className="bg-enterprise-surface p-4">
-            <Skeleton className="h-4 w-28" />
-            <div className="mt-3 grid gap-4 md:grid-cols-3">
-              <Skeleton className="h-9" />
-              <Skeleton className="h-9" />
-              <Skeleton className="h-9" />
-            </div>
-          </BlueprintGridCell>
-        </BlueprintGrid>
+        <div className="p-4">
+          <ListSkeleton count={3} />
+        </div>
       </BlueprintShell>
     )
   }
@@ -194,7 +181,7 @@ export function ModelDetail() {
             <div className="min-w-0">
               <p className="text-xs font-mono text-enterprise-muted">{t('modelDetail.overview.title')}</p>
               <h1
-                className="mt-1 min-w-0 break-words font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text"
+                className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text"
                 title={modelName}
               >
                 {modelName}

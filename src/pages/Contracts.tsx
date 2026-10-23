@@ -37,7 +37,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { CreateOrderPanel } from './contracts/CreateOrderPanel'
 import { OrderActions } from './contracts/OrderActions'
 import { ListError, ListSkeleton, ListEmpty } from '@/components/ui/list-row'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ChevronDown } from 'lucide-react'
 
 /** Yuan string → integer cents (>=1) or null when empty/invalid. */
@@ -204,7 +203,7 @@ export function Contracts() {
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <PageHeader titleKey="contracts.title" descriptionKey="contracts.description" />
           </div>
-          <div className="p-4">{orgGuard.node}</div>
+          {orgGuard.node}
         </div>
       </BlueprintShell>
     )
@@ -388,10 +387,7 @@ export function Contracts() {
           </div>
           <div className="mt-4">
             {balance.isLoading ? (
-              <div className="space-y-2" aria-busy="true" aria-label={t('common.loading')}>
-                <Skeleton variant="shimmer" className="h-7 w-48" />
-                <Skeleton variant="shimmer" className="h-4 w-64" />
-              </div>
+              <ListSkeleton count={2} />
             ) : balance.isError ? (
               <ListError message={formatApiError(balance.error, t('contracts.errors.failedToLoad'))} onRetry={() => void balance.refetch()} />
             ) : bal === null ? (
@@ -413,10 +409,7 @@ export function Contracts() {
                   <CopyableId id={bal.id} />
                 </div>
                 {entries.isLoading ? (
-                  <div className="space-y-2" aria-busy="true" aria-label={t('common.loading')}>
-                    <Skeleton variant="shimmer" className="h-4 w-full" />
-                    <Skeleton variant="shimmer" className="h-4 w-3/4" />
-                  </div>
+                  <ListSkeleton count={2} />
                 ) : (entries.data ?? []).length > 0 ? (
                   <Table<ContractBalanceEntryView>
                     caption={t('contracts.entries.caption')}

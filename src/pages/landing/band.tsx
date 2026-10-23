@@ -27,7 +27,7 @@ export function CompareBand({ rows, oursIndex }: { rows: ReadonlyArray<BandRow>;
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-enterprise-border bg-enterprise-surface-raised px-5 py-4 sm:px-6">
             <p className="text-base font-medium leading-6 text-enterprise-text sm:text-lg">{t(row.labelKey)}</p>
             {row.bandTagKey ? (
-              <span className="border border-enterprise-border px-2 py-0.5 font-mono text-[10px] leading-4 text-enterprise-subtle">
+              <span className="border border-enterprise-border px-2 py-0.5 font-mono text-eyebrow text-enterprise-subtle">
                 {t(row.bandTagKey)}
               </span>
             ) : null}

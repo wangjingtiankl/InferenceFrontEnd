@@ -106,6 +106,7 @@
     "live": "Live",
     "idle": "Idle",
     "noOrgTitle": "No organization selected",
+    "noOrgDesc": "Create or select an organization to get started.",
     "selectOrg": "Select org",
     "dismiss": "Dismiss",
     "filter": "Filter",
@@ -121,7 +122,7 @@
     "itemCount": "{{count}} item",
     "keyCount": "{{count}} key",
     "labels": {
-      "cost": "Cost",
+      "cost": "Fee",
       "gpuSeconds": "GPU·s"
     },
     "rawPayload": "Raw payload"
@@ -172,7 +173,8 @@
     "closedBody": "We're performing maintenance — new registrations and sign-ins are paused. Signed-in users are unaffected and can keep using the console as usual. Check the site announcement for when access reopens.",
     "closedBackHome": "Back to home",
     "errors": {
-      "rateLimitedRetry": "Too many attempts. Try again in {{s}} second{{plural}}.",
+      "rateLimitedRetry_one": "Too many attempts. Try again in {{count}} second.",
+      "rateLimitedRetry_other": "Too many attempts. Try again in {{count}} seconds.",
       "rateLimited": "Too many attempts. Please wait a moment and try again.",
       "invalidCredentials": "Email or password is incorrect. Try again or create an account.",
       "alreadyExists": "An account with that email already exists. Try signing in instead.",
@@ -259,7 +261,7 @@
       "ready": "ready"
     },
     "playground": {
-      "readyLabel": "Ready",
+      "readyLabel": "Available",
       "tryHint": "Ready to call — try it in the Playground",
       "waitingHint": "Waiting for deployment to be ready",
       "blockedLabel": "Awaiting deployment",
@@ -556,7 +558,7 @@
       "title": "My deployments",
       "desc": "Status updates itself — open a row for details.",
       "version": "version",
-      "meteredBilling": "Metered (paygo)",
+      "meteredBilling": "Metered",
       "reservedWindow": "reserved until {{date}}",
       "noEndpoint": "No URL yet",
       "viewBilling": "View billing →",
@@ -839,7 +841,7 @@
       "cancelFailed": "Couldn't cancel",
       "resumedTitle": "Job resumed",
       "resumeFailed": "Couldn't resume",
-      "oomDesc": "Out of memory can't resume — start a new job",
+      "oomDesc": "Not enough resources — this job can't be resumed, start a new one",
       "upstreamUnreachable": "The base model's ModelScope link is no longer reachable — re-import it from a live link before training.",
       "goReimport": "Open model to re-import"
     },
@@ -862,7 +864,7 @@
       "output": "output",
       "noMatchingDesc": "No jobs here — try another filter or clear to see all.",
       "groupNoMatching": "Nothing in this group — try another filter or clear.",
-      "resumeTitle": "Run it again (e.g. after running out of memory)"
+      "resumeTitle": "Run it again (e.g. after running out of resources)"
     },
     "confirm": {
       "cancelTitle": "Stop this training?",
@@ -960,7 +962,7 @@
     "refresh": "Refresh",
     "copyJobId": "Copy job ID",
     "resume": "Resume",
-    "oomNonRecoverable": "Out of memory — can't resume, start a new job",
+    "oomNonRecoverable": "Not enough resources — this job can't be resumed, please start a new one",
     "resumeLimit": "Resume limit {{current}}/{{max}} reached",
     "retryFromCheckpoint": "Retry from last save",
     "stageTitle": "Stage",
@@ -1005,6 +1007,8 @@
   },
   "eval": {
     "title": "Eval",
+    "count_one": "{{count}} run",
+    "count_other": "{{count}} runs",
     "polling": "Auto-refresh every {{s}}s",
     "pollingPaused": "No runs in progress",
     "loadingVersions": "Loading versions…",
@@ -1081,7 +1085,7 @@
       "evaluatingTitle": "Evaluating…",
       "evaluatingDesc": "Both legs (candidate/base) batch-infer and score — auto-refresh every {{ms}}ms; the report appears when done.",
       "examplesLabel": "Examples",
-      "feeLabel": "Charge",
+      "feeLabel": "Fee",
       "partiallyCharged": "Partly charged",
       "settledLegsTitle": "Settled legs",
       "settledLegsEmpty": "No leg was settled for this run.",
@@ -1348,7 +1352,8 @@
     "updatedAt": "Updated · {{time}}",
     "usageTitle": "Usage",
     "currencyCny": "CNY",
-    "estimateResult": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{epochs}} epoch{{plural}} — not charged",
+    "estimateResult_one": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epoch — not charged",
+    "estimateResult_other": "Est. {{cost}} · {{modelSizeB}}B · {{method}} · {{rows}} rows · {{count}} epochs — not charged",
     "lines": {
       "title": "Inference billing detail",
       "caption": "Per-billed-unit inference charges",
@@ -1391,8 +1396,8 @@
       }
     },
     "evalCharges": {
-      "title": "Eval charges",
-      "caption": "Per-run priced eval charges",
+      "title": "Eval fees",
+      "caption": "Eval fees, charged per run",
       "empty": "No settled eval runs yet",
       "loadFailed": "Failed to load eval charges",
       "shown": "{{count}} runs shown",
@@ -1400,7 +1405,7 @@
       "cols": {
         "settledAt": "Settled",
         "run": "Run",
-        "cost": "Cost"
+        "cost": "Fee"
       }
     },
     "wallet": {
@@ -1414,7 +1419,7 @@
       "runwayDays": "≈ {{days}}d of runway at the current burn rate",
       "topupTier": "Top up ¥{{amount}}",
       "customPlaceholder": "Custom amount",
-      "customAriaLabel": "Custom top-up amount (yuan)",
+      "customAriaLabel": "Custom top-up amount (CNY)",
       "topupCustom": "Top up",
       "customRange": "Amount must be between ¥10 and ¥50,000",
       "redirecting": "Redirecting to Alipay cashier…",
@@ -1586,6 +1591,8 @@
   },
   "notifications": {
     "title": "Notifications",
+    "count_one": "{{count}} notification",
+    "count_other": "{{count}} notifications",
     "description": "Notices the platform sent this organization — alerts, reminders and operational events. Opening one changes nothing; an item with an action links to the page that fixes it.",
     "listLabel": "Inbox",
     "unread": "Unread",
@@ -1930,7 +1937,7 @@
     "pricing": {
       "eyebrow": "Pricing",
       "title": "Model size × four terms — see the price before you decide.",
-      "subtitle": "Day, week, month or quarter — tell us the model size, the context length and the concurrent streams you need, and you get one price; going live, taking it down and the first wake-up are all included.",
+      "subtitle": "Day, week, month or quarter — tell us the model size, the context length and the peak concurrency you need, and you get one price; going live, taking it down and the first wake-up are all included.",
       "tableNote": "The day rate is the idle-day rate — idle time still bills. Specs round up to the nearest row.",
       "tier": {
         "day": "Day",
@@ -1939,7 +1946,7 @@
         "quarter": "Quarter"
       },
       "tierPicker": "Term",
-      "assumptionNote": "These prices assume {{context}} context and {{concurrency}} concurrent streams. This is a starting price — the console quote is the commitment.",
+      "assumptionNote": "These prices assume {{context}} context and a peak concurrency of {{concurrency}}. This is a starting price — the console quote is the commitment.",
       "onDemand": "Quote on demand",
       "tierNote": "Longer terms cost less per day · the model stays up for the term · renew before expiry",
       "certaintyNote": "Locked at order time — the number you order is the number you pay",
@@ -2045,6 +2052,7 @@
     },
     "training": {
       "queued": "Queued…",
+      "provisioning": "Provisioning…",
       "initializing": "Initializing…",
       "running": "Training…",
       "checkpointing": "Saving progress…",
@@ -2343,6 +2351,8 @@
     },
     "admin": {
       "title": "Announcements",
+      "count_one": "{{count}} announcement",
+      "count_other": "{{count}} announcements",
       "description": "The platform board shown on the landing page and console · operator-managed, no deploy needed",
       "new": "New announcement",
       "publish": "Publish",
@@ -2377,7 +2387,7 @@
     "tierLabel": "Term",
     "selfHostCardLabel": "Your own card (memory)",
     "selfHostCardsLabel": "Your own card count",
-    "streamsUnit": "streams",
+    "streamsUnit": "peak concurrency",
     "rentLabel": "Self-host rent per card, monthly",
     "rentHint": "Defaults to the public list point value for that card class — put your own number in and the breakdown and the multiple both move.",
     "rentSource": {
@@ -2498,6 +2508,136 @@
     },
     "footer": {
       "rawSpec": "Raw spec:"
+    }
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacy Policy",
+      "updated": "Effective date: September 12, 2026",
+      "intro": "Togence (\"we\") understands how important your personal information is. This policy explains how we collect, use, store and protect it. By using this platform you consent to the handling described in this policy.",
+      "sections": [
+        {
+          "heading": "1. Information we collect",
+          "items": [
+            "Account information: the mobile phone number you give at registration (for verification) and your username.",
+            "Transaction and billing information: top-up and consumption records, invoice details (an individual's name or a company name and tax ID) and the transaction serial numbers returned by the payment channel.",
+            "Usage and log information: API call records, resource usage (GPU hours, storage usage), access logs and security logs.",
+            "Crash and error diagnostic information: the error type, the page path and the browser identifier when the application errors. It does not include the content you entered, nor request or response data.",
+            "Page usage events: anonymous clicks and view counts on public pages (only the event name, the page path, the browser identifier and the timestamp are recorded). They exclude the content you entered, are not linked to an account, an organization or any unique device identifier, and are used only to evaluate how the pages perform.",
+            "Channel attribution identifier: the channel marker that brought you into the sign-up flow (such as a source link or a campaign parameter). It is used only for campaign attribution and benefit distribution.",
+            "Content you upload: model weights, datasets and deployment configurations. Such content is used only to provide the service to you; we do not use it for any other purpose."
+          ]
+        },
+        {
+          "heading": "2. How we use information",
+          "items": [
+            "To provide, maintain and improve the platform's services (compute scheduling, model deployment, training jobs);",
+            "To meter and settle fees, issue invoices, prevent fraud and reconcile accounts;",
+            "To protect the security of your account and of the platform (identity verification, abuse detection, security audits);",
+            "To send you service notices, with your consent."
+          ]
+        },
+        {
+          "heading": "3. Sharing and entrusting information",
+          "items": [
+            "Payment service provider (Alipay): used only to complete payments and reconcile transactions; its processing is subject to its own privacy policy;",
+            "Cloud resource and compute suppliers: to provide you with GPU resources, the necessary instance identification information is passed to the upstream supplier;",
+            "Except in the cases above or as required by law, we do not sell or share your personal information with any third party."
+          ]
+        },
+        {
+          "heading": "4. Storage and retention of information",
+          "items": [
+            "Your data is stored on servers located in the People's Republic of China.",
+            "After an account is closed or an organization is deleted: API keys are revoked immediately and model and version content is deleted; transaction records, bills and usage logs are retained as required by law (to the extent needed to meet the statutory tax, accounting and cybersecurity retention obligations) and are deleted or anonymized once the retention period expires."
+          ]
+        },
+        {
+          "heading": "5. Your rights",
+          "items": [
+            "To view and correct your account information;",
+            "To delete your models, datasets and deployments;",
+            "To close your account (after closure we handle your data as set out in section 4 of this policy);",
+            "To withdraw consent, or if you have questions about exercising any of the above rights, to contact us through the in-platform support channel; we will respond within 15 business days."
+          ]
+        },
+        {
+          "heading": "6. Information security",
+          "items": [
+            "We protect your data with technical measures such as transport encryption (TLS), hashed storage of API keys and mutual TLS (mTLS) authentication between nodes. Even so, no environment on the internet is absolutely secure, so we recommend that you keep your account and API keys safe."
+          ]
+        },
+        {
+          "heading": "7. Updates to this policy",
+          "paragraphs": [
+            "This policy may be updated from time to time. Material changes are announced on this page and you are notified of them. Continuing to use the platform means that you accept the updated policy.",
+            "If you have any questions, comments or requests about this policy, please contact us through the in-platform support channel."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "updated": "Effective date: October 10, 2026",
+      "intro": "Welcome to the Togence platform (\"the platform\"). The platform serves AI inference and training scenarios, providing model deployment, GPU compute scheduling and model service APIs. By registering an account or using any service on the platform, you are deemed to have read, understood and agreed to all of these terms. Please pay particular attention to the clauses on limitation of liability, billing and disclaimers.",
+      "sections": [
+        {
+          "heading": "1. Accounts and acceptable use",
+          "items": [
+            "You must register with true information and are responsible for all activity under your account. You must not lend or rent your account to third parties.",
+            "You are solely responsible for the legality of the content and models you deploy, train and distribute through the platform. You must not use the platform for any illegal or unlawful activity, including but not limited to generating or spreading unlawful information, infringing others' intellectual property, or harming cybersecurity.",
+            "If you breach these usage rules, the platform may terminate the service and close your account immediately, and any fees already paid are non-refundable; you shall compensate the platform or third parties for the losses caused."
+          ]
+        },
+        {
+          "heading": "2. Billing and fees",
+          "items": [
+            "The platform bills dedicated endpoints by time package: you choose a day, week, month or quarter package for a deployment and are charged once for the selected package and term. The fee is all-inclusive (listing, cold start and storage), the endpoint stays warm for the whole term, and nothing is settled separately as the request volume rises or falls. Please renew before the term ends and release deployments you no longer use.",
+            "The platform uses a prepaid model: the balance you top up offsets actual usage. Top-up credit is not refundable without reason, except where the platform cannot continue to provide the service for its own reasons or where mandatory provisions of law require otherwise.",
+            "Prices may change as upstream compute costs change; deployments created before a change keep the price locked in at creation until the end of that deployment's lifetime.",
+            "If the prepaid balance runs short, or the service term expires without renewal, the platform may stop the affected services."
+          ]
+        },
+        {
+          "heading": "3. Service availability and disclaimers",
+          "items": [
+            "The platform is provided \"as is\" and \"as available\": it makes best efforts to stay available but makes no service level (SLA) commitment. The platform is not liable, to the extent permitted by law, for service interruption or data loss caused by upstream cloud providers, compute suppliers, power, networks, force majeure or similar causes.",
+            "You understand and agree that AI model output is inherently uncertain, that you review the generated content yourself and bear responsibility for using it, and that the platform gives no warranty as to the accuracy or legality of model output."
+          ]
+        },
+        {
+          "heading": "4. Data and account deletion",
+          "items": [
+            "Before deleting an organization (org), you must first delete all of its active deployments and cancel any unfinished training jobs. Once the deletion is complete, the API keys associated with that organization are revoked, and the model and version content is deleted and cannot be recovered.",
+            "To meet statutory obligations and reconcile accounts, transaction records, bills and usage logs are still retained as required by law after your account is deleted; processing of any other personal information is set out in the Privacy Policy."
+          ]
+        },
+        {
+          "heading": "5. Limitation of liability",
+          "items": [
+            "To the fullest extent permitted by law, the platform's total liability to you is capped at the total fees you actually paid to the platform in the 12 months before the dispute arose, and the platform is not liable for any indirect loss, loss of expected profit or data loss."
+          ]
+        },
+        {
+          "heading": "6. Changes to and termination of these terms",
+          "items": [
+            "The platform may revise these terms as its business and legal environment changes; the revised terms take effect once published on this page, and continued use means that you accept the revision. Material changes are notified to you in the console.",
+            "You may stop using the platform and request account closure at any time; the platform may also terminate the service if you seriously breach these terms."
+          ]
+        },
+        {
+          "heading": "7. Governing law and dispute resolution",
+          "items": [
+            "These terms are governed by the laws of the People's Republic of China. Any dispute arising from these terms shall first be resolved through friendly consultation; if that fails, either party may bring an action before a people's court with jurisdiction in the place where the platform operator is located."
+          ]
+        },
+        {
+          "heading": "Contact us",
+          "paragraphs": [
+            "If you have any questions about these terms, please contact us through the in-platform support channel."
+          ]
+        }
+      ]
     }
   }
 }

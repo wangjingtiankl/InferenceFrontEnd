@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { ListEmpty, ListError, ListSkeleton } from '@/components/ui/list-row'
 import { ApiError, formatApiError } from '@/lib/api'
 import {
   announcementsKeys,
@@ -384,7 +384,9 @@ export function AdminAnnouncements() {
           </ul>
         )}
         {items.length === 0 ? (
-          <p className="px-4 py-3 text-xs text-enterprise-muted">{t('announcements.admin.empty')}</p>
+          <div className="p-4">
+            <ListEmpty title={t('announcements.admin.empty')} />
+          </div>
         ) : null}
       </>
     )
@@ -397,11 +399,16 @@ export function AdminAnnouncements() {
           titleKey="announcements.admin.title"
           descriptionKey="announcements.admin.description"
           actions={
-            !creating && items.length > 0 ? (
-              <Button size="sm" onClick={() => setCreating(true)}>
-                {t('announcements.admin.new')}
-              </Button>
-            ) : undefined
+            <>
+              <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                {t('announcements.admin.count', { count: items.length })}
+              </Badge>
+              {!creating && items.length > 0 ? (
+                <Button size="sm" onClick={() => setCreating(true)}>
+                  {t('announcements.admin.new')}
+                </Button>
+              ) : undefined}
+            </>
           }
         />
       </div>

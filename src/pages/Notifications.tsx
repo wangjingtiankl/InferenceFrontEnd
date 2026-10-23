@@ -123,7 +123,7 @@ export function Notifications() {
         <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
           <PageHeader titleKey="notifications.title" descriptionKey="notifications.description" />
         </div>
-        <div className="px-4 py-6">{guard.node}</div>
+        {guard.node}
       </BlueprintShell>
     )
   }
@@ -261,6 +261,11 @@ export function Notifications() {
         <PageHeader
           titleKey="notifications.title"
           descriptionKey="notifications.description"
+          actions={
+            <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+              {t('notifications.count', { count: items.length })}
+            </Badge>
+          }
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-enterprise-border bg-enterprise-bg px-4 py-3">

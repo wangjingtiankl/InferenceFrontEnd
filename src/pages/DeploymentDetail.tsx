@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useOrg } from '@/stores/org'
 import { useOrgGuard } from '@/components/OrgGuard'
-import { ApiError, formatApiError } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { isUpstreamUnreachableCode, explainError } from '@/lib/error-taxonomy'
 import { useOrgQuery, useOrgMutation } from '@/lib/queries'
 import { fetchDeployment, fetchDeploymentTimeline, deploymentsKeys } from '@/lib/resources/deployments'
@@ -16,8 +16,7 @@ import { ProgressGrid } from './deployment-detail/ProgressGrid'
 import { TimelineGrid } from './deployment-detail/TimelineGrid'
 import { JsonViewer } from '@/components/JsonViewer'
 import { ChevronLeft } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListError } from '@/components/ui/list-row'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '@/stores/locale'
@@ -46,7 +45,7 @@ export function DeploymentDetail() {
   // rehydrates used to short-circuit past useOrgMutation, and the hook count
   // grew on the next render ("Rendered more hooks than during the previous
   // render", caught by RouteErrorBoundary). Same pattern as ModelDetail.
-  const orgGuard = useOrgGuard({ titleKey: 'deploymentDetail.selectOrg', illustration: 'deployments', className: 'p-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'deploymentDetail.selectOrg', illustration: 'deployments' })
   const qc = useQueryClient()
   const { toast } = useToast()
   // Track B renewal state — a renew debits the wallet up front (ConfirmDialog).
@@ -126,13 +125,8 @@ export function DeploymentDetail() {
   if (q.isLoading)
     return (
       <BlueprintShell>
-        <div className="space-y-3 p-4" aria-busy="true" aria-label={t('common.loading')}>
-          <Skeleton variant="shimmer" className="h-8 w-56" />
-          <Skeleton variant="shimmer" className="h-[120px] w-full" />
-          <div className="flex gap-2">
-            <Skeleton variant="shimmer" className="h-8 w-32" />
-            <Skeleton variant="shimmer" className="h-8 w-24" />
-          </div>
+        <div className="p-4">
+          <ListSkeleton count={3} />
         </div>
       </BlueprintShell>
     )
@@ -151,7 +145,7 @@ export function DeploymentDetail() {
         </div>
         <div className="space-y-3 p-4">
           <ListError
-            message={`${status ? `${status} ` : ''}${formatApiError(q.error, t('deploymentDetail.loadFailed'))}`}
+            message={`${status ? `${status} ` : ''}${explainError(q.error, { scope: 'deployments', fallback: t('deploymentDetail.loadFailed'), t }).message}`}
             onRetry={() => q.refetch()}
           />
           {status === 404 ? (

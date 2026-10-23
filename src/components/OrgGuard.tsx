@@ -40,6 +40,11 @@ export type OrgGuardFlavor = {
   /** optional i18n key for the description line */
   descKey?: string
   illustration?: EmptyStateIllustrationKind
+  /**
+   * Inset for the placeholder — the guard owns it so every console page that
+   * renders `node` sits the same distance from the shell edge. Defaults to
+   * `m-4`; pass a value only to genuinely override it.
+   */
   className?: string
   /** optional secondary link target (in-console) — paired with secondaryLabelKey */
   secondaryTo?: string
@@ -59,7 +64,7 @@ export type OrgGuardResult = {
  * `error` (orgs fetch failed with an empty cache — retry via refresh),
  * `loading` (orgs still loading), `missing` (no active org — picker handoff).
  */
-export function useOrgGuard({ titleKey, descKey, illustration, className, secondaryTo, secondaryLabelKey }: OrgGuardFlavor): OrgGuardResult {
+export function useOrgGuard({ titleKey, descKey, illustration, className = 'm-4', secondaryTo, secondaryLabelKey }: OrgGuardFlavor): OrgGuardResult {
   const { t } = useTranslation()
   const { activeOrgId, orgs, loading: orgsLoading, error: orgsError, refresh: refreshOrgs } = useOrg()
 

@@ -358,7 +358,7 @@ export function Layout() {
                     <ThemeToggle />
                   </div>
                   <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-                    <span className="shrink-0 text-xs tracking-wide text-enterprise-muted">{t('common.language', { defaultValue: '语言' })}</span>
+                    <span className="shrink-0 text-xs tracking-wide text-enterprise-muted">{t('common.language', { defaultValue: 'Language' })}</span>
                     <LanguageSwitch />
                   </div>
                 </div>

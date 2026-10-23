@@ -6,7 +6,8 @@ import { trainingKeys, fetchTrainingJob } from '@/lib/resources/training'
 import { Badge, humanStateLabel, stateBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ListSkeleton } from '@/components/ui/list-row'
+import { ListError, ListSkeleton } from '@/components/ui/list-row'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JsonViewer } from '@/components/JsonViewer'
 import { copyText, formatDateLocale, shortId } from '@/lib/unwrap'
@@ -27,7 +28,7 @@ export function TrainingDetail() {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const { id } = useParams<{ id: string }>()
-  const orgGuard = useOrgGuard({ titleKey: 'trainingDetail.noOrgTitle', descKey: 'trainingDetail.noOrgDesc', illustration: 'training', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'trainingDetail.noOrgTitle', descKey: 'trainingDetail.noOrgDesc', illustration: 'training' })
 
   // GET /training/jobs/:id → { job, progress, status } — the fetcher returns the
   // whole multi-part payload; job fields render below and the raw viewer keeps
@@ -78,16 +79,23 @@ export function TrainingDetail() {
       </BlueprintShell>
     )
   if (q.isError) {
-    const msg = formatApiError(q.error, t('trainingDetail.failedTitle'))
     return (
       <BlueprintShell>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.failedTitle')}</p>
-          <p className="mt-1 font-mono text-xs break-all leading-5 text-enterprise-muted">{msg}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => q.refetch()} className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border bg-enterprise-surface px-4 text-xs font-medium tabular-nums text-enterprise-text hover:bg-enterprise-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('common.retry')}</button>
-            <Link to="/training" className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border px-4 text-xs font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
-          </div>
+        <div className="flex flex-wrap items-center gap-3 border-b border-enterprise-border bg-enterprise-surface px-4 py-3">
+          <Link
+            to="/training"
+            aria-label={t('trainingDetail.backToTraining')}
+            className="inline-flex min-h-11 h-11 items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-3 text-sm font-medium tabular-nums text-enterprise-muted hover:bg-enterprise-raised hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none shrink-0"
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('trainingDetail.backToTraining')}
+          </Link>
+        </div>
+        <div className="p-4">
+          <ListError
+            message={formatApiError(q.error, t('trainingDetail.failedTitle'))}
+            onRetry={() => q.refetch()}
+          />
         </div>
       </BlueprintShell>
     )
@@ -106,10 +114,15 @@ export function TrainingDetail() {
   if (!job)
     return (
       <BlueprintShell>
-        <div className="border border-dashed border-enterprise-border bg-enterprise-bg p-6 text-center">
-          <p className="text-sm font-medium text-enterprise-text">{t('trainingDetail.notFoundTitle')}</p>
-          <p className="mt-1 text-xs text-enterprise-muted">{t('trainingDetail.notFoundDesc')}</p>
-          <Link to="/training" className="mt-3 inline-flex min-h-8 items-center rounded-full border border-enterprise-border px-4 text-xs font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+        <div className="p-4">
+          <EmptyState
+            illustration="training"
+            title={t('trainingDetail.notFoundTitle')}
+            description={t('trainingDetail.notFoundDesc')}
+            action={
+              <Link to="/training" className="inline-flex min-h-8 items-center rounded-full border border-enterprise-border px-4 text-xs font-medium tabular-nums text-enterprise-muted hover:border-enterprise-dim hover:text-enterprise-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-enterprise-indigo motion-reduce:transition-none">{t('trainingDetail.backToTraining')}</Link>
+            }
+          />
         </div>
       </BlueprintShell>
     )

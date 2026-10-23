@@ -60,9 +60,11 @@ export function Billing() {
   // ledger stays operator-only, and the storage line stays for everyone.
 
   const handleCopyTotal = async () => {
+    // 用量单位只从 locale 键取（GPU·秒 / GPU·s）——不写死字面量单位。
+    const gpuSecondsUnit = t('common.labels.gpuSeconds')
     const text = [
-      `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} GPU·s`,
-      `${t('billing.trainingLabel')} ${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} GPU·s`,
+      `${t('billing.inferenceLabel')} ${formatCount(Math.round(inferenceUsage?.value ?? 0), locale)} ${gpuSecondsUnit}`,
+      `${t('billing.trainingLabel')} ${formatCount(Math.round(trainingUsage?.value ?? 0), locale)} ${gpuSecondsUnit}`,
       `${t('billing.storageLabel')} ${formatPrice(storageUsage?.value ?? 0, { locale })}`,
       `${formatDateLocale(range.from, locale)} – ${formatDateLocale(range.to, locale)}`,
     ].join(' · ')

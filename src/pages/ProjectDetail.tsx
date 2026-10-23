@@ -126,7 +126,7 @@ export function ProjectDetail() {
   if (orgGuard.state !== 'ready') {
     return (
       <BlueprintShell>
-        <div className="p-4">{orgGuard.node}</div>
+        {orgGuard.node}
       </BlueprintShell>
     )
   }
@@ -219,7 +219,7 @@ export function ProjectDetail() {
           </Link>
           <div className="min-w-0">
             <p className="text-eyebrow uppercase text-enterprise-subtle">{t('projects.detail.eyebrow')}</p>
-            <h1 className="min-w-0 break-all text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
+            <h1 className="min-w-0 break-all font-mono text-[clamp(1.25rem,2.5vw,1.75rem)] font-bold leading-tight tracking-[-0.02em] text-enterprise-text">
               {project?.name ?? shortId(projectId)}
             </h1>
           </div>

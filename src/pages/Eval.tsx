@@ -25,7 +25,7 @@ import { EvalCreatePanel } from './eval/EvalCreatePanel'
 export function Eval() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'common.noOrgTitle' })
   const ec = useEvalCreate()
 
   const runsQ = useOrgQuery(
@@ -61,6 +61,9 @@ export function Eval() {
             titleKey="eval.title"
             actions={
               <>
+                <Badge variant="outline" className="shrink-0 font-mono text-xs tabular-nums">
+                  {t('eval.count', { count: runs.length })}
+                </Badge>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-enterprise-border bg-enterprise-surface px-2.5 py-1 text-xs tabular-nums text-enterprise-muted">
                   <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full motion-reduce:animate-none ${isPolling ? 'bg-enterprise-indigo landing-status-pulse' : 'bg-enterprise-border'}`} />
                   <span className="min-w-[3ch] text-center">{isPolling ? t('common.live') : t('common.idle')}</span>

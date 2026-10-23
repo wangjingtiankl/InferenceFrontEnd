@@ -162,7 +162,7 @@ export function Observability() {
                 {bd.unit === 'cny' ? formatPrice(bd.value, { locale }) : `${formatCount(Math.round(bd.value), locale)}s`}
               </div>
               <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
-                {bd.unit === 'cny' ? t('billing.currencyCny') : 'GPU·s'} · {bd.aggregation} · {bd.source}
+                {bd.unit === 'cny' ? t('billing.currencyCny') : t('common.labels.gpuSeconds')} · {bd.aggregation} · {bd.source}
               </div>
               <div className="mt-1 font-mono text-xs tabular-nums text-enterprise-subtle">
                 {formatDateLocale(bd.periodStart, locale)} – {formatDateLocale(bd.periodEnd, locale)}

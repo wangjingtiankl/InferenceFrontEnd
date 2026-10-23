@@ -131,7 +131,7 @@ export function EmptyState({
       </div>
 
       {isFiltered && !onClearFilters && !secondaryAction && !action ? (
-        <p className="text-sm text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting your filters' })}</p>
+        <p className="text-sm text-enterprise-muted">{t('common.tryAdjustFilters', { defaultValue: 'Try adjusting filters or clear them and retry.' })}</p>
       ) : null}
     </div>
   )

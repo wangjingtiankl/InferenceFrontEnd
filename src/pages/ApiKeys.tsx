@@ -130,7 +130,7 @@ export function ApiKeys({ embedded = false }: { embedded?: boolean } = {}) {
           <div className="border-b border-enterprise-border bg-enterprise-surface px-4 py-4">
             <PageHeader titleKey="keys.title" descriptionKey="keys.description" />
           </div>
-          <div className="p-4">{empty}</div>
+          {empty}
         </div>
       </BlueprintShell>
     )

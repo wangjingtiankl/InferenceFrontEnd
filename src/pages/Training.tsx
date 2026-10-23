@@ -19,7 +19,7 @@ import { JobList } from './training/JobList'
 export function Training() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const orgGuard = useOrgGuard({ titleKey: 'training.noOrgTitle', descKey: 'training.noOrgDesc', illustration: 'training', className: 'm-4' })
+  const orgGuard = useOrgGuard({ titleKey: 'training.noOrgTitle', descKey: 'training.noOrgDesc', illustration: 'training' })
   const [searchParams, setSearchParams] = useSearchParams()
   const filterState = searchParams.get('state') ?? ''
   const setFilterState = (v: string) => {

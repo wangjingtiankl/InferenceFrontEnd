@@ -41,6 +41,8 @@ export function GlanceGrid({
   const hasDeps = deploymentsList.length > 0
   const monthlyGpuSeconds = billing.data?.usage.value
   const monthlyTrainingSeconds = trainingBilling.data?.usage.value
+  // 用量单位只从 locale 键取一次（GPU·秒 / GPU·s）—— 数值后面不再拼字面量单位。
+  const gpuSecondsUnit = t('common.labels.gpuSeconds')
   // 合约余额条：总额 = credit 分录之和，used = 总额 − 剩余
   const balanceTotalCredit = (balanceEntriesQ.data ?? [])
     .filter((e) => e.direction === 'credit')
@@ -130,7 +132,7 @@ export function GlanceGrid({
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-xs text-enterprise-muted">{t('dashboard.glance.inference', { defaultValue: '推理' })}</span>
               <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                {billing.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} GPU·s`}
+                {billing.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyGpuSeconds ?? 0), locale)} ${gpuSecondsUnit}`}
               </span>
             </div>
           )}
@@ -140,7 +142,7 @@ export function GlanceGrid({
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-xs text-enterprise-muted">{t('dashboard.glance.training', { defaultValue: '训练' })}</span>
               <span className="font-mono text-sm font-semibold tabular-nums text-enterprise-text">
-                {trainingBilling.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} GPU·s`}
+                {trainingBilling.isLoading ? loadingBadge(t) : `${formatCount(Math.round(monthlyTrainingSeconds ?? 0), locale)} ${gpuSecondsUnit}`}
               </span>
             </div>
           )}
