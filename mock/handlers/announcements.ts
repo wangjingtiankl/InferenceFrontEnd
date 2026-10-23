@@ -4,13 +4,15 @@
 // public list serves unauthenticated readers.
 //
 // Operator gating: the real backend 403s non-operators via the global
-// admin-guard roster. The mock does not model the roster — any signed-in
-// user can exercise the admin surface so the console's /admin/announcements
-// page is demoable; the 401 unauthenticated boundary IS modeled.
+// admin-guard roster (admin-guard.NOT_OPERATOR). The mock models that roster
+// now: the declared operators (mock/operators.ts) pass, every other signed-in
+// user is refused with the same 403. The 401 unauthenticated boundary is
+// modeled too.
 
-import { fail, ok, type Route } from '../router'
+import { fail, ok, type Ctx, type Route } from '../router'
 import { newId, isoNow } from '../db'
-import type { AnnouncementRow } from '../rows'
+import { isOperator } from '../operators'
+import type { AnnouncementRow, UserRow } from '../rows'
 import { bodyObject, requireFields } from './util'
 
 const PUBLIC_LIST_LIMIT = 20
@@ -44,6 +46,22 @@ function parseInstant(raw: unknown): string | null | undefined {
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString()
 }
 
+/** The gate every /admin/announcements handler runs first — the backend's
+ *  admin-guard: an anonymous caller gets 401, a signed-in non-operator gets
+ *  403 admin-guard.NOT_OPERATOR, only a roster member proceeds. Returns the
+ *  operator, or null once the refusal has been written. */
+function requireOperator(ctx: Ctx): UserRow | null {
+  if (!ctx.user) {
+    fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+    return null
+  }
+  if (!isOperator(ctx.user.id)) {
+    fail(ctx, 403, 'admin-guard.NOT_OPERATOR', 'This route is operator-only: the session user is not a declared platform operator')
+    return null
+  }
+  return ctx.user
+}
+
 export const announcementsRoutes: Route[] = [
   // GET /announcements — the public board: live items, pinned first then
   // newest, capped at 20. public: true — the landing page reads it pre-auth.
@@ -66,7 +84,7 @@ export const announcementsRoutes: Route[] = [
     method: 'GET',
     pattern: '/admin/announcements',
     handler: (ctx) => {
-      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requireOperator(ctx)) return
       const items = [...ctx.db.announcements].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       ok(ctx, 200, { items })
     },
@@ -75,7 +93,8 @@ export const announcementsRoutes: Route[] = [
     method: 'POST',
     pattern: '/admin/announcements',
     handler: (ctx) => {
-      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      const operator = requireOperator(ctx)
+      if (!operator) return
       const b = bodyObject(ctx)
       if (!requireFields(ctx, b, ['titleZh'])) return
       const kind = b.kind === undefined ? 'announcement' : String(b.kind)
@@ -106,7 +125,7 @@ export const announcementsRoutes: Route[] = [
         actionUrl: typeof b.actionUrl === 'string' ? b.actionUrl : null,
         startsAt,
         endsAt,
-        createdBy: ctx.user.id,
+        createdBy: operator.id,
         createdAt: isoNow(ctx.db.now),
         updatedAt: isoNow(ctx.db.now),
       }
@@ -118,7 +137,7 @@ export const announcementsRoutes: Route[] = [
     method: 'PATCH',
     pattern: '/admin/announcements/:announcementId',
     handler: (ctx) => {
-      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requireOperator(ctx)) return
       const row = ctx.db.announcements.find((a) => a.id === ctx.params.announcementId)
       if (!row) return void fail(ctx, 404, 'announcements.NOT_FOUND', `Announcement '${ctx.params.announcementId}' not found`)
       const b = bodyObject(ctx)
@@ -162,7 +181,7 @@ export const announcementsRoutes: Route[] = [
     method: 'DELETE',
     pattern: '/admin/announcements/:announcementId',
     handler: (ctx) => {
-      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      if (!requireOperator(ctx)) return
       const idx = ctx.db.announcements.findIndex((a) => a.id === ctx.params.announcementId)
       if (idx < 0) return void fail(ctx, 404, 'announcements.NOT_FOUND', `Announcement '${ctx.params.announcementId}' not found`)
       ctx.db.announcements.splice(idx, 1)

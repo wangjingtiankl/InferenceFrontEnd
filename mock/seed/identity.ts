@@ -3,6 +3,7 @@
 import type { SeedCtx } from './ctx'
 
 export const DEMO = {
+  userId: 'usr_test000000000000000000',
   email: 'test@example.com',
   password: 'Test1234!',
   phone: '13900139000',
@@ -15,7 +16,7 @@ export const DEMO = {
 export function seedIdentity(ctx: SeedCtx): void {
   const { db, t0, iso } = ctx
   db.users.push({
-    id: 'usr_test000000000000000000',
+    id: DEMO.userId,
     email: DEMO.email,
     name: 'Test User',
     password: DEMO.password,
@@ -23,7 +24,7 @@ export function seedIdentity(ctx: SeedCtx): void {
     createdAt: iso(t0),
   })
   db.orgs.push({ id: 'org_acme000000000000000000', name: DEMO.orgName, slug: 'acme', createdAt: iso(t0) })
-  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: 'usr_test000000000000000000', role: 'owner', joinedAt: iso(t0) })
+  db.memberships.push({ orgId: 'org_acme000000000000000000', userId: DEMO.userId, role: 'owner', joinedAt: iso(t0) })
   // A phantom inviter org with a uuid-shaped id — the referral code IS the
   // inviter's org id (ADR-0042), and referral-bind validates the code as a
   // uuid, so a plain `org_*` row could never resolve. Demo flow: open

@@ -347,7 +347,7 @@ export function WorkflowGrid({
             {t('empty.deployments.value', { defaultValue: '选个模型，2分钟给你一个可调用的 API' })}
           </p>
           <p className="text-xs leading-4 text-enterprise-subtle">
-            {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · A100×1 · 2分钟就绪' })}
+            {t('empty.deployments.example', { defaultValue: '示例：qwen-7b · 2分钟就绪' })}
           </p>
         </div>
       ) : hasDeps ? (

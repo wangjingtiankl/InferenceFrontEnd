@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie, ORG, dig, errorCode } from './testkit'
+import { callAsync, makeDb, demoCookie, sessionCookie, ORG, dig, errorCode } from './testkit'
 import type { Db } from './rows'
 
 let db: Db
@@ -76,12 +76,26 @@ describe('serverless (ADR-0041)', () => {
     expect(queued.status).toBe('queuing')
   })
 
-  it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:false} — the tenant view the wizard hides metered on (ADR-0041)', async () => {
+  it('GET /deployments/metered-eligibility answers {meteredCreateAllowed:true} — the demo session IS on the platform-wide operator roster (ADR-0041)', async () => {
     const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie })
     expect(res.statusCode).toBe(200)
     // Bare boolean wrapper — no keyed dig; fetchMeteredEligibility reads the field directly.
     const elig = peelEnvelope<{ meteredCreateAllowed: boolean }>(res.json())
+    expect(elig.meteredCreateAllowed).toBe(true)
+  })
+
+  it('GET /deployments/metered-eligibility answers false for a signed-in NON-operator — the same roster that gates /admin/*', async () => {
+    const member = sessionCookie(db, 'usr_member000000000000000')
+    const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`, { cookie: member })
+    expect(res.statusCode).toBe(200)
+    const elig = peelEnvelope<{ meteredCreateAllowed: boolean }>(res.json())
     expect(elig.meteredCreateAllowed).toBe(false)
+  })
+
+  it('GET /deployments/metered-eligibility without a session → 401 auth.UNAUTHENTICATED', async () => {
+    const { res } = await callAsync(db, 'GET', `/deployments/metered-eligibility?orgId=${ORG}`)
+    expect(res.statusCode).toBe(401)
+    expect(errorCode(res)).toBe('auth.UNAUTHENTICATED')
   })
 })
 

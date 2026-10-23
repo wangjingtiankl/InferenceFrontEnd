@@ -295,7 +295,7 @@
     "deployments": {
       "value": "Pick a model, get a callable API in 2 minutes",
       "action": "Deploy",
-      "example": "e.g. qwen-7b · A100×1 · ready in 2 min"
+      "example": "e.g. qwen-7b · ready in 2 min"
     },
     "playground": {
       "value": "Try it live — take the key to prod when satisfied",
@@ -1271,11 +1271,11 @@
     "billingRule": "Billed per card-hour from ready to release · cold start free · idle inside the window billed",
     "packageRule": "Reserved endpoints settle as one price per package period, quoted for your declaration: staging, cold start and storage included, kept warm inside the window — renew before expiry to extend",
     "desc": {
-      "24G": "≥24 GB VRAM · RTX-40 class · RTX 4090 / RTX 4090D / A10G",
-      "48G": "≥48 GB VRAM · professional class · RTX 4090 48 GB / RTX A6000 48 GB / L20 / L40S",
-      "80G": "≥80 GB VRAM · datacenter class · A100 80 GB / A800 80 GB / H800",
-      "96G": "≥96 GB VRAM · datacenter class · H20",
-      "80G-H": "≥80 GB HBM · top-tier datacenter · H100 80 GB"
+      "24G": "≥24 GB VRAM · entry class",
+      "48G": "≥48 GB VRAM · professional class",
+      "80G": "≥80 GB VRAM · datacenter class",
+      "96G": "≥96 GB VRAM · datacenter class",
+      "80G-H": "≥80 GB HBM · top-tier datacenter"
     }
   },
   "billing": {

@@ -2,6 +2,11 @@
 // envelope ONLY; keyed wrappers and multi-part payloads survive intact so each
 // resource fetcher digs its own documented keys (a new backend sibling can no
 // longer change a return type or be silently dropped).
+// The peel stops AT the envelope boundary: a `{success,data}` layer is the last
+// layer peeled, so everything below it is domain payload — a domain field
+// named `data` (Notification.data, the notice's `actionUrl` carrier) survives
+// with its siblings. The legacy bare `{data:…}` form (no `success`) keeps
+// peeling exactly as before.
 // Mocks fetch for apiFetch (the exact path production takes) and asserts
 // peelEnvelope / resource-module GPU canonicalization directly.
 // No page mounting — pure transport function tests.
@@ -128,6 +133,16 @@ describe('transport contract — apiFetch peels the standard envelope only', () 
     const res = await apiFetch<typeof payload.data>('/test')
     expect(res).toEqual(payload.data)
   })
+
+  it('a domain field named `data` survives the envelope — the notification read keeps its id/title', async () => {
+    // The notification read answers {success, data:{id,title,data:{actionUrl}}}:
+    // `data` here is Notification.data (the notice's action carrier), NOT an
+    // envelope layer — peeling past {success,data} would drop id/title.
+    const payload = { success: true, data: { id: 'n1', title: 't', data: { actionUrl: '/billing' } } }
+    globalThis.fetch = mockFetchJson(payload) as unknown as typeof fetch
+    const res = await apiFetch<{ id: string; title: string; data: { actionUrl: string } }>('/notifications/inbox/n1/read')
+    expect(res).toEqual({ id: 'n1', title: 't', data: { actionUrl: '/billing' } })
+  })
 })
 
 describe('transport contract — peelEnvelope direct', () => {
@@ -147,6 +162,27 @@ describe('transport contract — peelEnvelope direct', () => {
     expect(peelEnvelope({ success: false, data: arr })).toEqual(arr)
     expect(peelEnvelope({ data: { data: arr } })).toEqual(arr)
     expect(peelEnvelope(arr)).toEqual(arr)
+  })
+
+  it('a domain field named `data` survives the envelope', () => {
+    // {success,data} is the last layer peeled — below it everything is domain
+    // payload, so a domain field named `data` keeps its value AND its siblings.
+    const peeled = peelEnvelope<{ id: string; title: string; data: { actionUrl: string } }>({
+      success: true,
+      data: { id: 'n1', title: 't', data: { actionUrl: '/billing' } },
+    })
+    expect(peeled.id).toBe('n1')
+    expect(peeled.title).toBe('t')
+    expect(peeled.data.actionUrl).toBe('/billing')
+  })
+
+  it('a domain field named `data` survives a deeper bare-{data} wrapper too', () => {
+    // The legacy bare form still peels its wrapper layers, then stops at the
+    // {success,data} envelope — the domain `data` below it is never peeled.
+    const peeled = peelEnvelope<{ id: string; data: { actionUrl: string } }>({
+      data: { success: true, data: { id: 'n2', data: { actionUrl: '/contracts' } } },
+    })
+    expect(peeled).toEqual({ id: 'n2', data: { actionUrl: '/contracts' } })
   })
 })
 

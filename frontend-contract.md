@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-22
-verified-against: 517cf534cd2eb3f3a4804065fc0be220cff0043a
+last-verified: 2026-10-23
+verified-against: 20680db73938900c03ec0eef56617d3b4a058469
 agent-audience: contract
 paths-scope: backend
 ---
@@ -260,7 +260,7 @@ Product intent and provider seams are backend-owned: `docs/architecture.md`, `do
 
 ## 12. Glossary
 
-**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`; pagination `{ data: T[], total, … }` siblings at the envelope level are dropped). Transport adapter (`src/lib/transport.ts` — exported `peelEnvelope`, the only transform `apiFetch` runs) peels these standard `data` layers and nothing else: keyed payloads like `{ key: T[] }` or multi-part `{ job, progress, status }` are the endpoint's own shape and survive intact — each `src/lib/resources/*` fetcher declares the post-envelope wire type at `apiFetch<T>` and digs its documented keys, so a new backend sibling stays additive instead of silently changing a return type or dropping fields. `src/lib/unwrap.ts` holds only view helpers (date/id formatting) — no peeling.
+**Envelope** — backend wrapper around domain payload (`{ data: T }`, `{ success, data: T }`, `{ data: { data: T } }`; pagination `{ data: T[], total, … }` siblings at the envelope level are dropped). Transport adapter (`src/lib/transport.ts` — exported `peelEnvelope`, the only transform `apiFetch` runs) peels these standard `data` layers and stops AT the envelope boundary — once a `{success,data}` layer has been consumed, nothing below it is peeled, so a domain field named `data` (`Notification.data`) survives: keyed payloads like `{ key: T[] }` or multi-part `{ job, progress, status }` are the endpoint's own shape and survive intact — each `src/lib/resources/*` fetcher declares the post-envelope wire type at `apiFetch<T>` and digs its documented keys, so a new backend sibling stays additive instead of silently changing a return type or dropping fields. `src/lib/unwrap.ts` holds only view helpers (date/id formatting) — no peeling.
 
 ## 13. Org members endpoints (console `/members` page)
 
