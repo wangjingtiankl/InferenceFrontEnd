@@ -139,3 +139,13 @@ export async function demoCookie(db: Db): Promise<Record<string, string>> {
 }
 
 export const ORG = 'org_acme000000000000000000'
+
+/** Mint a session for any seeded user id and return the cookie — the harness
+ *  for a NON-operator session (the demo account is a declared operator, so
+ *  demoCookie() can never exercise the roster 403). */
+export function sessionCookie(db: Db, userId: string): Record<string, string> {
+  if (!db.users.some((u) => u.id === userId)) throw new Error(`no seeded user ${userId}`)
+  const token = `mock-session-${userId}-${Math.random().toString(36).slice(2, 10)}`
+  db.sessions.set(token, { token, userId, expiresAt: db.now() + 7 * 864e5 })
+  return { session: token }
+}

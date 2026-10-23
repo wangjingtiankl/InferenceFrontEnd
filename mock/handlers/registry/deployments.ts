@@ -13,6 +13,7 @@
 
 import { fail, ok, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
+import { isOperator } from '../../operators'
 import type { DeploymentRow } from '../../rows'
 import { setDeploymentState } from '../../machines'
 import { bodyObject, clampLimit, notFoundInOrg, requireActiveProject, requireFields, resolveOrg, toWireDeployment } from '../util'
@@ -72,14 +73,17 @@ export const registryDeploymentRoutes: Route[] = [
   {
     // GET /deployments/metered-eligibility — ADR-0041 UI affordance: consoles
     // read this to hide the metered option instead of hitting the roster 403
-    // at submit. The mock models the tenant view (false), same posture as the
-    // /admin surfaces — the roster 403 itself is not simulated.
+    // at submit. The flag is USER-level and platform-wide: the SAME roster
+    // that gates /admin/* (backend: operatorIds.has(user.id)).
     method: 'GET',
     pattern: '/deployments/metered-eligibility',
     handler: (ctx) => {
       const org = resolveOrg(ctx)
       if (!org.ok) return
-      ok(ctx, 200, { meteredCreateAllowed: false })
+      // Backend middleware stack: [resolveOrg, requireUser] — an anonymous
+      // caller is refused before the flag is read.
+      if (!ctx.user) return void fail(ctx, 401, 'auth.UNAUTHENTICATED', 'Authentication required')
+      ok(ctx, 200, { meteredCreateAllowed: isOperator(ctx.user.id) })
     },
   },
   {

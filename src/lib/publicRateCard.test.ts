@@ -3,8 +3,8 @@
 // 公开面只发布「声明的负载 → 发布价」：档位、卡数、卡型、费率、乘数、窗口秒数一个都
 // 不许出现在公开面的源码或产物里。这份测试就是那道守卫 —— 它可以在测试文件里写出
 // 机器词汇（测试不入 bundle），但公开面自己的文件里一个字都不许有。
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PUBLIC_RATE_CARD } from './publicRateCard.generated'
 import {
@@ -172,5 +172,173 @@ describe('守卫：公开面不出现任何机器事实', () => {
         expect(source.includes(token), `${file} 里出现了机器事实「${token}」`).toBe(false)
       }
     }
+  })
+})
+
+// ── locale 文案也归这道闸管 ────────────────────────────────────────────
+// zh.json / en.json 是整本静态 import 进 bundle 的（src/i18n/index.ts 静态引入 zh.json +
+// en.json，src/main.tsx 引入 @/i18n），所以文案里的一行字跟着落地页一起发出去。
+// 卡型名的真源是后端的 pricing 表：console 没有 GPU 目录客户端（GET /gpu/catalog 已无
+// console 消费者），文案里再抄一份 SKU 就是一份会烂掉的影子数据（ADR-0052 §公开面）。
+// 档位键（24G / 48G / 80G / 96G / 80G-H）是运营方的卡时账本单位（ADR-0041），console 拥有它，
+// 所以放行；公开面（landing.* / calculator.*）发布的是「负载 → 发布价」，形状里没有档位。
+const LOCALE_FILES = ['en.json', 'zh.json']
+
+/** locale 里的一个字符串位置：JSON 路径 + 文本 + 它是键名还是值。 */
+interface LocaleEntry {
+  path: string
+  text: string
+  kind: 'key' | 'value'
+}
+
+/** 卡身份与机器字段名 —— 任何命名空间（公开面或 console）的文案里一律不许出现。 */
+const LOCALE_BANNED_TOKENS = [
+  'A100',
+  'A800',
+  'A10G',
+  'H100',
+  'H800',
+  'H20',
+  'L20',
+  'L40S',
+  'gpuType',
+  'gpuCount',
+  'pricePerGpuSecond',
+  'pricePerGpuHour',
+]
+
+/** token 边界：左右都不是字母数字 —— L20 不命中 L200，H20 不命中 H200。 */
+const LOCALE_BANNED_PATTERNS = LOCALE_BANNED_TOKENS.map((token) => ({
+  token,
+  pattern: new RegExp(`(?<![A-Za-z0-9])${token}(?![A-Za-z0-9])`, 'i'),
+}))
+
+/** RTX 是家族前缀（RTX-40 / RTX 4090 / RTX 4090D / RTX A6000 / RTX4090 都算）：左边不是字母数字即可。 */
+const RTX_FAMILY_PATTERN = /(?<![A-Za-z0-9])RTX/i
+
+/** 档位（24G / 48G / 80G / 96G / 80G-H，含 24GB / 80 GB 这类写法）—— 公开面不许出现。 */
+const LOCALE_BAND_PATTERN = /(?<![A-Za-z0-9])(?:24|48|80|96)\s*G(?:B)?(?![A-Za-z0-9])/i
+
+/** 公开面命名空间：发布形状不带档位。 */
+const PUBLIC_NAMESPACES: readonly string[] = ['landing', 'calculator']
+
+/** 读一本 locale，摊平成「JSON 路径 → 文本」清单（键名与值都收：键名也是发出去的文案）。 */
+const localeEntries = (file: string): LocaleEntry[] => {
+  const root = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../locales', file), 'utf8'),
+  ) as unknown
+  const entries: LocaleEntry[] = []
+  const walk = (node: unknown, path: string): void => {
+    if (typeof node === 'string') {
+      entries.push({ path, text: node, kind: 'value' })
+      return
+    }
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => walk(item, `${path}.${index}`))
+      return
+    }
+    if (node && typeof node === 'object') {
+      for (const [key, item] of Object.entries(node)) {
+        const childPath = path ? `${path}.${key}` : key
+        entries.push({ path: childPath, text: key, kind: 'key' })
+        walk(item, childPath)
+      }
+    }
+  }
+  walk(root, '')
+  return entries
+}
+
+describe('守卫：locale 文案不出现机器事实', () => {
+  it('卡型名与机器字段名不出现在任何命名空间的文案里', () => {
+    const violations: string[] = []
+    for (const file of LOCALE_FILES) {
+      for (const entry of localeEntries(file)) {
+        for (const { token, pattern } of LOCALE_BANNED_PATTERNS) {
+          if (pattern.test(entry.text)) {
+            violations.push(`${file} · ${entry.path} · ${entry.kind} 命中「${token}」`)
+          }
+        }
+        if (RTX_FAMILY_PATTERN.test(entry.text)) {
+          violations.push(`${file} · ${entry.path} · ${entry.kind} 命中「RTX」`)
+        }
+      }
+    }
+    expect(violations, `locale 文案里出现了机器事实：\n${violations.join('\n')}`).toEqual([])
+  })
+
+  it('档位不出现在公开面（landing.* / calculator.*）的文案里', () => {
+    const violations: string[] = []
+    for (const file of LOCALE_FILES) {
+      for (const entry of localeEntries(file)) {
+        const namespace = entry.path.split('.')[0] ?? ''
+        if (!PUBLIC_NAMESPACES.includes(namespace)) continue
+        if (LOCALE_BAND_PATTERN.test(entry.text)) {
+          violations.push(`${file} · ${entry.path} · ${entry.kind} 命中档位`)
+        }
+      }
+    }
+    expect(violations, `公开面文案里出现了档位：\n${violations.join('\n')}`).toEqual([])
+  })
+})
+
+// ── console 源码里的卡身份也不许出现 ──────────────────────────────────
+// locale 是整本进 bundle 的，源码里的内联兜底文案（t(key, { defaultValue })）同样
+// 进 bundle —— 卡名一旦写进源码，落地页的产物里就带着它（ADR-0052 §公开面）。
+// 卡身份的真源在后端的 pricing 表，console 没有 GPU 目录客户端，写死就是影子数据。
+// 机器字段名只禁在文案里：源码注释提到 wire 字段名是合法的（错误文案样例）。
+
+/** 机器字段名（只禁在文案里）。 */
+const MACHINE_FIELD_TOKENS = ['gpuType', 'gpuCount', 'pricePerGpuSecond', 'pricePerGpuHour']
+
+/** 卡身份 —— 文案与源码里都不许出现。 */
+const CARD_IDENTITY_TOKENS = LOCALE_BANNED_TOKENS.filter(
+  (token) => !MACHINE_FIELD_TOKENS.includes(token),
+)
+
+/** 卡身份的匹配模式 —— locale 扫描与源码扫描共用一份。 */
+const CARD_IDENTITY_PATTERNS = LOCALE_BANNED_PATTERNS.filter(({ token }) =>
+  CARD_IDENTITY_TOKENS.includes(token),
+)
+
+/** src/ 下的源码文件 —— 跳过测试（测试里放服务端原文）与生成的 openapi 类型。 */
+const consoleSourceFiles = (): string[] => {
+  const srcRoot = join(import.meta.dirname, '..')
+  const files: string[] = []
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(path)
+      } else if (/\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name)) {
+        files.push(path)
+      }
+    }
+  }
+  walk(srcRoot)
+  return files.filter((file) => !file.endsWith(join('types', 'openapi.d.ts')))
+}
+
+/** 仓库根（src/lib 的上上级）—— 报告用相对路径。 */
+const REPO_ROOT = join(import.meta.dirname, '..', '..')
+
+describe('守卫：console 源码里不出现卡身份', () => {
+  it('卡型名不出现在 console 的源码文案里', () => {
+    const violations: string[] = []
+    for (const file of consoleSourceFiles()) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, index) => {
+          for (const { token, pattern } of CARD_IDENTITY_PATTERNS) {
+            if (pattern.test(line)) {
+              violations.push(`${relative(REPO_ROOT, file)}:${index + 1} 命中「${token}」`)
+            }
+          }
+          if (RTX_FAMILY_PATTERN.test(line)) {
+            violations.push(`${relative(REPO_ROOT, file)}:${index + 1} 命中「RTX」`)
+          }
+        })
+    }
+    expect(violations, `console 源码里出现了卡身份：\n${violations.join('\n')}`).toEqual([])
   })
 })

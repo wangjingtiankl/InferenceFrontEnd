@@ -1,6 +1,6 @@
 ---
-last-verified: 2026-10-22
-verified-against: aa3c08f74acd9c60e74502f443f05ba1ab042a0a
+last-verified: 2026-10-23
+verified-against: 20680db73938900c03ec0eef56617d3b4a058469
 agent-audience: context
 ---
 
@@ -22,7 +22,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 
 - **Dual auth** — control-plane `apiFetch` (`src/lib/api.ts`) always sends `credentials:"include"` with the HttpOnly `session` cookie; gateway `gatewayFetch` sends `Authorization: Bearer <apiKey>` with `credentials:"omit"` on `/v1/*` (POST only; the `sk-` prefix is a convention, not validated). `model` = deployment **name**, not id. A 401 triggers exactly one single-flight `POST /auth/refresh` + one replay (auth endpoints exempt).
 - **One URL join** — call sites pass unprefixed paths (`/models`); `buildUrl` prepends `VITE_API_BASE + "/api"` by plain concat, rejects absolute/protocol-relative paths, and exempts only the root probes `/health` `/ready`. It does **not** normalise a caller-supplied `/api`.
-- **Envelope invariant** — `peelEnvelope` (`src/lib/transport.ts`) is the only transform `apiFetch` runs: it strips layers keyed by the literal `data` property, max 4 deep, and stops on missing key / `undefined` / `null` / self-reference. `success` is never inspected. A heuristic peeler silently drops siblings (`{job,progress}` → `job`) and lets a new backend sibling flip a fetcher's return type. Endpoint-specific keyed shapes are dug once in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part payloads returned whole). `gatewayFetch` and `src/lib/presign-download.ts` deliberately bypass peeling.
+- **Envelope invariant** — `peelEnvelope` (`src/lib/transport.ts`) is the only transform `apiFetch` runs: it strips layers keyed by the literal `data` property, max 4 deep, and stops on missing key / `undefined` / `null` / self-reference. It stops AT the envelope: once a `{success,data}` layer has been consumed, nothing below it is peeled — a domain field named `data` (`Notification.data`) survives, while the legacy bare `{data}` form still peels. A heuristic peeler silently drops siblings (`{job,progress}` → `job`) and lets a new backend sibling flip a fetcher's return type. Endpoint-specific keyed shapes are dug once in `src/lib/resources/*` (`{jobs:T[]}` → `.jobs`; multi-part payloads returned whole). `gatewayFetch` and `src/lib/presign-download.ts` deliberately bypass peeling.
 - **Org scoping** — every org-scoped call injects `?orgId=` through `apiFetch(..., { orgId })` / `useOrgQuery` (the `members` resource is the exception: orgId rides the path). Cross-org returns `404`, never `403`. The page-URL `?orgId=` is owned solely by `OrgRouteGate` — never hand-write it in a link or page.
 - **State** — TanStack Query owns query-cache state (`src/lib/queryClient.ts`: `retry: 1`, `staleTime: 3000`, `refetchOnWindowFocus: false`; only `src/pages/Contracts.tsx` opts back into focus refetch). Zustand (`src/stores/`) holds session/tenant context only: auth user, org list + activeOrgId, locale. Do not cache server data in Zustand.
 - **Session teardown** — logout, a definitive 401, and every session-establishing call (phone login/register) `teardownSession()` (`src/lib/session.ts`): clears the QueryClient, the org store, `togence:active-org`, and every tenant key (`togence:api-key:*`, `togence:mpu:*`) in both storage backends. The caller owns clearing `useAuth.user`.
@@ -42,7 +42,7 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 
 | Path | Purpose |
 |---|---|
-| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 34 modules + 20 test files |
+| `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 35 modules + 20 test files |
 | `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 19 modules + 5 test files (16 of 19 export a key factory) |
 | `src/pages/` | Route components + page-local subcomponents/hooks — 27 page modules, 20 top-level tests, 78 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …) |
 | `src/components/` | App chrome + shared components (23 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/` |
@@ -67,11 +67,12 @@ pnpm lint                    # oxlint (correctness = error)
 pnpm check:tokens            # design-token debt ratchet vs .token-baseline.json
 pnpm check:docs              # doc stamps + links + strike-text ban (NOT in verify — run it when editing docs)
 pnpm check:public-rate-card  # the public rate card matches the backend's prices (needs ../InferenceAndTrain)
+pnpm check:gpu-bands         # the operator band ledger matches the backend's band rates (needs ../InferenceAndTrain)
 pnpm sync:openapi            # backend openapi.yaml → root + filtered public pair + regen types
 pnpm sync:openapi:check      # sha8 drift check on all 4 artifacts (needs ../InferenceAndTrain)
 npx vitest run               # tests — there is NO `test` script
 npx vitest run src/lib/transport.contract.test.ts
-pnpm verify                  # THE gate: check:tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card
+pnpm verify                  # THE gate: check:tokens → typecheck → lint → vitest → sync:openapi:check → check:public-rate-card → check:gpu-bands
 docker compose up --build    # frontend :4173 → nginx → external backend
 ```
 
@@ -137,7 +138,7 @@ The baseline only ratchets up: `--update-baseline` is honoured on the FAIL branc
 - **Backend checkout path** — `pnpm sync:openapi` reads `../InferenceAndTrain/docs/openapi.yaml`; override the checkout with `BACKEND_ROOT=<path>`.
 - **Offline caveat** — `pnpm sync:openapi` regenerates types via `npx openapi-typescript`, which is **not** a devDependency; a network-less run cannot regenerate `src/types/openapi.d.ts`.
 - **Docs are agent prompt surface** — root `*.md` + `docs/*.md` + `mock/*.md` carry `last-verified`/`verified-against` frontmatter (bump both on substantive edits; `verified-against` = HEAD at edit time). `pnpm check:docs` scans 12 files (root, `docs/`, `mock/`) and fails on: a non-40-hex or non-ancestor `verified-against`, a broken markdown link, or strike-through markup in a file without a `status:` key. `status:` (any value) exempts the file from the strike ban; `paths-scope: backend` demotes unresolved paths to info. State only what is true today — keep history in git/ADRs.
-- **Backend boundary** — this repo never edits `F:/InferenceAndTrain`; it is the spec and price source, and `pnpm check:public-rate-card` runs a script from it.
+- **Backend boundary** — this repo never edits `F:/InferenceAndTrain`; it is the spec and price source, and `pnpm check:public-rate-card` / `pnpm check:gpu-bands` run scripts from it. The band ledger's generator (`scripts/gpu-band-rates.ts`) lives in the BACKEND repo and writes this repo's `src/lib/gpuBands.generated.ts` — the same precedent as `public-rate-card.ts`.
 
 ## Testing & QA
 

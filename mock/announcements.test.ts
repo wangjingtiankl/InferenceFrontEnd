@@ -1,12 +1,12 @@
 // Announcements board contract — the mock twins of the backend's
 // announcements module: public GET /announcements serves only live rows
 // (window evaluated server-side), pinned first; /admin/announcements is the
-// operator CRUD surface (mock models the 401 boundary, not the roster 403 —
+// operator CRUD surface (mock models the 401 boundary AND the roster 403 —
 // see handlers/announcements.ts).
 
 import { describe, expect, it } from 'vitest'
 import { peelEnvelope } from '../src/lib/transport'
-import { callAsync, makeDb, demoCookie } from './testkit'
+import { callAsync, makeDb, demoCookie, sessionCookie, errorCode } from './testkit'
 
 const digItems = (body: unknown) =>
   peelEnvelope<{ items: Array<Record<string, unknown>> }>(body).items
@@ -48,6 +48,32 @@ describe('/admin/announcements (operator surface)', () => {
     const { res } = await callAsync(db, 'GET', '/admin/announcements')
     expect(res.statusCode).toBe(401)
     expect((res.json() as { error: { code: string } }).error.code).toBe('auth.UNAUTHENTICATED')
+  })
+
+  it('refuses a signed-in non-operator with 403 admin-guard.NOT_OPERATOR on every admin verb', async () => {
+    const db = makeDb().db
+    const cookie = sessionCookie(db, 'usr_member000000000000000')
+    const list = await callAsync(db, 'GET', '/admin/announcements', { cookie })
+    expect(list.res.statusCode).toBe(403)
+    expect(errorCode(list.res)).toBe('admin-guard.NOT_OPERATOR')
+
+    const created = await callAsync(db, 'POST', '/admin/announcements', {
+      cookie,
+      body: { titleZh: 'x' },
+    })
+    expect(created.res.statusCode).toBe(403)
+    expect(errorCode(created.res)).toBe('admin-guard.NOT_OPERATOR')
+
+    const patched = await callAsync(db, 'PATCH', '/admin/announcements/ann_launchpromo000000000', {
+      cookie,
+      body: { titleZh: 'x' },
+    })
+    expect(patched.res.statusCode).toBe(403)
+    expect(errorCode(patched.res)).toBe('admin-guard.NOT_OPERATOR')
+
+    const del = await callAsync(db, 'DELETE', '/admin/announcements/ann_launchpromo000000000', { cookie })
+    expect(del.res.statusCode).toBe(403)
+    expect(errorCode(del.res)).toBe('admin-guard.NOT_OPERATOR')
   })
 
   it('lists every row incl. scheduled ones; create → patch → delete round-trips', async () => {

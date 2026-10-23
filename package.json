@@ -15,8 +15,9 @@
     "sync:openapi": "node scripts/sync-openapi.mjs",
     "sync:openapi:check": "node scripts/sync-openapi.mjs --check",
     "check:public-rate-card": "pnpm --dir ../InferenceAndTrain exec tsx scripts/public-rate-card.ts --check",
+    "check:gpu-bands": "pnpm --dir ../InferenceAndTrain exec tsx scripts/gpu-band-rates.ts --check",
     "gen:types": "npx openapi-typescript openapi.yaml -o src/types/openapi.d.ts",
-    "verify": "pnpm run check:tokens && pnpm run typecheck && pnpm run lint && npx vitest run && node scripts/sync-openapi.mjs --check && pnpm run check:public-rate-card",
+    "verify": "pnpm run check:tokens && pnpm run typecheck && pnpm run lint && npx vitest run && node scripts/sync-openapi.mjs --check && pnpm run check:public-rate-card && pnpm run check:gpu-bands",
     "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
