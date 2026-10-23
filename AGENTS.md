@@ -44,8 +44,8 @@ Browser :5173 ──(vite proxy /api + /health + /ready)──> Backend :3000 �
 |---|---|
 | `src/lib/` | React-free logic: transport, state machines, key registries, pure calculators — plus the two React hooks `use-count-up.ts` / `use-open-on.ts` — 35 modules + 20 test files |
 | `src/lib/resources/` | One module per API domain — `*Keys` factories + fetchers that dig their own shape — 19 modules + 5 test files (16 of 19 export a key factory) |
-| `src/pages/` | Route components + page-local subcomponents/hooks — 27 page modules, 20 top-level tests, 78 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …) |
-| `src/components/` | App chrome + shared components (23 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/` |
+| `src/pages/` | Route components + page-local subcomponents/hooks — 27 page modules, 20 top-level tests, 76 files in subdirs (`landing/`, `billing/`, `deployments/`, `playground/`, `training/`, `model-detail/`, …) |
+| `src/components/` | App chrome + shared components (24 modules); `ui/` = 14 design-system primitives, `blueprint/` = Paper-Blueprint shells, `layout/`, `charts/`, `closedLoop/` = the landing hero's closed-loop figure (5 modules) |
 | `src/stores/` | `useAuth`, `useOrg`, `useLocale` (3 stores + 2 tests) |
 | `src/i18n/` + `src/locales/` | i18next bootstrap/config; `src/locales/zh.json` + `src/locales/en.json` — 33 top-level namespaces each, key sets identical |
 | `src/types/` | Hand-written `src/types/api.ts`; `src/types/openapi.d.ts` is GENERATED — never edit |
@@ -101,7 +101,7 @@ There is no `format` script and no formatter configured. `pnpm check:docs` is de
 - Never hand-write `?orgId=` in links/pages; never hardcode an orgId.
 - Never re-declare a state set, never duplicate envelope unwrapping, never add directory-level re-export barrels (one documented exception: `src/components/ui/list-row.tsx`).
 - Never edit `openapi.yaml`, `public/openapi.yaml`, `public/openapi.json`, `src/types/openapi.d.ts` — run `pnpm sync:openapi`; drift fails the gate. The backend's spec is the source of truth; the root copy is a verbatim mirror.
-- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/rows.ts` (594 — the mock's one schema module; splitting it would fragment every handler's row types) and `src/pages/Calculator.tsx` (531). `src/types/openapi.d.ts` is ignored by the linter.
+- File size: `max-lines: 500` (oxlint **warn**, not error). Current overflows: `mock/rows.ts` (594 — the mock's one schema module; splitting it would fragment every handler's row types), `src/pages/Calculator.tsx` (531), `src/components/closedLoop/render.ts` (592 — the landing closed-loop figure's per-frame renderer; the frames are one state machine, splitting them would scatter one draw order across files) and `src/components/ClosedLoopFigure.tsx` (504 — the figure's DOM contract + mount/unmount). `src/types/openapi.d.ts` is ignored by the linter.
 - Known parallel list: `src/components/AuthSplitLayout.tsx` keeps its own deployment-state set for animation timing — do not "fix" it without a reason.
 
 **Design tokens** — the source of truth is `src/index.css` (CSS custom properties; `src/styles/{fonts,motion,late}.css` add more; import order in `src/main.tsx` **is** the cascade order). `tailwind.config.js` maps tokens to utilities. `pnpm check:tokens` enforces 5 categories against a never-increasing baseline (`.token-baseline.json`) over `src/**/*.ts(x)` only — CSS is never scanned, and the generated `src/types/openapi.d.ts` is skipped (the backend spec owns it; the linter ignores it too):

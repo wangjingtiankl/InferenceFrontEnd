@@ -11,8 +11,9 @@
 //    公开面。⚠ 读者**自己那侧**的机器词必须留着（算账页的「你自己的卡数 / 显存 / GPU 月租」与
 //    「卡时价」是行业口径，白化它们等于删口径）——所以两页的禁词表不一样，不是同一条正则。
 //
-// ⚠ 白名单是**键级**的，不是正则的放宽：`landing.hero.figureLabel` 讲的是画面本身（那张画的
-// 就是一台端点），其余任何键出现「端点 / endpoint」都算回退。若那张图换了主体，删掉这条白名单。
+// ⚠ 白名单是**键级**的，不是正则的放宽：键级例外讲的是画面本身（画里那台机器叫什么），
+// 其余任何键出现「端点 / endpoint」都算回退。hero 右栏那张图换成闭环动画后，
+// 画面里不再有端点，这条白名单已随之删除 —— 空白名单是纪律，不是遗漏。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,10 +45,9 @@ const CALCULATOR_BAN: Record<Locale, RegExp> = {
   en: /staging|prepaid balance|card-hours|control plane|data plane|bandwidth|\btier\b|multiplier|supplier|\bwindow\b|dedicated endpoint/i,
 }
 
-/** 键级白名单：画面本身的名字，不是文案里的推销措辞。 */
-const ALLOWED: Record<string, string> = {
-  'landing.hero.figureLabel': '那张等距线稿画的就是一台端点，图注在说画面本身',
-}
+/** 键级白名单：画面本身的名字，不是文案里的推销措辞。
+ *  目前为空 —— hero 右栏那张等距线稿换成了闭环动画，画面里不再有端点。 */
+const ALLOWED: Record<string, string> = {}
 
 const scan = (locale: Locale, ns: 'landing' | 'calculator'): string[] => {
   const doc = load(locale)

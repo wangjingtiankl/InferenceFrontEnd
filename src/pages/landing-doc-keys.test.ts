@@ -71,6 +71,8 @@ const RETIRED: Record<string, string> = {
   'landing.how.loopNote': '已退役',
   'landing.hero.metrics.deploy10x': 'hero 指标块已退役',
   'landing.trust': 'trust 段整体删除（2026-10-14）',
+  'landing.hero.closedLoop.footTop': '2026-10-23 首屏闭环图的顶部注脚删掉（用户点名）',
+  'landing.hero.closedLoop.footBottom': '同上：顶部注脚第二行',
 }
 
 /**

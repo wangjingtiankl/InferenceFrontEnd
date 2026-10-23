@@ -6,7 +6,7 @@
 // 读者按它们核不出任何东西，而它们比真实的挂牌跨度窄得多（看起来更精确）。
 //
 // 全仓那条扫的是**乘法语境**（`× 0.83` / `* 1.39`）而不是裸字面量：仓里本来就有同形的合法
-// 数字（控制台空态那句 `acc 0.71 → 0.83`、`hero-endpoint.svg` 的路径坐标），裸字面量扫描会把
+// 数字（控制台空态那句 `acc 0.71 → 0.83`、SVG 里的路径坐标），裸字面量扫描会把
 // 守卫变成噪声；乘法语境才是「拿点值派生第二个数」这个动作本身。
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'

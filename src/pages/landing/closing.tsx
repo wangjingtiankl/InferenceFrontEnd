@@ -37,9 +37,9 @@
 //     那才是「三句话立在那儿」的形状。顺带把最强的一句放在首行左端当锚 —— 居中会把最宽的
 //     「不猜卡多大。」顶到视觉中线，反而把首句挤到次位。
 //   · 两个动作跟着同一根左缘。块内没有别的东西可挂，居中按钮会浮在半空。
-//   · 首屏 h1 与收尾三行共用 `max-w-[720px] + px-4 sm:px-6`，因此两端在同一条竖线上：
-//     全页只有这两处是左对齐大字，页面一头一尾同一个声音。这是顺带的加成，不是理由 ——
-//     真理由是上面那条参差边缘。
+//   · **2026-10-23：首屏左栏改上下居中**（用户要求，见 `docs/landing-copy.md` hero 行「四次」），
+//     「首屏 h1 与收尾三行同一条竖线」这条顺带的加成没有了 —— 收尾仍左对齐，但它现在只按
+//     上面那条参差边缘站住自己的理由，不再靠首屏带一把。
 //
 // 底纸铺 .landing-paper（全页唯一环境纹理，late.css），靠 sectionShell 的上下渐隐自然
 // 收干净，不顶进页脚；进场走既有 useHeadReveal，与四块同一套 IO 机制，reduced-motion
@@ -59,8 +59,7 @@ export function ClosingSection({ onOpenContact }: { onOpenContact: () => void })
     <section id="closing" aria-label={String(t('landing.closing.aria'))} className={sectionShellPapered}>
       <div className="landing-paper" aria-hidden="true" />
       <div className="px-4 sm:px-6">
-        {/* 左轴与首屏 h1 同一条（hero.tsx 的 max-w-[720px] 容器都是 px-4 sm:px-6 起），
-          读者视线从首屏到页尾是一条竖线。
+        {/* 本块左对齐，自成一根左轴（首屏左栏 2026-10-23 起是上下居中的，不再与首屏共线）。
           ⚠ landing-head-reveal 只「藏」不「显」：CSS 是 `.landing-head-reveal > * {opacity:0}`，
           必须同时挂 useHeadReveal 给的 landing-head-in 才会升起来。少挂一次三行就永久不可见。 */}
         <ul ref={ref} className={`landing-head-reveal max-w-[720px] ${inView ? 'landing-head-in' : ''}`}>

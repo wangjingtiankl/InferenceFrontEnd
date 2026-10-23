@@ -1,4 +1,4 @@
-// Hero 区 — 左侧主张 + 右栏一台端点的等距线稿（HeroEndpoint）。
+// Hero 区 — 左侧主张 + 右栏一张闭环动画（ClosedLoopFigure）。
 // 首屏只有一个可点动作：主 CTA（`usePrimaryCta` 的分叉，匿名 /register / 已登录深链
 // /deployments?new=1）。原来的「演示卡」「观看演示」「直接找我们聊 →」都已撤掉：
 // 前两者是全页第二视觉重心 / 第二个动作，后者读起来像身份宣告。观看演示留在页脚资源列，
@@ -13,7 +13,7 @@ import { formatCnyWhole } from '@/lib/format'
 import { publicStartingPrices } from '@/lib/publicRateCard'
 import { HEAD_FONT } from './content'
 import { LocalClock } from './chrome'
-import { HeroEndpoint } from './HeroEndpoint'
+import { ClosedLoopFigure } from '@/components/ClosedLoopFigure'
 import { primaryBtn, closedCtaBtn, usePrimaryCta, blueprintLabel } from './shared'
 // hero 十字准星 — 引用直写，不走 state（mousemove 每帧触发，state 化会整页重渲染）
 export function HeroSection() {
@@ -52,12 +52,16 @@ export function HeroSection() {
       ref={heroRef}
       onMouseMove={onHeroMouseMove}
       onMouseLeave={onHeroMouseLeave}
-      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-6 lg:pt-28"
+      className="relative isolate grid items-start gap-8 border-b border-enterprise-border px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_52%] lg:items-center lg:gap-6 lg:pt-28"
     >
       {/* 制图坐标纸 — 全页唯一底纸的 hero 变体（landing-paper + 扫入/渐隐修饰）；在 StreamAmbience 之下 */}
       <div className="landing-paper landing-hero-grid landing-grid-reveal" aria-hidden="true" />
       <StreamAmbience />
-      {/* 左列五件套（徽章/题/副题/CTA/咨询链）挂载错落上浮 — .landing-hero-stagger */}
+      {/* 左列五件套（徽章/题/副题/CTA/咨询链）挂载错落上浮 — .landing-hero-stagger。
+          2026-10-23：lg 起整列在右栏高度里**上下居中**（用户要的是垂直居中，
+          往下走一点）—— 右栏那张闭环动画 557 高，左列只有 ~460，贴着顶排会让
+          首屏左半边浮在角上；`lg:items-center` 让两列中线对齐，标题下移约 48px。
+          水平方向仍是左对齐（那是全页的排版规则，别动）。 */}
       <div className="landing-hero-stagger min-w-0 max-w-[720px]">
         <h1
           className="landing-hero-title font-serif font-bold leading-[1.06] tracking-[-0.03em] text-enterprise-text [overflow-wrap:anywhere]"
@@ -97,13 +101,13 @@ export function HeroSection() {
         ) : null}
       </div>
 
-      {/* 右栏 —— 一台端点的等距线稿（HeroEndpoint，图形由 iso-glow 候选表生成，见 HeroEndpoint.tsx）。
-          原来的演示卡与机柜排都已撤掉：机柜排形态没问题，问题是它只说「我们有硬件」——
-          每家都有的说法，而公开面还不许出现带宽档、卡数、卡型。现在这张画的是首屏那句话本身：
-          模型卡插进去，端点醒来，结果一串 token 出去。
-          装饰只在 lg+ 出现：移动端右栏是叠在 CTA 与起价行下面的，线稿抢不动注意力
+      {/* 右栏 —— 闭环动画（ClosedLoopFigure）：一个版本包沿训练 → 评测 → 部署走一圈，
+          线上只留 3 个数，这 3 个数再飞回训练口，成为下一轮的训练输入。
+          画的是「东西怎么在你手里转起来」这条机制本身，不是机柜间 ——
+          机柜间只会说「我们有硬件」，而那是每家都有的说法。
+          装饰只在 lg+ 出现：移动端右栏是叠在 CTA 与起价行下面的，图抢不动注意力
           也换不来东西，纯占垂直空间。 */}
-      <HeroEndpoint />
+      <ClosedLoopFigure />
 
       {/* 图纸标题栏（hero 版）— 与页脚 TITLE/LEGAL 签名格同语言的标尺条，首尾呼应：
           LOCAL TIME 本机时钟（逐秒"此刻"锚点，纯本地事实不虚构指标）/ NOTES 徽章行

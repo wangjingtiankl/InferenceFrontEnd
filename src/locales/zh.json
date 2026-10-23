@@ -1766,7 +1766,63 @@
       "subtitle": "贴一个 ModelScope 链接——喝杯咖啡，开用。",
       "watchDemo": "观看演示",
       "priceFrom": "最轻的负载：包天 {{day}} 起 · 包月 {{month}} 起",
-      "figureLabel": "等距线稿：一台顶面开着方形槽口的端点机箱立在底板上。一块载着发亮方块的小卡在半空淡入，慢慢落进槽口，触底时轻轻坐实一次。槽口的内沿自己画出一圈闭合的线，一段亮弧沿着它慢慢绕行；正面一笔上电线从上往下画出，顶面风扇以十六秒一圈的速度缓缓转动；右侧面上的一串短划线（一个代表一个 token）从端口流出，掠过底板向右而去。",
+      "figureLabel": "闭环动画：一个版本包沿训练、评测、部署走一圈，线上只留三个数（token、耗时、错误）；这三个数再从闸门里飞回训练口，成为下一轮的训练输入。",
+      "closedLoop": {
+        "train": "训练",
+        "eval": "评测",
+        "deploy": "部署",
+        "badgeJob": "按作业",
+        "badgeRun": "按次",
+        "badgeHour": "按时长",
+        "lastRound": "上一轮线上",
+        "onlineOnly": "线上只留 3 个数",
+        "roundLabel": "本轮",
+        "gateFront": "整包带回",
+        "gateBack": "只留 3 个数",
+        "metric": {
+          "version": "v2",
+          "three": "3 个数",
+          "delta": "Δ +13.7",
+          "none": "—"
+        },
+        "stages": {
+          "deploying": {
+            "stage": "部署中",
+            "detail": "接口已接入",
+            "label": "已上线"
+          },
+          "reflow": {
+            "stage": "回流中",
+            "detail": "token · 耗时 · 错误",
+            "label": "线上留存"
+          },
+          "closed": {
+            "stage": "回路闭合",
+            "detail": "下一轮从这里开始",
+            "label": "回到训练"
+          },
+          "training": {
+            "stage": "训练中",
+            "detail": "数据集已挂载",
+            "label": "训练轮次"
+          },
+          "handoffEval": {
+            "stage": "交接中",
+            "detail": "版本移交评测",
+            "label": "版本"
+          },
+          "evaluating": {
+            "stage": "评测中",
+            "detail": "同一批题",
+            "label": "分数差"
+          },
+          "handoffDeploy": {
+            "stage": "交接中",
+            "detail": "版本移交部署",
+            "label": "版本"
+          }
+        }
+      },
       "authBadges": [
         "模型与数据只属于你",
         "兼容 OpenAI / Anthropic 接口",
