@@ -184,6 +184,17 @@ describe('transport contract — peelEnvelope direct', () => {
     })
     expect(peeled).toEqual({ id: 'n2', data: { actionUrl: '/contracts' } })
   })
+
+  it('a null payload does NOT peel: the walk stops and returns the ENVELOPE object (current wire contract)', () => {
+    // `data: null` breaks the walk — apiFetch hands back the envelope itself,
+    // never `null`. No mounted handler answers ok(null) today; if one ever
+    // does, this pin forces the decision here first (returning null would
+    // also need a guard in mock/testkit dig, which reads peelEnvelope(body)[key]).
+    const envelope = { success: true, data: null }
+    expect(peelEnvelope(envelope)).toBe(envelope)
+    const legacy = { data: null }
+    expect(peelEnvelope(legacy)).toBe(legacy)
+  })
 })
 
 describe('transport contract — parseError envelope discrimination', () => {
@@ -290,5 +301,26 @@ describe('transport contract — parseError envelope discrimination', () => {
     await expect(apiFetch('//evil.example/models')).rejects.toThrow(/relative resource paths only/)
     await expect(gatewayFetch('//evil.example/v1/chat/completions', 'sk-x', {})).rejects.toThrow(/relative resource paths only/)
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('a caller-supplied /api prefix is refused before any fetch — the join owns the namespace', async () => {
+    // apiFetch('/api/models') would hit the wire as /api/api/models — a silent
+    // 404 today, so buildUrl refuses it loudly instead. The gateway path and a
+    // bare '/api' throw too.
+    const fetchSpy = vi.fn()
+    globalThis.fetch = fetchSpy as unknown as typeof fetch
+    await expect(apiFetch('/api/models')).rejects.toThrow(/already carries the \/api namespace/)
+    await expect(apiFetch('/api')).rejects.toThrow(/already carries the \/api namespace/)
+    await expect(gatewayFetch('/api/v1/chat/completions', 'sk-x', {})).rejects.toThrow(/already carries the \/api namespace/)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('/api-keys (the legitimate near-miss) and the root probes pass the guard untouched', async () => {
+    // The guard is boundary-exact `(\/|$)`, never `\b`: the `-` in /api-keys is
+    // a word boundary too, so a \b guard would break the api-keys resource.
+    globalThis.fetch = mockFetchJson({ ok: true }) as unknown as typeof fetch
+    await expect(apiFetch('/api-keys/key-1')).resolves.toEqual({ ok: true })
+    await expect(apiFetch('/health')).resolves.toEqual({ ok: true })
+    await expect(apiFetch('/ready')).resolves.toEqual({ ok: true })
   })
 })

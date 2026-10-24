@@ -9,7 +9,7 @@
 // mirroring the gate the backend enforces per module.
 import { fail, ok, type Ctx, type Route } from '../../router'
 import { newId, isoNow } from '../../db'
-import type { ContractBalanceEntryRow } from '../../rows'
+import type { ContractBalanceEntryRow, ProjectRow } from '../../rows'
 import { bodyObject, ensurePooledBalance, notFoundInOrg, requireFields, resolveOrg } from '../util'
 
 /** Materialize this project's settlement-ledger debits once per source row

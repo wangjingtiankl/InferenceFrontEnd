@@ -34,7 +34,7 @@ export const coreOrgRoutes: Route[] = [
           const org = ctx.db.orgs.find((o) => o.id === m.orgId)
           return org ? { id: org.id, name: org.name, slug: org.slug, role: m.role, createdAt: org.createdAt } : null
         })
-        .filter((o): o is { id: string; name: string; slug: string; role: string; createdAt: string } => o !== null)
+        .filter((o) => o !== null)
       ok(ctx, 200, { orgs })
     },
   },
@@ -123,7 +123,7 @@ export const coreOrgRoutes: Route[] = [
       }
       const joinedAt = isoNow(ctx.db.now)
       ctx.db.memberships.push({ orgId: org.id, userId, role, joinedAt })
-      const member = memberToWire(ctx, org.createdAt, { orgId: org.id, userId, role, joinedAt })
+      const member = memberToWire(ctx, org.createdAt, { userId, role, joinedAt })
       ok(ctx, 201, { member })
     },
   },

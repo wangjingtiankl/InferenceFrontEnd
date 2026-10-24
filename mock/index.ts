@@ -9,7 +9,7 @@ import { seedDb, DEMO } from './seed.js'
 
 type MockApiOptions = { enabled?: boolean }
 
-type MountableServer = Pick<ViteDevServer, 'middlewares' | 'config' | 'httpServer'> & Partial<Pick<PreviewServer, 'httpServer'>>
+type MountableServer = Pick<ViteDevServer, 'middlewares' | 'config'> & Partial<Pick<ViteDevServer, 'httpServer'>>
 
 export function mockApiPlugin(options: MockApiOptions = {}): Plugin {
   const mount = (server: MountableServer, via: 'dev' | 'preview') => {

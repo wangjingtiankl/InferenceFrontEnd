@@ -10,7 +10,7 @@
 // themselves: wire-faithful, not a second solver. No price and no machine
 // fact rides on this face — the quote is where the price lives.
 
-import { ok, type Route } from '../../router'
+import { fail, ok, type Route } from '../../router'
 import { notFoundInOrg, resolveOrg } from '../util'
 import {
   RESERVED_CONCURRENCY_LADDER,

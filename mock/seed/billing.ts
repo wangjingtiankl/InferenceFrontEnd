@@ -89,7 +89,7 @@ export function seedBilling(ctx: SeedCtx): void {
   }
   // One line retired fully by an ops grant — exercises the per-line grant
   // attribution cell (org_credit_grant_entries mirror, integer CNY cents).
-  const firstLine = db.billingLines[0]
+  const firstLine = db.billingLines[0]!
   firstLine.grantSources = [{ reason: 'ops', cents: Math.round(firstLine.costCny * 100) }]
 
   // ── Billing trades + invoice ledger (invoicing module demo) ──

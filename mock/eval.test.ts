@@ -114,9 +114,9 @@ describe('eval run mock (§6.3)', () => {
     const stats = report!.passRateStats!
     expect(stats.n).toBe(20)
     expect(stats.requestedExamples).toBe(20)
-    expect(stats.interval[0]).toBeLessThanOrEqual(stats.interval[1])
-    expect(stats.passedCount / stats.n).toBeGreaterThanOrEqual(stats.interval[0])
-    expect(stats.passedCount / stats.n).toBeLessThanOrEqual(stats.interval[1])
+    expect(stats.interval[0]!).toBeLessThanOrEqual(stats.interval[1]!)
+    expect(stats.passedCount / stats.n).toBeGreaterThanOrEqual(stats.interval[0]!)
+    expect(stats.passedCount / stats.n).toBeLessThanOrEqual(stats.interval[1]!)
     expect(stats.measurement.length).toBeGreaterThan(0)
   })
 

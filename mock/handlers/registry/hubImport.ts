@@ -20,7 +20,7 @@ export const registryHubImportRoutes: Route[] = [
       // Accept a full ModelScope URL or a bare `{ns}/{name}` repo id (service.parseHubSource).
       const raw = String(b.source)
       const urlMatch = /modelscope\.cn\/models\/([^?#]+)/.exec(raw)
-      const repoId = (urlMatch ? urlMatch[1] : raw).replace(/^\/+|\/+$/g, '')
+      const repoId = (urlMatch?.[1] ?? raw).replace(/^\/+|\/+$/g, '')
       if (!/^[^/]+\/[^/]+$/.test(repoId)) {
         fail(ctx, 400, 'hub-import.HUB_INVALID_SOURCE', 'hub source must be a `{ns}/{name}` repo id or a hub URL')
         return

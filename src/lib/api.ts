@@ -82,6 +82,13 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
   if (/^(https?:)?\/\//i.test(path)) {
     throw new Error(`buildUrl: relative resource paths only — refusing absolute URL target "${path}"`)
   }
+  // The /api namespace prefix is THIS join's job (API_BASE above): a caller
+  // passing `/api/...` would double-prefix to /api/api/... on the wire.
+  // `/api-keys` is the legitimate near-miss — hence the boundary-exact
+  // `(\/|$)`, never `\b` (the `-` in /api-keys is a word boundary too).
+  if (/^\/api(\/|$)/i.test(path)) {
+    throw new Error(`buildUrl: path already carries the /api namespace — pass the unprefixed resource path instead of "${path}"`)
+  }
   const url = `${ROOT_PROBE_PATHS.has(path) ? '' : API_BASE}${path}`
   if (!params) return url
   const qs = new URLSearchParams()

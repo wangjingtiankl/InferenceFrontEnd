@@ -20,7 +20,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // mirrors this with its /en/ locations. Asset URLs carry extensions and stay put.
 const rewriteEnEntry = (req: IncomingMessage): void => {
   const raw = req.url ?? ''
-  const url = raw.split('?')[0]
+  const url = raw.split('?')[0]!
   if (url === '/en' || (url.startsWith('/en/') && !path.extname(url))) {
     req.url = `/en/index.html${raw.slice(url.length)}`
   }

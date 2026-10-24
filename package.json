@@ -11,7 +11,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "sync:openapi": "node scripts/sync-openapi.mjs",
     "sync:openapi:check": "node scripts/sync-openapi.mjs --check",
     "check:public-rate-card": "pnpm --dir ../InferenceAndTrain exec tsx scripts/public-rate-card.ts --check",
